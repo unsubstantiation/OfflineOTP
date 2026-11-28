@@ -1,7 +1,6 @@
 package com.fairuniversal.offlineotp.Utilities
 
 import android.content.Context
-import android.preference.PreferenceManager
 import com.fairuniversal.offlineotp.R
 import com.fairuniversal.offlineotp.ui.portable.PortableCardDisplaySelection
 import com.fairuniversal.offlineotp.ui.portable.PortableCardLayout
@@ -28,8 +27,8 @@ class AndroidPreferencesPort(
     private val settings: Settings = Settings(context)
 ) : PreferencesExport.SettingsPort {
 
-    /** The same store [android.preference.PreferenceManager] hands to [Settings]. */
-    private val store = PreferenceManager.getDefaultSharedPreferences(context)
+    /** The same store [com.fairuniversal.offlineotp.Utilities.AppPreferences] hands to [Settings]. */
+    private val store = AppPreferences.getDefaultSharedPreferences(context)
 
     override fun storedKeys(): Set<String> = all().keys.mapNotNull { it }.toSet()
 
@@ -100,7 +99,7 @@ fun Settings.setSearchValues(context: Context, values: Collection<Constants.Sear
         .map { it.name.lowercase(Locale.ROOT) }
         .toCollection(LinkedHashSet())
     if (normalized.isEmpty()) return false
-    return PreferenceManager.getDefaultSharedPreferences(context).edit()
+    return AppPreferences.getDefaultSharedPreferences(context).edit()
         .putStringSet(context.getString(R.string.settings_key_search_includes), normalized)
         .commit()
 }
@@ -116,7 +115,7 @@ fun Settings.applyAutoLockSettings(
     seconds: Int,
     relockOnBackground: Boolean = getRelockOnBackground()
 ): Boolean {
-    val editor = PreferenceManager.getDefaultSharedPreferences(context).edit()
+    val editor = AppPreferences.getDefaultSharedPreferences(context).edit()
     editor.putBoolean(context.getString(R.string.settings_key_relock_background), relockOnBackground)
     if (seconds <= 0) {
         editor.putBoolean(context.getString(R.string.settings_key_auth_inactivity), false)
@@ -144,7 +143,7 @@ fun Settings.currentCardDisplaySelection(context: Context): PortableCardDisplayS
         Constants.LabelDisplay.MULTILINE -> PortableLabelDisplay.MULTILINE
         Constants.LabelDisplay.TRUNCATE -> PortableLabelDisplay.TRUNCATE
     }
-    val store = PreferenceManager.getDefaultSharedPreferences(context)
+    val store = AppPreferences.getDefaultSharedPreferences(context)
     val defaultThumb = context.getString(R.string.settings_default_thumbnail_size).trim()
     val rawThumb = (store.getString(
         context.getString(R.string.settings_key_thumbnail_size),
@@ -199,7 +198,7 @@ fun Settings.applyCardDisplaySelection(
     val resolvedTapSingle = resolveStoredTapToken(selection.tapSingle, getTapSingle())
     val resolvedTapDouble = resolveStoredTapToken(selection.tapDouble, getTapDouble())
     val resolvedRevealTimeout = PortableTapMode.normalizeRevealTimeoutSeconds(selection.tapToRevealTimeoutSeconds)
-    return PreferenceManager.getDefaultSharedPreferences(context).edit()
+    return AppPreferences.getDefaultSharedPreferences(context).edit()
         .putString(context.getString(R.string.settings_key_card_layout), selection.layout.name.lowercase(Locale.ROOT))
         .putBoolean(context.getString(R.string.settings_key_hide_issuer), selection.hideIssuer)
         .putBoolean(context.getString(R.string.settings_key_show_prev_token), selection.showPreviousToken)
@@ -238,7 +237,7 @@ private fun resolveStoredTapToken(chosen: PortableTapMode, existing: Constants.T
 
 /** Keep the native ListPreference wire values while sharing the selection UI. */
 fun Settings.applyTapAction(context: Context, doubleTap: Boolean, mode: Constants.TapMode): Boolean =
-    PreferenceManager.getDefaultSharedPreferences(context).edit()
+    AppPreferences.getDefaultSharedPreferences(context).edit()
         .putString(context.getString(if (doubleTap) R.string.settings_key_tap_double else R.string.settings_key_tap_single),
             mode.name.lowercase(Locale.ROOT))
         .commit()
@@ -255,7 +254,7 @@ fun Settings.currentScreenPrivacy() = ScreenPrivacySelection(
 
 /** One editor commit keeps the three related policy choices coherent for listeners. */
 fun Settings.applyScreenPrivacy(context: Context, selection: ScreenPrivacySelection): Boolean =
-    PreferenceManager.getDefaultSharedPreferences(context).edit()
+    AppPreferences.getDefaultSharedPreferences(context).edit()
         .putBoolean(context.getString(R.string.settings_key_enable_screenshot), selection.allowScreenshots)
         .putBoolean(context.getString(R.string.settings_key_hide_in_app_switcher), selection.hideInAppSwitcher)
         .putBoolean(context.getString(R.string.settings_key_relock_screen_off), selection.relockOnScreenOff)
@@ -270,15 +269,15 @@ enum class AppearancePreference(val keyId: Int, val entriesId: Int, val valuesId
 }
 
 fun Settings.currentAppearanceValue(context: Context, preference: AppearancePreference): String {
-    if (preference == AppearancePreference.BLACK_AUTO) return PreferenceManager.getDefaultSharedPreferences(context)
+    if (preference == AppearancePreference.BLACK_AUTO) return AppPreferences.getDefaultSharedPreferences(context)
         .getBoolean(context.getString(preference.keyId), false).toString()
-    return PreferenceManager.getDefaultSharedPreferences(context).getString(context.getString(preference.keyId),
+    return AppPreferences.getDefaultSharedPreferences(context).getString(context.getString(preference.keyId),
         context.getString(preference.defaultId)) ?: context.getString(preference.defaultId)
 }
 
 fun Settings.applyAppearanceValue(context: Context, preference: AppearancePreference, value: String): Boolean {
     if (value !in context.resources.getStringArray(preference.valuesId)) return false
-    val editor = PreferenceManager.getDefaultSharedPreferences(context).edit()
+    val editor = AppPreferences.getDefaultSharedPreferences(context).edit()
     if (preference == AppearancePreference.BLACK_AUTO) editor.putBoolean(context.getString(preference.keyId), value == "true")
     else editor.putString(context.getString(preference.keyId), value)
     return editor.commit()
@@ -291,7 +290,7 @@ fun Settings.currentInputProtection() = InputProtectionSelection(
     getBlockAccessibility(), getBlockAutofill(), getAutoUnlockAfterAutofill())
 
 fun Settings.applyInputProtection(context: Context, selection: InputProtectionSelection): Boolean =
-    PreferenceManager.getDefaultSharedPreferences(context).edit()
+    AppPreferences.getDefaultSharedPreferences(context).edit()
         .putBoolean(context.getString(R.string.settings_key_block_accessibility), selection.blockAccessibility)
         .putBoolean(context.getString(R.string.settings_key_block_autofill), selection.blockAutofill)
         .putBoolean(context.getString(R.string.settings_key_auto_unlock_after_autofill), selection.autoUnlockAfterAutofill)
@@ -302,7 +301,7 @@ fun Settings.applyRevealTimeout(context: Context, seconds: Int): Boolean {
     val min = context.resources.getInteger(R.integer.settings_min_tap_to_reveal_timeout)
     val max = context.resources.getInteger(R.integer.settings_max_tap_to_reveal_timeout)
     if (seconds !in min..max) return false
-    return PreferenceManager.getDefaultSharedPreferences(context).edit()
+    return AppPreferences.getDefaultSharedPreferences(context).edit()
         .putInt(context.getString(R.string.settings_key_tap_to_reveal_timeout), seconds).commit()
 }
 
@@ -312,7 +311,7 @@ data class BackupFileSelection(val appendDateTime: Boolean, val askForDestinatio
 fun Settings.currentBackupFileSelection() = BackupFileSelection(getIsAppendingDateTimeToBackups(), getBackupAsk())
 
 fun Settings.applyBackupFileSelection(context: Context, selection: BackupFileSelection): Boolean =
-    PreferenceManager.getDefaultSharedPreferences(context).edit()
+    AppPreferences.getDefaultSharedPreferences(context).edit()
         .putBoolean(context.getString(R.string.settings_key_backup_append_date_time), selection.appendDateTime)
         .putBoolean(context.getString(R.string.settings_key_backup_ask), selection.askForDestination)
         .commit()
@@ -320,7 +319,7 @@ fun Settings.applyBackupFileSelection(context: Context, selection: BackupFileSel
 /** Saving retention only configures subsequent backup work; never prunes at dialog confirmation. */
 fun Settings.applyBackupRetention(context: Context, keep: Int): Boolean {
     if (keep !in BackupRetention.CHOICES) return false
-    return PreferenceManager.getDefaultSharedPreferences(context).edit()
+    return AppPreferences.getDefaultSharedPreferences(context).edit()
         .putString(context.getString(R.string.settings_key_auto_backup_keep), keep.toString()).commit()
 }
 
@@ -331,25 +330,25 @@ fun Settings.currentVaultBehavior() = VaultBehaviorSelection(
     isMinimizeAppOnCopyEnabled(), isFocusSearchOnStartEnabled(), isHideGlobalTimeoutEnabled())
 
 fun Settings.applyVaultBehavior(context: Context, selection: VaultBehaviorSelection): Boolean =
-    PreferenceManager.getDefaultSharedPreferences(context).edit()
+    AppPreferences.getDefaultSharedPreferences(context).edit()
         .putBoolean(context.getString(R.string.settings_key_minimize_on_copy), selection.minimizeOnCopy)
         .putBoolean(context.getString(R.string.settings_key_focus_search_on_start), selection.focusSearchOnStart)
         .putBoolean(context.getString(R.string.settings_key_hide_global_timeout), selection.hideGlobalTimeout)
         .commit()
 
 fun Settings.applyTagBehavior(context: Context, mode: Constants.TagFunctionality): Boolean =
-    PreferenceManager.getDefaultSharedPreferences(context).edit()
+    AppPreferences.getDefaultSharedPreferences(context).edit()
         .putString(context.getString(R.string.settings_key_tag_functionality), mode.name.lowercase(Locale.ROOT)).commit()
 
 /** Engine selection does not clear the inactive engine's provider/key-file configuration. */
 fun Settings.applyOpenPgpMode(context: Context, mode: OpenPgpMode): Boolean =
-    PreferenceManager.getDefaultSharedPreferences(context).edit()
+    AppPreferences.getDefaultSharedPreferences(context).edit()
         .putString(context.getString(R.string.settings_key_openpgp_mode), OpenPgpMode.preferenceValue(mode)).commit()
 
 /** Preserve recipient text verbatim; parsing/deduplication still belongs to OpenPgpRecipientIds. */
 fun Settings.applyOpenPgpProviderOptions(context: Context, recipients: String, verify: Boolean): Boolean {
     if (recipients.length > InputPolicy.MAX_TEXT_CHARS) return false
-    return PreferenceManager.getDefaultSharedPreferences(context).edit()
+    return AppPreferences.getDefaultSharedPreferences(context).edit()
         .putString(context.getString(R.string.settings_key_openpgp_key_encrypt), recipients)
         .putBoolean(context.getString(R.string.settings_key_openpgp_verify), verify).commit()
 }
@@ -363,7 +362,7 @@ fun Settings.currentAutoBackupMode(): Constants.AutoBackup = when {
 /** Always allow OFF; enabling requires the same readiness check used by native backup settings. */
 fun Settings.applyAutoBackupMode(context: Context, mode: Constants.AutoBackup): Boolean {
     if (mode != Constants.AutoBackup.OFF && BackupHelper.autoBackupType(context) != Constants.BackupType.ENCRYPTED) return false
-    return PreferenceManager.getDefaultSharedPreferences(context).edit()
+    return AppPreferences.getDefaultSharedPreferences(context).edit()
         .putString(context.getString(R.string.settings_key_auto_backup_password_enc), mode.name.lowercase(Locale.ROOT)).commit()
 }
 
@@ -375,19 +374,19 @@ enum class PolicyChecklist(val keyId: Int, val allowed: Set<String>) {
 
 fun Settings.applyPolicyChecklist(context: Context, policy: PolicyChecklist, values: Set<String>): Boolean {
     if (values.any { it !in policy.allowed }) return false
-    return PreferenceManager.getDefaultSharedPreferences(context).edit()
+    return AppPreferences.getDefaultSharedPreferences(context).edit()
         .putStringSet(context.getString(policy.keyId), LinkedHashSet(values)).commit()
 }
 
 /** Only the obsolete plaintext value requires deletion consent; wrapped credentials remain intact. */
 fun Settings.hasLegacyBackupPassword(context: Context): Boolean =
-    !PreferenceManager.getDefaultSharedPreferences(context)
+    !AppPreferences.getDefaultSharedPreferences(context)
         .getString(context.getString(R.string.settings_key_backup_password), "").isNullOrEmpty()
 
 /** Atomically select a source and, only with explicit consent, remove obsolete plaintext storage. */
 fun Settings.applyBackupPasswordSource(context: Context, useLogin: Boolean, removeLegacy: Boolean = false): Boolean {
     if (useLogin && hasLegacyBackupPassword(context) && !removeLegacy) return false
-    val editor = PreferenceManager.getDefaultSharedPreferences(context).edit()
+    val editor = AppPreferences.getDefaultSharedPreferences(context).edit()
         .putBoolean(context.getString(R.string.settings_key_auto_backup_use_login), useLogin)
         .remove(LoginBackupPolicy.VAULT_COPY)
     if (useLogin && removeLegacy) editor.remove(context.getString(R.string.settings_key_backup_password))
@@ -398,7 +397,7 @@ fun Settings.applyBackupPasswordSource(context: Context, useLogin: Boolean, remo
 fun Settings.applyVaultCopyBackupSource(context: Context): Boolean {
     try { DatabaseHelper.vaultSnapshot(context, VaultSession.getKey()).fill(0) }
     catch (_: Exception) { return false }
-    return PreferenceManager.getDefaultSharedPreferences(context).edit()
+    return AppPreferences.getDefaultSharedPreferences(context).edit()
         .putBoolean(LoginBackupPolicy.VAULT_COPY, true).commit()
 }
 
@@ -413,11 +412,11 @@ fun Settings.applySeparateBackupPassword(context: Context, value: String): Boole
                 android.util.Base64.encodeToString(EncryptionHelper.encrypt(pair.public, plain), android.util.Base64.URL_SAFE)
             } finally { plain.fill(0) }
         }
-        PreferenceManager.getDefaultSharedPreferences(context).edit()
+        AppPreferences.getDefaultSharedPreferences(context).edit()
             .putString(context.getString(R.string.settings_key_backup_password_enc), encoded).commit()
     } catch (_: Exception) { false }
 }
 
 fun Settings.applySpecialFeatures(context: Context, enabled: Boolean): Boolean =
-    PreferenceManager.getDefaultSharedPreferences(context).edit()
+    AppPreferences.getDefaultSharedPreferences(context).edit()
         .putBoolean(context.getString(R.string.settings_key_special_features), enabled).commit()

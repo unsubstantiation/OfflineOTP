@@ -3,7 +3,6 @@ package com.fairuniversal.offlineotp.Utilities
 import android.content.Context
 import android.content.SharedPreferences
 import android.os.Build
-import android.preference.PreferenceManager
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyPermanentlyInvalidatedException
 import android.security.keystore.KeyProperties
@@ -47,21 +46,21 @@ object BiometricKeyStore {
 
     fun isEnabled(context: Context): Boolean {
         return try {
-            PreferenceManager.getDefaultSharedPreferences(context)
+            AppPreferences.getDefaultSharedPreferences(context)
                 .getBoolean(prefKeyEnabled(context), false)
         } catch (_: RuntimeException) { false }
     }
 
     fun setEnabled(context: Context, enabled: Boolean) {
         try {
-            PreferenceManager.getDefaultSharedPreferences(context).edit()
+            AppPreferences.getDefaultSharedPreferences(context).edit()
                 .putBoolean(prefKeyEnabled(context), enabled).apply()
         } catch (_: RuntimeException) { }
     }
 
     fun hasStoredKey(context: Context): Boolean {
         return try {
-            val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+            val prefs = AppPreferences.getDefaultSharedPreferences(context)
             val encoded = prefs.getString(PREF_ENCRYPTED_KEY, null)
             encoded != null && encoded.isNotEmpty() && encoded.length <= MAX_ENCODED
         } catch (_: RuntimeException) { false }
@@ -243,7 +242,7 @@ object BiometricKeyStore {
     /** Remove stored vault key (and optionally the toggle) from preferences. */
     fun clearStoredKey(context: Context) {
         try {
-            PreferenceManager.getDefaultSharedPreferences(context).edit()
+            AppPreferences.getDefaultSharedPreferences(context).edit()
                 .remove(PREF_ENCRYPTED_KEY).apply()
         } catch (_: RuntimeException) { }
     }
@@ -332,7 +331,7 @@ object BiometricKeyStore {
                     }
                     if (!permitted()) { onResult(false, BiometricError.CANCELLED); return }
                     try {
-                        PreferenceManager.getDefaultSharedPreferences(activity).edit()
+                        AppPreferences.getDefaultSharedPreferences(activity).edit()
                             .putString(PREF_ENCRYPTED_KEY, encoded)
                             .putBoolean(prefKeyEnabled(activity), true)
                             .apply()
@@ -403,7 +402,7 @@ object BiometricKeyStore {
         }
         val encoded: String?
         try {
-            encoded = PreferenceManager.getDefaultSharedPreferences(activity).getString(PREF_ENCRYPTED_KEY, null)
+            encoded = AppPreferences.getDefaultSharedPreferences(activity).getString(PREF_ENCRYPTED_KEY, null)
         } catch (_: RuntimeException) {
             onResult(Result.failure(RuntimeException(BiometricError.FAILED.name)))
             return

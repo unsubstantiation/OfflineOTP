@@ -3058,6 +3058,40 @@ fun main() {
         }
     }
 
+    check("View-free defaults preserve typed values credentials file identity and initialization marker") {
+        val fixture = SettingsFixture()
+        val context = fixture.context
+        val store = fixture.store
+        val preferences = com.fairuniversal.offlineotp.Utilities.AppPreferences
+        expect(preferences.getDefaultSharedPreferences(context) === store, { "default preference file changed" })
+        fixture.seed(R.string.settings_key_encryption, "password")
+        fixture.seed(R.string.settings_key_auth_credentials, "keep-verifier")
+        fixture.seed(R.string.settings_key_backup_password_enc, "keep-encrypted-backup")
+        store.edit().putInt(context.getString(R.string.settings_key_auth_inactivity_delay), 777).commit()
+        preferences.setDefaultValues(context, R.xml.preferences, false)
+        expect(fixture.settings.getEncryption() == Constants.EncryptionType.PASSWORD, { "default replaced encryption" })
+        expect(fixture.settings.getAuthCredentials() == "keep-verifier", { "default replaced credentials" })
+        expect(store.getString(context.getString(R.string.settings_key_backup_password_enc), "") == "keep-encrypted-backup",
+            { "default touched encrypted backup password" })
+        expect(fixture.settings.getAuthInactivityDelay() == 777, { "default replaced chosen timeout" })
+        expect(store.getInt(context.getString(R.string.settings_key_tap_to_reveal_timeout), -1) == 30,
+            { "number default lost integer type" })
+        expect(store.getString(context.getString(R.string.settings_key_auto_backup_keep), "missing") == "0",
+            { "list default lost string type" })
+        expect(store.getStringSet(context.getString(R.string.settings_key_search_includes), emptySet()) == setOf("label", "issuer"),
+            { "multi-select defaults changed" })
+        expect(store.getBoolean(context.getString(R.string.settings_key_relock_screen_off), false), { "boolean default missing" })
+        store.edit().remove(context.getString(R.string.settings_key_relock_screen_off)).commit()
+        preferences.setDefaultValues(context, R.xml.preferences, false)
+        expect(!store.contains(context.getString(R.string.settings_key_relock_screen_off)), { "ignored initialization marker" })
+        preferences.setDefaultValues(context, R.xml.preferences, true)
+        expect(store.getBoolean(context.getString(R.string.settings_key_relock_screen_off), false), { "reset failed to reapply defaults" })
+        expect(fixture.settings.getAuthCredentials() == "keep-verifier", { "reset defaults overwrote credentials" })
+        expect(android.content.Context.preferenceFileRequests.all { it.second == android.content.Context.MODE_PRIVATE },
+            { "preference file permissions changed" })
+        expectThrows(IllegalArgumentException::class.java) { preferences.setDefaultValues(context, -1, true) }
+    }
+
     check("Settings host transactions use the same existing preference store") {
         val context = Context()
         val original = android.preference.PreferenceManager.getDefaultSharedPreferences(context)

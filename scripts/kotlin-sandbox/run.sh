@@ -210,6 +210,7 @@ APP_SOURCES=(
     "$KOTLIN_APP/Utilities/ScanQRCodeFromFile.kt"
     "$KOTLIN_APP/Utilities/SecretKeyWrapper.kt"
     "$KOTLIN_APP/Utilities/Settings.kt"
+    "$KOTLIN_APP/Utilities/AppPreferences.kt"
     "$KOTLIN_APP/Utilities/StorageAccessHelper.kt"
     "$KOTLIN_APP/Utilities/Tools.kt"
     "$KOTLIN_APP/Utilities/UIHelper.kt"

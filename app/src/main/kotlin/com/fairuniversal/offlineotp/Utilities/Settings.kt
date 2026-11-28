@@ -28,10 +28,8 @@ import android.content.res.Configuration
 import android.net.Uri
 import android.os.Build
 import android.os.SystemClock
-import android.preference.PreferenceManager
 import android.util.Base64
 
-import com.fairuniversal.offlineotp.Preferences.CredentialsPreference
 import com.fairuniversal.offlineotp.R
 
 import java.nio.charset.StandardCharsets
@@ -50,7 +48,7 @@ import javax.crypto.SecretKey
  * Runs deprecated-preference migrations on construction when no staged vault transaction is pending.
  */
 open class Settings(private val context: Context) {
-    private val settings: SharedPreferences = PreferenceManager.getDefaultSharedPreferences(context)
+    private val settings: SharedPreferences = AppPreferences.getDefaultSharedPreferences(context)
 
     init {
         if (DatabaseHelper.recoverPendingDatabase(context)) migrateDeprecatedSettings()
@@ -237,7 +235,7 @@ open class Settings(private val context: Context) {
             }
             if (!editor.commit()) return
 
-            PreferenceManager.setDefaultValues(context, R.xml.preferences, true)
+            AppPreferences.setDefaultValues(context, R.xml.preferences, true)
         }
     }
 
@@ -265,7 +263,7 @@ open class Settings(private val context: Context) {
 
     open fun getAuthMethod(): Constants.AuthMethod {
         if (DatabaseHelper.hasPortableVault(context)) return Constants.AuthMethod.PASSWORD
-        val authString = getString(R.string.settings_key_auth, CredentialsPreference.DEFAULT_VALUE.name.lowercase(Locale.ENGLISH))
+        val authString = getString(R.string.settings_key_auth, Constants.AuthMethod.NONE.name.lowercase(Locale.ENGLISH))
         return Constants.AuthMethod.fromStored(authString)
     }
 

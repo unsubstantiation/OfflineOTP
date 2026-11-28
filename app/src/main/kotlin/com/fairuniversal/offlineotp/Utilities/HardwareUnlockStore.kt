@@ -2,7 +2,6 @@ package com.fairuniversal.offlineotp.Utilities
 
 import android.content.Context
 import android.content.SharedPreferences
-import android.preference.PreferenceManager
 import java.security.MessageDigest
 import java.util.Base64
 import javax.crypto.SecretKey
@@ -14,7 +13,7 @@ internal object HardwareUnlockStore {
 
     fun read(context: Context): ByteArray? {
         return try {
-            val encoded = PreferenceManager.getDefaultSharedPreferences(context).getString(KEY, null) ?: return null
+            val encoded = AppPreferences.getDefaultSharedPreferences(context).getString(KEY, null) ?: return null
             if (encoded.length > MAX_ENCODED) return null
             val bytes = Base64.getDecoder().decode(encoded)
             if (HardwareUnlockEnvelope.request(bytes) == null) null else bytes
@@ -40,7 +39,7 @@ internal object HardwareUnlockStore {
                 if (recovered == null || !MessageDigest.isEqual(original, recovered)) return false
                 val value = Base64.getEncoder().encodeToString(envelope)
                 if (value.length > MAX_ENCODED || !permitted()) return false
-                return PreferenceManager.getDefaultSharedPreferences(context).edit().putString(KEY, value).commit()
+                return AppPreferences.getDefaultSharedPreferences(context).edit().putString(KEY, value).commit()
             } catch (_: RuntimeException) {
                 return false
             } finally {
@@ -53,7 +52,7 @@ internal object HardwareUnlockStore {
     /** Removing the wrapper never changes the password vault or the hardware credential. */
     fun remove(context: Context, generation: Long, key: SecretKey): Boolean = synchronized(VaultSession.MutationLock) {
         if (!VaultSession.isCurrent(generation) || VaultSession.getKey() !== key) return@synchronized false
-        try { PreferenceManager.getDefaultSharedPreferences(context).edit().remove(KEY).commit() }
+        try { AppPreferences.getDefaultSharedPreferences(context).edit().remove(KEY).commit() }
         catch (_: RuntimeException) { false }
     }
 
@@ -61,7 +60,7 @@ internal object HardwareUnlockStore {
     fun clearOnVaultChange(editor: SharedPreferences.Editor) { editor.remove(KEY) }
 
     fun clearAfterReset(context: Context) {
-        try { PreferenceManager.getDefaultSharedPreferences(context).edit().remove(KEY).commit() }
+        try { AppPreferences.getDefaultSharedPreferences(context).edit().remove(KEY).commit() }
         catch (_: RuntimeException) { }
     }
 }
