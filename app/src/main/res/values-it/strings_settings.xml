@@ -40,10 +40,6 @@
     <string name="settings_title_backup_ask">Chiedi un nome di file</string>
     <string name="settings_title_backup_location">Posizione di backup predefinita</string>
     <string name="settings_title_backup_broadcasts">Backup Broadcast</string>
-    <string name="settings_title_openpgp_provider">Provider OpenPGP</string>
-    <string name="settings_title_openpgp_key_encrypt">Chiave di crittografia OpenPGP</string>
-    <string name="settings_title_openpgp_key_sign">Chiave di firma OpenPGP (opzionale)</string>
-    <string name="settings_title_openpgp_verify">Verifica i backup crittografati</string>
     <string name="settings_title_special_features">Abilita funzionalità speciali</string>
     <string name="settings_title_enable_screenshot">Abilita screenshot</string>
     <string name="settings_title_enable_android_backup_service">Abilita la sincronizzazione di Android</string>
@@ -81,8 +77,6 @@ sarà richiesta nuovamente l\'autenticazione</string>
     <string name="settings_desc_backup_location_set">La posizione di backup è stata scelta</string>
     <string name="settings_desc_auto_backup_password_enc">Crea un nuovo backup cifrato quando vengono create nuove
 voci o editate, se le condizioni delle impostazioni sono configurate</string>
-    <string name="settings_desc_openpgp_verify">I backup crittografati verranno importati solo se
-        firmati con una chiave valida</string>
     <string name="settings_desc_special_features">Deselezionare per disattivare nuovamente le funzionalità speciali</string>
     <string name="settings_desc_clear_keystore">Eliminare la chiave di crittografia dal KeyStore</string>
     <!-- Toasts -->

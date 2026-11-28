@@ -40,10 +40,6 @@
     <string name="settings_title_backup_ask">Preguntar polo nome do ficheiro</string>
     <string name="settings_title_backup_location">Localización por omisión</string>
     <string name="settings_title_backup_broadcasts">Respaldo Broadcasts</string>
-    <string name="settings_title_openpgp_provider">Provedor OpenPGP</string>
-    <string name="settings_title_openpgp_key_encrypt">Chave de cifrado OpenPGP</string>
-    <string name="settings_title_openpgp_key_sign">Chave de firma OpenPGP (optativa)</string>
-    <string name="settings_title_openpgp_verify">Comprobar copias de seguranza cifradas</string>
     <string name="settings_title_special_features">Activar funcionalidades especiais</string>
     <string name="settings_title_enable_screenshot">Activar capturas de pantalla</string>
     <string name="settings_title_enable_android_backup_service">Activar Android sync</string>
@@ -81,8 +77,6 @@ a campos de contrasinal dentro da app</string>
     <string name="settings_desc_backup_location_set">Foi escollida a localización para a copia</string>
     <string name="settings_desc_auto_backup_password_enc">Crea unha nova copia de apoio cifrada cando
         se engaden novas entradas, ou se editan, se se dan as condicións</string>
-    <string name="settings_desc_openpgp_verify">As copias de apoio cifradas só se importan
-        se están asinadas con unha chave válida</string>
     <string name="settings_desc_special_features">Desmarcar para desactivar as funcionalidades especiais</string>
     <string name="settings_desc_clear_keystore">Eliminar a chave de cifrado da KeyStore</string>
     <!-- Toasts -->

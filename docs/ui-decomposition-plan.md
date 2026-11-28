@@ -1,5 +1,7 @@
 # UI decomposition plan
 
+Historical context: full-vault OpenPGP backups and their external-provider integration have since been removed; see [current scope](openpgp-client-parity.md). Credential/key/message engines remain.
+
 > **Historical record:** findings, paths and test results below describe the reviewed revision,
 > not current implementation or verification. See [current status](shared-ui-migration-status.md)
 > and the [documentation index](README.md).

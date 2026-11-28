@@ -19,8 +19,8 @@ import java.security.GeneralSecurityException
 
 /**
  * [OpenPgpPort] backed by the embedded PGPainless 2.x library (BouncyCastle underneath). It speaks
- * standard OpenPGP with the shared backup JSON. Interchange also depends on the Android provider,
- * key capabilities and signature policy; desktop does not sign exports or verify signatures.
+ * standard OpenPGP messages. Interchange also depends on key capabilities
+ * and signature policy; this fallback does not sign messages or verify signatures.
  *
  * Key material is passed as standard-format byte blocks (armored or binary), keeping every
  * BouncyCastle type inside this adapter. The class is compile-verified in the no-network sandbox
@@ -31,8 +31,7 @@ class PgpainlessOpenPgpPort : OpenPgpPort {
 
     // PGPainless 2.x: the instance owns the OpenPGP implementation, the message builders and the
     // legacy-ring to BC api-type converters; the old static entry points are deprecated. Both
-    // handles are lazy so merely constructing the port (e.g. a BackupCoordinator that never runs
-    // an OpenPGP workflow) never touches the embedded library.
+    // handles are lazy so merely constructing the port (e.g. before an OpenPGP message workflow) never touches the embedded library.
     private val api: PGPainless by lazy { PGPainless.getInstance() }
     private val keyRingReader: KeyRingReader by lazy { KeyRingReader() }
 

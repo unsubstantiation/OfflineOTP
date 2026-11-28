@@ -47,13 +47,6 @@ class BackupFileNamesTest {
         assertNotEquals(Constants.BACKUP_FILENAME_CRYPT, name)
     }
 
-    @Test
-    fun openPgpNamesUseTheAndroidDatedTemplate() {
-        val name = BackupFileNames.openPgp(Date(0))
-        assertEquals("otp_accounts_1970-01-01_00-00-00.json.gpg", name)
-        assertNotEquals(Constants.BACKUP_FILENAME_PGP, name)
-        assertTrue(name.startsWith("otp_accounts_"))
-    }
 
     @Test
     fun twoExportsNeverShareAName() {

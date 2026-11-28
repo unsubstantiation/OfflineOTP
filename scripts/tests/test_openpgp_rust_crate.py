@@ -155,9 +155,6 @@ class OpenPgpRustCrateTest(unittest.TestCase):
         self.assertIn("Unified OpenPGP backend", a_text)
         self.assertIn("OpenKeychain", a_text)
 
-        coordinator = ROOT / "desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/control/BackupCoordinator.kt"
-        c_text = coordinator.read_text(encoding="utf-8")
-        self.assertIn("private val pgpPort: OpenPgpPort = RpgpOpenPgpPort()", c_text)
 
     def test_jvm_gradle_builds_compile_bindings_and_jna(self):
         desktop = (ROOT / "desktop/build.gradle").read_text(encoding="utf-8")
@@ -175,11 +172,8 @@ class OpenPgpRustCrateTest(unittest.TestCase):
         self.assertTrue(swift.is_file(), "ios OpenPgp.swift must exist")
         t = swift.read_text(encoding="utf-8")
         self.assertIn("protocol OpenPgpPort", t)
-        self.assertIn("enum OpenPgpBackupCodec", t)
         self.assertIn("struct RustOpenPgpPort", t)
         self.assertIn("OpenPgpError", t)
-        self.assertIn("OpenPgpAvailability", t)
-        self.assertIn("maxDocumentBytes", t)
         self.assertIn("emptyoutput", t.lower())
         self.assertIn("toolarge", t.lower())
         self.assertIn("OFFLINEOTP_OPENPGP_NATIVE", t)
@@ -188,8 +182,6 @@ class OpenPgpRustCrateTest(unittest.TestCase):
         self.assertIn("offlineotp_openpgp.decrypt", t)
         self.assertIn("backendUnavailable", t)
         self.assertIn("XCFramework", t)
-        self.assertIn("seal(port:", t)
-        self.assertIn("open(port:", t)
 
         package = (ROOT / "ios/Package.swift").read_text(encoding="utf-8")
         self.assertIn("Frameworks/offlineotp_openpgp.xcframework", package)

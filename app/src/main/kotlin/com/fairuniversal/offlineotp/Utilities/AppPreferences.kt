@@ -83,7 +83,6 @@ object AppPreferences {
         putString(R.string.settings_key_auto_backup_password_enc, context.getString(R.string.settings_default_auto_backup_password_enc))
         putString(R.string.settings_key_auto_backup_keep, "0")
         putStringSet(R.string.settings_key_backup_broadcasts, context.resources.getStringArray(R.array.settings_empty_array).toSet())
-        putBoolean(R.string.settings_key_openpgp_verify, false)
         return editor.commit()
     }
 }

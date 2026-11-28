@@ -40,10 +40,6 @@
     <string name="settings_title_backup_ask">Vprašaj za ime datoteke</string>
     <string name="settings_title_backup_location">Default backup location</string>
     <string name="settings_title_backup_broadcasts">Varnostno kopiranje preko zunanjih naprav</string>
-    <string name="settings_title_openpgp_provider">OpenPGP ponudnik</string>
-    <string name="settings_title_openpgp_key_encrypt">OpenPGP kodirni ključ</string>
-    <string name="settings_title_openpgp_key_sign">OpenPGP podpisna komponenta (po želji)</string>
-    <string name="settings_title_openpgp_verify">Preveri kodirane varnostne kopije</string>
     <string name="settings_title_special_features">Omogočite posebne možnosti</string>
     <string name="settings_title_enable_screenshot">Omogoči zajemanje posnetka zaslona</string>
     <string name="settings_title_enable_android_backup_service">Omogoči android sinhronizacijo</string>
@@ -81,8 +77,6 @@
     <string name="settings_desc_backup_location_set">Backup location has been chosen</string>
     <string name="settings_desc_auto_backup_password_enc">Creates a new encrypted backup when new
         entries are added, or edited, if settings conditions are met</string>
-    <string name="settings_desc_openpgp_verify">Kodirane varnostne kopije so lahko uvožene, če so 
-        podpisane z veljavnim ključem</string>
     <string name="settings_desc_special_features">Odoznači za ponovno onemogočenje posebnih funkcij</string>
     <string name="settings_desc_clear_keystore">Izbrišite kodirni ključ iz KeyStore</string>
     <!-- Toasts -->
@@ -90,7 +84,7 @@
         zaklepanje zaslona ( Nastavitve -&gt; Varnost -&gt; Zaklepanje zaslona)</string>
     <string name="settings_toast_encryption_changing">Poskus spreminjanja kodiranja zbirke podatkov je v teku,
         prosim počakajte!</string>
-    <string name="settings_toast_encryption_change_success">Uspešno spremenjeno kodiranje 
+    <string name="settings_toast_encryption_change_success">Uspešno spremenjeno kodiranje
         zbirke podatkov!</string>
     <string name="settings_toast_encryption_change_failed">Spreminjanje kodiranje zbirke podatkov ni uspelo,
         obnavljanja prejšnjega načina kodiranja!</string>

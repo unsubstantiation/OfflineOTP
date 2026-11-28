@@ -40,10 +40,6 @@
     <string name="settings_title_backup_ask">Fitxategi-izena galdetu</string>
     <string name="settings_title_backup_location">Segurtasun-kopien defektuzko kokalekua</string>
     <string name="settings_title_backup_broadcasts">Kanpotik eskatutako segurtasun-kopiak</string>
-    <string name="settings_title_openpgp_provider">OpenPGP hornitzailea</string>
-    <string name="settings_title_openpgp_key_encrypt">OpenPGP zifratze-gakoa</string>
-    <string name="settings_title_openpgp_key_sign">OpenPGP sinadura-gakoa (hautazkoa)</string>
-    <string name="settings_title_openpgp_verify">Egiaztatu zifratutako segurtasun-kopiak</string>
     <string name="settings_title_special_features">Ezarpen bereziak aktibatu</string>
     <string name="settings_title_enable_screenshot">Pantaila-irudiak ateratzea baimendu</string>
     <string name="settings_title_enable_android_backup_service">Android sinkronizazioa aktibatu</string>
@@ -81,8 +77,6 @@
     <string name="settings_desc_backup_location_set">Segurtasun kopien kokalekua ondo aukeratu da</string>
     <string name="settings_desc_auto_backup_password_enc">Ezarpenaren baldintzak betetzen badira,
         zifratutako segurtasun kopia bat sortuko da sarrerak sortu edo editatzean</string>
-    <string name="settings_desc_openpgp_verify">Zifratutako segurtasun kopiak baliozkoa den gako
-        batekin sinatuta badaude barrik inportatuko dira</string>
     <string name="settings_desc_special_features">Desaktibatu aukera bereziak berriz desaktibatzeko</string>
     <string name="settings_desc_clear_keystore">Ezabatu zifratze-gakoa KeyStoretik</string>
     <!-- Toasts -->

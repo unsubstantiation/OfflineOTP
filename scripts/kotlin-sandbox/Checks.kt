@@ -27,8 +27,6 @@ import com.fairuniversal.offlineotp.Tasks.EncryptedRestoreTask
 import com.fairuniversal.offlineotp.Tasks.FinishIntroTask
 import com.fairuniversal.offlineotp.Tasks.GenericBackupTask
 import com.fairuniversal.offlineotp.Tasks.GenericRestoreTask
-import com.fairuniversal.offlineotp.Tasks.PGPBackupTask
-import com.fairuniversal.offlineotp.Tasks.PGPRestoreTask
 import com.fairuniversal.offlineotp.Tasks.TaskCancellation
 import com.fairuniversal.offlineotp.Tasks.TaskCompletion
 import com.fairuniversal.offlineotp.Tasks.TaskController
@@ -51,8 +49,6 @@ import com.fairuniversal.offlineotp.Utilities.AutomaticBackupPruner
 import com.fairuniversal.offlineotp.Utilities.BackupHelper
 import com.fairuniversal.offlineotp.Utilities.StorageAccessHelper
 import com.fairuniversal.offlineotp.Utilities.NotificationHelper
-import com.fairuniversal.offlineotp.Utilities.OpenPgpMode
-import com.fairuniversal.offlineotp.Utilities.OpenPgpKeyFilePolicy
 import com.fairuniversal.offlineotp.Utilities.ScanQRCodeFromFile
 import com.fairuniversal.offlineotp.Utilities.DatabaseHelper
 import com.fairuniversal.offlineotp.Utilities.EntryPersistence
@@ -997,8 +993,6 @@ private class SettingsResources(
             R.array.settings_values_backup_broadcasts -> arrayOf("encrypted")
             R.array.settings_entries_auto_backup_password_enc -> arrayOf("Off", "New entries", "Any edits")
             R.array.settings_values_auto_backup_password_enc -> arrayOf("off", "new_entries", "all_edits")
-            R.array.settings_entries_openpgp_mode -> arrayOf("Separate app", "Key files")
-            R.array.settings_values_openpgp_mode -> arrayOf("provider", "key_file")
             R.array.settings_entries_tag_functionality -> arrayOf("Match any", "Match all", "Select one")
             R.array.settings_values_tag_functionality -> arrayOf("or", "and", "single")
             R.array.settings_entries_auto_backup_keep -> arrayOf("Off", "Keep 5", "Keep 10", "Keep 20", "Keep 50")
@@ -3592,18 +3586,10 @@ fun main() {
                 { "success reports the wrong state" })
         expect(success.payload == "offlineotp-backup.json", { "file name payload changed" })
         expect(success.messageId == R.string.backup_toast_export_success, { "success message id changed" })
-        expect(!success.isPGP && success.decryptIntent == null && success.uri == null, { "PGP defaults changed" })
 
         val failure = BackupTaskResult.failure(BackupTaskResult.ResultType.RESTORE, 4242)
         expect(!failure.success && failure.payload == null && failure.messageId == 4242,
                 { "failure reports the wrong state" })
-
-        val decryptIntent = Intent()
-        val uri = Uri()
-        val pgp = BackupTaskResult(BackupTaskResult.ResultType.RESTORE, true, "decrypted", 0, true, decryptIntent, uri)
-        expect(pgp.isPGP && pgp.decryptIntent === decryptIntent && pgp.uri === uri, { "PGP constructor changed" })
-        pgp.isPGP = false
-        expect(!pgp.isPGP, { "isPGP is no longer writable" })
 
         // payload can be the whole parsed database; the default toString must not broadcast it.
         expect(!success.toString().contains("offlineotp-backup"), { "payload leaked through toString" })
@@ -3934,15 +3920,8 @@ fun main() {
         expectField(result, "payload", String::class.java, false)
         expectField(result, "messageId", INT_TYPE, false)
         expectField(result, "resultType", BackupTaskResult.ResultType::class.java, false)
-        val isPgp = field(result, "isPGP") ?: throw AssertionError("Missing field BackupTaskResult.isPGP")
-        expect(isPgp.type == BOOLEAN_TYPE && !Modifier.isFinal(isPgp.modifiers),
-                { "isPGP must stay a writable public field" })
-        expectField(result, "decryptIntent", Intent::class.java, false)
-        expectField(result, "uri", Uri::class.java, false)
         expectMethod(result, "static BackupTaskResult success(ResultType,String)")
         expectMethod(result, "static BackupTaskResult failure(ResultType,int)")
-        expect(result.declaredConstructors.any { !it.isSynthetic && it.parameterCount == 7 },
-                { "missing the seven-argument constructor" })
         expect(result.declaredConstructors.any { !it.isSynthetic && it.parameterCount == 4 },
                 { "missing the four-argument constructor" })
         expect(BackupTaskResult.ResultType::class.java.isEnum, { "ResultType is not an enum" })
@@ -4012,7 +3991,7 @@ fun main() {
         // ChangeEncryptionTask implements EncryptionHelper.EncryptionChangeCallback, a platform-free
         // interface that is compiled here; the Python source guards pin the rest of its shape.
         for (task in listOf(AuthenticationTask::class.java, GenericBackupTask::class.java,
-                GenericRestoreTask::class.java, PGPBackupTask::class.java, PGPRestoreTask::class.java,
+                GenericRestoreTask::class.java,
                 EncryptedBackupTask::class.java, EncryptedRestoreTask::class.java,
                 ChangeCredentialsTask::class.java, FinishIntroTask::class.java)) {
             expect(Modifier.isPublic(task.modifiers), { "${task.simpleName} is not public" })
@@ -4053,13 +4032,6 @@ fun main() {
         expect(constructorParameters(EncryptedRestoreTask::class.java, 3) ==
                 listOf(Context::class.java, Uri::class.java, String::class.java),
                 { "EncryptedRestoreTask(Context,Uri,String) changed" })
-        expect(constructorParameters(PGPRestoreTask::class.java, 3) ==
-                listOf(Context::class.java, Uri::class.java, Intent::class.java),
-                { "PGPRestoreTask(Context,Uri,Intent) changed" })
-        expect(constructorParameters(PGPBackupTask::class.java, 3) ==
-                listOf(Context::class.java, String::class.java, Uri::class.java),
-                { "PGPBackupTask(Context,String,Uri) changed" })
-
         fun expectProtected(type: Class<*>, name: String, returnType: Class<*>) {
             // Generic overrides also produce public volatile bridge methods; assert the real one.
             val method = type.declaredMethods.first { it.name == name && !it.isBridge && !it.isSynthetic }
@@ -4071,7 +4043,6 @@ fun main() {
         expectProtected(AuthenticationTask::class.java, "doInBackground", AuthenticationOutcome::class.java)
         expectProtected(AuthenticationTask::class.java, "discardResult", Void.TYPE)
         expectProtected(EncryptedRestoreTask::class.java, "doInBackground", BackupTaskResult::class.java)
-        expectProtected(PGPRestoreTask::class.java, "doInBackground", BackupTaskResult::class.java)
 
         // The intro result keeps both Java constructors and its public final fields.
         val introResult = FinishIntroTask.Result::class.java
@@ -4298,13 +4269,6 @@ fun main() {
             "getNoTagsToggle()Z",
             "getOldCredentials(Lcom/fairuniversal/offlineotp/Utilities/Constants\$AuthMethod;)Ljava/lang/String;",
             "getAutoBackupKeepCount()I",
-            "getOpenPGPEncryptionUserIDs()Ljava/lang/String;",
-            "getOpenPGPMode()Lcom/fairuniversal/offlineotp/Utilities/OpenPgpMode;",
-            "getOpenPGPProvider()Ljava/lang/String;",
-            "getOpenPGPRecipientFiles()Ljava/util/List;",
-            "getOpenPGPSecretFile()Ljava/lang/String;",
-            "getOpenPGPSigningKey()J",
-            "getOpenPGPVerify()Z",
             "getPanicResponse()Ljava/util/Set;",
             "getRelockOnBackground()Z",
             "getRelockOnScreenOff()Z",
@@ -4351,9 +4315,6 @@ fun main() {
             "setIterations(I)V",
             "setLocale(Ljava/lang/String;)V",
             "setNoTagsToggle(Ljava/lang/Boolean;)V",
-            "setOpenPGPMode(Lcom/fairuniversal/offlineotp/Utilities/OpenPgpMode;)V",
-            "setOpenPGPRecipientFiles(Ljava/util/Set;)V",
-            "setOpenPGPSecretFile(Ljava/lang/String;)V",
             "setSalt([B)V",
             "setSortMode(Lcom/fairuniversal/offlineotp/Utilities/Constants\$SortMode;)V",
             "setSpecialFeatures(Z)V",
@@ -4495,35 +4456,6 @@ fun main() {
         expect(!settings.getUsedTokensDialogShown(), { "used tokens dialog" })
         expect(!settings.getFirstTimeWarningShown(), { "first-time warning" })
         expect(!settings.getSpecialFeatures(), { "special features" })
-        expect(!settings.getOpenPGPVerify(), { "OpenPGP verify" })
-        expect(settings.getOpenPGPSigningKey() == 0L, { "OpenPGP signing key" })
-        expect(settings.getOpenPGPProvider() == "" && settings.getOpenPGPEncryptionUserIDs() == "",
-                { "the OpenPGP selectors must default to empty" })
-        // New setups use the bundled engine, while legacy provider configurations are retained.
-        expect(settings.getOpenPGPMode() == OpenPgpMode.KEY_FILE,
-                { "new OpenPGP setups must default to the bundled engine" })
-        fixture.seed(R.string.settings_key_openpgp_provider, "org.example.provider")
-        expect(settings.getOpenPGPMode() == OpenPgpMode.PROVIDER, { "legacy provider configuration lost" })
-        expect(settings.getOpenPGPRecipientFiles().isEmpty() && settings.getOpenPGPSecretFile() == "",
-                { "no OpenPGP key document is selected by default" })
-        settings.setOpenPGPMode(OpenPgpMode.KEY_FILE)
-        expect(settings.getOpenPGPMode() == OpenPgpMode.KEY_FILE, { "the key-file mode must round-trip" })
-        settings.setOpenPGPMode(OpenPgpMode.PROVIDER)
-        expect(settings.getOpenPGPMode() == OpenPgpMode.PROVIDER, { "the provider mode must round-trip" })
-        // Only bounded content grants are kept; a raw path must never become a key document.
-        settings.setOpenPGPRecipientFiles(setOf(
-            "content://keys/document/2", "content://keys/document/1",
-            "content://keys/document/2", "/sdcard/secret.asc", ""))
-        expect(settings.getOpenPGPRecipientFiles() ==
-                listOf("content://keys/document/1", "content://keys/document/2"),
-                { "recipient grants must be filtered, de-duplicated and ordered" })
-        settings.setOpenPGPSecretFile("/sdcard/secret.asc")
-        expect(settings.getOpenPGPSecretFile() == "", { "a raw path must be rejected as a secret key" })
-        settings.setOpenPGPSecretFile("content://keys/document/secret")
-        expect(settings.getOpenPGPSecretFile() == "content://keys/document/secret",
-                { "a content grant must be kept as the secret key document" })
-        settings.setOpenPGPRecipientFiles(emptySet())
-        settings.setOpenPGPSecretFile("")
         expect(!settings.isBackupLocationSet(), { "no backup location is configured by default" })
         expect(settings.getBackupPassword() == "" && settings.getBackupPasswordEnc() == "",
                 { "the backup password must default to empty" })
@@ -7088,51 +7020,6 @@ fun main() {
                 { "system cancel left mutated tag states behind: ${tagsAdapter.getTagsWithState()}" })
     }
 
-    check("binary OpenPGP backup and restore tasks preserve non-UTF8 packet bytes") {
-        val directory = java.nio.file.Files.createTempDirectory("offlineotp-pgp-binary").toFile()
-        try {
-            val resolver = FakeResolver()
-            val context = FakeStorageContext(resolver, File(directory, "cache"))
-            val target = File(directory, "vault.pgp")
-            val uri = contentUri("document", "vault.pgp")
-            // Valid binary OpenPGP packet header bytes (0x85, 0x99, 0xFF, 0xFE) are invalid UTF-8
-            // sequences that String(bytes, UTF_8) replaces with U+FFFD (EF BF BD).
-            val binaryPgpPacket = byteArrayOf(
-                0x85.toByte(), 0x01, 0x0C, 0x03, 0x99.toByte(), 0xFF.toByte(), 0xFE.toByte(), 0x00, 0x42
-            )
-
-            resolver.target = target
-            val attempt = VaultSession.beginUnlock()
-            expect(VaultSession.activate(SecretKeySpec(ByteArray(32) { 7 }, "AES"), attempt.generation)
-                    is SessionCommandResult.Applied, { "failed to activate test vault session" })
-            val writeResult = withPoisonedTransaction {
-                val writeTask = object : PGPBackupTask(context, "", uri) {
-                    fun runNow(): BackupTaskResult = doInBackground()
-                }.apply {
-                    rawPayload = binaryPgpPacket
-                }
-                writeTask.runNow()
-            }
-            expect(writeResult.success, { "binary PGPBackupTask failed" })
-            expect(target.readBytes().contentEquals(binaryPgpPacket),
-                    { "PGPBackupTask corrupted binary OpenPGP bytes" })
-
-            resolver.input = ByteArrayInputStream(binaryPgpPacket)
-            val readResult = withPoisonedTransaction {
-                val readTask = object : PGPRestoreTask(context, uri, Intent("decrypt")) {
-                    fun runNow(): BackupTaskResult = doInBackground()
-                }
-                readTask.runNow()
-            }
-            expect(readResult.success && readResult.isPGP, { "binary PGPRestoreTask failed" })
-            expect(readResult.rawPayload != null && readResult.rawPayload!!.contentEquals(binaryPgpPacket),
-                    { "PGPRestoreTask did not preserve raw binary OpenPGP bytes" })
-        } finally {
-            VaultSession.lock()
-            directory.deleteRecursively()
-        }
-    }
-
     check("cancelling a pending single tap prevents recycled card rows from firing stale clicks") {
         val view = FakeView()
         val listener = RecordingListener()
@@ -7912,49 +7799,6 @@ fun main() {
         linkedSession.destroy()
     }
 
-    check("in-app OpenPGP availability needs a backend and the right key documents") {
-        // Neither action is offered without the engine: the buttons must explain themselves rather
-        // than let the user pick a destination that cannot be written.
-        val offline = OpenPgpKeyFilePolicy.availability(
-            backendAvailable = false, recipientCount = 2, secretKeyConfigured = true)
-        expect(!offline.canEncrypt && !offline.canRestore,
-            { "a missing backend must disable both OpenPGP actions" })
-        val recipientsOnly = OpenPgpKeyFilePolicy.availability(true, 1, false)
-        expect(recipientsOnly.canEncrypt && !recipientsOnly.canRestore,
-            { "recipients enable export but not restore" })
-        val secretOnly = OpenPgpKeyFilePolicy.availability(true, 0, true)
-        expect(!secretOnly.canEncrypt && secretOnly.canRestore,
-            { "a secret key enables restore but not export" })
-        expect(!OpenPgpKeyFilePolicy.availability(true, OpenPgpKeyFilePolicy.MAX_RECIPIENTS + 1, true).canEncrypt,
-            { "the recipient ceiling must match the native backend" })
-
-        // Only bounded content grants become key documents; a raw path is never read.
-        expect(OpenPgpKeyFilePolicy.isUsableKeyUri("content://keys/document/1"),
-            { "a content grant must be usable" })
-        for (rejected in listOf(null, "", "content://", "/sdcard/key.asc", "file:///sdcard/key.asc",
-                "https://example.test/key.asc")) {
-            expect(!OpenPgpKeyFilePolicy.isUsableKeyUri(rejected),
-                { "an unusable key document was accepted: $rejected" })
-        }
-        val recipients = OpenPgpKeyFilePolicy.recipients(
-            setOf("content://keys/2", "content://keys/1", "content://keys/2", "/sdcard/key.asc"))
-        expect(recipients == listOf("content://keys/1", "content://keys/2"),
-            { "recipients must be filtered, de-duplicated and stably ordered" })
-
-        // The packaged adapter is compiled here without the native library, so it must report
-        // unavailable and refuse to encrypt rather than silently falling back to another engine.
-        val port = com.fairuniversal.offlineotp.openpgp.RpgpOpenPgpPort()
-        expect(!port.isBackendAvailable(),
-            { "the sandbox has no jniLibs, so the backend must report unavailable" })
-        val refused = try {
-            port.encrypt(byteArrayOf(1, 2, 3), listOf(byteArrayOf(4, 5, 6)))
-            false
-        } catch (error: java.security.GeneralSecurityException) {
-            true
-        }
-        expect(refused, { "an unavailable backend must refuse to encrypt, not pretend success" })
-    }
-
     check("automatic backup retention prunes only this app's old automatic backups") {
         val uuidEnd = "-9b4d-4f6a-8e21-7c5d0b9a1e33"
         val treeUri = contentUri("tree", "retention-folder")
@@ -8634,7 +8478,7 @@ fun main() {
         }
     }
 
-    check("Android shared HardwareCopy, OpenPgpExport, and StorageLocation dialogs enforce filters and dismiss on lock") {
+    check("Android shared HardwareCopy and StorageLocation dialogs enforce filters and dismiss on lock") {
         val key = SecretKeySpec(ByteArray(32) { 29 }, "AES")
         val tempDir = java.io.File(System.getProperty("java.io.tmpdir"), "offlineotp-hw-copy-check-${System.nanoTime()}").apply { mkdirs() }
         val hwActivity = com.fairuniversal.offlineotp.Activities.HardwareKeyActivity()
@@ -8678,30 +8522,6 @@ fun main() {
             hwLock.invoke(hwActivity)
             expect(enrollmentView.dismissals > 0 && hwActivity.composeDialog == null,
                 { "locking did not dismiss HardwareEnrollmentComposeView" })
-
-            // OpenPgpExportComposeView on BackupActivity
-            PreferenceManager.reset()
-            VaultSession.open(key)
-            val backupActivity = object : BackupActivity() {
-                override fun getFilesDir(): java.io.File = tempDir
-            }
-            val backupSettings = withPoisonedTransaction { Settings(backupActivity) }
-            backupSettings.setOpenPGPRecipientFiles(
-                setOf("content://keys/document/bob.asc", "content://keys/document/alice.asc")
-            )
-            backupActivity.settings = backupSettings
-            BackupActivity::class.java.getDeclaredField("encryptionKey").apply { isAccessible = true }.set(backupActivity, key)
-            val backupWithKeyFile = BackupActivity::class.java.getDeclaredMethod("backupWithKeyFile", android.net.Uri::class.java)
-                .apply { isAccessible = true }
-            backupWithKeyFile.invoke(backupActivity, android.net.Uri.parse("content://backups/document/out.gpg"))
-            val pgpDialog = backupActivity.currentKeyFileDialog() as? com.fairuniversal.offlineotp.ui.host.OpenPgpExportComposeView
-                ?: throw AssertionError("expected OpenPgpExportComposeView on BackupActivity")
-            expect(pgpDialog.recipientNames == listOf("alice.asc", "bob.asc"),
-                { "unexpected OpenPGP recipient names: ${pgpDialog.recipientNames}" })
-            val backupLock = BackupActivity::class.java.getDeclaredMethod("onVaultLocked").apply { isAccessible = true }
-            backupLock.invoke(backupActivity)
-            expect(pgpDialog.dismissals > 0 && backupActivity.currentKeyFileDialog() == null,
-                { "locking did not dismiss OpenPgpExportComposeView" })
 
             // StorageLocationComposeView on SettingsActivity
             VaultSession.open(key)
@@ -8877,22 +8697,6 @@ fun main() {
                 PreferencesExport.setting(PreferencesExport.UI_SELECTED_TAGS, PreferencesExport.PLATFORM_DESKTOP) != null &&
                 PreferencesExport.setting(PreferencesExport.UI_UNTAGGED_SELECTED, PreferencesExport.PLATFORM_DESKTOP) != null,
                 { "expected minimize-on-copy and persisted tag selection keys in desktopCatalog" })
-            val noopPort = object : com.fairuniversal.offlineotp.Utilities.OpenPgpPort {
-                override fun encrypt(plaintext: ByteArray, recipientKeyBlocks: List<ByteArray>): ByteArray =
-                    plaintext.copyOf()
-                override fun decrypt(message: ByteArray, secretKeyBlock: ByteArray, passphrase: CharArray?): ByteArray =
-                    message.copyOf()
-            }
-            val sixtyFourKeys = (1..64).map { idx -> "k$idx".toByteArray(Charsets.UTF_8) }
-            expect(com.fairuniversal.offlineotp.Utilities.OpenPgpBackupCodec.seal(noopPort, "[]", sixtyFourKeys).isNotEmpty(),
-                { "OpenPgpBackupCodec.seal should accept 64 recipient key blocks" })
-            expectThrows(IllegalArgumentException::class.java) {
-                com.fairuniversal.offlineotp.Utilities.OpenPgpBackupCodec.seal(
-                    noopPort,
-                    "[]",
-                    (0..64).map { idx -> "k$idx".toByteArray(Charsets.UTF_8) }
-                )
-            }
             val seedMail = com.fairuniversal.offlineotp.Utilities.EmailMaterial.create(
                 "Personal", "alice@example.com",
                 "imap.example.com", 993, 0, 0, "alice", "in-pw", 1,
@@ -8938,8 +8742,7 @@ fun main() {
                 com.fairuniversal.offlineotp.ui.portable.PortableTapMode.normalizeRevealTimeoutSeconds(2) == 5 &&
                 com.fairuniversal.offlineotp.ui.portable.PortableTapMode.normalizeRevealTimeoutSeconds(999) == 600,
                 { "unexpected reveal timeout normalization" })
-            expect(com.fairuniversal.offlineotp.Utilities.BackupFileNames.encrypted(java.util.Date(0L), false) == "otp_accounts.json.aes" &&
-                com.fairuniversal.offlineotp.Utilities.BackupFileNames.openPgp(java.util.Date(0L), false) == "otp_accounts.json.gpg",
+            expect(com.fairuniversal.offlineotp.Utilities.BackupFileNames.encrypted(java.util.Date(0L), false) == "otp_accounts.json.aes",
                 { "BackupFileNames appendTimestamp=false should emit undated backup names" })
 
             val drawableDir = java.io.File("app/src/main/res/drawable")
@@ -9258,8 +9061,7 @@ fun main() {
         VaultSession.activate(SecretKeySpec(ByteArray(32) { 32 }, "AES"), unlock.generation)
         try {
             for (action in listOf(Constants.INTENT_BACKUP_SAVE_DOCUMENT_CRYPT,
-                Constants.INTENT_BACKUP_OPEN_DOCUMENT_CRYPT, Constants.INTENT_BACKUP_SAVE_DOCUMENT_PGP,
-                Constants.INTENT_BACKUP_OPEN_DOCUMENT_PGP)) {
+                Constants.INTENT_BACKUP_OPEN_DOCUMENT_CRYPT)) {
                 launch.invoke(main, action)
                 expect(requestCode == Constants.INTENT_MAIN_BACKUP, { "backup result route" })
                 expect(read.invoke(backup) == action, { "same-session action must be accepted" })
@@ -9719,36 +9521,6 @@ fun main() {
             dismissedTags.dismiss()
             dismissedTags.confirmSelection(0)
             expect(fixture.settings.getTagFunctionality() == Constants.TagFunctionality.SINGLE, { "dismissed tag form changed filtering" })
-            fixture.settings.setOpenPGPRecipientFiles(setOf("content://keys/recipient"))
-            fixture.settings.setOpenPGPSecretFile("content://keys/secret")
-            val originalRecipients = fixture.settings.getOpenPGPRecipientFiles()
-            overview.selectTool("pgpMode")
-            val pgpMode = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.SingleChoiceSelectionComposeView
-            pgpMode.confirmSelection(0)
-            expect(fixture.settings.getOpenPGPMode() == OpenPgpMode.PROVIDER, { "shared OpenPGP provider selection failed" })
-            fixture.seed(R.string.settings_key_openpgp_provider, "org.example.pgp")
-            publish.invoke(activity)
-            overview.selectTool("pgpProviderOptions")
-            val providerOptions = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.OpenPgpProviderOptionsComposeView
-            providerOptions.saveOptions("x".repeat(InputPolicy.MAX_TEXT_CHARS + 1), true)
-            expect(fixture.settings.getOpenPGPEncryptionUserIDs().isEmpty(), { "oversized provider recipients were saved" })
-            val recipientText = " Alice <alice@example.org>, bob@example.org, alice@example.org "
-            providerOptions.saveOptions(recipientText, true)
-            expect(fixture.settings.getOpenPGPEncryptionUserIDs() == recipientText && fixture.settings.getOpenPGPVerify(),
-                { "provider options did not preserve text/verification type" })
-            providerOptions.saveOptions("", false)
-            expect(fixture.settings.getOpenPGPVerify(), { "consumed provider form saved twice" })
-            overview.selectTool("pgpProviderOptions")
-            val replacedProvider = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.OpenPgpProviderOptionsComposeView
-            fixture.seed(R.string.settings_key_openpgp_provider, "org.example.replacement")
-            replacedProvider.saveOptions("", false)
-            expect(fixture.settings.getOpenPGPVerify(), { "provider form crossed provider identity change" })
-            publish.invoke(activity)
-            overview.selectTool("pgpProviderOptions")
-            val clearProviderOptions = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.OpenPgpProviderOptionsComposeView
-            clearProviderOptions.saveOptions("", false)
-            expect(fixture.settings.getOpenPGPEncryptionUserIDs().isEmpty() && !fixture.settings.getOpenPGPVerify(),
-                { "provider recipient clearing was rejected" })
             val importState = android.os.Bundle().apply {
                 putLong("settings_import_feedback_generation", VaultSession.generation())
                 putInt("settings_import_feedback_applied", 3)
@@ -9768,24 +9540,6 @@ fun main() {
             importState.putBoolean("settings_import_feedback_secrets", true)
             restoreImport.invoke(activity, importState)
             expect(importNotice() == visibleImportNotice, { "stale import handoff replaced current feedback" })
-            val requestCount = activity.startedRequests.size
-            overview.selectTool("pgpRecipients")
-            overview.selectTool("pgpSecret")
-            expect(activity.startedRequests.size == requestCount, { "provider mode exposed inactive key-file pickers" })
-            overview.selectTool("pgpMode")
-            val keyMode = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.SingleChoiceSelectionComposeView
-            keyMode.confirmSelection(1)
-            expect(fixture.settings.getOpenPGPMode() == OpenPgpMode.KEY_FILE && fixture.settings.getOpenPGPRecipientFiles() == originalRecipients &&
-                fixture.settings.getOpenPGPSecretFile() == "content://keys/secret", { "switching OpenPGP engines discarded configuration" })
-            overview.selectTool("pgpProvider")
-            expect(recreations == 0, { "key-file mode dispatched inactive provider destination" })
-            overview.selectTool("pgpRecipients")
-            expect(activity.startedRequests.last().second == Constants.INTENT_SETTINGS_OPENPGP_RECIPIENT_FILES &&
-                field("overviewPickerPending").get(activity) == true, { "shared OpenPGP recipient action did not use native document picker" })
-            overview.selectTool("pgpSecret")
-            expect(activity.startedRequests.size == requestCount + 1, { "pending OpenPGP picker allowed second picker" })
-            field("overviewPickerPending").set(activity, false)
-            publish.invoke(activity)
             fixture.seed(R.string.settings_key_auto_backup_password_enc, "all_edits")
             overview.selectTool("autoBackupMode")
             val autoBackupMode = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.SingleChoiceSelectionComposeView
@@ -9960,32 +9714,6 @@ fun main() {
             encSelection.dismiss()
             activity.dismissSettingsPrompts()
             expect(fixture.settings.getEncryption() == Constants.EncryptionType.PASSWORD, { "cancel changed encryption" })
-            val providerInfo = android.content.pm.ServiceInfo().apply { packageName = "example.pgp"; label = "Example PGP" }
-            android.content.pm.PackageManager.resolvedServices = listOf(android.content.pm.ResolveInfo().apply { serviceInfo = providerInfo })
-            fixture.seed(R.string.settings_key_openpgp_mode, "provider")
-            publish.invoke(activity)
-            overview.selectTool("pgpProvider")
-            val providerSelection = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.SingleChoiceSelectionComposeView
-            providerSelection.confirmSelection(1)
-            expect(fixture.settings.getOpenPGPProvider() == "example.pgp", { "shared provider selection did not save" })
-            overview.selectTool("pgpSigningKey")
-            val signing = org.openintents.openpgp.util.OpenPgpServiceConnection.lastConnection!!
-            signing.reportBound(object : org.openintents.openpgp.IOpenPgpService2 {})
-            val signingCallback = org.openintents.openpgp.util.OpenPgpApi.lastAsyncCallback!!
-            signingCallback.onReturn(Intent().putExtra("result_code", 1).putExtra("sign_key_id", 99L))
-            expect(fixture.settings.getOpenPGPSigningKey() == 99L && signing.unbinds == 1,
-                { "provider-owned selection did not persist and release service" })
-            signingCallback.onReturn(Intent().putExtra("result_code", 1).putExtra("sign_key_id", 100L))
-            expect(fixture.settings.getOpenPGPSigningKey() == 99L, { "replayed signing callback saved" })
-            overview.selectTool("pgpSigningKey")
-            val staleSigning = org.openintents.openpgp.util.OpenPgpServiceConnection.lastConnection!!
-            staleSigning.reportBound(object : org.openintents.openpgp.IOpenPgpService2 {})
-            val staleSigningCallback = org.openintents.openpgp.util.OpenPgpApi.lastAsyncCallback!!
-            fixture.seed(R.string.settings_key_openpgp_provider, "different.pgp")
-            staleSigningCallback.onReturn(Intent().putExtra("result_code", 1).putExtra("sign_key_id", 101L))
-            expect(fixture.settings.getOpenPGPSigningKey() == 99L && staleSigning.unbinds == 1,
-                { "provider change did not revoke pending signing selection" })
-            android.content.pm.PackageManager.resolvedServices = emptyList()
             field("canGoBack").set(activity, false)
             publish.invoke(activity)
             overview.selectTool("display")

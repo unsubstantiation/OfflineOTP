@@ -1,5 +1,7 @@
 # Language conversion assessment: security and Android compatibility
 
+Historical context: full-vault OpenPGP backups and their external-provider integration have since been removed; see [current scope](openpgp-client-parity.md). Credential/key/message engines remain.
+
 > **Historical assessment.** This reviews the 2026-10-14 baseline
 > (`be039203c2baa104a559e3a62beff96b70819881`). The app main sources are now fully Kotlin; see
 > the root [README](../README.md) for current build and test commands. Findings, risks and

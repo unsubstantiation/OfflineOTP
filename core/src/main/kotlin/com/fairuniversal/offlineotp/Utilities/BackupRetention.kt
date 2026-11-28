@@ -13,7 +13,7 @@ package com.fairuniversal.offlineotp.Utilities
  *
  * 1. **This app's automatic backups only.** [isPrunableName] accepts exactly the names
  *    `BackupHelper.backupFile` generates for an automatic export — `otp_accounts_<uuid>.json.aes`
- *    (and the `.json.gpg` an automatic OpenPGP export writes). A user's own export, a hand-named
+ *    only. A user's own export, a hand-named
  *    file, a restored backup or anything else in the folder is never a candidate, whatever its
  *    retention count says.
  * 2. **The newest [keep] snapshots are never touched.** [plan] returns only the documents older
@@ -40,7 +40,7 @@ object BackupRetention {
     class Candidate(val name: String, val lastModified: Long)
 
     /**
-     * True when [name] is an automatic encrypted or OpenPGP backup this app wrote, e.g.
+     * True when [name] is an automatic password-encrypted backup this app wrote, e.g.
      * `otp_accounts_3f2a….json.aes`. A dated manual export (`otp_accounts_2026-11-06_12-00-00.json.aes`)
      * is deliberately **not** matched: it has no UUID and a user may be keeping it on purpose.
      */

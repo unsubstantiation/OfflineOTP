@@ -33,7 +33,6 @@ def swift_names(name):
     return re.sub(r"_([a-z])", lambda match: match.group(1).upper(), name)
 
 
-
 # Chunk 9: assertions follow adapters into the sole portable card/list renderer.
 def card_render_chain():
     return "\n".join((ROOT / path).read_text() for path in (
@@ -175,43 +174,13 @@ class IosAppTest(unittest.TestCase):
     def test_automatic_backup_form_navigation_releases_private_not_public_inputs(self):
         host = app_sources()["ComposeVaultHost.swift"]
         helper = host.split("private func clearAutomaticBackupDraftSecrets()")[1].split("private func openSurface")[0]
-        self.assertIn("automaticSigningKey = nil", helper)
-        self.assertIn('draft.removeValue(forKey: "automaticSigningPassphrase")', helper)
+        self.assertIn('draft.removeValue(forKey: "automaticPassword")', helper)
+        self.assertIn('draft.removeValue(forKey: "automaticConfirmation")', helper)
         self.assertNotIn("automaticRecipientKeys = []", helper)
         self.assertIn('if surfaceKey == "automaticBackup" && key != surfaceKey { clearAutomaticBackupDraftSecrets() }', host)
         configure = host.split("private func configureAutomaticBackups")[1].split("func selectedAutomaticBackupFolder")[0]
         self.assertNotIn('draft["automaticOpenPgp"]', configure)
-        self.assertIn("automaticRecipientKeys = recipientKeys", configure)
 
-    def test_session_signing_credentials_never_enter_persistent_backup_configuration(self):
-        sources = app_sources()
-        config = sources["AutomaticBackupCredentialStore.swift"]
-        self.assertIn("let requiresSigning: Bool?", config)
-        self.assertNotIn("let signingKey", config)
-        self.assertNotIn("let signingPassphrase", config)
-        host = sources["ComposeVaultHost.swift"]
-        self.assertIn("BackupAutomationPolicy().resume(unlocked: store.isUnlocked, requiresSigning: config.requiresSigning == true", host)
-        self.assertIn("automaticBackup.reportSigningRequired()", host)
-        self.assertIn("requiresSigning: signingKey != nil", host)
-        self.assertIn("signingKey: signingKey, signingPassphrase: signingPassphrase", host)
-        self.assertIn('asCopy: kind != "openpgpAutomaticSigningKey"', sources["AppRootViewController.swift"])
-        self.assertIn("sealSigned(input.document, input.recipients, key, input.signingPassphrase)", sources["SessionAutomaticBackup.swift"])
-        self.assertIn("signingKey = nil; signingPassphrase = \"\"; sealSigned = nil", sources["SessionAutomaticBackup.swift"])
-
-    def test_automatic_openpgp_uses_snapshotted_bounded_certificates_and_mode_scoped_retention(self):
-        sources = app_sources()
-        self.assertIn('AutomaticBackupConfigurationCodec().canonical(text: text)', sources["AutomaticBackupCredentialStore.swift"])
-        self.assertIn("BackupAutomationPolicy().validRecipients(keys: arrays)", sources["AutomaticBackupCredentialStore.swift"])
-        backup = sources["SessionAutomaticBackup.swift"]
-        self.assertIn("sealRecipients(input.document, input.recipients)", backup)
-        self.assertIn("fileExtension: input.fileExtension", backup)
-        self.assertIn('guard ["aes", "pgp", "offlineotp"].contains(fileExtension)', backup)
-        self.assertIn("guard admitted() else { return false }", backup)
-        host = sources["ComposeVaultHost.swift"]
-        self.assertIn('onImport("openpgpAutomaticRecipient")', host)
-        self.assertIn("recipientKeys: config.recipientKeys ?? []", host)
-        self.assertIn("store.automaticOpenPgpEncoder()", host)
-        self.assertIn("AutomaticBackupConfiguration.validRecipients(automaticRecipientKeys + [data])", host)
 
     def test_card_display_form_commits_once_before_publishing_on_both_native_hosts(self):
         sources = app_sources()
@@ -1039,27 +1008,6 @@ class IosAppTest(unittest.TestCase):
         self.assertIn("PortableRow.KIND_SECURE -> OutlinedTextField(", renderer)
         self.assertIn("onChange(row.key, it)", renderer)
 
-    def test_openpgp_buttons_are_gated_by_the_backend(self):
-        """The availability helpers gate the portable rows, not a SwiftUI view."""
-        host = (SOURCES / "ComposeVaultHost.swift").read_text(encoding="utf-8")
-        self.assertIn("private func openPgpSection() -> PortableSection", host)
-        self.assertIn("let availability = store.openPgpAvailability", host)
-        self.assertIn('guard availability.canRestore else', host)
-        self.assertIn('"This build does not include the OpenPGP engine."', host)
-        self.assertIn('enabled: availability.canEncrypt', host)
-        self.assertIn('enabled: availability.canRestore', host)
-        self.assertIn("store.exportOpenPgpBackup(recipientKeyBlocks: openPgpRecipients)", host)
-        self.assertIn("store.restoreOpenPgpBackup(message: pendingImport,", host)
-
-        store = (SOURCES / "VaultStore.swift").read_text(encoding="utf-8")
-        self.assertIn("public var openPgpAvailability: OpenPgpAvailability", store)
-        self.assertIn(".inApp(backendAvailable: openPgp.isAvailable)", store)
-
-        port = (KIT / "OpenPgp.swift").read_text(encoding="utf-8")
-        self.assertIn("var isAvailable: Bool { get }", port)
-        self.assertIn("public var isAvailable: Bool { Self.isBackendAvailable }", port)
-        self.assertIn("public static func inApp(backendAvailable: Bool)", port)
-        self.assertIn("var isAvailable: Bool { true }", port)
 
     def test_the_plan_records_remaining_swift_dependencies_and_native_limits(self):
         plan = (ROOT / "docs/ios-client-plan.md").read_text()

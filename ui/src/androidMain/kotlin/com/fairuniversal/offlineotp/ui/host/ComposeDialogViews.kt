@@ -41,7 +41,6 @@ import com.fairuniversal.offlineotp.ui.vault.EntryDetailsDialog
 import com.fairuniversal.offlineotp.ui.vault.HardwareCopyDialog
 import com.fairuniversal.offlineotp.ui.vault.HideableDialog
 import com.fairuniversal.offlineotp.ui.vault.MultiChoiceSelectionDialog
-import com.fairuniversal.offlineotp.ui.vault.OpenPgpExportDialog
 import com.fairuniversal.offlineotp.ui.vault.PasswordChangeDialog
 import com.fairuniversal.offlineotp.ui.vault.PasswordExportDialog
 import com.fairuniversal.offlineotp.ui.vault.PasswordImportDialog
@@ -949,40 +948,6 @@ class HardwareCopyComposeView(
     }
 }
 
-/** Shared OpenPGP full-vault export confirmation over Android SAF-configured recipient key files. */
-class OpenPgpExportComposeView(
-    activity: Activity,
-    val recipientNames: List<String>,
-    private val maxRecipients: Int,
-    private val onExport: () -> Unit,
-    private val onDismiss: () -> Unit
-) : ComposeDialogHost(activity) {
-
-    init {
-        setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
-    }
-
-    fun confirmExport() {
-        if (recipientNames.isNotEmpty()) onExport()
-    }
-
-    @Composable
-    override fun Content() {
-        ForestTheme {
-            OpenPgpExportDialog(
-                busy = false,
-                recipientNames = recipientNames,
-                error = null,
-                onChooseKey = {},
-                onClearKeys = {},
-                onExport = ::confirmExport,
-                onDismiss = onDismiss,
-                allowManageKeys = false,
-                maxRecipients = maxRecipients
-            )
-        }
-    }
-}
 
 /** Shared read-only vault storage directory and managed-filenames summary dialog. */
 class StorageLocationComposeView(
@@ -1233,8 +1198,6 @@ class PasswordChangeComposeView(
         }
     }
 }
-
-
 
 
 /** Android lifecycle seam for the same capability-filtered tools used by Desktop. */
@@ -1618,37 +1581,6 @@ class NumericPreferenceComposeView(
 }
 
 /** Single-use bridge for provider options. Resolution and signature enforcement stay native. */
-class OpenPgpProviderOptionsComposeView(
-    activity: Activity,
-    private val initialRecipients: String,
-    private val initialVerify: Boolean,
-    private val title: String,
-    private val recipientsLabel: String,
-    private val recipientsDescription: String,
-    private val verifyLabel: String,
-    private val verifyDescription: String,
-    private val confirmLabel: String,
-    private val dismissLabel: String,
-    private val onSave: (String, Boolean) -> Unit,
-    private val onDismiss: () -> Unit
-) : ComposeDialogHost(activity) {
-    private var consumed = false
-    init { setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow) }
-    fun saveOptions(recipients: String, verify: Boolean) {
-        if (consumed || dismissals > 0 || recipients.length > com.fairuniversal.offlineotp.ui.portable.PortableInputBounds.MAX_TEXT_CHARS) return
-        consumed = true
-        onSave(recipients, verify)
-    }
-    @Composable
-    override fun Content() {
-        ForestTheme {
-            com.fairuniversal.offlineotp.ui.vault.OpenPgpProviderOptionsDialog(
-                this@OpenPgpProviderOptionsComposeView, initialRecipients, initialVerify,
-                title, recipientsLabel, recipientsDescription, verifyLabel, verifyDescription, confirmLabel, dismissLabel,
-                ::saveOptions, { if (!consumed) { consumed = true; onDismiss() } })
-        }
-    }
-}
 
 /** Setup step renderer; closed/destroyed views cannot mutate a replacement wizard fragment. */
 class SetupChoiceComposeView(context: android.content.Context, private val onSelect: (Int) -> Unit) : AbstractComposeView(context) {

@@ -101,14 +101,11 @@ class SharedInterchangeWorkflowTest(unittest.TestCase):
         self.assertIn('pending == entries', store)
         self.assertIn('migrationConfirmation?.consume(currentGeneration:', store)
         self.assertIn('let entries = pending', store)
-        for name in ['Password', 'Archive', 'Email', 'Thunderbird', 'Preferences', 'Encrypted', 'OpenPgp']:
+        for name in ['Password', 'Archive', 'Email', 'Thunderbird', 'Preferences', 'Encrypted']:
             source = read('desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/control/Desktop' + name + 'Export.kt')
             self.assertIn('InterchangeWorkflow(generation)', source)
             self.assertIn('delivery.consume(generation, ready)', source)
             self.assertIn('task.take(state.generation, !state.isLocked)', source)
-        pgp = read('desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/control/DesktopOpenPgpExport.kt')
-        self.assertIn('RpgpOpenPgpPort()', pgp)
-        self.assertIn('OpenPgpBackupCodec.seal(port, input.document, keys)', pgp)
 
     def test_native_regressions_are_retained_until_framework_and_device_validation(self):
         self.assertIn('testSharedProvisioningRoundTripsTheNativeEntryWithoutLosingTagsOrCounter', read('ios/App/Tests/SharedInterchangeAdapterTests.swift'))

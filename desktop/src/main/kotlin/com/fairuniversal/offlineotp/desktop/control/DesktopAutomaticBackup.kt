@@ -1,7 +1,6 @@
 package com.fairuniversal.offlineotp.desktop.control
 
 import com.fairuniversal.offlineotp.Database.VaultJson
-import com.fairuniversal.offlineotp.Utilities.SessionOpenPgpSigningCredentials
 import com.fairuniversal.offlineotp.Utilities.EncryptedBackupCodec
 import com.fairuniversal.offlineotp.domain.BackupAutomationPolicy
 import com.fairuniversal.offlineotp.domain.AutomaticBackupSchedule
@@ -25,19 +24,11 @@ class DesktopAutomaticBackup(
     private val changed: () -> Unit,
     private val snapshot: () -> String = { VaultJson.entriesToString(state.snapshot()) },
     private val seal: (String, String) -> ByteArray = EncryptedBackupCodec::seal,
-    private val sealRecipients: (String, List<ByteArray>) -> ByteArray = { document, keys ->
-        com.fairuniversal.offlineotp.Utilities.OpenPgpBackupCodec.seal(
-            com.fairuniversal.offlineotp.desktop.openpgp.RpgpOpenPgpPort(), document, keys)
-    },
-    private val sealSignedRecipients: (String, List<ByteArray>, SessionOpenPgpSigningCredentials.Snapshot) -> ByteArray = { document, keys, signing ->
-        com.fairuniversal.offlineotp.Utilities.OpenPgpBackupCodec.sealSigned(
-            com.fairuniversal.offlineotp.desktop.openpgp.RpgpOpenPgpPort(), document, keys, signing)
-    },
     private val rawSnapshot: ((javax.crypto.SecretKey) -> ByteArray)? = null
 ) {
-    private class Input(val document: String, val password: CharArray, val recipients: List<ByteArray>, val signing: SessionOpenPgpSigningCredentials.Snapshot?, val key: ByteArray? = null) : AutoCloseable {
-        val extension = if (key != null) "offlineotp" else if (recipients.isEmpty()) "aes" else "pgp"
-        override fun close() { key?.fill(0); password.fill('\u0000'); recipients.forEach { it.fill(0) }; signing?.close() }
+    private class Input(val document: String, val password: CharArray, val key: ByteArray? = null) : AutoCloseable {
+        val extension = if (key != null) "offlineotp" else "aes"
+        override fun close() { key?.fill(0); password.fill('\u0000') }
         override fun toString() = "AutomaticBackupInput(redacted)"
     }
     private class Work(private var input: Input?, generation: Long) {
@@ -53,11 +44,7 @@ class DesktopAutomaticBackup(
     }
     private var directory: File? = null
     private var password: CharArray? = null
-    private var recipients: List<ByteArray> = emptyList()
-    private var signing: SessionOpenPgpSigningCredentials.Snapshot? = null
     var vaultCopy = false; private set
-    val signed: Boolean get() = signing != null
-    val openPgp: Boolean get() = recipients.isNotEmpty()
     private var interval = 15L * 60_000
     private var keep = 10
     private var work: Work? = null
@@ -133,34 +120,9 @@ class DesktopAutomaticBackup(
         }
     }
 
-    fun configureRecipients(folder: File, keys: List<ByteArray>, minutes: Int, retention: Int,
-                            signing: SessionOpenPgpSigningCredentials.Snapshot? = null, beforeEnable: () -> Unit = {}): Boolean {
-        val generation = state.generation
-        if (closed || state.isLocked || busy || !BackupAutomationPolicy().timing(minutes, retention) ||
-            !com.fairuniversal.offlineotp.Utilities.AutomaticBackupCredentialCodec.validRecipients(keys)) return false
-        val owned = keys.map { it.copyOf() }
-        val ownedSigning = signing?.copy()
-        try {
-            val canonical = folder.toPath().toRealPath().toFile()
-            require(canonical.isDirectory)
-            val managed = File(canonical, "OfflineOTP-automatic")
-            require(!Files.isSymbolicLink(managed.toPath()))
-            PrivateFiles.ensureDirectory(managed)
-            beforeEnable()
-            if (closed || state.isLocked || generation != state.generation) return false
-            disable()
-            directory = managed; recipients = owned.map { it.copyOf() }; password = CharArray(0)
-            this.signing = ownedSigning?.copy()
-            interval = minutes * 60_000L; keep = retention; enabled = true; automation.enable(state.generation, minutes)
-            runNow(); return true
-        } catch (_: Exception) {
-            message = "Cannot configure automatic OpenPGP backups. Check the folder and public certificates."; changed(); return false
-        } finally { owned.forEach { it.fill(0) }; ownedSigning?.close() }
-    }
-
     fun disable() {
         cancelTimer(); automation.disable(); work?.cancel(); work = null
-        password?.fill('\u0000'); password = null; signing?.close(); signing = null; recipients.forEach { it.fill(0) }; recipients = emptyList(); directory = null
+        password?.fill('\u0000'); password = null; directory = null
         vaultCopy = false; enabled = false; busy = false; failed = false; message = "Disabled. Existing backups were kept."; changed()
     }
     fun close() { closed = true; disable() }
@@ -176,7 +138,7 @@ class DesktopAutomaticBackup(
         val key = if (vaultCopy) try { requireNotNull(state.key.encoded).copyOf() } catch (_: Exception) { secret.fill('\u0000'); fail(); return } else null
         val document = try { if (vaultCopy) "" else snapshot() } catch (_: Exception) { key?.fill(0); secret.fill('\u0000'); fail(); return }
         val retain = keep
-        val task = Work(Input(document, secret, recipients.map { it.copyOf() }, signing?.copy(), key), state.generation); work = task; busy = true; message = "Writing automatic backup…"; changed()
+        val task = Work(Input(document, secret, key), state.generation); work = task; busy = true; message = "Writing automatic backup…"; changed()
         try {
             worker.execute {
                 val input = task.take(state.generation, !state.isLocked) ?: run {
@@ -190,9 +152,7 @@ class DesktopAutomaticBackup(
                     bytes = if (input.key != null) {
                         val key = javax.crypto.spec.SecretKeySpec(input.key, "AES")
                         try { requireNotNull(rawSnapshot).invoke(key) } finally { runCatching { key.destroy() } }
-                    } else if (input.recipients.isEmpty()) seal(input.password.concatToString(), input.document)
-                        else if (input.signing != null) sealSignedRecipients(input.document, input.recipients, input.signing)
-                        else sealRecipients(input.document, input.recipients)
+                    } else seal(input.password.concatToString(), input.document)
                     check(task.current(state.generation, !state.isLocked) && task.claimWrite())
                     require(!Files.isSymbolicLink(folder.toPath()) && folder.isDirectory)
                     val target = File(folder, "auto-${System.currentTimeMillis().toString().padStart(16, '0')}-${UUID.randomUUID()}.${input.extension}")
@@ -214,10 +174,6 @@ class DesktopAutomaticBackup(
             }
         } catch (_: Exception) { task.cancel(); fail() }
     }
-    fun reportSigningRequired() {
-        disable(); failed = true
-        message = "Signing credentials are session-only. Reload the signing key and passphrase to resume. No unsigned backup was written."; changed()
-    }
     fun reportRestoreFailure() {
         disable(); failed = true
         message = "Saved automatic-backup settings could not be opened or resumed. After a vault password/key change, re-enter the backup password and destination, or forget the saved configuration."; changed()
@@ -227,7 +183,7 @@ class DesktopAutomaticBackup(
     }
     companion object {
         internal fun prune(folder: File, keep: Int, extension: String = "aes") {
-            require(keep in 1..100 && extension in listOf("aes", "pgp", "offlineotp") && !Files.isSymbolicLink(folder.toPath()))
+            require(keep in 1..100 && extension in listOf("aes", "offlineotp") && !Files.isSymbolicLink(folder.toPath()))
             val owned = folder.listFiles()?.filter {
                 Files.isRegularFile(it.toPath(), NOFOLLOW_LINKS)
             } ?: error("Cannot list backup directory")

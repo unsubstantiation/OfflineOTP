@@ -40,10 +40,6 @@
     <string name="settings_title_backup_ask">ファイルを確認</string>
     <string name="settings_title_backup_location">既定のバックアップ保存先</string>
     <string name="settings_title_backup_broadcasts">バックアップブロードキャスト</string>
-    <string name="settings_title_openpgp_provider">OpenPGP プロバイダ</string>
-    <string name="settings_title_openpgp_key_encrypt">OpenPGP 暗号化キー</string>
-    <string name="settings_title_openpgp_key_sign">OpenPGP 署名キー (オプション)</string>
-    <string name="settings_title_openpgp_verify">暗号化バックアップの検証</string>
     <string name="settings_title_special_features">特別機能を有効化</string>
     <string name="settings_title_enable_screenshot">スクリーンショットを有効化</string>
     <string name="settings_title_enable_android_backup_service">Android sync を有効化</string>
@@ -71,7 +67,6 @@
     <string name="settings_desc_backup_location">既定のバックアップ保存先を選択</string>
     <string name="settings_desc_backup_location_set">バックアップ保存先が選択されました</string>
     <string name="settings_desc_auto_backup_password_enc">新しいエントリが追加された、または既存のエントリが編集された場合に、新しい暗号化バックアップを作成します</string>
-    <string name="settings_desc_openpgp_verify">暗号化バックアップは、有効なキーで署名されている場合にのみインポートされます</string>
     <string name="settings_desc_special_features">特別機能を再び無効にする場合はチェックを外します</string>
     <string name="settings_desc_clear_keystore">キーストアからの暗号化キーを削除</string>
     <!-- Toasts -->

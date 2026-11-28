@@ -40,10 +40,6 @@
     <string name="settings_title_backup_ask">Vraag naar de bestandsnaam</string>
     <string name="settings_title_backup_location">Standaard reservekopie locatie</string>
     <string name="settings_title_backup_broadcasts">Reservekopieën op afstand</string>
-    <string name="settings_title_openpgp_provider">OpenPGP Provider</string>
-    <string name="settings_title_openpgp_key_encrypt">OpenPGP encryptiesleutel</string>
-    <string name="settings_title_openpgp_key_sign">OpenPGP handtekening sleutel (optioneel)</string>
-    <string name="settings_title_openpgp_verify">Versleutelde reservekopieën verifiëren</string>
     <string name="settings_title_special_features">Speciale functies inschakelen</string>
     <string name="settings_title_enable_screenshot">Schermafbeeldingen toestaan</string>
     <string name="settings_title_enable_android_backup_service">Android synchronisatie inschakelen</string>
@@ -77,7 +73,6 @@
     <string name="settings_desc_backup_location_set">Reservekopie locatie is gekozen</string>
     <string name="settings_desc_auto_backup_password_enc">Maakt een nieuwe gecodeerde back-up wanneer nieuwe
         items zijn toegevoegd, gewijzigd of volgens de instellingen</string>
-    <string name="settings_desc_openpgp_verify">Gecodeerde reservekopieën worden alleen geïmporteerd als ze zijn ondertekend met een geldige sleutel</string>
     <string name="settings_desc_special_features">Deselecteer om speciale functies weer uit te schakelen</string>
     <string name="settings_desc_clear_keystore">Verwijderen de encryptiesleutel uit de sleutelopslag</string>
     <!-- Toasts -->

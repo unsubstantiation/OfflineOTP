@@ -14,19 +14,13 @@ import java.security.GeneralSecurityException
  * Kotlin bindings (`uniffi.offlineotp_openpgp`) plus the byte-array facade
  * `NativeApi` are compiled into the app and load the library through JNA.
  *
- * The external OpenKeychain provider flow in `BackupActivity` remains complete
- * and supported for users who already configured it and for restoring files it
- * created. This adapter is the in-app rpgp path; when the native library is not
- * packaged it fails explicitly instead of pretending to encrypt or silently
- * falling back to a different engine.
+ * Unified OpenPGP backend for credentials, keys and messages. The former OpenKeychain
+ * full-vault backup flow is removed. An unavailable native library fails explicitly;
+ * it never pretends to encrypt or silently switches to another engine.
  */
 class RpgpOpenPgpPort : OpenPgpPort {
 
-    /**
-     * Whether the packaged native library can actually be loaded. The backup screen asks before
-     * enabling its buttons, so a build without `jniLibs` reports that plainly instead of letting the
-     * user pick a destination and then failing.
-     */
+    /** Whether the packaged native library can actually be loaded. */
     fun isBackendAvailable(): Boolean = tryLoadNative() != null
 
     @Throws(GeneralSecurityException::class, IOException::class)

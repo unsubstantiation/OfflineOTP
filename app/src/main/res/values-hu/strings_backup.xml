@@ -5,12 +5,6 @@
     <string name="backup_desc_replace">Ha engedélyezve van, akkor az összes régi bejegyzést cseréli,
         ha biztonsági másolatot importál, és csak a biztonsági mentés van jelen. Ha le van tiltva, akkor
         a régi bejegyzések és a biztonsági mentés egyesítésre kerül.</string>
-    <string name="backup_desc_openpgp_provider">Telepítenie kell az OpenPGP szolgáltatót, és engedélyeznie
-        kell a <b>Beállításokban</b> a funkció használatához.
-    </string>
-    <string name="backup_desc_openpgp_keyid">Ki kell választania az OpenPGP-kulcsot a <b>Beállításokban</b>,
-        mielőtt titkosított biztonsági mentéseket hozhat létre.
-    </string>
     <!-- Dialogs -->
     <string name="backup_receiver_title_backup_failed">A biztonsági mentés sikertelen</string>
     <string name="backup_receiver_title_backup_success">A biztonsági mentés sikeres</string>
@@ -38,19 +32,14 @@
     <string name="backup_toast_import_decryption_failed">A biztonsági másolat visszafejtése sikertelen</string>
     <string name="backup_toast_import_no_entries">Nem található bejegyzés az importált adatokban</string>
     <string name="backup_toast_import_failed">A külső tárolóról történő importálás sikertelen</string>
-    <string name="backup_toast_openpgp_error">OpenPGP hiba: %s</string>
-    <string name="backup_toast_openpgp_not_verified">Nem hitelesített aláírás észlelve</string>
     <string name="backup_toast_file_selection_failed">A fájlválasztó párbeszédablak nem nyitható meg!</string>
     <string name="backup_label_type">Biztonsági mentés típusa: </string>
     <string name="backup_label_crypt">A biztonsági mentés egyéni jelszóval, 256 bites AES titkosítással lesz tárolva.
         Beállíthat egy alapértelmezett jelszót a beállításokban, ha nem akarja mindig megadni,
         amikor biztonsági mentést hoz létre.</string>
-    <string name="backup_label_pgp">A biztonsági mentés a beállításokban megadott PGP-kulccsal lesz titkosítva.
-        A titkosítást egy harmadik féltől származó alkalmazás fogja biztosítani.</string>
     <string name="backup_button_backup">Biztonsági mentés létrehozása</string>
     <string name="backup_button_restore">Biztonsági mentés visszaállítása</string>
     <string-array name="backup_list_type_names">
         <item>Titkosított</item>
-        <item>OpenPGP</item>
     </string-array>
 </resources>

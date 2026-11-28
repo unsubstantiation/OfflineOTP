@@ -34,8 +34,6 @@ import com.fairuniversal.offlineotp.Utilities.LoginBackupPolicy
 import com.fairuniversal.offlineotp.Utilities.NotificationHelper
 import com.fairuniversal.offlineotp.Utilities.PreferencesExport
 import com.fairuniversal.offlineotp.Utilities.StorageAccessHelper
-import com.fairuniversal.offlineotp.Utilities.OpenPgpKeyFilePolicy
-import com.fairuniversal.offlineotp.Utilities.OpenPgpMode
 import com.fairuniversal.offlineotp.Utilities.SessionCommandResult
 import com.fairuniversal.offlineotp.Utilities.Settings
 import com.fairuniversal.offlineotp.Utilities.Tools
@@ -52,8 +50,6 @@ import com.fairuniversal.offlineotp.Utilities.currentCardDisplaySelection
 import com.fairuniversal.offlineotp.Utilities.applyCardDisplaySelection
 import com.fairuniversal.offlineotp.Utilities.currentAutoLockSeconds
 import com.fairuniversal.offlineotp.Utilities.applyAutoLockSettings
-import com.fairuniversal.offlineotp.ui.host.OpenPgpProviderOptionsComposeView
-import com.fairuniversal.offlineotp.Utilities.applyOpenPgpProviderOptions
 import com.fairuniversal.offlineotp.Utilities.applySpecialFeatures
 import com.fairuniversal.offlineotp.ui.host.ConfirmedSecretPreferenceComposeView
 import com.fairuniversal.offlineotp.Utilities.applySeparateBackupPassword
@@ -65,7 +61,6 @@ import com.fairuniversal.offlineotp.Utilities.PolicyChecklist
 import com.fairuniversal.offlineotp.Utilities.applyPolicyChecklist
 import com.fairuniversal.offlineotp.Utilities.currentAutoBackupMode
 import com.fairuniversal.offlineotp.Utilities.applyAutoBackupMode
-import com.fairuniversal.offlineotp.Utilities.applyOpenPgpMode
 import com.fairuniversal.offlineotp.Utilities.VaultBehaviorSelection
 import com.fairuniversal.offlineotp.Utilities.currentVaultBehavior
 import com.fairuniversal.offlineotp.Utilities.applyVaultBehavior
@@ -215,7 +210,6 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
     private companion object {
         const val STATE_AUTH_GENERATION = "settings_auth_generation"
         const val STATE_SETTINGS_PICKER = "settings_picker_pending"
-        const val STATE_SIGNING_PENDING = "settings_signing_pending"
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -231,8 +225,7 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
         val stub = requireNotNull(findViewById<ViewStub>(R.id.container_stub))
         stub.setLayoutResource(R.layout.content_settings)
         val content = stub.inflate() as ViewGroup
-        overviewPickerPending = savedInstanceState?.getBoolean(STATE_SETTINGS_PICKER, false) == true &&
-            savedInstanceState.getBoolean(STATE_SIGNING_PENDING, false) != true
+        overviewPickerPending = savedInstanceState?.getBoolean(STATE_SETTINGS_PICKER, false) == true
 
         encryptionKey = VaultSession.getKey()
         if (encryptionKey == null) {
@@ -321,22 +314,6 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
                     PortableToolItem("exportPreferences", getString(R.string.settings_title_preferences_export)),
                     PortableToolItem("importPreferences", getString(R.string.settings_title_preferences_import))
                 )),
-                PortableToolGroup(getString(R.string.settings_title_openpgp_mode), listOf(
-                    PortableToolItem("pgpMode", getString(R.string.settings_title_openpgp_mode)),
-                    PortableToolItem("pgpRecipients", getString(R.string.settings_title_openpgp_recipient_files),
-                        detail = getString(R.string.settings_desc_openpgp_recipient_files),
-                        enabled = s.getOpenPGPMode() == OpenPgpMode.KEY_FILE),
-                    PortableToolItem("pgpSecret", getString(R.string.settings_title_openpgp_secret_file),
-                        detail = getString(R.string.settings_desc_openpgp_secret_file),
-                        enabled = s.getOpenPGPMode() == OpenPgpMode.KEY_FILE),
-                    PortableToolItem("pgpProviderOptions", getString(R.string.settings_title_pgp_provider_options),
-                        enabled = s.getOpenPGPMode() == OpenPgpMode.PROVIDER && s.getOpenPGPProvider().isNotBlank()),
-                    PortableToolItem("pgpSigningKey", getString(R.string.settings_title_openpgp_key_sign),
-                        enabled = s.getOpenPGPMode() == OpenPgpMode.PROVIDER && s.getOpenPGPProvider().isNotBlank()),
-                    PortableToolItem("pgpProvider", getString(R.string.settings_title_openpgp_provider),
-                        detail = getString(R.string.settings_pgp_provider_setup_detail),
-                        enabled = s.getOpenPGPMode() == OpenPgpMode.PROVIDER)
-                )),
                 PortableToolGroup(getString(R.string.about_title_special_features), listOf(
                     PortableToolItem("specialFeatures", getString(R.string.settings_title_special_features)),
                     PortableToolItem("resetKeyStore", getString(R.string.settings_title_clear_keystore),
@@ -367,10 +344,6 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
             "autoLock" -> showSharedAutoLock()
             "vaultBehavior" -> showSharedVaultBehavior()
             "tagBehavior" -> showSharedTagBehavior()
-            "pgpMode" -> showSharedOpenPgpMode()
-            "pgpProviderOptions" -> showSharedOpenPgpProviderOptions()
-            "pgpRecipients" -> if (settings!!.getOpenPGPMode() == OpenPgpMode.KEY_FILE) requestOpenPgpKeyFiles(true)
-            "pgpSecret" -> if (settings!!.getOpenPGPMode() == OpenPgpMode.KEY_FILE) requestOpenPgpKeyFiles(false)
             "panicActions" -> showSharedPolicyChecklist(PolicyChecklist.PANIC)
             "backupBroadcasts" -> showSharedPolicyChecklist(PolicyChecklist.BACKUP_BROADCASTS)
             "authentication" -> showSharedAuthentication()
@@ -387,8 +360,6 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
             "storage" -> showStorageLocation()
             "exportPreferences" -> confirmPreferencesExport()
             "importPreferences" -> requestPreferencesImport()
-            "pgpSigningKey" -> selectSharedSigningKey()
-            "pgpProvider" -> showSharedPgpProvider()
 
         }
     }
@@ -435,124 +406,6 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
                 }
             }, onDismiss = closeHost)
         showSettingsPrompt(host)
-    }
-
-    private var signingConnection: org.openintents.openpgp.util.OpenPgpServiceConnection? = null
-    private var signingProvider: String? = null
-    private var signingGeneration = -1L
-    private val signingRequestCode = 6420
-
-    private fun closeSigningSelection() {
-        signingConnection?.unbindFromService()
-        signingConnection = null
-        signingProvider = null
-        signingGeneration = -1L
-        overviewPickerPending = false
-    }
-
-    private fun signingSelectionCurrent(): Boolean = signingConnection != null && overviewSessionReady() && canGoBack &&
-        VaultSession.isCurrent(signingGeneration) && settings!!.getOpenPGPMode() == OpenPgpMode.PROVIDER &&
-        settings!!.getOpenPGPProvider() == signingProvider
-
-    private fun selectSharedSigningKey() {
-        if (!overviewSessionReady() || !canGoBack || signingConnection != null ||
-            settings!!.getOpenPGPMode() != OpenPgpMode.PROVIDER || settings!!.getOpenPGPProvider().isBlank()) return
-        signingProvider = settings!!.getOpenPGPProvider()
-        signingGeneration = overviewGeneration
-        overviewPickerPending = true
-        lateinit var connection: org.openintents.openpgp.util.OpenPgpServiceConnection
-        connection = org.openintents.openpgp.util.OpenPgpServiceConnection(this, signingProvider,
-            object : org.openintents.openpgp.util.OpenPgpServiceConnection.OnBound {
-                override fun onBound(service: org.openintents.openpgp.IOpenPgpService2) {
-                    if (signingConnection === connection) requestSigningKey(Intent())
-                }
-                override fun onError(error: Exception) {
-                    if (signingConnection !== connection) return
-                    closeSigningSelection()
-                    publishSettingsOverview()
-                    showSettingsFeedback(R.string.settings_save_failed)
-                }
-            })
-        signingConnection = connection
-        publishSettingsOverview()
-        try { connection.bindToService() } catch (_: Exception) { closeSigningSelection(); publishSettingsOverview() }
-    }
-
-    private fun requestSigningKey(data: Intent) {
-        val connection = signingConnection ?: return
-        if (!signingSelectionCurrent()) { closeSigningSelection(); publishSettingsOverview(); return }
-        data.setAction("org.openintents.openpgp.action.GET_SIGN_KEY_ID")
-        val api = org.openintents.openpgp.util.OpenPgpApi(this, connection.getService())
-        try { api.executeApiAsync(data, null, null, object : org.openintents.openpgp.util.OpenPgpApi.IOpenPgpCallback {
-            override fun onReturn(result: Intent) {
-                if (signingConnection !== connection) return
-                if (!signingSelectionCurrent()) { closeSigningSelection(); publishSettingsOverview(); return }
-                when (result.getIntExtra("result_code", 0)) {
-                    1 -> {
-                        val key = result.getLongExtra("sign_key_id", 0L)
-                        val saved = settings!!.preferenceStore().edit()
-                            .putLong(getString(R.string.settings_key_openpgp_key_sign), key).commit()
-                        closeSigningSelection()
-                        if (!saved) showSettingsFeedback(R.string.settings_save_failed)
-                        publishSettingsOverview()
-                    }
-                    2 -> {
-                        val pending = result.getParcelableExtra<android.app.PendingIntent>("intent")
-                        try {
-                            if (pending == null) throw IllegalStateException("Missing provider intent")
-                            startIntentSenderForResult(pending.intentSender, signingRequestCode, null, 0, 0, 0)
-                        } catch (_: Exception) { closeSigningSelection(); publishSettingsOverview() }
-                    }
-                    else -> {
-                        closeSigningSelection(); publishSettingsOverview()
-                        showSettingsFeedback(R.string.settings_save_failed)
-                    }
-                }
-            }
-        }) } catch (_: Exception) {
-            if (signingConnection === connection) { closeSigningSelection(); publishSettingsOverview() }
-        }
-    }
-
-    private fun installedPgpProviders(): List<Pair<String, String>> {
-        val pm = getPackageManager()
-        return pm.queryIntentServices(Intent("org.openintents.openpgp.IOpenPgpService2"), 0)
-            .mapNotNull { result -> result.serviceInfo?.let {
-                if (it.packageName == "org.thialfihar.android.apg") null
-                else it.packageName to it.loadLabel(pm).toString()
-            } }.distinctBy { it.first }.sortedBy { it.second }
-    }
-
-    private fun showSharedPgpProvider() {
-        if (!overviewSessionReady() || !canGoBack || settings!!.getOpenPGPMode() != OpenPgpMode.PROVIDER) return
-        val generation = overviewGeneration
-        val choices = listOf("" to getString(R.string.settings_choice_disabled)) + installedPgpProviders()
-        var host: SingleChoiceSelectionComposeView? = null
-        val closeHost = {
-            val h = host
-            if (settingsConfirmationPrompt === h) settingsConfirmationPrompt = null
-            h?.dismiss()
-            Unit
-        }
-        host = SingleChoiceSelectionComposeView(this, title = getString(R.string.settings_title_openpgp_provider),
-            message = getString(R.string.settings_pgp_provider_setup_detail), items = choices.map { it.second },
-            initialSelected = choices.indexOfFirst { it.first == settings!!.getOpenPGPProvider() },
-            confirmLabel = getString(android.R.string.ok), dismissLabel = getString(android.R.string.cancel),
-            onConfirm = { index ->
-                val owned = settingsConfirmationPrompt === host
-                closeHost()
-                val provider = choices[index].first
-                if (owned && overviewSessionReady() && canGoBack && VaultSession.isCurrent(generation) &&
-                    settings!!.getOpenPGPMode() == OpenPgpMode.PROVIDER &&
-                    (provider.isEmpty() || installedPgpProviders().any { it.first == provider })) {
-                    val saved = settings!!.preferenceStore().edit()
-                        .putString(getString(R.string.settings_key_openpgp_provider), provider).commit()
-                    if (!saved) showSettingsFeedback(R.string.settings_save_failed)
-                    publishSettingsOverview()
-                }
-            }, onDismiss = closeHost)
-        showSettingsPrompt(host)
-        host.setOnDismissListener { if (settingsConfirmationPrompt === host) settingsConfirmationPrompt = null }
     }
 
     private var credentialsTask: com.fairuniversal.offlineotp.Tasks.ChangeCredentialsTask? = null
@@ -1158,71 +1011,6 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
         host.setOnDismissListener { if (settingsConfirmationPrompt === host) settingsConfirmationPrompt = null }
     }
 
-    private fun showSharedOpenPgpProviderOptions() {
-        if (!overviewSessionReady() || !canGoBack || settings!!.getOpenPGPMode() != OpenPgpMode.PROVIDER ||
-            settings!!.getOpenPGPProvider().isBlank()) return
-        val generation = overviewGeneration
-        val provider = settings!!.getOpenPGPProvider()
-        var host: OpenPgpProviderOptionsComposeView? = null
-        val closeHost = {
-            val h = host
-            if (settingsConfirmationPrompt === h) settingsConfirmationPrompt = null
-            h?.dismiss()
-            Unit
-        }
-        host = OpenPgpProviderOptionsComposeView(this, settings!!.getOpenPGPEncryptionUserIDs(), settings!!.getOpenPGPVerify(),
-            title = getString(R.string.settings_title_pgp_provider_options),
-            recipientsLabel = getString(R.string.settings_title_openpgp_key_encrypt),
-            recipientsDescription = getString(R.string.settings_desc_openpgp_key_encrypt),
-            verifyLabel = getString(R.string.settings_title_openpgp_verify),
-            verifyDescription = getString(R.string.settings_desc_openpgp_verify),
-            confirmLabel = getString(android.R.string.ok), dismissLabel = getString(android.R.string.cancel),
-            onSave = { recipients, verify ->
-                val owned = settingsConfirmationPrompt === host
-                closeHost()
-                if (owned && canGoBack && overviewSessionReady() && VaultSession.isCurrent(generation) &&
-                    settings!!.getOpenPGPMode() == OpenPgpMode.PROVIDER && settings!!.getOpenPGPProvider() == provider) {
-                    if (!settings!!.applyOpenPgpProviderOptions(this, recipients, verify))
-                        showSettingsFeedback(R.string.settings_save_failed)
-                    publishSettingsOverview()
-                }
-            }, onDismiss = closeHost)
-        showSettingsPrompt(host)
-        host.setOnDismissListener { if (settingsConfirmationPrompt === host) settingsConfirmationPrompt = null }
-    }
-
-    private fun showSharedOpenPgpMode() {
-        if (!overviewSessionReady() || !canGoBack) return
-        val generation = overviewGeneration
-        val labels = resources.getStringArray(R.array.settings_entries_openpgp_mode).toList()
-        val rawValues = resources.getStringArray(R.array.settings_values_openpgp_mode).toList()
-        val modes = rawValues.map { raw -> OpenPgpMode.values().firstOrNull { OpenPgpMode.preferenceValue(it) == raw } }
-        if (labels.isEmpty() || labels.size != modes.size || modes.any { it == null } || modes.distinct().size != modes.size) return
-        var host: SingleChoiceSelectionComposeView? = null
-        val closeHost = {
-            val h = host
-            if (settingsConfirmationPrompt === h) settingsConfirmationPrompt = null
-            h?.dismiss()
-            Unit
-        }
-        host = SingleChoiceSelectionComposeView(this,
-            title = getString(R.string.settings_title_openpgp_mode),
-            message = getString(R.string.settings_desc_openpgp_mode), items = labels,
-            initialSelected = modes.indexOf(settings!!.getOpenPGPMode()),
-            confirmLabel = getString(android.R.string.ok), dismissLabel = getString(android.R.string.cancel),
-            onConfirm = { index ->
-                val owned = settingsConfirmationPrompt === host
-                closeHost()
-                if (owned && canGoBack && overviewSessionReady() && VaultSession.isCurrent(generation)) {
-                    if (!settings!!.applyOpenPgpMode(this, requireNotNull(modes[index])))
-                        showSettingsFeedback(R.string.settings_save_failed)
-                    publishSettingsOverview()
-                }
-            }, onDismiss = closeHost)
-        showSettingsPrompt(host)
-        host.setOnDismissListener { if (settingsConfirmationPrompt === host) settingsConfirmationPrompt = null }
-    }
-
     private fun showSharedVaultBehavior() {
         if (!overviewSessionReady() || !canGoBack) return
         val generation = overviewGeneration
@@ -1590,7 +1378,6 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
         outState.putBoolean(Constants.EXTRA_SETTINGS_ENCRYPTION_CHANGED, encryptionChanged)
         outState.putLong(STATE_AUTH_GENERATION, authenticationGeneration)
         outState.putBoolean(STATE_SETTINGS_PICKER, overviewPickerPending)
-        outState.putBoolean(STATE_SIGNING_PENDING, signingConnection != null)
     }
 
     /** Finishes and reports to MainActivity whether the encryption changed. */
@@ -1669,7 +1456,6 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
         importFeedback = null
         clearPreferencesExport()
         clearSettingsFeedback()
-        closeSigningSelection()
         credentialsTask?.let { it.setOutcomeCallback(null); it.cancel() }
         credentialsTask = null
         if (clearingKeyStore) return
@@ -1828,64 +1614,6 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
         } catch (error: SecurityException) {
             showSettingsFeedback(R.string.backup_toast_location_access_failed)
         }
-    }
-
-    /**
-     * Asks for the OpenPGP key files used by the in-app engine. Recipients may be multiple public
-     * certificates; the secret key is a single document. Only read access is requested and persisted,
-     * so the app can use the keys later without writing to the user's files.
-     */
-    private fun requestOpenPgpKeyFiles(multiple: Boolean) {
-        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT)
-        intent.addCategory(Intent.CATEGORY_OPENABLE)
-        intent.setType("*/*")
-        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
-        if (multiple) intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
-        val requestCode = if (multiple) Constants.INTENT_SETTINGS_OPENPGP_RECIPIENT_FILES
-            else Constants.INTENT_SETTINGS_OPENPGP_SECRET_FILE
-        try {
-            launchSettingsDocumentPicker(intent, requestCode)
-        } catch (error: ActivityNotFoundException) {
-            showSettingsFeedback(R.string.backup_toast_file_selection_failed)
-        } catch (error: SecurityException) {
-            showSettingsFeedback(R.string.backup_toast_file_selection_failed)
-        }
-    }
-
-    /** Keeps a read grant for a picked key document, reporting whether it is usable and retained. */
-    private fun retainKeyFileGrant(data: Intent?, uri: Uri?): Boolean {
-        if (data == null || !OpenPgpKeyFilePolicy.isUsableKeyUri(uri?.toString())) return false
-        return try {
-            getContentResolver().takePersistableUriPermission(uri!!,
-                data.getFlags() and Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            true
-        } catch (error: RuntimeException) {
-            // Without a persistable grant the key would be unreadable on the next backup.
-            false
-        }
-    }
-
-    /** Stores the picked key documents and refreshes the summaries that report them. */
-    private fun handleOpenPgpKeyFileResult(requestCode: Int, data: Intent?) {
-        val multiple = requestCode == Constants.INTENT_SETTINGS_OPENPGP_RECIPIENT_FILES
-        val picked = LinkedHashSet<String>()
-        val clip = data?.clipData
-        if (clip != null) {
-            for (index in 0 until clip.itemCount) {
-                val uri = clip.getItemAt(index).uri
-                if (retainKeyFileGrant(data, uri)) picked.add(uri.toString())
-            }
-        } else {
-            val uri = data?.data
-            if (retainKeyFileGrant(data, uri)) picked.add(uri!!.toString())
-        }
-        if (picked.isEmpty()) {
-            showSettingsFeedback(R.string.backup_toast_file_selection_failed)
-            return
-        }
-        if (multiple) settings!!.setOpenPGPRecipientFiles(picked)
-        else settings!!.setOpenPGPSecretFile(picked.first())
-        publishSettingsOverview()
     }
 
     /** Shows the read-only private vault directory and managed filenames through the shared Compose dialog. */
@@ -2092,7 +1820,6 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
 
     private fun completeSettingsDocumentPicker(requestCode: Int) {
         if (requestCode in listOf(Constants.INTENT_SETTINGS_BACKUP_LOCATION,
-                Constants.INTENT_SETTINGS_OPENPGP_RECIPIENT_FILES, Constants.INTENT_SETTINGS_OPENPGP_SECRET_FILE,
                 Constants.INTENT_SETTINGS_PREFERENCES_EXPORT, Constants.INTENT_SETTINGS_PREFERENCES_IMPORT)) {
             overviewPickerPending = false
             publishSettingsOverview()
@@ -2101,12 +1828,6 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode == signingRequestCode) {
-            if (resultCode == RESULT_OK && data != null && signingSelectionCurrent()) requestSigningKey(data)
-            else { closeSigningSelection(); publishSettingsOverview() }
-            return
-        }
-
         completeSettingsDocumentPicker(requestCode)
 
         if (requestCode == Constants.INTENT_SETTINGS_AUTHENTICATE) {
@@ -2146,16 +1867,12 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
                     showSettingsFeedback(R.string.backup_toast_location_access_failed)
                 }
             }
-        } else if (requestCode == Constants.INTENT_SETTINGS_OPENPGP_RECIPIENT_FILES ||
-                requestCode == Constants.INTENT_SETTINGS_OPENPGP_SECRET_FILE) {
-            if (resultCode == RESULT_OK && !isFinishing()) handleOpenPgpKeyFileResult(requestCode, data)
         }
     }
 
     override fun onDestroy() {
         clearPreferencesExport()
         clearSettingsFeedback()
-        closeSigningSelection()
         credentialsTask?.let { it.setOutcomeCallback(null); it.cancel() }
         credentialsTask = null
         settingsOverview?.close()

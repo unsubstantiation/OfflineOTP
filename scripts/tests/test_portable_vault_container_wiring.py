@@ -86,11 +86,11 @@ class PortableVaultContainerWiringTest(unittest.TestCase):
 
     def test_automatic_copies_have_separate_mode_without_reinterpreting_export_versions(self):
         codec = source("core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/AutomaticBackupCredentialCodec.kt")
-        self.assertIn('configuration.encode(folder, "", minutes, keep, emptyList(), false, true)', codec)
+        self.assertIn('configuration.encode(folder, "", minutes, keep, true)', codec)
         desktop = source("desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/control/DesktopAutomaticBackup.kt")
         self.assertIn('if (vaultCopy) "" else snapshot()', desktop)
         self.assertIn('requireNotNull(rawSnapshot).invoke(key)', desktop)
-        self.assertIn('listOf("aes", "pgp", "offlineotp")', desktop)
+        self.assertIn('listOf("aes", "offlineotp")', desktop)
         swift = source("ios/App/Sources/SessionAutomaticBackup.swift")
         self.assertIn('if let vaultBytes = input.vaultBytes { encrypted = vaultBytes }', swift)
         self.assertIn('let vaultBytes: Data?', swift)
@@ -103,8 +103,6 @@ class PortableVaultContainerWiringTest(unittest.TestCase):
         desktop = source("desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt")
         self.assertIn('automaticVaultCopyMode = config.vaultCopy', desktop)
         self.assertIn('initialVaultCopy = automaticVaultCopyMode', desktop)
-        self.assertIn('automaticVaultCopyMode = false; automaticRequiresSigning = true', desktop)
         swift = source("ios/App/Sources/ComposeVaultHost.swift")
         restore = swift.split('if let config = try store.loadAutomaticBackupConfiguration()', 1)[1]
-        self.assertLess(restore.index('automaticVaultCopyMode = config.vaultCopy'), restore.index('BackupAutomationPolicy().resume('))
         self.assertIn('draft["automaticVaultCopy"] ?? String(automaticVaultCopyMode)', swift)

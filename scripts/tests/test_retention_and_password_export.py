@@ -50,7 +50,7 @@ class BackupRetentionTest(unittest.TestCase):
         policy = read(CORE / "BackupRetention.kt")
         # A dated manual export and the shared otp_accounts.json.aes must never be auto-deleted.
         self.assertIn("json.aes", policy)
-        self.assertIn("json.gpg", policy)
+        self.assertNotIn("json.gpg", policy)
         self.assertIn("AutomaticBackupRetention().providerName(name)", policy)
         self.assertNotIn("\"otp_accounts.json", policy.replace("otp_accounts_", ""))
 

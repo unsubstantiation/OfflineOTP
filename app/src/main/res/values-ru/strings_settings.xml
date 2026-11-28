@@ -40,10 +40,6 @@
     <string name="settings_title_backup_ask">Спрашивать об имени файла</string>
     <string name="settings_title_backup_location">Место по умолчанию для резервного копирования</string>
     <string name="settings_title_backup_broadcasts">Резервная копия с помощью стороннего приложения</string>
-    <string name="settings_title_openpgp_provider">Провайдер OpenPGP</string>
-    <string name="settings_title_openpgp_key_encrypt">Ключ шифрования OpenPGP</string>
-    <string name="settings_title_openpgp_key_sign">Ключ подписи OpenPGP (необязательно)</string>
-    <string name="settings_title_openpgp_verify">Проверять зашифрованные резервные копии</string>
     <string name="settings_title_special_features">Включить специальные возможности</string>
     <string name="settings_title_enable_screenshot">Разрешить скриншоты</string>
     <string name="settings_title_enable_android_backup_service">Включить синхронизацию Android</string>
@@ -71,7 +67,6 @@
     <string name="settings_desc_backup_location">Выберите место по умолчанию для резервного копирования</string>
     <string name="settings_desc_backup_location_set">Место по умолчанию для резервного копирования было выбрано</string>
     <string name="settings_desc_auto_backup_password_enc">Создаёт новую зашифрованную резервную копию при добавлении или изменении записей, если соблюдены условия</string>
-    <string name="settings_desc_openpgp_verify">Зашифрованные резервные копии можно импортировать, только если они подписаны действительным ключом</string>
     <string name="settings_desc_special_features">Снимите флажок для отключения специальных возможностей</string>
     <string name="settings_desc_clear_keystore">Удалить ключ шифрования из хранилища ключей</string>
     <!-- Toasts -->

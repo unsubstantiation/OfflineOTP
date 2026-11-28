@@ -5,12 +5,6 @@
     <string name="backup_desc_replace">Aktibatuta badago sarrera zaharrak ezabatu egingo dira
         segurtasun-kopia berreskuratzean eta segurtasun-kopia badago bakarrik. Desaktibatuta badago
         sarrera zaharrak eta segurtasun-kopiaren edukiak elkartu egingo dira.</string>
-    <string name="backup_desc_openpgp_provider">OpenPGP hornitzaile bat instalatu behar duzu eta
-        <b>Ezarpenak</b> atalean aktibatu.
-    </string>
-    <string name="backup_desc_openpgp_keyid">OpenPGP gako bat aukeratu behar duzu <b>Ezarpenak</b>
-        atalean zifratutako segurtasun-kopiak sortu aurretik.
-    </string>
     <!-- Dialogs -->
     <string name="backup_receiver_title_backup_failed">Segurtasun-kopia egiteak huts egin du</string>
     <string name="backup_receiver_title_backup_success">Backup Arrakastatsua</string>
@@ -38,19 +32,14 @@
     <string name="backup_toast_import_decryption_failed">Huts egin du segurtasun-kopia deszifratzeak</string>
     <string name="backup_toast_import_no_entries">Inportatutako datuetan ez dago sarrerarik</string>
     <string name="backup_toast_import_failed">Huts egin du kanpoko biltegiratzetik inportatzeak</string>
-    <string name="backup_toast_openpgp_error">OpenPGP Errorea: %s</string>
-    <string name="backup_toast_openpgp_not_verified">Egiaztatu gabeko sinadura aurkitu da</string>
     <string name="backup_toast_file_selection_failed">Ezin da fitxategia aukeratzeko leihoa ireki!</string>
     <string name="backup_label_type">Babeskopia-mota: </string>
     <string name="backup_label_crypt">Segurtasun kopia AES 256-biteko zifratzea eta zuk ezarritako
         pasahitza erabiliz gordeko da. Babeskopia egiten den bakoitzean pasahitza
         idazten eze ibiltzeko, ezarpenetan defektuzko pasahitz bat ezarri dezakezu.</string>
-    <string name="backup_label_pgp">Babeskpopia ezarpenetan zehaztutako PGP gakoa erabiliz
-        zifratuta gordeko da. Zifratzea beste aplikazio batek egingo du.</string>
     <string name="backup_button_backup">Sortu babeskopia</string>
     <string name="backup_button_restore">Berrezarri babeskopia</string>
     <string-array name="backup_list_type_names">
         <item>Zifratuta</item>
-        <item>OpenPGP</item>
     </string-array>
 </resources>

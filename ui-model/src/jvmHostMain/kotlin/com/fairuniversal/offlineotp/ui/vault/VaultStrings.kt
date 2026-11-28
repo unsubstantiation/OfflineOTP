@@ -41,8 +41,6 @@ data class VaultStrings(
     val exportEmail: String = "Export FairEmail accounts (plaintext)",
     val exportThunderbird: String = "Export Thunderbird CSV (plaintext)",
     val exportPreferences: String = "Export preferences",
-    val exportOpenPgp: String = "Export OpenPGP backup",
-    val importOpenPgp: String = "Import OpenPGP backup",
     val exportLinScp: String = "Export LinSCP Key/Sessions",
     val importLinScp: String = "Import LinSCP Key/Sessions",
     val importEmail: String = "Import FairEmail backup",

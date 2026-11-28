@@ -21,11 +21,12 @@ kotlin {
         }
     }
 
-    // Extend the hierarchy explicitly so both Android KMP and desktop share engine adapters.
-    applyDefaultHierarchyTemplate {
-        common {
-            group('jvmHost') {
-                withCompilations { compilation ->
+    // Kotlin receiver lambdas arrive as Function1 arguments in Groovy, not DSL delegates.
+    // Name every builder explicitly; bare common/group calls resolve against kotlin instead.
+    applyDefaultHierarchyTemplate { hierarchy ->
+        hierarchy.common { common ->
+            common.group('jvmHost') { jvmHost ->
+                jvmHost.withCompilations { compilation ->
                     compilation.target.platformType in [
                         org.jetbrains.kotlin.gradle.plugin.KotlinPlatformType.jvm,
                         org.jetbrains.kotlin.gradle.plugin.KotlinPlatformType.androidJvm

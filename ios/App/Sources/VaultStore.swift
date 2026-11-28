@@ -219,7 +219,6 @@ public final class VaultStore: ObservableObject {
     private let settings: PropertyListSettings
     private let directory: URL
     private let biometrics: BiometricKeyStore
-    private let openPgp: OpenPgpPort
     private var key: [UInt8] = []
     private let sessionAuthority = SessionAuthority()
     private let biometricAttempt = UnlockAttemptPolicy()
@@ -267,13 +266,11 @@ public final class VaultStore: ObservableObject {
     private var pendingMigrationEntries: [Entry]?
 
     /// `directory` is injectable so the app tests can use a temporary folder instead of Documents,
-    /// and `biometrics` / `openPgp` so they can drive quick unlock and OpenPGP without external hardware.
+    /// and `biometrics` so tests can drive quick unlock without external hardware.
     public init(directory: URL = VaultStore.defaultDirectory(),
-                biometrics: BiometricKeyStore = KeychainBiometricKeyStore(),
-                openPgp: OpenPgpPort = RustOpenPgpPort()) {
+                biometrics: BiometricKeyStore = KeychainBiometricKeyStore()) {
         self.directory = directory
         self.biometrics = biometrics
-        self.openPgp = openPgp
         let vaultFile = FileByteStore(url: directory.appendingPathComponent(VaultStore.vaultFilename))
         let backupFile = FileByteStore(
             url: directory.appendingPathComponent(VaultStore.backupFilename))
@@ -1538,102 +1535,7 @@ public final class VaultStore: ObservableObject {
         }
     }
 
-    // MARK: - OpenPGP, Browser Passwords, FairEmail & Thunderbird
-
-    /// Whether this build can actually run OpenPGP. The backup sheet asks before enabling its
-    /// buttons, mirroring Android's disabled-buttons-plus-warning behaviour, so a build without the
-    /// Rust XCFramework reports that instead of letting the user pick files and then fail.
-    public var openPgpAvailability: OpenPgpAvailability {
-        .inApp(backendAvailable: openPgp.isAvailable)
-    }
-
-    /// Detached encoder: the worker borrows no live entries or mutable presentation state.
-    func automaticOpenPgpEncoder() -> (String, [Data]) throws -> Data {
-        let port = openPgp
-        return { document, keys in try OpenPgpBackupCodec.seal(port: port, plain: document, recipientKeyBlocks: keys) }
-    }
-
-    func automaticOpenPgpSignedEncoder() -> (String, [Data], Data, String) throws -> Data {
-        let port = openPgp
-        return { document, keys, signingKey, passphrase in
-            guard let signer = port as? OpenPgpSigningPort else {
-                throw OpenPgpError.backendUnavailable(reason: "This engine cannot sign backups.")
-            }
-            return try OpenPgpBackupCodec.sealSigned(port: signer, plain: document, recipientKeyBlocks: keys,
-                signingKeyBlock: signingKey, passphrase: passphrase)
-        }
-    }
-
-    /// Encrypts the vault document to one or more OpenPGP recipient public keys (`.json.gpg`).
-    public func exportOpenPgpBackup(recipientKeyBlocks: [Data], now: Date = Date()) -> ExportedBackup? {
-        guard isUnlocked else { return nil }
-        do {
-            let document = try entryDocuments.encode(entries)
-            let data = try OpenPgpBackupCodec.seal(port: openPgp, plain: document, recipientKeyBlocks: recipientKeyBlocks)
-            return ExportedBackup(
-                name: BackupFileNames.openPgp(now, appendTimestamp: backupAppendDateTime),
-                data: data)
-        } catch let error as OpenPgpError {
-            message = error.errorDescription ?? "The OpenPGP backup could not be created."
-            return nil
-        } catch {
-            message = "The OpenPGP backup could not be created."
-            return nil
-        }
-    }
-
-    /// Previews the entry count of an OpenPGP `.json.gpg` backup without mutating the vault.
-    public func previewOpenPgpBackupCount(
-        message cipherData: Data,
-        secretKeyBlock: Data,
-        passphrase: String?
-    ) -> Int? {
-        guard isUnlocked else { return nil }
-        do {
-            let document = try OpenPgpBackupCodec.open(
-                port: openPgp,
-                message: cipherData,
-                secretKeyBlock: secretKeyBlock,
-                passphrase: passphrase?.isEmpty == true ? nil : passphrase
-            )
-            let decoded = try entryDocuments.decode(document)
-            guard !decoded.isEmpty else {
-                message = BackupWording.emptyBackup
-                return nil
-            }
-            return decoded.count
-        } catch let error as OpenPgpError {
-            message = error.errorDescription ?? BackupWording.unreadableBackup
-            return nil
-        } catch {
-            message = BackupWording.unreadableBackup
-            return nil
-        }
-    }
-
-    /// Decrypts and merges/replaces an OpenPGP `.json.gpg` backup.
-    public func restoreOpenPgpBackup(
-        message cipherData: Data,
-        secretKeyBlock: Data,
-        passphrase: String?,
-        replace: Bool = false
-    ) -> RestorePlan? {
-        do {
-            let document = try OpenPgpBackupCodec.open(
-                port: openPgp,
-                message: cipherData,
-                secretKeyBlock: secretKeyBlock,
-                passphrase: passphrase?.isEmpty == true ? nil : passphrase
-            )
-            return install(document: document, replace: replace)
-        } catch let error as OpenPgpError {
-            message = error.errorDescription ?? BackupWording.unreadableBackup
-            return nil
-        } catch {
-            message = BackupWording.unreadableBackup
-            return nil
-        }
-    }
+    // MARK: - Browser Passwords, FairEmail & Thunderbird
 
     /// Previews how many entries a browser password CSV or archive file would produce without installing them.
     public func previewBrowserPasswordsCount(

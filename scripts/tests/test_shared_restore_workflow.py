@@ -21,7 +21,7 @@ class SharedRestoreWorkflowTest(unittest.TestCase):
         activity = source('app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/BackupActivity.kt')
         self.assertNotIn('activeRestoreModeDialog', activity)
         self.assertIn('previewRestore(result.payload!!, true)', activity)
-        self.assertEqual(2, activity.count('previewRestore(restoredJSON, true)'))
+        self.assertNotIn('restoreEncryptedWithPGP', activity)
         preview = activity.split('private fun previewRestore', 1)[1].split('/** Adds', 1)[0]
         for marker in ['workflow.decoded(', 'CheckboxConfirmationComposeView', 'workflow.confirm(', 'workflow.beginInstall(', 'pendingRestoreDocument = null', 'decoded?.forEach { it.destroy() }']:
             self.assertIn(marker, preview)

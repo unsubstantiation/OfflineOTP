@@ -340,19 +340,6 @@ fun Settings.applyTagBehavior(context: Context, mode: Constants.TagFunctionality
     AppPreferences.getDefaultSharedPreferences(context).edit()
         .putString(context.getString(R.string.settings_key_tag_functionality), mode.name.lowercase(Locale.ROOT)).commit()
 
-/** Engine selection does not clear the inactive engine's provider/key-file configuration. */
-fun Settings.applyOpenPgpMode(context: Context, mode: OpenPgpMode): Boolean =
-    AppPreferences.getDefaultSharedPreferences(context).edit()
-        .putString(context.getString(R.string.settings_key_openpgp_mode), OpenPgpMode.preferenceValue(mode)).commit()
-
-/** Preserve recipient text verbatim; parsing/deduplication still belongs to OpenPgpRecipientIds. */
-fun Settings.applyOpenPgpProviderOptions(context: Context, recipients: String, verify: Boolean): Boolean {
-    if (recipients.length > InputPolicy.MAX_TEXT_CHARS) return false
-    return AppPreferences.getDefaultSharedPreferences(context).edit()
-        .putString(context.getString(R.string.settings_key_openpgp_key_encrypt), recipients)
-        .putBoolean(context.getString(R.string.settings_key_openpgp_verify), verify).commit()
-}
-
 fun Settings.currentAutoBackupMode(): Constants.AutoBackup = when {
     getAutoBackupEncryptedFullEnabled() -> Constants.AutoBackup.ALL_EDITS
     getAutoBackupEncryptedPasswordsEnabled() -> Constants.AutoBackup.NEW_ENTRIES

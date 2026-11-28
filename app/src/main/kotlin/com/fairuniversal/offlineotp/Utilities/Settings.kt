@@ -662,53 +662,6 @@ open class Settings(private val context: Context) {
     }
 
     /** Default new setups to the bundled engine; retain legacy configured providers and explicit choices. */
-    open fun getOpenPGPMode(): OpenPgpMode {
-        val defaultMode = if (getOpenPGPProvider().isBlank()) OpenPgpMode.KEY_FILE_VALUE
-            else OpenPgpMode.PROVIDER_VALUE
-        return OpenPgpMode.parse(getString(R.string.settings_key_openpgp_mode, defaultMode))
-    }
-
-    open fun setOpenPGPMode(mode: OpenPgpMode) {
-        setString(R.string.settings_key_openpgp_mode, OpenPgpMode.preferenceValue(mode))
-    }
-
-    /** Persisted `content:` grants for the recipient public-key files, normalized and bounded. */
-    open fun getOpenPGPRecipientFiles(): List<String> {
-        return OpenPgpKeyFilePolicy.recipients(
-            getStringSet(R.string.settings_key_openpgp_recipient_files, Collections.emptySet()))
-    }
-
-    open fun setOpenPGPRecipientFiles(uris: Set<String>) {
-        setStringSet(R.string.settings_key_openpgp_recipient_files,
-            OpenPgpKeyFilePolicy.recipients(uris).toSet())
-    }
-
-    /** The secret-key document used to restore; empty when none is selected. Never holds a passphrase. */
-    open fun getOpenPGPSecretFile(): String {
-        val stored = getString(R.string.settings_key_openpgp_secret_file, "")
-        return if (OpenPgpKeyFilePolicy.isUsableKeyUri(stored)) stored else ""
-    }
-
-    open fun setOpenPGPSecretFile(uri: String) {
-        setString(R.string.settings_key_openpgp_secret_file,
-            if (OpenPgpKeyFilePolicy.isUsableKeyUri(uri)) uri else "")
-    }
-
-    open fun getOpenPGPProvider(): String {
-        return getString(R.string.settings_key_openpgp_provider, "")
-    }
-
-    open fun getOpenPGPEncryptionUserIDs(): String {
-        return getString(R.string.settings_key_openpgp_key_encrypt, "")
-    }
-
-    open fun getOpenPGPSigningKey(): Long {
-        return getLong(R.string.settings_key_openpgp_key_sign, 0)
-    }
-
-    open fun getOpenPGPVerify(): Boolean {
-        return getBoolean(R.string.settings_key_openpgp_verify, false)
-    }
 
     open fun getAllTagsToggle(): Boolean {
         return getBoolean(R.string.settings_key_all_tags_toggle, true)

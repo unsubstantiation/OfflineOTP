@@ -113,7 +113,6 @@ class CrossAppFeatureParityTest(unittest.TestCase):
 
         # Android/iOS surface checks remain; Compose host wiring is covered separately.
         for text in (android_surface, ios_backup):
-            self.assertTrue("OpenPGP" in text or "openPgp" in text)
             self.assertIn("FairEmail", text)
             self.assertIn("Thunderbird", text)
             self.assertTrue("LinSCP" in text or "LinScp" in text)

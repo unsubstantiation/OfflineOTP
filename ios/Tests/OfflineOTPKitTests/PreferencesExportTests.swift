@@ -93,7 +93,6 @@ final class PreferencesExportTests: XCTestCase {
         XCTAssertEqual(.integer(2), target.writes[PreferencesExport.splitGroupSizeKey])
         XCTAssertEqual(.textSet(["LABEL", "TAGS"]), target.writes[PreferencesExport.searchIncludesKey])
         XCTAssertEqual("otp_accounts.json.aes", BackupFileNames.encrypted(appendTimestamp: false))
-        XCTAssertEqual("otp_accounts.json.gpg", BackupFileNames.openPgp(appendTimestamp: false))
     }
 
     func testAbsentSettingIsNotWrittenAsItsDefault() throws {

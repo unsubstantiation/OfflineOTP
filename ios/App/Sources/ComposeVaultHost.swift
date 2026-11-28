@@ -64,9 +64,6 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
     private var draft: [String: String] = [:]
     private var pendingImport = Data()
     private var lastImported = Data()
-    private var openPgpRecipients: [Data] = []
-    private var openPgpRecipientNames: [String] = []
-    private var openPgpSecretKey = Data()
     private var pendingQrImagePayload: String?
     private var qrImageFailed = false
     private let hardwareReader = HardwareOathReader()
@@ -76,12 +73,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
     private let hardwareFido = HardwareFidoReader()
     private let automaticBackup = SessionAutomaticBackup()
     private var backupChanges: AnyCancellable?
-    private var automaticSigningKey: Data?
-    private var automaticSigningName = ""
-    private var automaticRequiresSigning = false
     private var automaticVaultCopyMode = true
-    private var automaticRecipientKeys: [Data] = []
-    private var automaticRecipientNames: [String] = []
     private var automaticFolder: URL?
     private var automaticMinutes = AutomaticBackupPolicy.defaultMinutes
     private var automaticKeep = AutomaticBackupPolicy.defaultRetention
@@ -172,8 +164,8 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         draft.removeValue(forKey: "hardwareSeedPassword")
         draft.removeValue(forKey: "hardwareFidoPIN")
         draft.removeValue(forKey: "hardwarePassword"); draft["hardwareCounterConsent"] = "false"
-        draft.removeValue(forKey: "automaticSigningPassphrase"); draft.removeValue(forKey: "automaticPassword"); draft.removeValue(forKey: "automaticConfirmation")
-        automaticBackup.disable(); automaticFolder = nil; automaticRecipientKeys = []; automaticRecipientNames = []; automaticSigningKey = nil; automaticSigningName = ""
+        draft.removeValue(forKey: "automaticPassword"); draft.removeValue(forKey: "automaticConfirmation")
+        automaticBackup.disable(); automaticFolder = nil
         refresh()
     }
 
@@ -185,7 +177,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             presentation.clearFrame()
             cardIdentities = [:]; displayedEntries = [:]
             hardwareWriter.cancel(); hardwareCopyIndex = nil; hardwareCopyFields = nil; hardwareFido.cancel(); hardwareReader.cancel(); hardwareBusy = false; hardwareAccounts = []; hardwareCode = nil; hardwareCodeExpiry = nil
-            automaticBackup.disable(); automaticRecipientKeys = []; automaticRecipientNames = []; automaticSigningKey = nil; automaticSigningName = ""; draft = [:]
+            automaticBackup.disable(); draft = [:]
             return
         }
         let now = Date()
@@ -582,8 +574,6 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
     // MARK: - Shared dialogs
 
     private func clearAutomaticBackupDraftSecrets() {
-        automaticSigningKey = nil; automaticSigningName = ""
-        draft.removeValue(forKey: "automaticSigningPassphrase")
         draft.removeValue(forKey: "automaticPassword"); draft.removeValue(forKey: "automaticConfirmation")
     }
 
@@ -607,7 +597,6 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         if surfaceKey == "restore" { store.cancelPendingRestore() }
         nativeRequestID = UUID()
         if surfaceKey == "automaticBackup" {
-            // Retain public recipient snapshots for reopening/reloading a session signer.
             clearAutomaticBackupDraftSecrets()
         }
         if ["hardwareOath", "hardwareEnroll", "hardwareRemove", "hardwareSeedCopy"].contains(surfaceKey) {
@@ -623,14 +612,6 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             linScpMasterKeyData = Data()
             linScpCandidates = []
             linScpSelected = []
-        }
-        if surfaceKey == "openpgpExportDialog" {
-            openPgpRecipients = []
-            openPgpRecipientNames = []
-        }
-        if surfaceKey == "openpgpRestore" {
-            openPgpSecretKey = Data()
-            pendingImport = Data()
         }
         if ["restore", "fairEmailImport", "passwordImportChoice", "thunderbirdConfirm", "prefsConfirm"].contains(surfaceKey) {
             pendingImport = Data()
@@ -984,11 +965,11 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         case "backups": return backupSurface()
         case "automaticBackup":
             var rows = [
-                row("automaticInfo", "Automatic full-file backups or encrypted exports for this unlocked foreground session", kind: "info", detail: "Runs after successful vault saves (coalesced), at the selected interval, and on request. Configuration and separate backup password are remembered encrypted under the vault key, outside preferences. Resumes after unlock/foreground; never while locked. Key/password changes may require reconfiguration. Full-file mode copies the saved portable vault unchanged and uses its recovery password. OpenPGP/password export modes remain separate; signing credentials are session-only. No OS background scheduling. Writes to OfflineOTP-automatic; retention only removes matching files after a successful new backup. Keep a separate verified backup."),
+                row("automaticInfo", "Automatic full-file backups or encrypted exports for this unlocked foreground session", kind: "info", detail: "Runs after successful vault saves (coalesced), at the selected interval, and on request. Configuration and separate backup password are remembered encrypted under the vault key, outside preferences. Resumes after unlock/foreground; never while locked. Key/password changes may require reconfiguration. Full-file mode copies the saved portable vault unchanged and uses its recovery password. Password-encrypted exports remain separate. No OS background scheduling. Writes to OfflineOTP-automatic; retention only removes matching files after a successful new backup. Keep a separate verified backup."),
                 row("automaticStatus", automaticBackup.message, kind: "info")]
             if automaticBackup.enabled {
                 rows += [row("automaticActiveFolder", "Destination folder", value: automaticFolder?.path ?? store.folderPath, kind: "info"),
-                         row("automaticEncryption", "Encryption", value: automaticBackup.vaultCopy ? "Vault recovery password (file copy)" : automaticBackup.openPgp ? (automaticBackup.signed ? "OpenPGP (signed)" : "OpenPGP (unsigned)") : "Backup password", kind: "info"),
+                         row("automaticEncryption", "Encryption", value: automaticBackup.vaultCopy ? "Vault recovery password (file copy)" : "Backup password", kind: "info"),
                          row("automaticActivePolicy", "Periodic interval / retention", value: "\(automaticMinutes) minutes / \(automaticKeep) files", kind: "info"),
                          row("automaticRun", "Back up now", enabled: !automaticBackup.busy),
                          row("automaticDisable", "Disable and forget saved configuration")]
@@ -996,25 +977,9 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
                 rows += [
                     row("automaticDestination", "Destination folder", value: automaticFolder?.path ?? store.folderPath, kind: "info"),
                     row("automaticChooseFolder", "Choose destination folder…"),
-                    row("automaticVaultCopy", "Full saved vault file copies (no extra encryption layer)", kind: "toggle", checked: (draft["automaticVaultCopy"] ?? String(automaticVaultCopyMode)) == "true"),
-                    row("automaticOpenPgp", "Use OpenPGP public certificates", kind: "toggle", checked: (draft["automaticOpenPgp"] ?? String(!automaticRecipientKeys.isEmpty || automaticRequiresSigning)) == "true", enabled: store.openPgpAvailability.canEncrypt)]
+                    row("automaticVaultCopy", "Full saved vault file copies (no extra encryption layer)", kind: "toggle", checked: (draft["automaticVaultCopy"] ?? String(automaticVaultCopyMode)) == "true")]
                 if (draft["automaticVaultCopy"] ?? String(automaticVaultCopyMode)) == "true" {
                     rows.append(row("automaticCopyInfo", "Copies the saved encrypted vault unchanged; recover each copy using the vault recovery password at the time. No separate backup password. Migrate a legacy vault in Backups first. Does not include preferences or device unlock credentials.", kind: "info"))
-                } else if (draft["automaticOpenPgp"] ?? String(!automaticRecipientKeys.isEmpty || automaticRequiresSigning)) == "true" {
-                    rows.append(row("automaticRecipientNotice", "ANY matching secret key decrypts the entire vault. Verify recipients independently; filenames are not fingerprints. Certificates are snapshotted into vault-encrypted settings. 32 KiB combined maximum. Unsigned unless signing is enabled below. Test a restore first.", kind: "info"))
-                    for (index, name) in automaticRecipientNames.enumerated() {
-                        rows.append(row("automaticRecipient:\(index)", name, kind: "info"))
-                    }
-                    rows += [row("automaticAddRecipient", "Add recipient public certificate…"), row("automaticClearRecipients", "Clear recipients")]
-                    rows.append(row("automaticSign", "Require signing (session credentials only)", kind: "toggle",
-                                    checked: (draft["automaticSign"] ?? String(automaticRequiresSigning)) == "true"))
-                    if (draft["automaticSign"] ?? String(automaticRequiresSigning)) == "true" {
-                        rows += [row("automaticSigningNotice", "Private key and passphrase remain in memory only and are released on lock/background/close. Signed backups pause after unlock until reloaded; never an unsigned fallback. In-app restore does not verify signer identity; verify signatures with a trusted OpenPGP tool and independently verified certificate.", kind: "info"),
-                                 row("automaticSigningName", automaticSigningName.isEmpty ? "No signing key selected" : automaticSigningName, kind: "info"),
-                                 row("automaticChooseSigningKey", "Load session signing private key…"),
-                                 row("automaticSigningPassphrase", "Session signing-key passphrase (may be empty)", value: draft["automaticSigningPassphrase"] ?? "", kind: "secure")]
-                    }
-
                 } else {
                     rows += [row("automaticPassword", "Separate backup password", value: draft["automaticPassword"] ?? "", kind: "secure"),
                              row("automaticConfirmation", "Confirm backup password", value: draft["automaticConfirmation"] ?? "", kind: "secure")]
@@ -1273,26 +1238,6 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             return surface(key: key, title: "Choose artwork",
                 sections: [PortableSection(title: "", rows: rows)],
                 confirmLabel: "Save", dismissLabel: "Close", showConfirm: false)
-        case "openpgpExportDialog":
-            let recipientRows = openPgpRecipientNames.enumerated().map { idx, name in
-                row("recipient:\(idx)", name, kind: "info")
-            }
-            return surface(key: key, title: "Export OpenPGP backup",
-                sections: [PortableSection(title: "", rows: recipientRows)],
-                confirmLabel: "Export", dismissLabel: "Cancel")
-        case "openpgpRestore":
-            var rows = [
-                row("info", "Choose your secret key after selecting the backup.", kind: "info"),
-                row("openpgpSecret", "Choose secret key…",
-                    detail: openPgpSecretKey.isEmpty ? "None selected" : "Key selected"),
-                row("passphrase", "Key passphrase (optional)", value: draft["passphrase"] ?? "", kind: "secure")
-            ]
-            if let preview = draft["previewCount"] {
-                rows.append(row("previewCount", "Entries", value: preview, kind: "info"))
-            }
-            return surface(key: key, title: "Restore OpenPGP backup",
-                sections: [PortableSection(title: "", rows: rows)],
-                confirmLabel: "Restore", dismissLabel: "Cancel")
         case "archiveExport":
             let rows = store.entries.enumerated().compactMap { idx, entry -> PortableRow? in
                 guard entry.kind == .passwordArchive else { return nil }
@@ -1660,24 +1605,8 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
                 row("thunderbirdImport", "Import Thunderbird CSV…")]),
             PortableSection(title: "OfflineOTP links", rows: [
                 row("linScpExport", "Export to LinSCP vault…"),
-                row("linScpImport", "Import from LinSCP vault…")]),
-            openPgpSection()
+                row("linScpImport", "Import from LinSCP vault…")])
         ], confirmLabel: "Done", dismissLabel: "Close", showConfirm: false, message: store.message ?? "")
-    }
-
-    private func openPgpSection() -> PortableSection {
-        let availability = store.openPgpAvailability
-        guard availability.canRestore else {
-            return PortableSection(title: "OpenPGP", rows: [
-                row("openpgpUnavailable", "This build does not include the OpenPGP engine.", kind: "info"),
-                row("openpgpNotice", "OpenPGP runs in this app using key files. No external OpenPGP app is required.", kind: "info")])
-        }
-        let recipients = row("openpgpRecipient", "Choose a recipient public key…",
-                             detail: openPgpRecipients.isEmpty ? "None selected" : "Key selected")
-        return PortableSection(title: "OpenPGP", rows: [
-            recipients,
-            row("openpgpExport", "Export encrypted backup…", enabled: availability.canEncrypt),
-            row("openpgpImport", "Import encrypted backup…", enabled: availability.canRestore)])
     }
 
     private func editorSurface() -> PortableSurfaceState {
@@ -1978,7 +1907,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
     func change(key: String, value: String) {
         guard active else { return }
         noteActivity()
-        if surfaceKey == "automaticBackup", key == "automaticOpenPgp" || key == "automaticSign" || key == "automaticVaultCopy" {
+        if surfaceKey == "automaticBackup", key == "automaticVaultCopy" {
             nativeRequestID = UUID()
             clearAutomaticBackupDraftSecrets()
         }
@@ -1990,7 +1919,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             || surfaceKey == "biometricEnable" || surfaceKey == "restore" || surfaceKey == "hardwareOath" || surfaceKey == "hardwareSeedCopy" || surfaceKey == "hardwareEnroll" || surfaceKey == "automaticBackup"
             || surfaceKey == "autoLock" || surfaceKey == "passwordChange"
             || surfaceKey == "tagEdit" || surfaceKey == "pinEdit" || surfaceKey == "counterEdit"
-            || surfaceKey == "uriImport" || surfaceKey == "openpgpRestore"
+            || surfaceKey == "uriImport"
             || surfaceKey.hasPrefix("passwordEdit:") || surfaceKey == "linScpImport"
             || surfaceKey == "linScpExport" || surfaceKey == "fairEmailImport"
             || surfaceKey == "fairEmailExportSelect" || surfaceKey == "thunderbirdExportSelect"
@@ -2026,7 +1955,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
                ["passwordChange", "autoLock", "prefsExportConfirm", "prefsConfirm", "restore", "backupExportDialog",
                 "editor", "passwordCreate", "emailEditor", "emailEdit", "emailPasswordEdit", "emailSettingsEdit",
                 "delete", "tagEdit", "pinEdit", "counterEdit",
-                "biometricEnable", "uriImport", "fairEmailImport", "openpgpRestore",
+                "biometricEnable", "uriImport", "fairEmailImport",
                 "fairEmailExportSelect", "thunderbirdExportSelect", "thunderbirdConfirm",
                 "cardLayout", "searchIncludes", "passwordImportChoice", "thumbnailEdit"].contains(surfaceKey),
                store.generation != epoch {
@@ -2311,19 +2240,6 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
                 return store.message ?? "The backup could not be read."
             }
             pendingImport = Data()
-            message(plan.message ?? "Backup restored.")
-            closeSurface()
-            return nil
-        case "openpgpRestore":
-            guard !pendingImport.isEmpty, !openPgpSecretKey.isEmpty else {
-                return "Choose both the encrypted backup and your secret key."
-            }
-            let replace = draft["replace"] == "true"
-            guard let plan = store.restoreOpenPgpBackup(message: pendingImport,
-                secretKeyBlock: openPgpSecretKey, passphrase: draft["passphrase"], replace: replace) else {
-                return store.message ?? "The OpenPGP backup could not be restored."
-            }
-            pendingImport = Data(); openPgpSecretKey = Data()
             message(plan.message ?? "Backup restored.")
             closeSurface()
             return nil
@@ -3068,37 +2984,17 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         case "automaticEnable":
             guard surfaceKey == "automaticBackup", surfaceEpoch == store.generation else { return "Reopen automatic backup settings." }
             let selectedVaultCopy = (draft["automaticVaultCopy"] ?? String(automaticVaultCopyMode)) == "true"
-            let selectedOpenPgp = !selectedVaultCopy && (draft["automaticOpenPgp"] ?? String(!automaticRecipientKeys.isEmpty || automaticRequiresSigning)) == "true"
-            if selectedOpenPgp && automaticRecipientKeys.isEmpty { return "Select at least one public recipient certificate." }
-            let needsSignature = selectedOpenPgp && (draft["automaticSign"] ?? String(automaticRequiresSigning)) == "true"
-            let signingPassphrase = draft.removeValue(forKey: "automaticSigningPassphrase") ?? ""
-            if needsSignature && automaticSigningKey == nil { return "Load a session signing private key first." }
             let passwordInput = draft.removeValue(forKey: "automaticPassword") ?? ""
             let confirmationInput = draft.removeValue(forKey: "automaticConfirmation") ?? ""
-            let password = selectedOpenPgp || selectedVaultCopy ? "" : passwordInput
-            let confirmation = selectedOpenPgp || selectedVaultCopy ? "" : confirmationInput
+            let password = selectedVaultCopy ? "" : passwordInput
+            let confirmation = selectedVaultCopy ? "" : confirmationInput
             guard let minutes = Int(draft["automaticMinutes"] ?? String(automaticMinutes)), let keep = Int(draft["automaticKeep"] ?? String(automaticKeep)) else { return "Enter a valid interval and retention limit." }
             let destination = automaticFolder ?? URL(fileURLWithPath: store.folderPath, isDirectory: true)
             guard configureAutomaticBackups(destination: destination, password: password, confirmation: confirmation,
-                minutes: minutes, keep: keep, remember: true,
-                recipientKeys: selectedOpenPgp ? automaticRecipientKeys : [],
-                signingKey: needsSignature ? automaticSigningKey : nil, signingPassphrase: signingPassphrase, vaultCopy: selectedVaultCopy) else {
+                minutes: minutes, keep: keep, remember: true, vaultCopy: selectedVaultCopy) else {
                 return "Could not enable or remember backups. Check destination permissions, matching passwords, interval and retention."
             }
             return nil
-        case "automaticChooseSigningKey":
-            guard surfaceKey == "automaticBackup", !automaticBackup.enabled,
-                  (draft["automaticOpenPgp"] ?? String(!automaticRecipientKeys.isEmpty || automaticRequiresSigning)) == "true",
-                  (draft["automaticSign"] ?? String(automaticRequiresSigning)) == "true", store.openPgpAvailability.canEncrypt else { return "OpenPGP is unavailable." }
-            onImport("openpgpAutomaticSigningKey"); return nil
-        case "automaticAddRecipient":
-            guard surfaceKey == "automaticBackup", !automaticBackup.enabled, (draft["automaticOpenPgp"] ?? String(!automaticRecipientKeys.isEmpty || automaticRequiresSigning)) == "true",
-                  store.openPgpAvailability.canEncrypt else { return "OpenPGP is unavailable." }
-            onImport("openpgpAutomaticRecipient")
-            return nil
-        case "automaticClearRecipients":
-            nativeRequestID = UUID()
-            automaticRecipientKeys = []; automaticRecipientNames = []; automaticSigningKey = nil; automaticSigningName = ""; return nil
         case "automaticChooseFolder":
             guard surfaceKey == "automaticBackup", !automaticBackup.enabled else { return nil }
             onImport("automaticBackupFolder")
@@ -3111,8 +3007,6 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             catch { automaticBackup.reportRestoreFailure(); return "Could not remove saved configuration. It may resume on a later unlock." }
             automaticFolder = nil; automaticMinutes = AutomaticBackupPolicy.defaultMinutes; automaticKeep = AutomaticBackupPolicy.defaultRetention
             automaticVaultCopyMode = true
-            automaticRequiresSigning = false; automaticSigningKey = nil; automaticSigningName = ""; automaticRecipientKeys = []; automaticRecipientNames = []
-            draft.removeValue(forKey: "automaticSigningPassphrase"); draft.removeValue(forKey: "automaticSign"); draft.removeValue(forKey: "automaticOpenPgp")
             draft.removeValue(forKey: "automaticMinutes"); draft.removeValue(forKey: "automaticKeep")
             return nil
         case "automaticRun":
@@ -3296,8 +3190,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             return nil
         case "aboutLink":
             return nil
-        case "openpgpUnavailable":
-            return "This build does not include the OpenPGP engine."
+
         case "linScpImport":
             linScpEpoch = store.generation
             linScpCandidates = []; linScpSelected = []; linScpMasterKeyData = Data(); draft = [:]
@@ -3368,57 +3261,6 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             }
             draft["previewCount"] = String(count)
             return nil
-        case "openpgpPreview":
-            guard !pendingImport.isEmpty, !openPgpSecretKey.isEmpty else {
-                return "Choose both the encrypted backup and your secret key."
-            }
-            guard let count = store.previewOpenPgpBackupCount(
-                message: pendingImport,
-                secretKeyBlock: openPgpSecretKey,
-                passphrase: draft["passphrase"]
-            ) else {
-                return store.message ?? "The OpenPGP backup could not be restored."
-            }
-            draft["previewCount"] = String(count)
-            return nil
-        case "openpgpClearRecipients":
-            openPgpRecipients = []
-            openPgpRecipientNames = []
-            return nil
-        case "openpgpClearSecret":
-            openPgpSecretKey = Data()
-            draft.removeValue(forKey: "previewCount")
-            return nil
-        case "openpgpRecipient":
-            guard openPgpRecipients.count < OpenPgpBackupCodec.maxRecipients else {
-                return "Up to \(OpenPgpBackupCodec.maxRecipients) recipient key files can be selected."
-            }
-            onImport("openpgpRecipient"); return nil
-        case "openpgpExport":
-            guard store.openPgpAvailability.canEncrypt else {
-                return "This build does not include the OpenPGP engine."
-            }
-            if surfaceKey == "openpgpExportDialog", let epoch = surfaceEpoch, store.generation != epoch {
-                closeSurface()
-                return "The vault session changed. Close and reopen this dialog."
-            }
-            if surfaceKey != "openpgpExportDialog" && openPgpRecipients.isEmpty {
-                openSurface("openpgpExportDialog", keepDraft: true)
-                return nil
-            }
-            guard !openPgpRecipients.isEmpty else {
-                return "Choose a recipient public key first."
-            }
-            guard let backup = store.exportOpenPgpBackup(recipientKeyBlocks: openPgpRecipients) else {
-                return store.message ?? "The OpenPGP backup could not be created."
-            }
-            onExport(backup.data, backup.name)
-            closeSurface()
-            return nil
-        case "openpgpImport":
-            closeSurface(); onImport("openpgpBackup"); return nil
-        case "openpgpSecret":
-            onImport("openpgpSecret"); return nil
         case "qrCamera":
             if surfaceKey != "uriImport" {
                 closeSurface()
@@ -3626,50 +3468,6 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         }
     }
 
-    /// The native picker hands only bytes to the adapter; the key data never reaches Compose.
-    func setOpenPgpData(_ data: Data, kind: String, filename: String = "") {
-        switch kind {
-        case "openpgpAutomaticSigningKey":
-            guard active, foreground, store.isUnlocked, surfaceKey == "automaticBackup", !automaticBackup.enabled,
-                  (draft["automaticOpenPgp"] ?? String(!automaticRecipientKeys.isEmpty || automaticRequiresSigning)) == "true",
-                  (draft["automaticSign"] ?? String(automaticRequiresSigning)) == "true", !data.isEmpty, data.count <= InputPolicy.maxDocumentBytes else { return }
-            automaticSigningKey = data; automaticSigningName = filename; refresh()
-        case "openpgpAutomaticRecipient":
-            guard active, foreground, store.isUnlocked, surfaceKey == "automaticBackup", !automaticBackup.enabled,
-                  AutomaticBackupConfiguration.validRecipients(automaticRecipientKeys + [data]) else {
-                toast = "Select distinct nonempty public certificates totaling at most 32 KiB."; refresh(); return
-            }
-            automaticRecipientKeys.append(data)
-            automaticRecipientNames.append(filename.isEmpty ? "Public certificate" : filename)
-            refresh()
-        case "openpgpRecipient":
-            let totalBytes = openPgpRecipients.reduce(0, { $0 + $1.count })
-            guard !data.isEmpty,
-                  openPgpRecipients.count < OpenPgpBackupCodec.maxRecipients,
-                  !openPgpRecipients.contains(data),
-                  totalBytes + data.count <= OpenPgpBackupCodec.maxDocumentBytes else {
-                return
-            }
-            openPgpRecipients.append(data)
-            let label = filename.isEmpty ? "Recipient key #\(openPgpRecipients.count)" : filename
-            openPgpRecipientNames.append(label)
-            if surfaceKey != "openpgpExportDialog" {
-                openSurface("openpgpExportDialog", keepDraft: true)
-            } else {
-                refresh()
-            }
-        case "openpgpSecret":
-            openPgpSecretKey = data
-            draft.removeValue(forKey: "previewCount")
-            if !pendingImport.isEmpty { openSurface("openpgpRestore", keepDraft: true) }
-        case "openpgpBackup":
-            pendingImport = data
-            draft = [:]
-            openSurface("openpgpRestore", keepDraft: true)
-        default: break
-        }
-    }
-
     /// Receives a decoded QR image payload from `QrImageReader` without displaying the secret URI.
     func importedQrImagePayload(_ payload: String?) {
         guard active, store.isUnlocked else { return }
@@ -3820,15 +3618,9 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         do {
             if let config = try store.loadAutomaticBackupConfiguration() {
                 automaticVaultCopyMode = config.vaultCopy
-                if BackupAutomationPolicy().resume(unlocked: store.isUnlocked, requiresSigning: config.requiresSigning == true, signingAvailable: false) != "READY" {
-                    automaticRequiresSigning = true; automaticRecipientKeys = config.recipientKeys ?? []
-                    automaticRecipientNames = automaticRecipientKeys.indices.map { "Saved recipient \($0 + 1)" }
-                    automaticFolder = try config.destination(); automaticMinutes = config.minutes; automaticKeep = config.keep
-                    automaticBackup.reportSigningRequired(); refresh(); return
-                }
                 guard configureAutomaticBackups(destination: try config.destination(), password: config.password,
                     confirmation: config.password, minutes: config.minutes, keep: config.keep, remember: false,
-                    recipientKeys: config.recipientKeys ?? [], vaultCopy: config.vaultCopy) else {
+                    vaultCopy: config.vaultCopy) else {
                     automaticBackup.reportRestoreFailure(); refresh(); return
                 }
             }
@@ -3837,10 +3629,8 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
     }
 
     private func configureAutomaticBackups(destination: URL, password: String, confirmation: String,
-                                           minutes: Int, keep: Int, remember: Bool, recipientKeys: [Data] = [], signingKey: Data? = nil,
-                                           signingPassphrase: String = "", vaultCopy: Bool = false) -> Bool {
+                                           minutes: Int, keep: Int, remember: Bool, vaultCopy: Bool = false) -> Bool {
         guard active, foreground, store.isUnlocked else { return false }
-        guard recipientKeys.isEmpty || store.openPgpAvailability.canEncrypt else { return false }
         let generation = store.generation
         let configured = automaticBackup.configure(directory: destination, password: password, confirmation: confirmation,
             minutes: minutes, keep: keep, snapshot: { [weak self] in
@@ -3848,16 +3638,14 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
                 return try? SharedEntryDocumentAdapter().encode(self.store.entries)
             }, changed: { [weak self] in self?.refresh() }, beforeEnable: {
                 if remember {
-                    let config = try AutomaticBackupConfiguration(folder: destination, password: password, minutes: minutes, keep: keep, recipientKeys: recipientKeys, requiresSigning: signingKey != nil, vaultCopy: vaultCopy)
+                    let config = try AutomaticBackupConfiguration(folder: destination, password: password, minutes: minutes, keep: keep, vaultCopy: vaultCopy)
                     try self.store.saveAutomaticBackupConfiguration(config)
                 }
-            }, recipientKeys: recipientKeys, sealRecipients: recipientKeys.isEmpty ? nil : store.automaticOpenPgpEncoder(),
+            },
             admitted: { [weak self] in
                 guard let self else { return false }
                 return self.active && self.foreground && self.store.isUnlocked && self.store.generation == generation
             }, generation: { [weak self] in self?.store.generation ?? -1 },
-            signingKey: signingKey, signingPassphrase: signingPassphrase,
-            sealSigned: signingKey == nil ? nil : store.automaticOpenPgpSignedEncoder(),
             vaultSnapshot: vaultCopy ? { [weak self] in
                 guard let self = self, self.active, self.foreground, self.store.isUnlocked, self.store.generation == generation else { return nil }
                 return self.store.exportVaultSnapshot()?.data
@@ -3865,9 +3653,6 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         if configured {
             automaticVaultCopyMode = vaultCopy
             automaticFolder = destination; automaticMinutes = minutes; automaticKeep = keep
-            automaticRequiresSigning = signingKey != nil; automaticSigningKey = nil; automaticSigningName = ""
-            automaticRecipientKeys = recipientKeys
-            automaticRecipientNames = recipientKeys.indices.map { "Saved recipient \($0 + 1)" }
         }
         return configured
     }
@@ -3924,7 +3709,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         nativeRequestID = UUID()
         active = false
         cardIdentities = [:]; displayedEntries = [:]
-        automaticBackup.disable(); automaticFolder = nil; automaticRecipientKeys = []; automaticRecipientNames = []; automaticSigningKey = nil; automaticSigningName = ""
+        automaticBackup.disable(); automaticFolder = nil
         hardwareWriter.cancel(); hardwareCopyIndex = nil; hardwareCopyFields = nil; hardwareFido.cancel(); hardwareReader.cancel(); hardwareBusy = false; hardwareAccounts = []; hardwareCode = nil; hardwareCodeExpiry = nil; hardwareMessage = ""
         backupChanges?.cancel(); backupChanges = nil
         sessionChanges?.cancel(); sessionChanges = nil
@@ -3932,9 +3717,6 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         timer?.invalidate()
         pendingImport = Data()
         lastImported = Data()
-        openPgpRecipients = []
-        openPgpRecipientNames = []
-        openPgpSecretKey = Data()
         pendingQrImagePayload = nil
         qrImageFailed = false
         linScpPendingData = Data()

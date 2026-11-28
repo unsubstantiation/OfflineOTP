@@ -77,7 +77,6 @@ def kotlin_label_map(constant_function):
     return {key: label for key, label in re.findall(r"(\w+)\s*->\s*\"([^\"]*)\"", body)}
 
 
-
 # Chunk 9: assertions follow adapters into the sole portable card/list renderer.
 def card_render_chain():
     return "\n".join((ROOT / path).read_text() for path in (
@@ -463,7 +462,6 @@ class VaultWordingParityTest(unittest.TestCase):
         self.assertEqual(expected, labels)
 
 
-
 class ComposeUiWiringTest(unittest.TestCase):
 
     def test_modules_are_listed_and_layered(self):
@@ -835,32 +833,6 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertLess(busy, host.index("    VaultScreen("))
         self.assertIn("return", host[busy:host.index("    val artwork", busy)])
 
-    def test_openpgp_export_confirms_scope_and_recipient(self):
-        host = (COMPOSE_HOST / "ComposeMain.kt").read_text()
-        self.assertIn("DesktopOpenPgpExport(vault, exportWorker", host)
-        self.assertIn("openPgpExporter.submitRecipients(pgpExportRequest, recipientFiles, lifetime::checkActive)", host)
-        self.assertIn("openPgpExporter.close()", host)
-        form = (UI_FOUNDATION / "vault/OpenPgpExportDialog.kt").read_text()
-        self.assertIn("including concealed entries and regardless of filters", form)
-        self.assertIn("intended recipient", form)
-        self.assertIn("enabled = !busy && recipientNames.isNotEmpty()", form)
-        self.assertIn("ANY matching secret key", form)
-        self.assertIn("16 MiB combined", form)
-
-    def test_openpgp_import_requires_key_and_live_confirmation(self):
-        host = (COMPOSE_HOST / "ComposeMain.kt").read_text()
-        self.assertIn("DesktopOpenPgpImport(vault, exportWorker", host)
-        self.assertIn("openPgpImporter.confirmRestore(openPgpRequest, replace, lifetime::checkActive)", host)
-        self.assertIn("openPgpImporter.close()", host)
-        form = (UI_FOUNDATION / "vault/OpenPgpImportDialog.kt").read_text()
-        self.assertIn("count != null || keySelected", form)
-        self.assertIn("mutableStateOf(false)", form)
-        self.assertIn("Replace all entries", form)
-        self.assertIn("RestoreModeSelection(replace = replace, busy = busy", form)
-        mode = (UI_FOUNDATION / "vault/RestoreModeDialog.kt").read_text()
-        self.assertIn("delete all current entries", mode)
-        self.assertIn("PasswordVisualTransformation()", form)
-        self.assertNotIn("rememberSaveable", form)
 
     def test_linscp_export_uses_detached_worker_path_and_explains_scope(self):
         host = (COMPOSE_HOST / "ComposeMain.kt").read_text()
@@ -1562,4 +1534,3 @@ class ComposeUiWiringTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
-

@@ -40,10 +40,6 @@
     <string name="settings_title_backup_ask">Tanya nama berkas</string>
     <string name="settings_title_backup_location">Lokasi pencadangan baku</string>
     <string name="settings_title_backup_broadcasts">Pencadangan Siar</string>
-    <string name="settings_title_openpgp_provider">Penyedia OpenPGP</string>
-    <string name="settings_title_openpgp_key_encrypt">Kunci enkripsi OpenPGP</string>
-    <string name="settings_title_openpgp_key_sign">Kunci penandatanganan OpenPGP (opsional)</string>
-    <string name="settings_title_openpgp_verify">Periksa cadangan terenkripsi</string>
     <string name="settings_title_special_features">Aktifkan fitur khusus</string>
     <string name="settings_title_enable_screenshot">Aktifkan tangkapan layar</string>
     <string name="settings_title_enable_android_backup_service">Aktifkan sinkronisasi Android</string>
@@ -70,7 +66,6 @@
     <string name="settings_desc_backup_location">Pilih lokasi pencadangan baku</string>
     <string name="settings_desc_backup_location_set">Lokasi pencadangan telah dipilih</string>
     <string name="settings_desc_auto_backup_password_enc">Membuat cadangan terenkripsi baru ketika entri baru ditambahkan atau disunting, jika Pengaturan memperbolehkannya</string>
-    <string name="settings_desc_openpgp_verify">Cadangan yang terenkripsi hanya diimpor jika ditandatangani oleh kunci yang valid</string>
     <string name="settings_desc_special_features">Hapus centang untuk menonaktifkan fitur khusus lagi</string>
     <string name="settings_desc_clear_keystore">Hapus kunci enkripsi dari KeyStore</string>
     <!-- Toasts -->

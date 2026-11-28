@@ -17,7 +17,7 @@ class DesktopAutomaticBackupStoreTest {
             val store = DesktopAutomaticBackupStore(root)
             DesktopAutomaticBackupStore.Configuration(root.absolutePath, charArrayOf(), 15, 4, vaultCopy = true).use { store.save(key, it) }
             store.load(key)!!.use { config ->
-                assertTrue(config.vaultCopy); assertTrue(config.password.isEmpty()); assertTrue(config.recipientKeys.isEmpty()); assertFalse(config.requiresSigning)
+                assertTrue(config.vaultCopy); assertTrue(config.password.isEmpty())
             }
             val document = AutomaticBackupCredentialCodec.open(key, File(root, DesktopAutomaticBackupStore.FILENAME).readBytes())
             val json = org.json.JSONObject(String(document)); assertEquals(3, json.getInt("version")); assertEquals("vault-copy", json.getString("mode")); document.fill(0)
@@ -30,6 +30,28 @@ class DesktopAutomaticBackupStoreTest {
             }
             DesktopAutomaticBackupStore.Configuration(root.absolutePath, "old-export-password".toCharArray(), 1, 2).use { store.save(key, it) }
             store.load(key)!!.use { assertFalse(it.vaultCopy); assertEquals("old-export-password", it.password.concatToString()) }
+        } finally { root.deleteRecursively() }
+    }
+
+    @Test fun retiredOpenPgpRecordCannotResumeOrOverwriteItsStoredConfiguration() {
+        val root = Files.createTempDirectory("retired-backup-").toFile()
+        val key = SecretKeySpec(ByteArray(32) { 7 }, "AES")
+        try {
+            val file = File(root, DesktopAutomaticBackupStore.FILENAME)
+            for (signed in listOf(false, true)) {
+                val document = """{"version":2,"mode":"openpgp","folder":"/synthetic","password":"","minutes":15,"keep":3,"recipientKeys":["AQ=="],"requiresSigning":$signed}""".toByteArray()
+                val encrypted = AutomaticBackupCredentialCodec.seal(key, document)
+                try {
+                    file.writeBytes(encrypted)
+                    var rejected = false
+                    try { DesktopAutomaticBackupStore(root).load(key)?.close() }
+                    catch (_: IllegalArgumentException) { rejected = true }
+                    assertTrue("obsolete mode resumed", rejected)
+                    assertTrue(file.readBytes().contentEquals(encrypted))
+                    DesktopAutomaticBackupStore(root).forget()
+                    assertFalse(file.exists())
+                } finally { document.fill(0); encrypted.fill(0) }
+            }
         } finally { root.deleteRecursively() }
     }
 
@@ -73,38 +95,6 @@ class DesktopAutomaticBackupStoreTest {
             store.forget(); assertTrue(elsewhere.exists())
         } finally { root.deleteRecursively() }
     }
-    @Test fun encryptedRecipientConfigurationReopensWithoutBorrowingCallerOrLoadedArrays() {
-        val root = Files.createTempDirectory("automatic-pgp-config-").toFile()
-        val key = SecretKeySpec(ByteArray(32) { 7 }, "AES")
-        try {
-            val keys = listOf("synthetic-public-certificate".toByteArray())
-            val store = DesktopAutomaticBackupStore(root)
-            DesktopAutomaticBackupStore.Configuration(root.absolutePath, charArrayOf(), 15, 3, keys).use { store.save(key, it) }
-            assertTrue(keys.single().all { it == 0.toByte() })
-            val disk = File(root, DesktopAutomaticBackupStore.FILENAME).readBytes()
-            assertFalse(String(disk, Charsets.ISO_8859_1).contains("synthetic-public-certificate"))
-            DesktopAutomaticBackupStore(root).load(key)!!.use { loaded ->
-                assertTrue(loaded.password.isEmpty()); assertEquals(15, loaded.minutes)
-                assertEquals("synthetic-public-certificate", String(loaded.recipientKeys.single()))
-            }
-            DesktopAutomaticBackupStore(root).load(key)!!.use { loaded ->
-                assertEquals("synthetic-public-certificate", String(loaded.recipientKeys.single()))
-            }
-        } finally { root.deleteRecursively() }
-    }
 
-    @Test fun signingRequirementPersistsButSessionCredentialsHaveNoConfigurationField() {
-        val root = Files.createTempDirectory("automatic-signed-config-").toFile()
-        val key = SecretKeySpec(ByteArray(32) { 7 }, "AES")
-        try {
-            val store = DesktopAutomaticBackupStore(root)
-            DesktopAutomaticBackupStore.Configuration(root.absolutePath, charArrayOf(), 15, 3, listOf(byteArrayOf(1)), true).use { store.save(key, it) }
-            store.load(key)!!.use { loaded -> assertTrue(loaded.requiresSigning); assertTrue(loaded.password.isEmpty()) }
-            val document = AutomaticBackupCredentialCodec.open(key, File(root, DesktopAutomaticBackupStore.FILENAME).readBytes())
-            val text = String(document)
-            assertFalse(text.contains("passphrase")); assertFalse(text.contains("signingKey")); assertTrue(text.contains("requiresSigning"))
-            document.fill(0)
-        } finally { root.deleteRecursively() }
-    }
 
 }

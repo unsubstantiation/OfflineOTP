@@ -60,13 +60,6 @@
     <string name="settings_key_preferences_import" translatable="false">pref_preferences_import</string>
     <string name="settings_key_storage_location" translatable="false">pref_storage_location</string>
     <string name="settings_key_backup_broadcasts" translatable="false">pref_backup_broadcasts</string>
-    <string name="settings_key_openpgp_mode" translatable="false">pref_openpgp_mode</string>
-    <string name="settings_key_openpgp_recipient_files" translatable="false">pref_openpgp_recipient_files</string>
-    <string name="settings_key_openpgp_secret_file" translatable="false">pref_openpgp_secret_file</string>
-    <string name="settings_key_openpgp_provider" translatable="false">pref_openpgp_provider</string>
-    <string name="settings_key_openpgp_key_encrypt" translatable="false">pref_openpgp_key_encrypt</string>
-    <string name="settings_key_openpgp_key_sign" translatable="false">pref_openpgp_key_sign</string>
-    <string name="settings_key_openpgp_verify" translatable="false">pref_openpgp_verify</string>
     <string name="settings_key_new_backup_format_dialog_shown" translatable="false">pref_new_backup_dialog_shown</string>   <!-- Deprecated -->
     <string name="settings_key_backup_default_type" translatable="false">pref_backup_default_type</string>
 

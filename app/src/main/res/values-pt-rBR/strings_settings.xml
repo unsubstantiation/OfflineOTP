@@ -40,10 +40,6 @@
     <string name="settings_title_backup_ask">Pedir o nome do arquivo</string>
     <string name="settings_title_backup_location">Local padrão de backup</string>
     <string name="settings_title_backup_broadcasts">Backup de ativação remota</string>
-    <string name="settings_title_openpgp_provider">Provedor OpenPGP</string>
-    <string name="settings_title_openpgp_key_encrypt">Chave de criptografia OpenPGP</string>
-    <string name="settings_title_openpgp_key_sign">Chave de assinatura do OpenPGP (opcional)</string>
-    <string name="settings_title_openpgp_verify">Verificar backups criptografados</string>
     <string name="settings_title_special_features">Habilitar recursos especiais</string>
     <string name="settings_title_enable_screenshot">Habilitar capturas de tela</string>
     <string name="settings_title_enable_android_backup_service">Ativar sincronização com o Android</string>
@@ -79,7 +75,6 @@
     <string name="settings_desc_backup_location_set">O local de backup foi escolhido</string>
     <string name="settings_desc_auto_backup_password_enc">Cria um novo backup criptografado quando novas
         entradas são adicionadas ou editadas, se as condições das configurações forem atendidas</string>
-    <string name="settings_desc_openpgp_verify">Backups criptografados são importados apenas se eles são         assinados com uma chave válida</string>
     <string name="settings_desc_special_features">Desmarque a opção para desabilitar os recursos especiais novamente</string>
     <string name="settings_desc_clear_keystore">Deletar a chave de criptografia da KeyStore</string>
     <!-- Toasts -->

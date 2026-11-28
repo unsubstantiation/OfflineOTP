@@ -40,10 +40,6 @@
     <string name="settings_title_backup_ask">Dosya adı için sor</string>
     <string name="settings_title_backup_location">Varsayılan yedekleme konumu</string>
     <string name="settings_title_backup_broadcasts">Yedek Yayınları (Broadcast)</string>
-    <string name="settings_title_openpgp_provider">OpenPGP sağlayıcı</string>
-    <string name="settings_title_openpgp_key_encrypt">OpenPGP şifreleme anahtarı</string>
-    <string name="settings_title_openpgp_key_sign">OpenPGP imza anahtarı (opsiyonel)</string>
-    <string name="settings_title_openpgp_verify">Şifrelenmiş yedekleri onayla</string>
     <string name="settings_title_special_features">Özel özellikleri etkinleştir</string>
     <string name="settings_title_enable_screenshot">Ekran görüntülerini aktifleştir</string>
     <string name="settings_title_enable_android_backup_service">Android sync\'i etkinleştir</string>
@@ -78,12 +74,10 @@
     <string name="settings_desc_backup_location_set">Yedekleme konumu seçildi</string>
     <string name="settings_desc_auto_backup_password_enc">Yeni girişler eklendiğinde veya düzenlendiğinde,
         ayarlanan koşullar sağlanıyorsa yeni bir şifreli yedekleme oluşturur</string>
-    <string name="settings_desc_openpgp_verify">Şifrelenmiş yedekler sadece uygun anahtar ile 
-        onaylanırsa içe aktarılır</string>
     <string name="settings_desc_special_features">Özel içerikleri devre dışı bırakmak için onayı kaldırın</string>
     <string name="settings_desc_clear_keystore">KeyStore\'dan iifreleme anahtarını silin</string>
     <!-- Toasts -->
-    <string name="settings_toast_auth_device_not_secure">Bu özelliğin 
+    <string name="settings_toast_auth_device_not_secure">Bu özelliğin
         kurulabilmesi için güvenli bir kilit ekranı gereklidir. (Ayarlar &gt; Güvenlik &gt; Ekran Kilidi)</string>
     <string name="settings_toast_encryption_changing">Veritabanı şifrelemesi değiştirmeye çalışılıyor,
         lütfen bekleyin!</string>

@@ -19,7 +19,6 @@ import com.fairuniversal.offlineotp.Utilities.CryptoPrimitives
 import com.fairuniversal.offlineotp.Utilities.EncryptedBackupCodec
 import com.fairuniversal.offlineotp.Utilities.EncryptedBackupHeader
 import com.fairuniversal.offlineotp.Utilities.SshConnection
-import com.fairuniversal.offlineotp.Utilities.OpenPgpPort
 import com.fairuniversal.offlineotp.Utilities.QrImageDecoder
 import com.fairuniversal.offlineotp.Utilities.TokenCalculator
 import com.fairuniversal.offlineotp.desktop.storage.DesktopStorage
@@ -49,13 +48,6 @@ class EntryEditorAndBackupTest {
     private fun entry(issuer: String, label: String): Entry =
         Entry(Entry.OTPType.TOTP, "JBSWY3DPEHPK3PXP", 30, 6, issuer, label,
             TokenCalculator.HashAlgorithm.SHA1, ArrayList())
-
-    private class ReversingPgpPort : OpenPgpPort {
-        override fun encrypt(plaintext: ByteArray, recipientKeyBlocks: List<ByteArray>) =
-            plaintext.reversedArray()
-        override fun decrypt(message: ByteArray, secretKeyBlock: ByteArray, passphrase: CharArray?) =
-            message.reversedArray()
-    }
 
     private class FixedQrDecoder(private val text: String?) : QrImageDecoder {
         override fun decode(imageBytes: ByteArray): String? = text
@@ -383,20 +375,18 @@ class EntryEditorAndBackupTest {
     }
 
     @Test
-    fun failedRestorePreservesTheCurrentVaultForBothBackupTypes() {
+    fun failedRestorePreservesTheCurrentVault() {
         val (dir, controller, state) = harness()
         assertTrue(EntryEditor(controller, state).add(entry("Existing", "alice")))
-        val coordinator = BackupCoordinator(controller, state, pgpPort = ReversingPgpPort())
+        val coordinator = BackupCoordinator(controller, state)
         val document = VaultJson.entriesToString(listOf(entry("Imported", "bob")))
         val encrypted = EncryptedBackupCodec.seal(password, document)
-        val pgp = document.toByteArray(Charsets.UTF_8).reversedArray()
         val before = VaultJson.entriesToString(state.snapshot())
 
         assertTrue(dir.setWritable(false, false))
         try {
             for (restore in listOf<() -> Unit>(
-                    { coordinator.restoreEncrypted(password, encrypted) },
-                    { coordinator.restoreOpenPgp(pgp, byteArrayOf(1), null) })) {
+                    { coordinator.restoreEncrypted(password, encrypted) })) {
                 try {
                     restore()
                     throw AssertionError("restore unexpectedly succeeded")
@@ -448,19 +438,6 @@ class EntryEditorAndBackupTest {
         assertEquals(before, VaultJson.entriesToString(reopened.entries))
     }
 
-    @Test
-    fun openPgpBackupRoundTripsThroughTheInjectedPort() {
-        val (_, controller, state) = harness()
-        EntryEditor(controller, state).add(entry("PGP Issuer", "pgp"))
-        val coordinator = BackupCoordinator(controller, state, pgpPort = ReversingPgpPort())
-
-        val message = coordinator.openPgpBackup(listOf("cert".toByteArray()))
-        assertEquals(0, coordinator.restoreOpenPgp(message, "secret-key".toByteArray(), null))
-        val imported = coordinator.restoreOpenPgp(
-            message, "secret-key".toByteArray(), null, replace = true)
-        assertEquals(1, imported)
-        assertEquals("PGP Issuer", state.snapshot()[0].getIssuer())
-    }
 
     @Test
     fun qrImportAddsAnOtpauthEntryAndPersistsIt() {
@@ -468,7 +445,6 @@ class EntryEditorAndBackupTest {
         val uri = "otpauth://totp/Example:carol?secret=JBSWY3DPEHPK3PXP&issuer=Example"
         val coordinator = BackupCoordinator(
             controller, state,
-            pgpPort = ReversingPgpPort(),
             qrDecoder = FixedQrDecoder(uri))
 
         val result = coordinator.importQrImage(ByteArray(8))
@@ -486,7 +462,6 @@ class EntryEditorAndBackupTest {
         val (_, controller, state) = harness()
         val coordinator = BackupCoordinator(
             controller, state,
-            pgpPort = ReversingPgpPort(),
             qrDecoder = FixedQrDecoder(null))
 
         assertEquals(BackupCoordinator.ImportResult.NotRecognized,
@@ -499,7 +474,7 @@ class EntryEditorAndBackupTest {
         val (_, controller, state) = harness()
         val uri = "otpauth://totp/Example:carol?secret=JBSWY3DPEHPK3PXP&issuer=Example"
         val rejecting = BackupCoordinator(controller, state,
-            pgpPort = ReversingPgpPort(), qrDecoder = FixedQrDecoder(uri),
+            qrDecoder = FixedQrDecoder(uri),
             duplicateIssuerPolicy = BackupCoordinator.DuplicateIssuerPolicy { false })
 
         assertTrue(rejecting.importQrImage(ByteArray(8)) is BackupCoordinator.ImportResult.Imported)
@@ -510,7 +485,7 @@ class EntryEditorAndBackupTest {
 
         // An allowing policy reaches the equality check, where the identical entry is a duplicate.
         val allowingSameUri = BackupCoordinator(controller, state,
-            pgpPort = ReversingPgpPort(), qrDecoder = FixedQrDecoder(uri),
+            qrDecoder = FixedQrDecoder(uri),
             duplicateIssuerPolicy = BackupCoordinator.DuplicateIssuerPolicy { true })
         assertEquals(BackupCoordinator.ImportResult.DuplicateEntry,
             allowingSameUri.importQrImage(ByteArray(8)))
@@ -518,7 +493,7 @@ class EntryEditorAndBackupTest {
         // A different account under an existing issuer is blocked by the rejecting policy.
         val other = "otpauth://totp/Example:dave?secret=JBSWY3DPK5XXE3DE&issuer=Example"
         val otherCoordinator = BackupCoordinator(controller, state,
-            pgpPort = ReversingPgpPort(), qrDecoder = FixedQrDecoder(other),
+            qrDecoder = FixedQrDecoder(other),
             duplicateIssuerPolicy = BackupCoordinator.DuplicateIssuerPolicy { false })
         val blocked = otherCoordinator.importQrImage(ByteArray(8))
         assertTrue(blocked is BackupCoordinator.ImportResult.DuplicateIssuerRejected)
@@ -528,7 +503,7 @@ class EntryEditorAndBackupTest {
 
         // The allowing policy imports the second account under the same issuer.
         val allowing = BackupCoordinator(controller, state,
-            pgpPort = ReversingPgpPort(), qrDecoder = FixedQrDecoder(other),
+            qrDecoder = FixedQrDecoder(other),
             duplicateIssuerPolicy = BackupCoordinator.DuplicateIssuerPolicy { true })
         val result = allowing.importQrImage(ByteArray(8))
         assertEquals(1, (result as BackupCoordinator.ImportResult.Imported).count)
@@ -540,7 +515,7 @@ class EntryEditorAndBackupTest {
         val (dir, controller, state) = harness()
         val uri = "otpauth://totp/Example:carol?secret=JBSWY3DPEHPK3PXP&issuer=Example"
         val coordinator = BackupCoordinator(controller, state,
-            pgpPort = ReversingPgpPort(), qrDecoder = FixedQrDecoder(uri))
+            qrDecoder = FixedQrDecoder(uri))
 
         assertTrue(dir.setWritable(false, false))
         try {
@@ -561,7 +536,7 @@ class EntryEditorAndBackupTest {
         val stray = "otpauth://totp/Example:stray?secret=JBSWY3DPEHPK3PXP&issuer=Example"
         val decoder = ScriptedQrDecoder(listOf(partZero, stray, partOne))
         val coordinator = BackupCoordinator(controller, state,
-            pgpPort = ReversingPgpPort(), qrDecoder = decoder,
+            qrDecoder = decoder,
             duplicateIssuerPolicy = BackupCoordinator.DuplicateIssuerPolicy { true })
 
         val first = coordinator.importQrImage(ByteArray(8))
@@ -586,7 +561,7 @@ class EntryEditorAndBackupTest {
         val (_, controller, state) = harness()
         val decoder = ScriptedQrDecoder(listOf(migrationUri(0, "first"), migrationUri(0, "again")))
         val coordinator = BackupCoordinator(controller, state,
-            pgpPort = ReversingPgpPort(), qrDecoder = decoder)
+            qrDecoder = decoder)
 
         assertTrue(coordinator.importQrImage(ByteArray(8)) is BackupCoordinator.ImportResult.MigrationPart)
         val rejected = coordinator.importQrImage(ByteArray(8))

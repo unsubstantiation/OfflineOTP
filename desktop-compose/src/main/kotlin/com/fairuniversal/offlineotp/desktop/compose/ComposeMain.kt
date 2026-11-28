@@ -33,10 +33,6 @@ import com.fairuniversal.offlineotp.desktop.control.DesktopPasswordExport
 import com.fairuniversal.offlineotp.ui.vault.PasswordExportDialog
 import com.fairuniversal.offlineotp.desktop.control.DesktopEmailExport
 import com.fairuniversal.offlineotp.desktop.control.DesktopPreferencesExport
-import com.fairuniversal.offlineotp.desktop.control.DesktopOpenPgpExport
-import com.fairuniversal.offlineotp.ui.vault.OpenPgpExportDialog
-import com.fairuniversal.offlineotp.desktop.control.DesktopOpenPgpImport
-import com.fairuniversal.offlineotp.ui.vault.OpenPgpImportDialog
 import com.fairuniversal.offlineotp.desktop.control.DesktopLinScpImport
 import com.fairuniversal.offlineotp.ui.vault.LinScpImportDialog
 import com.fairuniversal.offlineotp.desktop.control.DesktopEmailImport
@@ -458,8 +454,6 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
     val linScpExporter = remember(vault) { DesktopEncryptedExport(vault, exportWorker,
         { task -> EventQueue.invokeLater(task) }, { revision++ }, seal = DesktopLinScpExport::seal,
         snapshot = { DesktopLinScpExport.snapshot(vault, linScpSelectedIds) }, plainSeal = DesktopLinScpExport::plain) }
-    val openPgpExporter = remember(vault) { DesktopOpenPgpExport(vault, exportWorker,
-        { task -> EventQueue.invokeLater(task) }, { revision++ }) }
     val hardwareRemoval = remember(vault) { DesktopHardwareRemoval(vault, exportWorker,
         { task -> EventQueue.invokeLater(task) },
         { DesktopHardwareUnlockStore(java.io.File(location.dataDirectory)).removeEnvelope() }, { revision++ }) }
@@ -505,9 +499,6 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
         { task -> EventQueue.invokeLater(task) }, { revision++ }, EntryEditor(controller, vault)::importEntries) }
     val linScpImporter = remember(vault) { DesktopLinScpImport(vault, exportWorker,
         { task -> EventQueue.invokeLater(task) }, { revision++ }, EntryEditor(controller, vault)::importEntries) }
-    val openPgpImporter = remember(vault) { DesktopOpenPgpImport(vault, exportWorker,
-        { task -> EventQueue.invokeLater(task) }, { revision++ }, EntryEditor(controller, vault)::importEntries,
-        replaceAll = { entries -> BackupCoordinator(controller, vault).restoreEntries(ArrayList(entries), replace = true) }) }
     val uriImporter = remember(vault) { DesktopUriImport(vault, BackupCoordinator(controller, vault)) }
     val imageReader = remember(vault) { DesktopQrImageRead(exportWorker,
         { task -> EventQueue.invokeLater(task) }, { revision++ }) }
@@ -515,8 +506,6 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
     val automaticBackup = remember(vault) { com.fairuniversal.offlineotp.desktop.control.DesktopAutomaticBackup(
         vault, scheduler, exportWorker, { task -> EventQueue.invokeLater(task) }, { revision++ },
         rawSnapshot = { key -> controller.vaultSnapshot(key) ?: error("Portable vault unavailable") }) }
-    val automaticSetup = remember(vault) { com.fairuniversal.offlineotp.desktop.control.DesktopAutomaticBackupSetup(
-        exportWorker, { task -> EventQueue.invokeLater(task) }, { revision++ }) }
     val backupSaveRevision = remember(vault) { longArrayOf(controller.persistedRevision) }
     DisposableEffect(revision to controller.persistedRevision) {
         val saved = controller.persistedRevision
@@ -532,10 +521,6 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
     var automaticBackupFolder by remember(vault) { mutableStateOf(location.dataDirectory) }
     var automaticBackupMinutes by remember(vault) { mutableStateOf(com.fairuniversal.offlineotp.ui.portable.PortableAutomaticBackupPolicy.DEFAULT_MINUTES) }
     var automaticBackupRetention by remember(vault) { mutableStateOf(com.fairuniversal.offlineotp.ui.portable.PortableAutomaticBackupPolicy.DEFAULT_RETENTION) }
-    var automaticRememberedRecipients by remember(vault) { mutableStateOf<List<ByteArray>>(emptyList()) }
-    var automaticSigningKeyFile by remember(vault) { mutableStateOf<java.io.File?>(null) }
-    var automaticRequiresSigning by remember(vault) { mutableStateOf(false) }
-    var automaticRecipientFiles by remember(vault) { mutableStateOf<List<java.io.File>>(emptyList()) }
     var showAutomaticBackup by remember(vault) { mutableStateOf(false) }
     val clipboard = remember(vault) { ExpiringClipboard(scheduler, AwtClipboard) }
     val copier = remember(vault) { DesktopEntryCopy(vault, EntryEditor(controller, vault), clipboard) }
@@ -652,7 +637,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
                 controller.trySaveUntaggedSelected(untagged)
             },
             lockVault = {
-                automaticSetup.close(); automaticBackup.close(); showAutomaticBackup = false
+                automaticBackup.close(); showAutomaticBackup = false
                 showStorageLocation = false
                 showSearchFields = false
                 showPreferencesExport = false; showUsedTokensNotice = false
@@ -660,7 +645,6 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
                 transactionHolder[0]?.close()
                 entryActions.close()
                 emailDetails.close()
-                openPgpImporter.close()
                 linScpImporter.close()
                 emailImporter.close()
                 thunderbirdImporter.close()
@@ -670,7 +654,6 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
                 restorer.close()
                 preferencesImporter.close()
                 hardwareRemoval.close(); hardwareCopy.close(); hardwareOath.close(); archiveExporter.close(); passwordExporter.close(); emailExporter.close(); thunderbirdExporter.close(); preferencesExporter.close()
-                openPgpExporter.close()
                 linScpExporter.close()
                 exporter.close()
                 layoutSettings.close()
@@ -726,18 +709,18 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
     // Quiesce every other session owner before submitting a background entry transaction. A fresh
     // unlock is required afterwards; none of these terminal owners is reused for editing.
     fun quiesceForTransaction() {
-        automaticSetup.cancel(); automaticBackup.disable()
+        automaticBackup.disable()
         showCameraCapture = false
         showSearchFields = false
         showPreferencesExport = false; showUsedTokensNotice = false
         usedTokensHideForever = false
         layoutSettings.close(); autoLock.close(); copier.close(); mover.close(); entryActions.close()
         creation.close(); editing.close(); emailDetails.close(); dialogs.close()
-        openPgpImporter.close(); linScpImporter.close(); emailImporter.close(); thunderbirdImporter.close(); passwordImporter.close()
+        linScpImporter.close(); emailImporter.close(); thunderbirdImporter.close(); passwordImporter.close()
         imageReader.close(); uriImporter.close(); restorer.close(); preferencesImporter.close()
         hardwareRemoval.close(); hardwareCopy.close(); hardwareOath.close()
         archiveExporter.close(); passwordExporter.close(); emailExporter.close(); thunderbirdExporter.close(); preferencesExporter.close()
-        openPgpExporter.close(); linScpExporter.close(); exporter.close()
+        linScpExporter.close(); exporter.close()
     }
     fun beginCreation(draft: com.fairuniversal.offlineotp.Database.Entry) {
         transactionMode = true
@@ -754,14 +737,8 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
                 automaticBackupStore.load(vault.key)?.use { config ->
                     automaticBackupFolder = config.folder; automaticBackupMinutes = config.minutes; automaticBackupRetention = config.keep
                     automaticVaultCopyMode = config.vaultCopy
-                    automaticRequiresSigning = config.requiresSigning
-                    automaticRememberedRecipients = config.recipientKeys.map { it.copyOf() }
-                    if (com.fairuniversal.offlineotp.domain.BackupAutomationPolicy().resume(!vault.isLocked, config.requiresSigning, false) != "READY") {
-                        automaticBackup.reportSigningRequired(); return@use
-                    }
                     val resumed = if (config.vaultCopy) automaticBackup.configureSnapshots(java.io.File(config.folder), config.minutes, config.keep)
-                        else if (config.recipientKeys.isEmpty()) automaticBackup.configure(java.io.File(config.folder), config.password.copyOf(), config.password.copyOf(), config.minutes, config.keep)
-                        else automaticBackup.configureRecipients(java.io.File(config.folder), config.recipientKeys, config.minutes, config.keep)
+                        else automaticBackup.configure(java.io.File(config.folder), config.password.copyOf(), config.password.copyOf(), config.minutes, config.keep)
                     if (!resumed) automaticBackup.reportRestoreFailure()
                 }
             } catch (_: Exception) { automaticBackup.reportRestoreFailure() }
@@ -788,9 +765,9 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
         window.addWindowListener(windowListener)
         onDispose {
             window.removeWindowListener(windowListener)
-            automaticSetup.close(); automaticBackup.close()
+            automaticBackup.close()
             transaction.close()
-            entryActions.close(); layoutSettings.close(); emailDetails.close(); openPgpImporter.close(); linScpImporter.close(); emailImporter.close(); thunderbirdImporter.close(); passwordImporter.close(); imageReader.close(); uriImporter.close(); restorer.close(); preferencesImporter.close(); hardwareRemoval.close(); hardwareCopy.close(); hardwareOath.close(); archiveExporter.close(); passwordExporter.close(); emailExporter.close(); thunderbirdExporter.close(); preferencesExporter.close(); openPgpExporter.close(); linScpExporter.close(); exporter.close()
+            entryActions.close(); layoutSettings.close(); emailDetails.close(); linScpImporter.close(); emailImporter.close(); thunderbirdImporter.close(); passwordImporter.close(); imageReader.close(); uriImporter.close(); restorer.close(); preferencesImporter.close(); hardwareRemoval.close(); hardwareCopy.close(); hardwareOath.close(); archiveExporter.close(); passwordExporter.close(); emailExporter.close(); thunderbirdExporter.close(); preferencesExporter.close(); linScpExporter.close(); exporter.close()
             toolkit.removeAWTEventListener(listener)
             try { lifetime.close() } finally { scheduler.close(); exportWorker.shutdown() }
         }
@@ -923,7 +900,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
             if (lifetime.checkActive()) autoLock.open()
             revision++
         }, exportEncrypted = {
-            if (!vault.isLocked && exporter.pending == null && linScpExporter.pending == null && openPgpExporter.pending == null && restorer.pending == null && uriImporter.pending == null && passwordImporter.pending == null && emailImporter.pending == null && thunderbirdImporter.pending == null && linScpImporter.pending == null && openPgpImporter.pending == null && lifetime.checkActive()) {
+            if (!vault.isLocked && exporter.pending == null && linScpExporter.pending == null && restorer.pending == null && uriImporter.pending == null && passwordImporter.pending == null && emailImporter.pending == null && thunderbirdImporter.pending == null && linScpImporter.pending == null && lifetime.checkActive()) {
                 creation.pending?.let { creation.dismiss(it) }
                 emailDetails.pending?.let { emailDetails.dismiss(it) }; editing.pending?.let { editing.dismiss(it) }
                 entryActions.pending?.let { entryActions.dismiss(it) }
@@ -938,24 +915,8 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
                 } catch (_: Exception) { copyNotice = "The backup destination could not be selected." }
                 revision++
             }
-        }, exportOpenPgp = {
-            if (!vault.isLocked && exporter.pending == null && linScpExporter.pending == null && openPgpExporter.pending == null && restorer.pending == null && uriImporter.pending == null && passwordImporter.pending == null && emailImporter.pending == null && thunderbirdImporter.pending == null && linScpImporter.pending == null && openPgpImporter.pending == null && lifetime.checkActive()) {
-                creation.pending?.let { creation.dismiss(it) }
-                emailDetails.pending?.let { emailDetails.dismiss(it) }; editing.pending?.let { editing.dismiss(it) }
-                entryActions.pending?.let { entryActions.dismiss(it) }
-                copier.pending?.let { copier.dismiss(it) }
-                dialogs.pending?.let { dialogs.dismiss(it) }
-                autoLock.pending?.let { autoLock.dismiss(it) }
-                copyNotice = null; moveFailed = false
-                try {
-                    val target = DesktopSavePicker.openPgpExport(window, controller.savedBackupAppendDateTime())
-                    // Native modal pickers run a nested event loop: auto-lock may fire while open.
-                    if (target != null && lifetime.checkActive() && !vault.isLocked) openPgpExporter.open(target)
-                } catch (_: Exception) { copyNotice = "The backup destination could not be selected." }
-                revision++
-            }
         }, exportLinScp = {
-            if (!vault.isLocked && exporter.pending == null && linScpExporter.pending == null && openPgpExporter.pending == null && restorer.pending == null && uriImporter.pending == null && passwordImporter.pending == null && emailImporter.pending == null && thunderbirdImporter.pending == null && linScpImporter.pending == null && openPgpImporter.pending == null && lifetime.checkActive()) {
+            if (!vault.isLocked && exporter.pending == null && linScpExporter.pending == null && restorer.pending == null && uriImporter.pending == null && passwordImporter.pending == null && emailImporter.pending == null && thunderbirdImporter.pending == null && linScpImporter.pending == null && lifetime.checkActive()) {
                 creation.pending?.let { creation.dismiss(it) }
                 emailDetails.pending?.let { emailDetails.dismiss(it) }; editing.pending?.let { editing.dismiss(it) }
                 entryActions.pending?.let { entryActions.dismiss(it) }
@@ -975,7 +936,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
                 revision++
             }
         }, restoreEncrypted = {
-            if (restorer.pending == null && exporter.pending == null && linScpExporter.pending == null && openPgpExporter.pending == null && uriImporter.pending == null && passwordImporter.pending == null && emailImporter.pending == null && thunderbirdImporter.pending == null && linScpImporter.pending == null && openPgpImporter.pending == null && lifetime.checkActive()) {
+            if (restorer.pending == null && exporter.pending == null && linScpExporter.pending == null && uriImporter.pending == null && passwordImporter.pending == null && emailImporter.pending == null && thunderbirdImporter.pending == null && linScpImporter.pending == null && lifetime.checkActive()) {
                 creation.pending?.let { creation.dismiss(it) }
                 emailDetails.pending?.let { emailDetails.dismiss(it) }; editing.pending?.let { editing.dismiss(it) }
                 entryActions.pending?.let { entryActions.dismiss(it) }
@@ -990,7 +951,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
                 revision++
             }
         }, importUri = {
-            if (restorer.pending == null && exporter.pending == null && linScpExporter.pending == null && openPgpExporter.pending == null && passwordImporter.pending == null && emailImporter.pending == null && thunderbirdImporter.pending == null && linScpImporter.pending == null && openPgpImporter.pending == null && lifetime.checkActive()) {
+            if (restorer.pending == null && exporter.pending == null && linScpExporter.pending == null && passwordImporter.pending == null && emailImporter.pending == null && thunderbirdImporter.pending == null && linScpImporter.pending == null && lifetime.checkActive()) {
                 creation.pending?.let { creation.dismiss(it) }
                 emailDetails.pending?.let { emailDetails.dismiss(it) }; editing.pending?.let { editing.dismiss(it) }
                 entryActions.pending?.let { entryActions.dismiss(it) }
@@ -1001,7 +962,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
                 uriImporter.open(); revision++
             }
         }, importPasswords = {
-            if (passwordImporter.pending == null && uriImporter.pending == null && restorer.pending == null && exporter.pending == null && linScpExporter.pending == null && openPgpExporter.pending == null && emailImporter.pending == null && thunderbirdImporter.pending == null && linScpImporter.pending == null && openPgpImporter.pending == null && lifetime.checkActive()) {
+            if (passwordImporter.pending == null && uriImporter.pending == null && restorer.pending == null && exporter.pending == null && linScpExporter.pending == null && emailImporter.pending == null && thunderbirdImporter.pending == null && linScpImporter.pending == null && lifetime.checkActive()) {
                 creation.pending?.let { creation.dismiss(it) }
                 emailDetails.pending?.let { emailDetails.dismiss(it) }; editing.pending?.let { editing.dismiss(it) }
                 entryActions.pending?.let { entryActions.dismiss(it) }
@@ -1016,7 +977,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
                 revision++
             }
         }, importEmail = {
-            if (passwordImporter.pending == null && uriImporter.pending == null && restorer.pending == null && exporter.pending == null && linScpExporter.pending == null && openPgpExporter.pending == null && emailImporter.pending == null && thunderbirdImporter.pending == null && linScpImporter.pending == null && openPgpImporter.pending == null && lifetime.checkActive()) {
+            if (passwordImporter.pending == null && uriImporter.pending == null && restorer.pending == null && exporter.pending == null && linScpExporter.pending == null && emailImporter.pending == null && thunderbirdImporter.pending == null && linScpImporter.pending == null && lifetime.checkActive()) {
                 creation.pending?.let { creation.dismiss(it) }
                 emailDetails.pending?.let { emailDetails.dismiss(it) }; editing.pending?.let { editing.dismiss(it) }
                 entryActions.pending?.let { entryActions.dismiss(it) }
@@ -1031,7 +992,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
                 revision++
             }
         }, importThunderbird = {
-            if (passwordImporter.pending == null && uriImporter.pending == null && restorer.pending == null && exporter.pending == null && linScpExporter.pending == null && openPgpExporter.pending == null && emailImporter.pending == null && thunderbirdImporter.pending == null && linScpImporter.pending == null && openPgpImporter.pending == null && lifetime.checkActive()) {
+            if (passwordImporter.pending == null && uriImporter.pending == null && restorer.pending == null && exporter.pending == null && linScpExporter.pending == null && emailImporter.pending == null && thunderbirdImporter.pending == null && linScpImporter.pending == null && lifetime.checkActive()) {
                 creation.pending?.let { creation.dismiss(it) }
                 emailDetails.pending?.let { emailDetails.dismiss(it) }; editing.pending?.let { editing.dismiss(it) }
                 entryActions.pending?.let { entryActions.dismiss(it) }
@@ -1048,7 +1009,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
                 revision++
             }
         }, importLinScp = {
-            if (passwordImporter.pending == null && uriImporter.pending == null && restorer.pending == null && exporter.pending == null && linScpExporter.pending == null && openPgpExporter.pending == null && emailImporter.pending == null && thunderbirdImporter.pending == null && linScpImporter.pending == null && openPgpImporter.pending == null && lifetime.checkActive()) {
+            if (passwordImporter.pending == null && uriImporter.pending == null && restorer.pending == null && exporter.pending == null && linScpExporter.pending == null && emailImporter.pending == null && thunderbirdImporter.pending == null && linScpImporter.pending == null && lifetime.checkActive()) {
                 creation.pending?.let { creation.dismiss(it) }
                 emailDetails.pending?.let { emailDetails.dismiss(it) }; editing.pending?.let { editing.dismiss(it) }
                 entryActions.pending?.let { entryActions.dismiss(it) }
@@ -1062,21 +1023,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
                 } catch (_: Exception) { copyNotice = "The LinSCP file could not be selected." }
                 revision++
             }
-        }, importOpenPgp = {
-            if (passwordImporter.pending == null && uriImporter.pending == null && restorer.pending == null && exporter.pending == null && linScpExporter.pending == null && openPgpExporter.pending == null && emailImporter.pending == null && thunderbirdImporter.pending == null && linScpImporter.pending == null && openPgpImporter.pending == null && lifetime.checkActive()) {
-                creation.pending?.let { creation.dismiss(it) }
-                emailDetails.pending?.let { emailDetails.dismiss(it) }; editing.pending?.let { editing.dismiss(it) }
-                entryActions.pending?.let { entryActions.dismiss(it) }
-                copier.pending?.let { copier.dismiss(it) }
-                dialogs.pending?.let { dialogs.dismiss(it) }
-                autoLock.pending?.let { autoLock.dismiss(it) }
-                copyNotice = null; moveFailed = false
-                try {
-                    val file = DesktopSavePicker.openOpenPgpBackup(window)
-                    if (file != null && lifetime.checkActive() && !vault.isLocked) openPgpImporter.open(file)
-                } catch (_: Exception) { copyNotice = "The OpenPGP backup could not be selected." }
-                revision++
-            }
+
         }, configureLayout = {
             if (lifetime.checkActive()) {
                 creation.pending?.let { creation.dismiss(it) }
@@ -1192,84 +1139,33 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
             lifetime.checkActive() && !vault.isLocked && automaticBackup.configureSnapshots(java.io.File(folder), minutes, keep) {
                 com.fairuniversal.offlineotp.desktop.storage.DesktopAutomaticBackupStore.Configuration(folder, charArrayOf(), minutes, keep,
                     vaultCopy = true).use { config ->
-                    automaticBackupStore.save(vault.key, config); rememberedAutomaticBackup = true; automaticVaultCopyMode = true; automaticRequiresSigning = false
-                    automaticRememberedRecipients = emptyList(); automaticRecipientFiles = emptyList(); automaticSigningKeyFile = null
+                    automaticBackupStore.save(vault.key, config); rememberedAutomaticBackup = true; automaticVaultCopyMode = true
                     automaticBackupFolder = folder; automaticBackupMinutes = minutes; automaticBackupRetention = keep
                 }
             }
         },
         initialMinutes = automaticBackupMinutes, initialRetention = automaticBackupRetention,
-        enabled = automaticBackup.enabled, busy = automaticBackup.busy || automaticSetup.busy,
-        status = if (automaticSetup.busy) "Reading selected key files…" else if (automaticSetup.failed) "Could not prepare automatic backups. Check the selected files and configuration." else automaticBackup.message,
-        openPgpEnabled = automaticBackup.openPgp || automaticRequiresSigning || automaticRememberedRecipients.isNotEmpty(), signingEnabled = automaticBackup.signed,
-        initialSigningRequired = automaticRequiresSigning,
-        signingKeyName = automaticSigningKeyFile?.name.orEmpty(),
-        onChooseSigningKey = {
-            if (lifetime.checkActive() && !automaticBackup.enabled && !automaticSetup.busy) {
-                try {
-                    val key = DesktopSavePicker.openOpenPgpKey(window)
-                    if (lifetime.checkActive() && showAutomaticBackup && !automaticBackup.enabled) automaticSigningKeyFile = key
-                } catch (_: Exception) { copyNotice = "The session signing key could not be selected." }
-            }
-        },
-        onEnableSignedRecipients = { folder, minutes, keep, passphrase ->
-            val signer = automaticSigningKeyFile
-            if (signer == null) false else automaticSetup.submit(automaticRememberedRecipients, automaticRecipientFiles,
-                signer, passphrase.toCharArray(), { lifetime.checkActive() && showAutomaticBackup && !vault.isLocked }) { prepared ->
-                automaticBackup.configureRecipients(java.io.File(folder), prepared.recipients, minutes, keep, prepared.signing) {
-                    com.fairuniversal.offlineotp.desktop.storage.DesktopAutomaticBackupStore.Configuration(folder, charArrayOf(), minutes, keep,
-                        prepared.recipients.map { it.copyOf() }, true).use { config ->
-                        automaticBackupStore.save(vault.key, config); rememberedAutomaticBackup = true; automaticVaultCopyMode = false; automaticRequiresSigning = true
-                        automaticRememberedRecipients = prepared.recipients.map { it.copyOf() }; automaticRecipientFiles = emptyList(); automaticSigningKeyFile = null
-                        automaticBackupFolder = folder; automaticBackupMinutes = minutes; automaticBackupRetention = keep
-                    }
-                }
-            }
-        },
-        recipientNames = automaticRememberedRecipients.indices.map { "Saved recipient ${it + 1}" } + automaticRecipientFiles.map { it.name },
-        onChooseRecipient = {
-            if (lifetime.checkActive() && !automaticBackup.enabled && !automaticBackup.busy && !automaticSetup.busy) {
-                try {
-                    val key = DesktopSavePicker.openOpenPgpRecipient(window)
-                    if (key != null && lifetime.checkActive() && showAutomaticBackup && !automaticBackup.enabled &&
-                        key !in automaticRecipientFiles && automaticRememberedRecipients.size + automaticRecipientFiles.size < 64) automaticRecipientFiles = automaticRecipientFiles + key
-                } catch (_: Exception) { copyNotice = "The public certificate could not be selected." }
-            }
-        }, onClearRecipients = { if (!automaticSetup.busy) { automaticRecipientFiles = emptyList(); automaticRememberedRecipients = emptyList() } },
-        onEnableRecipients = { folder, minutes, keep ->
-            automaticSetup.submit(automaticRememberedRecipients, automaticRecipientFiles, null, charArrayOf(),
-                { lifetime.checkActive() && showAutomaticBackup && !vault.isLocked }) { prepared ->
-                automaticBackup.configureRecipients(java.io.File(folder), prepared.recipients, minutes, keep) {
-                    com.fairuniversal.offlineotp.desktop.storage.DesktopAutomaticBackupStore.Configuration(folder, charArrayOf(), minutes, keep,
-                        prepared.recipients.map { it.copyOf() }).use { config ->
-                        automaticBackupStore.save(vault.key, config); rememberedAutomaticBackup = true; automaticVaultCopyMode = false; automaticRequiresSigning = false
-                        automaticRememberedRecipients = prepared.recipients.map { it.copyOf() }; automaticRecipientFiles = emptyList()
-                        automaticBackupFolder = folder; automaticBackupMinutes = minutes; automaticBackupRetention = keep
-                    }
-                }
-            }
-        },
+        enabled = automaticBackup.enabled, busy = automaticBackup.busy,
+        status = automaticBackup.message,
         onEnable = { folder, password, confirmation, minutes, keep ->
             lifetime.checkActive() && !vault.isLocked && automaticBackup.configure(
                 java.io.File(folder), password.toCharArray(), confirmation.toCharArray(), minutes, keep) {
                     com.fairuniversal.offlineotp.desktop.storage.DesktopAutomaticBackupStore.Configuration(folder, password.toCharArray(), minutes, keep).use { config ->
-                        automaticBackupStore.save(vault.key, config); rememberedAutomaticBackup = true; automaticVaultCopyMode = false; automaticRequiresSigning = false
-                        automaticRememberedRecipients = emptyList(); automaticRecipientFiles = emptyList()
+                        automaticBackupStore.save(vault.key, config); rememberedAutomaticBackup = true; automaticVaultCopyMode = false
                         automaticBackupFolder = folder; automaticBackupMinutes = minutes; automaticBackupRetention = keep
                     }
                 }
         }, onDisable = {
-            automaticSetup.cancel(); automaticBackup.disable()
+            automaticBackup.disable()
             try {
-                automaticBackupStore.forget(); rememberedAutomaticBackup = false; automaticVaultCopyMode = true; automaticRequiresSigning = false; automaticSigningKeyFile = null
-                automaticRememberedRecipients = emptyList(); automaticRecipientFiles = emptyList()
+                automaticBackupStore.forget(); rememberedAutomaticBackup = false; automaticVaultCopyMode = true
                 automaticBackupFolder = location.dataDirectory
                 automaticBackupMinutes = com.fairuniversal.offlineotp.ui.portable.PortableAutomaticBackupPolicy.DEFAULT_MINUTES
                 automaticBackupRetention = com.fairuniversal.offlineotp.ui.portable.PortableAutomaticBackupPolicy.DEFAULT_RETENTION
             }
             catch (_: Exception) { automaticBackup.reportRestoreFailure() }
         }, onRunNow = { if (lifetime.checkActive()) automaticBackup.runNow() },
-        onDismiss = { automaticSetup.cancel(); automaticSigningKeyFile = null; showAutomaticBackup = false }, remembered = rememberedAutomaticBackup)
+        onDismiss = { showAutomaticBackup = false }, remembered = rememberedAutomaticBackup)
     hardwareRemoval.pending?.let { request ->
         EntryConfirmationDialog(title = "Remove local hardware unlock",
             message = when (request.status) {
@@ -1347,30 +1243,6 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
                 revision++
             }, onDismiss = { emailDetails.dismiss(detailsRequest); revision++ })
     }
-    val openPgpRequest = openPgpImporter.pending
-    if (openPgpRequest != null) {
-        var keyFile by remember(openPgpRequest) { mutableStateOf<java.io.File?>(null) }
-        OpenPgpImportDialog(inputKey = openPgpRequest, busy = openPgpRequest.busy,
-            count = openPgpRequest.count, failed = openPgpRequest.failed, keySelected = keyFile != null,
-            onChooseKey = {
-                if (lifetime.checkActive() && openPgpImporter.pending === openPgpRequest) {
-                    try {
-                        val selected = DesktopSavePicker.openOpenPgpKey(window)
-                        if (lifetime.checkActive() && openPgpImporter.pending === openPgpRequest && selected != null) keyFile = selected
-                    } catch (_: Exception) { copyNotice = "The secret-key file could not be selected." }
-                }
-            }, onClearKey = { keyFile = null },
-            onRead = { password -> openPgpImporter.submit(openPgpRequest, DesktopOpenPgpImport.Input(password, keyFile), lifetime::checkActive) },
-            onConfirm = { replace ->
-                if (openPgpImporter.confirmRestore(openPgpRequest, replace, lifetime::checkActive)) {
-                    presenter.syncRevealedIds(vault.snapshot().filter { it.areDetailsVisible() }.map { it.getListId() }.toSet())
-                    presenter.applyFilter(presenter.filter)
-                }
-            }, onDismiss = { keyFile = null; openPgpImporter.dismiss(openPgpRequest) })
-    }
-    openPgpImporter.importedCount?.let { count -> EntryConfirmationDialog(title = "OpenPGP import",
-        message = "Restored or added $count entries. Original backup and key files are unchanged.",
-        confirmLabel = "OK", dismissLabel = "Close", onConfirm = { openPgpImporter.dismissNotice() }, onDismiss = { openPgpImporter.dismissNotice() }) }
     val linScpRequest = linScpImporter.pending
     if (linScpRequest != null) {
         var keyFile by remember(linScpRequest) { mutableStateOf<java.io.File?>(null) }
@@ -1706,28 +1578,6 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
             DesktopPreferencesExport.Status.FAILED -> "Could not export preferences. A partial settings file may remain; choose a new filename before retrying."
         }, confirmLabel = if (status == DesktopPreferencesExport.Status.WRITING) "Cancel" else "OK",
         dismissLabel = "Close", onConfirm = { preferencesExporter.dismiss() }, onDismiss = { preferencesExporter.dismiss() }) }
-    val pgpExportRequest = openPgpExporter.pending
-    if (pgpExportRequest != null) {
-        var recipientFiles by remember(pgpExportRequest) { mutableStateOf<List<java.io.File>>(emptyList()) }
-        OpenPgpExportDialog(busy = pgpExportRequest.busy, recipientNames = recipientFiles.map { it.name },
-            error = when (pgpExportRequest.failure) {
-                DesktopOpenPgpExport.Failure.KEY -> "Select 1–${DesktopOpenPgpExport.MAX_RECIPIENT_FILES} distinct recipient public-key files."
-                DesktopOpenPgpExport.Failure.EXISTS -> "That filename exists. Cancel and choose a new filename."
-                DesktopOpenPgpExport.Failure.EXPORT -> "Could not export. Check the recipient key and destination. A partial encrypted file may remain; choose a new filename to retry."
-                null -> null
-            }, onChooseKey = {
-                if (lifetime.checkActive() && openPgpExporter.pending === pgpExportRequest) {
-                    try {
-                        val key = DesktopSavePicker.openOpenPgpRecipient(window)
-                        if (key != null && lifetime.checkActive() && openPgpExporter.pending === pgpExportRequest && recipientFiles.size < DesktopOpenPgpExport.MAX_RECIPIENT_FILES && key !in recipientFiles) recipientFiles = recipientFiles + key
-                    } catch (_: Exception) { copyNotice = "The recipient key could not be selected." }
-                }
-            }, onClearKeys = { recipientFiles = emptyList() }, onExport = {
-                if (lifetime.checkActive()) openPgpExporter.submitRecipients(pgpExportRequest, recipientFiles, lifetime::checkActive)
-            }, onDismiss = { recipientFiles = emptyList(); openPgpExporter.dismiss(pgpExportRequest) })
-    }
-    if (openPgpExporter.saved) EntryConfirmationDialog(title = "OpenPGP export", message = "OpenPGP backup saved.",
-        confirmLabel = "OK", dismissLabel = "Close", onConfirm = { openPgpExporter.dismissNotice() }, onDismiss = { openPgpExporter.dismissNotice() })
     val linScpExportRequest = linScpExporter.pending
     if (linScpExportRequest != null) {
         val candidates = remember(linScpExportRequest) { vault.snapshot().filter { it.isSshKey() || it.isPassword() }.map { it.getListId() to "[${if (it.isSshKey()) "Key" else "Session"}] ${it.getLabel()}" } }

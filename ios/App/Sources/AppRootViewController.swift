@@ -171,19 +171,17 @@ final class AppRootViewController: UIViewController {
         let generation = store.generation; let request = coordinator.nativeRequestID
         nativeEpoch = UUID(); fileReader.cancel(); let epoch = nativeEpoch
         let types: [UTType] = kind == "preferences" ? [.json] : [.data, .json, .commaSeparatedText]
-        filePicker.open(types: types, from: self, asCopy: kind != "openpgpAutomaticSigningKey") { [weak self, weak coordinator] urls in
+        filePicker.open(types: types, from: self, asCopy: true) { [weak self, weak coordinator] urls in
             guard let self, let coordinator, self.foreground, self.nativeEpoch == epoch,
                   self.store.generation == generation, coordinator.acceptsNativeResult(request),
                   (self.current as? VaultComposeViewController)?.coordinator === coordinator,
                   let url = urls.first else { return }
-            let filename = url.lastPathComponent
             self.readBounded(url, onFailure: { [weak coordinator] reason in
                 guard let coordinator, coordinator.acceptsNativeResult(request) else { return }
                 coordinator.reportImportFileFailure(reason)
             }) { data in
                 guard coordinator.acceptsNativeResult(request) else { return }
-                if kind.hasPrefix("openpgp") { coordinator.setOpenPgpData(data, kind: kind, filename: filename) }
-                else { coordinator.imported(data: data, kind: kind) }
+                coordinator.imported(data: data, kind: kind)
             }
         }
     }

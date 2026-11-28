@@ -89,7 +89,12 @@ Release references: [Compose](https://github.com/JetBrains/compose-multiplatform
 Android KMP libraries use `com.android.kotlin.multiplatform.library` and the
 `kotlin.android` target DSL. The Android application uses AGP built-in Kotlin;
 legacy DSL/built-in Kotlin opt-outs are removed. The shared JVM adapter modules
-extend the default hierarchy explicitly. Java and Kotlin bytecode remain at 11
+extend the default hierarchy explicitly. Its Kotlin receiver lambdas require named
+builder arguments in Groovy (`hierarchy.common`, `common.group`, and
+`jvmHost.withCompilations`); unqualified calls resolve against the Kotlin extension
+and fail during project configuration, even for CodeQL's initial `clean` task.
+Both adapter modules use explicit receivers. This fixes the reported configuration
+error, not proof of a complete CodeQL run. Java and Kotlin bytecode remain at 11
 with JDK 17 used to run the build.
 
 Desktop validation preserves failing Gradle exit codes and reports failed JUnit

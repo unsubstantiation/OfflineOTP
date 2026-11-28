@@ -12,8 +12,6 @@
     <string name="settings_title_input_protection">Accessibility and autofill</string>
     <string name="settings_title_backup_files">Backup files and destination</string>
     <string name="settings_title_vault_behavior">Vault behavior</string>
-    <string name="settings_pgp_provider_setup_detail">Choose an installed OpenPGP provider. Install a compatible provider such as OpenKeychain if none is listed. The provider owns signing-key selection; recipient IDs and verification are configured here.</string>
-    <string name="settings_title_pgp_provider_options">OpenPGP recipients and verification</string>
     <string name="settings_desc_shared_panic">Choose actions for future panic triggers. Saving does not run them now. A later panic trigger can permanently wipe accounts or reset settings. Leave every option unchecked to disable these actions.</string>
     <string name="settings_title_backup_password_source">Encrypted backup password source</string>
     <string name="settings_backup_password_source_app">Use app password</string>
@@ -24,7 +22,7 @@
     <string name="settings_activity_title">Settings</string>
     <string name="settings_shared_overview_description">Configure vault display, search, security and portable settings. Android-specific controls remain available below.</string>
     <string name="settings_advanced_title">Authentication and Android-specific settings</string>
-    <string name="settings_advanced_description">Encryption, biometrics, autofill, language, theme, OpenPGP and automatic backups</string>
+    <string name="settings_advanced_description">Encryption, biometrics, autofill, language, theme and automatic backups</string>
     <string name="settings_save_failed">Could not save settings. Please try again.</string>
 
     <!-- Categories -->
@@ -80,7 +78,7 @@
     <string name="settings_title_storage_location">Storage location</string>
     <string name="settings_desc_storage_location">View the private vault directory and managed filenames.</string>
     <string name="storage_location_guidance_private">The app data directory holds the encrypted vault, rollback backup, wrapped key file, and optional hardware-unlock record. External exports may contain plaintext secrets and are not listed here.</string>
-    <string name="storage_location_guidance_backup">Files live inside private Android app storage. Use encrypted or OpenPGP backups in Backup &amp; restore to move accounts to another device.</string>
+    <string name="storage_location_guidance_backup">Files live inside private Android app storage. Use password-encrypted backups in Backup &amp; restore to move accounts to another device.</string>
     <string name="preferences_export_question">Include the backup password in the file?</string>
     <string name="preferences_export_question_detail">The file is not encrypted. With the password, a new install can keep writing backups without it being typed again — but anyone who reads the file can open your backups.</string>
     <string name="preferences_export_with_secrets">Include the backup password</string>
@@ -98,13 +96,6 @@
     <string name="settings_title_auto_backup_keep">Keep automatic backups</string>
 
     <string name="settings_title_backup_broadcasts">Backup broadcasts</string>
-    <string name="settings_title_openpgp_mode">OpenPGP engine</string>
-    <string name="settings_title_openpgp_recipient_files">Recipient key files</string>
-    <string name="settings_title_openpgp_secret_file">Secret key file</string>
-    <string name="settings_title_openpgp_provider">OpenPGP provider</string>
-    <string name="settings_title_openpgp_key_encrypt">OpenPGP encryption key</string>
-    <string name="settings_title_openpgp_key_sign">OpenPGP signing key (optional)</string>
-    <string name="settings_title_openpgp_verify">Verify encrypted backups</string>
 
     <string name="settings_title_special_features">Enable special features</string>
     <string name="settings_title_enable_screenshot">Enable screenshots</string>
@@ -156,20 +147,11 @@
 
     <string name="settings_desc_backup_broadcasts">Allow same-signature apps to retry pending legacy backups</string>
 
-    <string name="settings_desc_openpgp_mode">Use a separate OpenPGP app, or encrypt in this app with key files you select. Both produce standard OpenPGP backups.</string>
-    <string name="settings_desc_openpgp_recipient_files">Public key files backups are encrypted to. Select one file per recipient.</string>
-    <string name="settings_desc_openpgp_secret_file">Secret key file used to restore OpenPGP backups. Its passphrase is asked for each time and never stored.</string>
-    <string name="settings_desc_openpgp_files_unset">No key file selected</string>
-    <string name="settings_desc_openpgp_recipient_count">%d recipient key file(s) selected</string>
-    <string name="settings_desc_openpgp_key_encrypt">Comma-separated OpenPGP user IDs used to
-        encrypt backups</string>
-    <string name="settings_desc_openpgp_verify">Full Encrypted Backups are only imported if they are
-        signed with a valid key</string>
 
     <string name="settings_desc_special_features">Shows screenshot and KeyStore options in Settings</string>
     <string name="settings_desc_enable_screenshot">Allow screenshots in the app</string>
     <string name="settings_desc_enable_android_backup_service">Disabled for security. Use portable password-encrypted
-        or OpenPGP backups.</string>
+        backups.</string>
     <string name="settings_desc_clear_keystore">Delete the encryption key from the KeyStore</string>
 
     <!-- Toasts -->
@@ -268,7 +250,7 @@
         <item>Issuer</item>
         <item>Tags</item>
     </string-array>
-  
+
     <string-array name="settings_entries_theme_mode">
         <item>Auto</item>
         <item>Manual</item>
@@ -296,15 +278,7 @@
         <item>50</item>
     </string-array>
 
-    <string-array name="settings_entries_openpgp_mode">
-        <item>Separate OpenPGP app</item>
-        <item>In this app (key files)</item>
-    </string-array>
 
-    <string-array name="settings_values_openpgp_mode" translatable="false">
-        <item>provider</item>
-        <item>key_file</item>
-    </string-array>
 
     <string-array name="settings_entries_theme">
         <item>Light theme</item>
@@ -342,7 +316,7 @@
     <string-array name="settings_entries_backup_broadcasts">
         <item>Full Encrypted Backups</item>
     </string-array>
-    
+
     <!-- Special -->
     <string name="settings_lang_sys_default">System default</string>
 

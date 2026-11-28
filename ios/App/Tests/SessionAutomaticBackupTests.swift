@@ -14,7 +14,6 @@ final class SessionAutomaticBackupTests: XCTestCase {
         schedule.disable()
         XCTAssertEqual(schedule.complete(ticket: second, currentGeneration: 7, ready: true, success: true), -1)
         XCTAssertFalse(schedule.enabled)
-        XCTAssertEqual(BackupAutomationPolicy().resume(unlocked: true, requiresSigning: true, signingAvailable: false), "SIGNING_REQUIRED")
     }
 
     func testGenerationChangePreventsAnotherNativeSnapshot() throws {
@@ -167,34 +166,7 @@ final class SessionAutomaticBackupTests: XCTestCase {
         XCTAssertTrue(queued.isEmpty); XCTAssertFalse(backup.enabled)
     }
 
-    @MainActor
-    func testOpenPgpQueueCancellationAndSeparateRetentionNamespace() throws {
-        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
-        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: root) }
-        var queued: [() -> Void] = []; var calls = 0
-        let backup = SessionAutomaticBackup(enqueue: { queued.append($0) }, seal: { _, _ in
-            XCTFail("password encoder selected for OpenPGP"); return Data()
-        })
-        XCTAssertTrue(backup.configure(directory: root, password: "", confirmation: "", minutes: 15, keep: 2,
-            snapshot: { "synthetic vault" }, changed: {}, recipientKeys: [Data([1, 2])],
-            sealRecipients: { _, _ in calls += 1; return Data([99]) }))
-        XCTAssertTrue(backup.openPgp)
-        backup.disable(); queued.removeFirst()()
-        XCTAssertEqual(0, calls)
-        let managed = root.appendingPathComponent("OfflineOTP-automatic")
-        for ext in ["aes", "pgp"] {
-            for i in 1...3 {
-                let name = String(format: "auto-%016d-00000000-0000-0000-0000-000000000000.%@", i, ext)
-                try Data([1]).write(to: managed.appendingPathComponent(name))
-            }
-        }
-        try SessionAutomaticBackup.prune(managed, keep: 1, fileExtension: "pgp")
-        let files = try FileManager.default.contentsOfDirectory(atPath: managed.path)
-        XCTAssertEqual(3, files.filter { $0.hasSuffix(".aes") }.count)
-        XCTAssertEqual(1, files.filter { $0.hasSuffix(".pgp") }.count)
-        XCTAssertThrowsError(try SessionAutomaticBackup.prune(managed, keep: 1, fileExtension: "../aes"))
-    }
+
     func testPersistenceHookCannotReenableAfterAdmissionIsRevoked() throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
@@ -207,49 +179,5 @@ final class SessionAutomaticBackupTests: XCTestCase {
         XCTAssertFalse(backup.enabled)
     }
 
-    @MainActor
-    func testOpenPgpUsesDetachedCertificatesAndPublishesSuccessOnlyAfterWrite() async throws {
-        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
-        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: root) }
-        var queue: [() -> Void] = []
-        let backup = SessionAutomaticBackup(enqueue: { queue.append($0) })
-        defer { backup.disable() }
-        let done = expectation(description: "OpenPGP backup delivered")
-        var certificate = Data([7, 8])
-        XCTAssertTrue(backup.configure(directory: root, password: "", confirmation: "", minutes: 15, keep: 2,
-            snapshot: { "synthetic vault" }, changed: { if backup.enabled && !backup.busy { done.fulfill() } },
-            recipientKeys: [certificate], sealRecipients: { document, keys in
-                XCTAssertEqual("synthetic vault", document); XCTAssertEqual(Data([7, 8]), keys.first)
-                return Data([99, 100])
-            }))
-        certificate.resetBytes(in: 0..<certificate.count)
-        XCTAssertTrue(backup.busy)
-        queue.removeFirst()()
-        await fulfillment(of: [done], timeout: 2)
-        let files = try FileManager.default.contentsOfDirectory(at: root.appendingPathComponent("OfflineOTP-automatic"), includingPropertiesForKeys: nil)
-        XCTAssertEqual(1, files.count); XCTAssertEqual("pgp", files[0].pathExtension)
-        XCTAssertEqual(Data([99, 100]), try Data(contentsOf: files[0]))
-    }
-
-    @MainActor
-    func testSignedJobNeverFallsBackUnsignedAndCancellationReleasesQueuedCredentials() throws {
-        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
-        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: root) }
-        var queue: [() -> Void] = []; var calls = 0
-        let backup = SessionAutomaticBackup(enqueue: { queue.append($0) })
-        XCTAssertTrue(backup.configure(directory: root, password: "", confirmation: "", minutes: 15, keep: 2,
-            snapshot: { "synthetic vault" }, changed: {}, recipientKeys: [Data([1])],
-            sealRecipients: { _, _ in XCTFail("unsigned fallback"); return Data() },
-            signingKey: Data([7, 8]), signingPassphrase: "session-pass",
-            sealSigned: { _, _, _, _ in calls += 1; throw CocoaError(.fileReadNoPermission) }))
-        XCTAssertTrue(backup.signed)
-        backup.disable(); queue.removeFirst()()
-        XCTAssertEqual(0, calls); XCTAssertFalse(backup.signed)
-        XCTAssertTrue(try FileManager.default.contentsOfDirectory(atPath: root.appendingPathComponent("OfflineOTP-automatic").path).isEmpty)
-        backup.reportSigningRequired()
-        XCTAssertTrue(backup.failed); XCTAssertTrue(backup.message.contains("No unsigned backup"))
-    }
 
 }

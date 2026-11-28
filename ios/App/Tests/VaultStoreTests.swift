@@ -987,20 +987,9 @@ final class VaultStoreTests: XCTestCase {
         XCTAssertEqual(store.entries.count, 1)
     }
 
-    func testManualReorderTagsAndCredentialInterchange() throws {
-        struct EchoOpenPgpPort: OpenPgpPort {
-            func encrypt(plaintext: Data, recipientKeyBlocks: [Data]) throws -> Data {
-                Data("PGP:".utf8) + plaintext
-            }
-            func decrypt(message: Data, secretKeyBlock: Data, passphrase: String?) throws -> Data {
-                guard message.starts(with: Data("PGP:".utf8)) else {
-                    throw OpenPgpError.decryptionFailed(reason: "bad header")
-                }
-                return message.dropFirst(4)
-            }
-        }
 
-        let store = VaultStore(directory: directory, openPgp: EchoOpenPgpPort())
+    func testManualReorderTagsAndCredentialInterchange() throws {
+        let store = VaultStore(directory: directory)
         store.unlock(password: "correct horse", confirmation: "correct horse", creating: true)
         XCTAssertTrue(store.add(try draft("first", issuer: "Alpha")))
         XCTAssertTrue(store.add(try draft("second", issuer: "Beta")))
@@ -1034,15 +1023,6 @@ final class VaultStoreTests: XCTestCase {
         XCTAssertNotNil(store.exportFairEmailBackup())
         XCTAssertNotNil(store.exportThunderbirdBackup())
 
-        let pgpExport = try XCTUnwrap(store.exportOpenPgpBackup(recipientKeyBlocks: [Data("pub".utf8)]))
-        XCTAssertTrue(pgpExport.name.hasSuffix(".json.gpg"))
-        let restored = try XCTUnwrap(store.restoreOpenPgpBackup(
-            message: pgpExport.data,
-            secretKeyBlock: Data("sec".utf8),
-            passphrase: nil,
-            replace: true
-        ))
-        XCTAssertEqual(restored.entries.count, store.entries.count)
     }
 
     @MainActor

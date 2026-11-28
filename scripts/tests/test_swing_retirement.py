@@ -31,5 +31,5 @@ class SwingRetirementTest(unittest.TestCase):
         self.assertTrue((base / 'AwtScheduler.kt').is_file())
         self.assertTrue((base / 'DesktopSavePicker.kt').is_file())
         host = (base / 'ComposeMain.kt').read_text()
-        for feature in ('DesktopHardwareEnrollment', 'DesktopEntryCopy', 'DesktopEmailDetails', 'DesktopUriImport', 'DesktopOpenPgpImport', 'IssuerIcons'):
+        for feature in ('DesktopHardwareEnrollment', 'DesktopEntryCopy', 'DesktopEmailDetails', 'DesktopUriImport', 'IssuerIcons'):
             self.assertIn(feature, host)

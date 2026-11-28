@@ -40,10 +40,6 @@
     <string name="settings_title_backup_ask">फ़ाइल नाम के लिए पूछें</string>
     <string name="settings_title_backup_location">डिफॉल्ट सुरक्षा स्थल</string>
     <string name="settings_title_backup_broadcasts">बैकअप प्रसारण</string>
-    <string name="settings_title_openpgp_provider">ओपन-पीजीपी प्रदाता</string>
-    <string name="settings_title_openpgp_key_encrypt">ओपन-पीजीपी कूटलेखन कुंजी</string>
-    <string name="settings_title_openpgp_key_sign">ओपन-पीजीपी हस्ताक्षर कुंजी (वैकल्पिक)</string>
-    <string name="settings_title_openpgp_verify">कूटलेख बैकअप की जाँच करें</string>
     <string name="settings_title_special_features">विशेष सुविधाएँ सक्षम करें</string>
     <string name="settings_title_enable_screenshot">स्क्रीनशॉट सक्षम करें</string>
     <string name="settings_title_enable_android_backup_service">एंड्रॉयड समन्वयन सक्षम करें</string>
@@ -70,7 +66,6 @@
     <string name="settings_desc_backup_location">एक डिफ़ॉल्ट बैकअप स्थान चुनें</string>
     <string name="settings_desc_backup_location_set">बैकअप स्थान चुना गया है</string>
     <string name="settings_desc_auto_backup_password_enc">जब नई प्रविष्टियाँ जोड़ी जाती हैं या संपादित की जाती हैं, तो एक नया एन्क्रिप्टेड बैकअप बनाता है, अगर सेटिंग्स की शर्तों को पूरा किया जाता है</string>
-    <string name="settings_desc_openpgp_verify">कूटलेख बैकअप केवल तभी आयात किए जाते हैं जब उन्हें एक वैध कुंजी के साथ हस्ताक्षरित किया जाता है</string>
     <string name="settings_desc_special_features">विशेष सुविधाओं को फिर से अक्षम करने के लिए अनचेक करें</string>
     <string name="settings_desc_clear_keystore">कुंजी स्टोर से एन्क्रिप्शन कुंजी को हटाएं</string>
     <!-- Toasts -->

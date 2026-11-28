@@ -10,17 +10,16 @@ import javax.crypto.SecretKey
 /** Encrypted local credential record. No writes to/export through portable preferences. */
 class DesktopAutomaticBackupStore(directory: File) {
     class Configuration(val folder: String, val password: CharArray, val minutes: Int, val keep: Int,
-                        val recipientKeys: List<ByteArray> = emptyList(), val requiresSigning: Boolean = false,
                         val vaultCopy: Boolean = false) : AutoCloseable {
-        override fun close() { password.fill('\u0000'); recipientKeys.forEach { it.fill(0) } }
+        override fun close() { password.fill('\u0000') }
         override fun toString() = "AutomaticBackupConfiguration(redacted)"
     }
     private val file = File(directory, FILENAME)
     val exists: Boolean get() = Files.exists(file.toPath(), NOFOLLOW_LINKS)
     fun save(key: SecretKey, config: Configuration) {
         require(File(config.folder).isAbsolute && !Files.isSymbolicLink(file.toPath()))
-        val document = AutomaticBackupCredentialCodec.configurationDocument(config.folder, config.password,
-            config.minutes, config.keep, config.recipientKeys, config.requiresSigning, config.vaultCopy)
+        val document = if (config.vaultCopy) AutomaticBackupCredentialCodec.snapshotConfigurationDocument(config.folder, config.minutes, config.keep)
+            else AutomaticBackupCredentialCodec.configurationDocument(config.folder, config.password, config.minutes, config.keep)
         try {
             val encrypted = AutomaticBackupCredentialCodec.seal(key, document)
             try { NioAtomicFileStore(file).writeAtomic(encrypted) } finally { encrypted.fill(0) }
@@ -34,7 +33,7 @@ class DesktopAutomaticBackupStore(directory: File) {
         try {
             AutomaticBackupCredentialCodec.parseConfiguration(document).use { config ->
                 require(File(config.folder).isAbsolute)
-                return Configuration(config.folder, config.password.copyOf(), config.minutes, config.keep, config.recipientKeys.map { it.copyOf() }, config.requiresSigning, config.vaultCopy)
+                return Configuration(config.folder, config.password.copyOf(), config.minutes, config.keep, config.vaultCopy)
             }
         } finally { document.fill(0) }
     }

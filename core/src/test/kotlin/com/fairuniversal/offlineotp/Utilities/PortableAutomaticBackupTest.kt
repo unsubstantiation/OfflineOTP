@@ -23,11 +23,8 @@ class PortableAutomaticBackupTest {
             good.dropLast(1) + ",\"signingKey\":\"private\"}", good.dropLast(1) + ",\"requiresSigning\":true}",
             good.replace("secret", "x".repeat(1025)), good.replace("\"password\":\"secret\"", "\"password\":true"),
             good.replace("/private", "x".repeat(4097)))) assertNull(codec.canonical(bad))
-        assertNull(codec.encode("/private", "", 1, 2, emptyList(), false, false))
-        assertNull(codec.encode("/private", "", 1, 2, listOf("YQ==", "YQ=="), false, false))
-        assertNull(codec.encode("/private", "", 1, 2, listOf("YQ=="), true, true))
-        assertTrue(codec.encode("/private", "", 1440, 100, listOf("YQ=="), true, false) != null)
-        assertTrue(codec.encode("/private", "", 1, 1, emptyList(), false, true) != null)
+        assertNull(codec.encode("/private", "", 1, 2, false))
+        assertTrue(codec.encode("/private", "", 1, 1, true) != null)
     }
     @Test fun nativeCredentialCryptoNeverWipesAProvidersAliasedVaultKey() {
         val alias = ByteArray(32) { 7 }
@@ -42,15 +39,7 @@ class PortableAutomaticBackupTest {
         finally { encrypted.fill(0); plain.fill(0) }
         assertArrayEquals(ByteArray(32) { 7 }, alias)
     }
-    @Test fun configurationRoundTripTransfersSecretsToNativeOwnerAndWipesThemOnClose() {
-        val key = byteArrayOf(1, 2, 3)
-        val document = AutomaticBackupCredentialCodec.recipientConfigurationDocument("/folder", listOf(key), 7, 8, true)
-        val config = AutomaticBackupCredentialCodec.parseConfiguration(document)
-        try { assertTrue(config.requiresSigning); assertArrayEquals(key, config.recipientKeys.single()); assertEquals(7, config.minutes) }
-        finally { config.close(); document.fill(0) }
-        assertTrue(config.recipientKeys.single().all { it == 0.toByte() })
-        assertTrue(key.contentEquals(byteArrayOf(1, 2, 3)))
-    }
+
     @Test fun schedulesCoalesceChangesAndNeverOverlapOrExtendFirstDeadline() {
         val policy = AutomaticBackupSchedule()
         assertTrue(policy.enable(7, 15))
@@ -75,13 +64,7 @@ class PortableAutomaticBackupTest {
         assertEquals(-1L, policy.complete(fourth, 2, true, false)); assertFalse(policy.enabled)
         assertEquals(0L, policy.begin(2, true))
     }
-    @Test fun signingResumeCannotDowngradeAndLockedSessionsNeverResume() {
-        assertEquals("LOCKED", rules.resume(false, false, false))
-        assertEquals("LOCKED", rules.resume(false, true, true))
-        assertEquals("SIGNING_REQUIRED", rules.resume(true, true, false))
-        assertEquals("READY", rules.resume(true, false, false))
-        assertEquals("READY", rules.resume(true, true, true))
-    }
+
     @Test fun retentionKeepsOtherModesManualFilesAndAmbiguousNames() {
         val files = (1..5).map { name(it) } + name(0, "pgp") + name(0, "offlineotp") + "manual.aes"
         assertEquals((1..3).map { name(it) }, retention.managedPlan(files, 2, "aes"))

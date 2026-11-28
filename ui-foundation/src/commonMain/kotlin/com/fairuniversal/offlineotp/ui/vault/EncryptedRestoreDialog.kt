@@ -64,6 +64,5 @@ fun FullBackupFormatSelection(format: String, variant: String, busy: Boolean, on
         }
         if (variant == "pre063") Text("Legacy recovery only: this old format uses an unsalted SHA-256 password key. Nothing will be written in this format. Never retry this option automatically after a newer-format failure.")
         if (variant == "plain") Text("This file contains unencrypted secrets. Keep it private and remove unneeded plaintext copies after verifying recovery.")
-        Text("OpenPGP-encrypted andOTP backups use the separate OpenPGP restore action.")
     }
 }

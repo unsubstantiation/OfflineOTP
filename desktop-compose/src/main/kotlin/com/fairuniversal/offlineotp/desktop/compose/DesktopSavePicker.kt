@@ -63,36 +63,6 @@ internal object DesktopSavePicker {
         } finally { picker.dispose(); parent.dispose() }
     }
 
-    fun openOpenPgpBackup(owner: Window): File? {
-        val parent = Dialog(owner)
-        val picker = FileDialog(parent, "Open OpenPGP backup", FileDialog.LOAD)
-        return try {
-            picker.isVisible = true
-            val name = picker.file ?: return null
-            File(picker.directory, name)
-        } finally { picker.dispose(); parent.dispose() }
-    }
-
-    fun openOpenPgpRecipient(owner: Window): File? {
-        val parent = Dialog(owner)
-        val picker = FileDialog(parent, "Select OpenPGP recipient public-key file", FileDialog.LOAD)
-        return try {
-            picker.isVisible = true
-            val name = picker.file ?: return null
-            File(picker.directory, name)
-        } finally { picker.dispose(); parent.dispose() }
-    }
-
-    fun openOpenPgpKey(owner: Window): File? {
-        val parent = Dialog(owner)
-        val picker = FileDialog(parent, "Select OpenPGP secret-key file", FileDialog.LOAD)
-        return try {
-            picker.isVisible = true
-            val name = picker.file ?: return null
-            File(picker.directory, name)
-        } finally { picker.dispose(); parent.dispose() }
-    }
-
     fun openLinScpBackup(owner: Window): File? {
         val parent = Dialog(owner)
         val picker = FileDialog(parent, "Open LinSCP vault, backup or sessions file", FileDialog.LOAD)
@@ -168,16 +138,6 @@ internal object DesktopSavePicker {
         val picker = FileDialog(parent, "Export LinSCP Key/Sessions (choose a new filename)", FileDialog.SAVE)
         return try {
             picker.file = com.fairuniversal.offlineotp.Utilities.LinScpCredentials.exportFilename()
-            picker.isVisible = true
-            val name = picker.file ?: return null
-            File(picker.directory, name)
-        } finally { picker.dispose(); parent.dispose() }
-    }
-    fun openPgpExport(owner: Window, appendTimestamp: Boolean = true): File? {
-        val parent = Dialog(owner)
-        val picker = FileDialog(parent, "Save OpenPGP backup (choose a new filename)", FileDialog.SAVE)
-        return try {
-            picker.file = BackupFileNames.openPgp(Date(), appendTimestamp)
             picker.isVisible = true
             val name = picker.file ?: return null
             File(picker.directory, name)

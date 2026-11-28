@@ -423,8 +423,7 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
         val actionCode = pendingBackupActionCode
         val uri = pendingBackupUri
         if (discardCreatedDocument && uri != null &&
-            (actionCode == Constants.INTENT_BACKUP_SAVE_DOCUMENT_CRYPT ||
-                actionCode == Constants.INTENT_BACKUP_SAVE_DOCUMENT_PGP)) {
+            (actionCode == Constants.INTENT_BACKUP_SAVE_DOCUMENT_CRYPT)) {
             StorageAccessHelper.deleteContentFile(this, uri)
         }
         pendingBackupActionCode = null
@@ -937,8 +936,7 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
                         pendingBackupUri = actionUri
                         pendingBackupReplace = intent.getBooleanExtra(Constants.EXTRA_BACKUP_PENDING_REPLACE, false)
                     } else if (actionUri != null &&
-                        (actionCode == Constants.INTENT_BACKUP_SAVE_DOCUMENT_CRYPT ||
-                            actionCode == Constants.INTENT_BACKUP_SAVE_DOCUMENT_PGP)) {
+                        (actionCode == Constants.INTENT_BACKUP_SAVE_DOCUMENT_CRYPT)) {
                         StorageAccessHelper.deleteContentFile(this, actionUri)
                     }
                 }
@@ -1305,8 +1303,6 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
             onImportLinScp = { chooseLinScpImport() },
             onExportEncrypted = { launchBackupTool(Constants.INTENT_BACKUP_SAVE_DOCUMENT_CRYPT) },
             onRestoreEncrypted = { launchBackupTool(Constants.INTENT_BACKUP_OPEN_DOCUMENT_CRYPT) },
-            onExportOpenPgp = { launchBackupTool(Constants.INTENT_BACKUP_SAVE_DOCUMENT_PGP) },
-            onImportOpenPgp = { launchBackupTool(Constants.INTENT_BACKUP_OPEN_DOCUMENT_PGP) },
             onExportPreferences = { launchPreferencesTool(Constants.INTENT_SETTINGS_PREFERENCES_EXPORT) },
             onImportPreferences = { launchPreferencesTool(Constants.INTENT_SETTINGS_PREFERENCES_IMPORT) },
             onExportArchives = { openArchiveExportDialog() },
@@ -1971,8 +1967,6 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
             onImportLinScp = { chooseLinScpImport() },
             onExportEncrypted = { launchBackupTool(Constants.INTENT_BACKUP_SAVE_DOCUMENT_CRYPT) },
             onRestoreEncrypted = { launchBackupTool(Constants.INTENT_BACKUP_OPEN_DOCUMENT_CRYPT) },
-            onExportOpenPgp = { launchBackupTool(Constants.INTENT_BACKUP_SAVE_DOCUMENT_PGP) },
-            onImportOpenPgp = { launchBackupTool(Constants.INTENT_BACKUP_OPEN_DOCUMENT_PGP) },
             onExportPreferences = { launchPreferencesTool(Constants.INTENT_SETTINGS_PREFERENCES_EXPORT) },
             onImportPreferences = { launchPreferencesTool(Constants.INTENT_SETTINGS_PREFERENCES_IMPORT) },
             onExportArchives = { openArchiveExportDialog() },

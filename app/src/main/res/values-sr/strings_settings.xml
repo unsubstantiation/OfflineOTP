@@ -40,10 +40,6 @@
     <string name="settings_title_backup_ask">Тражи име датотеке</string>
     <string name="settings_title_backup_location">Подразумевана локација резервне копије</string>
     <string name="settings_title_backup_broadcasts">Резервна копија емитовања</string>
-    <string name="settings_title_openpgp_provider">OpenPGP провајдер</string>
-    <string name="settings_title_openpgp_key_encrypt">OpenPGP кључ за шифровање</string>
-    <string name="settings_title_openpgp_key_sign">OpenPGP кључ за потписивање (опционално)</string>
-    <string name="settings_title_openpgp_verify">Провери шифроване резервне копије</string>
     <string name="settings_title_special_features">Омогућити специјалне функције</string>
     <string name="settings_title_enable_screenshot">Омогући снимке екрана</string>
     <string name="settings_title_enable_android_backup_service">Омогући Android синхронизацију</string>
@@ -79,7 +75,6 @@
     <string name="settings_desc_backup_location_set">Локација за резервне копије је одабрана</string>
     <string name="settings_desc_auto_backup_password_enc">Ствара нову шифровану резервну копију када се додају
         или уреде нови уноси ако су испуњени услови подешавања</string>
-    <string name="settings_desc_openpgp_verify">Шифроване резервне копије се увозе само ако су потписане важећим кључем</string>
     <string name="settings_desc_special_features">Уклоните ознаку да бисте онемогућили специјалне функције</string>
     <string name="settings_desc_clear_keystore">Брише кључ за шифровање из KeyStore</string>
     <!-- Toasts -->
