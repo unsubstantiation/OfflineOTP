@@ -83,3 +83,16 @@ Release references: [Compose](https://github.com/JetBrains/compose-multiplatform
 [NDK](https://github.com/android/ndk/releases/tag/r30),
 [UniFFI](https://github.com/mozilla/uniffi-rs/tree/v0.31.0),
 [SwiftLog](https://github.com/apple/swift-log/tree/1.17.2).
+
+## AGP 9 DSL migration
+
+Android KMP libraries use `com.android.kotlin.multiplatform.library` and the
+`kotlin.android` target DSL. The Android application uses AGP built-in Kotlin;
+legacy DSL/built-in Kotlin opt-outs are removed. The shared JVM adapter modules
+extend the default hierarchy explicitly. Java and Kotlin bytecode remain at 11
+with JDK 17 used to run the build.
+
+Desktop validation preserves failing Gradle exit codes and reports failed JUnit
+case names/messages in the job summary; the complete XML remains in its artifact.
+A summary is diagnostic evidence, not a substitute for a successful Gradle build.
+The reported desktop test failure still needs its XML report for diagnosis.

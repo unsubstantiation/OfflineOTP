@@ -2,21 +2,36 @@
 // :ui-model adapts JVM engine values. No :core dependency enters portable commonMain.
 // Keep these adapters separate until their host-specific conversion responsibility disappears.
 apply plugin: 'org.jetbrains.kotlin.multiplatform'
-apply plugin: 'com.android.library'
+apply plugin: 'com.android.kotlin.multiplatform.library'
 apply plugin: 'org.jetbrains.compose'
 apply plugin: 'org.jetbrains.kotlin.plugin.compose'
 
 kotlin {
     // Android and desktop consume jvmHostMain adapters; portable rendering is re-exported.
-    androidTarget {
+    android {
+        namespace = 'com.fairuniversal.offlineotp.ui'
+        compileSdk = 37
+        minSdk = 28
+        withJava()
+        compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_11) }
+    }
+    jvm('desktop') {
         compilerOptions {
             jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_11)
         }
     }
-    // Both hosts target JVM 11 so inline Compose/AndroidX calls can compile.
-    jvm('desktop') {
-        compilerOptions {
-            jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_11)
+
+    // Extend the hierarchy explicitly so both Android KMP and desktop share engine adapters.
+    applyDefaultHierarchyTemplate {
+        common {
+            group('jvmHost') {
+                withCompilations { compilation ->
+                    compilation.target.platformType in [
+                        org.jetbrains.kotlin.gradle.plugin.KotlinPlatformType.jvm,
+                        org.jetbrains.kotlin.gradle.plugin.KotlinPlatformType.androidJvm
+                    ]
+                }
+            }
         }
     }
 
@@ -25,7 +40,6 @@ kotlin {
             api project(':ui-foundation')
         }
         jvmHostMain {
-            dependsOn commonMain
             dependencies {
                 implementation project(':core')
                 // api so hosts can build frames and filters without depending on :ui-model themselves.
@@ -40,8 +54,6 @@ kotlin {
                 implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0'
             }
         }
-        androidMain.dependsOn jvmHostMain
-        desktopMain.dependsOn jvmHostMain
         desktopTest.dependencies {
             // The desktopTest source set covers the pure projection only, so it needs nothing but
             // JUnit: the same reflective runner the sandbox uses drives these on a host JVM.
@@ -50,14 +62,8 @@ kotlin {
     }
 }
 
-android {
-    namespace = "com.fairuniversal.offlineotp.ui"
-    compileSdk 37
-    defaultConfig {
-        minSdkVersion 28
-    }
-    compileOptions {
-        sourceCompatibility JavaVersion.VERSION_11
-        targetCompatibility JavaVersion.VERSION_11
-    }
+// Keep Java sources aligned with Kotlin's JVM 11 target (also for generated Java).
+tasks.withType(JavaCompile).configureEach {
+    sourceCompatibility = JavaVersion.VERSION_11
+    targetCompatibility = JavaVersion.VERSION_11
 }

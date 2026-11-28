@@ -1,0 +1,43 @@
+"""Build wiring guards; real Gradle/AGP configuration is still required in CI."""
+from pathlib import Path
+import unittest
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+class Agp9MigrationTest(unittest.TestCase):
+    def test_kmp_libraries_use_android_kmp_dsl_and_keep_java_11(self):
+        for module in ('shared-domain', 'ui-contract', 'ui-foundation', 'ui-model', 'ui'):
+            with self.subTest(module=module):
+                text = (ROOT / module / 'build.gradle').read_text()
+                self.assertIn("apply plugin: 'com.android.kotlin.multiplatform.library'", text)
+                self.assertNotIn("apply plugin: 'com.android.library'", text)
+                self.assertNotIn('androidTarget {', text)
+                self.assertNotIn('\nandroid {', text)
+                android = text.split('    android {', 1)[1].split("    jvm('desktop')", 1)[0]
+                for option in ('namespace =', 'compileSdk = 37', 'minSdk = 28',
+                               'withJava()', 'JvmTarget.JVM_11'):
+                    self.assertIn(option, android)
+                self.assertIn('tasks.withType(JavaCompile).configureEach', text)
+
+    def test_app_uses_builtin_kotlin_without_legacy_dsl_optouts(self):
+        app = (ROOT / 'app/build.gradle').read_text()
+        self.assertNotIn("apply plugin: 'org.jetbrains.kotlin.android'", app)
+        for required in ("apply plugin: 'com.android.application'", 'compilerOptions {',
+                         'JvmTarget.JVM_11', 'dataBinding = true', "fdroid {", "play {",
+                         'abortOnError = true', 'warningsAsErrors = true'):
+            self.assertIn(required, app)
+        props = (ROOT / 'gradle.properties').read_text()
+        for removed in ('android.builtInKotlin=', 'android.newDsl=',
+                        'android.sync.suppressAgpWarnings=', 'kotlin.mpp.applyDefaultHierarchyTemplate=false'):
+            self.assertNotIn(removed, props)
+
+    def test_engine_adapters_use_explicit_hierarchy_extension_not_fallback_edges(self):
+        for module in ('ui', 'ui-model'):
+            text = (ROOT / module / 'build.gradle').read_text()
+            for required in ('applyDefaultHierarchyTemplate {', "group('jvmHost')", 'withCompilations',
+                             'KotlinPlatformType.jvm', 'KotlinPlatformType.androidJvm', 'jvmHostMain {'):
+                self.assertIn(required, text)
+            self.assertNotIn('dependsOn commonMain', text)
+            self.assertNotIn('.dependsOn jvmHostMain', text)
+            self.assertIn("project(':core')", text)

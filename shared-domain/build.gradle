@@ -1,8 +1,12 @@
 // Portable domain values and secret-free application decisions. No engine, UI toolkit, JSON library or native SDK dependency.
 apply plugin: 'org.jetbrains.kotlin.multiplatform'
-apply plugin: 'com.android.library'
+apply plugin: 'com.android.kotlin.multiplatform.library'
 kotlin {
-    androidTarget {
+    android {
+        namespace = 'com.fairuniversal.offlineotp.domain'
+        compileSdk = 37
+        minSdk = 28
+        withJava()
         compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_11) }
     }
     jvm('desktop') {
@@ -12,12 +16,8 @@ kotlin {
     iosArm64()
     iosSimulatorArm64()
 }
-android {
-    namespace = 'com.fairuniversal.offlineotp.domain'
-    compileSdk 37
-    defaultConfig { minSdkVersion 28 }
-    compileOptions {
-        sourceCompatibility JavaVersion.VERSION_11
-        targetCompatibility JavaVersion.VERSION_11
-    }
+// Keep Java sources aligned with Kotlin's JVM 11 target (also for generated Java).
+tasks.withType(JavaCompile).configureEach {
+    sourceCompatibility = JavaVersion.VERSION_11
+    targetCompatibility = JavaVersion.VERSION_11
 }

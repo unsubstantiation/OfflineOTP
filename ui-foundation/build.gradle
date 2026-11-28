@@ -1,13 +1,17 @@
 // Native-compatible production Compose UI. No dependency on :core, :ui-model or :ui.
 apply plugin: 'org.jetbrains.kotlin.multiplatform'
-apply plugin: 'com.android.library'
+apply plugin: 'com.android.kotlin.multiplatform.library'
 apply plugin: 'org.jetbrains.compose'
 apply plugin: 'org.jetbrains.kotlin.plugin.compose'
 
 def presentationFramework = new org.jetbrains.kotlin.gradle.plugin.mpp.apple.XCFrameworkConfig(project, 'OfflineOTPPresentation')
 
 kotlin {
-    androidTarget {
+    android {
+        namespace = 'com.fairuniversal.offlineotp.ui.foundation'
+        compileSdk = 37
+        minSdk = 28
+        withJava()
         compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_11) }
     }
     jvm('desktop') {
@@ -37,12 +41,8 @@ kotlin {
     }
 }
 
-android {
-    namespace = 'com.fairuniversal.offlineotp.ui.foundation'
-    compileSdk 37
-    defaultConfig { minSdkVersion 28 }
-    compileOptions {
-        sourceCompatibility JavaVersion.VERSION_11
-        targetCompatibility JavaVersion.VERSION_11
-    }
+// Keep Java sources aligned with Kotlin's JVM 11 target (also for generated Java).
+tasks.withType(JavaCompile).configureEach {
+    sourceCompatibility = JavaVersion.VERSION_11
+    targetCompatibility = JavaVersion.VERSION_11
 }

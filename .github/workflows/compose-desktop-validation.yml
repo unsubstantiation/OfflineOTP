@@ -39,6 +39,10 @@ jobs:
           git rev-parse HEAD > reports/compose-desktop-validation/commit.txt
           java -version 2> reports/compose-desktop-validation/java.txt
           bash ./gradlew --no-daemon --stacktrace :core:test :ui-model:desktopTest :desktop:test :desktop-compose:test :desktop-compose:installDist 2>&1 | tee reports/compose-desktop-validation/gradle.log
+      - name: Summarize failed Gradle tests
+        if: failure()
+        shell: bash
+        run: python scripts/report-test-failures.py
       - name: Upload validation evidence (no application or vault files)
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

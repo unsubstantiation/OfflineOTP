@@ -15,8 +15,8 @@ class BuildVersionTest(unittest.TestCase):
     def test_android_uses_build_date_for_every_variant(self):
         app = (ROOT / "app/build.gradle").read_text()
         self.assertIn("apply from: 'gradle/build-version.gradle'", (ROOT / "build.gradle").read_text())
-        self.assertIn("versionName rootProject.ext.buildDateVersion", app)
-        self.assertIn("versionCode rootProject.ext.buildDateVersionCode", app)
+        self.assertIn("versionName = rootProject.ext.buildDateVersion", app)
+        self.assertIn("versionCode = rootProject.ext.buildDateVersionCode", app)
         self.assertNotIn("versionNameSuffix", app)
         self.assertNotIn('versionName "0.9.0.1"', app)
         about = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/AboutActivity.kt").read_text()
