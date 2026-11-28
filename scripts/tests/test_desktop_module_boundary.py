@@ -27,8 +27,6 @@ class DesktopModuleBoundaryTest(unittest.TestCase):
         allowed = (
             "kotlin", "java", "javax",
             "com.fairuniversal.offlineotp",
-            # Embedded OpenPGP engine (pgpainless-core plus its BouncyCastle transitives).
-            "org.pgpainless", "org.bouncycastle",
             # PC/SC security-key discovery via the yubikit desktop module (smartcardio only).
             "com.yubico",
             # QR image decoding through zxing-core (no camera/screen-capture integration).
@@ -147,41 +145,6 @@ class DesktopModuleBoundaryTest(unittest.TestCase):
                        "Utilities/QrImport.kt").read_text(encoding="utf-8")
         self.assertNotIn("com.google.zxing", core_router)
 
-    def test_openpgp_adapter_implements_the_core_port_and_is_declared(self):
-        adapter = (DESKTOP_MAIN / "com/fairuniversal/offlineotp/desktop/openpgp/"
-                   "PgpainlessOpenPgpPort.kt").read_text(encoding="utf-8")
-        self.assertIn("class PgpainlessOpenPgpPort : OpenPgpPort", adapter)
-        # PGPainless 2.x: instance builders replace the deprecated static encrypt/decrypt entry
-        # points, and PasswordProtector no longer exists.
-        self.assertIn("PGPainless.getInstance()", adapter)
-        self.assertIn("generateMessage()", adapter)
-        self.assertIn("processMessage()", adapter)
-        self.assertIn("org.pgpainless.key.parsing.KeyRingReader", adapter)
-        self.assertIn("SecretKeyRingProtector.unlockAnyKeyWith", adapter)
-        self.assertIn("Passphrase.fromPassword", adapter)
-        # The removed/deprecated symbols must not be referenced by imports or calls (comments may
-        # still explain the migration away from them).
-        self.assertNotIn("import org.pgpainless.key.protection.PasswordProtector", adapter)
-        self.assertNotIn("PasswordProtector.", adapter)
-        self.assertNotIn("PGPainless.encryptAndOrSign", adapter)
-        self.assertNotIn("PGPainless.decryptAndOrVerify", adapter)
-        self.assertNotIn("org.pgpainless.key.reading", adapter)
-        self.assertTrue(
-            (SANDBOX / "stubs/org/pgpainless/key/parsing/KeyRingReader.kt").is_file())
-        self.assertFalse(
-            (SANDBOX / "stubs/org/pgpainless/key/reading").exists())
-        build = (ROOT / "desktop/build.gradle").read_text(encoding="utf-8")
-        self.assertIn("org.pgpainless:pgpainless-core", build)
-        # The sandbox gate compiles the adapter against narrow stubs, never the real jar.
-        gate = (SANDBOX / "compile-desktop.sh").read_text(encoding="utf-8")
-        self.assertIn("stubs/org/pgpainless", gate)
-        self.assertIn("stubs/org/bouncycastle", gate)
-        for stub in (
-            SANDBOX / "stubs/org/pgpainless/PGPainless.kt",
-            SANDBOX / "stubs/org/bouncycastle/openpgp/PGPKeyRings.kt",
-        ):
-            self.assertTrue(stub.is_file(), f"missing desktop compile stub: {stub.name}")
-
     def test_gradle_wiring_present_and_depends_on_core(self):
         settings = (ROOT / "settings.gradle").read_text(encoding="utf-8")
         build = (ROOT / "desktop/build.gradle").read_text(encoding="utf-8")
@@ -230,7 +193,7 @@ class DesktopModuleBoundaryTest(unittest.TestCase):
         # Swing and AWT peer/top-level components would create heavyweight peers and are forbidden.
         forbidden = ("javax.swing", "java.awt.peer", "java.awt.Frame", "java.awt.Dialog",
                      "java.awt.Window", "java.awt.Panel", "java.awt.Canvas")
-        for package in ("storage", "control", "hardware", "qr", "openpgp"):
+        for package in ("storage", "control", "hardware", "qr"):
             for path in (DESKTOP_MAIN / "com/fairuniversal/offlineotp/desktop" / package).rglob("*.kt"):
                 text = path.read_text(encoding="utf-8")
                 for token in forbidden:

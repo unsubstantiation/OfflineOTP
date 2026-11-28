@@ -92,7 +92,7 @@ public final class VaultStore: ObservableObject {
     /// The portable-preferences port over this vault's plist, the peer of Android's
     /// `AndroidPreferencesPort` and the desktop's `DesktopPreferencesPort`.
     ///
-    /// This client moves sort order and inactivity delay, not backup passwords or OpenPGP key grants.
+    /// This client moves sort order and inactivity delay, not backup passwords or device-bound grants.
     /// The `auth_*` entries live in the same file but belong to the
     /// vault and are never readable through this port.
     public var interchangePolicy: InterchangeAdapter { interchange }

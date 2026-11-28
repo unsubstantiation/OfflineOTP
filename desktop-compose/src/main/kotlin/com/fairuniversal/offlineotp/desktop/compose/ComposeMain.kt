@@ -91,7 +91,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.graphics.toComposeImageBitmap
 import com.fairuniversal.offlineotp.desktop.ui.IssuerIcons
 import com.fairuniversal.offlineotp.ui.vault.VaultArtwork
 import androidx.compose.ui.window.ApplicationScope
@@ -137,22 +136,11 @@ import java.awt.event.AWTEventListener
  *
  * Capability differences and outstanding parity work are recorded in
  * docs/cross-platform-parity-audit-2026-11-20.md. Camera capture uses an optional local FFmpeg
- * adapter; OpenPGP hardware/agent integration is not supplied. Shared email identity editing and
+ * adapter. Shared email identity editing and
  * entry actions are wired.
  * Unsupported actions remain capability-gated rather than exposed as no-op controls.
  */
 fun main() {
-    // installDist/distZip relocate native libraries beside the application jar. jpackage
-    // supplies its own $APPDIR path; never override an explicitly configured search path.
-    if (System.getProperty("jna.library.path") == null) {
-        val location = runCatching {
-            java.io.File(DesktopStorage::class.java.protectionDomain.codeSource.location.toURI())
-        }.getOrNull()
-        if (location?.isFile == true) {
-            val native = java.io.File(location.parentFile, "native")
-            if (native.isDirectory) System.setProperty("jna.library.path", native.absolutePath)
-        }
-    }
     val directory = DesktopStorage.defaultDirectory()
     val controller = try {
         VaultController(DesktopStorage.open(directory))

@@ -16,33 +16,6 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  openpgp:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 25
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable action
-        with:
-          toolchain: 1.100.0
-
-      - name: Cache Rust dependencies
-        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-        with:
-          workspaces: rust
-
-      - name: Test Rust crate (rpgp + UniFFI, 5/5)
-        shell: bash
-        run: |
-          set -euo pipefail
-          cargo test --manifest-path rust/Cargo.toml
-
-      - name: Build Rust crate
-        shell: bash
-        run: |
-          set -euo pipefail
-          cargo build --manifest-path rust/Cargo.toml --release
-
   compose-validation:
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
@@ -163,7 +136,7 @@ jobs:
             echo "enabled=true" >> "$GITHUB_OUTPUT"
           fi
   sign-release:
-    needs: [signing-preflight, openpgp]
+    needs: [signing-preflight]
     if: needs.signing-preflight.outputs.enabled == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 35
@@ -182,35 +155,7 @@ jobs:
       - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
         with:
           cmdline-tools-version: '15859902'
-          packages: 'platform-tools platforms;android-37.0 build-tools;37.0.0 ndk;30.0.16248370'
-
-      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable action
-        with:
-          toolchain: 1.100.0
-
-      - name: Install prebuilt cargo-ndk
-        uses: taiki-e/install-action@75a7c0f87bd666af3cdb75c5b9e9d03ab6044e6f # v2.90.6
-        with:
-          tool: cargo-ndk
-
-
-      - name: Cache Rust Android cross-compile artifacts
-        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-        with:
-          workspaces: rust
-          key: android-jnilibs
-
-      - name: Build Android OpenPGP jniLibs
-        shell: bash
-        run: |
-          set -euo pipefail
-          export ANDROID_NDK_HOME="${ANDROID_NDK_HOME:-${ANDROID_HOME:-/nonexistent}/ndk/30.0.16248370}"
-          echo "ANDROID_HOME=${ANDROID_HOME:-<unset>}"
-          echo "ANDROID_NDK_HOME=$ANDROID_NDK_HOME"
-          if ! bash scripts/openpgp/build-android-jnilibs.sh; then
-            echo "::error title=OpenPGP jniLibs::build-android-jnilibs.sh failed; see the log above"
-            exit 1
-          fi
+          packages: 'platform-tools platforms;android-37.0 build-tools;37.0.0'
 
       - name: Install release signing keystore
         shell: bash

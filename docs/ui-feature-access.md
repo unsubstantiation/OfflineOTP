@@ -48,8 +48,7 @@ Some operations intentionally live in nested dialogs rather than the main menu.
 - Informational tool rows display label, description and value without becoming
   clickable. Disabled/informational capability notices are not operational features.
 - Platform-specific services are not universal features: Android's screenshot/IME policies and panic controls do not imply desktop/iOS
-  equivalents. Desktop system biometry and hardware OpenPGP agent integration are
-  not implemented. See [iOS hardware limits](ios-hardware.md) for unsupported key
+  equivalents. Desktop system biometry is not implemented; unused OpenPGP engines are removed. See [iOS hardware limits](ios-hardware.md) for unsupported key
   management and NFC/USB-C acceptance requirements.
 - OpenPGP full-vault manual/automatic backups, backup signing and migration restore
   are removed. Automatic backups offer password-encrypted exports or saved-vault

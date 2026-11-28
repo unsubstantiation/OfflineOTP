@@ -106,9 +106,8 @@ class DocumentationAccuracyTest(unittest.TestCase):
             self.assertNotIn("all non-iOS builds/platforms verified", document, name)
 
     def test_readmes_explain_native_build_and_sandbox_toolchain_limits(self):
-        self.assertIn("native OpenPGP backend before packaging", text("README.md"))
-        self.assertIn("debug Gradle build alone does not build the Rust libraries",
-                      text("scripts/openpgp/README.md"))
+        self.assertIn("OpenPGP engines and their Rust/UniFFI build steps are removed", text("README.md"))
+        self.assertFalse((ROOT / "scripts/openpgp/generate-bindings.sh").exists())
         self.assertIn("does not supply `javac` or `jpackage`", text("scripts/kotlin-sandbox/README.md"))
         golden = text("desktop/src/test/resources/golden/README.md")
         self.assertIn("not every", golden)

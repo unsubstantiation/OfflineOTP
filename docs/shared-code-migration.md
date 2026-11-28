@@ -53,8 +53,7 @@ An arrow means **depends on**; these are Gradle project edges, not a claim that 
 - `app/.../Activities`, `Tasks`, `Utilities`: Android service integration **and** duplicated workflow
   orchestration. Shared forms do not imply shared transactions or session behavior.
 - `desktop/.../control`: desktop controllers mix reusable workflow decisions with desktop execution.
-- `rust/offlineotp-openpgp` and `rust/bindings`: existing OpenPGP backend/bindings. Retain this
-  boundary; do not introduce another general-purpose engine language.
+- Unused OpenPGP engines/bindings are removed; LinSCP interchange and shared crypto remain.
 
 ## 3. Duplication map and replacement order
 
@@ -68,7 +67,7 @@ Swift counterparts are under `ios/Sources/OfflineOTPKit` unless noted.
 | 4: restore workflow | Android `EncryptedRestoreTask`, `FirstRunBackupRestoreTask`, backup/setup activities; desktop `DesktopEncryptedRestore` and first-run host; Swift app `VaultStore`/Compose hosts | Shared read/validate/preview/confirm/install state machine; native picker/storage calls only in adapters. No mutation before confirmation; no wrong-format fallback. |
 | 5: session/unlock | `VaultSession`, `SessionContracts`, `AuthenticationResultPolicy`; Android authentication task/activity; desktop unlock/lifetime controllers; Swift app unlock/store/biometric coordinators | Shared generation-bound session transitions. Preserve fail-closed cancellation, stale-result rejection, recovery passwords, lock cleanup. |
 | 6: persistence/migration | `VaultStoragePorts`, `VaultContracts`, `PasswordVault`; Android `DatabaseHelper`, `Settings`, persistence tasks; Swift vault/store | Shared sequencing above native atomic storage. Interrupted save/rekey/migration never silently replaces the only recoverable file. |
-| 7: import/export | OTP/provisioning, Google migration, CSV, LinSCP, preferences, password/email/SSH material codecs; corresponding Swift files and native host handlers | Portable codecs and rules first, shared orchestration second. Keep OpenPGP backend and native document access. |
+| 7: import/export | OTP/provisioning, Google migration, CSV, LinSCP, preferences, password/email/SSH material codecs; corresponding Swift files and native host handlers | Portable codecs and rules first, shared orchestration second. Preserve native document access and LinSCP crypto/metadata. |
 | 8: automatic backup | `AutomaticBackupCredentialCodec`, retention/policies; desktop automatic-backup controller; Android persistence/backup tasks; Swift app `SessionAutomaticBackup`/credential store | Shared configuration, retention and scheduling decisions, native execution mechanisms. No locked backups; only password exports and saved-vault copies. OpenPGP vault backups/signing remain removed. |
 | 9: UI/presentation | `:ui-model`, `:ui`, `:ui-foundation`, native host mappings | One portable presentation/UI stack after JVM dependency barriers are gone. Merge modules only when their distinct responsibility disappears. |
 | 10: cleanup/release | Temporary conversion layers and retired native/JVM/Swift implementations | Delete after all callers migrate and replacement tests/native gates pass. Update notices, packaging, architecture docs. |

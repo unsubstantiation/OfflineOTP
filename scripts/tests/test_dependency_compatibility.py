@@ -25,29 +25,6 @@ class DependencyCompatibilityTest(unittest.TestCase):
         desktop = (ROOT / "desktop-compose/build.gradle").read_text()
         self.assertIn("implementation(compose.desktop.currentOs) { version { strictly '1.12.2' } }", desktop)
 
-    def test_wrong_bindgen_version_is_rejected_before_generation(self):
-        with tempfile.TemporaryDirectory() as directory:
-            generator = Path(directory) / "uniffi-bindgen"
-            generator.write_text("#!/bin/sh\nif [ \"$1\" = --version ]; then echo 'uniffi-bindgen 0.28.3'; exit 0; fi\nexit 99\n")
-            generator.chmod(0o755)
-            result = subprocess.run(["bash", str(ROOT / "scripts/openpgp/generate-bindings.sh"), "--check"],
-                                    env={**os.environ, "UNIFFI_BINDGEN": str(generator)},
-                                    text=True, capture_output=True)
-            self.assertEqual(2, result.returncode)
-            self.assertIn("must match the pinned runtime", result.stderr)
-
-    def test_uniffi_runtime_generator_and_generated_contract_stay_aligned(self):
-        manifest = (ROOT / "rust/offlineotp-openpgp/Cargo.toml").read_text()
-        self.assertIn('uniffi = "=0.31.0"', manifest)
-        self.assertIn('uniffi = { version = "=0.31.0", features = ["build"] }', manifest)
-        generator = (ROOT / "scripts/openpgp/generate-bindings.sh").read_text()
-        self.assertIn('!= "uniffi-bindgen 0.31.0"', generator)
-        self.assertIn('--metadata-no-deps', generator)
-        # UniFFI v0.31.0's contract version is 30, not its package minor version.
-        for name in ('rust/bindings/kotlin/uniffi/offlineotp_openpgp/offlineotp_openpgp.kt',
-                     'ios/Sources/offlineotp_openpgp/offlineotp_openpgp.swift'):
-            self.assertIn('bindings_contract_version = 30', (ROOT / name).read_text())
-
     def test_apple_default_toolchain_supports_the_pinned_packages(self):
         text = (ROOT / ".github/workflows/ios.yml").read_text()
         self.assertIn("inputs.runner || 'macos-26'", text)

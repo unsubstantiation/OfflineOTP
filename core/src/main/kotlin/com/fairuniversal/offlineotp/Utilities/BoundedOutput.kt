@@ -2,7 +2,7 @@ package com.fairuniversal.offlineotp.Utilities
 
 import java.io.ByteArrayOutputStream
 
-/** Bounds plaintext/ciphertext returned by a selected external OpenPGP provider. */
+/** Byte-array output stream with a hard size bound and persistent overflow detection. */
 class BoundedOutput(limit: Int) : ByteArrayOutputStream() {
     private val limit: Int = if (limit < 0) throw IllegalArgumentException("Invalid output limit") else limit
     private var overflowed = false

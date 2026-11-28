@@ -23,9 +23,9 @@ import java.nio.charset.CodingErrorAction
  *   rather than an omission.
  * - **Secrets that *are* portable are exported in plaintext, and say so.** The backup password is
  *   read back through the platform's own decryption ([SettingsPort.readBackupPassword]) and written
- *   as a value; OpenPGP recipient requests and the OpenPGP provider choice are free text and travel
- *   as they are. [Export.includesSecrets] reports whether the document actually carries any, so a
- *   client can warn before writing and the reader can refuse a file that claims otherwise.
+ *   as a value. Retired OpenPGP options are not portable settings. [Export.includesSecrets] reports
+ *   whether the document actually carries any, so a client can warn before writing and the reader
+ *   can refuse a file that claims otherwise.
  *
  * Everything else travels as an explicit typed [Value], never as a bare string: `"true"` and `"1"`
  * are both plausible stored forms of a checkbox, and an importer that guessed would flip settings
@@ -170,11 +170,6 @@ object PreferencesExport {
         Setting("pref_backup_auto_password_enc", Kind.STRING),
         Setting("pref_backup_auto_keep", Kind.STRING),
         Setting("pref_auto_backup_use_login", Kind.BOOLEAN),
-        Setting("pref_openpgp_mode", Kind.STRING),
-        Setting("pref_openpgp_provider", Kind.STRING),
-        Setting("pref_openpgp_key_encrypt", Kind.BOOLEAN),
-        Setting("pref_openpgp_key_sign", Kind.BOOLEAN),
-        Setting("pref_openpgp_verify", Kind.BOOLEAN),
 
         // The one secret a second install can genuinely use. Everything else secret is either
         // device-bound (above) or belongs to the vault rather than to the app's preferences.
@@ -183,8 +178,8 @@ object PreferencesExport {
 
     /**
      * The backup password. Android keeps it wrapped by a Keystore key, so it is read back through
-     * the platform ([SettingsPort.readBackupPassword]) and written back the same way; the key-file
-     * OpenPGP grants are SAF URIs and cannot move (see [neverExported]).
+     * the platform ([SettingsPort.readBackupPassword]) and written back the same way.
+     * Retired key-file grants remain excluded from old preference stores (see [neverExported]).
      */
     const val SECRET_BACKUP_PASSWORD = "secret_backup_password"
 

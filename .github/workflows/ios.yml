@@ -20,84 +20,15 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  openpgp-host:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    env:
-      CARGO_TERM_COLOR: never
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable action
-        with:
-          toolchain: 1.100.0
-
-      - name: Cache Rust dependencies
-        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-        with:
-          workspaces: rust
-
-      - name: Check Rust toolchain
-        shell: bash
-        run: |
-          set -euo pipefail
-          rustc --version
-          cargo --version
-
-      - name: Test Rust crate (rpgp + UniFFI)
-        shell: bash
-        run: |
-          set -euo pipefail
-          cargo test --manifest-path rust/Cargo.toml 2>&1 | tee rust-test.log
-
-      - name: Build Rust crate
-        shell: bash
-        run: |
-          set -euo pipefail
-          cargo build --manifest-path rust/Cargo.toml --release 2>&1 | tee rust-build.log
-
-      - name: Report Rust diagnostics
-        if: ${{ !success() }}
-        shell: bash
-        run: |
-          set -uo pipefail
-          for log in rust-test.log rust-build.log; do
-            [ -f "$log" ] || continue
-            matches=$(grep -E '^error(\[[^]]+\])?:|^test result: FAILED' "$log" || true)
-            [ -n "$matches" ] || continue
-            count=0
-            while IFS= read -r line; do
-              count=$((count + 1))
-              [ "$count" -le 20 ] || break
-              safe=$(printf '%s' "$line" | tr -cd '[:print:]' | cut -c1-220)
-              [ -n "$safe" ] || continue
-              echo "::error title=Rust::${safe}"
-            done <<< "$matches"
-          done
-          exit 0
-
   build:
-    needs: openpgp-host
     runs-on: ${{ inputs.runner || 'macos-26' }}
-    # Cold Rust, Gradle/Kotlin Native and Xcode builds have separate bounded steps below.
+    # Gradle/Kotlin Native and Xcode builds have separate bounded steps below.
     timeout-minutes: 75
     env:
       IOS_BUILD_LOG: ${{ github.workspace }}/ios/build-log.txt
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable action
-        with:
-          toolchain: 1.100.0
-
-      - name: Cache Rust iOS cross-compile artifacts
-        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-        with:
-          workspaces: rust
-          key: ios-xcframework
-          
-      # Do not rely on the runner image's default Java or an incidental Android SDK.
-      # Root Gradle configures Android modules even when only building Kotlin Apple targets.
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
@@ -147,8 +78,6 @@ jobs:
           set -euo pipefail
           {
             uname -m
-            rustc --version
-            cargo --version
             java -version
             xcode-select -p
             xcodebuild -version
@@ -165,14 +94,6 @@ jobs:
           if not match or tuple(map(int, match.groups())) < (6, 2):
               sys.exit("Select an Xcode toolchain with Swift 6.2 or later for the pinned YubiKit/SwiftLog packages.")
           PYTHON
-
-      - name: Build OpenPGP XCFramework
-        timeout-minutes: 15
-        shell: bash
-        run: |
-          set -euo pipefail
-          bash scripts/openpgp/build-ios-xcframework.sh --arm64-only 2>&1 | tee -a "$IOS_BUILD_LOG"
-          test -f ios/Frameworks/offlineotp_openpgp.xcframework/Info.plist
 
       - name: Verify the token vectors are not stale
         shell: bash

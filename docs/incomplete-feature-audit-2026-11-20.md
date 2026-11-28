@@ -2,7 +2,8 @@
 
 Reviewed revision: `6ba06d7ee41c307f429bbe07324200cd7761db63` (master base of
 `arena/ea29c4bb-offlineotp`). This is a source audit, not a native build, security
-certification, or proof that every feature works. No production behavior was changed.
+certification, or proof that every feature works. The original audit changed no production
+behavior; subsequent fixes and scope decisions are noted under A2/A4.
 
 ## Executive conclusion
 
@@ -46,6 +47,11 @@ narrow the SDK bridge. Follow `ios-kotlin-cutover.md`, but do not carry its stal
 backup-signing requirement into new vault-backup work.
 
 ## A2 — retained OpenPGP is engine capability, not a wired app workflow
+
+**Follow-up decision:** remove these unused engines rather than add app consumers.
+The ports, implementations, bindings and engine-only build/packaging are removed
+on this branch. LinSCP does not depend on OpenPGP and remains supported. Evidence
+and the former completion option below describe the audited baseline, not current scope.
 
 **Evidence:** production-source reference searches for `OpenPgpPort`,
 `OpenPgpSigningPort`, `RpgpOpenPgpPort`, `PgpainlessOpenPgpPort` and

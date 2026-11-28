@@ -110,13 +110,10 @@ safe nor replace implementation review or real target execution.
 
 ## Build and validation
 
-The manual workflow builds `rust/offlineotp-openpgp` (rpgp 0.21 + UniFFI), the Compose
-XCFramework and unsigned device app. Package resolution must see the native framework;
-`OFFLINEOTP_OPENPGP_NATIVE` otherwise remains unset and the Swift port can report
-`backendUnavailable`. IPA checks reject a release missing native OpenPGP evidence.
-
-The shared Rust backend replaces the earlier split providers, but packaging a common engine
-does not prove every platform's integration. See [OpenPGP behavior](openpgp-client-parity.md).
+The manual workflow builds the Compose XCFramework and unsigned device app, then
+checks the IPA's bundle, device architecture/platform and icon. Unused OpenPGP
+engines and their Rust/UniFFI packaging are removed; LinSCP uses independent crypto.
+See [OpenPGP retirement](openpgp-client-parity.md).
 Standalone legacy SwiftPM tests are not run by the workflow; shared Kotlin tests and the
 actual Xcode dependency graph are the current build gates. See [build commands](../ios/README.md).
 

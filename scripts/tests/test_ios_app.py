@@ -973,7 +973,7 @@ class IosAppTest(unittest.TestCase):
 
         CI builds the required Compose presentation XCFramework and the iOS device app; it does not
         publish a SwiftUI fallback. Shared Kotlin presentation tests run on macOS;
-        Linux Rust host coverage must pass before the Apple build starts.
+        The Apple build keeps shared presentation tests and native framework/app compilation.
         """
         self.assertIn("timeout-minutes: 20", WORKFLOW)
         compose = WORKFLOW.split("- name: Build required Compose presentation XCFramework", 1)[1].split(
@@ -988,9 +988,9 @@ class IosAppTest(unittest.TestCase):
         self.assertNotIn("Run the app unit tests", WORKFLOW)
         self.assertNotIn("-resultBundlePath", WORKFLOW)
         self.assertNotIn("ENABLE_TESTABILITY=YES", WORKFLOW)
-        self.assertIn("openpgp-host:", WORKFLOW)
-        self.assertIn("runs-on: ubuntu-24.04", WORKFLOW)
-        self.assertIn("build-ios-xcframework.sh --arm64-only", WORKFLOW)
+        self.assertNotIn("openpgp-host:", WORKFLOW)
+        self.assertNotIn("cargo test", WORKFLOW)
+        self.assertNotIn("build-ios-xcframework.sh", WORKFLOW)
         self.assertIn("ARCHS=arm64", WORKFLOW)
         self.assertNotIn("swift test", WORKFLOW)
         self.assertNotIn("swift build -c release --build-tests", WORKFLOW)

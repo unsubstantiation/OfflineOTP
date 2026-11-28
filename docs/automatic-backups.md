@@ -91,9 +91,9 @@ are rejected visibly and preserved until explicit forgetting or reconfiguration;
 as unsigned, password-encrypted or vault-copy backups. There is no conversion or migration support.
 Existing `.pgp`/`.gpg` files are left untouched and are not pruned or imported by these workflows.
 
-OpenPGP credential/key/message APIs and native engine packaging remain separate. Retaining an
-engine does not establish a user-facing operation in each host; see
-[OpenPGP scope](openpgp-client-parity.md).
+Unused OpenPGP credential/key/message engines and native packaging are also removed.
+LinSCP key/session interchange uses independent cryptography and remains supported; see
+[OpenPGP retirement](openpgp-client-parity.md).
 
 ## Verification limits
 

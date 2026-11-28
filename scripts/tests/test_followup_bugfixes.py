@@ -112,7 +112,7 @@ class LifecycleAndVaultSessionGuardTest(unittest.TestCase):
         self.assertNotIn("loadAsymmetricKeyPair", form)
         self.assertIn("finally { plain.fill(0) }", form)
 
-    def test_backup_activity_preserves_binary_openpgp_and_running_task_type(self):
+    def test_backup_activity_preserves_running_task_type(self):
         text = read_text(
             "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/BackupActivity.kt"
         )

@@ -72,12 +72,6 @@ android {
     }
     // Instrumentation and desktop tests consume the very same pinned interop vectors.
     sourceSets {
-        main {
-            // Generated UniFFI Kotlin bindings + NativeApi facade for the unified Rust
-            // OpenPGP backend. Per-ABI cdylibs are staged into jniLibs by CI (cargo ndk).
-            java.srcDir "$rootDir/rust/bindings/kotlin"
-            jniLibs.srcDir 'src/main/jniLibs'
-        }
         androidTest.resources.srcDir '../desktop/src/test/resources'
     }
     flavorDimensions += 'market'
@@ -143,9 +137,6 @@ dependencies {
     implementation 'com.yubico.yubikit:oath:3.3.0'
     implementation 'com.yubico.yubikit:fido:3.3.0'
     implementation "me.zhanghai.android.materialprogressbar:library:1.6.1"
-    // JNA loads the unified Rust OpenPGP cdylib through the generated UniFFI bindings.
-    // The AAR carries libjnidispatch.so for every Android ABI we package.
-    implementation 'net.java.dev.jna:jna:5.19.1@aar'
     implementation "com.leinardi.android:speed-dial:3.3.0"
     // AboutActivity renders generated license JSON in shared Compose; no legacy View library.
 

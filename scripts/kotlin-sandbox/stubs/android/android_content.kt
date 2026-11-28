@@ -328,7 +328,7 @@ class ComponentName(private val packageName: String, private val className: Stri
     override fun toString(): String = "$packageName/$className"
 }
 
-/** The platform's intent sender; the backup screen hands it back to the OpenPGP app. */
+/** The platform's intent sender, modeled for Android callback signatures. */
 class IntentSender {
     class SendIntentException : Exception()
 }

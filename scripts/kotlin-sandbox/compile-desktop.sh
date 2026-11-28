@@ -59,17 +59,16 @@ CORE_STUBS=("$SANDBOX"/stubs/org/apache/commons/codec/binary/*.kt
 mapfile -d '' JUNIT_SHIM < <(find "$ROOT/scripts/jvm-tests" -name '*.kt' -print0 | sort -z)
 mapfile -d '' CORE_SOURCES < <(find "$ROOT/shared-domain/src/commonMain/kotlin" "$CORE_MAIN" "$CORE_TEST" "$UI_MODEL_MAIN" "$ROOT/ui-contract/src/commonMain/kotlin" -name '*.kt' -print0 | sort -z)
 mapfile -d '' DESKTOP_SOURCES < <(find "$DESKTOP_MAIN" "$DESKTOP_TEST" "$SANDBOX/desktop-tests" -name '*.kt' -print0 | sort -z)
-# Desktop-only third-party compile stubs (PGPainless/BouncyCastle and the yubikit PC/SC module).
+# Desktop-only third-party compile stubs for the yubikit PC/SC module.
 # Phase 1 (core) never sees these: core speaks library-neutral ports and the portable yubikit
-# core/oath/fido stubs it already owns; only desktop references the PGPainless and PC/SC adapters.
+# core/oath/fido stubs it already owns; only desktop references the PC/SC adapters.
 DESKTOP_STUBS=()
 # zxing's integration/android stub pulls in android types, so only the pure-JVM core surface is
 # included here; the desktop QR adapter uses ImageIO rather than any Android bitmap type.
 ZXING_STUBS=()
 mapfile -d '' ZXING_STUBS < <(find "$SANDBOX/stubs/com/google/zxing" \
     -name '*.kt' -not -path "*/integration/*" -print0 2>/dev/null | sort -z)
-mapfile -d '' DESKTOP_STUBS < <(find "$SANDBOX/stubs/org/pgpainless" "$SANDBOX/stubs/org/bouncycastle" \
-    "$SANDBOX/stubs/com/yubico/yubikit/desktop" "$SANDBOX/stubs/javax/smartcardio" \
+mapfile -d '' DESKTOP_STUBS < <(find "$SANDBOX/stubs/com/yubico/yubikit/desktop" "$SANDBOX/stubs/javax/smartcardio" \
     -name '*.kt' -print0 2>/dev/null | sort -z)
 DESKTOP_STUBS+=("${ZXING_STUBS[@]}")
 [[ ${#CORE_SOURCES[@]} -gt 0 ]] || { echo "no core sources under $CORE_MAIN" >&2; exit 2; }

@@ -1,4 +1,4 @@
-"""Full-vault OpenPGP backups are retired; credential/key/message engines are retained."""
+"""Full-vault OpenPGP backups are retired; unused engines are also removed."""
 from pathlib import Path
 import unittest
 import xml.etree.ElementTree as ET
@@ -45,18 +45,6 @@ class NoOpenPgpVaultBackupTest(unittest.TestCase):
         self.assertNotIn('BACKUP_FILENAME_PGP', constants)
         self.assertNotIn('INTENT_BACKUP_SAVE_DOCUMENT_PGP', constants)
 
-    def test_message_engines_and_signing_capability_remain(self):
-        ports = (ROOT / 'core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/OpenPgpPort.kt').read_text()
-        for required in ('interface OpenPgpPort', 'fun encrypt(', 'fun decrypt(', 'interface OpenPgpSigningPort', 'fun encryptSigned('):
-            self.assertIn(required, ports)
-        swift = (ROOT / 'ios/Sources/OfflineOTPKit/OpenPgp.swift').read_text()
-        for required in ('protocol OpenPgpPort', 'struct RustOpenPgpPort', 'offlineotp_openpgp.encrypt', 'offlineotp_openpgp.decrypt'):
-            self.assertIn(required, swift)
-        for path in ('app/src/main/kotlin/com/fairuniversal/offlineotp/openpgp/RpgpOpenPgpPort.kt',
-                     'desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/openpgp/RpgpOpenPgpPort.kt',
-                     'desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/openpgp/PgpainlessOpenPgpPort.kt'):
-            self.assertTrue((ROOT / path).is_file())
-
     def test_active_backup_guides_describe_retirement_not_available_pgp_workflows(self):
         guides = ('docs/automatic-backups.md', 'docs/portable-automatic-backup.md',
                   'docs/full-backup-restore.md', 'docs/ui-feature-access.md',
@@ -82,10 +70,3 @@ class NoOpenPgpVaultBackupTest(unittest.TestCase):
             self.assertIn(required, automatic)
         shared = (ROOT / 'docs/portable-automatic-backup.md').read_text()
         self.assertIn('Version-2 OpenPGP configurations are\n  rejected', shared)
-
-    def test_backend_errors_do_not_suggest_removed_backup_or_provider_routes(self):
-        android = (ROOT / 'app/src/main/kotlin/com/fairuniversal/offlineotp/openpgp/RpgpOpenPgpPort.kt').read_text()
-        swift = (ROOT / 'ios/Sources/OfflineOTPKit/OpenPgp.swift').read_text()
-        self.assertNotIn('Use the OpenKeychain provider path', android)
-        self.assertNotIn('or restore via password backup', swift)
-        self.assertNotIn('offering a backup or restore', swift)

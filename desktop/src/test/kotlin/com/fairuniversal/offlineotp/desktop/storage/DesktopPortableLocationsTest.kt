@@ -26,44 +26,44 @@ class DesktopPortableLocationsTest {
         assertEquals(File(configured).absoluteFile, resolved)
         // A blank or whitespace-only value is ignored, not treated as "the current folder".
         val blank = PortableLocations.resolve("   ", "/opt/OfflineOTP/bin/OfflineOTP", null, workingDirectory)
-        assertEquals(File("/opt/OfflineOTP"), blank)
+        assertEquals(File("/opt/OfflineOTP").absoluteFile, blank)
     }
 
     @Test
     fun theJpackageLauncherSelectsTheFolderAboveBin() {
         val launcher = File("/opt/OfflineOTP/bin/OfflineOTP")
-        assertEquals(File("/opt/OfflineOTP"),
+        assertEquals(File("/opt/OfflineOTP").absoluteFile,
             PortableLocations.resolve(null, launcher.path, File("/opt/OfflineOTP/lib/app/desktop.jar"),
                 workingDirectory))
         // Windows uses the same layout with a .exe launcher, or <app>/OfflineOTP.exe at the root.
-        assertEquals(File("/opt/OfflineOTP"),
+        assertEquals(File("/opt/OfflineOTP").absoluteFile,
             PortableLocations.resolve(null, File(File("/opt/OfflineOTP/bin"), "OfflineOTP.exe").path, null,
                 workingDirectory))
         // macOS jpackage app bundles place the launcher in <app>.app/Contents/MacOS/OfflineOTP.
-        assertEquals(File("/Applications/OfflineOTP.app"),
+        assertEquals(File("/Applications/OfflineOTP.app").absoluteFile,
             PortableLocations.resolve(null, "/Applications/OfflineOTP.app/Contents/MacOS/OfflineOTP", null,
                 workingDirectory))
         // A launcher anywhere else (a plain copy) keeps its own folder.
-        assertEquals(File("/home/user/Downloads"),
+        assertEquals(File("/home/user/Downloads").absoluteFile,
             PortableLocations.resolve(null, "/home/user/Downloads/OfflineOTP", null, workingDirectory))
     }
 
     @Test
     fun aJarLaunchFindsTheProgramFolderAroundTheJar() {
         // A plain `java -jar` next to the app: the jar's own folder.
-        assertEquals(File("/home/user/apps/OfflineOTP"), PortableLocations.resolve(null, null,
+        assertEquals(File("/home/user/apps/OfflineOTP").absoluteFile, PortableLocations.resolve(null, null,
             File("/home/user/apps/OfflineOTP/desktop.jar"), workingDirectory))
         // Gradle's application plugin distribution: <app>/lib/desktop.jar.
-        assertEquals(File("/opt/OfflineOTP"), PortableLocations.resolve(null, null,
+        assertEquals(File("/opt/OfflineOTP").absoluteFile, PortableLocations.resolve(null, null,
             File("/opt/OfflineOTP/lib/desktop.jar"), workingDirectory))
         // Linux jpackage app image: <app>/lib/app/desktop.jar.
-        assertEquals(File("/opt/OfflineOTP"), PortableLocations.resolve(null, null,
+        assertEquals(File("/opt/OfflineOTP").absoluteFile, PortableLocations.resolve(null, null,
             File("/opt/OfflineOTP/lib/app/desktop.jar"), workingDirectory))
         // Windows jpackage app image: <app>/app/desktop.jar.
-        assertEquals(File("/opt/OfflineOTP"), PortableLocations.resolve(null, null,
+        assertEquals(File("/opt/OfflineOTP").absoluteFile, PortableLocations.resolve(null, null,
             File("/opt/OfflineOTP/app/desktop.jar"), workingDirectory))
         // macOS jpackage app bundle: <app>.app/Contents/app/desktop.jar.
-        assertEquals(File("/Applications/OfflineOTP.app"), PortableLocations.resolve(null, null,
+        assertEquals(File("/Applications/OfflineOTP.app").absoluteFile, PortableLocations.resolve(null, null,
             File("/Applications/OfflineOTP.app/Contents/app/desktop.jar"), workingDirectory))
     }
 

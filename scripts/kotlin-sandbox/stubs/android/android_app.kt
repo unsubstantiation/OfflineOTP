@@ -370,7 +370,7 @@ open class Activity : Context() {
     }
 }
 
-/** A pending intent; the OpenPGP app returns one when the user has to confirm. */
+/** A pending intent, modeled for Android callback signatures. */
 class PendingIntent(val intentSender: android.content.IntentSender = android.content.IntentSender()) :
     android.os.Parcelable
 

@@ -4,6 +4,9 @@ Reference reviewed: LinSCP commit `942381eec6f49bc9307f02d255a7785874d3c113`,
 [interchange specification](https://github.com/unsubstantiation/LinSCP/blob/942381eec6f49bc9307f02d255a7785874d3c113/docs/offlineotp-vault-interchange.md)
 and `crates/linscp-engine/src/offlineotp_vault.rs`.
 
+LinSCP interchange does not use OpenPGP. Removing unused OpenPGP engines does not
+change its Argon2id/AES encryption, SSH key payloads or session/TLS metadata.
+
 ## Formats and metadata
 
 - Encrypted `LSCPVLT2` is still the default: Argon2id (64 MiB, three iterations, one lane)

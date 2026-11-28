@@ -27,7 +27,7 @@ one active vault. Keep a tested backup before upgrading or migrating.
 - Google Authenticator multipart export import with review before installation.
 - Separate OTP, Notes, SSH Keys, Passwords and Email tabs; search, tags and ordering.
 - Password-recoverable encrypted vaults, exact saved-vault copies, password-encrypted
-  exports. OpenPGP is retained for credentials, keys and messages, not full-vault backups.
+  exports. Unused OpenPGP engines are removed; LinSCP interchange does not depend on them.
 - Optional local biometric/security-key unlock and automatic backups while unlocked.
 - Bundled issuer artwork. Brand names/logos identify their owners and imply no endorsement.
 - The UI uses the Dark Forest theme, with amber one-time codes.
@@ -95,8 +95,8 @@ See [iOS hardware](docs/ios-hardware.md) for SDK and transport limitations.
 All JVM/Android modules target Java 11 bytecode. Run Gradle and packaging with
 JDK 17 and Android SDK platform 37/build-tools 37.0.0; Android modules are configured
 even for desktop/Apple tasks. Dependency resolution requires network access.
-Use Rust/rustup to build the native OpenPGP backend before packaging; Android also
-needs cargo-ndk and an NDK. See [native build commands](scripts/openpgp/README.md).
+OpenPGP engines and their Rust/UniFFI build steps are removed. LinSCP key/session
+interchange uses the retained Argon2id/AES and SSH material codecs.
 
 ```sh
 ./gradlew --no-daemon :app:assembleFdroidDebug :app:assemblePlayDebug
@@ -113,10 +113,6 @@ Desktop vault/settings live in `data` **inside the program folder** by default.
 Use `-Dofflineotp.home=<folder>` or `OFFLINEOTP_HOME` for a different writable location.
 See [desktop packaging](scripts/packaging/README.md).
 
-The native backend in `rust/offlineotp-openpgp` uses rpgp 0.21 + UniFFI and is the
-**default desktop engine**. PGPainless (`org.pgpainless:pgpainless-core:2.0.4`) remains a
-fallback when the native library is absent, not a retry after native crypto rejection.
-See [backend packaging](scripts/openpgp/README.md).
 
 Build iOS on macOS with Xcode/Swift 6.2+, following [ios/README.md](ios/README.md).
 The [iOS contract](docs/ios-client-plan.md) distinguishes portable formats from legacy files.

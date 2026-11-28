@@ -39,31 +39,7 @@ dependencies {
     testImplementation 'junit:junit:4.13.2'
 }
 
-def openPgpNativeReleaseDir = file("$rootDir/rust/target/release")
-def openPgpOsName = System.getProperty('os.name').toLowerCase(Locale.ROOT)
-def openPgpNativeFileName = openPgpOsName.startsWith('windows') ? 'offlineotp_openpgp.dll' :
-    (openPgpOsName.contains('mac') ? 'libofflineotp_openpgp.dylib' : 'libofflineotp_openpgp.so')
-def openPgpNativeFile = new File(openPgpNativeReleaseDir, openPgpNativeFileName)
-
-tasks.register('stageOpenPgpNative', Copy) {
-    from(openPgpNativeReleaseDir) {
-        include openPgpNativeFileName
-    }
-    into layout.buildDirectory.dir('openpgp-native')
-    onlyIf { openPgpNativeFile.isFile() }
-}
-
-distributions {
-    main {
-        contents {
-            from(tasks.named('stageOpenPgpNative')) { into 'lib/native' }
-        }
-    }
-}
-tasks.named('run') {
-    systemProperty 'jna.library.path', openPgpNativeReleaseDir.absolutePath
-}
-
+def desktopOsName = System.getProperty('os.name').toLowerCase(Locale.ROOT)
 
 tasks.withType(AbstractArchiveTask).configureEach {
     preserveFileTimestamps = false
@@ -86,7 +62,7 @@ tasks.named('processResources') { dependsOn 'generateBuildVersion' }
 
 def generatedMacIcon = layout.buildDirectory.file('branding/offlineotp.icns')
 tasks.register('generateMacIcon', Exec) {
-    onlyIf { openPgpOsName.contains('mac') && !project.hasProperty('macIconFile') }
+    onlyIf { desktopOsName.contains('mac') && !project.hasProperty('macIconFile') }
     inputs.file(rootProject.file('assets/logo_legacy.svg'))
     inputs.file(rootProject.file('scripts/branding/generate-macos-icon.py'))
     outputs.file(generatedMacIcon)
@@ -110,8 +86,6 @@ tasks.register('packageDesktop', Exec) {
         '--main-jar', "${project.name}.jar",
         '--main-class', 'com.fairuniversal.offlineotp.desktop.compose.ComposeMainKt',
         '--dest', layout.buildDirectory.dir('release').get().asFile.absolutePath,
-        // jpackage copies --input into $APPDIR; installDist staged the cdylib in lib/native.
-        '--java-options', '-Djna.library.path=$APPDIR/native',
     ]
     // Use Android's artwork for every native format; local Mac builds generate it too.
     def osName = System.getProperty('os.name').toLowerCase(Locale.ROOT)

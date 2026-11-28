@@ -1,5 +1,8 @@
 # Dependency refresh — 2026-11-20
 
+> OpenPGP follow-up: unused Rust/rpgp/UniFFI/PGPainless engines, direct engine JNA
+> dependencies and their CI steps are now removed. LinSCP is independent.
+
 Direct dependencies were refreshed against published releases available on this date.
 This is not a claim that every transitive dependency is current or every build passes.
 
@@ -7,10 +10,9 @@ This is not a claim that every transitive dependency is current or every build p
 | --- | --- |
 | Build | Kotlin 2.4.21, Gradle 9.7.0, AGP 9.3.1, AboutLibraries 15.3.0 |
 | Compose | Plugin/runtime/UI/foundation/desktop 1.12.2, Material3 1.12.0-alpha03 |
-| JVM | Coroutines 1.11.0, JSON 20260814, JNA 5.19.1, YubiKit 3.3.0 |
+| JVM | Coroutines 1.11.0, JSON 20260814, YubiKit 3.3.0 |
 | Android | Compile SDK 37, Lifecycle 2.11.0, Biometric 1.4.0-rc01, Compose tests 1.12.1, Test core/runner 1.7.0, Test JUnit 1.3.0 |
-| Android tooling | Build-tools 37.0.0, command-line tools 22.0 (15859902), NDK r30 (30.0.16248370) |
-| Rust | pgp 0.21.1, UniFFI 0.31.0, thiserror 2.0.21, zeroize 1.9.2; CI toolchain 1.100.0 |
+| Android tooling | Build-tools 37.0.0, command-line tools 22.0 (15859902) |
 | Apple | SwiftLog 1.17.2 and YubiKit 1.5.0, pinned by commit; iOS runner macos-26/Xcode 26.6, Swift 6.2+ |
 | Development/CI | Java 17.0.21.1, sandbox JDK4PY 25.0.5.1 with checksum, updated immutable action pins |
 
@@ -48,14 +50,9 @@ Android's target/minimum SDK and Apple's deployment target are unchanged.
   inline JVM 11 library bytecode. No Android SDK level or native target changed.
   The compiler regression reproduces the mismatch and verifies classfile version
   55; it is not a full Gradle/CodeQL pass. Scanning remains unchanged.
-- **UniFFI:** runtime/build dependencies and all four Kotlin/Swift/header/module-map
-  outputs move together from 0.28.3 to 0.31.0. The generator checks its own version
-  and uses real Cargo workspace metadata without resolving external dependencies.
-  0.32.2 is newer, but its generator could not be built/downloaded through the allowed
-  hosts. The obtainable 0.31.0 generator was used instead; no generated file was
-  hand-edited or relabeled as a newer version. Rebuild native libraries with these bindings.
-- **rand:** stays at 0.8.6 to match pgp's RNG trait generation. Legacy libraries with
-  no verified newer release are retained rather than assigned guessed versions.
+- **OpenPGP retirement:** removed unused rpgp/UniFFI/PGPainless engines, direct JNA
+  dependencies and Rust build prerequisites. Shared vault/Argon2id/AES implementations,
+  LinSCP payload codecs and hardware SDK dependencies remain.
 
 ## Validation and environment limits
 
@@ -63,12 +60,9 @@ Android's target/minimum SDK and Apple's deployment target are unchanged.
   not downloaded locally.
 - Python regressions: 791 passed. Desktop sandbox: 482 passed, 2 skipped. Shared UI
   sandbox type-checks and all 3 headless platform tests passed.
-- UniFFI regeneration and `generate-bindings.sh --check` passed. Generated Kotlin
-  **and** `NativeApi.kt` compiled with Kotlin 2.4.21 against the real JNA 5.19.1 JAR
-  from JNA's release-tagged `dist/` directory.
 - These checks do not establish native ABI, SDK, packaging, or device compatibility.
   Gradle's distribution and Google Maven/SDK hosts are inaccessible locally; no
-  Rust compiler or Xcode is available. Real Gradle/Rust/iOS validation remains required.
+  Xcode is available. Real Gradle/iOS validation remains required.
 - A GitHub Actions dispatch attempt was rejected with HTTP 403 (integration
   permissions). The proposed write-enabled generation job was removed; existing
   build/scanning gates remain intact. Reconnect GitHub in Arena to enable dispatch.
@@ -81,7 +75,6 @@ Release references: [Compose](https://github.com/JetBrains/compose-multiplatform
 [AndroidX Test](https://github.com/android/android-test/blob/axt_2026_11_09/build_extensions/axt_stable_versions.bzl),
 [Android CLI](https://github.com/android-actions/setup-android/releases/tag/v4.0.4),
 [NDK](https://github.com/android/ndk/releases/tag/r30),
-[UniFFI](https://github.com/mozilla/uniffi-rs/tree/v0.31.0),
 [SwiftLog](https://github.com/apple/swift-log/tree/1.17.2).
 
 ## AGP 9 DSL migration

@@ -16,7 +16,7 @@ the [source fixes](../docs/ios-kotlin-cutover.md#metadata-compilation-follow-up)
 - macOS with full Xcode and an iPhoneOS SDK; Swift 6.2+ is required by pinned packages.
   CI defaults to `macos-26`/Xcode 26.6.
 - JDK 17; Android SDK platform 37/build-tools 37.0.0 for root Gradle configuration.
-- Rust/rustup, XcodeGen and Python 3; network access to resolve dependencies.
+- XcodeGen and Python 3; network access to resolve dependencies.
 - No signing identity for the unsigned CI device build. Device installation and
   distribution require an appropriate signing/provisioning process.
 
@@ -29,7 +29,6 @@ Xcode project, frameworks, icon output and build products are not committed.
 From the repository root:
 
 ```sh
-bash scripts/openpgp/build-ios-xcframework.sh --arm64-only
 python3 scripts/ios/generate-app-icon.py
 bash scripts/ios/build-compose-framework.sh
 cd ios
@@ -41,32 +40,23 @@ xcodebuild -project OfflineOTP.xcodeproj -scheme OfflineOTP \
   CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO build
 ```
 
-Build both frameworks **before** Xcode resolves the local package: its manifest
-selects native OpenPGP support based on the framework's presence. Missing native
-OpenPGP must not silently become a release without cryptography.
-
-`--arm64-only` supplies device ARM64, ARM64 simulator and macOS ARM64 Rust slices.
-The Compose app supports ARM64 iPhones and Apple Silicon simulators only: its
-pinned Compose libraries do not publish `iosX64` (Intel simulator) variants. The
-Compose framework script builds both supported iOS slices. The Rust script can
-still produce optional Intel slices when `--arm64-only` is omitted, but those
-slices alone do not make the Compose iOS app compatible with Intel simulators.
-No SwiftUI UI fallback exists.
+Build the Compose framework before generating the Xcode project. The app supports
+ARM64 iPhones and Apple Silicon simulators only; the pinned Compose libraries do
+not publish Intel iOS simulator variants. No Rust framework or SwiftUI fallback is required.
 
 ## GitHub workflow
 
 Run **iOS build** (`.github/workflows/ios.yml`) manually on the branch being tested.
 The runner input selects a supported macOS image; the workflow:
 
-1. Requires Linux OpenPGP tests/build to pass.
-2. Installs JDK 17 and Android SDK 37, and checks Xcode/Swift/iPhoneOS SDK availability.
-3. Builds the Rust XCFramework, checks generated vectors/catalog, and generates the icon.
-4. Runs `:ui-model:desktopTest` and builds/stages the Compose XCFramework.
-5. Generates the Xcode project and builds an unsigned ARM64 Release device app.
-6. Packages and inspects `OfflineOTP-ios-unsigned.ipa` before uploading it.
+1. Installs JDK 17 and Android SDK 37, and checks Xcode/Swift/iPhoneOS SDK availability.
+2. Checks generated vectors/catalog and generates the icon.
+3. Runs `:ui-model:desktopTest` and builds/stages the Compose XCFramework.
+4. Generates the Xcode project and builds an unsigned ARM64 Release device app.
+5. Packages and inspects `OfflineOTP-ios-unsigned.ipa` before uploading it.
 
 The job limit is 75 minutes; individual long steps are also bounded. This is a
-ceiling, not expected runtime. Rust-framework, Gradle and Xcode output shares
+ceiling, not expected runtime. Gradle and Xcode output shares
 `ios/build-log.txt`; diagnostics appear in the run, not a separate log artifact.
 The workflow does **not** run standalone `swift test`, simulator XCTest, signing,
 notarization or release publishing. Remaining Swift production dependencies still
@@ -75,7 +65,7 @@ compile as part of the Xcode app build.
 ## What the IPA check establishes
 
 `scripts/ios/report-ipa-contents.py` inspects the actual archive for the app bundle,
-ARM64 executable, icon and linked Rust OpenPGP evidence. The workflow also checks
+ARM64 executable and icon. The workflow also checks
 the device platform. Static frameworks are linked into the executable; bundle size
 alone does not establish completeness. Compose resources and bundled issuer
 artwork may be present; no fixed IPA size is promised.

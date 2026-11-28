@@ -10,6 +10,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import com.fairuniversal.offlineotp.desktop.storage.BlockedVaultDirectory
 
 class DesktopEntryCopyTest {
     private class Harness : AutoCloseable {
@@ -32,7 +33,7 @@ class DesktopEntryCopyTest {
         val copier = DesktopEntryCopy(state, editor, clipboard) { now }
         val entry = ManualEntryInput(issuer = "Example", label = "alice", secret = "JBSWY3DPEHPK3PXP").build()
         init { check(editor.add(entry)) }
-        override fun close() { dir.setWritable(true, false); clipboardFails = false; copier.close(); state.lock(); dir.deleteRecursively() }
+        override fun close() { BlockedVaultDirectory.restore(dir); clipboardFails = false; copier.close(); state.lock(); dir.deleteRecursively() }
     }
 
     @Test fun concealedOtpAndNoteCopyWithoutReveal() {
@@ -87,7 +88,7 @@ class DesktopEntryCopyTest {
                 replacement = h.copier.open(frame, card, true); true
             })
             assertTrue(h.copier.pending === replacement); assertEquals("", h.clipboardValue)
-            assertTrue(h.dir.setWritable(false, false)); var checks = 0
+            assertTrue(BlockedVaultDirectory.block(h.dir)); var checks = 0
             assertEquals(DesktopEntryCopy.Result.UNAVAILABLE, h.copier.copy(replacement!!, EntryEditor.CopyField.TOKEN_OR_NOTE, true) {
                 if (++checks == 2) { h.copier.close(); h.state.lock(); false } else true
             })
@@ -141,7 +142,7 @@ class DesktopEntryCopyTest {
             val card = VaultCards.of(h.entry, 1_000L, revealed = true)
             val request = h.copier.open(h.copier.bind(listOf(card)), card, true)!!
             val before = h.entry.getLastUsed() to h.entry.getUsedFrequency()
-            assertTrue(h.dir.setWritable(false, false))
+            assertTrue(BlockedVaultDirectory.block(h.dir))
             assertEquals(DesktopEntryCopy.Result.SAVE_FAILED, h.copier.copy(request, EntryEditor.CopyField.TOKEN_OR_NOTE, true))
             assertEquals("", h.clipboardValue)
             assertEquals(before, h.entry.getLastUsed() to h.entry.getUsedFrequency())

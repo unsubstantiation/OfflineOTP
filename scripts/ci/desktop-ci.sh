@@ -5,7 +5,7 @@
 # build platform-specific artifacts and do not replace this verification suite.
 #
 # It runs the same no-Android-SDK gates as local development plus a real Gradle distribution
-# build that resolves the PGPainless, zxing and yubikit PC/SC dependencies from Maven Central.
+# build that resolves the zxing and yubikit PC/SC dependencies from Maven Central.
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/../.." && pwd)

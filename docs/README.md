@@ -19,7 +19,6 @@ history for removed batch journals rather than treating them as active instructi
 - [iOS build guide](../ios/README.md)
 - [Desktop packaging](../scripts/packaging/README.md)
 - [Sandbox checks and limitations](../scripts/kotlin-sandbox/README.md)
-- [OpenPGP packaging](../scripts/openpgp/README.md)
 
 ## Status, architecture and acceptance
 
@@ -47,7 +46,7 @@ history for removed batch journals rather than treating them as active instructi
 - [Kotlin pilot: a validated OTP URI boundary](kotlin-otp-parser-pilot.md)
 - [Kotlin vault, session and task contracts](kotlin-vault-session-task-contracts.md)
 - [LinSCP Key/Sessions interoperability](linscp-key-session-interchange.md)
-- [OpenPGP engine contract across builds](openpgp-client-parity.md)
+- [OpenPGP retirement and LinSCP independence](openpgp-client-parity.md)
 - [Shared automatic-backup decisions — chunk 8](portable-automatic-backup.md)
 - [Chunk 2 — portable entry contract and document adapters](portable-entry-documents.md)
 - [Chunk 2a — portable entry metadata](portable-entry-metadata.md)
