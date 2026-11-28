@@ -1,4 +1,4 @@
-// Portable domain values and secret-free application decisions. No engine, UI toolkit, JSON library or native SDK dependency.
+// Portable domain values, codecs, algorithms and application decisions. No UI toolkit or native SDK dependency in commonMain.
 apply plugin: 'org.jetbrains.kotlin.multiplatform'
 apply plugin: 'com.android.kotlin.multiplatform.library'
 kotlin {
@@ -15,6 +15,9 @@ kotlin {
     // Match the published Compose iOS variants: ARM64 devices and Apple Silicon simulators.
     iosArm64()
     iosSimulatorArm64()
+    sourceSets {
+        commonTest.dependencies { implementation 'org.jetbrains.kotlin:kotlin-test:2.4.21' }
+    }
 }
 // Keep Java sources aligned with Kotlin's JVM 11 target (also for generated Java).
 tasks.withType(JavaCompile).configureEach {

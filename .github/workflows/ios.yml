@@ -132,7 +132,7 @@ jobs:
           java -version
           # Exercise shared Kotlin presentation policies, then compile the real iOS implementation.
           # Remaining Swift dependencies are compiled by xcodebuild, not a legacy SwiftPM test gate.
-          ./gradlew --no-daemon :ui-model:desktopTest :ui-foundation:assembleOfflineOTPPresentationReleaseXCFramework \
+          ./gradlew --no-daemon :ui-model:desktopTest :shared-domain:desktopTest :ui-foundation:assembleOfflineOTPPresentationReleaseXCFramework \
             2>&1 | tee -a "$IOS_BUILD_LOG"
           test -f ui-foundation/build/XCFrameworks/release/OfflineOTPPresentation.xcframework/Info.plist
           mkdir -p ios/Frameworks

@@ -106,15 +106,16 @@ class IosPlanTest(unittest.TestCase):
         # The Steam alphabet is fixed; a Swift implementation copies it character for character.
         alphabet = "23456789BCDFGHJKMNPQRTVWXY"
         self.assertEqual(26, len(alphabet))
-        for char in alphabet:
-            self.assertIn(f"'{char}'", calculator)
+        shared = (ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/OtpEngine.kt").read_text()
+        self.assertIn(alphabet, shared)
+        self.assertIn("OtpEngine", calculator)
         self.assertIn(alphabet, PLAN)
         # An mOTP entry without a PIN shows a placeholder instead of a code.
         entry = (CORE / "Database/Entry.kt").read_text(encoding="utf-8")
         self.assertIn('const val MOTP_NO_PIN_CODE = "PINREQ"', entry)
         self.assertIn("PINREQ", PLAN)
         # mOTP is MD5 of the 10-second step, the seed and the PIN, first six hex digits.
-        self.assertIn('MessageDigest.getInstance("MD5")', calculator)
+        self.assertIn("LegacyMotpDigest.digest(message)", shared)
         self.assertIn("first 6 characters", PLAN)
 
     def test_the_conformance_corpus_it_names_exists(self):

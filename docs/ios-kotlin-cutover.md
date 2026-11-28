@@ -35,11 +35,36 @@ XCFramework, followed by its existing Xcode app build. Xcode still compiles the
 remaining production Swift package dependency: its retirement is **unfinished**.
 The unexecuted legacy tests are not accepted as Kotlin/Compose validation.
 
+## Stage 1 engine extraction (partial)
+
+- `shared-domain/commonMain` now owns RFC 4226/6238 token generation, Steam mapping,
+  mOTP, and Argon2id/BLAKE2b. The existing JVM calculator/KDF APIs delegate to these
+  implementations; the JVM adapter retains parallel Argon2 lane execution. The default
+  portable KDF executes lanes sequentially with the same slice barriers and parameters.
+- `shared-domain/iosMain/IosOtpEngine` supplies Apple CommonCrypto HMAC primitives.
+  The live iOS vault display, previous-token and copy callers use `SharedTokenAdapter`
+  and shared record interpretation, not `Entry.code` or Swift token crypto. Temporary
+  Swift value conversion remains; it is not the end-state Kotlin model migration.
+- mOTP uses a bounded common RFC 1321 compatibility implementation, avoiding deprecated
+  Apple MD5 APIs. It is not used for password storage, vault authentication or new formats.
+- Shared/JVM tests cover published RFC vectors, existing vault token expectations,
+  mOTP padding/Unicode, invalid inputs, digest disposal and sequential/parallel KDF
+  parity. Native Apple HMAC/document tests and a common RFC 9106 test are added.
+  The iOS build workflow also runs the common-domain desktop tests.
+
+**Still incomplete in stage 1:** Swift entry/draft/material ownership and callers,
+Swift vault/backup/LinSCP crypto orchestration and its active KDF calls, and removal
+of the old Swift algorithm implementations/tests once all callers have moved.
+The common KDF extraction does not mean iOS vault encryption already uses it.
+No format or KDF parameter changes are intended. Native test sources are not proof
+of execution; run `:shared-domain:iosSimulatorArm64Test` on a configured Apple host,
+then build the XCFramework and Xcode app. Apple SDK compilation remains required.
+
 ## Remaining production replacement inventory
 
 1. **Shared engine:** replace Swift `Entry`/drafts/JSON/material models and their
-   callers with shared Kotlin domain values. Replace token generation and crypto
-   orchestration with shared algorithms plus Kotlin/Native platform crypto ports;
+   callers with shared Kotlin domain values. Token generation now uses shared Kotlin;
+   replace the remaining crypto orchestration with shared algorithms and Native ports;
    preserve RFC/golden vectors and existing password/KDF/wire policy.
 2. **Vault IO:** port Keychain/biometry, protected files/settings, bounded/security-
    scoped document reads, atomic persistence, migration/rekey/recovery and full

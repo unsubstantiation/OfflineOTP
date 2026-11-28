@@ -1125,7 +1125,7 @@ public final class VaultStore: ObservableObject {
     public func code(for entry: Entry, at date: Date) -> String? {
         guard isRevealed(entry) else { return nil }
         do {
-            return try entry.code(unixTime: Int64(date.timeIntervalSince1970))
+            return try SharedTokenAdapter().code(for: entry, unixTime: Int64(date.timeIntervalSince1970))
         } catch {
             return nil
         }

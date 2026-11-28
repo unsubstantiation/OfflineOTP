@@ -21,8 +21,8 @@ dependencies {
         version { strictly '2.4.21' }
     }
 
-    // TokenCalculator uses commons-codec Hex/Base32 for the legacy mOTP digest and OTP secrets; no
-    // commons type appears in the public API, so this stays an implementation dependency.
+    // JVM secret/material adapters use commons-codec Base32; no commons type appears in the
+    // public API, so this stays an implementation dependency. Token algorithms are shared.
     implementation 'commons-codec:commons-codec:1.23.0'
 
     // org.json types appear in the Entry/EntryJson public surface (the JSONObject adapters). The

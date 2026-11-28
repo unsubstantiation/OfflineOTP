@@ -204,7 +204,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             let revealed = store.isRevealed(entry)
             let kind = entry.kind?.rawValue ?? "ENTRY"
             let pinRequired = entry.kind == .motp && entry.pin.isEmpty
-            let code = try? entry.code(unixTime: Int64(now.timeIntervalSince1970))
+            let code = try? SharedTokenAdapter().code(for: entry, unixTime: Int64(now.timeIntervalSince1970))
             let hasCode = entry.kind?.isOtp == true && code != nil && code != Entry.motpNoPinCode
             let canCopy: Bool = {
                 if hasCode { return true }
@@ -219,7 +219,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             let canCopyPassword = !entry.passwordChoicesToCopy.isEmpty
             let previous: String
             if revealed, store.showPreviousToken, (entry.kind == .totp || entry.kind == .steam),
-               let older = try? entry.code(unixTime: Int64(now.timeIntervalSince1970) - Int64(entry.period)) {
+               let older = try? SharedTokenAdapter().code(for: entry, unixTime: Int64(now.timeIntervalSince1970) - Int64(entry.period)) {
                 previous = PortableCodeFormat.shared.grouped(code: older, groupSize: Int32(store.tokenGroupSize))
             } else {
                 previous = ""
@@ -552,7 +552,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
 
     private func copyCode(at index: Int) {
         guard store.entries.indices.contains(index),
-              let fresh = try? store.entries[index].code(unixTime: Int64(Date().timeIntervalSince1970)),
+              let fresh = try? SharedTokenAdapter().code(for: store.entries[index], unixTime: Int64(Date().timeIntervalSince1970)),
               fresh != Entry.motpNoPinCode else { return }
         guard store.recordUse(at: index), store.isUnlocked else {
             message(store.message ?? "Token not copied: the vault could not be saved.")
