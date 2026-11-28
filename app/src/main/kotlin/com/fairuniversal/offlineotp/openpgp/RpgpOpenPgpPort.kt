@@ -27,7 +27,7 @@ class RpgpOpenPgpPort : OpenPgpPort {
     override fun encrypt(plaintext: ByteArray, recipientKeyBlocks: List<ByteArray>): ByteArray {
         val native = tryLoadNative() ?: throw GeneralSecurityException(
             "Unified OpenPGP backend not available: Rust library not loaded. " +
-                "Use the OpenKeychain provider path or rebuild with the Rust toolchain."
+                "Rebuild with the Rust toolchain and package the native library."
         )
         return try {
             native.encrypt(plaintext, recipientKeyBlocks)

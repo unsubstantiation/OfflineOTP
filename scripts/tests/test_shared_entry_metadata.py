@@ -16,7 +16,7 @@ class SharedEntryMetadataTest(unittest.TestCase):
         self.assertNotIn("project(", build)
         self.assertIn("api project(':shared-domain')", (ROOT / "core/build.gradle").read_text())
         foundation = (ROOT / "ui-foundation/build.gradle").read_text()
-        self.assertIn("export rootProject.findProject(':shared-domain')", foundation)
+        self.assertIn("export rootProject.dependencies.project(':shared-domain')", foundation)
         self.assertIn("api project(':shared-domain')", foundation)
 
     def test_both_adapters_use_shared_serialization_without_rebuilding_unknown_fields(self):

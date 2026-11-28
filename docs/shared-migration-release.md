@@ -62,7 +62,7 @@ relabel that baseline as untested.
 - [ ] Complete Kotlin cutover without losing entry kinds, unknown fields or native services.
 - [ ] Cross-build copied-vault/password recovery and separate export/restore routes.
 - [ ] Interrupted save/rekey/migration retains recoverable files; stale results cannot install.
-- [ ] Automatic backups remain unlocked/session-bound, with encrypted config and session-only signing.
+- [ ] Automatic backups remain unlocked/session-bound with encrypted config, password exports and vault copies only; retired OpenPGP configs fail visibly and old PGP files remain untouched.
 - [ ] Device privacy/lifecycle, accessibility/insets, camera and provider cancellation checks.
 - [ ] NFC and USB-C, OATH and PRF/UV capabilities checked separately on applicable hardware.
 - [ ] Package launch/reproducibility, dependency inventory, notices and normal signing/distribution review.

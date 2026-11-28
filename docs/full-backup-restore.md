@@ -4,7 +4,7 @@ Existing-vault restore and first-run restore use the same explicit source choice
 
 1. **Vault file copy (current)**: the saved portable vault container, opened with the recovery password in use when the copy was made. Local biometric/security-key enrollment is not a substitute for that password.
 2. **Previous OfflineOTP portable backup**: historical password exports with either the OOTP Argon2id header or the older PBKDF2-HMAC-SHA1 header.
-3. **andOTP portable backup**: choose password-encrypted (0.6.3 and later), unencrypted JSON, or explicitly opt into the pre-0.6.3 encrypted format. OpenPGP backups remain a separate restore action.
+3. **andOTP portable backup**: choose password-encrypted (0.6.3 and later), unencrypted JSON, or explicitly opt into the pre-0.6.3 encrypted format. OpenPGP full-vault backups are not supported: there is no import, conversion or migration route, and existing PGP files remain untouched.
 
 Selection is not trial decryption: a password or authentication failure never retries another format. Older OfflineOTP PBKDF2 exports and modern andOTP encrypted backups share the same wire format, so these two cannot be distinguished cryptographically. The andOTP selection does not accept OfflineOTP's Argon2id header or a vault container.
 

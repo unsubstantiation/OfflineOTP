@@ -1,56 +1,77 @@
-# Shared automatic-backup decisions — chunk 8
+# Shared automatic-backup decisions
 
-> Implementation handoff; test counts and unexecuted gates below describe that slice.
-> See [current verification status](shared-ui-migration-status.md) for subsequent user verification and iOS failure.
-> Earlier Swift-oracle retention gates are superseded by the [active Kotlin cutover](ios-kotlin-cutover.md);
-> the standalone SwiftPM suite is no longer an iOS CI gate.
+Current contract after removal of OpenPGP full-vault backups. For user-facing setup,
+recovery and retention rules, see [automatic backups](automatic-backups.md).
+Earlier chunk-8 test counts describe a historical implementation, not current native proof.
 
-Implemented 2026-11-20. This is a code/contract handoff, not a native-runtime or requested-OS parity certificate.
+## Common responsibility and native adapters
 
-## Common responsibility and adapters
+`shared-domain/commonMain` owns:
 
-`shared-domain/commonMain` now owns:
+- `BackupAutomationPolicy`: interval/retention/password bounds and pending-reversion decisions.
+- `AutomaticBackupConfigurationCodec`: bounded, strict JSON validation/encoding. Version 1 is
+  password export; version 3 is exact vault-copy mode. Version-2 OpenPGP configurations are
+  rejected. Recipient arrays and signing-enabled configurations are not accepted. Optional
+  Apple bookmarks are opaque bounded bytes. Duplicate/unknown fields, numeric coercion/overflow,
+  inconsistent modes and invalid credentials are rejected before native adoption.
+- `AutomaticBackupSchedule`: generation-bound, one-at-a-time tickets, first-change coalescing,
+  catch-up after successful work, periodic delay after completion and stale-completion rejection.
+  It owns no document, key, password, timer, executor or file handle.
+- `AutomaticBackupRetention`: deletion plans for Android managed UUID `.json.aes` names and
+  desktop/Apple managed `.aes`/`.offlineotp` timestamp names. Old PGP files are not candidates.
 
-- `BackupAutomationPolicy`: interval/retention/password bounds, public-recipient uniqueness/size, unlocked/signing resume admission, and pending-reversion decisions.
-- `AutomaticBackupConfigurationCodec`: bounded, strict configuration JSON validation/encoding. Existing v1 password export, v2 OpenPGP (including `requiresSigning`), and v3 exact vault-copy modes remain distinct. Optional Apple bookmarks are opaque bounded bytes. Duplicate fields, numeric coercion/overflow, inconsistent mode/credentials, unexpected fields (including private signing material), oversized documents and malformed recipients are refused before native adoption.
-- `AutomaticBackupSchedule`: generation-bound, one-at-a-time backup tickets, first-change coalescing, catch-up after an in-flight successful save, periodic delay after completion, and cancellation/stale-completion rejection. It owns no document, key, password, timer, executor or file handle.
-- `AutomaticBackupRetention`: ownership-name recognition and deletion plans for existing Android/provider UUID names and desktop/Apple managed timestamp names. Password/OpenPGP/vault-copy managed families stay separate. No files are renamed.
+JVM configuration APIs delegate to common rules. Desktop and Apple production controllers use
+the common scheduler and managed retention policy. Apple raw configuration is common-validated
+before Codable adoption, preventing duplicate/unknown fields from disappearing during parsing.
+Native adapters retain path/grant validation, timers/executors, symlink checks, Files coordination,
+exclusive/atomic writes, permissions and ABP01 authenticated encryption. Saved-vault copies
+remain byte-for-byte copies without entry serialization or an extra encryption layer.
 
-JVM credential/configuration APIs delegate to these rules. Desktop and Apple production controllers call the common scheduler and managed retention policy; their native timers/executors still execute the decisions. Apple raw configuration is common-validated **before** Codable adoption, so duplicate/unknown fields cannot disappear before validation. Native path absoluteness, bookmarks/grants, symlink checks, provider coordination, atomic/exclusive writes and permissions remain native. ABP01 HMAC derivation and authenticated AES-GCM remain on the existing JVM/CryptoKit backends and retain the independent golden vectors. OpenPGP still uses the existing backend. Saved-vault copies remain byte-for-byte copies with no entry serialization or extra encryption.
-
-Android remains successful-save/pending-retry driven; this chunk does not invent foreground periodic Android scheduling or promise detached jobs while locked. Native durable marker storage/claims and keyed fingerprints remain in Android adapters; reversion and prior-digest decisions now delegate to common policy. The legacy broadcast worker no longer reloads a Keystore vault key to bootstrap a locked session: it borrows the active session key, checks generation/readiness before publication, and leaves pending changes for a later unlocked retry.
+Android remains successful-save/pending-retry driven. Durable markers/claims and keyed fingerprints
+remain native; reversion/prior-digest decisions use common policy. Broadcast retry borrows the
+active session key, checks readiness/generation and leaves pending changes for an unlocked retry.
+It does not reload a Keystore key to bootstrap a locked session or add a periodic timer.
 
 ## Credentials, cancellation and key changes
 
-Desktop and Apple saved configuration remains encrypted under a domain-separated vault-key-derived key. Signing keys/passphrases never enter this record. A restored signed configuration is paused using shared resume policy until signing credentials are reloaded for the session; it cannot silently become unsigned. Encryption-only configurations may resume after unlock. Native owners cancel detached work and release credentials on lock/background/close/disable. Common scheduler tickets cannot revive disabled/reconfigured work, and desktop workers additionally bind consumption and pre-write checks to the originating generation. Configuring across a rekey is rejected.
+Desktop/Apple configuration is encrypted under a domain-separated vault-key-derived key. Only
+valid password-export/vault-copy records may resume after unlock, with iOS foreground admission.
+Retired version-2 OpenPGP records fail visibly and remain stored until explicit forgetting or
+reconfiguration. They never resume or silently convert to another mode. There is no OpenPGP
+vault-backup migration, restore, recipient selection or backup-signing workflow.
 
-New Android separate-password settings are written as `vault-abp1:` records using the same vault-bound credential encryption, with generation/identity checks before committing the preference. Reads require the unlocked session and recheck it before returning plaintext. Existing device-wrapped legacy records are read only while unlocked and are replaced only by explicit reconfiguration; ordinary open does not silently migrate them. Folder grants, source selection and retention settings retain their existing Android settings representation. The new encrypted password record is not a portable-preferences field or a login/PRF fallback.
+Native owners revoke detached inputs on lock/background/close/disable as appropriate to the host.
+Common scheduler tickets cannot revive retired work; desktop workers also bind consumption and
+pre-write checks to the originating generation. Configuration across a rekey is rejected.
 
-After a key/password recovery or replacement, an old configuration record may no longer decrypt. It is preserved, not silently discarded or overwritten. Desktop/Apple report reconfiguration required; Android settings explain that its saved separate password must be re-entered if export cannot resume, and the existing failed-export/no-password path reports failure. Existing backups are never deleted on disable or configuration failure. Copying a vault container does not copy local destination grants or sidecar configuration.
+Android separate-password settings use `vault-abp1:` with unlocked generation/identity checks.
+Device-wrapped legacy password records are replaced only by explicit reconfiguration. Folder
+grants, source and retention retain their Android settings representation. After key replacement/
+recovery, unreadable records are preserved and require visible reconfiguration. Local records and
+destination grants do not travel with vault copies. Disable does not delete existing backups.
 
-Mutable native byte/character arrays retain explicit cleanup and common wrappers redact diagnostics. Immutable JSON/password strings, Swift copy-on-write values and crypto backend internals do not provide a physical zeroization guarantee. Cancellation prevents queued work and rechecks before writes; it is not a rollback guarantee for an OS/provider write already underway.
+Mutable native arrays retain explicit cleanup. Immutable strings, Swift copy-on-write and crypto
+internals cannot guarantee physical zeroization. Cancellation prevents queued work and checks
+before writes; an OS/provider write already underway may still finish.
 
-## Deliberate safety tightening
+## Retention safety
 
-Retention now always keeps unknown-timestamp provider documents even if they outnumber the retention limit. Duplicate provider identities are excluded from deletion plans instead of resolving to an arbitrary document. UUID checks require ASCII hexadecimal and standard dash positions; malformed all-dash managed names are not owned backups. Android pruners skip named directories and failures to inspect them. Existing `keep = 0` provider behavior remains keep-everything, and deterministic known-date tie ordering remains intact. Native pruning still runs only after a successful authorized backup.
+Pruning runs only after a successful authorized backup. Unknown provider timestamps are protected
+even above the requested limit; duplicate identities are excluded rather than guessed. UUIDs
+require ASCII hexadecimal and standard dash positions. Directories, symlinks, malformed names,
+manual exports and unrelated files are not deletion candidates. Android Keep all remains supported.
+Desktop/Apple retention is source-extension scoped. Existing `.pgp`/`.gpg` files remain untouched.
 
-Configuration validation rejects unexpected fields rather than persisting unreviewed future credential types. Older valid schemas and mode choices are retained. Standalone SwiftPM's native policy oracle and toolkit-free UI input validation mirrors remain until presentation/cleanup chunks; production automatic-backup engine decisions use common rules, not a fallback after common rejection.
+## Verification and remaining gates
 
-## Validation and remaining gates
+Shared/JVM regression coverage includes strict configuration adoption, retired-config rejection,
+wrong-key record preservation, queued input ownership, coalescing/catch-up, stale/locked/failed/
+duplicate completions, retention identities, pending reversion and rekey fencing. Source and stub
+checks establish neither Apple SDK compatibility nor native file/provider behavior.
 
-Local gates:
-
-| Gate | Result |
-| --- | --- |
-| Core | 422 passed |
-| App JVM | 443 passed |
-| Desktop | 479 passed, 2 skipped (481 total) |
-| Shared UI stub gate | 3 passed |
-| Sandbox | All checks passed |
-| Android instrumentation stub compile | 29 files compiled; not executed on a device |
-| Python | 759 passed |
-| Shared boundaries / whitespace | Passed |
-
-New tests cover strict configuration adoption, native secret ownership, coalescing/catch-up, stale/locked/failed/duplicate completions, no signing downgrade, unknown/duplicate/malformed retention identities, pending reversion, desktop queued/in-flight rekey suppression and rekey during configuration. Added Android vault-bound password/restart/wrong-key tests and Apple production scheduler/configuration tests still require native execution.
-
-Outstanding equipped-runner gates: real Gradle common/JVM and both Android variant builds/instrumentation; Kotlin iOS framework and Xcode app/test builds; packaged desktop smoke tests. Specifically exercise Files/SAF revocation and grant persistence, unlock/relock/background/rekey during queued and active backup work, signing reload, failed record decrypt/reconfiguration, retention failures and exact snapshot bytes on requested systems. Stub/source gates do not prove ABI compatibility, secure erasure, hardware/provider behavior or OS parity. Presentation and cleanup slices are implemented; the broader iOS cutover remains incomplete.
+Required equipped-runner checks remain real Gradle builds/instrumentation, Kotlin iOS frameworks,
+Xcode app/test builds and packaged desktop smoke tests. Exercise Files/SAF grant revocation,
+unlock/relock/background/rekey during queued/active work, unreadable records and explicit forgetting,
+retention failures and exact saved-container bytes. The iOS Kotlin cutover is incomplete; current
+CI compiles the production app but does not execute its XCTest target. See
+[current status](shared-ui-migration-status.md) and [device acceptance](shared-ui-device-checklist.md).

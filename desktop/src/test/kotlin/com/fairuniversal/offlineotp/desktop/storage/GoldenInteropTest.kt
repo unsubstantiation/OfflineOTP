@@ -18,6 +18,11 @@ import com.fairuniversal.offlineotp.desktop.control.DesktopVaultState
 import com.fairuniversal.offlineotp.Utilities.Constants
 import com.fairuniversal.offlineotp.Utilities.EncryptedBackupCodec
 import com.fairuniversal.offlineotp.desktop.control.VaultController
+import com.fairuniversal.offlineotp.domain.EntryDocumentCodec
+import com.fairuniversal.offlineotp.domain.EntryValue
+import com.fairuniversal.offlineotp.domain.EntryObject
+import com.fairuniversal.offlineotp.domain.EntryArray
+import com.fairuniversal.offlineotp.domain.EntryText
 import java.io.File
 import java.nio.ByteBuffer
 import java.nio.file.Files
@@ -104,7 +109,7 @@ class GoldenInteropTest {
         val controller = VaultController(DesktopStorage.open(dir))
         val loaded = controller.openVault(password) as VaultController.Session.Loaded
         assertEquals(2, loaded.entries.size)
-        assertEquals(expected, VaultJson.entriesToString(loaded.entries))
+        assertDocumentEquals(expected, VaultJson.entriesToString(loaded.entries))
 
         val denied = controller.openVault("$password-wrong")
         assertEquals(VaultController.Failure.AUTHENTICATION_FAILED,
@@ -147,12 +152,12 @@ class GoldenInteropTest {
             val state = DesktopVaultState(loaded.key)
             val coordinator = BackupCoordinator(controller, state)
             assertEquals(2, coordinator.restoreEncrypted(password, resource(name)))
-            assertEquals(expected, VaultJson.entriesToString(state.snapshot()))
+            assertDocumentEquals(expected, VaultJson.entriesToString(state.snapshot()))
             val reopened = controller.openVault(password) as VaultController.Session.Loaded
-            assertEquals(expected, VaultJson.entriesToString(reopened.entries))
+            assertDocumentEquals(expected, VaultJson.entriesToString(reopened.entries))
             // Android's backup task reads the same codec and VaultJson document.
             val desktopBackup = coordinator.encryptedBackup(password)
-            assertEquals(expected, EncryptedBackupCodec.open(password, desktopBackup))
+            assertDocumentEquals(expected, EncryptedBackupCodec.open(password, desktopBackup))
         }
     }
 
@@ -177,6 +182,56 @@ class GoldenInteropTest {
         assertEquals(Entry.OTPType.NOTE, entries[2].getType())
         assertEquals("recovery key\nspaces 🔐", entries[2].getNote())
         assertEquals(listOf("private"), entries[2].getTags())
+    }
+
+    @Test
+    fun documentComparisonIgnoresOnlyObjectKeyOrder() {
+        val expected = resource("expected-vault.json").toString(Charsets.UTF_8)
+        val document = requireNotNull(EntryDocumentCodec().decode(expected).document)
+        val reordered = try {
+            EntryArray(document.entries.map { EntryObject(it.fields().entries.reversed().associate { it.toPair() }) }).json()
+        } finally { document.destroy() }
+        assertTrue(expected != reordered)
+        assertDocumentEquals(expected, reordered)
+        // Fields, array order, JSON types and values must still match, including unknown fields.
+        for (changed in listOf(
+            expected.replace("Golden Issuer", "Different Issuer"),
+            expected.replace("\"counter\":9", "\"counter\":10"),
+            expected.replace("\"tags\":[]", "\"tags\":[\"changed\"]"),
+            expected.replace("\"issuer\":\"Golden Issuer\",", ""),
+            expected.replace("\"tags\":[]", "\"tags\":[],\"future\":true")
+        )) {
+            org.junit.Assert.assertThrows(AssertionError::class.java) { assertDocumentEquals(expected, changed) }
+        }
+        org.junit.Assert.assertThrows(AssertionError::class.java) {
+            assertDocumentEquals(expected, expected.replace("\"counter\":9", "\"counter\":\"9\""))
+        }
+        val reversed = requireNotNull(EntryDocumentCodec().decode(expected).document)
+        try {
+            org.junit.Assert.assertThrows(AssertionError::class.java) {
+                assertDocumentEquals(expected, EntryArray(reversed.entries.reversed().map { EntryObject(it.fields()) }).json())
+            }
+        } finally { reversed.destroy() }
+    }
+
+    // JSON objects are unordered (org.json uses HashMap on the JVM). Keep the golden byte hashes
+    // above, but compare reserialized documents without depending on a parser's map iteration order.
+    private fun assertDocumentEquals(expected: String, actual: String) {
+        assertEquals(canonicalDocument(expected), canonicalDocument(actual))
+    }
+
+    private fun canonicalDocument(text: String): String {
+        val document = requireNotNull(EntryDocumentCodec().decode(text).document) { "Invalid entry document" }
+        return try { canonical(EntryArray(document.entries.map { EntryObject(it.fields()) })) }
+        finally { document.destroy() }
+    }
+
+    private fun canonical(value: EntryValue): String = when (value) {
+        is EntryObject -> value.fields.toSortedMap().entries.joinToString(",", "{", "}") {
+            EntryText(it.key).json() + ":" + canonical(it.value)
+        }
+        is EntryArray -> value.values.joinToString(",", "[", "]") { canonical(it) }
+        else -> value.json()
     }
 
     private fun resource(name: String): ByteArray {

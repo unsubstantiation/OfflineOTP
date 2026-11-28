@@ -55,9 +55,8 @@ dependencies {
     // It is pure Kotlin: no Compose artifact reaches this module.
     implementation project(':ui-model')
 
-    // Embedded OpenPGP engine for .json.gpg backups; the Android build instead talks to an
-    // external OpenPGP provider, but both produce standard RFC 4880 messages. BouncyCastle
-    // (bcprov/bcpg/bcutil-jdk18on) and slf4j-api arrive transitively.
+    // Embedded credential/key/message OpenPGP fallback when the native backend is absent.
+    // BouncyCastle (bcprov/bcpg/bcutil-jdk18on) and slf4j-api arrive transitively.
     implementation 'org.pgpainless:pgpainless-core:2.0.4'
 
     // JNA loads the unified Rust OpenPGP cdylib through the generated UniFFI bindings.
@@ -80,3 +79,9 @@ dependencies {
 // Retain old command aliases without a second application or fallback distribution.
 tasks.register('run') { dependsOn ':desktop-compose:run' }
 tasks.register('packageDesktop') { dependsOn ':desktop-compose:packageDesktop' }
+
+// Source-backed artwork tests use repository-relative paths, just like the sandbox gate.
+// Gradle otherwise starts this JVM in :desktop, where app/src/... does not exist.
+tasks.withType(Test).configureEach {
+    workingDir rootProject.layout.projectDirectory.asFile
+}

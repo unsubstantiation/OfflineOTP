@@ -24,8 +24,8 @@ kotlin {
         binaries.framework {
             baseName = 'OfflineOTPPresentation'
             isStatic = true
-            export rootProject.findProject(':ui-contract')
-            export rootProject.findProject(':shared-domain')
+            export rootProject.dependencies.project(':ui-contract')
+            export rootProject.dependencies.project(':shared-domain')
             presentationFramework.add(delegate)
         }
     }

@@ -47,7 +47,8 @@ The unexecuted legacy tests are not accepted as Kotlin/Compose validation.
 3. **Application workflows:** replace `VaultStore`, `SessionAutomaticBackup`,
    `AutomaticBackupCredentialStore`, native shared-adapter wrappers and
    `ComposeVaultHost`/`ComposeUnlockHost` coordinators. Preserve generation/identity
-   checks, no locked backup, recoverable encrypted config and session-only signing.
+   checks, no locked backup and recoverable encrypted configuration. OpenPGP
+   full-vault backups and their signing configuration remain removed.
 4. **UIKit host/services:** replace root/window/app lifecycle, native picker,
    live camera scanner and privacy cover. Palette/About bindings are already Kotlin.
    A process entry point may use a minimal Objective-C launcher for Kotlin UIKit

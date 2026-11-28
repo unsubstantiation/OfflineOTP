@@ -60,3 +60,33 @@ Use the [device checklist](shared-ui-device-checklist.md),
 [native validation guide](shared-ui-native-validation.md) and
 [packaging guide](../scripts/packaging/README.md). Historical batch ledgers remain
 in Git history rather than being presented as current unperformed work.
+
+## Desktop test failure diagnosis — 2026-11-20
+
+The supplied macOS Gradle log reached `:desktop:test` (446 tests, six failures):
+
+- Four `IssuerIconsTest` failures used `app/src/main/res/drawable` relative to the
+  test JVM directory. Gradle defaults to the `desktop` module, unlike the sandbox's
+  repository root. Desktop Gradle tests now explicitly use the repository root;
+  artwork rendering and classpath packaging assertions remain in place.
+- Two `GoldenInteropTest` failures compared reserialized JSON object-key order.
+  JVM org.json uses hash-map iteration, while the sandbox shim preserves insertion
+  order. Document comparisons now sort object keys recursively, retaining array
+  order, fields, types and values. Golden ciphertext/document SHA-256 pins and
+  direct decrypted-fixture byte comparisons remain unchanged. A new negative
+  regression verifies changed/missing/extra fields and reordered entries still fail.
+
+All six failures were reproduced locally using the module working directory and a
+HashMap-backed copy of the sandbox JSON shim, without changing production codecs.
+The focused rerun with corrected root/order handling passed (14 tests: 12 passed,
+2 classpath-artwork checks skipped before packaged resources were staged). This is
+not a real Gradle/macOS run; CI must verify the Gradle configuration and packaging.
+A subsequent full desktop sandbox rerun with the HashMap-backed shim and staged
+classpath artwork passed **458/458, no skips**. The Python suite passed 815 tests;
+52 affected architecture/branding checks were rerun after the final export syntax change.
+Local real Gradle remains blocked while downloading its distribution (TLS handshake failure).
+
+The same follow-up replaces Project-object framework exports with Gradle's
+`DependencyHandler.project(String)` dependencies and the deprecated desktop
+`painterResource` call with a remembered ImageIO/BitmapPainter classpath load.
+No warning suppression, test exclusion or golden-fixture regeneration was used.

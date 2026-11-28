@@ -21,9 +21,10 @@ class NativeComposeFoundationTest(unittest.TestCase):
         build = (MODULE / 'build.gradle').read_text()
         for target in ('iosArm64()', 'iosSimulatorArm64()', 'android {', "jvm('desktop')"):
             self.assertIn(target, build)
-        self.assertEqual(2, build.count('project('))
+        self.assertEqual(2, build.count('api project('))
+        self.assertEqual(2, build.count('export rootProject.dependencies.project('))
         self.assertIn("api project(':shared-domain')", build)
-        self.assertIn("export rootProject.findProject(':shared-domain')", build)
+        self.assertIn("export rootProject.dependencies.project(':shared-domain')", build)
         self.assertIn("api project(':ui-contract')", build)
         self.assertNotIn('project(', (ROOT / 'ui-contract/build.gradle').read_text())
         self.assertIn("baseName = 'OfflineOTPPresentation'", build)
@@ -259,7 +260,7 @@ class NativeComposeFoundationTest(unittest.TestCase):
 
     def test_foundation_forms_and_ios_vault_host_contracts(self):
         build = (MODULE / 'build.gradle').read_text()
-        self.assertIn("export rootProject.findProject(':ui-contract')", build)
+        self.assertIn("export rootProject.dependencies.project(':ui-contract')", build)
 
         for rel in (
             'com/fairuniversal/offlineotp/ui/intro/SharedIntroScreen.kt',

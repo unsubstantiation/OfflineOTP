@@ -25,7 +25,7 @@ Some operations intentionally live in nested dialogs rather than the main menu.
 | Exact saved-vault copy and legacy migration | Tools → encrypted backup/export → full file copy or explicit migration; distinct from separately encrypted exports |
 | Password-encrypted export and restore | Tools → encrypted backup actions → password, preview and confirmation |
 | Automatic backups | Desktop/iOS: Tools → automatic backups; Android: Settings → backup controls. Mode, credentials, folder and retention remain explicit |
-| Password change, auto-lock, display/search options | Tools → named settings; Android's Settings page also exposes authentication/encryption, privacy, input, tap, language, provider and special-feature policies |
+| Password change, auto-lock, display/search options | Tools → named settings; Android's Settings page also exposes authentication/encryption, privacy, input, tap, language and special-feature policies |
 | Preferences and filename timestamps | Tools → import/export preferences and backup filename timestamp setting; preferences remain platform-specific |
 | Security-key accounts and vault-to-key copy | Android: Tools → OATH security key; desktop/iOS: Tools → OATH accounts or copy OTP to key; compatible accounts/keys only |
 | Local hardware unlock | Desktop/iOS: Tools → enroll/remove hardware unlock; Android: Tools → OATH security key → enrollment/removal. Never a substitute for recovery password |
@@ -51,9 +51,10 @@ Some operations intentionally live in nested dialogs rather than the main menu.
   equivalents. Desktop system biometry and hardware OpenPGP agent integration are
   not implemented. See [iOS hardware limits](ios-hardware.md) for unsupported key
   management and NFC/USB-C acceptance requirements.
-- Automatic signing uses session-only private credentials. Restore does not verify
-  signer identity. Concealed secrets and unsupported operations are not exposed
-  merely to make menus look complete.
+- OpenPGP full-vault manual/automatic backups, backup signing and migration restore
+  are removed. Automatic backups offer password-encrypted exports or saved-vault
+  copies; retired version-2 configurations are rejected, not converted. Concealed
+  secrets and unsupported operations are not exposed merely to make menus look complete.
 
 ## Regression coverage
 

@@ -32,7 +32,7 @@ Record OS/build/flavor, device, steps and observed result for failures.
 - [ ] Image QR: oversized/unreadable/no-QR/checksum/format failure uses the visible dialog/page.
 
 ## Settings, backup, About
-- [ ] Settings policy/credentials/encryption/provider/signing/biometric/backup preferences preserve
+- [ ] Settings policy/credentials/encryption/biometric/backup preferences preserve
       existing behavior. Native permission, biometric, device-credential and provider sheets stay native.
 - [ ] Settings import: same-session success after recreation, skipped counts and secrets-present notice;
       rotate again or replace the session and verify no unintended replay of the import or notice.

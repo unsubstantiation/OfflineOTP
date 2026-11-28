@@ -31,7 +31,7 @@ Swift dependencies remain in production.
 3. Retire hidden Android compatibility state/controllers only after their remaining
    callers and restoration behavior have replacements. Do not delete live services.
 4. Keep platform capability differences explicit. NFC/USB-C, biometric availability,
-   provider signing and file permissions cannot be inferred from a shared dialog.
+   file-provider access and permissions cannot be inferred from a shared dialog.
 
 ## Acceptance rules
 
