@@ -24,6 +24,7 @@ history for removed batch journals rather than treating them as active instructi
 ## Status, architecture and acceptance
 
 - [Current migration and verification status](shared-ui-migration-status.md)
+- [Incomplete-feature audit — 2026-11-20](incomplete-feature-audit-2026-11-20.md)
 - [Shared UI ownership](shared-ui-ownership.md)
 - [Shared-code consolidation plan](shared-code-migration.md)
 - [iOS Kotlin cutover — in progress](ios-kotlin-cutover.md)

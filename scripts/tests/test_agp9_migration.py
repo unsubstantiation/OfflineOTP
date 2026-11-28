@@ -43,3 +43,9 @@ class Agp9MigrationTest(unittest.TestCase):
             self.assertNotIn('dependsOn commonMain', text)
             self.assertNotIn('.dependsOn jvmHostMain', text)
             self.assertIn("project(':core')", text)
+
+    def test_native_exports_use_project_dependencies_not_project_objects(self):
+        text = (ROOT / 'ui-foundation/build.gradle').read_text()
+        self.assertNotIn('export rootProject.findProject', text)
+        for module in ('ui-contract', 'shared-domain'):
+            self.assertIn(f"export rootProject.dependencies.project(':{module}')", text)

@@ -46,12 +46,11 @@ public enum OpenPgpError: Error, LocalizedError, Equatable {
 }
 
 /// Swift port of `OpenPgpPort` (Kotlin) — the platform seam for OpenPGP operations.
-/// The JVM shells implement it with either PGPainless or the Rust backend; the Swift
-/// shell will implement it with the Rust XCFramework once it is committed.
+/// JVM adapters use PGPainless or Rust; the Swift adapter uses the built Rust XCFramework.
+/// Full-vault backup/import workflows are not consumers of this port.
 public protocol OpenPgpPort {
-    /// Whether this port can actually perform cryptography in the current build. The UI asks before
-    /// offering a backup or restore, so a build without the native library says so up front instead
-    /// of failing after the user has picked files.
+    /// Whether this port can perform credential/key/message cryptography in this build.
+    /// Availability of the engine does not imply a user-facing route in every host.
     var isAvailable: Bool { get }
 
     func encrypt(plaintext: Data, recipientKeyBlocks: [Data]) throws -> Data
@@ -140,8 +139,8 @@ public struct RustOpenPgpPort: OpenPgpSigningPort {
     private static func unavailable() -> OpenPgpError {
         .backendUnavailable(reason:
             "Unified OpenPGP backend not available: Rust XCFramework not built. " +
-            "Run scripts/openpgp/build-ios-xcframework.sh (or use the ios.yml artifact), " +
-            "or restore via password backup. See docs/ios-client-plan.md."
+            "Run scripts/openpgp/build-ios-xcframework.sh. " +
+            "See scripts/openpgp/README.md for native engine packaging."
         )
     }
 

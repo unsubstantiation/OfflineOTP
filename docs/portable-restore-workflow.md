@@ -56,8 +56,8 @@ existing-vault empty-import rules before it.
 - Source selection opens a read-only picker. The old pre-picker merge/replace question is removed;
   the final mode choice belongs to the validated preview, not an untrusted/unread file.
 - `BackupActivity` stages a validated decoded document, displays its entry count through the shared
-  Compose confirmation form, and consumes it only on a current-session confirmation. This also
-  applies to successful OpenPGP backup output after existing signature policy checks.
+  Compose confirmation form, and consumes it only on a current-session confirmation.
+  OpenPGP full-vault import/restore and migration are removed.
 - Replaced, stale or dismissed callbacks cannot consume another request's payload. Cancel/lock/
   destruction clears the pending document reference; temporary native entries used to validate
   the preview are destroyed immediately.
@@ -103,9 +103,9 @@ existing-vault empty-import rules before it.
   changed selection. Foundation/COW storage cannot guarantee physical zeroization.
 - First-run restore applies shared validation/consent/install gating before native vault creation.
   As on desktop, the existing setup Restore button is explicit source/new-destination consent.
-- Other document-install callers, including separately confirmed OpenPGP/import transactions, use
-  the shared final transaction/merge rules. Their codecs, document pickers, signature requirements
-  and selection UX remain native/adapted, not redesigned in this chunk.
+- Other supported document-import callers use the shared final transaction/merge rules. Their
+  codecs, document pickers and selection UX remain native/adapted. This is not an OpenPGP
+  vault-backup import or conversion route.
 - Standalone SwiftPM `VaultRestoreMerge` remains an independent compatibility oracle; production
   `VaultStore` no longer calls its native planning algorithm. Native engine/oracle deletion waits
   for actual Kotlin/Native and Xcode validation, not just source guards.

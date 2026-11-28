@@ -66,6 +66,11 @@ class DesktopIssuerIconsTest(unittest.TestCase):
             self.assertEqual("vector", root.tag, name)
             self.assertTrue(root.get(ANDROID + "pathData") or len(root), name)
 
+    def test_gradle_source_backed_tests_use_the_same_root_as_the_sandbox(self):
+        build = DESKTOP_BUILD.read_text(encoding="utf-8")
+        self.assertIn('tasks.withType(Test).configureEach', build)
+        self.assertIn('workingDir rootProject.layout.projectDirectory.asFile', build)
+
     def test_desktop_build_packages_the_shared_artwork_and_reads_it_from_the_classpath(self):
         build = DESKTOP_BUILD.read_text(encoding="utf-8")
         self.assertIn("app/src/main/res/drawable", build)

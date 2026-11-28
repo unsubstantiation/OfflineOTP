@@ -100,4 +100,9 @@ with JDK 17 used to run the build.
 Desktop validation preserves failing Gradle exit codes and reports failed JUnit
 case names/messages in the job summary; the complete XML remains in its artifact.
 A summary is diagnostic evidence, not a substitute for a successful Gradle build.
-The reported desktop test failure still needs its XML report for diagnosis.
+The later supplied log identifies six desktop failures, reproduced locally as test
+working-directory and JSON object-order assumptions. See the
+[diagnosis and source fixes](compose-desktop-cutover.md#desktop-test-failure-diagnosis--2026-11-20).
+Framework exports now use `DependencyHandler.project(String)` rather than Project-object
+notation; desktop icon loading no longer calls deprecated `painterResource`. These changes
+still require a real Gradle/platform rerun; other compiler warnings are not claimed resolved.
