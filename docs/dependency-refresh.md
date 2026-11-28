@@ -20,6 +20,14 @@ Android's target/minimum SDK and Apple's deployment target are unchanged.
 
 ## Compatibility decisions and remaining holds
 
+- **Compose iOS variants:** the reported CodeQL autobuild failure identifies
+  missing `iosX64` variants for UI/runtime/foundation 1.12.2 and Material3
+  1.12.0-alpha03. Shared domain, UI contracts and UI foundation now declare the
+  same supported iOS matrix: `iosArm64` devices and `iosSimulatorArm64` simulators.
+  Intel iOS simulators are no longer a supported app target. Native source sets,
+  ARM64 compilation, framework exports, packaging and CodeQL scanning remain in
+  place. Full Gradle/CodeQL and Xcode success still require CI verification.
+
 - **SDK package identity:** CI installs `platforms;android-37.0`, not the nonexistent
   `platforms;android-37`. Compile SDK remains 37 and build-tools remain 37.0.0.
   The package spelling is recorded in the

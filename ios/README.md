@@ -46,8 +46,12 @@ selects native OpenPGP support based on the framework's presence. Missing native
 OpenPGP must not silently become a release without cryptography.
 
 `--arm64-only` supplies device ARM64, ARM64 simulator and macOS ARM64 Rust slices.
-Omit that option if Intel simulator/macOS slices are needed. The Compose framework
-script assembles the configured Apple slices. No SwiftUI UI fallback exists.
+The Compose app supports ARM64 iPhones and Apple Silicon simulators only: its
+pinned Compose libraries do not publish `iosX64` (Intel simulator) variants. The
+Compose framework script builds both supported iOS slices. The Rust script can
+still produce optional Intel slices when `--arm64-only` is omitted, but those
+slices alone do not make the Compose iOS app compatible with Intel simulators.
+No SwiftUI UI fallback exists.
 
 ## GitHub workflow
 
