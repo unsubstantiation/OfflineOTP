@@ -130,15 +130,6 @@ class Issue39RegressionCoverageTest(unittest.TestCase):
         self.assertLess(outcome.index("setupUiForTaskState(false)"), outcome.index("onTaskResult"),
                         "restore progress must stop before the failure result is displayed")
 
-    def test_openpgp_readiness_and_empty_output_fail_closed(self):
-        tests = read(CORE_TEST / "Utilities/OpenPgpPolicyTest.kt")
-        policy = read(CORE / "Utilities/OpenPgpPolicy.kt")
-        backup = read(APP / "Activities/BackupActivity.kt")
-        self.assertIn("providerMustBeConfiguredAndBoundBeforeEitherActionCanRun", tests)
-        self.assertIn("emptyProviderOutputIsNotAValidEncryptedBackup", tests)
-        self.assertIn("OpenPgpOutputPolicy.hasContent(encryptedBackup)", backup)
-        self.assertIn("backup_toast_openpgp_empty", backup)
-        self.assertIn("isNullOrBlank", policy)
 
     def test_back_key_and_inactivity_relock_have_device_regressions(self):
         flow = read(ANDROID_TEST / "AuthenticationFlowDeviceTest.kt")
@@ -210,7 +201,6 @@ class Issue39RegressionCoverageTest(unittest.TestCase):
         self.assertIn("pickerPending", policy)
         self.assertIn("everyPendingOperationBlocksTeardown", host_test)
         self.assertIn("aRunningTaskKeepsTheScreenAliveEvenWhenNothingElseIsPending", host_test)
-
 
 
 if __name__ == "__main__":

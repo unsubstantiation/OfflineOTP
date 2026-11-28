@@ -23,13 +23,10 @@ class ComposeSettingsBoundaryTest(unittest.TestCase):
         activity = (APP / 'Activities/SettingsActivity.kt').read_text()
         for route in ('"authentication" -> showSharedAuthentication()',
                       '"encryption" -> showSharedEncryption()',
-                      '"pgpSigningKey" -> selectSharedSigningKey()',
-                      '"pgpProvider" -> showSharedPgpProvider()',
                       '"resetKeyStore" -> showSharedKeyStoreReset()'):
             self.assertIn(route, activity)
         for marker in ('credentialsTask?.let { it.setOutcomeCallback(null); it.cancel() }',
-                       'if (!signingSelectionCurrent())', 'if (!owned()) return@save',
-                       'settings!!.preferenceStore().edit()'):
+                       'if (!owned()) return@save'):
             self.assertIn(marker, activity)
 
     def test_notification_permission_no_longer_needs_a_platform_fragment(self):

@@ -40,10 +40,6 @@
     <string name="settings_title_backup_ask">Pidir un nome de ficheru</string>
     <string name="settings_title_backup_location">Allugamientu predetermináu de les copies</string>
     <string name="settings_title_backup_broadcasts">Espardimientu de copies de seguranza</string>
-    <string name="settings_title_openpgp_provider">Fornidor OpenPGP</string>
-    <string name="settings_title_openpgp_key_encrypt">Clave de cifráu OpenPGP</string>
-    <string name="settings_title_openpgp_key_sign">Clave de cifráu OpenPGP (opcional)</string>
-    <string name="settings_title_openpgp_verify">Verificar les copies de seguranza cifraes</string>
     <string name="settings_title_special_features">Activar les carauterístiques especiales</string>
     <string name="settings_title_enable_screenshot">Activar captures de pantalla</string>
     <string name="settings_title_enable_android_backup_service">Activar la sincronización d\'Android</string>
@@ -86,8 +82,6 @@ d\'accesibilidá!</b></string>
     <string name="settings_desc_backup_location_set">Escoyóse l\'allugamientu de les copies de seguranza</string>
     <string name="settings_desc_auto_backup_password_enc">Crea una copia de seguranza cifrada cuando
         s\'amiesten o editen entraes, si se cumplen les condiciones</string>
-    <string name="settings_desc_openpgp_verify">Les copies de seguranza cifraes namás s\'importen
-        si tán roblaes con una clave válida</string>
     <string name="settings_desc_special_features">Toca pa volver desactivar les carauterístiques especiales</string>
     <string name="settings_desc_clear_keystore">Desanicia la clave de cifráu del almacén de claves</string>
     <!-- Toasts -->

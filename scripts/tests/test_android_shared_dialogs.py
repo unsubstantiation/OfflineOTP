@@ -148,12 +148,8 @@ class AndroidSharedDialogTest(unittest.TestCase):
 
         backup = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/BackupActivity.kt").read_text(encoding="utf-8")
         self.assertIn("private var activePasswordDialog: ComposeDialogHost? = null", backup)
-        self.assertIn("private var activeKeyFileDialog: ComposeDialogHost? = null", backup)
-        self.assertIn("EntryCopyComposeView(", backup)
-        self.assertIn("OpenPgpExportComposeView(", backup)
         self.assertIn("EncryptedRestorePasswordComposeView(", backup)
         self.assertIn("EncryptedExportComposeView(", backup)
-        self.assertIn("BiometricEnableComposeView(", backup)
         self.assertNotIn("PasswordEntryDialog", backup)
         self.assertNotIn("AlertDialog", backup)
 
@@ -168,7 +164,6 @@ class AndroidSharedDialogTest(unittest.TestCase):
         self.assertIn("class PasswordExportComposeView(", views)
         self.assertIn("class ArchiveExportComposeView(", views)
         self.assertIn("class HardwareCopyComposeView(", views)
-        self.assertIn("class OpenPgpExportComposeView(", views)
         self.assertIn("class StorageLocationComposeView(", views)
         self.assertIn("class PreferencesImportComposeView(", views)
         self.assertIn("class BusyProgressComposeView(", views)

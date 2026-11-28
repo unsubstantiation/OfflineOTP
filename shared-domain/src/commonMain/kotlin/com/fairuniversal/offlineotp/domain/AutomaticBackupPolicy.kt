@@ -5,13 +5,6 @@ class BackupAutomationPolicy {
     fun valid(minutes: Int, keep: Int, passwordUnits: Int, passwordsMatch: Boolean): Boolean =
         timing(minutes, keep) && passwordUnits in 1..EntryMetadata.MAX_TEXT_CHARS && passwordsMatch
     fun timing(minutes: Int, keep: Int): Boolean = minutes in 1..1440 && keep in 1..100
-    fun resume(unlocked: Boolean, requiresSigning: Boolean, signingAvailable: Boolean): String = when {
-        !unlocked -> "LOCKED"
-        requiresSigning && !signingAvailable -> "SIGNING_REQUIRED"
-        else -> "READY"
-    }
-    fun validRecipients(keys: List<ByteArray>): Boolean = keys.size in 1..64 && keys.all { it.isNotEmpty() } &&
-        keys.sumOf { it.size.toLong() } <= 32768 && keys.indices.none { i -> (0 until i).any { keys[i].contentEquals(keys[it]) } }
     fun canDropReverted(current: Boolean, before: String?, digest: String?, olderInFlight: Boolean): Boolean =
         current && before != null && before == digest && !olderInFlight
     fun clearPriorDigest(completedCurrent: Boolean, hasPriorDigest: Boolean): Boolean = !completedCurrent && hasPriorDigest
@@ -62,11 +55,12 @@ class BackupRetentionCandidate(val name: String, val modified: Long)
 class AutomaticBackupRetention {
     fun providerName(name: String): Boolean {
         if (!name.startsWith("otp_accounts_")) return false
-        val suffix = listOf(".json.aes", ".json.gpg").firstOrNull { name.endsWith(it) } ?: return false
+        val suffix = ".json.aes"
+        if (!name.endsWith(suffix)) return false
         return uuid(name.substring(13, name.length - suffix.length), false)
     }
     fun managedName(name: String, fileExtension: String): Boolean {
-        if (fileExtension !in listOf("aes", "pgp", "offlineotp")) return false
+        if (fileExtension !in listOf("aes", "offlineotp")) return false
         if (!name.startsWith("auto-") || !name.endsWith(".$fileExtension")) return false
         val stem = name.removeSuffix(".$fileExtension")
         return stem.length == 58 && stem.substring(5, 21).all { it in '0'..'9' } && stem[21] == '-' && uuid(stem.substring(22), true)

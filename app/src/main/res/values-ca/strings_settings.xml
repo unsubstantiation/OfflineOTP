@@ -40,10 +40,6 @@
     <string name="settings_title_backup_ask">Demana el nom de fitxer</string>
     <string name="settings_title_backup_location">Localització per defecte per a les còpies de seguretat</string>
     <string name="settings_title_backup_broadcasts">Copia de seguretat de difusió</string>
-    <string name="settings_title_openpgp_provider">Proveïdor d’OpenPGP</string>
-    <string name="settings_title_openpgp_key_encrypt">Clau de xifrat d\'OpenPGP</string>
-    <string name="settings_title_openpgp_key_sign">Clau de signat d\'OpenPGP (opcional)</string>
-    <string name="settings_title_openpgp_verify">Verifica les còpies de seguretat xifrades</string>
     <string name="settings_title_special_features">Habilita les característiques especials</string>
     <string name="settings_title_enable_screenshot">Permet screenshots</string>
     <string name="settings_title_enable_android_backup_service">Activar la sincronització d\'Android</string>
@@ -53,7 +49,7 @@
         es mostraran les entrades</string>
     <string name="settings_desc_relock_screen_off">Demana autenticació després que la pantalla
         s\'hagi apagat</string>
-    <string name="settings_desc_relock_background">Demana autenticació després que l\'aplicació 
+    <string name="settings_desc_relock_background">Demana autenticació després que l\'aplicació
         se\'n vagi a segon pla (p. ex. prement el botó «inici»)</string>
     <string name="settings_desc_auth_inactivity">Demana autenticació després que el dispositiu ha
         estat inactiu</string>
@@ -81,8 +77,6 @@
     <string name="settings_desc_backup_location_set">S\'ha triat la localització per a les còpies de seguretat</string>
     <string name="settings_desc_auto_backup_password_enc">Crea una còpia de seguretat nova quan s\'afegeixin o
         editin entrades, si s\'hi compleixen les condicions</string>
-    <string name="settings_desc_openpgp_verify">Només s\'importaran còpies xifrades si s\'han
-        signat amb una clau vàlida</string>
     <string name="settings_desc_special_features">Desmarqueu per a deshabilitar les característiques especials</string>
     <string name="settings_desc_clear_keystore">Esborra la clau d\'encriptació del magatzem de claus</string>
     <!-- Toasts -->

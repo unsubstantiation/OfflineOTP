@@ -3,7 +3,7 @@
 A full vault backup is a copy of the saved encrypted file. It contains all saved entries,
 not app preferences, device credentials, hardware enrolments or automatic-export configuration.
 Recovery uses the **vault recovery password**, not a separately chosen export password.
-Password-encrypted and OpenPGP **exports** remain independent formats and operations.
+Password-encrypted **exports** remain independent formats and operations.
 
 ## Cross-build portability
 
@@ -11,7 +11,7 @@ Android (all distribution flavors), Desktop and iOS use **one vault-file format*
 platform-specific backup formats. A current full backup is exactly the saved vault bytes;
 manual and automatic full copies do not add another password or wrapper. Copying from any
 build to another preserves the recovery password in use when that file was saved. File
-extensions are labels, not format identifiers. Password/OpenPGP exports are separate choices.
+extensions are labels, not format identifiers. Password-encrypted exports are separate choices.
 
 For manual file placement, completely close the destination app, preserve its existing vault,
 and put the copied file at its configured vault path as `secrets.dat`. Use the actual data
@@ -102,15 +102,15 @@ Device-only Android vaults must first explicitly select password authentication/
 the migration action refuses to mislabel a device-bound file as portable.
 
 Automatic full copies are a distinct opt-in mode, never a reinterpretation of an existing
-password/OpenPGP export configuration. Desktop/iOS use their foreground save-coalesced/periodic
-scheduler and vault-encrypted v3 configuration (`mode: vault-copy`, empty password, no recipients
-or signing requirement). v1 password and v2 OpenPGP configurations retain their original meaning,
-including a paused signing requirement. Full copies use `.offlineotp` and a separate retention
-namespace from `.aes`/`.pgp` exports on those hosts. Android's explicit full-copy source uses its
+password-export configuration. Desktop/iOS use foreground save-coalesced/periodic scheduling
+and vault-encrypted v3 configuration (`mode: vault-copy`, empty password). v1 password exports
+retain their meaning. Retired v2 OpenPGP configuration is rejected, with visible reconfiguration
+or explicit forgetting required. Full copies use `.offlineotp` and a separate retention namespace
+from `.aes` exports. Old PGP files are untouched. Android's explicit full-copy source uses its
 existing save-triggered durable retry/destination/retention path; detached legacy broadcast workers
 refuse the new mode. No Android periodic timer or new locked/background authority is introduced.
 
-The current automatic password/OpenPGP modes are still **exports**, not file-copy snapshots.
+Automatic password backups are **exports**, not file-copy snapshots.
 The full cross-platform migration is not established by source wiring; platform acceptance and
 broader parity differences remain tracked separately.
 

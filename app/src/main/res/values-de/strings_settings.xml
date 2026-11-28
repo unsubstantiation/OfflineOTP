@@ -40,10 +40,6 @@
     <string name="settings_title_backup_ask">Nach Dateinamen fragen</string>
     <string name="settings_title_backup_location">Standard-Sicherungsort</string>
     <string name="settings_title_backup_broadcasts">Broadcasts-Sicherungen</string>
-    <string name="settings_title_openpgp_provider">OpenPGP Anbieter</string>
-    <string name="settings_title_openpgp_key_encrypt">OpenPGP Verschlüsselungs-Key</string>
-    <string name="settings_title_openpgp_key_sign">OpenPGP Signatur-Schlüssel (optional)</string>
-    <string name="settings_title_openpgp_verify">Verschlüsselte Datensicherungen überprüfen</string>
     <string name="settings_title_special_features">Spezielle Funktionen aktivieren</string>
     <string name="settings_title_enable_screenshot">Bildschirmfoto aktivieren</string>
     <string name="settings_title_enable_android_backup_service">Android-Synchronisation aktivieren</string>
@@ -76,8 +72,6 @@
     <string name="settings_desc_backup_location_set">Sicherungsort wurde ausgewählt</string>
     <string name="settings_desc_auto_backup_password_enc">Erstellt eine neue verschlüsselte Datensicherung bei
         Erstellung oder Bearbeitung von Einträgen, wenn Bedingungen erfüllt sind</string>
-    <string name="settings_desc_openpgp_verify">Verschlüsselte Sicherungen werden nur importiert,
-        wenn sie mit einem gültigen Schlüssel signiert sind</string>
     <string name="settings_desc_special_features">Haken entfernen, um die speziellen Funktionen wieder zu deaktivieren</string>
     <string name="settings_desc_clear_keystore">Verschlüsselungsschlüssel aus dem KeyStore löschen</string>
     <!-- Toasts -->

@@ -36,7 +36,7 @@ object Constants {
 
     /** The kind of backup file; UNAVAILABLE disables the backup/restore controls. */
     enum class BackupType {
-        ENCRYPTED, OPEN_PGP, UNAVAILABLE
+        ENCRYPTED, UNAVAILABLE
     }
 
     /** How selected tags are combined: any tag (OR), all tags (AND), or only one tag at a time. */
@@ -92,15 +92,9 @@ object Constants {
 
     const val INTENT_BACKUP_OPEN_DOCUMENT_CRYPT = 202
     const val INTENT_BACKUP_SAVE_DOCUMENT_CRYPT = 203
-    const val INTENT_BACKUP_OPEN_DOCUMENT_PGP = 204
-    const val INTENT_BACKUP_SAVE_DOCUMENT_PGP = 205
-    const val INTENT_BACKUP_ENCRYPT_PGP = 206
-    const val INTENT_BACKUP_DECRYPT_PGP = 207
     const val INTENT_SETTINGS_AUTHENTICATE = 300
     const val INTENT_AUTH_HARDWARE = 400
     const val INTENT_SETTINGS_BACKUP_LOCATION = 301
-    const val INTENT_SETTINGS_OPENPGP_RECIPIENT_FILES = 302
-    const val INTENT_SETTINGS_OPENPGP_SECRET_FILE = 303
     const val INTENT_SETTINGS_PREFERENCES_EXPORT = 304
     const val INTENT_SETTINGS_PREFERENCES_IMPORT = 305
 
@@ -171,11 +165,8 @@ object Constants {
 
     // Backup files
     const val BACKUP_FILENAME_CRYPT = "otp_accounts.json.aes"
-    const val BACKUP_FILENAME_PGP = "otp_accounts.json.gpg"
 
     const val BACKUP_FILENAME_CRYPT_FORMAT = "otp_accounts_%s.json.aes"
-    const val BACKUP_FILENAME_PGP_FORMAT = "otp_accounts_%s.json.gpg"
 
     const val BACKUP_MIMETYPE_CRYPT = "binary/aes"
-    const val BACKUP_MIMETYPE_PGP = "application/pgp-encrypted"
 }

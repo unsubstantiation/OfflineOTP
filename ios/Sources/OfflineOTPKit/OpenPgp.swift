@@ -11,10 +11,8 @@ import Foundation
 //
 // This file is the Swift counterpart to `OpenPgpPort` in `:core` and
 // `PgpainlessOpenPgpPort`/`RpgpOpenPgpPort` on the JVM. It owns the same
-// document limits and empty-output rules as the password backup path and leaves
-// the actual cryptography to the Rust core. The plaintext is the same compact
-// vault/backup JSON document, so only the outer envelope differs from the
-// password backup format.
+// credential, key and message crypto boundary. Full-vault backup serialization and envelopes
+// are not part of this API.
 //
 // The Rust library is packaged as an XCFramework by `scripts/openpgp/build-ios-xcframework.sh`
 // and built in `ios.yml`. When `ios/Frameworks/offlineotp_openpgp.xcframework` is present,
@@ -67,70 +65,6 @@ public protocol OpenPgpSigningPort: OpenPgpPort {
 public extension OpenPgpPort {
     /// An in-process implementation is available unless it declares otherwise.
     var isAvailable: Bool { true }
-}
-
-/// Bounded, policy-enforcing OpenPGP backup codec shared by all platforms.
-/// Mirrors `OpenPgpBackupCodec` in `:core`.
-private struct SignedBackupEncryptionPort: OpenPgpPort {
-    let signer: OpenPgpSigningPort
-    let key: Data
-    let passphrase: String
-    func encrypt(plaintext: Data, recipientKeyBlocks: [Data]) throws -> Data {
-        try signer.encryptSigned(plaintext: plaintext, recipientKeyBlocks: recipientKeyBlocks, signingKeyBlock: key, passphrase: passphrase)
-    }
-    func decrypt(message: Data, secretKeyBlock: Data, passphrase: String?) throws -> Data {
-        throw OpenPgpError.invalidMessage(reason: "Encryption-only operation")
-    }
-}
-
-public enum OpenPgpBackupCodec {
-    public static func sealSigned(port: OpenPgpSigningPort, plain: String, recipientKeyBlocks: [Data],
-                                  signingKeyBlock: Data, passphrase: String) throws -> Data {
-        guard !signingKeyBlock.isEmpty, signingKeyBlock.count <= InputPolicy.maxDocumentBytes,
-              passphrase.utf16.count <= InputPolicy.maxTextChars else { throw OpenPgpError.tooLarge }
-        return try seal(port: SignedBackupEncryptionPort(signer: port, key: signingKeyBlock, passphrase: passphrase),
-                        plain: plain, recipientKeyBlocks: recipientKeyBlocks)
-    }
-
-    public static let maxRecipients = 64
-    public static let maxDocumentBytes = 16 * 1024 * 1024
-
-    public static func seal(port: OpenPgpPort, plain: String, recipientKeyBlocks: [Data]) throws -> Data {
-        guard !recipientKeyBlocks.isEmpty else {
-            throw OpenPgpError.invalidRecipientKey(reason: "At least one OpenPGP recipient is required")
-        }
-        guard recipientKeyBlocks.count <= maxRecipients else {
-            throw OpenPgpError.invalidRecipientKey(reason: "Too many OpenPGP recipients")
-        }
-        guard !recipientKeyBlocks.contains(where: { $0.isEmpty }) else {
-            throw OpenPgpError.invalidRecipientKey(reason: "An OpenPGP recipient key block is empty")
-        }
-        guard recipientKeyBlocks.reduce(0, { $0 + $1.count }) <= maxDocumentBytes else {
-            throw OpenPgpError.tooLarge
-        }
-        let plainBytes = Data(plain.utf8)
-        guard plainBytes.count <= maxDocumentBytes - 64 else { throw OpenPgpError.tooLarge }
-
-        let message = try port.encrypt(plaintext: plainBytes, recipientKeyBlocks: recipientKeyBlocks)
-        guard !message.isEmpty else { throw OpenPgpError.emptyOutput }
-        guard message.count <= maxDocumentBytes else { throw OpenPgpError.tooLarge }
-        return message
-    }
-
-    public static func open(port: OpenPgpPort, message: Data, secretKeyBlock: Data, passphrase: String?) throws -> String {
-        guard !message.isEmpty else { throw OpenPgpError.invalidMessage(reason: "Empty OpenPGP message") }
-        guard message.count <= maxDocumentBytes else { throw OpenPgpError.tooLarge }
-        guard !secretKeyBlock.isEmpty else { throw OpenPgpError.invalidSecretKey(reason: "Missing OpenPGP secret key") }
-
-        let plainBytes = try port.decrypt(message: message, secretKeyBlock: secretKeyBlock, passphrase: passphrase)
-        guard let document = String(data: plainBytes, encoding: .utf8) else {
-            throw OpenPgpError.invalidMessage(reason: "Not UTF-8")
-        }
-        // Mirror OpenPgpOutputPolicy.hasContent: reject blank provider output.
-        let trimmed = document.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { throw OpenPgpError.emptyOutput }
-        return document
-    }
 }
 
 /// Unified Rust backend. Calls the UniFFI-generated `offlineotp_openpgp` Swift
@@ -224,24 +158,4 @@ public struct RustOpenPgpPort: OpenPgpSigningPort {
         }
     }
     #endif
-}
-
-// MARK: - Availability helpers (mirror OpenPgpAvailability in :core)
-
-/// Readiness policy for the OpenPGP service; restore does not require recipients.
-public struct OpenPgpAvailability: Equatable {
-    public let canRestore: Bool
-    public let canEncrypt: Bool
-
-    public static func evaluate(providerConfigured: Bool, serviceReady: Bool, recipientCount: Int) -> OpenPgpAvailability {
-        let ready = providerConfigured && serviceReady
-        return OpenPgpAvailability(canRestore: ready, canEncrypt: ready && recipientCount > 0)
-    }
-
-    /// The in-app engine has no provider to configure and no stored keys: the file importer collects
-    /// the recipients or the secret key when the action runs. Only the backend gates the buttons, so
-    /// an unbuilt XCFramework disables both rather than offering a picker that cannot succeed.
-    public static func inApp(backendAvailable: Bool) -> OpenPgpAvailability {
-        OpenPgpAvailability(canRestore: backendAvailable, canEncrypt: backendAvailable)
-    }
 }

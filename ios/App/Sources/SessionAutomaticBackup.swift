@@ -15,11 +15,8 @@ final class SessionAutomaticBackup {
     private struct Input {
         let document: String
         let password: String
-        let recipients: [Data]
-        let signingKey: Data?
-        let signingPassphrase: String
         let vaultBytes: Data?
-        var fileExtension: String { vaultBytes != nil ? "offlineotp" : recipients.isEmpty ? "aes" : "pgp" }
+        var fileExtension: String { vaultBytes != nil ? "offlineotp" : "aes" }
         let scope: Scope
     }
     private final class Work {
@@ -78,15 +75,8 @@ final class SessionAutomaticBackup {
         }
     }
     private var password = ""
-    private var recipientKeys: [Data] = []
-    private var sealRecipients: ((String, [Data]) throws -> Data)?
-    private var signingKey: Data?
-    private var signingPassphrase = ""
-    private var sealSigned: ((String, [Data], Data, String) throws -> Data)?
     var vaultCopy: Bool { vaultSnapshot != nil }
     private var vaultSnapshot: (() -> Data?)?
-    var signed: Bool { signingKey != nil }
-    var openPgp: Bool { !recipientKeys.isEmpty }
     private var directory: URL?
     private var interval: TimeInterval = 900
     private var retention = 10
@@ -102,9 +92,7 @@ final class SessionAutomaticBackup {
     @discardableResult
     func configure(directory: URL, password: String, confirmation: String, minutes: Int, keep: Int,
                    snapshot: @escaping () -> String?, changed: @escaping () -> Void, beforeEnable: () throws -> Void = {},
-                   recipientKeys: [Data] = [], sealRecipients: ((String, [Data]) throws -> Data)? = nil,
-                   admitted: @escaping () -> Bool = { true }, generation: @escaping () -> Int = { 0 }, signingKey: Data? = nil, signingPassphrase: String = "",
-                   sealSigned: ((String, [Data], Data, String) throws -> Data)? = nil,
+                   admitted: @escaping () -> Bool = { true }, generation: @escaping () -> Int = { 0 },
                    vaultSnapshot: (() -> Data?)? = nil) -> Bool {
         guard let boundedMinutes = Int32(exactly: minutes), let boundedKeep = Int32(exactly: keep),
               BackupAutomationPolicy().timing(minutes: boundedMinutes, keep: boundedKeep),
@@ -112,16 +100,11 @@ final class SessionAutomaticBackup {
         let valid: Bool
         if vaultSnapshot != nil {
             valid = password.isEmpty && confirmation.isEmpty
-                && recipientKeys.isEmpty && signingKey == nil
-        } else if recipientKeys.isEmpty {
+        } else {
             valid = BackupAutomationPolicy().valid(minutes: Int32(minutes), keep: Int32(keep),
                 passwordUnits: Int32(password.utf16.count), passwordsMatch: password == confirmation)
-        } else {
-            valid = AutomaticBackupConfiguration.validRecipients(recipientKeys) && password.isEmpty && confirmation.isEmpty && sealRecipients != nil
         }
-        let validSigning = signingKey.map { !$0.isEmpty && $0.count <= InputPolicy.maxDocumentBytes
-            && signingPassphrase.utf16.count <= InputPolicy.maxTextChars && !recipientKeys.isEmpty && sealSigned != nil } ?? true
-        guard !busy, admitted(), validSigning, valid else { return false }
+        guard !busy, admitted(), valid else { return false }
         let scope = Scope(directory)
         do {
             let root = directory.standardizedFileURL.resolvingSymlinksInPath()
@@ -144,8 +127,6 @@ final class SessionAutomaticBackup {
             disable()
             self.scope = scope
             self.directory = managed; self.password = password
-            self.recipientKeys = recipientKeys; self.sealRecipients = sealRecipients
-            self.signingKey = signingKey; self.signingPassphrase = signingPassphrase; self.sealSigned = sealSigned
             interval = TimeInterval(minutes * 60); retention = keep
             self.vaultSnapshot = vaultSnapshot
             self.snapshot = snapshot; self.changed = changed; self.generation = generation; self.admitted = admitted
@@ -159,7 +140,7 @@ final class SessionAutomaticBackup {
         stopTimer(); automation.disable(); admitted = { false }; generation = { 0 }
         work?.cancel(); work = nil
         vaultSnapshot = nil
-        password = ""; signingKey = nil; signingPassphrase = ""; sealSigned = nil; recipientKeys = []; sealRecipients = nil; directory = nil; snapshot = nil; scope = nil
+        password = ""; directory = nil; snapshot = nil; scope = nil
         enabled = false; busy = false; failed = false
         message = "Disabled. Existing backups were kept."
         let notify = changed; changed = nil; notify?()
@@ -181,11 +162,9 @@ final class SessionAutomaticBackup {
             document = serialized; bytes = nil
         }
         let keep = retention
-        let task = Work(Input(document: document, password: password, recipients: recipientKeys, signingKey: signingKey, signingPassphrase: signingPassphrase, vaultBytes: bytes, scope: scope)); work = task; busy = true
+        let task = Work(Input(document: document, password: password, vaultBytes: bytes, scope: scope)); work = task; busy = true
         message = "Writing automatic backup…"; changed?()
         let seal = self.seal
-        let sealRecipients = self.sealRecipients
-        let sealSigned = self.sealSigned
         enqueue { [weak self] in
             guard let input = task.take() else { return }
             defer { withExtendedLifetime(input.scope) {} }
@@ -194,14 +173,7 @@ final class SessionAutomaticBackup {
             do {
                 var encrypted: Data
                 if let vaultBytes = input.vaultBytes { encrypted = vaultBytes }
-                else if let key = input.signingKey {
-                    guard let sealSigned else { throw VaultCryptoError.invalidParameters }
-                    encrypted = try sealSigned(input.document, input.recipients, key, input.signingPassphrase)
-                } else if input.recipients.isEmpty { encrypted = try seal(input.password, input.document) }
-                else {
-                    guard let sealRecipients else { throw VaultCryptoError.invalidParameters }
-                    encrypted = try sealRecipients(input.document, input.recipients)
-                }
+                else { encrypted = try seal(input.password, input.document) }
                 defer { encrypted.resetBytes(in: 0..<encrypted.count) }
                 guard task.active() else { return }
                 var coordinationError: NSError?
@@ -240,13 +212,6 @@ final class SessionAutomaticBackup {
         }
     }
 
-    func reportSigningRequired() {
-        let notify = changed
-        disable(); failed = true
-        message = "Signing credentials are session-only. Reload them to resume signed backups. No unsigned backup was written."
-        notify?()
-    }
-
     func reportRestoreFailure() {
         let notify = changed
         disable(); failed = true
@@ -262,7 +227,7 @@ final class SessionAutomaticBackup {
     }
 
     static func prune(_ directory: URL, keep: Int, fileExtension: String = "aes") throws {
-        guard ["aes", "pgp", "offlineotp"].contains(fileExtension), (1...100).contains(keep), try directory.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink != true else {
+        guard ["aes", "offlineotp"].contains(fileExtension), (1...100).contains(keep), try directory.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink != true else {
             throw CocoaError(.fileWriteNoPermission)
         }
         let files = try FileManager.default.contentsOfDirectory(at: directory,

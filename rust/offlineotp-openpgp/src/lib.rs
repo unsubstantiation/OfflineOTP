@@ -17,7 +17,7 @@ use zeroize::Zeroize;
 
 /// Matches `BoundedInputReader.MAX_DOCUMENT_BYTES` and the Swift/Kotlin codecs.
 const MAX_DOCUMENT_BYTES: usize = 16 * 1024 * 1024;
-/// Encryption input headroom, matching `OpenPgpBackupCodec.seal`.
+/// Encryption input headroom for bounded OpenPGP messages.
 const MAX_PLAINTEXT_BYTES: usize = MAX_DOCUMENT_BYTES - 64;
 /// A backup is encrypted to a small, explicit recipient set.
 const MAX_RECIPIENTS: usize = 64;

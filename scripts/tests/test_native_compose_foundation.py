@@ -274,8 +274,6 @@ class NativeComposeFoundationTest(unittest.TestCase):
             'com/fairuniversal/offlineotp/ui/vault/EntryCopyDialog.kt',
             'com/fairuniversal/offlineotp/ui/vault/EncryptedExportDialog.kt',
             'com/fairuniversal/offlineotp/ui/vault/EncryptedRestoreDialog.kt',
-            'com/fairuniversal/offlineotp/ui/vault/OpenPgpExportDialog.kt',
-            'com/fairuniversal/offlineotp/ui/vault/OpenPgpImportDialog.kt',
             'com/fairuniversal/offlineotp/ui/vault/EmailImportDialog.kt',
             'com/fairuniversal/offlineotp/ui/vault/LinScpExportDialog.kt',
             'com/fairuniversal/offlineotp/ui/vault/LinScpImportDialog.kt',
@@ -327,8 +325,6 @@ class NativeComposeFoundationTest(unittest.TestCase):
             'MultiChoiceSelectionDialog(',
             'EncryptedExportDialog(',
             'EncryptedRestoreDialog(',
-            'OpenPgpExportDialog(',
-            'OpenPgpImportDialog(',
             'EmailImportDialog(',
             'LinScpExportDialog(',
             'LinScpImportDialog(',
@@ -505,7 +501,7 @@ class NativeComposeFoundationTest(unittest.TestCase):
         self.assertIn("private iOS sandbox container", ios_vc)
 
         host = (ROOT / 'ios/App/Sources/ComposeVaultHost.swift').read_text(encoding='utf-8')
-        backup_section = host[host.index('private func backupSurface()'):host.index('private func openPgpSection()')]
+        backup_section = host[host.index('private func backupSurface()'):host.index('private func editorSurface()')]
         self.assertNotIn('row("backupPassword"', backup_section)
         self.assertNotIn('passwordPromptSurface', host)
         self.assertIn('case "switchToUriImport":', host)
@@ -669,9 +665,3 @@ class NativeComposeFoundationTest(unittest.TestCase):
         csv = (ROOT / 'ios/Sources/OfflineOTPKit/PasswordCsvExport.swift').read_text(encoding='utf-8')
         self.assertIn('public static func create(', csv)
         self.assertIn('case missingIdentity', csv)
-
-
-
-
-
-

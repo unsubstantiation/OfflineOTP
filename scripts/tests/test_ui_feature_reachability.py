@@ -50,7 +50,7 @@ class UiFeatureReachabilityTest(unittest.TestCase):
         keys = set(re.findall(r'PortableToolItem\("(\w+)"', overview)) | {'autoLock'}
         handler = settings.split('private fun dispatchSettingsOverviewAction', 1)[1].split('private fun showSharedCardDisplay', 1)[0]
         handled = set(re.findall(r'"(\w+)"\s*->', handler))
-        self.assertGreaterEqual(len(keys), 35)
+        self.assertGreaterEqual(len(keys), 30)
         self.assertEqual(set(), keys - handled)
 
     def test_desktop_supplies_all_presenter_secondary_features(self):
@@ -66,7 +66,7 @@ class UiFeatureReachabilityTest(unittest.TestCase):
         keys = set(re.findall(r'row\("(\w+)"', catalogs))
         # Explicit informational rows are deliberately noninteractive, not missing features.
         information = {'info', 'info2', 'openpgpUnavailable', 'openpgpNotice'}
-        handler = host.split('private func surfaceAction(', 1)[1].split('func setOpenPgpData(', 1)[0]
+        handler = host.split('private func surfaceAction(', 1)[1].split('func importedQrImagePayload(', 1)[0]
         self.assertGreaterEqual(len(keys), 30)
         self.assertEqual(set(), keys - information - swift_cases(handler))
         self.assertIn('backupSurface().sections + settingsSurface().sections', host)
@@ -79,7 +79,7 @@ class UiFeatureReachabilityTest(unittest.TestCase):
                       'onEnableSnapshots =', 'HardwareCopyDialog(', 'HardwareOathDialog('):
             self.assertIn(route, desktop)
         host = (ROOT / 'ios/App/Sources/ComposeVaultHost.swift').read_text()
-        for key in ('vaultSnapshot', 'migrateVaultSnapshot', 'automaticBackup', 'automaticChooseSigningKey',
+        for key in ('vaultSnapshot', 'migrateVaultSnapshot', 'automaticBackup',
                     'hardwareEnrollNFC', 'hardwareEnrollUSB', 'hardwareSeedNFC', 'hardwareSeedUSB'):
             self.assertIn('row("' + key + '"', host)
             self.assertIn(key, swift_cases(host.split('private func surfaceAction(', 1)[1]))

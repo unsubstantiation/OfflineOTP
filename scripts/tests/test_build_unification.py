@@ -49,7 +49,6 @@ class BuildUnificationTest(unittest.TestCase):
         body = components[components.index('fun ScrollableDialogBody'):]
         self.assertIn('Column(Modifier.verticalScroll(rememberScrollState()))', body)
         for path in (
-            foundation / 'vault/OpenPgpImportDialog.kt',
             foundation / 'vault/EmailImportDialog.kt',
             foundation / 'vault/SharedPasswordImportDialog.kt',
             foundation / 'vault/UriImportDialog.kt',
@@ -59,9 +58,9 @@ class BuildUnificationTest(unittest.TestCase):
             self.assertIn('text = { ScrollableDialogBody {', form)
             self.assertIn('confirmButton =', form)
             self.assertIn('dismissButton =', form)
-        pgp = (foundation / 'vault/OpenPgpImportDialog.kt').read_text()
-        self.assertIn('RestoreModeSelection(replace = replace, busy = busy', pgp)
-        mode = (foundation / 'vault/RestoreModeDialog.kt').read_text()
+
+    def test_restore_mode_labels_remain_explicit(self):
+        mode = (ROOT / 'ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/RestoreModeDialog.kt').read_text()
         self.assertIn('else "Merge", enabled = !busy', mode)
         self.assertIn('else "Replace all current entries", enabled = !busy', mode)
 
@@ -94,21 +93,11 @@ class BuildUnificationTest(unittest.TestCase):
         self.assertIn('val submitted = password; password = ""; onRead(submitted)', form)
         self.assertNotIn('rememberSaveable', form)
 
-    def test_openpgp_recipient_bounds_email_identity_creation_and_persisted_tag_filters_are_aligned(self):
+    def test_email_identity_bounds_creation_and_persisted_tag_filters_are_aligned(self):
         bounds = (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableInputBounds.kt').read_text()
-        self.assertIn('const val MAX_OPENPGP_RECIPIENTS: Int = 64', bounds)
         self.assertIn('const val MAX_EMAIL_IDENTITIES: Int = 16', bounds)
 
-        pgp_dialog = (ROOT / 'ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/OpenPgpExportDialog.kt').read_text()
-        self.assertIn('maxRecipients: Int = PortableInputBounds.MAX_OPENPGP_RECIPIENTS', pgp_dialog)
-        desktop_pgp = (ROOT / 'desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/control/DesktopOpenPgpExport.kt').read_text()
-        self.assertIn('MAX_RECIPIENT_FILES = OpenPgpKeyFilePolicy.MAX_RECIPIENTS', desktop_pgp)
-        swift_pgp = (ROOT / 'ios/Sources/OfflineOTPKit/OpenPgp.swift').read_text()
-        self.assertIn('public static let maxRecipients = 64', swift_pgp)
         swift_host = (ROOT / 'ios/App/Sources/ComposeVaultHost.swift').read_text()
-        self.assertIn('OpenPgpBackupCodec.maxRecipients', swift_host)
-        self.assertIn('!openPgpRecipients.contains(data)', swift_host)
-
         email_dialog = (ROOT / 'ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedEmailSettingsDialog.kt').read_text()
         self.assertIn('Add SMTP identity', email_dialog)
         self.assertIn('PasswordVisualTransformation()', email_dialog)

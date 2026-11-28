@@ -116,7 +116,6 @@ class LifecycleAndVaultSessionGuardTest(unittest.TestCase):
         text = read_text(
             "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/BackupActivity.kt"
         )
-        self.assertIn("result.rawPayload", text)
         self.assertIn("STATE_CURRENT_TASK", text)
         self.assertIn("activePasswordDialog?.dismiss()", text)
 

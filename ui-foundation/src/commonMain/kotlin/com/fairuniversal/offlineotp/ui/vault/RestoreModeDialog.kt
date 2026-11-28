@@ -8,7 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 
-/** One merge/replace disclosure for encrypted, OpenPGP and native-picker restore flows. */
+/** One merge/replace disclosure for password-encrypted and native-picker restore flows. */
 @Composable
 fun RestoreModeSelection(replace: Boolean, busy: Boolean, onReplaceChange: (Boolean) -> Unit) {
     Text(text = "Merge keeps current entries and adds entries not already present.")

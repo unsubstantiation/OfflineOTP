@@ -40,10 +40,6 @@
     <string name="settings_title_backup_ask">Fråga efter filnamn</string>
     <string name="settings_title_backup_location">Standard plats för säkerhetskopiering</string>
     <string name="settings_title_backup_broadcasts">Säkerhetskopierings-Broadcasts</string>
-    <string name="settings_title_openpgp_provider">OpenPGP-leverantör</string>
-    <string name="settings_title_openpgp_key_encrypt">OpenPGP-krypteringsnyckel</string>
-    <string name="settings_title_openpgp_key_sign">OpenPGP-signeringsnyckeln (tillval)</string>
-    <string name="settings_title_openpgp_verify">Verifiera krypterade säkerhetskopior</string>
     <string name="settings_title_special_features">Aktivera specialfunktioner</string>
     <string name="settings_title_enable_screenshot">Aktivera skärmdumpar</string>
     <string name="settings_title_enable_android_backup_service">Aktivera Android-synkronisering</string>
@@ -81,8 +77,6 @@
     <string name="settings_desc_backup_location_set">Platsen för säkerhetskopiering har valts</string>
     <string name="settings_desc_auto_backup_password_enc">Skapar en ny krypterad säkerhetskopia när nya
         -poster läggs till, eller redigeras, om inställningsvillkoren är uppfyllda</string>
-    <string name="settings_desc_openpgp_verify">Krypterade säkerhetskopior importeras endast om de är
-        signerade med en giltig nyckel</string>
     <string name="settings_desc_special_features">Avmarkera för att inaktivera specialfunktionerna igen</string>
     <string name="settings_desc_clear_keystore">Radera krypteringsnyckeln från KeyStore</string>
     <!-- Toasts -->

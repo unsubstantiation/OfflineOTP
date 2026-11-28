@@ -4,34 +4,21 @@ import OfflineOTPPresentation
 
 /// Local record only: folder grants and backup password are encrypted together under the vault key.
 struct AutomaticBackupConfiguration: Codable, CustomStringConvertible {
-    let requiresSigning: Bool?
     let mode: String?
-    let recipientKeys: [Data]?
     let version: Int
     let folder: String
     let bookmark: Data?
     let password: String
     let minutes: Int
     let keep: Int
-    init(folder: URL, password: String, minutes: Int, keep: Int, recipientKeys: [Data] = [], requiresSigning: Bool = false, vaultCopy: Bool = false) throws {
+    init(folder: URL, password: String, minutes: Int, keep: Int, vaultCopy: Bool = false) throws {
         let access = folder.startAccessingSecurityScopedResource()
         defer { if access { folder.stopAccessingSecurityScopedResource() } }
-        guard !vaultCopy || (password.isEmpty && recipientKeys.isEmpty && !requiresSigning) else { throw VaultCryptoError.invalidParameters }
-        self.requiresSigning = requiresSigning
-        version = vaultCopy ? 3 : recipientKeys.isEmpty ? 1 : 2
-        mode = vaultCopy ? "vault-copy" : recipientKeys.isEmpty ? nil : "openpgp"; self.recipientKeys = recipientKeys.isEmpty ? nil : recipientKeys
+        guard !vaultCopy || password.isEmpty else { throw VaultCryptoError.invalidParameters }
+        version = vaultCopy ? 3 : 1
+        mode = vaultCopy ? "vault-copy" : nil
         self.folder = folder.path; self.password = password; self.minutes = minutes; self.keep = keep
         bookmark = access ? try folder.bookmarkData(options: [.minimalBookmark], includingResourceValuesForKeys: nil, relativeTo: nil) : nil
-    }
-    static func validRecipients(_ keys: [Data]) -> Bool {
-        guard keys.count <= 64, keys.allSatisfy({ $0.count <= 32768 }) else { return false }
-        let arrays = keys.map { data -> KotlinByteArray in
-            let bytes = KotlinByteArray(size: Int32(data.count))
-            for (i, byte) in data.enumerated() { bytes.set(index: Int32(i), value: Int8(bitPattern: byte)) }
-            return bytes
-        }
-        defer { for bytes in arrays { for i in 0..<bytes.size { bytes.set(index: i, value: 0) } } }
-        return BackupAutomationPolicy().validRecipients(keys: arrays)
     }
     var vaultCopy: Bool { version == 3 && mode == "vault-copy" }
     var description: String { "AutomaticBackupConfiguration(redacted)" }

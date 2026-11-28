@@ -1,9 +1,7 @@
 package com.fairuniversal.offlineotp.Activities
 
-import android.app.PendingIntent
 import android.content.ActivityNotFoundException
 import android.content.Intent
-import android.content.IntentSender
 import android.net.Uri
 import android.os.Bundle
 import android.util.Log
@@ -15,35 +13,18 @@ import android.widget.Toast
 import androidx.appcompat.widget.Toolbar
 
 
-import org.openintents.openpgp.IOpenPgpService2
-import org.openintents.openpgp.OpenPgpError
-import org.openintents.openpgp.OpenPgpSignatureResult
-import org.openintents.openpgp.util.OpenPgpApi
-import org.openintents.openpgp.util.OpenPgpServiceConnection
 import com.fairuniversal.offlineotp.Database.Entry
-import com.fairuniversal.offlineotp.openpgp.RpgpOpenPgpPort
 import com.fairuniversal.offlineotp.R
 import com.fairuniversal.offlineotp.Tasks.BackupTaskResult
 import com.fairuniversal.offlineotp.Tasks.EncryptedBackupTask
 import com.fairuniversal.offlineotp.Tasks.EncryptedRestoreTask
-import com.fairuniversal.offlineotp.Tasks.OpenPgpKeyFileBackupTask
-import com.fairuniversal.offlineotp.Tasks.OpenPgpKeyFileRestoreTask
-import com.fairuniversal.offlineotp.Tasks.PGPBackupTask
-import com.fairuniversal.offlineotp.Tasks.PGPRestoreTask
 import com.fairuniversal.offlineotp.Tasks.TaskFailure
 import com.fairuniversal.offlineotp.Tasks.TaskOutcome
 import com.fairuniversal.offlineotp.Tasks.UiBasedBackgroundTask
 import com.fairuniversal.offlineotp.Utilities.BackupHelper
 import com.fairuniversal.offlineotp.Utilities.BackupScreenOffPolicy
-import com.fairuniversal.offlineotp.Utilities.BoundedInputReader
-import com.fairuniversal.offlineotp.Utilities.BoundedOutput
 import com.fairuniversal.offlineotp.Utilities.Constants
 import com.fairuniversal.offlineotp.Utilities.DatabaseHelper
-import com.fairuniversal.offlineotp.Utilities.OpenPgpAvailability
-import com.fairuniversal.offlineotp.Utilities.OpenPgpKeyFilePolicy
-import com.fairuniversal.offlineotp.Utilities.OpenPgpMode
-import com.fairuniversal.offlineotp.Utilities.OpenPgpOutputPolicy
-import com.fairuniversal.offlineotp.Utilities.OpenPgpRecipientIds
 import com.fairuniversal.offlineotp.Utilities.StorageAccessHelper
 import com.fairuniversal.offlineotp.Utilities.VaultReadResult
 import com.fairuniversal.offlineotp.Utilities.VaultRestoreOperation
@@ -57,34 +38,18 @@ import com.fairuniversal.offlineotp.ui.host.CheckboxConfirmationComposeView
 import com.fairuniversal.offlineotp.domain.RestoreWorkflow
 import com.fairuniversal.offlineotp.ui.host.EncryptedExportComposeView
 import com.fairuniversal.offlineotp.ui.host.EncryptedRestorePasswordComposeView
-import com.fairuniversal.offlineotp.ui.host.EntryCopyComposeView
-import com.fairuniversal.offlineotp.ui.host.OpenPgpExportComposeView
 
-import java.io.ByteArrayInputStream
-import java.io.ByteArrayOutputStream
-import java.nio.charset.StandardCharsets
 import java.util.ArrayList
 import java.util.function.BooleanSupplier
 
 import javax.crypto.SecretKey
 
-/** Backup and restore screen for password-encrypted and OpenPGP backups. */
+/** Backup and restore screen for password-encrypted backups. */
 open class BackupActivity : BackgroundTaskActivity<BackupTaskResult>() {
     private var backupType: Constants.BackupType = Constants.BackupType.ENCRYPTED
     private var encryptionKey: SecretKey? = null
     private var restoreOperation: VaultRestoreOperation? = null
 
-    private var pgpServiceConnection: OpenPgpServiceConnection? = null
-    private var pgpServiceProvider: String? = null
-    private var pgpServiceReady = false
-    private var pgpServiceBinding = false
-    private var pgpServiceFailed = false
-    private var pgpConnectionRegistered = false
-    private var pgpConnectionToken = 0
-    private var pgpEncryptionUserIDs: List<String> = emptyList()
-
-    private var encryptTargetFile: Uri? = null
-    private var decryptSourceFile: Uri? = null
 
     private var backupOverview: BackupOverviewComposeView? = null
     private var backupEnabled = false
@@ -95,10 +60,6 @@ open class BackupActivity : BackgroundTaskActivity<BackupTaskResult>() {
     private var activePasswordDialog: ComposeDialogHost? = null
     private var pendingRestoreDocument: String? = null
     private var pendingRestoreWorkflow: RestoreWorkflow? = null
-    private var activeKeyFileDialog: ComposeDialogHost? = null
-    internal fun currentKeyFileDialog(): ComposeDialogHost? = activeKeyFileDialog
-    private val openPgpPort by lazy { RpgpOpenPgpPort() }
-    private val keyFileBackendAvailable by lazy { openPgpPort.isBackendAvailable() }
 
     private var reload = false
     private var allowExit = true
@@ -131,8 +92,6 @@ open class BackupActivity : BackgroundTaskActivity<BackupTaskResult>() {
             activeActionUri = savedInstanceState.getParcelable(STATE_ACTIVE_URI)
             activeActionReplace = savedInstanceState.getBoolean(STATE_ACTIVE_REPLACE, false)
             waitingForPassword = savedInstanceState.getBoolean(STATE_WAITING_FOR_PASSWORD, false)
-            encryptTargetFile = savedInstanceState.getParcelable(STATE_PGP_ENCRYPT_TARGET)
-            decryptSourceFile = savedInstanceState.getParcelable(STATE_PGP_DECRYPT_SOURCE)
             reload = savedInstanceState.getBoolean(STATE_RELOAD, false)
             replaceExisting = savedInstanceState.getBoolean(STATE_REPLACE_MODE, false)
             savedInstanceState.getString(STATE_CURRENT_TASK)?.let { savedTask ->
@@ -178,10 +137,8 @@ open class BackupActivity : BackgroundTaskActivity<BackupTaskResult>() {
         if (encryptionKey != null) restoreOperation = VaultRestoreOperation(this)
 
         val requestedTool = if (savedInstanceState == null) requestedVaultTool() else null
-        val resumeType = pendingResumeRequestCode?.let(::backupTypeForPickerRequest)
-            ?: requestedTool?.let(::backupTypeForPickerRequest)
         if (encryptionKey != null) {
-            setupBackupType(resumeType ?: settings!!.getDefaultBackupType(), persistSelection = resumeType == null)
+            setupBackupType(Constants.BackupType.ENCRYPTED)
         } else {
             backupWarning = getString(R.string.backup_desc_vault_locked_picker)
             backupEnabled = false
@@ -199,15 +156,12 @@ open class BackupActivity : BackgroundTaskActivity<BackupTaskResult>() {
         publishBackupOverview()
         if (encryptionKey != null) tryResumePendingPickerAction()
         if (requestedTool != null && pendingPickerRequestCode == null && pendingResumeRequestCode == null && canOperate()) {
-            // A shortcut opens the normal picker; all password/key-file/provider checks remain in
-            // the existing result path. OpenPGP provider setup may still require the Backup screen.
+            // A shortcut opens the normal picker; all password checks remain in
+            // the existing result path.
             when (requestedTool) {
-                Constants.INTENT_BACKUP_OPEN_DOCUMENT_CRYPT,
-                Constants.INTENT_BACKUP_OPEN_DOCUMENT_PGP -> chooseRestoreSource(requestedTool)
+                Constants.INTENT_BACKUP_OPEN_DOCUMENT_CRYPT -> chooseRestoreSource(requestedTool)
                 Constants.INTENT_BACKUP_SAVE_DOCUMENT_CRYPT -> showSaveFileSelector(
                     Constants.BACKUP_MIMETYPE_CRYPT, Constants.BackupType.ENCRYPTED, requestedTool)
-                Constants.INTENT_BACKUP_SAVE_DOCUMENT_PGP -> showSaveFileSelector(
-                    Constants.BACKUP_MIMETYPE_PGP, Constants.BackupType.OPEN_PGP, requestedTool)
             }
         }
     }
@@ -217,7 +171,7 @@ open class BackupActivity : BackgroundTaskActivity<BackupTaskResult>() {
         val view = backupOverview ?: return
         val ready = canOperate() && allowExit && pendingPickerRequestCode == null
         val formatNames = resources.getStringArray(R.array.backup_list_type_names)
-        val formats = listOf(Constants.BackupType.ENCRYPTED, Constants.BackupType.OPEN_PGP).map { type ->
+        val formats = listOf(Constants.BackupType.ENCRYPTED).map { type ->
             val label = formatNames.getOrNull(type.ordinal) ?: type.name
             PortableToolItem(key = "format:" + type.name, label = label,
                 value = if (type == backupType) "Selected" else "", enabled = ready)
@@ -246,19 +200,13 @@ open class BackupActivity : BackgroundTaskActivity<BackupTaskResult>() {
             "format:ENCRYPTED" -> {
                 setupBackupType(Constants.BackupType.ENCRYPTED)
             }
-            "format:OPEN_PGP" -> {
-                setupBackupType(Constants.BackupType.OPEN_PGP)
-            }
             "backup" -> if (backupEnabled) when (backupType) {
                 Constants.BackupType.ENCRYPTED -> showSaveFileSelector(Constants.BACKUP_MIMETYPE_CRYPT,
                     Constants.BackupType.ENCRYPTED, Constants.INTENT_BACKUP_SAVE_DOCUMENT_CRYPT)
-                Constants.BackupType.OPEN_PGP -> showSaveFileSelector(Constants.BACKUP_MIMETYPE_PGP,
-                    Constants.BackupType.OPEN_PGP, Constants.INTENT_BACKUP_SAVE_DOCUMENT_PGP)
                 Constants.BackupType.UNAVAILABLE -> Unit
             }
             "restore" -> if (restoreEnabled) when (backupType) {
                 Constants.BackupType.ENCRYPTED -> chooseRestoreSource(Constants.INTENT_BACKUP_OPEN_DOCUMENT_CRYPT)
-                Constants.BackupType.OPEN_PGP -> chooseRestoreSource(Constants.INTENT_BACKUP_OPEN_DOCUMENT_PGP)
                 Constants.BackupType.UNAVAILABLE -> Unit
             }
         }
@@ -273,209 +221,14 @@ open class BackupActivity : BackgroundTaskActivity<BackupTaskResult>() {
             .takeIf { backupTypeForPickerRequest(it) != null }
     }
 
-    /** Which OpenPGP engine the user selected; read fresh so a Settings change takes effect. */
-    private fun openPgpMode(): OpenPgpMode = settings!!.getOpenPGPMode()
-
-    private fun usesKeyFileMode(): Boolean = openPgpMode() == OpenPgpMode.KEY_FILE
-
-    /**
-     * Offers the in-app engine's actions only when the native backend and the needed key documents
-     * are present. The buttons stay disabled with a specific reason otherwise, mirroring the
-     * provider mode rather than failing after the user has picked a destination.
-     */
-    private fun updateKeyFileAvailability() {
-        try {
-            if (backupType != Constants.BackupType.OPEN_PGP || isFinishing()) return
-            val recipients = settings!!.getOpenPGPRecipientFiles()
-            val secretConfigured = settings!!.getOpenPGPSecretFile().isNotEmpty()
-            val availability = OpenPgpKeyFilePolicy.availability(
-                backendAvailable = keyFileBackendAvailable,
-                recipientCount = recipients.size,
-                secretKeyConfigured = secretConfigured
-            )
-            backupEnabled = availability.canEncrypt
-            restoreEnabled = availability.canRestore
-            val warning = when {
-                !keyFileBackendAvailable ->
-                    R.string.backup_desc_openpgp_backend_unavailable
-                !availability.canEncrypt -> R.string.backup_desc_openpgp_keyfiles_recipients
-                !availability.canRestore -> R.string.backup_desc_openpgp_keyfiles_secret
-                else -> 0
-            }
-            if (warning == 0) {
-                backupWarning = null
-            } else {
-                backupWarning = getString(warning)
-            }
-        } finally { publishBackupOverview() }
-    }
-
-    /** Shows the controls and warnings for the selected backup type and remembers the choice. */
-    private fun setupBackupType(type: Constants.BackupType, persistSelection: Boolean = true) {
-        try {
-            backupType = type
-            if (persistSelection) settings!!.setDefaultBackupType(type)
-
-            when (type) {
-                Constants.BackupType.ENCRYPTED -> {
-                    releaseOpenPgpService()
-                    backupDescription = getString(R.string.backup_label_crypt)
-                    backupWarning = null
-                    backupEnabled = true
-                    restoreEnabled = true
-                }
-                Constants.BackupType.OPEN_PGP -> {
-                    if (usesKeyFileMode()) {
-                        // No provider is involved, so do not hold a binding to one.
-                        releaseOpenPgpService()
-                        backupDescription = getString(R.string.backup_label_pgp_keyfiles)
-                        updateKeyFileAvailability()
-                        return
-                    }
-                    backupDescription = getString(R.string.backup_label_pgp)
-                    pgpEncryptionUserIDs = OpenPgpRecipientIds.parse(settings!!.getOpenPGPEncryptionUserIDs())
-                    val provider = settings!!.getOpenPGPProvider().trim()
-                    if (provider.isEmpty()) {
-                        releaseOpenPgpService()
-                        backupWarning = getString(R.string.backup_desc_openpgp_provider)
-                    } else {
-                        bindOpenPgpService(provider)
-                    }
-                    updateOpenPgpAvailability()
-                }
-                Constants.BackupType.UNAVAILABLE -> {
-                    releaseOpenPgpService()
-                    backupEnabled = false
-                    restoreEnabled = false
-                }
-            }
-        } finally { publishBackupOverview() }
-    }
-
-    /** Keeps one provider binding per activity; action buttons stay disabled until it is ready. */
-    private fun bindOpenPgpService(provider: String) {
-        val current = pgpServiceConnection
-        if (current != null && pgpServiceProvider == provider) {
-            if (current.isBound()) {
-                pgpServiceReady = true
-                pgpServiceBinding = false
-                pgpServiceFailed = false
-            } else if (!pgpServiceBinding && !pgpServiceFailed) {
-                pgpServiceBinding = true
-                pgpConnectionRegistered = true
-                current.bindToService()
-            }
-            return
-        }
-
-        releaseOpenPgpService()
-        val token = ++pgpConnectionToken
-        pgpServiceProvider = provider
-        pgpServiceBinding = true
-        pgpConnectionRegistered = true
-        val connection = OpenPgpServiceConnection(getApplicationContext(), provider,
-            object : OpenPgpServiceConnection.OnBound {
-                override fun onBound(service: IOpenPgpService2) {
-                    if (token != pgpConnectionToken || isFinishing()) return
-                    pgpServiceReady = service != null
-                    pgpServiceBinding = false
-                    pgpServiceFailed = !pgpServiceReady
-                    updateOpenPgpAvailability()
-                    android.os.Handler(android.os.Looper.getMainLooper()).post {
-                        if (token == pgpConnectionToken && !isFinishing()) tryResumePendingPickerAction()
-                    }
-                }
-
-                override fun onError(error: Exception) {
-                    if (token != pgpConnectionToken || isFinishing()) return
-                    pgpConnectionRegistered = false
-                    pgpServiceReady = false
-                    pgpServiceBinding = false
-                    pgpServiceFailed = true
-                    updateOpenPgpAvailability()
-                    val pendingRequest = pendingResumeRequestCode
-                    if (pendingRequest != null &&
-                        backupTypeForPickerRequest(pendingRequest) == Constants.BackupType.OPEN_PGP) {
-                        if (activeActionRequestCode == pendingRequest) discardActiveBackupDocument()
-                        clearPendingResumeAction(discardCreatedDocument = true)
-                        showBackupFeedback(R.string.backup_toast_openpgp_unavailable)
-                    }
-                }
-            })
-        pgpServiceConnection = connection
-        connection.bindToService()
-    }
-
-    private fun releaseOpenPgpService() {
-        pgpConnectionToken++
-        if (pgpConnectionRegistered) {
-            try {
-                pgpServiceConnection?.unbindFromService()
-            } catch (_: RuntimeException) {
-                // The provider may have failed before bindService registered a connection.
-            }
-        }
-        pgpConnectionRegistered = false
-        pgpServiceConnection = null
-        pgpServiceProvider = null
-        pgpServiceReady = false
-        pgpServiceBinding = false
-        pgpServiceFailed = false
-    }
-
-    /** Restore does not need recipients; encryption does. Never enable either before a live service. */
-    private fun updateOpenPgpAvailability() {
-        try {
-            if (backupType != Constants.BackupType.OPEN_PGP || isFinishing()) return
-            if (usesKeyFileMode()) {
-                updateKeyFileAvailability()
-                return
-            }
-            val provider = settings!!.getOpenPGPProvider().trim()
-            val connectionReady = pgpServiceConnection?.isBound() == true
-            if (provider.isEmpty()) {
-                backupWarning = getString(R.string.backup_desc_openpgp_provider)
-                backupEnabled = false
-                restoreEnabled = false
-                return
-            }
-            if (connectionReady) {
-                pgpServiceReady = true
-                pgpServiceBinding = false
-                pgpServiceFailed = false
-            }
-            val availability = OpenPgpAvailability.evaluate(
-                providerConfigured = true,
-                serviceReady = pgpServiceReady,
-                recipientCount = pgpEncryptionUserIDs.size
-            )
-            if (!availability.canRestore) {
-                backupWarning = getString(if (pgpServiceFailed) R.string.backup_desc_openpgp_unavailable
-                    else R.string.backup_desc_openpgp_connecting)
-                backupEnabled = false
-                restoreEnabled = false
-                return
-            }
-            restoreEnabled = availability.canRestore
-            backupEnabled = availability.canEncrypt
-            if (!availability.canEncrypt) {
-                backupWarning = getString(R.string.backup_desc_openpgp_keyid)
-            } else {
-                backupWarning = null
-            }
-        } finally { publishBackupOverview() }
-    }
-
-    private fun requireOpenPgpService(): IOpenPgpService2? {
-        val service = if (pgpServiceReady) pgpServiceConnection?.getService() else null
-        if (service == null) {
-            pgpServiceReady = false
-            pgpServiceBinding = false
-            pgpServiceFailed = true
-            updateOpenPgpAvailability()
-            showBackupFeedback(R.string.backup_toast_openpgp_unavailable)
-        }
-        return service
+    /** Password-encrypted backups are the sole manual backup format. */
+    private fun setupBackupType(type: Constants.BackupType) {
+        backupType = type
+        backupDescription = getString(R.string.backup_label_crypt)
+        backupWarning = null
+        backupEnabled = type == Constants.BackupType.ENCRYPTED
+        restoreEnabled = backupEnabled
+        publishBackupOverview()
     }
 
     private fun setActiveAction(requestCode: Int, uri: Uri, replace: Boolean) {
@@ -483,8 +236,6 @@ open class BackupActivity : BackgroundTaskActivity<BackupTaskResult>() {
         activeActionUri = uri
         activeActionReplace = replace
         waitingForPassword = false
-        encryptTargetFile = null
-        decryptSourceFile = null
     }
 
     private fun clearActiveAction() {
@@ -494,8 +245,6 @@ open class BackupActivity : BackgroundTaskActivity<BackupTaskResult>() {
         activeActionUri = null
         activeActionReplace = false
         waitingForPassword = false
-        encryptTargetFile = null
-        decryptSourceFile = null
     }
 
     private fun clearPendingResumeAction(discardCreatedDocument: Boolean) {
@@ -522,8 +271,6 @@ open class BackupActivity : BackgroundTaskActivity<BackupTaskResult>() {
     private fun backupTypeForPickerRequest(requestCode: Int): Constants.BackupType? = when (requestCode) {
         Constants.INTENT_BACKUP_OPEN_DOCUMENT_CRYPT,
         Constants.INTENT_BACKUP_SAVE_DOCUMENT_CRYPT -> Constants.BackupType.ENCRYPTED
-        Constants.INTENT_BACKUP_OPEN_DOCUMENT_PGP,
-        Constants.INTENT_BACKUP_SAVE_DOCUMENT_PGP -> Constants.BackupType.OPEN_PGP
         else -> null
     }
 
@@ -534,25 +281,19 @@ open class BackupActivity : BackgroundTaskActivity<BackupTaskResult>() {
         if (uri == null || uri.getScheme() != "content") {
             pendingResumeRequestCode = null
             pendingResumeUri = null
-            completedBackupNotice = if (requestCode == Constants.INTENT_BACKUP_SAVE_DOCUMENT_CRYPT ||
-                requestCode == Constants.INTENT_BACKUP_SAVE_DOCUMENT_PGP) "export_failed" else "import_failed"
+            completedBackupNotice = if (requestCode == Constants.INTENT_BACKUP_SAVE_DOCUMENT_CRYPT) "export_failed" else "import_failed"
             finishWithResult()
             return
         }
         val replace = pendingResumeReplace
         setActiveAction(requestCode, uri, replace)
         replaceExisting = replace
-        if (backupTypeForPickerRequest(requestCode) == Constants.BackupType.OPEN_PGP &&
-            !usesKeyFileMode() && pgpServiceConnection?.isBound() != true) return
-
         pendingResumeRequestCode = null
         pendingResumeUri = null
         pendingResumeReplace = false
         when (requestCode) {
             Constants.INTENT_BACKUP_OPEN_DOCUMENT_CRYPT -> doRestoreCrypt(uri)
-            Constants.INTENT_BACKUP_OPEN_DOCUMENT_PGP -> restoreEncryptedWithPGP(uri, null)
             Constants.INTENT_BACKUP_SAVE_DOCUMENT_CRYPT -> doBackupCrypt(uri)
-            Constants.INTENT_BACKUP_SAVE_DOCUMENT_PGP -> backupEncryptedWithPGP(uri, null)
             else -> {
                 discardActiveBackupDocument()
                 showBackupFeedback(R.string.backup_toast_import_failed)
@@ -561,8 +302,7 @@ open class BackupActivity : BackgroundTaskActivity<BackupTaskResult>() {
     }
 
     private fun isSaveDocumentRequest(requestCode: Int): Boolean =
-        requestCode == Constants.INTENT_BACKUP_SAVE_DOCUMENT_CRYPT ||
-            requestCode == Constants.INTENT_BACKUP_SAVE_DOCUMENT_PGP
+        requestCode == Constants.INTENT_BACKUP_SAVE_DOCUMENT_CRYPT
 
     private fun retainSelectedUriPermission(result: Intent?, uri: Uri?) {
         if (result == null || uri == null || uri.getScheme() != "content") return
@@ -609,8 +349,6 @@ open class BackupActivity : BackgroundTaskActivity<BackupTaskResult>() {
         outState.putParcelable(STATE_ACTIVE_URI, activeActionUri)
         outState.putBoolean(STATE_ACTIVE_REPLACE, activeActionReplace)
         outState.putBoolean(STATE_WAITING_FOR_PASSWORD, waitingForPassword)
-        outState.putParcelable(STATE_PGP_ENCRYPT_TARGET, encryptTargetFile)
-        outState.putParcelable(STATE_PGP_DECRYPT_SOURCE, decryptSourceFile)
         outState.putBoolean(STATE_RELOAD, reload)
         outState.putBoolean(STATE_REPLACE_MODE, replaceExisting)
         outState.putString(STATE_CURRENT_TASK, currentTask.name)
@@ -657,12 +395,9 @@ open class BackupActivity : BackgroundTaskActivity<BackupTaskResult>() {
         clearBackupFeedback()
         backupOverview?.clear()
         backupOverview = null
-        activeKeyFileDialog?.dismiss()
-        activeKeyFileDialog = null
         activePasswordDialog?.dismiss()
         activePasswordDialog = null
         encryptionKey = null
-        releaseOpenPgpService()
         super.onDestroy()
     }
 
@@ -677,8 +412,6 @@ open class BackupActivity : BackgroundTaskActivity<BackupTaskResult>() {
         backupOverview?.clear(getString(R.string.backup_desc_vault_locked_picker))
         encryptionKey = null
         waitingForPassword = false
-        activeKeyFileDialog?.dismiss()
-        activeKeyFileDialog = null
         activePasswordDialog?.dismiss()
         activePasswordDialog = null
         cancelBackgroundTask()
@@ -694,7 +427,7 @@ open class BackupActivity : BackgroundTaskActivity<BackupTaskResult>() {
         val activeCode = activeActionRequestCode
         val activeUri = activeActionUri
         if (activeCode != null && activeUri != null) {
-            // A password dialog, OpenPGP round trip, or in-flight task can also be interrupted by
+            // A password dialog or in-flight task can also be interrupted by
             // a relock. Resume the same file only after MainActivity authenticates again.
             forwardDeferredAction(activeCode, activeUri, activeActionReplace)
             return
@@ -769,28 +502,7 @@ open class BackupActivity : BackgroundTaskActivity<BackupTaskResult>() {
 
     private fun handleRestoreTaskResult(result: BackupTaskResult) {
         if (result.success) {
-            if (result.isPGP) {
-                val service = requireOpenPgpService() ?: run {
-                    clearActiveAction()
-                    return
-                }
-                val ciphertextBytes = result.rawPayload ?: result.payload!!.toByteArray(StandardCharsets.UTF_8)
-                val input = ByteArrayInputStream(ciphertextBytes)
-                val os = BoundedOutput(BoundedInputReader.MAX_DOCUMENT_BYTES)
-
-                val api = OpenPgpApi(this, service)
-                val resultIntent: Intent
-                try {
-                    resultIntent = api.executeApi(result.decryptIntent!!, input, os)
-                } catch (error: RuntimeException) {
-                    clearActiveAction()
-                    showBackupFeedback(R.string.backup_toast_import_failed)
-                    return
-                }
-                handleOpenPGPResult(resultIntent, os, result.uri, Constants.INTENT_BACKUP_DECRYPT_PGP)
-            } else {
-                previewRestore(result.payload!!, true)
-            }
+            previewRestore(result.payload!!, true)
         } else {
             clearActiveAction()
             if (result.messageId != 0)
@@ -819,9 +531,6 @@ open class BackupActivity : BackgroundTaskActivity<BackupTaskResult>() {
 
             backupEnabled = !running
             restoreEnabled = !running
-            if (!running && backupType == Constants.BackupType.OPEN_PGP) {
-                updateOpenPgpAvailability()
-            }
         } finally { publishBackupOverview() }
     }
 
@@ -866,19 +575,6 @@ open class BackupActivity : BackgroundTaskActivity<BackupTaskResult>() {
                 if (intent != null) {
                     doBackupCrypt(intent.data)
                 }
-            } else if (requestCode == Constants.INTENT_BACKUP_OPEN_DOCUMENT_PGP && resultCode == RESULT_OK) {
-                if (intent != null)
-                    restoreEncryptedWithPGP(intent.data, null)
-            } else if (requestCode == Constants.INTENT_BACKUP_SAVE_DOCUMENT_PGP && resultCode == RESULT_OK) {
-                if (intent != null)
-                    backupEncryptedWithPGP(intent.data, null)
-            } else if (requestCode == Constants.INTENT_BACKUP_ENCRYPT_PGP && resultCode == RESULT_OK) {
-                backupEncryptedWithPGP(encryptTargetFile, intent)
-            } else if (requestCode == Constants.INTENT_BACKUP_DECRYPT_PGP && resultCode == RESULT_OK) {
-                restoreEncryptedWithPGP(decryptSourceFile, intent)
-            } else if (requestCode == Constants.INTENT_BACKUP_ENCRYPT_PGP ||
-                requestCode == Constants.INTENT_BACKUP_DECRYPT_PGP) {
-                notifyOpenPgpFailure(requestCode)
             }
         } finally { publishBackupOverview() }
     }
@@ -888,8 +584,7 @@ open class BackupActivity : BackgroundTaskActivity<BackupTaskResult>() {
     /** Source selection is read-only. Merge/replace consent belongs to the validated preview. */
     private fun chooseRestoreSource(requestCode: Int) {
         if (!canOperate() || !allowExit) return
-        if (requestCode != Constants.INTENT_BACKUP_OPEN_DOCUMENT_CRYPT &&
-            requestCode != Constants.INTENT_BACKUP_OPEN_DOCUMENT_PGP) return
+        if (requestCode != Constants.INTENT_BACKUP_OPEN_DOCUMENT_CRYPT) return
         replaceExisting = false
         showOpenFileSelector(requestCode)
     }
@@ -956,8 +651,6 @@ open class BackupActivity : BackgroundTaskActivity<BackupTaskResult>() {
                 if (settings!!.isBackupLocationSet()) {
                     if (intentId == Constants.INTENT_BACKUP_SAVE_DOCUMENT_CRYPT) {
                         doBackupCrypt(null)
-                    } else if (intentId == Constants.INTENT_BACKUP_SAVE_DOCUMENT_PGP) {
-                        backupEncryptedWithPGP(null, null)
                     }
                 } else {
                     showBackupFeedback(R.string.backup_toast_no_location)
@@ -1156,372 +849,12 @@ open class BackupActivity : BackgroundTaskActivity<BackupTaskResult>() {
         }
     }
 
-    /** Confirms recipient key files through the shared OpenPGP export dialog, then encrypts. */
-    private fun backupWithKeyFile(uri: Uri?) {
-        if (!canOperate()) return
-        val recipients = settings!!.getOpenPGPRecipientFiles()
-        if (recipients.isEmpty()) {
-            discardActiveBackupDocument()
-            updateKeyFileAvailability()
-            showBackupFeedback(R.string.backup_toast_openpgp_no_recipients)
-            return
-        }
-        val recipientNames = recipients.map { raw ->
-            val parsed = Uri.parse(raw)
-            val resolved = StorageAccessHelper.getContentFileName(this, parsed)
-            resolved.takeIf { it.isNotBlank() && (it != "backup" || raw.endsWith("/backup")) }
-                ?: raw.substringAfterLast('/').takeIf(String::isNotBlank)
-                ?: getString(R.string.settings_title_openpgp_recipient_files)
-        }
-        waitingForPassword = true
-        activePasswordDialog?.dismiss()
-        activePasswordDialog = null
-        activeKeyFileDialog?.dismiss()
-        var confirmed = false
-        var exportDialog: OpenPgpExportComposeView? = null
-        val closeExportDialog = {
-            val h = exportDialog
-            if (activeKeyFileDialog === h) activeKeyFileDialog = null
-            h?.dismiss()
-            Unit
-        }
-        exportDialog = OpenPgpExportComposeView(
-            activity = this,
-            recipientNames = recipientNames,
-            maxRecipients = OpenPgpKeyFilePolicy.MAX_RECIPIENTS,
-            onExport = {
-                confirmed = true
-                waitingForPassword = false
-                closeExportDialog()
-                startKeyFileBackup(uri, recipients)
-            },
-            onDismiss = closeExportDialog
-        )
-        exportDialog.setOnDismissListener {
-            if (!confirmed) {
-                waitingForPassword = false
-                if (activeKeyFileDialog === exportDialog) activeKeyFileDialog = null
-                discardActiveBackupDocument()
-            }
-        }
-        activeKeyFileDialog = exportDialog
-        exportDialog.show()
-    }
-
-    private fun startKeyFileBackup(uri: Uri?, recipients: List<String>) {
-        if (!canOperate()) {
-            discardActiveBackupDocument()
-            return
-        }
-        try {
-            val entries = readOwnedEntries()
-            try {
-                startBackgroundTask(
-                    OpenPgpKeyFileBackupTask(this, entries, recipients, openPgpPort, uri),
-                    BackupTaskResult.ResultType.BACKUP)
-            } finally {
-                for (entry in entries) entry.destroy()
-            }
-        } catch (error: RuntimeException) {
-            discardActiveBackupDocument()
-            showBackupFeedback(R.string.backup_toast_export_failed)
-        }
-    }
-
-    /**
-     * Asks how the selected secret key is protected, then decrypts with the bundled backend.
-     *
-     * An unprotected key needs no passphrase, so the user can say so explicitly rather than being
-     * forced to type one. The passphrase is never stored; the task owns and clears it.
-     */
-    private fun restoreWithKeyFile(uri: Uri?) {
-        if (!canOperate()) return
-        val secretFile = settings!!.getOpenPGPSecretFile()
-        if (secretFile.isEmpty()) {
-            clearActiveAction()
-            updateKeyFileAvailability()
-            showBackupFeedback(R.string.backup_toast_openpgp_no_secret_key)
-            return
-        }
-        waitingForPassword = true
-        activePasswordDialog?.dismiss()
-        activePasswordDialog = null
-        activeKeyFileDialog?.dismiss()
-        var chooser: EntryCopyComposeView? = null
-        val closeChooser = {
-            val h = chooser
-            if (activeKeyFileDialog === h) activeKeyFileDialog = null
-            h?.dismiss()
-            Unit
-        }
-        chooser = EntryCopyComposeView(
-            activity = this,
-            title = getString(R.string.backup_dialog_openpgp_passphrase_title),
-            cancelLabel = getString(R.string.backup_dialog_openpgp_passphrase_cancel),
-            fields = listOf(
-                getString(R.string.backup_dialog_openpgp_passphrase_protected),
-                getString(R.string.backup_dialog_openpgp_passphrase_unprotected)
-            ),
-            message = getString(R.string.backup_dialog_openpgp_passphrase_message),
-            onSelect = { index ->
-                closeChooser()
-                if (index == 0) {
-                    promptForKeyFilePassphrase(uri, secretFile)
-                } else {
-                    waitingForPassword = false
-                    startKeyFileRestore(uri, secretFile, null)
-                }
-            },
-            onDismiss = {
-                closeChooser()
-                waitingForPassword = false
-                clearActiveAction()
-            }
-        )
-        activeKeyFileDialog = chooser
-        chooser.show()
-    }
-
-    private fun promptForKeyFilePassphrase(uri: Uri?, secretFile: String) {
-        if (!canOperate()) {
-            waitingForPassword = false
-            return
-        }
-        activePasswordDialog?.dismiss()
-        var passphraseSubmitted = false
-        var pwDialog: BiometricEnableComposeView? = null
-        val closeDialog = {
-            val h = pwDialog
-            if (activePasswordDialog === h) activePasswordDialog = null
-            h?.dismiss()
-            Unit
-        }
-        pwDialog = BiometricEnableComposeView(
-            activity = this,
-            title = getString(R.string.dialog_title_enter_password),
-            detail = getString(R.string.backup_dialog_openpgp_passphrase_message),
-            passwordLabel = getString(R.string.settings_hint_password),
-            confirmLabel = getString(android.R.string.ok),
-            cancelLabel = getString(android.R.string.cancel),
-            onConfirm = { passphrase ->
-                if (passphrase.isEmpty()) {
-                    getString(R.string.backup_dialog_openpgp_passphrase_message)
-                } else {
-                    val copied = passphrase.toCharArray()
-                    passphraseSubmitted = true
-                    waitingForPassword = false
-                    closeDialog()
-                    startKeyFileRestore(uri, secretFile, copied)
-                    null
-                }
-            },
-            onDismiss = closeDialog
-        )
-        pwDialog.setOnDismissListener {
-            if (!passphraseSubmitted) {
-                waitingForPassword = false
-                if (activePasswordDialog === pwDialog) activePasswordDialog = null
-                if (canOperate()) clearActiveAction()
-            }
-        }
-        activePasswordDialog = pwDialog
-        pwDialog.show()
-    }
-
-    private fun startKeyFileRestore(uri: Uri?, secretFile: String, passphrase: CharArray?) {
-        if (!canOperate()) {
-            passphrase?.fill('\u0000')
-            return
-        }
-        startBackgroundTask(
-            OpenPgpKeyFileRestoreTask(this, uri, secretFile, passphrase, openPgpPort),
-            BackupTaskResult.ResultType.RESTORE)
-    }
-
-    private fun restoreEncryptedWithPGP(uri: Uri?, decryptIntent: Intent?) {
-        if (!canOperate()) return
-        if (usesKeyFileMode()) {
-            restoreWithKeyFile(uri)
-            return
-        }
-        if (requireOpenPgpService() == null) {
-            clearActiveAction()
-            return
-        }
-        val intent = decryptIntent ?: Intent(OpenPgpApi.ACTION_DECRYPT_VERIFY)
-
-        val task = PGPRestoreTask(this, uri, intent)
-        startBackgroundTask(task, BackupTaskResult.ResultType.RESTORE)
-    }
-
-    private fun doBackupEncrypted(uri: Uri?, data: String, rawBytes: ByteArray? = null) {
-        if (!canOperate()) return
-        // The destination is a SAF content URI, not a raw external-storage path. Cloud providers
-        // and managed profiles are valid destinations even when shared storage is not mounted.
-        val task = PGPBackupTask(this, data, uri).apply {
-            rawPayload = rawBytes
-        }
-        startBackgroundTask(task, BackupTaskResult.ResultType.BACKUP)
-    }
-
-    private fun backupEncryptedWithPGP(uri: Uri?, encryptIntent: Intent?) {
-        if (!canOperate()) return
-        if (usesKeyFileMode()) {
-            backupWithKeyFile(uri)
-            return
-        }
-        val service = requireOpenPgpService() ?: run {
-            discardActiveBackupDocument()
-            return
-        }
-        if (pgpEncryptionUserIDs.isEmpty()) {
-            discardActiveBackupDocument()
-            updateOpenPgpAvailability()
-            showBackupFeedback(R.string.backup_toast_openpgp_no_recipients)
-            return
-        }
-        val entries: ArrayList<Entry>
-        val plainJSON: String
-        try {
-            entries = readOwnedEntries()
-            try {
-                plainJSON = DatabaseHelper.entriesToString(entries)
-            } finally {
-                for (entry in entries) entry.destroy()
-            }
-        } catch (error: RuntimeException) {
-            discardActiveBackupDocument()
-            showBackupFeedback(R.string.backup_toast_export_failed)
-            return
-        }
-
-        val intent: Intent
-        if (encryptIntent == null) {
-            intent = Intent()
-
-            if (settings!!.getOpenPGPSigningKey() != 0L) {
-                intent.setAction(OpenPgpApi.ACTION_SIGN_AND_ENCRYPT)
-                intent.putExtra(OpenPgpApi.EXTRA_SIGN_KEY_ID, settings!!.getOpenPGPSigningKey())
-            } else {
-                intent.setAction(OpenPgpApi.ACTION_ENCRYPT)
-            }
-
-            intent.putExtra(OpenPgpApi.EXTRA_USER_IDS, pgpEncryptionUserIDs.toTypedArray())
-            intent.putExtra(OpenPgpApi.EXTRA_REQUEST_ASCII_ARMOR, true)
-        } else {
-            intent = encryptIntent
-        }
-
-        val input = ByteArrayInputStream(plainJSON.toByteArray(StandardCharsets.UTF_8))
-        val os = BoundedOutput(BoundedInputReader.MAX_DOCUMENT_BYTES)
-        val api = OpenPgpApi(this, service)
-        val result: Intent
-        try {
-            result = api.executeApi(intent, input, os)
-        } catch (error: RuntimeException) {
-            discardActiveBackupDocument()
-            showBackupFeedback(R.string.backup_toast_export_failed)
-            return
-        }
-        handleOpenPGPResult(result, os, uri, Constants.INTENT_BACKUP_ENCRYPT_PGP)
-    }
-
-    /** Reads the OpenPGP API's output stream as UTF-8 text. */
-    fun outputStreamToString(os: ByteArrayOutputStream): String {
-        return String(os.toByteArray(), StandardCharsets.UTF_8)
-    }
-
-    /** Handles the OpenPGP API result; a pending user interaction is passed to the OpenPGP app. */
-    fun handleOpenPGPResult(result: Intent?, os: ByteArrayOutputStream?, file: Uri?, requestCode: Int) {
-        if (!canOperate()) return
-        if (result == null || (os is BoundedOutput && os.overflowed())) {
-            notifyOpenPgpFailure(requestCode)
-            return
-        }
-
-        when (result.getIntExtra(OpenPgpApi.RESULT_CODE, OpenPgpApi.RESULT_CODE_ERROR)) {
-            OpenPgpApi.RESULT_CODE_SUCCESS -> {
-                if (requestCode == Constants.INTENT_BACKUP_ENCRYPT_PGP) {
-                    val rawEncrypted = os?.toByteArray()
-                    val encryptedBackup = os?.let { outputStreamToString(it) } ?: ""
-                    if (rawEncrypted == null || rawEncrypted.isEmpty() ||
-                            !OpenPgpOutputPolicy.hasContent(encryptedBackup)) {
-                        discardActiveBackupDocument()
-                        showBackupFeedback(R.string.backup_toast_openpgp_empty)
-                        return
-                    }
-                    doBackupEncrypted(file, encryptedBackup, rawEncrypted)
-                } else if (requestCode == Constants.INTENT_BACKUP_DECRYPT_PGP) {
-                    val restoredJSON = os?.let { outputStreamToString(it) } ?: ""
-                    if (!OpenPgpOutputPolicy.hasContent(restoredJSON)) {
-                        clearActiveAction()
-                        showBackupFeedback(R.string.backup_toast_import_failed)
-                        return
-                    }
-                    if (settings!!.getOpenPGPVerify()) {
-                        val sigResult = result.getParcelableExtra<OpenPgpSignatureResult>(OpenPgpApi.RESULT_SIGNATURE)
-                        if (sigResult != null && sigResult.getResult() == OpenPgpSignatureResult.RESULT_VALID_KEY_CONFIRMED) {
-                            previewRestore(restoredJSON, true)
-                        } else {
-                            clearActiveAction()
-                            showBackupFeedback(R.string.backup_toast_openpgp_not_verified)
-                        }
-                    } else {
-                        previewRestore(restoredJSON, true)
-                    }
-                } else {
-                    notifyOpenPgpFailure(requestCode)
-                }
-            }
-            OpenPgpApi.RESULT_CODE_USER_INTERACTION_REQUIRED -> {
-                val pi = result.getParcelableExtra<PendingIntent>(OpenPgpApi.RESULT_INTENT)
-                if (pi == null) {
-                    notifyOpenPgpFailure(requestCode)
-                    return
-                }
-
-                // Preserve the target URI across the OpenPGP user-interaction round trip.
-                if (requestCode == Constants.INTENT_BACKUP_ENCRYPT_PGP) {
-                    encryptTargetFile = file
-                } else if (requestCode == Constants.INTENT_BACKUP_DECRYPT_PGP) {
-                    decryptSourceFile = file
-                }
-
-                try {
-                    startIntentSenderForResult(pi.intentSender, requestCode, null, 0, 0, 0)
-                } catch (error: IntentSender.SendIntentException) {
-                    notifyOpenPgpFailure(requestCode)
-                }
-            }
-            OpenPgpApi.RESULT_CODE_ERROR -> {
-                val error = result.getParcelableExtra<OpenPgpError>(OpenPgpApi.RESULT_ERROR)
-                if (error != null) {
-                    discardActiveBackupDocument()
-                    showBackupFeedback(
-                        String.format(getString(R.string.backup_toast_openpgp_error), error.getMessage()))
-                } else {
-                    notifyOpenPgpFailure(requestCode)
-                }
-            }
-            else -> notifyOpenPgpFailure(requestCode)
-        }
-    }
-
-    /** Shows the generic export or import failure for an OpenPGP request that could not proceed. */
-    private fun notifyOpenPgpFailure(requestCode: Int) {
-        discardActiveBackupDocument()
-        showBackupFeedback(if (requestCode == Constants.INTENT_BACKUP_ENCRYPT_PGP)
-            R.string.backup_toast_export_failed else R.string.backup_toast_import_failed)
-    }
-
     override fun shouldDestroyOnScreenOff(): Boolean {
         return BackupScreenOffPolicy.shouldFinish(
             allowExit = allowExit,
             pickerPending = pendingPickerRequestCode != null,
             actionPending = activeActionRequestCode != null ||
-                waitingForPassword ||
-                encryptTargetFile != null ||
-                decryptSourceFile != null,
+                waitingForPassword,
             resumePending = pendingResumeRequestCode != null
         )
     }
@@ -1537,8 +870,6 @@ open class BackupActivity : BackgroundTaskActivity<BackupTaskResult>() {
         private const val STATE_ACTIVE_URI = "active_uri"
         private const val STATE_ACTIVE_REPLACE = "active_replace"
         private const val STATE_WAITING_FOR_PASSWORD = "waiting_for_password"
-        private const val STATE_PGP_ENCRYPT_TARGET = "pgp_encrypt_target"
-        private const val STATE_PGP_DECRYPT_SOURCE = "pgp_decrypt_source"
         private const val STATE_RELOAD = "reload"
         private const val STATE_REPLACE_MODE = "replaceExisting"
         private const val STATE_CURRENT_TASK = "current_task"

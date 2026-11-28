@@ -35,9 +35,11 @@ class Agp9MigrationTest(unittest.TestCase):
     def test_engine_adapters_use_explicit_hierarchy_extension_not_fallback_edges(self):
         for module in ('ui', 'ui-model'):
             text = (ROOT / module / 'build.gradle').read_text()
-            for required in ('applyDefaultHierarchyTemplate {', "group('jvmHost')", 'withCompilations',
+            for required in ('applyDefaultHierarchyTemplate { hierarchy ->', 'hierarchy.common { common ->',
+                             "common.group('jvmHost') { jvmHost ->", 'jvmHost.withCompilations { compilation ->',
                              'KotlinPlatformType.jvm', 'KotlinPlatformType.androidJvm', 'jvmHostMain {'):
                 self.assertIn(required, text)
+            self.assertNotRegex(text, r'(?m)^\s+(?:common|group|withCompilations)\s*[({]')
             self.assertNotIn('dependsOn commonMain', text)
             self.assertNotIn('.dependsOn jvmHostMain', text)
             self.assertIn("project(':core')", text)

@@ -20,7 +20,7 @@ class NoPlainTextBackupTest(unittest.TestCase):
         match = re.search(r"enum class BackupType \{(.*?)\}", text, re.DOTALL)
         self.assertIsNotNone(match, "BackupType enum not found")
         members = [word.strip() for word in match.group(1).split(",") if word.strip()]
-        self.assertEqual(["ENCRYPTED", "OPEN_PGP", "UNAVAILABLE"], members,
+        self.assertEqual(["ENCRYPTED", "UNAVAILABLE"], members,
                          "plain-text must never become a backup/export type")
 
     def test_no_plaintext_export_constants(self):
@@ -40,7 +40,7 @@ class NoPlainTextBackupTest(unittest.TestCase):
             self.assertNotIn(banned, text, f"{banned} reintroduced a plain-text path")
         # Every `when (backupType)` branch set must cover the encrypted and OpenPGP types.
         for branch in re.finditer(r"when \(backupType\) \{(.*?)\n        \}", text, re.DOTALL):
-            for expected in ("BackupType.ENCRYPTED", "BackupType.OPEN_PGP", "BackupType.UNAVAILABLE"):
+            for expected in ("BackupType.ENCRYPTED", "BackupType.UNAVAILABLE"):
                 self.assertIn(expected, branch.group(1),
                               "a backup-type branch no longer covers all supported types")
 

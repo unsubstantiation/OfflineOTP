@@ -3,7 +3,7 @@ package com.fairuniversal.offlineotp.ui.vault
 /** Secondary actions, ordered and grouped without retaining callbacks or session data. */
 enum class VaultTool(val group: Group) {
     IMPORT_URI(Group.IMPORT), IMPORT_PASSWORDS(Group.IMPORT), IMPORT_EMAIL(Group.IMPORT), IMPORT_THUNDERBIRD(Group.IMPORT), IMPORT_LINSCP(Group.IMPORT),
-    AUTOMATIC_BACKUP(Group.BACKUP), EXPORT_ARCHIVES(Group.BACKUP), EXPORT_PASSWORDS(Group.BACKUP), EXPORT_EMAIL(Group.BACKUP), EXPORT_THUNDERBIRD(Group.BACKUP), EXPORT_ENCRYPTED(Group.BACKUP), RESTORE_ENCRYPTED(Group.BACKUP), EXPORT_LINSCP(Group.BACKUP), IMPORT_OPENPGP(Group.BACKUP), EXPORT_OPENPGP(Group.BACKUP),
+    AUTOMATIC_BACKUP(Group.BACKUP), EXPORT_ARCHIVES(Group.BACKUP), EXPORT_PASSWORDS(Group.BACKUP), EXPORT_EMAIL(Group.BACKUP), EXPORT_THUNDERBIRD(Group.BACKUP), EXPORT_ENCRYPTED(Group.BACKUP), RESTORE_ENCRYPTED(Group.BACKUP), EXPORT_LINSCP(Group.BACKUP),
     ENROLL_HARDWARE_UNLOCK(Group.SETTINGS), REMOVE_HARDWARE_UNLOCK(Group.SETTINGS), HARDWARE_COPY(Group.SETTINGS), HARDWARE_OATH(Group.SETTINGS), STORAGE_LOCATION(Group.SETTINGS), CHANGE_PASSWORD(Group.SETTINGS), CARD_LAYOUT(Group.SETTINGS), SEARCH_FIELDS(Group.SETTINGS), AUTO_LOCK(Group.SETTINGS), BACKUP_TIMESTAMP(Group.SETTINGS), EXPORT_PREFERENCES(Group.SETTINGS), IMPORT_PREFERENCES(Group.SETTINGS), SETTINGS(Group.SETTINGS), ABOUT(Group.SETTINGS);
 
     enum class Group { IMPORT, BACKUP, SETTINGS }
@@ -15,8 +15,6 @@ enum class VaultTool(val group: Group) {
         IMPORT_EMAIL -> strings.importEmail
         IMPORT_THUNDERBIRD -> strings.importThunderbird
         IMPORT_LINSCP -> strings.importLinScp
-        EXPORT_OPENPGP -> strings.exportOpenPgp
-        IMPORT_OPENPGP -> strings.importOpenPgp
         EXPORT_LINSCP -> strings.exportLinScp
         EXPORT_ARCHIVES -> strings.exportArchives
         EXPORT_PASSWORDS -> strings.exportPasswords
@@ -46,8 +44,6 @@ enum class VaultTool(val group: Group) {
         IMPORT_EMAIL -> actions.onImportEmail
         IMPORT_THUNDERBIRD -> actions.onImportThunderbird
         IMPORT_LINSCP -> actions.onImportLinScp
-        EXPORT_OPENPGP -> actions.onExportOpenPgp
-        IMPORT_OPENPGP -> actions.onImportOpenPgp
         EXPORT_LINSCP -> actions.onExportLinScp
         EXPORT_ARCHIVES -> actions.onExportArchives
         EXPORT_PASSWORDS -> actions.onExportPasswords

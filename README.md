@@ -27,7 +27,7 @@ one active vault. Keep a tested backup before upgrading or migrating.
 - Google Authenticator multipart export import with review before installation.
 - Separate OTP, Notes, SSH Keys, Passwords and Email tabs; search, tags and ordering.
 - Password-recoverable encrypted vaults, exact saved-vault copies, password-encrypted
-  exports and OpenPGP exports. Legacy format support is described in the format docs.
+  exports. OpenPGP is retained for credentials, keys and messages, not full-vault backups.
 - Optional local biometric/security-key unlock and automatic backups while unlocked.
 - Bundled issuer artwork. Brand names/logos identify their owners and imply no endorsement.
 - The UI uses the Dark Forest theme, with amber one-time codes.
@@ -64,12 +64,11 @@ need explicit password migration before portable recovery is available.
 - **Full backup:** an exact copy of the saved encrypted vault file. It recovers saved
   entries with the vault recovery password, not local device grants or all preferences.
 - **Password export:** a separate `.json.aes` document using its export password.
-- **OpenPGP export:** uses recipient keys; signing support depends on the selected engine/provider.
-  Do not assume a successful decrypt authenticates a sender or verifies a signature.
+- **OpenPGP vault backups:** removed, including manual import/export, automatic backups and migration.
 - **Preferences export:** separate, platform-specific settings; not a vault backup.
 - **Automatic backup:** choose the source, destination and retention explicitly. Desktop/iOS
   use session scheduling; Android uses save-triggered work. No locked-vault backups and
-  no persisted private signing keys/passphrases. Key changes can require reconfiguration.
+  vault-encrypted configuration. Key changes can require reconfiguration.
 
 Restore previews and confirmation do not synchronize independently edited vaults. HOTP
 counters on different copies advance independently. Hardware-held accounts are not in

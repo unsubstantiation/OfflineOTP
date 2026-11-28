@@ -3,12 +3,6 @@
     <string name="backup_activity_title">Резервні копії</string>
     <string name="backup_title_replace">Замінити існуючі дані</string>
     <string name="backup_desc_replace">Якщо це увімкнено, то усі старі записи замінюються на записи з імпортованої        резервної копії і залишаються лише записи з резервної копії. Якщо це вимкнено, старі записи і записи з вмісту резервної копії        об\'єднуються.</string>
-    <string name="backup_desc_openpgp_provider">Вам необхідно встановити додаток, який генерує OpenPGP ключі та увімкнути
-        його в <b>Налаштуваннях</b>, щоб використовувати цю функцію.
-    </string>
-    <string name="backup_desc_openpgp_keyid">Вам необхідно вибрати OpenPGP ключ у <b>Налаштування</b>, 
-        перед тим, як почати створювати зашифровану резервну копію.
-    </string>
     <!-- Dialogs -->
     <string name="backup_receiver_title_backup_failed">Резервне копіювання завершилося невдало</string>
     <string name="backup_receiver_title_backup_success">Резервне копiювання завершлося вдало</string>
@@ -33,19 +27,14 @@
     <string name="backup_toast_import_decryption_failed">Розшифрування резервної копії завершилось невдало</string>
     <string name="backup_toast_import_no_entries">Записів у імпортованих даних не знайдено</string>
     <string name="backup_toast_import_failed">Import from external storage failed</string>
-    <string name="backup_toast_openpgp_error">Помилка OpenPGP: %s</string>
-    <string name="backup_toast_openpgp_not_verified">Знайдено недійсний підпис</string>
     <string name="backup_toast_file_selection_failed">Can\'t open file selection dialog!</string>
     <string name="backup_label_type">Backup type: </string>
     <string name="backup_label_crypt">The backup will be stored encrypted with a custom password
         using AES 256-bit encryption. You can setup a default password in the settings if you
         don\'t want to have to enter it every time you create a backup.</string>
-    <string name="backup_label_pgp">The backup will be stored encrypted using the PGP key you
-        specified in the settings. The encryption will be handled by a 3rd party app.</string>
     <string name="backup_button_backup">Create backup</string>
     <string name="backup_button_restore">Restore backup</string>
     <string-array name="backup_list_type_names">
         <item>Full Encrypted Backup</item>
-        <item>OpenPGP</item>
     </string-array>
 </resources>

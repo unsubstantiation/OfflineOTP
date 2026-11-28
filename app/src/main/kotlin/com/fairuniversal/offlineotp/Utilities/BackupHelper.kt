@@ -10,7 +10,7 @@ import com.fairuniversal.offlineotp.R
 import java.util.UUID
 import java.util.function.BooleanSupplier
 
-/** Filenames, MIME types, and file I/O for encrypted and OpenPGP backups. */
+/** Filenames, MIME types, and file I/O for password-encrypted backups. */
 object BackupHelper {
     /** Resolved backup target [file], or [errorMessage] resource ID if creation failed. */
     open class BackupFile {
@@ -20,7 +20,6 @@ object BackupHelper {
 
     private fun backupMimeType(type: Constants.BackupType): String = when (type) {
         Constants.BackupType.ENCRYPTED -> Constants.BACKUP_MIMETYPE_CRYPT
-        Constants.BackupType.OPEN_PGP -> Constants.BACKUP_MIMETYPE_PGP
         else -> "application/octet-stream"
     }
 
@@ -33,7 +32,7 @@ object BackupHelper {
         if (backupLocation != null) {
             // Never truncate the last recoverable backup, even with timestamp naming disabled.
             val uniqueName = "otp_accounts_" + UUID.randomUUID() +
-                    (if (type == Constants.BackupType.OPEN_PGP) ".json.gpg" else ".json.aes")
+                    ".json.aes"
             backupFile.file = backupLocation.createFile(backupMimeType(type), uniqueName)
 
             // Neither an existing nor a new file is available
@@ -55,10 +54,6 @@ object BackupHelper {
                 if (settings.getIsAppendingDateTimeToBackups())
                     String.format(Constants.BACKUP_FILENAME_CRYPT_FORMAT, Tools.getDateTimeString())
                 else Constants.BACKUP_FILENAME_CRYPT
-            Constants.BackupType.OPEN_PGP ->
-                if (settings.getIsAppendingDateTimeToBackups())
-                    String.format(Constants.BACKUP_FILENAME_PGP_FORMAT, Tools.getDateTimeString())
-                else Constants.BACKUP_FILENAME_PGP
             else -> Constants.BACKUP_FILENAME_CRYPT
         }
     }

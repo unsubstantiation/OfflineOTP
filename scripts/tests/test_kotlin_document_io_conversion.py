@@ -24,7 +24,7 @@ class BackupHelperGuardTest(unittest.TestCase):
     def test_automatic_backup_names_are_unique(self):
         """A new UUID-named document is created; no existing backup is ever truncated."""
         self.assertIn('"otp_accounts_" + UUID.randomUUID()', self.text)
-        self.assertIn('.json.gpg" else ".json.aes"', self.text)
+        self.assertIn('".json.aes"', self.text)
         self.assertNotIn("createFile(backupMimeType(type), Constants.BACKUP_FILENAME", self.text,
                          "automatic backups must not write a fixed, truncatable filename")
 
@@ -37,10 +37,8 @@ class BackupHelperGuardTest(unittest.TestCase):
     def test_task_callers_supply_cancellation_or_permission_guards(self):
         """Legacy convenience overloads remain, but app tasks use the guarded versions."""
         tasks = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Tasks"
-        pgp = (tasks / "PGPBackupTask.kt").read_text(encoding="utf-8")
         encrypted = (tasks / "EncryptedBackupTask.kt").read_text(encoding="utf-8")
         change = (tasks / "ChangeEncryptionTask.kt").read_text(encoding="utf-8")
-        self.assertIn("StorageAccessHelper.saveFile(applicationContext, uri, bytes, this::canWrite)", pgp)
         self.assertIn("BackupHelper.backupToFile(applicationContext, uri, password, payload, this::canWrite)",
                       encrypted)
         self.assertIn(
@@ -68,7 +66,6 @@ class BackupHelperGuardTest(unittest.TestCase):
         self.assertIn("putInt(bytes, 9, iterations)", policy)
         self.assertIn("bytes[13] = parallelism.toByte()", policy)
         self.assertIn("salt.copyInto(bytes, 14)", policy)
-
 
 
 class StorageAccessHelperGuardTest(unittest.TestCase):

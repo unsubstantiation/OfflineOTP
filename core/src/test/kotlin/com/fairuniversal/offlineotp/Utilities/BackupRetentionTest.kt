@@ -23,7 +23,7 @@ class BackupRetentionTest {
     @Test
     fun onlyThisAppsAutomaticBackupNamesAreCandidates() {
         assertTrue(BackupRetention.isPrunableName("otp_accounts_$uuid.json.aes"))
-        assertTrue(BackupRetention.isPrunableName("otp_accounts_$uuid.json.gpg"))
+        assertFalse(BackupRetention.isPrunableName("otp_accounts_$uuid.json.gpg"))
         // Case-insensitive hex, as a UUID string may be upper case.
         assertTrue(BackupRetention.isPrunableName("otp_accounts_${uuid.uppercase()}.json.aes"))
 

@@ -12,7 +12,6 @@ public enum BackupFileNames {
     public static let timestampPattern = "yyyy-MM-dd_HH-mm-ss"
     public static let encryptedPrefix = "otp_accounts_"
     public static let encryptedSuffix = ".json.aes"
-    public static let openPgpSuffix = ".json.gpg"
     public static let fairEmailPrefix = "fairemail_backup_"
     public static let thunderbirdPrefix = "thunderbird_logins_"
     public static let linScpPrefix = "linscp_vault_"
@@ -34,17 +33,6 @@ public enum BackupFileNames {
         appendTimestamp
             ? encryptedPrefix + timestamp(date, timeZone: timeZone) + encryptedSuffix
             : "otp_accounts" + encryptedSuffix
-    }
-
-    /// Dated (or fixed when `appendTimestamp` is false) OpenPGP backup name.
-    public static func openPgp(
-        _ date: Date = Date(),
-        timeZone: TimeZone = .current,
-        appendTimestamp: Bool = true
-    ) -> String {
-        appendTimestamp
-            ? encryptedPrefix + timestamp(date, timeZone: timeZone) + openPgpSuffix
-            : "otp_accounts" + openPgpSuffix
     }
 
     /// Dated FairEmail JSON backup name.

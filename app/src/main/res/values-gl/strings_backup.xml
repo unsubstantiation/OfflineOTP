@@ -4,12 +4,6 @@
     <string name="backup_title_replace">Substituír as entradas existentes</string>
     <string name="backup_desc_replace">Se a activas, todas as entradas antigas reemplazaranse ao importar
    a copia e só aparecerán as da copia. Sa a desactivas aparecerán tanto as entradas antigas como as do respaldo.</string>
-    <string name="backup_desc_openpgp_provider">Necesitas instalar unha aplicación OpenPGP e activala
-        na <b>configuración</b> para usar esta opción.
-    </string>
-    <string name="backup_desc_openpgp_keyid">Necesitas seleccionar unha chave OpenPGP nos <b>Axustes</b>
-        antes de crear unha copia de apoio cifrada.
-    </string>
     <!-- Dialogs -->
     <string name="backup_receiver_title_backup_failed">Erro na copia de apoio</string>
     <string name="backup_receiver_title_backup_success">Copia realizada correctamente</string>
@@ -37,19 +31,14 @@
     <string name="backup_toast_import_decryption_failed">Erro ao descifrar a copia de apoio</string>
     <string name="backup_toast_import_no_entries">Non se atoparon elementos nos datos importados</string>
     <string name="backup_toast_import_failed">Fallou a importación desde almacenaxe externa</string>
-    <string name="backup_toast_openpgp_error">Error OpenPGP: %s</string>
-    <string name="backup_toast_openpgp_not_verified">Non se detectou unha sinatura verificable</string>
     <string name="backup_toast_file_selection_failed">Non se pode abrir o cadro de selección!</string>
     <string name="backup_label_type">Tipo de copia: </string>
     <string name="backup_label_crypt">A copia vaise gardar cifrada cun contrasinal personal
         utilizando cifrado AES 256-bit. Podes configurar o contrasinal por defecto nos axustes se
         non queres ter que escribilo cada vez que fas unha copia de apoio.</string>
-    <string name="backup_label_pgp">A copia de apoio vaise gardar cifrada utilizando a chave PGP que
-        indiques nos axustes. O cifrado será realizado por unha app de terceiros.</string>
     <string name="backup_button_backup">Crear copia de apoio</string>
     <string name="backup_button_restore">Restablecer copia de apoio</string>
     <string-array name="backup_list_type_names">
         <item>Cifrada</item>
-        <item>OpenPGP</item>
     </string-array>
 </resources>

@@ -6,12 +6,9 @@ import com.fairuniversal.offlineotp.Utilities.EncryptedBackupCodec
 import com.fairuniversal.offlineotp.Utilities.MigrationBatchCollector
 import com.fairuniversal.offlineotp.Utilities.MigrationBatchStatus
 import com.fairuniversal.offlineotp.Utilities.MigrationParseResult
-import com.fairuniversal.offlineotp.Utilities.OpenPgpBackupCodec
 import com.fairuniversal.offlineotp.Utilities.VaultRestoreMerge
-import com.fairuniversal.offlineotp.Utilities.OpenPgpPort
 import com.fairuniversal.offlineotp.Utilities.QrImageDecoder
 import com.fairuniversal.offlineotp.Utilities.QrImport
-import com.fairuniversal.offlineotp.desktop.openpgp.RpgpOpenPgpPort
 import com.fairuniversal.offlineotp.desktop.qr.ZxingQrDecoder
 
 import com.fairuniversal.offlineotp.domain.RestoreWorkflow
@@ -21,8 +18,7 @@ import java.security.GeneralSecurityException
 /**
  * Headless backup, restore and QR-import workflows for the unlocked vault. The Swing dialogs only
  * collect passwords, key files and image files; every byte-level operation lives here and is
- * covered by headless tests. Password backups use the shared [EncryptedBackupCodec], OpenPGP the
- * [OpenPgpBackupCodec] over an injected [OpenPgpPort], and QR images a [QrImageDecoder] whose text
+ * covered by headless tests. Password backups use the shared [EncryptedBackupCodec], and QR images a [QrImageDecoder] whose text
  * is routed by the portable [QrImport].
  *
  * QR import mirrors the Android flow: a duplicate issuer is only imported when
@@ -32,7 +28,6 @@ import java.security.GeneralSecurityException
 class BackupCoordinator(
     private val controller: VaultController,
     private val state: DesktopVaultState,
-    private val pgpPort: OpenPgpPort = RpgpOpenPgpPort(),
     private val qrDecoder: QrImageDecoder = ZxingQrDecoder(),
     private val duplicateIssuerPolicy: DuplicateIssuerPolicy = DuplicateIssuerPolicy { false }
 ) {
@@ -72,17 +67,6 @@ class BackupCoordinator(
     @Throws(GeneralSecurityException::class, IOException::class)
     fun restoreEncrypted(password: String, data: ByteArray, replace: Boolean = false): Int {
         return restoreDocument(EncryptedBackupCodec.open(password, data), replace)
-    }
-
-    @Throws(GeneralSecurityException::class, IOException::class)
-    fun openPgpBackup(recipientKeyBlocks: List<ByteArray>): ByteArray =
-        OpenPgpBackupCodec.seal(pgpPort, VaultJson.entriesToString(state.snapshot()), recipientKeyBlocks)
-
-    @Throws(GeneralSecurityException::class, IOException::class)
-    fun restoreOpenPgp(message: ByteArray, secretKeyBlock: ByteArray, passphrase: CharArray?,
-                       replace: Boolean = false): Int {
-        return restoreDocument(
-            OpenPgpBackupCodec.open(pgpPort, message, secretKeyBlock, passphrase), replace)
     }
 
     /**

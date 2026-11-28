@@ -23,7 +23,7 @@ Some operations intentionally live in nested dialogs rather than the main menu.
 | Browser password CSV and password archives | Tools → password import/export; archive export is separate from CSV and requires eligible entries |
 | FairEmail, Thunderbird and LinSCP | Tools → named import/export actions, then format-specific review/selection |
 | Exact saved-vault copy and legacy migration | Tools → encrypted backup/export → full file copy or explicit migration; distinct from separately encrypted exports |
-| Password/OpenPGP export and restore | Tools → encrypted/OpenPGP backup actions → credentials/keys, preview and confirmation |
+| Password-encrypted export and restore | Tools → encrypted backup actions → password, preview and confirmation |
 | Automatic backups | Desktop/iOS: Tools → automatic backups; Android: Settings → backup controls. Mode, credentials, folder and retention remain explicit |
 | Password change, auto-lock, display/search options | Tools → named settings; Android's Settings page also exposes authentication/encryption, privacy, input, tap, language, provider and special-feature policies |
 | Preferences and filename timestamps | Tools → import/export preferences and backup filename timestamp setting; preferences remain platform-specific |
@@ -47,8 +47,7 @@ Some operations intentionally live in nested dialogs rather than the main menu.
   management, matching the main Compose menu's secondary capabilities.
 - Informational tool rows display label, description and value without becoming
   clickable. Disabled/informational capability notices are not operational features.
-- Platform-specific services are not universal features: Android's external OpenPGP
-  provider, screenshot/IME policies and panic controls do not imply desktop/iOS
+- Platform-specific services are not universal features: Android's screenshot/IME policies and panic controls do not imply desktop/iOS
   equivalents. Desktop system biometry and hardware OpenPGP agent integration are
   not implemented. See [iOS hardware limits](ios-hardware.md) for unsupported key
   management and NFC/USB-C acceptance requirements.

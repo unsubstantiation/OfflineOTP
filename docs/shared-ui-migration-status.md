@@ -43,10 +43,10 @@ remaining production Swift until callers migrate.
 
 ## Safety and release handoff
 
-- Full backups copy the saved portable encrypted vault. Separate password/OpenPGP
+- Full backups copy the saved portable encrypted vault. Separate password-encrypted
   exports and preferences exports are different operations.
 - Lock/background/close must invalidate stale requests and cancel secret-bearing work.
-- Signing credentials remain session-only; no locked-vault automatic backup.
+- No locked-vault automatic backup. OpenPGP full-vault backups/imports are removed.
 - Do not run concurrent clients against one writable vault or discard recoverable
   candidates after an interrupted rekey/migration.
 

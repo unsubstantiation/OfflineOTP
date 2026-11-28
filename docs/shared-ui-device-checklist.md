@@ -36,7 +36,7 @@ Record OS/build/flavor, device, steps and observed result for failures.
       existing behavior. Native permission, biometric, device-credential and provider sheets stay native.
 - [ ] Settings import: same-session success after recreation, skipped counts and secrets-present notice;
       rotate again or replace the session and verify no unintended replay of the import or notice.
-- [ ] Backup encrypted/OpenPGP export/restore success and closing picker failures return one allowlisted
+- [ ] Backup password-encrypted export/restore success and closing picker failures return one allowlisted
       result to the matching vault frame; notices contain no document contents, labels or filenames.
 - [ ] Detached post-restore auto-backup failures remain visible through their native background adapter.
 - [ ] About generated licenses, URL/clipboard fallback, version-tap count/reset and feature opt-in.
@@ -54,8 +54,8 @@ Record OS/build/flavor, device, steps and observed result for failures.
       stops on lock/disable, ignores stale completions and never falls back to encrypted exports.
 - [ ] Desktop/iOS: coalesced saves, periodic/manual scheduling, separate `.offlineotp` retention,
       exclusive creation, private permissions, iOS Files grant lifetime; verify provider failures.
-- [ ] Existing v1 password/v2 OpenPGP configurations retain their mode. Session signing remains
-      paused until reloaded, never silently replaced by unsigned output or a full-file copy.
+- [ ] Existing v1 password/v3 vault-copy configurations retain their mode. Retired v2 OpenPGP
+      configurations fail visibly and require reconfiguration or explicit forgetting.
 - [ ] Copies made before a password change still require the old recovery password. Verify restored
       automatic configuration either resumes correctly or visibly requires reconfiguration.
 
@@ -118,31 +118,12 @@ See `shared-ui-native-validation.md` for detailed historical scenarios and workf
       The vault remains usable, unknown tap actions do not reveal/copy, supported search fields
       survive mixed unknown values, and reads do not overwrite the stored newer-client values.
 
-## Unsigned automatic OpenPGP acceptance
-- [ ] Configure verified public certificates; test a restore with each intended private key. Confirm
-      the entire vault (including concealed entries) is encrypted and no plaintext file is produced.
-- [ ] Relaunch/unlock and verify the mode, destination and schedule resume. Replacing/deleting the
-      original public-key files must not change recipients or stop a configured snapshot from working.
-- [ ] Invalid/expired/revoked certificates and an unavailable engine fail visibly without publishing
-      a backup. No password or plaintext fallback. The UI must continue to say unsigned.
-- [ ] Cancel/lock/background before queued encryption; no file starts. A write already underway may
-      finish. Re-enabling cannot publish an old completion or re-arm an old timer.
-- [ ] Switch password/OpenPGP modes; retention removes only matching current-mode files and leaves
-      prior-mode/manual/symlink files intact. Verify 32 KiB combined and 64-recipient admission limits.
-
-## Session-only signing acceptance
-- [ ] Enable signing with a verified private signing key and passphrase; decrypt with each recipient,
-      then verify the inner signature using an independent trusted OpenPGP tool and signing certificate.
-      In-app restore must not claim that signer identity was verified.
-- [ ] Incorrect passphrase, revoked/expired key, no data-signing capability, missing/old native library:
-      fail without a file and without any unsigned retry. Rebuild native binaries with new bindings.
-- [ ] Inspect encrypted configuration after unlocking it in a test harness: only `requiresSigning`
-      and public certificates are present; no private signing key, passphrase or private-key path/grant.
-- [ ] Lock/background/vault close revokes queued signing work; reopening shows a signing-credentials
-      reload requirement, not an unsigned backup. Existing public-recipient snapshots remain intact.
-- [ ] On iOS, verify signing key selection opens in place with a temporary security-scoped read grant,
-      without an app-owned imported document copy or persisted signing-file bookmark.
-
+## Retired OpenPGP backups
+- [ ] No manual/automatic full-vault OpenPGP export, import, recipient or signing controls remain.
+- [ ] Existing v2 OpenPGP automatic configurations fail visibly and can be forgotten; no conversion
+      or fallback to password encryption, unsigned encryption or full-file copies.
+- [ ] Password exports and exact vault copies still restore; retention never deletes old PGP files.
+- [ ] Credential/key/message OpenPGP operations and native engine packaging remain intact.
 
 ## OATH mutations and retired Android compatibility trees
 - [ ] On each host, delete only the selected hardware account after typed `DELETE`; wrong key,
@@ -158,7 +139,7 @@ See `shared-ui-native-validation.md` for detailed historical scenarios and workf
       callback: it neither changes the key nor closes the replacement. Background/lock clears secrets.
 - [ ] Android Hardware and Hardware Unlock contain only Compose UI, with no hidden EditText/Buttons.
       Verify password entry, HOTP consent/expiry/copy, cancellation, touch, reconnect and accessibility.
-- [ ] Android Backup contains only Compose UI. Confirm OpenPGP/key-file/provider availability and
+- [ ] Android Backup contains only Compose UI. Confirm password-encrypted backup availability and
       warnings, busy admission, picker cancellation and vault relock retain their existing semantics.
       Choose replace/merge, recreate while the picker is open, then verify that exact mode resumes
       after authentication. No hidden Switch or Spinner supplies operation state anymore.

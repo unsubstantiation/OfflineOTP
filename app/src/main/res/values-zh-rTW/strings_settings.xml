@@ -40,10 +40,6 @@
     <string name="settings_title_backup_ask">詢問檔案名</string>
     <string name="settings_title_backup_location">預設備份位置</string>
     <string name="settings_title_backup_broadcasts">備份廣播</string>
-    <string name="settings_title_openpgp_provider">OpenPGP 提供者</string>
-    <string name="settings_title_openpgp_key_encrypt">OpenPGP 加密金鑰</string>
-    <string name="settings_title_openpgp_key_sign">OpenPGP 簽署密鑰 (可選)</string>
-    <string name="settings_title_openpgp_verify">驗證加密的備份</string>
     <string name="settings_title_special_features">啟用特殊功能</string>
     <string name="settings_title_enable_screenshot">允許擷取螢幕</string>
     <string name="settings_title_enable_android_backup_service">啟用 Android 同步處理</string>
@@ -76,7 +72,6 @@
     <string name="settings_desc_backup_location_set">備份位置已選擇</string>
     <string name="settings_desc_auto_backup_password_enc">如果滿足設定的條件的話，新增項目或
         編輯時建立新的加密備份。</string>
-    <string name="settings_desc_openpgp_verify">僅匯入有效金鑰簽署的加密備份</string>
     <string name="settings_desc_special_features">取消選中以再次禁用特殊功能</string>
     <string name="settings_desc_clear_keystore">從金鑰庫中刪除加密金鑰</string>
     <!-- Toasts -->

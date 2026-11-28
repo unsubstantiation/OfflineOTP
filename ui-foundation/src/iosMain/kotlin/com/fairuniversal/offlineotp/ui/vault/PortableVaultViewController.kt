@@ -514,40 +514,6 @@ private fun RenderSharedSurface(
                 onDismiss = onDismiss
             )
         }
-        "openpgpExportDialog" -> {
-            val recipientNames = rows.filter { it.key.startsWith("recipient:") }.map { it.title }
-            OpenPgpExportDialog(
-                busy = dialog.busy,
-                recipientNames = recipientNames,
-                error = dialog.message.ifEmpty { null },
-                onChooseKey = { onAction("openpgpRecipient") },
-                onClearKeys = { onAction("openpgpClearRecipients") },
-                onExport = { onAction("openpgpExport") },
-                onDismiss = onDismiss
-            )
-        }
-        "openpgpRestore" -> {
-            val count = rowValue("previewCount").toIntOrNull()
-            val keySelected = rowDetail("openpgpSecret") == "Key selected"
-            OpenPgpImportDialog(
-                inputKey = dialogKey,
-                busy = dialog.busy,
-                count = count,
-                failed = dialog.message.isNotEmpty(),
-                keySelected = keySelected,
-                onChooseKey = { onAction("openpgpSecret") },
-                onClearKey = { onAction("openpgpClearSecret") },
-                onRead = { passphrase ->
-                    surfaceActions.change("passphrase", passphrase)
-                    onAction("openpgpPreview")
-                },
-                onConfirm = { replace ->
-                    surfaceActions.change("replace", if (replace) "true" else "false")
-                    confirm()
-                },
-                onDismiss = onDismiss
-            )
-        }
         "fairEmailImport" -> {
             val count = rowValue("previewCount").toIntOrNull()
             EmailImportDialog(
@@ -701,7 +667,7 @@ private fun RenderSharedSurface(
             title = dialog.title,
             guidance = listOf(
                 "The app container holds the encrypted vault, automatic backup, and portable preferences. Keep device backups encrypted. External exports may contain plaintext secrets and are not listed here.",
-                "Files live inside this app's private iOS sandbox container. Use encrypted or OpenPGP backups to move accounts to another device."
+                "Files live inside this app's private iOS sandbox container. Use password-encrypted backups to move accounts to another device."
             )
         )
         "settings", "backups" -> SharedVaultToolsDialog(

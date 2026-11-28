@@ -75,8 +75,7 @@ class SharedUiFeedbackTest(unittest.TestCase):
             self.assertIn("VaultSession.isCurrent(generation)", host)
             self.assertIn("EXTRA_VAULT_TOOL_GENERATION)?.toLongOrNull()", host)
         main = (base / "MainActivity.kt").read_text()
-        for callback in ("onExportEncrypted", "onRestoreEncrypted", "onExportOpenPgp",
-                         "onImportOpenPgp", "onExportPreferences", "onImportPreferences"):
+        for callback in ("onExportEncrypted", "onRestoreEncrypted", "onExportPreferences", "onImportPreferences"):
             self.assertIn(callback + " = { launch", main)
 
     def test_preferences_export_disclosure_is_shared_by_all_builds(self):
@@ -103,13 +102,12 @@ class SharedUiFeedbackTest(unittest.TestCase):
         self.assertIn("mutableStateOf(false)", mode)
         self.assertIn("Warning: Restore will delete all current entries", mode)
         self.assertIn("if (!busy) onReplaceChange(true)", mode)
-        for name in ("EncryptedRestoreDialog.kt", "OpenPgpImportDialog.kt"):
+        for name in ("EncryptedRestoreDialog.kt",):
             form = (FOUNDATION / name).read_text()
             self.assertIn("RestoreModeSelection(replace = replace, busy = busy", form)
             self.assertNotIn("Selected: Replace all current entries", form)
         backup = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/BackupActivity.kt").read_text()
         self.assertIn("chooseRestoreSource(Constants.INTENT_BACKUP_OPEN_DOCUMENT_CRYPT)", backup)
-        self.assertIn("chooseRestoreSource(Constants.INTENT_BACKUP_OPEN_DOCUMENT_PGP)", backup)
         self.assertIn("chooseRestoreSource(requestedTool)", backup)
         self.assertNotIn("activeRestoreModeDialog", backup)
         self.assertIn("Backup contains ${workflow.count} entries", backup)
@@ -293,44 +291,10 @@ class SharedUiFeedbackTest(unittest.TestCase):
         for key in ("minimize_on_copy", "focus_search_on_start", "hide_global_timeout"):
             self.assertIn("R.string.settings_key_" + key, adapter)
 
-    def test_openpgp_overview_uses_shared_engine_form_and_native_key_adapters(self):
-        settings = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/SettingsActivity.kt").read_text()
-        form = settings.split("private fun showSharedOpenPgpMode", 1)[1].split("private fun showSharedVaultBehavior", 1)[0]
-        for marker in ("SingleChoiceSelectionComposeView(", "OpenPgpMode.preferenceValue(it) == raw",
-                       "modes.any { it == null }", "VaultSession.isCurrent(generation)",
-                       "applyOpenPgpMode(this, requireNotNull(modes[index]))"):
-            self.assertIn(marker, form)
-        self.assertIn('"pgpRecipients" -> if (settings!!.getOpenPGPMode() == OpenPgpMode.KEY_FILE) requestOpenPgpKeyFiles(true)', settings)
-        self.assertIn('"pgpSecret" -> if (settings!!.getOpenPGPMode() == OpenPgpMode.KEY_FILE) requestOpenPgpKeyFiles(false)', settings)
-        self.assertIn('"pgpProvider" -> showSharedPgpProvider()', settings)
-        provider = settings.split("private fun showSharedPgpProvider()", 1)[1].split("private var credentialsTask", 1)[0]
-        self.assertIn("settings!!.getOpenPGPMode() != OpenPgpMode.PROVIDER", provider)
-        self.assertIn("installedPgpProviders().any", provider)
-        adapter = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/AndroidPreferencesPort.kt").read_text().split("fun Settings.applyOpenPgpMode", 1)[1].split("fun Settings.applyOpenPgpProviderOptions", 1)[0]
-        self.assertIn("mode: OpenPgpMode", adapter)
-        self.assertIn("OpenPgpMode.preferenceValue(mode)", adapter)
-        self.assertNotIn(".remove(", adapter)
-
-    def test_provider_options_have_common_form_and_identity_guarded_save(self):
-        settings = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/SettingsActivity.kt").read_text()
-        form = settings.split("private fun showSharedOpenPgpProviderOptions", 1)[1].split("private fun showSharedOpenPgpMode", 1)[0]
-        for marker in ("OpenPgpProviderOptionsComposeView(", "VaultSession.isCurrent(generation)",
-                       "settings!!.getOpenPGPProvider() == provider", "OpenPgpMode.PROVIDER",
-                       "applyOpenPgpProviderOptions(this, recipients, verify)"):
-            self.assertIn(marker, form)
-        common = (FOUNDATION / "OpenPgpProviderOptionsDialog.kt").read_text()
-        self.assertIn("remember(inputKey)", common)
-        self.assertIn("PortableInputBounds.MAX_TEXT_CHARS", common)
-        self.assertIn("Checkbox(checked = verify", common)
-        host = (ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt").read_text().split("class OpenPgpProviderOptionsComposeView(", 1)[1]
-        self.assertIn("consumed || dismissals > 0", host)
-        adapter = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/AndroidPreferencesPort.kt").read_text().split("fun Settings.applyOpenPgpProviderOptions", 1)[1]
-        self.assertIn("recipients.length > InputPolicy.MAX_TEXT_CHARS", adapter)
-        self.assertIn(".putBoolean(context.getString(R.string.settings_key_openpgp_verify), verify)", adapter)
 
     def test_auto_backup_mode_keeps_off_available_and_rechecks_readiness(self):
         settings = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/SettingsActivity.kt").read_text()
-        form = settings.split("private fun showSharedAutoBackupMode", 1)[1].split("private fun showSharedOpenPgpProviderOptions", 1)[0]
+        form = settings.split("private fun showSharedAutoBackupMode", 1)[1].split("private fun showSharedVaultBehavior", 1)[0]
         self.assertIn("SingleChoiceSelectionComposeView(", form)
         self.assertIn("ready || values[it] == Constants.AutoBackup.OFF", form)
         self.assertIn("VaultSession.isCurrent(generation)", form)
@@ -516,7 +480,7 @@ class SharedUiFeedbackTest(unittest.TestCase):
         self.assertNotIn("AlertDialog.Builder", main)
         settings = (base / "SettingsActivity.kt").read_text()
         self.assertNotIn('PortableToolItem("advanced"', settings)
-        for key in ("authentication", "encryption", "pgpProvider", "pgpSigningKey"):
+        for key in ("authentication", "encryption"):
             self.assertIn(f'PortableToolItem("{key}"', settings)
         self.assertIn("pendingMigrationImport !== pending", main)
         about = (base / "AboutActivity.kt").read_text()
@@ -649,14 +613,9 @@ class SharedUiFeedbackTest(unittest.TestCase):
 
     def test_backup_nonclosing_failures_and_provider_errors_use_shared_banner(self):
         backup = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/BackupActivity.kt").read_text()
-        self.assertIn("showBackupFeedback(R.string.backup_toast_openpgp_not_verified)", backup)
-        self.assertNotIn("Toast.makeText(this, R.string.backup_toast_openpgp_not_verified", backup)
         self.assertIn("showBackupFeedback(failureMessage)", backup)
         self.assertIn('completedBackupNotice = "export_success"', backup)
         self.assertNotIn("notifyBackupState(successMessage, result.payload)", backup)
-        provider = backup.split("OpenPgpApi.RESULT_CODE_ERROR ->", 1)[1].split("else -> notifyOpenPgpFailure", 1)[0]
-        self.assertNotIn("Toast.makeText", provider)
-        self.assertIn("showBackupFeedback(", provider)
 
     def test_vault_picker_feedback_uses_live_frame_and_shared_banner(self):
         main = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/MainActivity.kt").read_text()
@@ -817,7 +776,7 @@ class SharedUiFeedbackTest(unittest.TestCase):
         names = ("TagsDialog", "SharedPasswordImportDialog", "SharedPasswordEntryDialog", "SharedEntryPinDialog",
             "SharedManualEntryDialog", "SharedEmailSettingsDialog", "SharedEmailPasswordDialog", "SharedEmailEditDialog",
             "SharedEmailAccountDialog", "SharedCardLayoutDialog", "PreferencesImportDialog", "PreferencesExportDialog",
-            "OpenPgpImportDialog", "OpenPgpExportDialog", "PasswordChangeDialog", "LinScpImportDialog", "LinScpExportDialog",
+            "PasswordChangeDialog", "LinScpImportDialog", "LinScpExportDialog",
             "EntryConfirmationDialog", "EncryptedRestoreDialog", "EmailImportDialog", "AutoLockDialog", "EncryptedExportDialog")
         for name in names:
             self.assertIn("SharedStatusMessage(", (FOUNDATION / f"{name}.kt").read_text(), name)

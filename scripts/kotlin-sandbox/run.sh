@@ -108,9 +108,7 @@ CORE_SOURCES=(
     "$KOTLIN_CORE/Utilities/SshKeyMaterial.kt"
     "$KOTLIN_CORE/Utilities/SshConnection.kt"
     "$KOTLIN_CORE/Utilities/LoginBackupKey.kt"
-    "$KOTLIN_CORE/Utilities/OpenPgpPolicy.kt"
     "$KOTLIN_CORE/Utilities/OpenPgpPort.kt"
-    "$KOTLIN_CORE/Utilities/OpenPgpRecipientIds.kt"
     "$KOTLIN_CORE/Utilities/OtpParseResult.kt"
     "$KOTLIN_CORE/Utilities/OtpUriParser.kt"
     "$KOTLIN_CORE/Utilities/PasswordVault.kt"
@@ -120,7 +118,6 @@ CORE_SOURCES=(
     "$KOTLIN_CORE/Utilities/QrImageDecoder.kt"
     "$KOTLIN_CORE/Utilities/QrImport.kt"
     "$KOTLIN_CORE/Utilities/ScreenshotPolicy.kt"
-    "$KOTLIN_CORE/Utilities/SessionOpenPgpSigningCredentials.kt"
     "$KOTLIN_CORE/Utilities/ScreenTimerController.kt"
     "$KOTLIN_CORE/Utilities/SecurityPorts.kt"
     "$KOTLIN_CORE/Utilities/SessionContracts.kt"
@@ -177,10 +174,6 @@ APP_SOURCES=(
     "$KOTLIN_APP/Tasks/GenericBackupTask.kt"
     "$KOTLIN_APP/Tasks/GenericRestoreTask.kt"
     "$KOTLIN_APP/Tasks/LoginEncryptedBackupTask.kt"
-    "$KOTLIN_APP/Tasks/OpenPgpKeyFileBackupTask.kt"
-    "$KOTLIN_APP/Tasks/OpenPgpKeyFileRestoreTask.kt"
-    "$KOTLIN_APP/Tasks/PGPBackupTask.kt"
-    "$KOTLIN_APP/Tasks/PGPRestoreTask.kt"
     "$KOTLIN_APP/Tasks/UiBasedBackgroundTask.kt"
     "$KOTLIN_APP/Utilities/BackupAgent.kt"
     "$KOTLIN_APP/Utilities/AndroidPreferencesPort.kt"
@@ -304,10 +297,7 @@ APP_SOURCES=(
     "$ROOT/ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/EmailImportDialog.kt"
     "$ROOT/ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/LinScpImportDialog.kt"
     "$ROOT/ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/LinScpExportDialog.kt"
-    "$ROOT/ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/OpenPgpProviderOptionsDialog.kt"
-    "$ROOT/ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/OpenPgpImportDialog.kt"
     "$ROOT/ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/RestoreModeDialog.kt"
-    "$ROOT/ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/OpenPgpExportDialog.kt"
     "$ROOT/ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedEmailDetailsDialog.kt"
     "$ROOT/ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/EmailDetailsDialog.kt"
     "$ROOT/ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/ThumbnailPicker.kt"
@@ -369,8 +359,6 @@ STUBS=("$SANDBOX"/stubs/android/*.kt
     "$SANDBOX"/stubs/com/heinrichreimersoftware/materialintro/slide/*.kt
     "$SANDBOX"/stubs/com/google/android/material/snackbar/*.kt
     "$SANDBOX"/stubs/com/google/android/material/switchmaterial/*.kt
-    "$SANDBOX"/stubs/org/openintents/openpgp/*.kt
-    "$SANDBOX"/stubs/org/openintents/openpgp/util/*.kt
     "$SANDBOX"/stubs/com/google/android/material/textfield/*.kt
     "$SANDBOX"/stubs/com/google/android/material/tabs/*.kt
     "$SANDBOX"/stubs/com/journeyapps/barcodescanner/*.kt

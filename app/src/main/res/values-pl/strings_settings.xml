@@ -40,10 +40,6 @@
     <string name="settings_title_backup_ask">Pytaj o nazwę pliku</string>
     <string name="settings_title_backup_location">Domyślna lokalizacja kopii zapasowej</string>
     <string name="settings_title_backup_broadcasts">Nadawanie kopii zapasowej</string>
-    <string name="settings_title_openpgp_provider">Dostawca OpenPGP</string>
-    <string name="settings_title_openpgp_key_encrypt">Klucz szyfrujący OpenPGP</string>
-    <string name="settings_title_openpgp_key_sign">Klucz podpisujący OpenPGP (opcjonalnie)</string>
-    <string name="settings_title_openpgp_verify">Sprawdź poprawność zaszyfrowanych kopii</string>
     <string name="settings_title_special_features">Włącz specjalne funkcje</string>
     <string name="settings_title_enable_screenshot">Zezwól na zrzuty ekranu</string>
     <string name="settings_title_enable_android_backup_service">Włącz synchronizację systemu Android</string>
@@ -78,7 +74,6 @@
     <string name="settings_desc_backup_location_set">Wybrano lokalizację kopii zapasowej</string>
     <string name="settings_desc_auto_backup_password_enc">Tworzy nową zaszyfrowaną kopię zapasową po dodaniu
         lub edycji nowych wpisów, jeśli spełnione są warunki ustawień</string>
-    <string name="settings_desc_openpgp_verify">Szyfrowane kopie mogą zostać zaimportowane tylko wtedy, gdy zostały podpisane Twoim kluczem</string>
     <string name="settings_desc_special_features">Odznacz, aby ponownie wyłączyć funkcje specjalne</string>
     <string name="settings_desc_clear_keystore">Usuń klucz kryptograficzny z KeyStore</string>
     <!-- Toasts -->
@@ -87,7 +82,7 @@
     <string name="settings_toast_encryption_change_success">Pomyślnie zmieniono szyfrowanie bazy danych!</string>
     <string name="settings_toast_encryption_change_failed">Nie udało się zmienić szyfrowania bazy danych,
         przywracanie do poprzedniego stanu!</string>
-    <string name="settings_toast_encryption_backup_failed">Nie udało się utworzyć wewnętrznej 
+    <string name="settings_toast_encryption_backup_failed">Nie udało się utworzyć wewnętrznej
         kopii, przerywam!</string>
     <string name="settings_toast_encryption_no_key">Nie można uzyskać klucza szyfrowania, przerywam!</string>
     <string name="settings_toast_encryption_auth_failed">Uwierzytelnianie nie powiodło się!</string>
@@ -98,7 +93,7 @@
     <string name="settings_dialog_title_clear_keystore">Wyczyść KeyStore?</string>
     <string name="settings_dialog_title_android_sync">Synchronizacja systemu Android</string>
     <string name="settings_dialog_msg_encryption_change">OfflineOTP spróbuje teraz zmienić szyfrowanie
-        bazy danych. W razie wypadku wewnętrzna kopia zapasowa zostanie przywrócona i szyfrowanie 
+        bazy danych. W razie wypadku wewnętrzna kopia zapasowa zostanie przywrócona i szyfrowanie
         zostanie niezmienione.\n\n<b>W przypadku gdy wydarzy się coś nieprzewidzianego dobrze
         jest mieć kopię zapasową</b></string>
     <string name="settings_dialog_msg_clear_keystore_keystore">W niektórych przypadkach wyczyszczenie KeyStore może pomóc rozwiązać problemy. Powinieneś kontynuować tylko w przypadku, gdy wiesz co robisz!\n\n<b>Uwaga</b>: <b>Szyfrowanie bazy danych</b> ustawione jest na <b>Android KeyStore</b>, dlatego utracisz wszystkie konta. Upewnij się, że posiadasz aktualną kopię zapasową!\n\n<b>Czy na pewno chcesz wyczyścić KeyStore?</b></string>

@@ -29,16 +29,6 @@ object BackupFileNames {
             Constants.BACKUP_FILENAME_CRYPT
         }
 
-    /** Dated (or fixed when [appendTimestamp] is false) OpenPGP-backup name. */
-    @JvmStatic
-    @JvmOverloads
-    fun openPgp(date: Date, appendTimestamp: Boolean = true): String =
-        if (appendTimestamp) {
-            String.format(Locale.ROOT, Constants.BACKUP_FILENAME_PGP_FORMAT, timestamp(date))
-        } else {
-            Constants.BACKUP_FILENAME_PGP
-        }
-
     /** [date] in [TIMESTAMP_PATTERN]; a fixed [Locale.ENGLISH] keeps the digits ASCII everywhere. */
     @JvmStatic
     fun timestamp(date: Date): String =

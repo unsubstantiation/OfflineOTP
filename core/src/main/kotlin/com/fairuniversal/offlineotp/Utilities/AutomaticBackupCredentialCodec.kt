@@ -29,43 +29,26 @@ object AutomaticBackupCredentialCodec {
         } finally { derived.fill(0) }
     }
     class Configuration(val folder: String, val password: CharArray, val minutes: Int, val keep: Int,
-                        val recipientKeys: List<ByteArray> = emptyList(), val requiresSigning: Boolean = false,
                         val vaultCopy: Boolean = false) : AutoCloseable {
-        override fun close() { password.fill('\u0000'); recipientKeys.forEach { it.fill(0) } }
+        override fun close() { password.fill('\u0000') }
         override fun toString() = "AutomaticBackupConfiguration(redacted)"
     }
     private val configuration = com.fairuniversal.offlineotp.domain.AutomaticBackupConfigurationCodec()
     fun configurationDocument(folder: String, password: CharArray, minutes: Int, keep: Int): ByteArray =
-        requireNotNull(configuration.encode(folder, password.concatToString(), minutes, keep, emptyList(), false, false)).toByteArray(Charsets.UTF_8)
+        requireNotNull(configuration.encode(folder, password.concatToString(), minutes, keep, false)).toByteArray(Charsets.UTF_8)
     /** Version 3 is exclusively a saved-vault copy, with no export password or recipients. */
     fun snapshotConfigurationDocument(folder: String, minutes: Int, keep: Int): ByteArray =
-        requireNotNull(configuration.encode(folder, "", minutes, keep, emptyList(), false, true)).toByteArray(Charsets.UTF_8)
-    const val MAX_RECIPIENT_BYTES = 32768
-    fun validRecipients(keys: List<ByteArray>): Boolean = com.fairuniversal.offlineotp.domain.BackupAutomationPolicy().validRecipients(keys)
-    fun recipientConfigurationDocument(folder: String, keys: List<ByteArray>, minutes: Int, keep: Int, requiresSigning: Boolean = false): ByteArray {
-        require(validRecipients(keys))
-        return requireNotNull(configuration.encode(folder, "", minutes, keep,
-            keys.map { java.util.Base64.getEncoder().encodeToString(it) }, requiresSigning, false)).toByteArray(Charsets.UTF_8)
-    }
-    fun configurationDocument(folder: String, password: CharArray, minutes: Int, keep: Int,
-                              keys: List<ByteArray>, requiresSigning: Boolean, vaultCopy: Boolean): ByteArray {
-        require(keys.isEmpty() || validRecipients(keys))
-        return requireNotNull(configuration.encode(folder, password.concatToString(), minutes, keep,
-            keys.map { java.util.Base64.getEncoder().encodeToString(it) }, requiresSigning, vaultCopy)).toByteArray(Charsets.UTF_8)
-    }
+        requireNotNull(configuration.encode(folder, "", minutes, keep, true)).toByteArray(Charsets.UTF_8)
     fun parseConfiguration(document: ByteArray): Configuration {
         require(document.isNotEmpty() && document.size <= MAX_PLAINTEXT_BYTES)
         val text = document.decodeToString(throwOnInvalidSequence = true)
         val json = JSONObject(requireNotNull(configuration.canonical(text)))
-        val keys = arrayListOf<ByteArray>()
         var password: CharArray? = null
         try {
             password = json.getString("password").toCharArray()
-            val array = json.opt("recipientKeys") as? org.json.JSONArray
-            if (array != null) for (i in 0 until array.length()) keys.add(java.util.Base64.getDecoder().decode(array.getString(i)))
             return Configuration(json.getString("folder"), password, json.getInt("minutes"), json.getInt("keep"),
-                keys.toList(), json.optBoolean("requiresSigning", false), json.getInt("version") == 3).also { password = null; keys.clear() }
-        } finally { password?.fill('\u0000'); keys.forEach { it.fill(0) } }
+                json.getInt("version") == 3).also { password = null }
+        } finally { password?.fill('\u0000') }
     }
     private fun derive(key: SecretKey): ByteArray {
         val encoded = requireNotNull(key.encoded).copyOf()

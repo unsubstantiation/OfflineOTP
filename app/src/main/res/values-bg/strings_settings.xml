@@ -40,10 +40,6 @@
     <string name="settings_title_backup_ask">Попитай за името на файла</string>
     <string name="settings_title_backup_location">Default backup location</string>
     <string name="settings_title_backup_broadcasts">Резервная копия с помощта на външни приложения</string>
-    <string name="settings_title_openpgp_provider">OpenPGP доставчик</string>
-    <string name="settings_title_openpgp_key_encrypt">OpenPGP криптиращ ключ</string>
-    <string name="settings_title_openpgp_key_sign">OpenPGP ключ за подписване (незадължително)</string>
-    <string name="settings_title_openpgp_verify">Проверяване на криптираните резервни копия</string>
     <string name="settings_title_special_features">Включване на специалните възможности</string>
     <string name="settings_title_enable_screenshot">Включване на екранни снимки</string>
     <string name="settings_title_enable_android_backup_service">Включване на Android синхронизация</string>
@@ -81,8 +77,6 @@
     <string name="settings_desc_backup_location_set">Backup location has been chosen</string>
     <string name="settings_desc_auto_backup_password_enc">Създаване на ново криптирано резервно копие, когато новите
          записи се добавят или редактират, ако са изпълнени условията за настройките</string>
-    <string name="settings_desc_openpgp_verify">Криптираните архиви може да се импортират само тогава, когато са
-         подписан с валиден ключ</string>
     <string name="settings_desc_special_features">Премахнете отметката, за да деактивирате отново специалните функции</string>
     <string name="settings_desc_clear_keystore">Изтриване на ключа за шифроване от Хранилището за ключове на Android</string>
     <!-- Toasts -->
@@ -91,7 +85,7 @@
      </string>
     <string name="settings_toast_encryption_changing">Опит за промяна на криптирането на базата данни.
          Моля Изчакайте!</string>
-    <string name="settings_toast_encryption_change_success">Успешно променихте криптирането на 
+    <string name="settings_toast_encryption_change_success">Успешно променихте криптирането на
        базата данни!</string>
     <string name="settings_toast_encryption_change_failed">Промяната на криптирането на базата данни не бе успешно,
          връщане в първоначално състояние!</string>

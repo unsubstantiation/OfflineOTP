@@ -40,10 +40,6 @@
     <string name="settings_title_backup_ask">Demander le nom du fichier</string>
     <string name="settings_title_backup_location">Emplacement de sauvegarde par défaut</string>
     <string name="settings_title_backup_broadcasts">Sauvegardes par diffusion</string>
-    <string name="settings_title_openpgp_provider">Fournisseur OpenPGP</string>
-    <string name="settings_title_openpgp_key_encrypt">Clé de chiffrement OpenPGP</string>
-    <string name="settings_title_openpgp_key_sign">Clé de signature OpenPGP (optionnel)</string>
-    <string name="settings_title_openpgp_verify">Vérifier les sauvegardes chiffrées</string>
     <string name="settings_title_special_features">Activer les fonctionnalités spéciales</string>
     <string name="settings_title_enable_screenshot">Permettre les copies d\'écran</string>
     <string name="settings_title_enable_android_backup_service">Activer la synchronisation Android</string>
@@ -77,7 +73,6 @@
     <string name="settings_desc_backup_location_set">L\'emplacement de la sauvegarde a été choisi</string>
     <string name="settings_desc_auto_backup_password_enc">Crée une nouvelle sauvegarde chiffrée lorsque de nouvelles entrées
     sont ajoutées ou modifiées, si les conditions paramétrées sont remplies</string>
-    <string name="settings_desc_openpgp_verify">Les sauvegardes chiffrées ne sont restaurées que lorsqu\'elles sont signées avec une clé valide</string>
     <string name="settings_desc_special_features">Décochez pour désactiver les fonctionnalités spéciales</string>
     <string name="settings_desc_clear_keystore">Supprimer la clé de chiffrement depuis le KeyStore</string>
     <!-- Toasts -->

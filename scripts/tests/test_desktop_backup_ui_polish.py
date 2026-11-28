@@ -17,7 +17,6 @@ class DatedBackupNameTest(unittest.TestCase):
         helper = read(CORE_KOTLIN / "BackupFileNames.kt")
         self.assertIn('TIMESTAMP_PATTERN = "yyyy-MM-dd_HH-mm-ss"', helper)
         self.assertIn("Constants.BACKUP_FILENAME_CRYPT_FORMAT", helper)
-        self.assertIn("Constants.BACKUP_FILENAME_PGP_FORMAT", helper)
         # Android formats its dates through the same helper, so the two clients cannot drift.
         tools = read(APP_KOTLIN / "Tools.kt")
         self.assertIn("BackupFileNames.timestamp(", tools)
@@ -29,7 +28,6 @@ class DatedBackupNameTest(unittest.TestCase):
     def test_core_helper_has_a_jvm_test(self):
         test = read(ROOT / "core/src/test/kotlin/com/fairuniversal/offlineotp/Utilities/BackupFileNamesTest.kt")
         self.assertIn("BackupFileNames.encrypted(", test)
-        self.assertIn("BackupFileNames.openPgp(", test)
 
 
 if __name__ == "__main__":
