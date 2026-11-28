@@ -103,7 +103,9 @@ time). The verifier is a fast pre-check; the GCM tag is the real gate.
 | `otp_accounts.json.aes` | decrypt legacy PBKDF2 backup to the same document, then re-seal deterministically |
 | `desktop-note-export.json.aes`, `desktop-ssh-export.json.aes`, `desktop-privacy-export.json.aes` | open a real backup containing a Unicode note, a >5 KiB SSH key and hidden/revealed entries |
 
-Legacy Swift tests and shared/JVM tests consume these fixtures. The standalone Swift suite
+Legacy Swift tests and shared/JVM tests consume these fixtures. Live iOS token generation
+now uses shared Kotlin with Apple HMAC primitives; the old Swift calculator remains
+only for legacy package callers/tests pending package retirement. The standalone Swift suite
 is no longer an iOS CI gate. Golden vectors cover known cases; they neither prove all inputs
 safe nor replace implementation review or real target execution.
 

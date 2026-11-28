@@ -1,9 +1,8 @@
-"""Keep the Swift client's copy of the format honest.
+"""Keep the remaining legacy Swift format implementation aligned during the Kotlin cutover.
 
-The iOS package (`ios/`) has to reproduce bytes that `:core` produces. It cannot share that code, so
-the numbers and the field order are restated in Swift — and every one of those restatements is checked
-here against the Kotlin source it came from. A change to a bound, a limit, the stored field order or
-the token alphabet on the JVM side fails this suite until the Swift side follows.
+Live application callers are moving to shared Kotlin. These checks cover the still-retained Swift
+package and pin its compatibility constants against their current Kotlin owners; they neither prove
+native execution nor authorize falling back to Swift when a shared production operation fails.
 """
 import re
 import subprocess
@@ -331,8 +330,9 @@ class IosPackageTest(unittest.TestCase):
         token = (SOURCES / "TokenCalculator.swift").read_text(encoding="utf-8")
         calculator = (CORE / "Utilities/TokenCalculator.kt").read_text(encoding="utf-8")
         alphabet = "23456789BCDFGHJKMNPQRTVWXY"
-        for char in alphabet:
-            self.assertIn(f"'{char}'", calculator)
+        shared = (ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/OtpEngine.kt").read_text()
+        self.assertIn(alphabet, shared)
+        self.assertIn("OtpEngine", calculator)
         self.assertIn(alphabet, token)
         self.assertIn("const val STEAM_DEFAULT_DIGITS = 5", calculator)
         self.assertIn("public static let steamDefaultDigits = 5", token)

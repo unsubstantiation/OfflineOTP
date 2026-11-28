@@ -26,8 +26,10 @@ CodeQL default setup remains unchanged; no replacement workflow or skipped metad
 - `ui-foundation` owns shared Compose rendering and Apple Compose bridges.
 - `ui-model/jvmHostMain` and `ui/jvmHostMain` adapt JVM engine values and host services.
 - Android and desktop retain native session, storage, lifecycle and capability adapters.
-- iOS still uses substantial Swift production logic. Only five leaf implementations
-  have been replaced in the follow-up; the engine/host cutover is not complete.
+- iOS still uses substantial Swift production logic. Five leaf implementations and
+  the live token-generation path have moved to Kotlin. Argon2id/BLAKE2b are now
+  common Kotlin and used by JVM callers, but iOS vault KDF callers remain Swift.
+  The engine/model/host cutover is not complete.
 
 ## Outstanding iOS work
 

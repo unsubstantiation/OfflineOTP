@@ -31,7 +31,8 @@ class SharedVaultProtocolTest(unittest.TestCase):
         self.assertNotIn('ByteBuffer', backup)
         self.assertIn('VaultProtocol().select(data, data.size, format, andOtpVariant)', codec)
         self.assertIn('VaultProtocol().select(data, data.size, "auto", "")', codec)
-        self.assertIn('KdfPolicy.validArgon', source(base + 'Argon2id.kt'))
+        self.assertIn('PortableArgon2id', source(base + 'Argon2id.kt'))
+        self.assertIn('KdfPolicy.validArgon', source('shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/PortableArgon2id.kt'))
 
     def test_apple_production_never_silently_uses_the_standalone_oracle(self):
         store = source('ios/App/Sources/VaultStore.swift')
