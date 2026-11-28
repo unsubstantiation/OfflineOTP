@@ -8,6 +8,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import com.fairuniversal.offlineotp.desktop.storage.BlockedVaultDirectory
 
 class DesktopAutoLockSettingsTest {
     private class Clock : ScreenTimerController.Scheduler {
@@ -125,15 +126,15 @@ class DesktopAutoLockSettingsTest {
             defaultLifetime.close()
             assertTrue(controller.trySaveInactivityLockSeconds(60))
             assertEquals(60, VaultController(DesktopStorage.open(directory)).savedInactivityLockSeconds())
-            assertTrue(directory.setWritable(false, false))
+            assertTrue(BlockedVaultDirectory.block(directory))
             assertFalse(controller.trySaveInactivityLockSeconds(0))
             assertEquals(60, controller.savedInactivityLockSeconds())
             assertFalse(controller.trySaveInactivityLockSeconds(900))
             assertEquals(60, controller.savedInactivityLockSeconds())
-            assertTrue(directory.setWritable(true, false))
+            assertTrue(BlockedVaultDirectory.restore(directory))
             assertEquals(60, VaultController(DesktopStorage.open(directory)).savedInactivityLockSeconds())
             assertTrue(controller.trySaveInactivityLockSeconds(0))
             assertEquals(0, VaultController(DesktopStorage.open(directory)).savedInactivityLockSeconds())
-        } finally { directory.setWritable(true, false); directory.deleteRecursively() }
+        } finally { BlockedVaultDirectory.restore(directory); directory.deleteRecursively() }
     }
 }

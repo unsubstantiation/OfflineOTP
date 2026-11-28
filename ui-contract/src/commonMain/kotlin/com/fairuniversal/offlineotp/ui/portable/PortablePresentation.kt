@@ -1007,21 +1007,6 @@ object PortableLibraryCatalog {
             scope = "Android, Desktop, iOS"
         ),
         PortableLibraryNotice(
-            name = "Bouncy Castle Cryptographic APIs",
-            license = "MIT License",
-            scope = "Android, Desktop (Argon2id, AES-GCM, PBKDF2)"
-        ),
-        PortableLibraryNotice(
-            name = "rPGP & Rust Crypto crates",
-            license = "MIT OR Apache License 2.0",
-            scope = "Android, Desktop, iOS (in-app OpenPGP)"
-        ),
-        PortableLibraryNotice(
-            name = "Mozilla UniFFI",
-            license = "MPL 2.0",
-            scope = "Android, Desktop, iOS (OpenPGP FFI bindings)"
-        ),
-        PortableLibraryNotice(
             name = "ZXing (Zebra Crossing)",
             license = "Apache License 2.0",
             scope = "Android, Desktop, iOS (QR matrix encoding & decoding)"
@@ -1041,11 +1026,6 @@ object PortableLibraryCatalog {
             license = "Apache License 2.0",
             scope = "iOS (YubiKit logging interface; SDK log output disabled)"
         ),
-        PortableLibraryNotice(
-            name = "usb4java & Java Native Access (JNA)",
-            license = "MIT License / Apache License 2.0",
-            scope = "Desktop (USB CCID/CTAP & native bindings)"
-        )
     )
 }
 

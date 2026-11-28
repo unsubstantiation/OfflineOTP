@@ -22,18 +22,18 @@ class DesktopPackagingTest(unittest.TestCase):
         self.script = (PACKAGING_DIR / "verify-desktop-build.sh").read_text(encoding="utf-8")
         self.ci = CI_SCRIPT.read_text(encoding="utf-8")
 
-    def test_compose_is_the_only_launcher_with_native_staging(self):
+    def test_compose_is_the_only_launcher_without_retired_engine_staging(self):
         engine = (ROOT / "desktop/build.gradle").read_text()
         self.assertIn("dependsOn ':desktop-compose:run'", engine)
         self.assertNotIn("runSwing", engine)
         self.assertNotIn("packageSwingDesktop", engine)
         self.assertIn("dependsOn ':desktop-compose:packageDesktop'", engine)
-        self.assertIn("from(tasks.named('stageOpenPgpNative')) { into 'lib/native' }", self.build)
-        self.assertIn("'-Djna.library.path=$APPDIR/native'", self.build)
+        self.assertNotIn("stageOpenPgpNative", self.build)
+        self.assertNotIn("jna.library.path", self.build)
         self.assertIn("implementation(compose.desktop.currentOs) { version { strictly '1.12.2' } }", self.build)
         host = (ROOT / "desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt").read_text()
-        self.assertIn('System.getProperty("jna.library.path") == null', host)
-        self.assertIn('java.io.File(location.parentFile, "native")', host)
+        self.assertNotIn('jna.library.path', host)
+        self.assertNotIn('java.io.File(location.parentFile, "native")', host)
 
     def test_distribution_archives_are_reproducible(self):
         self.assertIn("apply plugin: 'application'", self.build)

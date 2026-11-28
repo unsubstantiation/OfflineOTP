@@ -1,13 +1,7 @@
 """Prove the shipped iOS bundle is complete instead of asking anyone to trust its size.
 
-The unsigned `.ipa` is ~2.5 MB, which looks small next to the other clients until you notice what
-is *not* in it: no JVM, no bundled fonts or images, no embedded Swift runtime (iOS carries it), one
-arm64 slice, Release with dead stripping. Two things could nevertheless make it genuinely
-incomplete, and neither used to fail the build:
-
-* the app shipped **no icon at all** — there was no asset catalog, so iOS drew a blank placeholder;
-* `ios/Package.swift` compiles the OpenPGP port out when the Rust XCFramework is absent, so an app
-  without the cryptography still builds green.
+The checks preserve bundle/icon/platform/architecture validation after removal of
+unused OpenPGP engines. No Rust library is required in a complete app.
 
 These guards drive `scripts/ios/report-ipa-contents.py` against synthetic bundles — a complete one
 and each incomplete shape — so the CI check is known to catch what it claims to catch, plus the
@@ -47,7 +41,7 @@ ICON = load(ICON_SCRIPT, "generate_app_icon")
 
 ARM64 = 0x0100000C
 X86_64 = 0x01000007
-RUST_PATH = b"/Users/runner/.cargo/registry/src/index.crates.io/pgp-0.21.0/src/lib.rs"
+APP_PAYLOAD = b"swift_core stdlib dyld"
 
 LINK_MAP = """# Path: /build/OfflineOTP.app/OfflineOTP
 # Arch: arm64
@@ -55,8 +49,8 @@ LINK_MAP = """# Path: /build/OfflineOTP.app/OfflineOTP
 [  0] linker synthesized
 [  1] /build/EntryListView.o
 [  2] /build/OfflineOTPKit.o
-[  3] /ios/Frameworks/offlineotp_openpgp.xcframework/ios-arm64/libofflineotp_openpgp.a(rpgp.o)
-[  4] /ios/Frameworks/offlineotp_openpgp.xcframework/ios-arm64/libofflineotp_openpgp.a(uniffi.o)
+[  3] /build/libPresentation.a(renderer.o)
+[  4] /build/libPresentation.a(bridge.o)
 # Sections:
 # Address	Size    	Segment	Section
 0x100000000	0x00001000	__TEXT	__text
@@ -64,12 +58,12 @@ LINK_MAP = """# Path: /build/OfflineOTP.app/OfflineOTP
 # Address	Size    	File  Name
 0x100000000	0x00000100	[  1] _main
 0x100000100	0x00000200	[  2] _kit
-0x100000300	0x00000400	[  3] _pgp_encrypt
-0x100000700	0x00000800	[  4] _uniffi_checksum
+0x100000300	0x00000400	[  3] _render
+0x100000700	0x00000800	[  4] _bridge
 """
 
 
-def thin_macho(cpu: int = ARM64, payload: bytes = RUST_PATH) -> bytes:
+def thin_macho(cpu: int = ARM64, payload: bytes = APP_PAYLOAD) -> bytes:
     """A 64-bit little-endian Mach-O header followed by bytes standing in for __TEXT."""
     return struct.pack("<IIIIIIII", 0xFEEDFACF, cpu, 0, 2, 0, 0, 0, 0) + payload
 
@@ -81,7 +75,7 @@ def fat_macho(cpus=(ARM64, X86_64)) -> bytes:
     return header
 
 
-def make_ipa(directory: Path, *, icon: bool = True, rust: bool = True,
+def make_ipa(directory: Path, *, icon: bool = True,
              binary: bytes | None = None, stray: bool = False,
              platform: str = "iphoneos", icon_form: str = "car") -> Path:
     """Write a bundle shaped like the one CI packs, with the parts under test toggled."""
@@ -96,7 +90,7 @@ def make_ipa(directory: Path, *, icon: bool = True, rust: bool = True,
     if icon:
         plist["CFBundleIconName"] = "AppIcon"
     if binary is None:
-        binary = thin_macho(payload=RUST_PATH if rust else b"swift_core stdlib dyld")
+        binary = thin_macho()
     ipa = directory / "OfflineOTP-ios-unsigned.ipa"
     with zipfile.ZipFile(ipa, "w", zipfile.ZIP_DEFLATED) as archive:
         archive.writestr("Payload/OfflineOTP.app/OfflineOTP", binary)
@@ -132,11 +126,9 @@ class IpaContentsTest(unittest.TestCase):
         text = "\n".join(report)
         self.assertIn("arm64", text)
         self.assertIn("app icon: Assets.car", text)
-        self.assertIn("OpenPGP: linked", text)
-        self.assertIn("libofflineotp_openpgp.a", text)
         self.assertIn("com.fairuniversal.offlineotp", text)
-        # 0x400 + 0x800 of 0x100+0x200+0x400+0x800 = 3072 of 3840 bytes.
-        self.assertIn("3.0 KB in 2 objects (80% of the linked image)", text)
+        # Sum all four synthetic objects; sizing is no longer tied to one backend.
+        self.assertIn("linked image: 3.8 KB in 4 objects; 1 static archives", text)
 
     def test_an_app_without_an_icon_is_refused(self):
         report, problems = REPORT.inspect(make_ipa(self.directory, icon=False),
@@ -152,18 +144,10 @@ class IpaContentsTest(unittest.TestCase):
         self.assertEqual([], problems)
         self.assertIn("app icon: AppIcon", "\n".join(report))
 
-    def test_an_app_without_the_rust_backend_is_refused(self):
-        # The silent failure: Package.swift drops OFFLINEOTP_OPENPGP_NATIVE and everything builds.
-        ipa = make_ipa(self.directory, rust=False)
-        empty_map = write_map(self.directory, LINK_MAP.replace("offlineotp_openpgp", "someotherlib"))
-        report, problems = REPORT.inspect(ipa, empty_map)
-        self.assertTrue(any("Rust OpenPGP backend is not in the app" in p for p in problems),
-                        problems)
-
-    def test_rust_panic_paths_are_accepted_when_no_link_map_exists(self):
+    def test_a_complete_app_does_not_require_a_removed_engine_or_link_map(self):
         report, problems = REPORT.inspect(make_ipa(self.directory), None)
         self.assertEqual([], problems)
-        self.assertIn("Rust source paths in the binary", "\n".join(report))
+        self.assertNotIn("OpenPGP", "\n".join(report))
 
     def test_a_simulator_or_intel_binary_is_refused(self):
         for binary in (thin_macho(cpu=X86_64), fat_macho()):
@@ -192,12 +176,11 @@ class IpaContentsTest(unittest.TestCase):
         self.assertIsNone(REPORT.find_link_map(None))
 
     def test_the_link_map_parser_sums_sizes_per_object(self):
-        total, openpgp, count, archives = REPORT.parse_link_map(LINK_MAP)
+        total, count, archives = REPORT.parse_link_map(LINK_MAP)
         self.assertEqual(0x100 + 0x200 + 0x400 + 0x800, total)
-        self.assertEqual(0x400 + 0x800, openpgp)
-        self.assertEqual(2, count)
+        self.assertEqual(4, count)
         self.assertEqual(1, len(archives))
-        self.assertTrue(archives[0].endswith("libofflineotp_openpgp.a"))
+        self.assertTrue(archives[0].endswith("libPresentation.a"))
 
     def test_the_cli_publishes_one_annotation_and_fails_on_an_incomplete_bundle(self):
         ipa = make_ipa(self.directory)

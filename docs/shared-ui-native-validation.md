@@ -15,7 +15,7 @@ gh workflow run android.yml --ref <branch>
 ```
 
 - **iOS build:** provisions Java/Android dependencies, checks Xcode/Swift 6.1+,
-  builds Rust and Compose XCFrameworks, runs shared Kotlin presentation tests,
+  builds the Compose XCFramework, runs shared Kotlin presentation tests,
   builds the unsigned ARM64 device app and checks the IPA. No standalone legacy
   SwiftPM tests, simulator XCTest, signing or publishing.
 - **Compose desktop validation:** real Gradle tests/distribution checks on the
@@ -40,7 +40,7 @@ and runner labels do not establish coverage of a requested OS version.
 1. Rerun `:ui-foundation:compileIosMainKotlinMetadata` and unchanged CodeQL autobuild
    after the [source fixes](ios-kotlin-cutover.md#metadata-compilation-follow-up).
 2. Confirm framework compilation and Swift exports against the real Apple SDK.
-3. Confirm the Xcode app links required Compose and OpenPGP code and bundles resources.
+3. Confirm the Xcode app links required Compose code and bundles resources.
 4. Run relevant integration tests on simulator/device; app compilation alone does not run them.
 5. Exercise lifecycle/privacy, Files-provider cancellation, password recovery,
    interrupted writes, biometric cancellation and NFC/USB-C capabilities separately.

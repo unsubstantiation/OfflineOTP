@@ -2,7 +2,7 @@
 apply plugin: 'org.jetbrains.kotlin.jvm'
 apply plugin: 'java-library'
 
-// JVM 11 matches Android/shared modules and PGPainless' runtime requirement.
+// JVM 11 matches Android/shared modules.
 // Gradle and packaging still run on JDK 17.
 java {
     sourceCompatibility = JavaVersion.VERSION_11
@@ -12,14 +12,6 @@ java {
 kotlin {
     compilerOptions {
         jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_11)
-    }
-    sourceSets {
-        main {
-            // Generated UniFFI Kotlin bindings + NativeApi byte-array facade for the
-            // unified Rust OpenPGP backend. The no-Gradle sandbox omits this directory
-            // and exercises RpgpOpenPgpPort's explicit PGPainless fallback instead.
-            kotlin.srcDir("$rootDir/rust/bindings/kotlin")
-        }
     }
 }
 
@@ -54,13 +46,6 @@ dependencies {
     // Toolkit-free frame layer shared with the Compose host.
     // It is pure Kotlin: no Compose artifact reaches this module.
     implementation project(':ui-model')
-
-    // Embedded credential/key/message OpenPGP fallback when the native backend is absent.
-    // BouncyCastle (bcprov/bcpg/bcutil-jdk18on) and slf4j-api arrive transitively.
-    implementation 'org.pgpainless:pgpainless-core:2.0.4'
-
-    // JNA loads the unified Rust OpenPGP cdylib through the generated UniFFI bindings.
-    implementation 'net.java.dev.jna:jna:5.19.1'
 
     // PC/SC security-key support through the yubikit desktop module. Raw HID is intentionally
     // excluded: OfflineOTP only uses javax.smartcardio (CCID) transports, never hid4java. The

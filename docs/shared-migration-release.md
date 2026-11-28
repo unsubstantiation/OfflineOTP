@@ -30,8 +30,7 @@ of a successful native iOS build. See the [remaining cutover inventory](ios-kotl
 - Platform crypto, storage, permissions and lifecycle adapters still have callers.
 - JVM/Swift serializers and models remain where production callers have not migrated.
   The accepted direction is Kotlin replacement, not indefinite retention of a second engine.
-- PGPainless supports missing-native desktop environments; signing/crypto rejection
-  must not trigger an alternate-engine retry.
+- OpenPGP engines are removed; preserve shared vault cryptography and LinSCP interchange.
 - Desktop run/package aliases forward to Compose; AWT services are not a Swing UI fallback.
 - Some Android compatibility controllers still own restoration/listener behavior.
 
@@ -48,8 +47,8 @@ package/tests when production dependencies are replaced, not by hiding compile e
   shared domain/UI jars and native dependencies. On the equipped Linux release host,
   use `REQUIRE_NATIVE_PACKAGE=1 scripts/packaging/verify-desktop-build.sh` to disallow
   a missing-jpackage skip and compare independently built distribution ZIPs.
-- iOS requires passing Linux Rust tests, explicit Java/Android/Xcode prerequisites,
-  Rust/Compose frameworks, the unsigned device app and IPA inspection. No standalone
+- iOS requires explicit Java/Android/Xcode prerequisites and shared presentation tests,
+  the Compose framework, the unsigned device app and IPA inspection. No standalone
   SwiftPM tests, simulator XCTest, signing or publishing run in this workflow.
 
 ## Candidate-specific checklist

@@ -1,15 +1,14 @@
 # Desktop packaging
 
 Compose is the only desktop UI. `:desktop` supplies JVM engine/AWT services;
-`:desktop-compose` supplies the launcher, native-library staging and app image.
+`:desktop-compose` supplies the launcher and app image.
 Earlier non-iOS builds were user-reported verified; the latest dependency refresh
 still needs platform validation. See [validation limits](../../docs/dependency-refresh.md).
 
 ## Outputs and requirements
 
 Use a **full JDK 17** with `jpackage`, Python 3 and the Android SDK required by root
-Gradle configuration. Dependencies resolve from configured repositories; native
-OpenPGP packaging also requires the Rust build output.
+Gradle configuration. Dependencies resolve from configured repositories; no Rust/OpenPGP build is required.
 
 ```sh
 ./gradlew --no-daemon :desktop-compose:distZip
@@ -37,10 +36,9 @@ when packaging; `-PmacIconFile=/path/to/icon.icns` overrides it. A missing overr
 fails rather than silently using a Java icon. Archive macOS bundles with `ditto`
 to preserve required links/metadata.
 
-The distribution includes shared domain/UI jars and native dependencies, including
-the staged OpenPGP library. PGPainless/BouncyCastle remains an unavailable-native
-fallback; ZXing and YubiKit provide their respective platform integrations.
-See [OpenPGP packaging](../openpgp/README.md).
+The distribution includes shared domain/UI jars and host-specific Compose/Skiko
+artifacts. ZXing and YubiKit retain their respective platform integrations. Unused
+OpenPGP libraries, generated bindings and native staging are removed.
 
 ## Portable data folder
 

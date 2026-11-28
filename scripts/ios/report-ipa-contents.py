@@ -8,17 +8,8 @@ as a single run annotation, so the answer is on the run page instead of behind a
     python3 scripts/ios/report-ipa-contents.py --ipa artifacts/OfflineOTP-ios-unsigned.ipa \
         --link-map-dir ios/build/DerivedData --annotate
 
-It also turns two silent failures into build failures:
-
-* **OpenPGP compiled out.** `ios/Package.swift` decides at manifest-load time whether the Rust
-  XCFramework exists. If it does not, `OFFLINEOTP_OPENPGP_NATIVE` is never defined, the port throws
-  `backendUnavailable`, and the app still builds green — just without the cryptography. CI always
-  builds the framework first, so a shipped app must prove the Rust objects are in the binary. The
-  link map (`LD_GENERATE_MAP_FILE=YES`) is the direct evidence; embedded Rust panic paths are the
-  fallback when no map is available.
-* **No app icon.** Before the asset catalog existed the bundle carried no icon at all and iOS drew
-  a blank placeholder. `Assets.car` plus `CFBundleIconName`/`CFBundleIcons` is what a real icon
-  looks like in a built bundle.
+It refuses missing app icons, malformed bundles, wrong platforms and non-device architectures.
+OpenPGP was removed; no native crypto archive is required by this report.
 
 Everything here is stdlib: the zip, the property list and the Mach-O header are parsed directly, so
 the checks run on any platform and can be tested without Xcode.
@@ -34,8 +25,6 @@ import zipfile
 from pathlib import Path
 
 CPU_TYPE_ARM64 = 0x0100000C
-# Panic locations Rust embeds for unwrap/expect, plus the registry path of the rpgp crate.
-RUST_MARKERS = re.compile(rb"offlineotp-openpgp/src|\.cargo/registry|pgp-0\.21\.0")
 OBJECT_LINE = re.compile(r"^\[\s*(\d+)\]\s+(.+?)\s*$")
 SYMBOL_LINE = re.compile(r"^0x[0-9A-Fa-f]+\s+0x([0-9A-Fa-f]+)\s+\[\s*(\d+)\]")
 
@@ -66,8 +55,8 @@ def mach_o_cpu_types(data: bytes) -> list[int]:
     return []
 
 
-def parse_link_map(text: str) -> tuple[int, int, int, list[str]]:
-    """(total bytes, OpenPGP bytes, OpenPGP object count, archive names) from an ld64 link map."""
+def parse_link_map(text: str) -> tuple[int, int, list[str]]:
+    """(total bytes, object count, archive names) from an ld64 link map."""
     objects: dict[int, str] = {}
     sizes: dict[int, int] = {}
     section = ""
@@ -88,9 +77,8 @@ def parse_link_map(text: str) -> tuple[int, int, int, list[str]]:
             if match:
                 index = int(match.group(2))
                 sizes[index] = sizes.get(index, 0) + int(match.group(1), 16)
-    openpgp = {i: path for i, path in objects.items() if "offlineotp_openpgp" in path.lower()}
-    archives = sorted({re.sub(r"\(.*\)$", "", path) for path in openpgp.values()})
-    return (sum(sizes.values()), sum(sizes.get(i, 0) for i in openpgp), len(openpgp), archives)
+    archives = sorted({re.sub(r"\(.*\)$", "", path) for path in objects.values() if ".a(" in path})
+    return (sum(sizes.values()), len(sizes), archives)
 
 
 def find_link_map(directory: Path | None) -> Path | None:
@@ -180,19 +168,9 @@ def inspect(ipa: Path, link_map: Path | None) -> tuple[list[str], list[str]]:
     parsed = None
     if link_map is not None:
         parsed = parse_link_map(link_map.read_text(encoding="utf-8", errors="replace"))
-    if parsed and parsed[2]:
-        total, openpgp_bytes, count, archives = parsed
-        share = f"{openpgp_bytes / total:.0%}" if total else "?"
-        report.append(f"OpenPGP: linked — {Path(archives[0]).name} contributes "
-                      f"{human(openpgp_bytes)} in {count} objects ({share} of the linked image)")
-    elif binary and RUST_MARKERS.search(binary):
-        hits = len(RUST_MARKERS.findall(binary))
-        report.append(f"OpenPGP: linked — {hits} Rust source paths in the binary"
-                      + (" (no link map found)" if link_map is None else ""))
-    else:
-        problems.append("the Rust OpenPGP backend is not in the app: neither the link map nor the "
-                        "binary mentions offlineotp_openpgp. Package.swift silently compiles the "
-                        "port out when ios/Frameworks/offlineotp_openpgp.xcframework is missing.")
+    if parsed:
+        total, count, archives = parsed
+        report.append(f"linked image: {human(total)} in {count} objects; {len(archives)} static archives")
     return report, problems
 
 

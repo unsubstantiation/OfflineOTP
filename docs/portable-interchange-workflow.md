@@ -13,7 +13,7 @@ Implemented 2026-11-20. Native build/device validation remains outstanding; this
 
 JVM `core` utility APIs delegate to these codecs; the duplicate JVM URI/protobuf/CSV tokenizers were removed. Native entry adapters retain material ownership and convert common results into existing entries. Production Apple hosts inject `SharedInterchangeAdapter`; shared parse failures do not retry a native parser. `SharedEntryDocumentAdapter` also uses common material validation. LinSCP JSON/bundle/INI import forwards the adapter, including the encrypted-backup compatibility route. Standalone SwiftPM defaults deliberately retain native compatibility oracles until Apple framework/device gates pass; deleting those is chunk 10, not evidence obtained here.
 
-Preferences catalogs and writes remain native. Common validation checks the whole document, platform, typed known values and device-bound exclusions before any native mutation. Foreign-platform settings are refused rather than partly applied. LinSCP framing/crypto, file pickers/providers, exclusive writes and OpenPGP encryption/signing remain native. The existing Rust OpenPGP backend is unchanged. Full vault snapshots remain exact file copies, not entry reserialization.
+Preferences catalogs and writes remain native. Common validation checks the whole document, platform, typed known values and device-bound exclusions before any native mutation. Foreign-platform settings are refused rather than partly applied. LinSCP framing/crypto, file pickers/providers and exclusive writes remain native. Unused OpenPGP engines/bindings are removed; LinSCP is independent. Full vault snapshots remain exact file copies, not entry reserialization.
 
 ## Lifecycle and secret ownership
 

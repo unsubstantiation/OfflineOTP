@@ -70,7 +70,7 @@ test -x "$work/source-1/desktop-compose/build/release/OfflineOTP/bin/OfflineOTP"
     -o -f "$work/source-1/desktop-compose/build/release/OfflineOTP/OfflineOTP.exe"
 # The app image must bundle the application jar plus every declared runtime dependency.
 app_lib="$work/source-1/desktop-compose/build/release/OfflineOTP/lib/app"
-for jar in desktop-compose.jar desktop.jar pgpainless-core bcpg-jdk18on bcprov-jdk18on core.jar \
+for jar in desktop-compose.jar desktop.jar core.jar \
     shared-domain ui-contract ui-model ui-foundation ui-desktop; do
     ls "$app_lib" | grep -q "$jar" || { echo "missing runtime jar: $jar" >&2; exit 1; }
 done

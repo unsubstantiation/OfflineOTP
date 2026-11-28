@@ -10,6 +10,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import com.fairuniversal.offlineotp.desktop.storage.BlockedVaultDirectory
 
 class DesktopEntryMoveTest {
     private fun entry(label: String) = ManualEntryInput(label = label, secret = "JBSWY3DPEHPK3PXP").build()
@@ -131,9 +132,9 @@ class DesktopEntryMoveTest {
             val mover = DesktopEntryMove(state, editor::move)
             val cards = listOf(a, b).map { VaultCards.of(it, 0L) }
             val frame = mover.bind(cards)
-            assertTrue(dir.setWritable(false, false))
+            assertTrue(BlockedVaultDirectory.block(dir))
             assertFalse(mover.move(frame, cards[0], 1))
             assertEquals(listOf("a", "b"), state.snapshot().map { it.getLabel() })
-        } finally { dir.setWritable(true, false); state.lock(); dir.deleteRecursively() }
+        } finally { BlockedVaultDirectory.restore(dir); state.lock(); dir.deleteRecursively() }
     }
 }

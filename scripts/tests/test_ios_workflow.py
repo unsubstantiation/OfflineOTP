@@ -21,11 +21,9 @@ class IosWorkflowTest(unittest.TestCase):
     def step(self, name):
         return next(step for step in self.steps if step.get("name") == name)
 
-    def test_apple_artifact_requires_passing_rust_tests(self):
-        self.assertEqual("openpgp-host", self.job["needs"])
-        rust = self.workflow["jobs"]["openpgp-host"]
-        self.assertEqual("ubuntu-24.04", rust["runs-on"])
-        self.assertIn("cargo test --manifest-path rust/Cargo.toml", str(rust["steps"]))
+    def test_apple_artifact_has_no_retired_engine_job(self):
+        self.assertNotIn("openpgp-host", self.workflow["jobs"])
+        self.assertNotIn("cargo ", self.text)
         self.assertGreater(self.job["timeout-minutes"], 35)
         for step in self.steps:
             self.assertNotIn("continue-on-error", step)
@@ -56,12 +54,9 @@ class IosWorkflowTest(unittest.TestCase):
                     exec(compile(python, "<ios-toolchain-preflight>", "exec"), {})
 
     def test_frameworks_are_built_and_checked_before_package_resolution(self):
-        rust = self.step("Build OpenPGP XCFramework")
         compose = self.step("Build required Compose presentation XCFramework")
         generate = self.step("Generate the Xcode project")
-        self.assertLess(self.steps.index(rust), self.steps.index(generate))
         self.assertLess(self.steps.index(compose), self.steps.index(generate))
-        self.assertIn("test -f ios/Frameworks/offlineotp_openpgp.xcframework/Info.plist", rust["run"])
         self.assertIn("test -f ios/Frameworks/OfflineOTPPresentation.xcframework/Info.plist", compose["run"])
         self.assertIn(":ui-model:desktopTest", compose["run"])
         self.assertIn(":ui-foundation:assembleOfflineOTPPresentationReleaseXCFramework", compose["run"])
@@ -71,7 +66,7 @@ class IosWorkflowTest(unittest.TestCase):
 
     def test_long_builds_share_the_failure_diagnostic_log(self):
         self.assertEqual("${{ github.workspace }}/ios/build-log.txt", self.job["env"]["IOS_BUILD_LOG"])
-        for name in ("Build OpenPGP XCFramework", "Build required Compose presentation XCFramework",
+        for name in ("Build required Compose presentation XCFramework",
                      "Build the unsigned Release app for iOS devices"):
             script = self.step(name)["run"]
             self.assertIn("set -euo pipefail", script)

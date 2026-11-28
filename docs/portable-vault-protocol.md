@@ -25,7 +25,7 @@ See [migration plan](shared-code-migration.md) and [entry documents](portable-en
 There is no crypto implementation, password, key, native handle, storage operation or session
 permission in this shared policy. The existing JCA/CommonCrypto/CryptoKit/Argon2 providers remain
 responsible for the cryptographic operations; native validation remains defense in depth. Rust
-OpenPGP is unchanged. LinSCP's format is only dispatched here; its codec remains chunk 7 work.
+Unused OpenPGP engines are removed; shared vault crypto is retained. LinSCP's format is only dispatched here; its codec remains chunk 7 work.
 
 The API accepts a small header prefix and an **actual** full byte count. Production adapters must
 obtain that count from the bounded byte buffer, not a length advertised by an untrusted header.

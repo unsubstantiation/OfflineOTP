@@ -1,0 +1,78 @@
+"""Unused engines are retired; LinSCP, vault crypto and fail-closed backup policy remain."""
+from pathlib import Path
+import unittest
+import yaml
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+class NoOpenPgpEnginesTest(unittest.TestCase):
+    def test_engine_sources_bindings_and_generation_are_removed(self):
+        for path in ('rust/Cargo.toml', 'rust/offlineotp-openpgp', 'rust/bindings',
+                     'scripts/openpgp', 'ios/Sources/offlineotp_openpgp',
+                     'ios/Sources/OfflineOTPKit/OpenPgp.swift',
+                     'core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/OpenPgpPort.kt',
+                     'app/src/main/kotlin/com/fairuniversal/offlineotp/openpgp',
+                     'desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/openpgp',
+                     'scripts/kotlin-sandbox/stubs/org/pgpainless',
+                     'scripts/kotlin-sandbox/stubs/org/bouncycastle/openpgp'):
+            self.assertFalse((ROOT / path).exists(), path)
+
+    def test_active_builds_do_not_compile_stage_or_load_engine_outputs(self):
+        for path in ('app/build.gradle', 'desktop/build.gradle', 'desktop-compose/build.gradle',
+                     'ios/Package.swift', 'scripts/kotlin-sandbox/run.sh',
+                     'scripts/kotlin-sandbox/compile-desktop.sh', 'scripts/packaging/verify-desktop-build.sh'):
+            text = (ROOT / path).read_text()
+            for forbidden in ('offlineotp_openpgp', 'rust/bindings', 'stageOpenPgpNative',
+                              'jna.library.path', 'org.pgpainless', 'net.java.dev.jna:jna',
+                              'OFFLINEOTP_OPENPGP_NATIVE', 'bcpg-jdk18on'):
+                self.assertNotIn(forbidden, text, path)
+        catalog = (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortablePresentation.kt').read_text()
+        for name in ('rPGP & Rust Crypto', 'Mozilla UniFFI'):
+            self.assertNotIn(name, catalog)
+
+    def test_production_sources_do_not_reference_retired_crypto_apis(self):
+        forbidden = ('org.pgpainless', 'org.bouncycastle.openpgp', 'uniffi.offlineotp_openpgp',
+                     'RustOpenPgpPort', 'OpenPgpSigningPort', 'RpgpOpenPgpPort')
+        for base in ('app/src/main', 'core/src/main', 'desktop/src/main',
+                     'desktop-compose/src/main', 'ios/Sources', 'ios/App/Sources'):
+            for path in (ROOT / base).rglob('*'):
+                if path.suffix in ('.kt', '.swift'):
+                    text = path.read_text()
+                    for symbol in forbidden:
+                        self.assertNotIn(symbol, text, str(path.relative_to(ROOT)))
+
+    def test_platform_workflows_keep_builds_without_retired_rust_jobs(self):
+        for path in (ROOT / '.github/workflows').glob('*.yml'):
+            workflow = yaml.safe_load(path.read_text())
+            for job in workflow['jobs'].values():
+                for step in job.get('steps', []):
+                    text = str(step)
+                    for forbidden in ('cargo ', 'scripts/openpgp/', 'rust-toolchain@', 'rust-cache@'):
+                        self.assertNotIn(forbidden, text, str(path))
+        ios = (ROOT / '.github/workflows/ios.yml').read_text()
+        for required in (':ui-model:desktopTest', 'assembleOfflineOTPPresentationReleaseXCFramework',
+                         'xcodebuild -project', 'report-ipa-contents.py'):
+            self.assertIn(required, ios)
+        android = (ROOT / '.github/workflows/android.yml').read_text()
+        for required in ('connected', 'assemble'):
+            self.assertIn(required, android)
+
+    def test_linscp_uses_independent_crypto_and_preserves_expanded_fields(self):
+        kotlin = (ROOT / 'core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/LinScpCredentials.kt').read_text()
+        swift = (ROOT / 'ios/Sources/OfflineOTPKit/LinScpVault.swift').read_text()
+        for text in (kotlin, swift):
+            self.assertIn('LSCPVLT2', text)
+            self.assertIn('lscp1$', text)
+            self.assertNotIn('OpenPgp', text)
+        for required in ('Argon2id.deriveFromPassword', 'CryptoPrimitives.encryptWithAad',
+                         'CryptoPrimitives.decryptWithAad'):
+            self.assertIn(required, kotlin)
+        for required in ('VaultCrypto.argon2id', 'VaultCrypto.open', 'VaultCrypto.seal'):
+            self.assertIn(required, swift)
+        fixtures = (ROOT / 'core/src/test/kotlin/com/fairuniversal/offlineotp/Utilities/LinScpCredentialsTest.kt').read_text()
+        for field in ('linscp_session_json', 'linscp_ca_cert_b64', 'linscp_tls_cert_b64',
+                      'linscp_tls_key_b64', 'linscp_cached_hostkeys_b64', 'linscp_transfer_preset_b64'):
+            self.assertIn(field, fixtures)
+        preferences = (ROOT / 'core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/PreferencesExport.kt').read_text()
+        self.assertNotIn('Setting("pref_openpgp_', preferences)

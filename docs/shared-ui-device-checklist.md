@@ -123,7 +123,7 @@ See `shared-ui-native-validation.md` for detailed historical scenarios and workf
 - [ ] Existing v2 OpenPGP automatic configurations fail visibly and can be forgotten; no conversion
       or fallback to password encryption, unsigned encryption or full-file copies.
 - [ ] Password exports and exact vault copies still restore; retention never deletes old PGP files.
-- [ ] Credential/key/message OpenPGP operations and native engine packaging remain intact.
+- [ ] No OpenPGP engines/native staging remain; LinSCP key/session round trips and shared vault crypto remain intact.
 
 ## OATH mutations and retired Android compatibility trees
 - [ ] On each host, delete only the selected hardware account after typed `DELETE`; wrong key,

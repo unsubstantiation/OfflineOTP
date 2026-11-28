@@ -1,9 +1,8 @@
 /*
  * Copyright (c) 2026 unsubstantiation (fairuniversal.com)
  *
- * Headless end-to-end vectors for entry edits, encrypted/OpenPGP backup round trips and QR
- * import, all driven through the real java.nio vault directory with in-memory PGP/QR fakes where
- * the embedded libraries would be required.
+ * Headless end-to-end vectors for entry edits, encrypted backup round trips and QR
+ * import, driven through the real java.nio vault directory with a QR decoder fake.
  */
 package com.fairuniversal.offlineotp.desktop.control
 
@@ -12,6 +11,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import com.fairuniversal.offlineotp.desktop.storage.BlockedVaultDirectory
 import com.fairuniversal.offlineotp.Database.Entry
 import com.fairuniversal.offlineotp.Database.VaultJson
 import com.fairuniversal.offlineotp.Utilities.Constants
@@ -72,13 +72,13 @@ class EntryEditorAndBackupTest {
         val otherState = DesktopVaultState((other.createVault(password) as VaultController.Session.Loaded).key)
         assertEquals(3, BackupCoordinator(other, otherState).restoreEncrypted(password, backup))
         assertEquals(listOf(false, true, true), otherState.snapshot().map { it.areDetailsVisible() })
-        assertTrue(dir.setWritable(false, false))
+        assertTrue(BlockedVaultDirectory.block(dir))
         try {
             assertFalse(editor.setDetailsVisible(otp, true))
             assertFalse(otp.areDetailsVisible())
             assertFalse(editor.setDetailsVisible(note, false))
             assertFalse(note.areDetailsVisible())
-        } finally { assertTrue(dir.setWritable(true, false)) }
+        } finally { assertTrue(BlockedVaultDirectory.restore(dir)) }
         assertTrue((controller.openVault(password) as VaultController.Session.Loaded).entries[1].areDetailsVisible())
     }
 
@@ -104,14 +104,14 @@ class EntryEditorAndBackupTest {
         assertEquals("secret", (editor.copyPassword(state.snapshot()[0]) as EntryEditor.TokenCopyResult.Copied).token)
         val vaultFile = File(dir, Constants.FILENAME_DATABASE)
         assertFalse(String(vaultFile.readBytes(), Charsets.ISO_8859_1).contains("secret"))
-        assertTrue(dir.setWritable(false, false))
+        assertTrue(BlockedVaultDirectory.block(dir))
         try {
             val more = com.fairuniversal.offlineotp.Utilities.PasswordImport.prepare(
                 "name,url,username,password\nother,https://other.test,bob,newsecret\n".toByteArray(),
                 "other.csv", com.fairuniversal.offlineotp.Utilities.PasswordImport.Mode.INDIVIDUAL)
             assertEquals(null, editor.importEntries(more))
             assertEquals(2, state.snapshot().size)
-        } finally { assertTrue(dir.setWritable(true, false)) }
+        } finally { assertTrue(BlockedVaultDirectory.restore(dir)) }
     }
 
     @Test
@@ -144,12 +144,12 @@ class EntryEditorAndBackupTest {
         assertEquals(5, state.presentation.size())
         assertFalse(editor.setTags(items[0], listOf("x".repeat(129))))
         assertEquals(listOf("work", "東京,team"), items[0].getTags())
-        assertTrue(dir.setWritable(false, false))
+        assertTrue(BlockedVaultDirectory.block(dir))
         try {
             assertFalse(editor.setTags(items[0], listOf("must roll back")))
             assertEquals(listOf("work", "東京,team"), items[0].getTags())
             assertEquals(5, state.presentation.size())
-        } finally { assertTrue(dir.setWritable(true, false)) }
+        } finally { assertTrue(BlockedVaultDirectory.restore(dir)) }
         assertEquals(listOf("work", "東京,team"),
             (controller.openVault(password) as VaultController.Session.Loaded).entries[0].getTags())
     }
@@ -292,11 +292,11 @@ class EntryEditorAndBackupTest {
         assertTrue(editor.add(entry))
         assertTrue(editor.setDetailsVisible(entry, true))
         assertEquals(EntryEditor.TokenCopyResult.Unavailable, editor.copySshKey(entry, true))
-        assertTrue(dir.setWritable(false, false))
+        assertTrue(BlockedVaultDirectory.block(dir))
         try {
             assertEquals(EntryEditor.TokenCopyResult.PersistenceFailed, editor.copySshKey(entry, false))
         } finally {
-            assertTrue(dir.setWritable(true, false))
+            assertTrue(BlockedVaultDirectory.restore(dir))
         }
     }
 
@@ -308,7 +308,7 @@ class EntryEditorAndBackupTest {
         assertTrue(editor.add(original))
         val replacement = Entry(Entry.OTPType.NOTE, "replacement", "", "Recovery", arrayListOf())
         val added = Entry(Entry.OTPType.NOTE, "another", "", "Other", arrayListOf())
-        assertTrue(dir.setWritable(false, false))
+        assertTrue(BlockedVaultDirectory.block(dir))
         try {
             assertFalse(editor.add(added))
             assertFalse(editor.replace(original, replacement))
@@ -316,7 +316,7 @@ class EntryEditorAndBackupTest {
             assertEquals(1, state.snapshot().size)
             assertEquals("original", state.snapshot().single().getNote())
         } finally {
-            assertTrue(dir.setWritable(true, false))
+            assertTrue(BlockedVaultDirectory.restore(dir))
         }
         val reopened = controller.openVault(password) as VaultController.Session.Loaded
         assertEquals("original", reopened.entries.single().getNote())
@@ -383,7 +383,7 @@ class EntryEditorAndBackupTest {
         val encrypted = EncryptedBackupCodec.seal(password, document)
         val before = VaultJson.entriesToString(state.snapshot())
 
-        assertTrue(dir.setWritable(false, false))
+        assertTrue(BlockedVaultDirectory.block(dir))
         try {
             for (restore in listOf<() -> Unit>(
                     { coordinator.restoreEncrypted(password, encrypted) })) {
@@ -395,7 +395,7 @@ class EntryEditorAndBackupTest {
                 }
             }
         } finally {
-            assertTrue(dir.setWritable(true, false))
+            assertTrue(BlockedVaultDirectory.restore(dir))
         }
         val reopened = controller.openVault(password) as VaultController.Session.Loaded
         assertEquals(before, VaultJson.entriesToString(reopened.entries))
@@ -517,14 +517,14 @@ class EntryEditorAndBackupTest {
         val coordinator = BackupCoordinator(controller, state,
             qrDecoder = FixedQrDecoder(uri))
 
-        assertTrue(dir.setWritable(false, false))
+        assertTrue(BlockedVaultDirectory.block(dir))
         try {
             assertEquals(BackupCoordinator.ImportResult.PersistenceFailed,
                 coordinator.importQrImage(ByteArray(8)))
             // The rolled-back in-memory state must not diverge from the untouched vault.
             assertEquals(0, state.snapshot().size)
         } finally {
-            assertTrue(dir.setWritable(true, false))
+            assertTrue(BlockedVaultDirectory.restore(dir))
         }
     }
 
@@ -637,11 +637,11 @@ class EntryEditorAndBackupTest {
         assertTrue(editor.setDetailsVisible(totp, true))
         totp.updateOTP(true)
 
-        assertTrue(dir.setWritable(false, false))
+        assertTrue(BlockedVaultDirectory.block(dir))
         try {
             assertTrue(editor.copyToken(totp) is EntryEditor.TokenCopyResult.PersistenceFailed)
         } finally {
-            assertTrue(dir.setWritable(true, false))
+            assertTrue(BlockedVaultDirectory.restore(dir))
         }
     }
 
@@ -696,12 +696,12 @@ class EntryEditorAndBackupTest {
             assertTrue(editor.setDetailsVisible(hotp, true))
             hotp.updateOTP(false)
             val oldToken = hotp.getCurrentOTP()
-            assertTrue(dir.setWritable(false, false))
+            assertTrue(BlockedVaultDirectory.block(dir))
             try {
                 assertFalse(editor.advanceHotp(hotp))
                 assertEquals(4L, hotp.getCounter())
                 assertEquals(oldToken, hotp.getCurrentOTP())
-            } finally { assertTrue(dir.setWritable(true, false)) }
+            } finally { assertTrue(BlockedVaultDirectory.restore(dir)) }
             val beforeRetry = controller.openVault(password) as VaultController.Session.Loaded
             assertEquals(4L, beforeRetry.entries.single().getCounter())
             assertTrue(editor.advanceHotp(hotp))
@@ -720,12 +720,12 @@ class EntryEditorAndBackupTest {
             assertTrue(editor.add(first))
             assertTrue(editor.add(second))
             state.applySortMode(Constants.SortMode.ISSUER)
-            assertTrue(dir.setWritable(false, false))
+            assertTrue(BlockedVaultDirectory.block(dir))
             try {
                 assertFalse(editor.remove(second))
                 assertEquals(2, state.snapshot().size)
                 assertEquals("Alpha", second.getIssuer())
-            } finally { assertTrue(dir.setWritable(true, false)) }
+            } finally { assertTrue(BlockedVaultDirectory.restore(dir)) }
             state.applySearch("alice")
             assertTrue(editor.remove(second))
             assertFalse(editor.remove(second))
