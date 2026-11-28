@@ -79,7 +79,7 @@ def check(root=ROOT):
             errors.extend(f"{path.relative_to(root)}:{error}"
                           for error in source_errors(path.read_text(encoding="utf-8"), module))
         build = without_comments((root / module / "build.gradle").read_text(encoding="utf-8"))
-        for target in ("androidTarget", "jvm", "iosArm64", "iosSimulatorArm64"):
+        for target in ("android", "jvm", "iosArm64", "iosSimulatorArm64"):
             if not re.search(r"\b" + target + r"\s*[({]", build):
                 errors.append(f"{module}: missing reviewed target {target}")
     return errors

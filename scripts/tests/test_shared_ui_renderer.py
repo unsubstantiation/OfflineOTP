@@ -51,8 +51,11 @@ class SharedUiRendererTest(unittest.TestCase):
             self.assertNotIn("project(':core')", common)
             self.assertNotIn("project(':ui-model')", common)
             self.assertIn('jvmHostMain {', build)
-            self.assertIn('androidMain.dependsOn jvmHostMain', build)
-            self.assertIn('desktopMain.dependsOn jvmHostMain', build)
+            self.assertIn('applyDefaultHierarchyTemplate {', build)
+            self.assertIn("group('jvmHost')", build)
+            self.assertIn('KotlinPlatformType.androidJvm', build)
+            self.assertIn('KotlinPlatformType.jvm', build)
+            self.assertNotIn('.dependsOn jvmHostMain', build)
             self.assertFalse(list((ROOT / module / 'src/commonMain').rglob('*.kt')))
             self.assertTrue(list((ROOT / module / 'src/jvmHostMain').rglob('*.kt')))
 

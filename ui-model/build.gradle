@@ -1,17 +1,33 @@
 // Toolkit-free JVM/Android engine-to-presentation adapters. Portable render contracts live in
 // :ui-contract; jvmHostMain alone depends on :core. This module is not an Apple engine API.
 apply plugin: 'org.jetbrains.kotlin.multiplatform'
-apply plugin: 'com.android.library'
+apply plugin: 'com.android.kotlin.multiplatform.library'
 
 kotlin {
-    androidTarget {
-        compilerOptions {
-            jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_11)
-        }
+    android {
+        namespace = 'com.fairuniversal.offlineotp.ui.model'
+        compileSdk = 37
+        minSdk = 28
+        withJava()
+        compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_11) }
     }
     jvm('desktop') {
         compilerOptions {
             jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_11)
+        }
+    }
+
+    // Extend the hierarchy explicitly so both Android KMP and desktop share engine adapters.
+    applyDefaultHierarchyTemplate {
+        common {
+            group('jvmHost') {
+                withCompilations { compilation ->
+                    compilation.target.platformType in [
+                        org.jetbrains.kotlin.gradle.plugin.KotlinPlatformType.jvm,
+                        org.jetbrains.kotlin.gradle.plugin.KotlinPlatformType.androidJvm
+                    ]
+                }
+            }
         }
     }
 
@@ -20,25 +36,16 @@ kotlin {
             api project(':ui-contract')
         }
         jvmHostMain {
-            dependsOn commonMain
             dependencies { api project(':core') }
         }
-        androidMain.dependsOn jvmHostMain
-        desktopMain.dependsOn jvmHostMain
         desktopTest.dependencies {
             implementation 'junit:junit:4.13.2'
         }
     }
 }
 
-android {
-    namespace = "com.fairuniversal.offlineotp.ui.model"
-    compileSdk 37
-    defaultConfig {
-        minSdkVersion 28
-    }
-    compileOptions {
-        sourceCompatibility JavaVersion.VERSION_11
-        targetCompatibility JavaVersion.VERSION_11
-    }
+// Keep Java sources aligned with Kotlin's JVM 11 target (also for generated Java).
+tasks.withType(JavaCompile).configureEach {
+    sourceCompatibility = JavaVersion.VERSION_11
+    targetCompatibility = JavaVersion.VERSION_11
 }

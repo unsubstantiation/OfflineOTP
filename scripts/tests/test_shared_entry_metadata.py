@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[2]
 class SharedEntryMetadataTest(unittest.TestCase):
     def test_domain_is_a_native_target_and_exported_to_swift_without_a_jvm_engine(self):
         build = (ROOT / "shared-domain/build.gradle").read_text()
-        for target in ("iosArm64()", "iosSimulatorArm64()", "androidTarget", "jvm('desktop')"):
+        for target in ("iosArm64()", "iosSimulatorArm64()", "android {", "jvm('desktop')"):
             self.assertIn(target, build)
         self.assertNotIn("project(", build)
         self.assertIn("api project(':shared-domain')", (ROOT / "core/build.gradle").read_text())

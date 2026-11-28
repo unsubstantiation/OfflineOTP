@@ -473,7 +473,7 @@ class ComposeUiWiringTest(unittest.TestCase):
 
         model = (ROOT / "ui-model/build.gradle").read_text(encoding="utf-8")
         self.assertIn("org.jetbrains.kotlin.multiplatform", model)
-        self.assertIn("com.android.library", model)
+        self.assertIn("com.android.kotlin.multiplatform.library", model)
         self.assertIn("project(':core')", model)
         self.assertNotIn("project(':ui')", model)
 
@@ -482,11 +482,11 @@ class ComposeUiWiringTest(unittest.TestCase):
             "org.jetbrains.kotlin.multiplatform",
             "org.jetbrains.compose",
             "org.jetbrains.kotlin.plugin.compose",
-            "com.android.library",
+            "com.android.kotlin.multiplatform.library",
         ):
             self.assertIn(f"apply plugin: '{plugin}'", ui)
         self.assertIn("project(':core')", ui)
-        self.assertIn("androidTarget", ui)
+        self.assertIn("android {", ui)
         self.assertIn("jvm('desktop')", ui)
         # The widget module must not depend on either host.
         self.assertNotIn("project(':app')", ui)
