@@ -49,3 +49,12 @@ class AppPreferencesTest(unittest.TestCase):
                 self.assertNotIn('android.preference.PreferenceManager', path.read_text())
         self.assertIn('"$KOTLIN_APP/Utilities/AppPreferences.kt"',
                       (ROOT / 'scripts/kotlin-sandbox/run.sh').read_text())
+
+    def test_retired_dialog_preferences_are_not_compiled_or_inflated(self):
+        for name in ('CredentialsPreference', 'NumberPickerPreference', 'PasswordEncryptedPreference'):
+            self.assertFalse((APP / 'Preferences' / (name + '.kt')).exists())
+            self.assertNotIn(name, (ROOT / 'app/src/main/res/xml/preferences.xml').read_text())
+            self.assertNotIn('Preferences/' + name + '.kt', (ROOT / 'scripts/kotlin-sandbox/run.sh').read_text())
+        for tree in (APP, ROOT / 'app/src/androidTest/kotlin'):
+            for path in tree.rglob('*.kt'):
+                self.assertNotIn('android.preference.', path.read_text(), str(path))

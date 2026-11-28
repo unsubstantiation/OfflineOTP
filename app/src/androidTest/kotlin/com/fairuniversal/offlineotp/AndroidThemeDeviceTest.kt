@@ -1,7 +1,7 @@
 /*
  * Copyright (c) 2026 unsubstantiation (fairuniversal.com)
  *
- * Exercise the actual framework preference dialogs and the AppCompat password dialog. In
+ * Exercise shared Settings credential adapters and the AppCompat password dialog. In
  * particular, inspect the window drawable itself: AppCompat's stock drawable is white when a
  * framework AlertDialog loads it without AppCompat's tint manager.
  */
@@ -10,13 +10,10 @@ package com.fairuniversal.offlineotp
 import android.app.AlertDialog
 import android.content.Context
 import android.os.SystemClock
-import android.preference.DialogPreference
-import android.preference.EditTextPreference
 import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.EditText
 import android.widget.ListView
-import android.widget.NumberPicker
 import android.widget.Spinner
 import android.widget.TextView
 import androidx.core.content.ContextCompat
@@ -34,7 +31,6 @@ import org.junit.runner.RunWith
 import com.fairuniversal.offlineotp.Activities.IntroScreenActivity
 import com.fairuniversal.offlineotp.Activities.SettingsActivity
 import com.fairuniversal.offlineotp.Dialogs.PasswordEntryDialog
-import com.fairuniversal.offlineotp.Preferences.NumberPickerPreference
 import com.fairuniversal.offlineotp.Utilities.DatabaseHelper
 import com.fairuniversal.offlineotp.Utilities.SessionCommandResult
 import com.fairuniversal.offlineotp.Utilities.VaultSession
@@ -43,7 +39,7 @@ import javax.crypto.spec.SecretKeySpec
 @RunWith(AndroidJUnit4::class)
 class AndroidThemeDeviceTest {
     @Test
-    fun settingsDialogsRemainDarkAndReadableForEveryLegacyThemeHook() {
+    fun sharedSettingsDialogsPreserveValuesAndProtectInputsForEveryThemeHook() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         assumeTrue("refusing to clear preferences beside an existing vault", DatabaseHelper.canInitialize(context))
         DeviceTestSupport.finishActivities()
@@ -55,128 +51,43 @@ class AndroidThemeDeviceTest {
             for (theme in listOf("light", "dark", "black")) {
                 preferences.edit()
                     .putString(context.getString(R.string.settings_key_theme_mode), "manual")
-                    .putString(context.getString(R.string.settings_key_theme), theme)
-                    .commit()
+                    .putString(context.getString(R.string.settings_key_theme), theme).commit()
                 ActivityScenario.launch(SettingsActivity::class.java).use { scenario ->
-                    // Enter the explicit native-only destination; it recreates to reload values
-                    // persisted by the shared forms. Subsequent callbacks target the new Activity.
-                    scenario.onActivity { activity ->
-                        SettingsActivity::class.java.getDeclaredMethod("dispatchSettingsOverviewAction", String::class.java)
-                            .apply { isAccessible = true }.invoke(activity, "advanced")
-                    }
-                    androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().waitForIdleSync()
-
-                    InstrumentationRegistry.getInstrumentation().waitForIdleSync()
-                    var canceledInput: EditText? = null
-                    var canceledConfirmation: EditText? = null
                     scenario.onActivity { activity ->
                         assertFalse(activity.isFinishing())
-                        val fragment = activity.getFragmentManager().findFragmentById(R.id.settings_legacy_content)
-                            as SettingsActivity.SettingsFragment
-                        val surface = ThemeDeviceTestSupport.surface(activity)
-
-                        // Framework single-choice ListPreference.
-                        val single = openPreference(activity, R.string.settings_key_tap_single)
-                        try {
-                            assertDialog("$theme single choice", single, activity)
-                            assertListReadable("single choice", requireNotNull(single.getListView()), surface)
-                        } finally { single.cancel() }
-
-                        // Framework MultiSelectListPreference: a canceled change must not persist.
-                        val multiKey = activity.getString(R.string.settings_key_search_includes)
-                        val before = preferences.getStringSet(multiKey, emptySet())!!.toSet()
-                        val multi = openPreference(activity, R.string.settings_key_search_includes)
-                        try {
-                            assertDialog("$theme multi choice", multi, activity)
-                            val list = requireNotNull(multi.getListView())
-                            assertListReadable("multi choice", list, surface)
-                            val adapter = requireNotNull(list.adapter)
-                            val checked = list.isItemChecked(0)
-                            assertTrue(list.performItemClick(adapter.getView(0, null, list), 0, adapter.getItemId(0)))
-                            assertEquals(!checked, list.isItemChecked(0))
-                        } finally { multi.cancel() }
-                        assertEquals(before, preferences.getStringSet(multiKey, emptySet())!!.toSet())
-
-                        // Custom number picker preference uses programmatically created widgets.
-                        val numberPref = fragment.findPreference(activity.getString(R.string.settings_key_label_size))
-                            as NumberPickerPreference
-                        val oldValue = numberPref.getValue()
-                        val number = openPreference(activity, R.string.settings_key_label_size)
-                        try {
-                            assertDialog("$theme number picker", number, activity)
-                            val picker = requireNotNull(ThemeDeviceTestSupport.firstView(
-                                requireNotNull(number.window).decorView, NumberPicker::class.java))
-                            val input = requireNotNull(ThemeDeviceTestSupport.firstView(picker, EditText::class.java))
-                            ThemeDeviceTestSupport.assertTextReadable("number picker text", input, surface)
-                            picker.value = if (picker.value < picker.maxValue) picker.value + 1 else picker.minValue
-                        } finally { number.cancel() }
-                        assertEquals(oldValue, numberPref.getValue())
-
-                        // The OpenPGP editor is normally disabled until a provider is selected. Enable
-                        // it only in this test so the real EditTextPreference dialog can be inspected.
-                        val editPref = fragment.findPreference(activity.getString(R.string.settings_key_openpgp_key_encrypt))
-                            as EditTextPreference
-                        editPref.isEnabled = false
-                        val settingsList = requireNotNull(activity.findViewById<ListView>(android.R.id.list))
-                        val settingsAdapter = requireNotNull(settingsList.adapter)
-                        val editPosition = (0 until settingsAdapter.getCount()).first { settingsAdapter.getItem(it) === editPref }
-                        val disabledRow = settingsAdapter.getView(editPosition, null, settingsList)
-                        val disabledText = requireNotNull(ThemeDeviceTestSupport.firstText(disabledRow))
-                        assertFalse(disabledText.isEnabled)
-                        // The actual Settings background is darker than the elevated surface;
-                        // using the latter here is the stricter contrast check.
-                        ThemeDeviceTestSupport.assertTextReadable("disabled Settings row", disabledText, surface)
-                        val oldText = editPref.text
-                        val edit = openPreference(activity, R.string.settings_key_openpgp_key_encrypt)
-                        try {
-                            assertDialog("$theme edit text", edit, activity)
-                            val input = requireNotNull(edit.findViewById<EditText>(android.R.id.edit))
-                            ThemeDeviceTestSupport.assertTextReadable("edit preference", input, surface)
-                            input.setText("not saved")
-                        } finally { edit.cancel() }
-                        assertEquals(oldText, editPref.text)
-
-                        // Authentication selector and its password controls are a custom framework
-                        // DialogPreference with its own list, labels, inputs and buttons.
-                        val credentials = openPreference(activity, R.string.settings_key_auth)
-                        try {
-                            assertDialog("$theme credentials", credentials, activity, standardButtons = false)
-                            val list = requireNotNull(credentials.findViewById<ListView>(R.id.credentialSelection))
-                            assertListReadable("credential selection", list, surface)
-                            val adapter = requireNotNull(list.adapter)
-                            assertTrue(list.performItemClick(adapter.getView(1, null, list), 1, adapter.getItemId(1)))
-                            val input = requireNotNull(credentials.findViewById<EditText>(R.id.passwordEdit))
-                            ThemeDeviceTestSupport.assertTextReadable("credential input", input, surface)
-                            ThemeDeviceTestSupport.assertTextReadable("credential hint", input, surface, hint = true)
-                            val cancel = requireNotNull(credentials.findViewById<Button>(R.id.btnCancel))
-                            ThemeDeviceTestSupport.assertTextReadable("credential cancel", cancel, surface)
-                            assertTrue(cancel.performClick())
-                            assertFalse(credentials.isShowing)
-                        } finally { if (credentials.isShowing) credentials.cancel() }
-
-                        // Encrypted backup-password preference: cancellation clears, not saves, input.
-                        val password = openPreference(activity, R.string.settings_key_backup_password_enc)
-                        try {
-                            assertDialog("$theme backup password", password, activity, standardButtons = false)
-                            val input = requireNotNull(password.findViewById<EditText>(R.id.passwordEdit))
-                            val confirmation = requireNotNull(password.findViewById<EditText>(R.id.passwordConfirm))
-                            ThemeDeviceTestSupport.assertTextReadable("backup password input", input, surface)
-                            ThemeDeviceTestSupport.assertTextReadable("backup password hint", input, surface, hint = true)
-                            input.setText("temporary test password")
-                            confirmation.setText("temporary test password")
-                            assertTrue(requireNotNull(password.findViewById<Button>(R.id.btnSave)).isEnabled)
-                            canceledInput = input
-                            canceledConfirmation = confirmation
-                            assertTrue(requireNotNull(password.findViewById<Button>(R.id.btnCancel)).performClick())
-                            assertFalse(password.isShowing)
-                        } finally { if (password.isShowing) password.cancel() }
-                    }
-                    // Dialog's dismiss listener is posted to the main looper; wait for the
-                    // preference's onDialogClosed before checking that it wiped both fields.
-                    InstrumentationRegistry.getInstrumentation().waitForIdleSync()
-                    scenario.onActivity {
-                        assertEquals("", requireNotNull(canceledInput).text.toString())
-                        assertEquals("", requireNotNull(canceledConfirmation).text.toString())
+                        val dispatch = SettingsActivity::class.java.getDeclaredMethod("dispatchSettingsOverviewAction", String::class.java)
+                            .apply { isAccessible = true }
+                        val field = SettingsActivity::class.java.getDeclaredField("settingsConfirmationPrompt")
+                            .apply { isAccessible = true }
+                        val before = requireNotNull(preferences.getAll()).mapValues { (_, value) -> if (value is Set<*>) value.toSet() else value }
+                        for (route in listOf("singleTap", "search", "revealTimeout", "authentication")) {
+                            dispatch.invoke(activity, route)
+                            val host = field.get(activity) as com.fairuniversal.offlineotp.ui.host.ComposeDialogHost
+                            assertNotNull("$route did not attach a shared settings form", host.parent)
+                            host.dismiss()
+                            assertEquals("canceling $route wrote preferences", before, preferences.getAll())
+                        }
+                        // Both protected-input forms now live in shared Compose shells, not DialogPreference.
+                        for (method in listOf("showSharedAuthenticationPassword", "showSharedSeparateBackupPassword")) {
+                            SettingsActivity::class.java.getDeclaredMethod(method).apply { isAccessible = true }.invoke(activity)
+                            val host = field.get(activity) as com.fairuniversal.offlineotp.ui.host.ConfirmedSecretPreferenceComposeView
+                            val native = host.javaClass.getDeclaredMethod("getNativeInput").apply { isAccessible = true }.invoke(host) as android.view.View
+                            val input = requireNotNull(native.findViewById<EditText>(R.id.passwordEdit))
+                            val confirmation = requireNotNull(native.findViewById<EditText>(R.id.passwordConfirm))
+                            val surface = ThemeDeviceTestSupport.surface(activity)
+                            ThemeDeviceTestSupport.assertTextReadable("$theme credential input", input, surface)
+                            ThemeDeviceTestSupport.assertTextReadable("$theme credential hint", input, surface, hint = true)
+                            assertFalse(input.isSaveEnabled)
+                            assertFalse(confirmation.isSaveEnabled)
+                            assertTrue(input.transformationMethod is android.text.method.PasswordTransformationMethod)
+                            assertTrue(confirmation.transformationMethod is android.text.method.PasswordTransformationMethod)
+                            input.setText("temporary test password"); confirmation.setText("temporary test password")
+                            host.dismiss()
+                            host.confirm() // A detached callback must not submit credentials.
+                            assertEquals("", input.text.toString())
+                            assertEquals("", confirmation.text.toString())
+                            assertEquals("dismissed credential form changed preferences", before, preferences.getAll())
+                        }
                     }
                 }
             }
@@ -293,23 +204,6 @@ class AndroidThemeDeviceTest {
         val adapter = spinner.adapter as ArrayAdapter<*>
         val row = adapter.getDropDownView(1, null, spinner)
         ThemeDeviceTestSupport.assertTextReadable("$label choice", requireNotNull(ThemeDeviceTestSupport.firstText(row)), surface)
-    }
-
-    private fun openPreference(activity: SettingsActivity, keyId: Int): AlertDialog {
-        val fragment = activity.getFragmentManager().findFragmentById(R.id.settings_legacy_content)
-            as SettingsActivity.SettingsFragment
-        val preference = requireNotNull(fragment.findPreference(activity.getString(keyId)))
-        preference.isEnabled = true
-        val list = requireNotNull(activity.findViewById<ListView>(android.R.id.list))
-        val adapter = requireNotNull(list.adapter)
-        val position = (0 until adapter.getCount()).firstOrNull { adapter.getItem(it) === preference }
-        assertNotNull("preference has no Settings row", position)
-        val index = requireNotNull(position)
-        assertTrue("preference row did not open", list.performItemClick(null, index, adapter.getItemId(index)))
-        val dialog = (preference as DialogPreference).getDialog() as AlertDialog?
-        assertNotNull("preference did not create a framework dialog", dialog)
-        assertTrue(requireNotNull(dialog).isShowing)
-        return dialog
     }
 
     private fun assertDialog(label: String, dialog: AlertDialog, context: Context, standardButtons: Boolean = true) {

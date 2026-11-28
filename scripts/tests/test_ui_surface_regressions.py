@@ -197,10 +197,10 @@ class PinLoginRemovalTest(unittest.TestCase):
             self.assertEqual(match.group(1).count("<item>"), 3, path)
 
     def test_the_backup_password_dialog_has_no_pin_mode(self):
-        text = (APP_KOTLIN / "Preferences/PasswordEncryptedPreference.kt").read_text(encoding="utf-8")
+        text = (APP_KOTLIN / "Activities/SettingsActivity.kt").read_text(encoding="utf-8").split("private fun showSharedSeparateBackupPassword", 1)[1].split("private fun showSharedBackupPasswordSource", 1)[0]
         self.assertNotIn("Mode.PIN", text)
         self.assertNotIn("enum class Mode", text)
-        self.assertIn("R.string.settings_hint_password", text)
+        self.assertIn("ConfirmedSecretPreferenceComposeView(", text)
 
 
 if __name__ == "__main__":

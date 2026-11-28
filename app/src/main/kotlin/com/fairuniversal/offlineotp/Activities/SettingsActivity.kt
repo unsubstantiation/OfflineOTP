@@ -597,8 +597,8 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
         if (!overviewSessionReady() || !canGoBack || credentialsTask != null) return
         val encryption = settings!!.getEncryption()
         if (encryption == EncryptionType.PASSWORD && method != AuthMethod.PASSWORD) return
-        if (method == AuthMethod.PASSWORD && (password.length < Constants.AUTH_MIN_PASSWORD_LENGTH ||
-            password.length > com.fairuniversal.offlineotp.Utilities.InputPolicy.MAX_TEXT_CHARS)) return
+        if (!com.fairuniversal.offlineotp.Utilities.CredentialPolicy.canSaveCredentials(
+                method, Constants.AUTH_MIN_PASSWORD_LENGTH, password, password)) return
         val generation = overviewGeneration
         val task = com.fairuniversal.offlineotp.Tasks.ChangeCredentialsTask(this, encryption, encryptionKey, method, password)
         credentialsTask = task
@@ -939,7 +939,8 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
         val watcher = object : android.text.TextWatcher {
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
                 val text = password.text?.toString().orEmpty()
-                host?.updateValidity(text.length >= Constants.AUTH_MIN_PASSWORD_LENGTH && text.length <= com.fairuniversal.offlineotp.Utilities.InputPolicy.MAX_TEXT_CHARS && text == confirmation.text?.toString().orEmpty())
+                host?.updateValidity(com.fairuniversal.offlineotp.Utilities.CredentialPolicy.canSaveCredentials(
+                    AuthMethod.PASSWORD, Constants.AUTH_MIN_PASSWORD_LENGTH, text, confirmation.text))
             }
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) { }
             override fun afterTextChanged(s: android.text.Editable?) { }

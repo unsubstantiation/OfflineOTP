@@ -1,7 +1,7 @@
 package com.fairuniversal.offlineotp
 
 import android.content.Context
-import android.preference.PreferenceManager
+import com.fairuniversal.offlineotp.Utilities.AppPreferences
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
@@ -43,7 +43,7 @@ class AutomaticBackupDeviceTest {
             assertFalse(settings.setBackupPassword("backup-test-password"))
             VaultSession.open(javax.crypto.spec.SecretKeySpec(raw, "AES"))
             assertTrue(settings.setBackupPassword("backup-test-password"))
-            val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+            val prefs = AppPreferences.getDefaultSharedPreferences(context)
             val name = context.getString(R.string.settings_key_backup_password_enc)
             val record = prefs.getString(name, "")!!
             assertTrue(record.startsWith("vault-abp1:")); assertFalse(record.contains("backup-test-password"))
@@ -78,7 +78,7 @@ class AutomaticBackupDeviceTest {
                 assertTrue(VaultSession.offerBackupKey(candidate, generation))
             }
             assertTrue(VaultSession.activate(key, generation) is SessionCommandResult.Applied)
-            PreferenceManager.getDefaultSharedPreferences(context).edit()
+            AppPreferences.getDefaultSharedPreferences(context).edit()
                 .putString(context.getString(R.string.settings_key_auto_backup_password_enc), "all_edits")
                 .putBoolean(context.getString(R.string.settings_key_auto_backup_use_login), true)
                 .commit()
@@ -138,7 +138,7 @@ class AutomaticBackupDeviceTest {
             val generation = VaultSession.beginUnlock().generation
             LoginBackupKey.derive(PASSWORD).use { assertTrue(VaultSession.offerBackupKey(it, generation)) }
             assertTrue(VaultSession.activate(key, generation) is SessionCommandResult.Applied)
-            PreferenceManager.getDefaultSharedPreferences(context).edit()
+            AppPreferences.getDefaultSharedPreferences(context).edit()
                 .putString(context.getString(R.string.settings_key_auto_backup_password_enc), "all_edits")
                 .putBoolean(context.getString(R.string.settings_key_auto_backup_use_login), true)
                 .commit()

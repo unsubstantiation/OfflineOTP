@@ -100,45 +100,20 @@ class ActivityReachabilityDeviceTest {
         assertTrue(VaultSession.activate(key, generation) is SessionCommandResult.Applied)
         try {
             ActivityScenario.launch(SettingsActivity::class.java).use { scenario ->
-                    // Enter the explicit native-only destination; it recreates to reload values
-                    // persisted by the shared forms. Subsequent callbacks target the new Activity.
-                    scenario.onActivity { activity ->
-                        SettingsActivity::class.java.getDeclaredMethod("dispatchSettingsOverviewAction", String::class.java)
-                            .apply { isAccessible = true }.invoke(activity, "advanced")
-                    }
-                    androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().waitForIdleSync()
-
                 scenario.onActivity { activity ->
                     assertNotNull(activity.findViewById<android.view.View>(R.id.container_toolbar))
                     assertFalse(activity.isFinishing())
-                    val fragment = activity.getFragmentManager()
-                        .findFragmentById(R.id.settings_legacy_content) as SettingsActivity.SettingsFragment
-                    val keyName = activity.getString(R.string.settings_key_show_prev_token)
-                    val preference = fragment.findPreference(keyName)
-                    assertNotNull("show previous token preference is missing", preference)
-                    // The framework preference has no public click entry point and
-                    // PreferenceFragment does not expose its list, so reach the standard
-                    // preference list view (#932 is a crash on a touch of one of its rows).
-                    val list = activity.findViewById<ListView>(android.R.id.list)
-                    assertNotNull("the settings list is missing", list)
-                    val adapter = requireNotNull(list!!.adapter)
-                    var position = -1
-                    for (index in 0 until adapter.getCount()) {
-                        if (adapter.getItem(index) === preference) {
-                            position = index
-                            break
-                        }
-                    }
-                    assertTrue("the preference has no row in the settings list", position >= 0)
-                    val before = preference!!.getSharedPreferences()
-                        .getBoolean(keyName, false)
-                    assertTrue("the settings row did not handle the touch",
-                        list.performItemClick(null, position, adapter.getItemId(position)))
-                    val after = preference.getSharedPreferences()
-                        .getBoolean(keyName, false)
-                    assertFalse("touching the Settings option did not persist its value",
-                        before == after)
-                    assertFalse("touching the Settings option finished the screen", activity.isFinishing())
+                    val dispatch = SettingsActivity::class.java.getDeclaredMethod("dispatchSettingsOverviewAction", String::class.java)
+                        .apply { isAccessible = true }
+                    dispatch.invoke(activity, "singleTap")
+                    val field = SettingsActivity::class.java.getDeclaredField("settingsConfirmationPrompt")
+                        .apply { isAccessible = true }
+                    val choice = field.get(activity) as com.fairuniversal.offlineotp.ui.host.SingleChoiceSelectionComposeView
+                    val store = com.fairuniversal.offlineotp.Utilities.AppPreferences.getDefaultSharedPreferences(activity)
+                    choice.confirmSelection(0)
+                    assertEquals(Constants.TapMode.NOTHING.name.lowercase(java.util.Locale.ROOT),
+                        store.getString(activity.getString(R.string.settings_key_tap_single), "missing"))
+                    assertFalse("changing the Settings option finished the screen", activity.isFinishing())
                 }
                 scenario.recreate()
                 scenario.onActivity { activity ->
