@@ -33,6 +33,16 @@ Some operations intentionally live in nested dialogs rather than the main menu.
 
 ## Boundaries
 
+- Android Settings uses only the shared Compose overview and guarded dialogs; the
+  hidden platform `PreferenceFragment` and duplicate widget callbacks were removed.
+  Preference transactions still use the existing store. Notification permission
+  requests use the activity, not a hidden fragment. `AppPreferences` preserves the
+  private preference file and initialization marker, applying typed XML-equivalent
+  defaults without constructing widgets or creating encryption keys. The three
+  obsolete dialog-preference classes have been removed; credential validation,
+  numeric bounds and protected input checks now cover the active Compose routes.
+  Device regressions no longer navigate to a hidden preference screen. This is
+  not a claim of zero deprecation warnings or a passing CodeQL/native build.
 - Android's alternate toolbar Tools dialog now includes Settings and OATH-key
   management, matching the main Compose menu's secondary capabilities.
 - Informational tool rows display label, description and value without becoming

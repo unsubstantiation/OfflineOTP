@@ -33,6 +33,8 @@ object PreferenceManager {
     /** Discards the shared store and the recorded calls so a check starts from a clean state. */
     fun reset() {
         store = FakeSharedPreferences()
+        android.content.Context.preferenceFiles.clear()
+        android.content.Context.preferenceFileRequests.clear()
         defaultValuesCalls.clear()
     }
 }

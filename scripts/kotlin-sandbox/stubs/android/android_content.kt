@@ -8,6 +8,14 @@ import android.content.res.Resources
 import android.net.Uri
 
 open class Context {
+    /** Recording seam only: the default file shares the existing fixture store. */
+    open fun getSharedPreferences(name: String, mode: Int): SharedPreferences {
+        preferenceFileRequests.add(name to mode)
+        return if (name == getPackageName() + "_preferences")
+            android.preference.PreferenceManager.getDefaultSharedPreferences(this)
+        else preferenceFiles.getOrPut(name) { android.preference.FakeSharedPreferences() }
+    }
+
     /** Open only to let the preference check supply explicit fake attribute values. */
     open fun obtainStyledAttributes(attrs: android.util.AttributeSet?, styleable: IntArray): android.content.res.TypedArray = android.content.res.TypedArray()
     val theme: Resources.Theme get() = Resources.Theme()
@@ -81,6 +89,9 @@ open class Context {
     open fun sendBroadcast(intent: Intent) {}
 
     companion object {
+        const val MODE_PRIVATE = 0
+        val preferenceFileRequests = ArrayList<Pair<String, Int>>()
+        val preferenceFiles = LinkedHashMap<String, SharedPreferences>()
         const val CLIPBOARD_SERVICE = "clipboard"
         const val INPUT_METHOD_SERVICE = "input_method"
         const val NOTIFICATION_SERVICE = "notification"

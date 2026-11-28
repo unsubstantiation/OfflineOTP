@@ -34,7 +34,7 @@ import android.content.Intent
 import android.content.SharedPreferences
 import android.net.Uri
 import android.os.Bundle
-import android.preference.PreferenceManager
+import com.fairuniversal.offlineotp.Utilities.AppPreferences
 import android.provider.Settings as AndroidSettings
 import android.text.TextUtils
 import android.view.KeyEvent
@@ -566,7 +566,7 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
         val toolbar = requireNotNull(findViewById<Toolbar>(R.id.toolbar))
         setSupportActionBar(toolbar)
 
-        PreferenceManager.setDefaultValues(this, R.xml.preferences, false)
+        AppPreferences.setDefaultValues(this, R.xml.preferences, false)
         settings!!.registerPreferenceChangeListener(this)
 
         encryptionType = settings!!.getEncryption()
@@ -1322,7 +1322,7 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
             } else null,
             onChangePassword = { openPasswordChangeDialog() },
             onToggleBackupTimestamp = {
-                val saved = android.preference.PreferenceManager.getDefaultSharedPreferences(this).edit()
+                val saved = AppPreferences.getDefaultSharedPreferences(this).edit()
                     .putBoolean(getString(R.string.settings_key_backup_append_date_time),
                         !settings!!.getIsAppendingDateTimeToBackups()).commit()
                 if (!saved) showVaultFeedback(R.string.backup_timestamp_save_failed)
@@ -1988,7 +1988,7 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
             } else null,
             onChangePassword = { openPasswordChangeDialog() },
             onToggleBackupTimestamp = {
-                val saved = android.preference.PreferenceManager.getDefaultSharedPreferences(this).edit()
+                val saved = AppPreferences.getDefaultSharedPreferences(this).edit()
                     .putBoolean(getString(R.string.settings_key_backup_append_date_time),
                         !settings!!.getIsAppendingDateTimeToBackups()).commit()
                 if (!saved) showVaultFeedback(R.string.backup_timestamp_save_failed)

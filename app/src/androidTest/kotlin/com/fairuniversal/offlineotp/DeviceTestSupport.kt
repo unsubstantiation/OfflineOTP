@@ -20,7 +20,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
 import android.os.SystemClock
-import android.preference.PreferenceManager
+import com.fairuniversal.offlineotp.Utilities.AppPreferences
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
@@ -35,9 +35,9 @@ internal object DeviceTestSupport {
      * backup warning has been shown so MainActivity does not divert to the first-run wizard.
      */
     fun freshPreferences(context: Context): SharedPreferences {
-        val preferences = PreferenceManager.getDefaultSharedPreferences(context)
+        val preferences = AppPreferences.getDefaultSharedPreferences(context)
         preferences.edit().clear().commit()
-        PreferenceManager.setDefaultValues(context, R.xml.preferences, true)
+        AppPreferences.setDefaultValues(context, R.xml.preferences, true)
         preferences.edit()
             .putBoolean(context.getString(R.string.settings_key_security_backup_warning), true)
             .commit()
@@ -47,7 +47,7 @@ internal object DeviceTestSupport {
     /** Removes the test's preferences and any session the test left behind. */
     fun wipePreferences(context: Context) {
         VaultSession.lock()
-        PreferenceManager.getDefaultSharedPreferences(context).edit().clear().commit()
+        AppPreferences.getDefaultSharedPreferences(context).edit().clear().commit()
     }
 
     /**

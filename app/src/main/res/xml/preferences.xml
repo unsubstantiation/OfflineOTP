@@ -1,23 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--suppress AndroidElementNotAllowed -->
+<!-- Default-value schema only. AppPreferences applies these without inflating views. -->
 <PreferenceScreen
-    xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto">
+    xmlns:android="http://schemas.android.com/apk/res/android">
 
     <PreferenceCategory
         android:key="pref_cat_security"
         android:title="@string/settings_category_title_security">
 
-        <com.fairuniversal.offlineotp.Preferences.NumberPickerPreference
+        <Preference
             android:key="@string/settings_key_tap_to_reveal_timeout"
             android:title="@string/settings_title_tap_to_reveal_timeout"
             android:dialogMessage="@string/settings_desc_tap_to_reveal_timeout"
-            android:defaultValue="@integer/settings_default_tap_to_reveal_timeout"
-            app:minValue="@integer/settings_min_tap_to_reveal_timeout"
-            app:maxValue="@integer/settings_max_tap_to_reveal_timeout"
-            app:wrapSelectorWheel="false" />
+            android:defaultValue="@integer/settings_default_tap_to_reveal_timeout" />
 
-        <com.fairuniversal.offlineotp.Preferences.CredentialsPreference
+        <Preference
             android:key="@string/settings_key_auth"
             android:title="@string/settings_title_auth" />
 
@@ -67,15 +63,12 @@
             android:summary="@string/settings_desc_auth_inactivity"
             android:defaultValue="true" />
 
-        <com.fairuniversal.offlineotp.Preferences.NumberPickerPreference
+        <Preference
             android:key="@string/settings_key_auth_inactivity_delay"
             android:title="@string/settings_title_auth_inactivity_delay"
             android:dialogMessage="@string/settings_desc_auth_inactivity_delay"
             android:defaultValue="@integer/settings_default_auth_inactivity_delay"
-            android:dependency="@string/settings_key_auth_inactivity"
-            app:minValue="@integer/settings_auth_min_inactivity_delay"
-            app:maxValue="@integer/settings_auth_max_inactivity_delay"
-            app:wrapSelectorWheel="false" />
+            android:dependency="@string/settings_key_auth_inactivity" />
 
         <CheckBoxPreference
             android:key="@string/settings_key_block_accessibility"
@@ -161,13 +154,10 @@
             android:summary="@string/settings_desc_show_prev_token"
             android:defaultValue="true" />
 
-        <com.fairuniversal.offlineotp.Preferences.NumberPickerPreference
+        <Preference
             android:key="@string/settings_key_label_size"
             android:title="@string/settings_title_label_size"
-            android:defaultValue="@integer/settings_default_label_size"
-            app:maxValue="@integer/settings_max_label_size"
-            app:minValue="@integer/settings_min_label_size"
-            app:wrapSelectorWheel="false" />
+            android:defaultValue="@integer/settings_default_label_size" />
 
         <ListPreference
             android:key="@string/settings_key_label_display"
@@ -289,7 +279,7 @@
             android:title="@string/settings_title_backup_location"
             android:summary="@string/settings_desc_backup_location" />
 
-        <com.fairuniversal.offlineotp.Preferences.PasswordEncryptedPreference
+        <Preference
             android:key="@string/settings_key_backup_password_enc"
             android:title="@string/settings_title_backup_password"
             android:summary="@string/settings_desc_backup_password" />

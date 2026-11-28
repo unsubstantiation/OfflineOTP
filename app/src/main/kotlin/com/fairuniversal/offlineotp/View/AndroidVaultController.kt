@@ -119,7 +119,7 @@ class AndroidVaultController(
 
     private fun persistedComposeReveal(entry: Entry): Boolean? {
         val prefs = try {
-            android.preference.PreferenceManager.getDefaultSharedPreferences(context)
+            com.fairuniversal.offlineotp.Utilities.AppPreferences.getDefaultSharedPreferences(context)
         } catch (_: RuntimeException) {
             return null
         }
@@ -133,7 +133,7 @@ class AndroidVaultController(
 
     private fun persistComposeRevealKey(key: String, visible: Boolean, obsoleteKey: String? = null) {
         val prefs = try {
-            android.preference.PreferenceManager.getDefaultSharedPreferences(context)
+            com.fairuniversal.offlineotp.Utilities.AppPreferences.getDefaultSharedPreferences(context)
         } catch (_: RuntimeException) {
             return
         }
@@ -160,7 +160,7 @@ class AndroidVaultController(
         val key = composeVisibilityKey(entry)
         composeVisibilityKeys.remove(entry)
         val prefs = try {
-            android.preference.PreferenceManager.getDefaultSharedPreferences(context)
+            com.fairuniversal.offlineotp.Utilities.AppPreferences.getDefaultSharedPreferences(context)
         } catch (_: RuntimeException) {
             return
         }

@@ -113,9 +113,9 @@ class Issue39RegressionCoverageTest(unittest.TestCase):
         settings_test = read(ANDROID_TEST / "ActivityReachabilityDeviceTest.kt")
         self.assertIn("introScreenDoesNotForceAnOrientation", intro_test)
         self.assertIn("ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED", intro_test)
-        self.assertIn("performItemClick", settings_test)
-        self.assertIn("android.R.id.list", settings_test)
-        self.assertIn("touching the Settings option finished the screen", settings_test)
+        self.assertIn("choice.confirmSelection(0)", settings_test)
+        self.assertIn("SingleChoiceSelectionComposeView", settings_test)
+        self.assertIn("changing the Settings option finished the screen", settings_test)
 
     def test_entry_tap_policy_and_plaintext_restore_failures_are_covered(self):
         taps = read(CORE_TEST / "View/TapSequenceControllerTest.kt")

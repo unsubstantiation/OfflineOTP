@@ -104,13 +104,13 @@ class LifecycleAndVaultSessionGuardTest(unittest.TestCase):
         self.assertIn(".remove(getString(R.string.settings_key_backup_password_enc))", text)
         self.assertIn("VaultSession.activate(key, unlockAttempt.generation)", text)
 
-    def test_password_encrypted_preference_loads_keystore_dynamically(self):
-        text = read_text(
-            "app/src/main/kotlin/com/fairuniversal/offlineotp/Preferences/PasswordEncryptedPreference.kt"
-        )
-        self.assertNotIn("private val key: KeyPair?", text)
-        self.assertIn("loadOrGenerateKey()", text)
-        self.assertIn("loadExistingKey()", text)
+    def test_shared_backup_password_adapter_loads_keystore_only_on_save(self):
+        text = read_text("app/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/AndroidPreferencesPort.kt")
+        form = text.split("fun Settings.applySeparateBackupPassword", 1)[1].split("fun Settings.applySpecialFeatures", 1)[0]
+        self.assertIn('if (value.isEmpty()) "" else {', form)
+        self.assertIn("KeyStoreHelper.loadOrGenerateAsymmetricKeyPair", form)
+        self.assertNotIn("loadAsymmetricKeyPair", form)
+        self.assertIn("finally { plain.fill(0) }", form)
 
     def test_backup_activity_preserves_binary_openpgp_and_running_task_type(self):
         text = read_text(

@@ -109,7 +109,7 @@ class SecretWidgetCleanupTest(unittest.TestCase):
         self.assertIn("override fun onDestroy() {\n        authenticationFragment?.clearCredentialInputs()", text)
 
     def test_password_encrypted_preference_keeps_no_decrypted_field(self):
-        text = self.app_source("Preferences/PasswordEncryptedPreference.kt")
+        text = self.app_source("Activities/SettingsActivity.kt").split("private fun showSharedSeparateBackupPassword", 1)[1].split("private fun showSharedBackupPasswordSource", 1)[0]
         self.assertNotRegex(text, r"private var (plain|decrypted)\w*[Pp]assword", text)
 
 

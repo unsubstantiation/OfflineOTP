@@ -111,8 +111,6 @@ import com.fairuniversal.offlineotp.View.TagsAdapter
 import com.fairuniversal.offlineotp.View.ThumbnailSelectionAdapter
 import com.fairuniversal.offlineotp.View.AutoFillable.AutoFillableTextInputEditText
 import com.fairuniversal.offlineotp.View.SimpleDoubleClickListener
-import com.fairuniversal.offlineotp.Preferences.NumberPickerPreference
-import com.fairuniversal.offlineotp.Preferences.PasswordEncryptedPreference
 import com.fairuniversal.offlineotp.Dialogs.HideableDialog
 import com.fairuniversal.offlineotp.Dialogs.PasswordEntryDialog
 import com.fairuniversal.offlineotp.Dialogs.TagsDialog
@@ -132,7 +130,6 @@ import com.fairuniversal.offlineotp.Activities.IntroScreenActivity
 import com.fairuniversal.offlineotp.Activities.MainActivity
 import com.fairuniversal.offlineotp.Activities.SettingsActivity
 import com.fairuniversal.offlineotp.Dialogs.ManualEntryDialog
-import com.fairuniversal.offlineotp.Preferences.CredentialsPreference
 import com.fairuniversal.offlineotp.View.AndroidVaultController
 import com.fairuniversal.offlineotp.View.EntryCardEvents
 import com.fairuniversal.offlineotp.View.EntriesCardAdapter
@@ -690,37 +687,6 @@ private class BlockingRecordingTask : UiBasedBackgroundTask<String>("failed") {
         canceled = true
     }
 }
-
-/** Recording preference over the fake superclass, not a real PreferenceManager/persistence test. */
-private class SandboxNumberPreference(context: Context) : NumberPickerPreference(context, null) {
-    val persisted = mutableListOf<Int>()
-    var restoredValue: Int? = null
-    var persistedFallback: Int? = null
-    var allowChange = true
-    val proposed = mutableListOf<Int>()
-    lateinit var widget: android.widget.NumberPicker
-
-    override fun persistInt(value: Int): Boolean { persisted.add(value); return true }
-    override fun getPersistedInt(defaultValue: Int): Int {
-        persistedFallback = defaultValue
-        return restoredValue ?: defaultValue
-    }
-    override fun callChangeListener(value: Any?): Boolean {
-        expect(widget.focusCleared, { "picker text must be committed before listener dispatch" })
-        proposed.add(value as Int)
-        return allowChange
-    }
-    fun createAndBind(): android.widget.FrameLayout {
-        val root = onCreateDialogView() as android.widget.FrameLayout
-        widget = root.getChildAt(0) as android.widget.NumberPicker
-        onBindDialogView(root)
-        return root
-    }
-    fun close(positive: Boolean) = onDialogClosed(positive)
-    fun initialize(restore: Boolean, value: Any?) = onSetInitialValue(restore, value)
-    fun defaultValue(array: android.content.res.TypedArray, index: Int): Any = onGetDefaultValue(array, index)
-}
-
 
 // --- fake document provider for the storage helper -------------------------------------------
 
@@ -2010,95 +1976,43 @@ fun main() {
         listener.getMethod("onTextAutoFilled", CharSequence::class.java)
     }
 
-    check("number picker keeps default and configured bounds, layout and summary") {
-        val defaults = SandboxNumberPreference(Context())
-        defaults.setValue(12)
-        val root = defaults.createAndBind()
-        expect(root.childCount == 1, { "one picker per dialog" })
-        expect(defaults.widget.minValue == 0 && defaults.widget.maxValue == 100 && defaults.widget.wrapSelectorWheel,
-                { "default bounds and wrap" })
-        expect(defaults.widget.value == 12 && defaults.summary.toString() == "12", { "bind current value" })
-        val params = defaults.widget.layoutParams as android.widget.FrameLayout.LayoutParams
-        expect(params.width == -2 && params.height == -2 && params.gravity == android.view.Gravity.CENTER,
-                { "wrap-content, centered picker" })
-        var recycled = false
-        val attrs = object : android.content.res.TypedArray() {
-            override fun getInteger(index: Int, defValue: Int): Int = when (index) {
-                R.styleable.NumberPickerPreference_minValue -> 3
-                R.styleable.NumberPickerPreference_maxValue -> 9
-                else -> throw AssertionError("unexpected integer attribute")
-            }
-            override fun getBoolean(index: Int, defValue: Boolean): Boolean {
-                expect(index == R.styleable.NumberPickerPreference_wrapSelectorWheel, { "wrap attribute" })
-                return false
-            }
-            override fun recycle() { recycled = true }
-        }
-        val context = object : Context() {
-            override fun obtainStyledAttributes(attrsSet: android.util.AttributeSet?, styleable: IntArray): android.content.res.TypedArray {
-                expect(styleable === R.styleable.NumberPickerPreference, { "styleable array" })
-                return attrs
-            }
-        }
-        val configured = SandboxNumberPreference(context)
-        expect(recycled, { "typed array must be recycled after reading" })
-        configured.setValue(5)
-        configured.createAndBind()
-        expect(configured.widget.minValue == 3 && configured.widget.maxValue == 9 && !configured.widget.wrapSelectorWheel,
-                { "configured bounds" })
+    check("shared numeric preference accepts bounds and rejects invalid input") {
+        val saved = mutableListOf<Int>()
+        fun form() = com.fairuniversal.offlineotp.ui.host.NumericPreferenceComposeView(
+            android.app.Activity(), 5, 3, 9, "Number", "Value", "Save", "Cancel", { saved.add(it) }, {})
+        val invalid = form()
+        for (text in listOf("", "abc", "2", "10", "2147483648")) invalid.submitValue(text)
+        expect(saved.isEmpty(), { "invalid or out-of-range numeric edit persisted" })
+        invalid.submitValue("3")
+        form().submitValue("9")
+        expect(saved == listOf(3, 9), { "numeric boundary values were rejected" })
     }
 
-    check("number picker cancellation and veto do not persist a proposed edit") {
-        val pref = SandboxNumberPreference(Context())
-        pref.setValue(5)
-        pref.createAndBind()
-        pref.widget.value = 7
-        val persistedBefore = pref.persisted.size
-        pref.close(false)
-        expect(!pref.widget.focusCleared && pref.proposed.isEmpty() && pref.persisted.size == persistedBefore,
-                { "cancel must not commit or notify" })
-        pref.allowChange = false
-        pref.close(true)
-        expect(pref.widget.focusCleared && pref.proposed == listOf(7), { "veto must be offered committed edit" })
-        expect(pref.getValue() == 5 && pref.persisted.size == persistedBefore && pref.summary.toString() == "5",
-                { "veto must preserve value and summary" })
-        pref.allowChange = true
-        pref.close(true)
-        expect(pref.getValue() == 7 && pref.persisted.last() == 7 && pref.summary.toString() == "7", { "accepted edit" })
+    check("shared numeric preference cancellation never persists") {
+        var writes = 0
+        val form = com.fairuniversal.offlineotp.ui.host.NumericPreferenceComposeView(
+            android.app.Activity(), 5, 3, 9, "Number", "Value", "Save", "Cancel", { writes++ }, {})
+        form.dismiss()
+        form.submitValue("7")
+        expect(writes == 0, { "dismissed numeric form submitted an edit" })
     }
 
-    check("number preference keeps default parsing and restore-versus-initial-value semantics") {
-        val pref = SandboxNumberPreference(Context())
-        val missingDefault = object : android.content.res.TypedArray() {
-            override fun getInt(index: Int, defValue: Int): Int {
-                expect(index == 4 && defValue == 0, { "typed-array index and min fallback" })
-                return 8
-            }
-        }
-        expect(pref.defaultValue(missingDefault, 4) == 8, { "boxed default value" })
-        pref.initialize(false, 8)
-        expect(pref.getValue() == 8 && pref.persisted.last() == 8 && pref.summary.toString() == "8", { "initial default" })
-        pref.restoredValue = 19
-        pref.initialize(true, null)
-        expect(pref.getValue() == 19 && pref.persistedFallback == 0 && pref.summary.toString() == "19", { "restore persisted" })
-        pref.restoredValue = null
-        pref.initialize(true, 99)
-        expect(pref.getValue() == 0 && pref.summary.toString() == "0", { "missing persisted value uses min, not default object" })
+    check("shared numeric preference submits only once") {
+        val saved = mutableListOf<Int>()
+        val form = com.fairuniversal.offlineotp.ui.host.NumericPreferenceComposeView(
+            android.app.Activity(), 5, 3, 9, "Number", "Value", "Save", "Cancel", { saved.add(it) }, {})
+        form.submitValue("7"); form.submitValue("8")
+        expect(saved == listOf(7), { "numeric callback replayed after successful submit" })
     }
 
-    check("number preference and hideable dialog keep their Java entry points") {
-        val number = NumberPickerPreference::class.java
-        expect(!Modifier.isFinal(number.modifiers), { "preference must remain extendable" })
-        number.getConstructor(Context::class.java, android.util.AttributeSet::class.java)
-        number.getConstructor(Context::class.java, android.util.AttributeSet::class.java, Int::class.javaPrimitiveType!!)
-        expect(number.getField("DEFAULT_MAX_VALUE").getInt(null) == 100, { "max constant" })
-        expect(number.getField("DEFAULT_MIN_VALUE").getInt(null) == 0, { "min constant" })
-        expect(number.getField("DEFAULT_WRAP_SELECTOR_WHEEL").getBoolean(null), { "wrap constant" })
-        number.getMethod("setValue", Int::class.javaPrimitiveType!!)
-        expect(number.getMethod("getValue").returnType == Int::class.javaPrimitiveType, { "value getter" })
-        for (method in number.declaredMethods.filter { it.name.startsWith("on") }) {
-            expect(Modifier.isProtected(method.modifiers) && !Modifier.isFinal(method.modifiers), { "overridable protected hook ${method.name}" })
-        }
+    check("shared numeric preference opening does not write a default") {
+        var writes = 0
+        com.fairuniversal.offlineotp.ui.host.NumericPreferenceComposeView(
+            android.app.Activity(), 5, 3, 9, "Number", "Value", "Save", "Cancel", { writes++ }, {})
+        expect(writes == 0, { "opening numeric preferences changed saved value" })
+    }
+
+    check("hideable dialog keeps its Java entry points") {
         val dialog = HideableDialog::class.java
         expect(!Modifier.isFinal(dialog.modifiers), { "dialog must remain extendable" })
         dialog.getConstructor(Context::class.java, Int::class.javaPrimitiveType!!, Int::class.javaPrimitiveType!!, Int::class.javaPrimitiveType!!)
@@ -2291,7 +2205,7 @@ fun main() {
         bare.positiveButtonListener!!.onClick(bare, DialogInterface.BUTTON_POSITIVE)
     }
 
-    check("the password dialogs, tag picker and encrypted preference keep their Java entry points") {
+    check("the password dialogs and tag picker keep their Java entry points") {
         val entryDialog = PasswordEntryDialog::class.java
         expect(Modifier.isPublic(entryDialog.modifiers), { "PasswordEntryDialog is not public" })
         expect(!Modifier.isFinal(entryDialog.modifiers), { "PasswordEntryDialog must stay extendable" })
@@ -2313,44 +2227,6 @@ fun main() {
         expect(tags.getField("INSTANCE") != null, { "TagsDialog lost its INSTANCE singleton" })
         expectMethod(tags, "static void show(Context,TagsAdapter,Callable,Callable)")
 
-        val preference = PasswordEncryptedPreference::class.java
-        expect(Modifier.isPublic(preference.modifiers), { "PasswordEncryptedPreference is not public" })
-        expect(!Modifier.isFinal(preference.modifiers), { "PasswordEncryptedPreference must stay extendable" })
-        preference.getConstructor(Context::class.java, android.util.AttributeSet::class.java)
-        // The dialog asked for a password or a PIN; the PIN login is gone, so the nested Mode
-        // enumeration went with it and there is nothing left to switch between.
-        expect(preference.declaredClasses.none { it.simpleName == "Mode" },
-                { "the backup password dialog still has a credential mode" })
-        expect(View.OnClickListener::class.java.isAssignableFrom(preference), { "click listener" })
-        expect(TextWatcher::class.java.isAssignableFrom(preference), { "text watcher" })
-    }
-
-    check("the backup-password preference binds masked text inputs") {
-        val fixture = SettingsFixture()
-        val root = CardRoot()
-        val layout = com.google.android.material.textfield.TextInputLayout()
-        val password = com.google.android.material.textfield.TextInputEditText()
-        val confirm = android.widget.EditText()
-        val cancel = android.widget.Button()
-        val save = android.widget.Button()
-        root.children[R.id.passwordLayout] = layout
-        root.children[R.id.passwordEdit] = password
-        root.children[R.id.passwordConfirm] = confirm
-        root.children[R.id.btnCancel] = cancel
-        root.children[R.id.btnSave] = save
-        val preference = object : PasswordEncryptedPreference(fixture.context, null) {
-            fun bind(view: View) = onBindDialogView(view)
-        }
-        withPoisonedTransaction { preference.bind(root) }
-        val passwordType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
-        expect(password.inputType == passwordType && confirm.inputType == passwordType,
-                { "backup credentials did not use password text input" })
-        expect(!password.isSaveEnabled && !confirm.isSaveEnabled, { "secret fields save view state" })
-        expect(password.transformationMethod is PasswordTransformationMethod &&
-                confirm.transformationMethod is PasswordTransformationMethod,
-                { "backup password inputs were not masked" })
-        expect(layout.endIconClickListener != null, { "password visibility toggle was not installed" })
-        expect(!save.isEnabled, { "save must begin disabled" })
     }
 
     check("the converted vault repository keeps its Java-visible surface and fails closed") {
@@ -3058,33 +2934,68 @@ fun main() {
         }
     }
 
+    check("View-free defaults preserve typed values credentials file identity and initialization marker") {
+        val fixture = SettingsFixture()
+        val context = fixture.context
+        val store = fixture.store
+        val preferences = com.fairuniversal.offlineotp.Utilities.AppPreferences
+        expect(preferences.getDefaultSharedPreferences(context) === store, { "default preference file changed" })
+        fixture.seed(R.string.settings_key_encryption, "password")
+        fixture.seed(R.string.settings_key_auth_credentials, "keep-verifier")
+        fixture.seed(R.string.settings_key_backup_password_enc, "keep-encrypted-backup")
+        store.edit().putInt(context.getString(R.string.settings_key_auth_inactivity_delay), 777).commit()
+        preferences.setDefaultValues(context, R.xml.preferences, false)
+        expect(fixture.settings.getEncryption() == Constants.EncryptionType.PASSWORD, { "default replaced encryption" })
+        expect(fixture.settings.getAuthCredentials() == "keep-verifier", { "default replaced credentials" })
+        expect(store.getString(context.getString(R.string.settings_key_backup_password_enc), "") == "keep-encrypted-backup",
+            { "default touched encrypted backup password" })
+        expect(fixture.settings.getAuthInactivityDelay() == 777, { "default replaced chosen timeout" })
+        expect(store.getInt(context.getString(R.string.settings_key_tap_to_reveal_timeout), -1) == 30,
+            { "number default lost integer type" })
+        expect(store.getString(context.getString(R.string.settings_key_auto_backup_keep), "missing") == "0",
+            { "list default lost string type" })
+        expect(store.getStringSet(context.getString(R.string.settings_key_search_includes), emptySet()) == setOf("label", "issuer"),
+            { "multi-select defaults changed" })
+        expect(store.getBoolean(context.getString(R.string.settings_key_relock_screen_off), false), { "boolean default missing" })
+        store.edit().remove(context.getString(R.string.settings_key_relock_screen_off)).commit()
+        preferences.setDefaultValues(context, R.xml.preferences, false)
+        expect(!store.contains(context.getString(R.string.settings_key_relock_screen_off)), { "ignored initialization marker" })
+        preferences.setDefaultValues(context, R.xml.preferences, true)
+        expect(store.getBoolean(context.getString(R.string.settings_key_relock_screen_off), false), { "reset failed to reapply defaults" })
+        expect(fixture.settings.getAuthCredentials() == "keep-verifier", { "reset defaults overwrote credentials" })
+        expect(android.content.Context.preferenceFileRequests.all { it.second == android.content.Context.MODE_PRIVATE },
+            { "preference file permissions changed" })
+        expectThrows(IllegalArgumentException::class.java) { preferences.setDefaultValues(context, -1, true) }
+    }
+
+    check("Settings host transactions use the same existing preference store") {
+        val context = Context()
+        val original = android.preference.PreferenceManager.getDefaultSharedPreferences(context)
+        val settings = Settings(context)
+        expect(settings.preferenceStore() === original, { "Compose settings switched preference files" })
+    }
+
     check("the notification permission request is gated on Android 13 and a missing grant") {
         class FakeActivity(private val granted: Boolean) : android.app.Activity() {
             override fun checkSelfPermission(permission: String): Int =
                 if (granted && permission == android.Manifest.permission.POST_NOTIFICATIONS) PackageManager.PERMISSION_GRANTED
                 else PackageManager.PERMISSION_DENIED
         }
-        class FakeFragment(private val hostActivity: android.app.Activity?) : android.app.Fragment() {
-            override fun getActivity(): android.app.Activity? = hostActivity
-        }
         val sdk = android.os.Build.VERSION.SDK_INT
         try {
             android.os.Build.VERSION.SDK_INT = 32
-            val beforeTiramisu = FakeFragment(FakeActivity(granted = false))
+            val beforeTiramisu = FakeActivity(granted = false)
             NotificationHelper.requestNotificationPermission(beforeTiramisu)
             expect(beforeTiramisu.requested.isEmpty(), { "asked for a runtime permission before Android 13" })
 
             android.os.Build.VERSION.SDK_INT = 33
-            val missing = FakeFragment(FakeActivity(granted = false))
+            val missing = FakeActivity(granted = false)
             NotificationHelper.requestNotificationPermission(missing)
             expect(missing.requested == listOf(listOf("android.permission.POST_NOTIFICATIONS") to 1),
                     { "request ${missing.requested}" })
-            val granted = FakeFragment(FakeActivity(granted = true))
+            val granted = FakeActivity(granted = true)
             NotificationHelper.requestNotificationPermission(granted)
             expect(granted.requested.isEmpty(), { "asked again although granted" })
-            val detached = FakeFragment(null)
-            NotificationHelper.requestNotificationPermission(detached)
-            expect(detached.requested.isEmpty(), { "a detached fragment asked" })
         } finally {
             android.os.Build.VERSION.SDK_INT = sdk
         }
@@ -4353,6 +4264,7 @@ fun main() {
             "commitVaultSettings(Ljava/lang/String;Lcom/fairuniversal/offlineotp/Utilities/Constants\$EncryptionType;Lcom/fairuniversal/offlineotp/Utilities/Constants\$AuthMethod;Lcom/fairuniversal/offlineotp/Utilities/Settings\$PreparedCredentials;Z)Z",
             "deriveVaultCredentials(Ljava/lang/String;)Lcom/fairuniversal/offlineotp/Utilities/EncryptionHelper\$PBKDF2Credentials;",
             "disableAutomaticBackups()V",
+            "preferenceStore()Landroid/content/SharedPreferences;",
             "getAllTagsToggle()Z",
             "getAndroidBackupServiceEnabled()Z",
             "getAuthCredentials()Ljava/lang/String;",
@@ -5704,17 +5616,6 @@ fun main() {
         val loader = Thread.currentThread().contextClassLoader
         fun load(name: String): Class<*> = Class.forName(name, false, loader)
 
-        // The credential preference is inflated from the preference XML by its name, so the class
-        // name, the two-argument constructor and the DEFAULT_VALUE constant must stay as they were.
-        val credentials = CredentialsPreference::class.java
-        expect(!Modifier.isFinal(credentials.modifiers), { "CredentialsPreference must stay extendable" })
-        val constructor = credentials.getDeclaredConstructor(
-            android.content.Context::class.java, android.util.AttributeSet::class.java)
-        expect(Modifier.isPublic(constructor.modifiers),
-                { "the CredentialsPreference constructor must stay public" })
-        expectMethod(credentials, "void setOldEncryptionKey(SecretKey)")
-        expectMethod(credentials, "void setEncryptionChangeCallback(EncryptionChangeCallback)")
-
         // The manual entry dialog was a static-only class: it becomes the documented object with
         // static forwarders, and the nested callback stays a nested interface.
         val manual = ManualEntryDialog::class.java
@@ -5755,16 +5656,13 @@ fun main() {
         expect(BaseActivity::class.java.isAssignableFrom(main),
                 { "MainActivity lost its BaseActivity base" })
 
-        // The settings screen and its fragment keep their names, their nesting and their bases.
+        // The activity remains stable; the obsolete hidden preference fragment is intentionally gone.
         val settings = load("com.fairuniversal.offlineotp.Activities.SettingsActivity")
         expect(!Modifier.isFinal(settings.modifiers), { "SettingsActivity must stay extendable" })
         expect(BackgroundTaskActivity::class.java.isAssignableFrom(settings),
                 { "SettingsActivity lost its BackgroundTaskActivity base" })
-        val settingsFragment = load("com.fairuniversal.offlineotp.Activities.SettingsActivity\$SettingsFragment")
-        expect(Modifier.isStatic(settingsFragment.modifiers) && Modifier.isPublic(settingsFragment.modifiers),
-                { "SettingsFragment must stay a public static nested class" })
-        expect(android.preference.PreferenceFragment::class.java.isAssignableFrom(settingsFragment),
-                { "SettingsFragment lost its PreferenceFragment base" })
+        expect(settings.declaredClasses.none { android.app.Fragment::class.java.isAssignableFrom(it) },
+                { "Settings must not retain a deprecated platform fragment" })
 
         // The intro wizard keeps its four slides under their original names.
         val intro = load("com.fairuniversal.offlineotp.Activities.IntroScreenActivity")
@@ -6920,21 +6818,21 @@ fun main() {
     }
 
     check("credential changes reject a too-short or unconfirmed password") {
-        expect(!CredentialsPreference.canSaveCredentials(Constants.AuthMethod.PASSWORD,
+        expect(!com.fairuniversal.offlineotp.Utilities.CredentialPolicy.canSaveCredentials(Constants.AuthMethod.PASSWORD,
                 Constants.AUTH_MIN_PASSWORD_LENGTH, "abc", "abc"),
                 { "a too-short password was accepted" })
-        expect(CredentialsPreference.canSaveCredentials(Constants.AuthMethod.PASSWORD,
+        expect(com.fairuniversal.offlineotp.Utilities.CredentialPolicy.canSaveCredentials(Constants.AuthMethod.PASSWORD,
                 Constants.AUTH_MIN_PASSWORD_LENGTH, "abcdef", "abcdef"),
                 { "a valid password was rejected" })
-        expect(!CredentialsPreference.canSaveCredentials(Constants.AuthMethod.PASSWORD,
+        expect(!com.fairuniversal.offlineotp.Utilities.CredentialPolicy.canSaveCredentials(Constants.AuthMethod.PASSWORD,
                 Constants.AUTH_MIN_PASSWORD_LENGTH, "abcdef", "abcdeg"),
                 { "a mismatched confirmation was accepted" })
-        expect(!CredentialsPreference.canSaveCredentials(Constants.AuthMethod.PASSWORD,
+        expect(!com.fairuniversal.offlineotp.Utilities.CredentialPolicy.canSaveCredentials(Constants.AuthMethod.PASSWORD,
                 Constants.AUTH_MIN_PASSWORD_LENGTH, "", ""),
                 { "an empty password was accepted" })
-        expect(CredentialsPreference.canSaveCredentials(Constants.AuthMethod.NONE, 0, "", ""),
+        expect(com.fairuniversal.offlineotp.Utilities.CredentialPolicy.canSaveCredentials(Constants.AuthMethod.NONE, 0, "", ""),
                 { "NONE must stay saveable without a credential" })
-        expect(CredentialsPreference.canSaveCredentials(Constants.AuthMethod.DEVICE, 0, null, null),
+        expect(com.fairuniversal.offlineotp.Utilities.CredentialPolicy.canSaveCredentials(Constants.AuthMethod.DEVICE, 0, null, null),
                 { "DEVICE must stay saveable without a credential" })
     }
 
@@ -9969,6 +9867,14 @@ fun main() {
                 val editBackupPassword = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.ConfirmedSecretPreferenceComposeView
                 expect(newPassword.text.toString().isEmpty() && newConfirmation.text.toString().isEmpty() && !newPassword.isSaveEnabled,
                     { "separate credential form preloaded or saved password state" })
+                expect(editBackupPassword.javaClass.getDeclaredMethod("getNativeInput").apply { isAccessible = true }
+                    .invoke(editBackupPassword) != null, { "device test cannot inspect active protected inputs" })
+                val expectedType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+                expect(newPassword.inputType == expectedType && newConfirmation.inputType == expectedType,
+                    { "Compose credential adapter lost password keyboard types" })
+                expect(newPassword.transformationMethod is PasswordTransformationMethod &&
+                    newConfirmation.transformationMethod is PasswordTransformationMethod && !newConfirmation.isSaveEnabled,
+                    { "Compose credential adapter lost masking or retained view state" })
                 newPassword.setText("one"); newConfirmation.setText("two")
                 editBackupPassword.updateValidity(false) // Widget stubs do not dispatch text-change events.
                 editBackupPassword.confirm()
@@ -10019,16 +9925,16 @@ fun main() {
             val biometricSelection = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.SingleChoiceSelectionComposeView
             biometricSelection.confirmSelection(0)
             expect(!BiometricKeyStore.isEnabled(activity), { "shared biometric disabling failed" })
-            val enroll = type.getDeclaredMethod("promptBiometricEnrollment", android.preference.CheckBoxPreference::class.java,
+            val enroll = type.getDeclaredMethod("promptBiometricEnrollment",
                 com.fairuniversal.offlineotp.Activities.SettingsActivity::class.java).apply { isAccessible = true }
-            enroll.invoke(activity, null, activity)
+            enroll.invoke(activity, activity)
             val enrollment = activity.biometricPrompt as com.fairuniversal.offlineotp.ui.host.BiometricEnableComposeView
             val confirmEnrollment = enrollment.javaClass.getDeclaredField("onConfirm").apply { isAccessible = true }.get(enrollment) as (String) -> String?
             activity.dismissBiometricPrompt()
             expect(confirmEnrollment("stale-password") != null && !BiometricKeyStore.isEnabled(activity),
                 { "dismissed biometric enrollment accepted a password" })
             val staleDismiss = enrollment.javaClass.getDeclaredField("onDismiss").apply { isAccessible = true }.get(enrollment) as () -> Unit
-            enroll.invoke(activity, null, activity)
+            enroll.invoke(activity, activity)
             val newerEnrollment = activity.biometricPrompt
             staleDismiss()
             expect(activity.biometricPrompt === newerEnrollment, { "stale biometric dismiss closed a replacement prompt" })
@@ -10328,6 +10234,30 @@ fun main() {
         expect(view.paddingBottom == 305, { "IME and navigation insets were added rather than unioned" })
         dispatch(androidx.core.view.Insets(48, 0, 0, 0), androidx.core.view.Insets(60, 0, 0, 0), none)
         expect(view.paddingLeft == 62 && view.paddingBottom == 5, { "landscape cutout/navigation or keyboard dismissal failed" })
+    }
+
+    check("Dialog content owns IME insets independently from the activity") {
+        val content = android.view.View(Context())
+        content.setPadding(1, 2, 3, 4)
+        val dialogWindow = object : android.view.Window() {
+            override val decorView = object : android.view.View(Context()) {
+                @Suppress("UNCHECKED_CAST")
+                override fun <T : android.view.View> findViewById(id: Int): T? =
+                    if (id == android.R.id.content) content as T else null
+            }
+        }
+        com.fairuniversal.offlineotp.Utilities.ActivityContentInsets.installDialog(null)
+        com.fairuniversal.offlineotp.Utilities.ActivityContentInsets.installDialog(dialogWindow)
+        val keyboard = androidx.core.view.WindowInsetsCompat(mapOf(
+            1 to androidx.core.view.Insets(0, 24, 0, 48),
+            4 to androidx.core.view.Insets(0, 0, 0, 300)))
+        androidx.core.view.ViewCompat.dispatchApplyWindowInsets(content, keyboard)
+        expect(content.paddingTop == 26 && content.paddingBottom == 304,
+            { "dialog content overlaps system bars or keyboard" })
+        androidx.core.view.ViewCompat.dispatchApplyWindowInsets(content, keyboard)
+        expect(content.paddingBottom == 304, { "dialog padding accumulated on IME redispatch" })
+        androidx.core.view.ViewCompat.dispatchApplyWindowInsets(content, androidx.core.view.WindowInsetsCompat())
+        expect(content.paddingBottom == 4, { "dialog keyboard dismissal retained IME padding" })
     }
 
     check("Email import password bridge permits failure retry but rejects consumed and dismissed reads") {

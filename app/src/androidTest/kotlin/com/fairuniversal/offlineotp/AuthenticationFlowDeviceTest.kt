@@ -131,7 +131,7 @@ class AuthenticationFlowDeviceTest {
             val recovered = DatabaseHelper.portableRecoveryKey(context, PASSWORD)
             assertTrue(DatabaseHelper.vaultSnapshot(context, recovered).contentEquals(copied))
             // Unrelated destination credentials must not override the authenticated file header.
-            android.preference.PreferenceManager.getDefaultSharedPreferences(context).edit()
+            com.fairuniversal.offlineotp.Utilities.AppPreferences.getDefaultSharedPreferences(context).edit()
                 .putString(context.getString(R.string.settings_key_auth_credentials), "c3RhbGU=")
                 .putString(context.getString(R.string.settings_key_auth_salt), "c3RhbGU=")
                 .commit()
@@ -217,7 +217,7 @@ class AuthenticationFlowDeviceTest {
         try {
             // What an older release left behind: the credential is a short PIN and the stored
             // method names a login this build no longer offers.
-            android.preference.PreferenceManager.getDefaultSharedPreferences(context).edit()
+            com.fairuniversal.offlineotp.Utilities.AppPreferences.getDefaultSharedPreferences(context).edit()
                 .putString(context.getString(R.string.settings_key_auth), "pin")
                 .commit()
             assertEquals("a removed method must read as a password, not crash",
@@ -335,7 +335,7 @@ class AuthenticationFlowDeviceTest {
     }
 
     private fun enableInactivityRelock(context: Context, seconds: Int) {
-        android.preference.PreferenceManager.getDefaultSharedPreferences(context).edit()
+        com.fairuniversal.offlineotp.Utilities.AppPreferences.getDefaultSharedPreferences(context).edit()
             .putBoolean(context.getString(R.string.settings_key_auth_inactivity), true)
             .putInt(context.getString(R.string.settings_key_auth_inactivity_delay), seconds)
             .commit()

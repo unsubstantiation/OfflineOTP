@@ -19,7 +19,7 @@ def card_render_chain():
 class NativeComposeFoundationTest(unittest.TestCase):
     def test_foundation_has_native_targets_and_no_engine_dependencies(self):
         build = (MODULE / 'build.gradle').read_text()
-        for target in ('iosArm64()', 'iosSimulatorArm64()', 'iosX64()', 'androidTarget', "jvm('desktop')"):
+        for target in ('iosArm64()', 'iosSimulatorArm64()', 'androidTarget', "jvm('desktop')"):
             self.assertIn(target, build)
         self.assertEqual(2, build.count('project('))
         self.assertIn("api project(':shared-domain')", build)

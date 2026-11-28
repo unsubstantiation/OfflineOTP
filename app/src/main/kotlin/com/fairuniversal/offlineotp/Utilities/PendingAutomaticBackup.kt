@@ -1,7 +1,6 @@
 package com.fairuniversal.offlineotp.Utilities
 
 import android.content.Context
-import android.preference.PreferenceManager
 import java.nio.charset.StandardCharsets
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
@@ -31,7 +30,7 @@ internal object PendingAutomaticBackup {
     data class Stage(val marker: Marker, val previous: Marker?, val durable: Boolean)
 
     fun read(context: Context): Marker? = synchronized(VaultSession.MutationLock) {
-        val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+        val prefs = AppPreferences.getDefaultSharedPreferences(context)
         val token = prefs.getString(TOKEN, null) ?: return@synchronized null
         Marker(token, prefs.getString(BEFORE, null))
     }
@@ -39,14 +38,14 @@ internal object PendingAutomaticBackup {
     fun stage(context: Context, before: String?): Stage = synchronized(VaultSession.MutationLock) {
         val previous = read(context)
         val marker = Marker(UUID.randomUUID().toString(), previous?.before ?: if (previous == null) before else null)
-        val edit = PreferenceManager.getDefaultSharedPreferences(context).edit().putString(TOKEN, marker.token)
+        val edit = AppPreferences.getDefaultSharedPreferences(context).edit().putString(TOKEN, marker.token)
         if (marker.before == null) edit.remove(BEFORE) else edit.putString(BEFORE, marker.before)
         Stage(marker, previous, edit.commit())
     }
 
     fun rollback(context: Context, stage: Stage) = synchronized(VaultSession.MutationLock) {
         if (read(context)?.token != stage.marker.token) return@synchronized
-        val edit = PreferenceManager.getDefaultSharedPreferences(context).edit()
+        val edit = AppPreferences.getDefaultSharedPreferences(context).edit()
         val previous = stage.previous
         if (previous == null) edit.remove(TOKEN).remove(BEFORE)
         else {
@@ -65,7 +64,7 @@ internal object PendingAutomaticBackup {
 
     fun complete(context: Context, token: String) = synchronized(VaultSession.MutationLock) {
         val current = read(context) ?: return@synchronized
-        val edit = PreferenceManager.getDefaultSharedPreferences(context).edit()
+        val edit = AppPreferences.getDefaultSharedPreferences(context).edit()
         if (current.token == token) {
             edit.remove(TOKEN).remove(BEFORE).commit()
         } else if (com.fairuniversal.offlineotp.domain.BackupAutomationPolicy().clearPriorDigest(false, current.before != null)) {
@@ -78,7 +77,7 @@ internal object PendingAutomaticBackup {
     /** A reset starts a different vault; an old pending change must not follow it. */
     fun clear(context: Context) = synchronized(VaultSession.MutationLock) {
         inFlight.clear()
-        PreferenceManager.getDefaultSharedPreferences(context).edit().remove(TOKEN).remove(BEFORE).commit()
+        AppPreferences.getDefaultSharedPreferences(context).edit().remove(TOKEN).remove(BEFORE).commit()
     }
 
     /** Returns null for non-exportable legacy Keystore keys; retry then errs toward preserving data. */

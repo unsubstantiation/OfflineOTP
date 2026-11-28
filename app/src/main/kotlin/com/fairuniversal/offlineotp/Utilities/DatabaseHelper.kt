@@ -23,7 +23,6 @@
 package com.fairuniversal.offlineotp.Utilities
 
 import android.content.Context
-import android.preference.PreferenceManager
 
 import com.fairuniversal.offlineotp.Database.Entry
 import com.fairuniversal.offlineotp.Database.VaultJson
@@ -133,7 +132,7 @@ object DatabaseHelper {
             val staged = FileHelper.readFileToBytes(pending)
             if (staged.size < 36 + 28) return false
             val id = String(staged, 0, 36, StandardCharsets.US_ASCII)
-            val committed = PreferenceManager.getDefaultSharedPreferences(context)
+            val committed = AppPreferences.getDefaultSharedPreferences(context)
                 .getString(TRANSACTION_ID, "") ?: ""
             val action = com.fairuniversal.offlineotp.domain.PersistenceRecoveryPolicy.journal(
                 true, true, id == committed, expectedId != null, id == expectedId, false)
@@ -417,7 +416,7 @@ object DatabaseHelper {
                     metadataCommitInProgress = false
                 }
                 val marker = try {
-                    PreferenceManager.getDefaultSharedPreferences(context).getString(TRANSACTION_ID, "")
+                    AppPreferences.getDefaultSharedPreferences(context).getString(TRANSACTION_ID, "")
                 } catch (unknown: RuntimeException) {
                     transactionPoisoned = true
                     return recoveryRequired(VaultCommitState.UNKNOWN)

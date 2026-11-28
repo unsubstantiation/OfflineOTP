@@ -1,45 +1,29 @@
-"""Source-level guards for the credential-change dialog's save button.
-
-The button state needs a bound `DialogPreference`, which the desktop harness does not model,
-so pin the call sites that decide it: the password branch must ask
-`CredentialsPreference.canSaveCredentials`, and a credential below the minimum must not leave
-Save enabled (the previous code only showed the warning). `Checks.kt` covers the predicate and
-the minimum itself.
-
-The dialog used to carry a second, shorter minimum for a PIN login. That login was removed, so
-the guard asserts the old constant cannot come back.
-"""
+"""Guards for the active shared credential policy and Android Compose adapter."""
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-PREFERENCE = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Preferences"
-              "/CredentialsPreference.kt")
+POLICY = ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/CredentialPolicy.kt"
+ACTIVITY = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/SettingsActivity.kt"
 
 
 class CredentialGatingGuardTest(unittest.TestCase):
     def setUp(self):
-        self.text = PREFERENCE.read_text(encoding="utf-8")
+        self.text = POLICY.read_text()
 
     def test_save_state_comes_from_the_shared_predicate(self):
-        self.assertIn("btnSave?.isEnabled = canSaveCredentials(value, minLength, password, confirm)",
-                      self.text)
+        form = ACTIVITY.read_text().split("private fun showSharedAuthenticationPassword", 1)[1].split("private fun showSharedSeparateBackupPassword", 1)[0]
+        self.assertIn("CredentialPolicy.canSaveCredentials(", form)
+        self.assertIn("host.updateValidity(false)", form)
 
     def test_a_too_short_credential_does_not_leave_save_enabled(self):
-        # The rejected shape enabled Save whenever both fields matched, whatever their length.
-        self.assertNotIn("val canSave = password.isNotEmpty()", self.text)
-        self.assertIn(
-            "tooShortWarning?.visibility = if (password.length >= minLength) View.GONE else View.VISIBLE",
-            self.text)
+        self.assertIn("typed.length >= minLength", self.text)
+        self.assertIn("typed == confirmation?.toString().orEmpty()", self.text)
+        self.assertIn("typed.length <= InputPolicy.MAX_TEXT_CHARS", self.text)
 
     def test_none_and_device_stay_saveable_without_a_credential(self):
-        self.assertIn("if (value == AuthMethod.NONE || value == AuthMethod.DEVICE) {", self.text)
-        self.assertIn("btnSave?.isEnabled = true", self.text)
+        self.assertIn("method == Constants.AuthMethod.NONE || method == Constants.AuthMethod.DEVICE", self.text)
 
     def test_the_minimum_comes_from_the_shared_constant(self):
-        self.assertIn("Constants.AUTH_MIN_PASSWORD_LENGTH", self.text)
+        self.assertIn("AuthMethod.PASSWORD, Constants.AUTH_MIN_PASSWORD_LENGTH, text, confirmation.text", ACTIVITY.read_text())
         self.assertNotIn("AUTH_MIN_PIN_LENGTH", self.text)
-
-
-if __name__ == "__main__":
-    unittest.main()

@@ -15,15 +15,16 @@ def read(rel):
 
 
 class BackupPasswordDialogTest(unittest.TestCase):
-    def test_dialog_stays_open_when_the_keystore_write_fails(self):
-        text = read("Preferences/PasswordEncryptedPreference.kt")
-        save = text.split("R.id.btnSave -> {", 1)[1].split("}", 1)[0]
-        self.assertIn("if (encryptAndPersist(", save)
-        self.assertNotIn("encryptAndPersist(passwordInput.text.toString())\n", save)
-        self.assertIn("notifyEncryptionFailed()", text)
-        # A failed write must not dismiss; only the success branch does.
-        self.assertLess(save.index("encryptAndPersist"), save.index("dismiss()"))
-        self.assertIn("if (encryptAndPersist", save)
+    def test_shared_dialog_reports_failed_writes_without_replacing_existing_password(self):
+        adapter = read("Utilities/AndroidPreferencesPort.kt").split("fun Settings.applySeparateBackupPassword", 1)[1].split("fun Settings.applySpecialFeatures", 1)[0]
+        self.assertIn("KeyStoreHelper.loadOrGenerateAsymmetricKeyPair", adapter)
+        self.assertIn("?: return false", adapter)
+        self.assertIn("finally { plain.fill(0) }", adapter)
+        self.assertIn(".commit()", adapter)
+        form = read("Activities/SettingsActivity.kt").split("private fun showSharedSeparateBackupPassword", 1)[1].split("private fun showSharedBackupPasswordSource", 1)[0]
+        self.assertIn("if (!settings!!.applySeparateBackupPassword(this, value))", form)
+        self.assertIn("showSettingsFeedback(R.string.settings_save_failed)", form)
+        self.assertIn("owned && matches && canGoBack && overviewSessionReady() && VaultSession.isCurrent(generation)", form)
 
 
 class IntroRotationTest(unittest.TestCase):
