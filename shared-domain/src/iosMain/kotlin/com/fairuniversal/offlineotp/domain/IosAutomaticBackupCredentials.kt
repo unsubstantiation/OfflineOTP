@@ -19,20 +19,21 @@ private class IosBackupCredentialRecord(directory: String) : BackupCredentialRec
             true
         }
     }
-    @Throws(Exception::class) override fun exists(): Boolean = file.exists()
-    @Throws(Exception::class) override fun hasPending(): Boolean = file.hasPending()
-    @Throws(Exception::class) override fun read(): ByteArray {
+    // Inherit the common port's @Throws contract; do not redeclare a native override filter.
+    override fun exists(): Boolean = file.exists()
+    override fun hasPending(): Boolean = file.hasPending()
+    override fun read(): ByteArray {
         check(checkKind())
         val bytes = file.read()
         if (bytes.size > AutomaticBackupCredentials.MAX_RECORD_BYTES) { bytes.fill(0); error("Invalid record") }
         return bytes
     }
-    @Throws(Exception::class) override fun writeAtomic(bytes: ByteArray) {
+    override fun writeAtomic(bytes: ByteArray) {
         require(bytes.size <= AutomaticBackupCredentials.MAX_RECORD_BYTES)
         checkKind() // Reject an existing symlink/directory/oversized file, not overwrite it.
         file.writeAtomic(bytes)
     }
-    @Throws(Exception::class) override fun remove() {
+    override fun remove() {
         // Forget permits an oversized regular record, but never follows/deletes a symlink.
         memScoped {
             val status = alloc<stat>()

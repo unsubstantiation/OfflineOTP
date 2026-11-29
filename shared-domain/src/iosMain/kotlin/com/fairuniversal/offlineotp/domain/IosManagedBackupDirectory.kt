@@ -24,7 +24,7 @@ class IosManagedBackupDirectory(private val path: String) : ManagedBackupDirecto
         if (lstat(file, status.ptr) != 0) { check(errno == ENOENT); false }
         else (status.st_mode.toInt() and S_IFMT.toInt()) == S_IFREG.toInt()
     }
-    @Throws(Exception::class)
+    // Inherit the common port's @Throws contract; do not redeclare a native override filter.
     override fun regularNames(): List<String> {
         checkedDirectory()
         val names = checkNotNull(NSFileManager.defaultManager.contentsOfDirectoryAtPath(path, null))
@@ -34,7 +34,6 @@ class IosManagedBackupDirectory(private val path: String) : ManagedBackupDirecto
             if ((AutomaticBackupRetention().managedName(name, "aes") || AutomaticBackupRetention().managedName(name, "offlineotp")) && regular(child(name))) name else null
         }
     }
-    @Throws(Exception::class)
     override fun writeNew(name: String, bytes: ByteArray) {
         require(bytes.size in 1..VaultPersistenceExecutor.MAX_BYTES)
         checkedDirectory()
@@ -56,12 +55,10 @@ class IosManagedBackupDirectory(private val path: String) : ManagedBackupDirecto
         } finally { check(close(fd) == 0) }
         syncDirectory()
     }
-    @Throws(Exception::class)
     override fun read(name: String): ByteArray {
         checkedDirectory()
         return IosAtomicFileStore(child(name)).read()
     }
-    @Throws(Exception::class)
     override fun removeRegular(name: String) {
         checkedDirectory()
         val target = child(name)

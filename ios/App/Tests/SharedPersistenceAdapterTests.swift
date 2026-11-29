@@ -5,6 +5,13 @@ import OfflineOTPPresentation
 @testable import OfflineOTP
 
 final class SharedPersistenceAdapterTests: XCTestCase {
+    func testNativeFileReadInheritsThrowingPortAcrossSwiftBridge() {
+        let path = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+            .appendingPathComponent("missing-vault").path
+        let file = IosAtomicFileStore(path: path)
+        XCTAssertThrowsError(try file.read())
+    }
+
     func testProductionBlocksInitializationWhenRollbackOrPendingExists() throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)

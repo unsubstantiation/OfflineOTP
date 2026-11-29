@@ -156,7 +156,7 @@ class SharedAutomaticBackupTest(unittest.TestCase):
         native = read('shared-domain/src/iosMain/kotlin/com/fairuniversal/offlineotp/domain/IosBackupCoordinator.kt')
         for marker in ['NSFileCoordinator(filePresenter = null)', 'coordinateWritingItemAtURL(',
                        'NSFileCoordinatorWritingForMerging', 'error.value == null && !accessorFailed',
-                       'val path = checkNotNull(coordinated.path)', 'NSDate()', 'NSUUID()']:
+                       'val coordinatedUrl = checkNotNull(coordinated)', 'val path = checkNotNull(coordinatedUrl.path)', 'NSDate()', 'NSUUID()']:
             self.assertIn(marker, native)
         common = read(DOMAIN + 'BackupCoordination.kt')
         self.assertIn('invocations == 1', common)
