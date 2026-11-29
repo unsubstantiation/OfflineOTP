@@ -76,17 +76,17 @@ final class SharedVaultProtocolAdapterTests: XCTestCase {
         let shared = SharedVaultProtocolAdapter()
         let salt = Array(UInt8(0)...UInt8(15)), nonce = Array(UInt8(32)...UInt8(43))
         let password = "synthetic-shared-backup", plain = "[]"
-        let written = try EncryptedBackup.sealArgon2id(password: password, plain: plain, memoryKiB: 32,
+        let written = try EncryptedBackup.sealArgon2id(crypto: SharedVaultCrypto.make(), password: password, plain: plain, memoryKiB: 32,
             iterations: 1, parallelism: 1, salt: salt, nonce: nonce, protocolPolicy: shared)
-        XCTAssertEqual(written, try EncryptedBackup.sealArgon2id(password: password, plain: plain, memoryKiB: 32,
+        XCTAssertEqual(written, try EncryptedBackup.sealArgon2id(crypto: SharedVaultCrypto.make(), password: password, plain: plain, memoryKiB: 32,
             iterations: 1, parallelism: 1, salt: salt, nonce: nonce))
-        XCTAssertEqual(try EncryptedBackup.openSelected(password: password, data: written, format: "offlineotp", protocolPolicy: shared), plain)
-        XCTAssertThrowsError(try EncryptedBackup.openSelected(password: password, data: written, format: "andotp", protocolPolicy: shared))
-        XCTAssertThrowsError(try EncryptedBackup.openSelected(password: "wrong synthetic", data: written, format: "offlineotp", protocolPolicy: shared))
+        XCTAssertEqual(try EncryptedBackup.openSelected(crypto: SharedVaultCrypto.make(), documents: SharedEntryDocumentAdapter(), password: password, data: written, format: "offlineotp", protocolPolicy: shared), plain)
+        XCTAssertThrowsError(try EncryptedBackup.openSelected(crypto: SharedVaultCrypto.make(), documents: SharedEntryDocumentAdapter(), password: password, data: written, format: "andotp", protocolPolicy: shared))
+        XCTAssertThrowsError(try EncryptedBackup.openSelected(crypto: SharedVaultCrypto.make(), documents: SharedEntryDocumentAdapter(), password: "wrong synthetic", data: written, format: "offlineotp", protocolPolicy: shared))
         var unsupported = written; unsupported[4] = 2
-        XCTAssertThrowsError(try EncryptedBackup.open(password: password, data: unsupported, protocolPolicy: shared))
+        XCTAssertThrowsError(try EncryptedBackup.open(crypto: SharedVaultCrypto.make(), documents: SharedEntryDocumentAdapter(), password: password, data: unsupported, protocolPolicy: shared))
         var tampered = written; tampered[tampered.count - 1] ^= 1
-        XCTAssertThrowsError(try EncryptedBackup.openSelected(password: password, data: tampered, format: "offlineotp", protocolPolicy: shared))
+        XCTAssertThrowsError(try EncryptedBackup.openSelected(crypto: SharedVaultCrypto.make(), documents: SharedEntryDocumentAdapter(), password: password, data: tampered, format: "offlineotp", protocolPolicy: shared))
     }
 
     func testActualCryptoProvidersOpenTheIndependentVaultVectorsWithTheSharedPolicy() throws {
@@ -96,14 +96,14 @@ final class SharedVaultProtocolAdapterTests: XCTestCase {
         for row in try XCTUnwrap(root["vectors"] as? [[String: Any]]) {
             let full = try hex(XCTUnwrap(row["fileHex"] as? String)); let key = Array(try hex(XCTUnwrap(row["keyHex"] as? String)))
             let password = try XCTUnwrap(row["password"] as? String), plain = try XCTUnwrap(row["plaintext"] as? String)
-            XCTAssertEqual(try VaultContainer.open(password: password, data: full, protocolPolicy: shared), Data(plain.utf8))
+            XCTAssertEqual(try VaultContainer.open(crypto: SharedVaultCrypto.make(), password: password, data: full, protocolPolicy: shared), Data(plain.utf8))
             let header = try VaultContainer.header(full, protocolPolicy: shared)
-            let sealed = try VaultContainer.seal(key: key, header: header, plaintext: Data(plain.utf8), protocolPolicy: shared)
+            let sealed = try VaultContainer.seal(crypto: SharedVaultCrypto.make(), key: key, header: header, plaintext: Data(plain.utf8), protocolPolicy: shared)
             XCTAssertEqual(Data(sealed.prefix(40)), Data(full.prefix(40)))
-            XCTAssertEqual(try EncryptedBackup.openSelected(password: password, data: sealed, format: "vault-copy", protocolPolicy: shared), plain)
-            XCTAssertThrowsError(try VaultContainer.open(password: "wrong synthetic", data: full, protocolPolicy: shared))
+            XCTAssertEqual(try EncryptedBackup.openSelected(crypto: SharedVaultCrypto.make(), documents: SharedEntryDocumentAdapter(), password: password, data: sealed, format: "vault-copy", protocolPolicy: shared), plain)
+            XCTAssertThrowsError(try VaultContainer.open(crypto: SharedVaultCrypto.make(), password: "wrong synthetic", data: full, protocolPolicy: shared))
             var tampered = full; tampered[24] ^= 1
-            XCTAssertThrowsError(try VaultContainer.openWithKey(key, data: tampered, protocolPolicy: shared))
+            XCTAssertThrowsError(try VaultContainer.openWithKey(crypto: SharedVaultCrypto.make(), key, data: tampered, protocolPolicy: shared))
         }
     }
 }

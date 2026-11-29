@@ -643,7 +643,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
     private func openEmailFullEditor(index: Int) {
         guard store.entries.indices.contains(index),
               store.isRevealed(store.entries[index]),
-              let initial = try? EmailEditInput.fromEntry(store.entries[index]) else { return }
+              let initial = try? SharedEmailEntryAdapter.editInput(store.entries[index]) else { return }
         editorIndex = index
         openedFields = store.entries[index].compact()
         openedGeneration = store.generation
@@ -668,7 +668,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
     private func openEmailPasswordEditor(index: Int) {
         guard store.entries.indices.contains(index),
               store.isRevealed(store.entries[index]),
-              let initial = try? EmailPasswordInput.fromEntry(store.entries[index]) else { return }
+              let initial = try? SharedEmailEntryAdapter.passwordInput(store.entries[index]) else { return }
         editorIndex = index
         openedFields = store.entries[index].compact()
         openedGeneration = store.generation
@@ -679,7 +679,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
     private func openEmailSettingsEditor(index: Int) {
         guard store.entries.indices.contains(index),
               store.isRevealed(store.entries[index]),
-              let initial = try? EmailSettingsInput.fromEntry(store.entries[index]) else { return }
+              let initial = try? SharedEmailEntryAdapter.settingsInput(store.entries[index]) else { return }
         editorIndex = index
         openedFields = store.entries[index].compact()
         openedGeneration = store.generation
@@ -718,7 +718,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         openedFields = entry.compact()
         openedGeneration = store.generation
         let isArchive = entry.kind == .passwordArchive
-        let commonEdit = !isArchive && PasswordCsvExport.supportsCommonEdit(entry, interchange: store.interchangePolicy)
+        let commonEdit = !isArchive && SharedPasswordEntryAdapter.supportsCommonEdit(entry)
         draft = [
             "issuer": entry.issuer,
             "label": entry.label,
@@ -1124,7 +1124,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             var rows = [row("info", "The vault, its password and its accounts are never included.", kind: "info")]
             var errorMessage = ""
             do {
-                let preview = try PreferencesExport.inspect(pendingImport, interchange: store.interchangePolicy)
+                let preview = try SharedPreferences.inspect(pendingImport)
                 rows.append(row("count", "Settings", value: String(preview.applied), kind: "info"))
                 rows.append(row("skipped", "Skipped", value: String(preview.unknownKeys.count + preview.refusedKeys.count), kind: "info"))
             } catch PreferencesExport.PreferencesError.wrongPlatform(let source, _) {
@@ -1331,7 +1331,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             return surface(key: "passwordEdit:\(index)", title: "Edit password",
                 sections: [], message: "This entry cannot be edited here.")
         }
-        let commonEdit = !isArchive && PasswordCsvExport.supportsCommonEdit(entry, interchange: store.interchangePolicy)
+        let commonEdit = !isArchive && SharedPasswordEntryAdapter.supportsCommonEdit(entry)
         var rows: [PortableRow] = [
             row("issuer", "Issuer", value: draft["issuer"] ?? entry.issuer, kind: "text"),
             row("label", "Account", value: draft["label"] ?? entry.label, kind: "text"),
@@ -1437,7 +1437,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
 
     private func emailEditSurface() -> PortableSurfaceState {
         guard let index = editorIndex, store.entries.indices.contains(index),
-              let initial = try? EmailEditInput.fromEntry(store.entries[index]) else {
+              let initial = try? SharedEmailEntryAdapter.editInput(store.entries[index]) else {
             return surface(key: "emailEdit", title: "Edit email entry", sections: [],
                            confirmLabel: "Save", dismissLabel: "Cancel",
                            message: "The email entry changed. Close and reopen the editor.")
@@ -1758,7 +1758,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             rows.append(row("copySshPassword:\(index)", "Copy SSH password"))
         }
         if entry.kind == .password, revealed,
-           case .exportable(let dialect) = PasswordCsvExport.support(entry, interchange: store.interchangePolicy) {
+           case .exportable(let dialect) = SharedPasswordEntryAdapter.support(entry) {
             rows.append(row("exportPasswordCsv:\(index)", "Export as \(dialect.browserName) CSV…"))
         }
         if entry.kind == .passwordArchive {
@@ -1881,8 +1881,8 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             rows.append(row("copyPassword:\(index)", "Copy password", detail: "\(material.items.count) columns"))
             rows.append(row("copyUsername:\(index)", "Copy user name"))
         }
-        if entry.kind == .email, let account = try? entry.emailAccount() {
-            let detailRows = EmailMaterial.details(account: account, revealSecrets: emailSecretsVisible)
+        if entry.kind == .email {
+            let detailRows = SharedEmailEntryAdapter.details(entry, revealSecrets: emailSecretsVisible)
             for (idx, detail) in detailRows.enumerated() where !detail.value.isEmpty {
                 rows.append(row("emailDetail:\(idx)", detail.label, value: detail.value, kind: "info"))
             }
@@ -2129,7 +2129,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             return nil
         case "prefsExportConfirm":
             do {
-                let data = try PreferencesExport.export(store.preferencesPort, interchange: store.interchangePolicy).bytes
+                let data = try SharedPreferences.export(store.preferencesPort).bytes
                 onExport(data, "offlineotp-preferences.json")
                 closeSurface()
                 return nil
@@ -2138,7 +2138,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             }
         case "prefsConfirm":
             do {
-                let result = try PreferencesExport.apply(pendingImport, into: store.preferencesPort, interchange: store.interchangePolicy)
+                let result = try SharedPreferences.apply(pendingImport, into: store.preferencesPort)
                 store.reloadInactivityLock()
                 presentation.updateCardLayout(layout: store.cardLayout)
                 pendingImport = Data()
@@ -2405,7 +2405,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
               store.entries.indices.contains(index),
               store.entries[index].compact() == openedFields,
               store.isRevealed(store.entries[index]),
-              var input = try? EmailEditInput.fromEntry(store.entries[index]) else {
+              var input = try? SharedEmailEntryAdapter.editInput(store.entries[index]) else {
             return "The email entry or session changed. Close and reopen the editor."
         }
         input.issuer = draft["issuer"] ?? input.issuer
@@ -2415,13 +2415,13 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         input.thumbnail = draft["thumbnail"] ?? input.thumbnail
         for fIdx in input.account.indices {
             if let updatedVal = draft["acctVal:\(fIdx)"] {
-                input.account = EmailFieldInput.updated(input.account, index: fIdx, value: updatedVal)
+                input.account = SharedEmailEntryAdapter.updated(input.account, index: fIdx, value: updatedVal)
             }
         }
         for idIdx in input.identities.indices {
             for fIdx in input.identities[idIdx].indices {
                 if let updatedVal = draft["idVal:\(idIdx):\(fIdx)"] {
-                    input.identities[idIdx] = EmailFieldInput.updated(
+                    input.identities[idIdx] = SharedEmailEntryAdapter.updated(
                         input.identities[idIdx],
                         index: fIdx,
                         value: updatedVal
@@ -2458,7 +2458,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
               store.entries.indices.contains(index),
               store.entries[index].compact() == openedFields,
               store.isRevealed(store.entries[index]),
-              var input = try? EmailPasswordInput.fromEntry(store.entries[index]) else {
+              var input = try? SharedEmailEntryAdapter.passwordInput(store.entries[index]) else {
             clearSecrets()
             return "The email entry or session changed. Close and reopen the editor."
         }
@@ -2495,7 +2495,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
               store.entries.indices.contains(index),
               store.entries[index].compact() == openedFields,
               store.isRevealed(store.entries[index]),
-              var input = try? EmailSettingsInput.fromEntry(store.entries[index]) else {
+              var input = try? SharedEmailEntryAdapter.settingsInput(store.entries[index]) else {
             clearAddedPasswords()
             return "The email entry or session changed. Close and reopen the editor."
         }
@@ -2594,7 +2594,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
                 built = try SharedEntryDraftAdapter.preservingMetadata(of: store.entries[index], in: built)
                 let chosenThumbnail = (draft["thumbnail"] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
                 if !chosenThumbnail.isEmpty {
-                    built.setThumbnail(chosenThumbnail)
+                    built = try SharedEntryMutationAdapter.setThumbnail(built, name: chosenThumbnail)
                 }
                 guard store.update(at: index, with: built) else {
                     return store.message ?? "The email account could not be saved."
@@ -2798,7 +2798,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         }
         if command == "exportPasswordCsv", let index {
             guard store.entries.indices.contains(index),
-                  case .exportable(let dialect) = PasswordCsvExport.support(store.entries[index], interchange: store.interchangePolicy),
+                  case .exportable(let dialect) = SharedPasswordEntryAdapter.support(store.entries[index]),
                   let exported = store.exportBrowserPasswordsCsvGroup(indices: [index], dialect: dialect) else {
                 return store.message ?? "The browser password CSV could not be written."
             }
@@ -3094,12 +3094,12 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
                     return "The selected key file is too large."
                 }
                 let masterKey: Data? = {
-                    guard LinScpVault.needsSessionMasterKey(linScpPendingData) else { return nil }
+                    guard SharedLinScp.needsSessionMasterKey(linScpPendingData) else { return nil }
                     if !linScpMasterKeyData.isEmpty { return linScpMasterKeyData }
                     if let typedPassword { return Data(typedPassword.utf8) }
                     return nil
                 }()
-                let candidates = try LinScpVault.importData(
+                let candidates = try SharedLinScp.importData(
                     linScpPendingData,
                     password: typedPassword,
                     masterKeyData: masterKey

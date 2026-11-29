@@ -28,7 +28,7 @@ public struct NativeVaultProtocolAdapter: VaultProtocolAdapter {
     public func backupHeader(_ data: Data) throws -> EncryptedBackup.Header { try EncryptedBackup.nativeParse(data) }
     public func makeBackupHeader(salt: [UInt8], memoryKiB: Int, iterations: Int, parallelism: Int) throws -> Data {
         guard salt.count == 16 else { throw EncryptedBackupError.invalidParameters }
-        try Argon2id.validateParameters(saltCount: salt.count, memoryKiB: memoryKiB, iterations: iterations, parallelism: parallelism, tagLength: 32)
+        try KdfParameters.validateParameters(saltCount: salt.count, memoryKiB: memoryKiB, iterations: iterations, parallelism: parallelism, tagLength: 32)
         var out = Data(EncryptedBackup.magic + [1])
         for value in [memoryKiB, iterations] {
             out.append(contentsOf: [UInt8(truncatingIfNeeded: value >> 24), UInt8(truncatingIfNeeded: value >> 16),
@@ -39,7 +39,7 @@ public struct NativeVaultProtocolAdapter: VaultProtocolAdapter {
     }
     public func route(_ data: Data, format: String, variant: String) throws -> String {
         guard !data.isEmpty, data.count <= InputPolicy.maxDocumentBytes else { throw EncryptedBackupError.tooLarge }
-        let vault = VaultContainer.isContainer(data), linscp = LinScpVault.isEncryptedVault(data)
+        let vault = VaultContainer.isContainer(data), linscp = Array(data.prefix(8)) == Array("LSCPVLT2".utf8)
         if format == "auto" {
             if vault { return "vault-copy" }; if linscp { return "linscp" }
             _ = try backupHeader(data); return "offlineotp"

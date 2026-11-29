@@ -60,7 +60,7 @@ class NoOpenPgpEnginesTest(unittest.TestCase):
 
     def test_linscp_uses_independent_crypto_and_preserves_expanded_fields(self):
         kotlin = (ROOT / 'core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/LinScpCredentials.kt').read_text()
-        swift = (ROOT / 'ios/Sources/OfflineOTPKit/LinScpVault.swift').read_text()
+        swift = (ROOT / 'shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/LinScpInterchangeCodec.kt').read_text() + (ROOT / 'shared-domain/src/iosMain/kotlin/com/fairuniversal/offlineotp/domain/IosLinScpEngine.kt').read_text()
         for text in (kotlin, swift):
             self.assertIn('LSCPVLT2', text)
             self.assertIn('lscp1$', text)
@@ -68,7 +68,7 @@ class NoOpenPgpEnginesTest(unittest.TestCase):
         for required in ('Argon2id.deriveFromPassword', 'CryptoPrimitives.encryptWithAad',
                          'CryptoPrimitives.decryptWithAad'):
             self.assertIn(required, kotlin)
-        for required in ('VaultCrypto.argon2id', 'VaultCrypto.open', 'VaultCrypto.seal'):
+        for required in ('PortableArgon2id().deriveFromPassword', 'decryptWithIvBlocking', 'encryptWithIvBlocking'):
             self.assertIn(required, swift)
         fixtures = (ROOT / 'core/src/test/kotlin/com/fairuniversal/offlineotp/Utilities/LinScpCredentialsTest.kt').read_text()
         for field in ('linscp_session_json', 'linscp_ca_cert_b64', 'linscp_tls_cert_b64',

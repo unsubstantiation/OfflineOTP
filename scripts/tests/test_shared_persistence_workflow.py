@@ -48,21 +48,38 @@ class SharedPersistenceWorkflowTest(unittest.TestCase):
         store = text('ios/App/Sources/VaultStore.swift')
         self.assertIn('persistence: SharedPersistenceAdapter()', store)
         adapter = text('ios/App/Sources/SharedPersistenceAdapter.swift')
-        self.assertIn('PersistenceWorkflow(requiresBackup:', adapter)
+        self.assertIn('IosVaultPersistence()', adapter)
+        self.assertIn('engine.commit(', adapter)
+        self.assertIn('IosAtomicFileStore(path:', adapter)
         self.assertNotIn('NativePersistenceAdapter', adapter)
         vault = text('ios/Sources/OfflineOTPKit/PasswordVault.swift')
         rekey = vault.split('public func changePassword(', 1)[1].split('public func snapshot', 1)[0]
         self.assertLess(rekey.index('writeEncrypted('), rekey.index('candidateSettings.publish(to: settings)'))
         self.assertNotIn('restoreBackup()', rekey)
-        for marker in ['workflow.backedUp()', 'workflow.beginPromotion()', 'workflow.promoted()', 'workflow.promotionFailed()']:
-            self.assertIn(marker, rekey)
+        self.assertIn('keepBackup: true, previousKey: unlocked.key', rekey)
+        executor = text('shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/VaultPersistenceExecutor.kt')
+        self.assertIn('writeChecked(backup, prior)', executor)
+        self.assertIn('recoveryRequired = true', executor)
         storeRekey = store.split('public func changePassword(', 1)[1].split('// MARK: - The list', 1)[0]
-        self.assertIn('catch VaultWriteError.ioFailure', storeRekey)
+        self.assertIn('error == .ioFailure || error == .recoveryRequired', storeRekey)
         self.assertIn('lock()', storeRekey)
         self.assertIn('then the new password if necessary', storeRekey)
-        self.assertIn('persistence.transaction(requiresBackup: false)', vault)
-        self.assertIn('persistence.transaction(requiresBackup: true)', vault)
+        self.assertNotIn('persistence.transaction(', vault)
+        self.assertNotIn('struct FileByteStore:', vault)
+        self.assertNotIn('NativePersistenceAdapter', text('ios/Sources/OfflineOTPKit/PersistenceAdapter.swift'))
         self.assertIn('storageLock.lock()', vault)
+
+    def test_apple_atomic_storage_and_executor_have_runtime_gates(self):
+        native = text('shared-domain/src/iosMain/kotlin/com/fairuniversal/offlineotp/domain/IosAtomicFileStore.kt')
+        for marker in ['O_NOFOLLOW', 'fstat(', 'MAX_BYTES', 'mkstemp(', 'fsync(', 'rename(', 'promoted.contentEquals(bytes)']:
+            self.assertIn(marker, native)
+        self.assertNotIn('Data.write', native)
+        runtime = text('shared-domain/src/iosTest/kotlin/com/fairuniversal/offlineotp/domain/ApplePersistenceTest.kt')
+        self.assertIn('nativeAtomicStoreAndExecutorCreateBackupRekeyRestore', runtime)
+        self.assertIn('orphanIsPreservedAndBlocksInitialization', runtime)
+        host = text('shared-domain/src/desktopTest/kotlin/com/fairuniversal/offlineotp/domain/VaultPersistenceExecutorTest.kt')
+        for marker in ['backupFailureBeforeOrAfterAcknowledgment', 'promotionBeforeAfterAndCorruptReadback', 'portableHeaderIsAuthenticated', 'restartWithOrphan']:
+            self.assertIn(marker, host)
 
     def test_interruption_tests_cover_ambiguous_promotion_and_legacy_rekey(self):
         jvm = text('core/src/test/kotlin/com/fairuniversal/offlineotp/Utilities/PasswordVaultTest.kt')

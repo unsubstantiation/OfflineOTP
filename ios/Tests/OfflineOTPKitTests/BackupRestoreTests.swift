@@ -1,3 +1,4 @@
+@testable import OfflineOTP
 import XCTest
 @testable import OfflineOTPKit
 
@@ -8,10 +9,10 @@ final class BackupRestoreTests: XCTestCase {
 
     private func entry(_ label: String, issuer: String = "Issuer",
                        used: Int64 = 0, frequency: Int64 = 0) throws -> Entry {
-        var entry = try Entry.parse(.object(["type": .string("TOTP"), "secret": .string(seed),
+        var entry = try fixtureEntry(.object(["type": .string("TOTP"), "secret": .string(seed),
             "issuer": .string(issuer), "label": .string(label)]))
-        entry.setLastUsed(used)
-        entry.setUsedFrequency(frequency)
+        entry = try fixturePatch(entry, "last_used", .int(used))
+        entry = try fixturePatch(entry, "used_frequency", .int(frequency))
         return entry
     }
 
@@ -120,10 +121,10 @@ final class BackupRestoreTests: XCTestCase {
 
     func testABackupSealedHereOpensAndMerges() throws {
         let original = [try entry("one"), try entry("two")]
-        let document = try VaultDocument.encode(original)
-        let sealed = try EncryptedBackup.sealWithFreshParameters(password: "backup pass",
+        let document = try SharedEntryDocumentAdapter().encode(original)
+        let sealed = try EncryptedBackup.sealWithFreshParameters(crypto: SharedVaultCrypto.make(), password: "backup pass",
                                                                 plain: document)
-        let reopened = try VaultDocument.decode(EncryptedBackup.open(password: "backup pass",
+        let reopened = try SharedEntryDocumentAdapter().decode(EncryptedBackup.open(crypto: SharedVaultCrypto.make(), documents: SharedEntryDocumentAdapter(), password: "backup pass",
                                                                      data: sealed))
         XCTAssertEqual(reopened, original)
         let plan = try VaultRestoreMerge.plan(imported: reopened, current: [], replace: false)
@@ -131,8 +132,8 @@ final class BackupRestoreTests: XCTestCase {
     }
 
     func testAWrongPasswordDoesNotOpenABackup() throws {
-        let sealed = try EncryptedBackup.sealWithFreshParameters(
-            password: "backup pass", plain: try VaultDocument.encode([try entry("one")]))
-        XCTAssertThrowsError(try EncryptedBackup.open(password: "backup pasS", data: sealed))
+        let sealed = try EncryptedBackup.sealWithFreshParameters(crypto: SharedVaultCrypto.make(),
+            password: "backup pass", plain: try SharedEntryDocumentAdapter().encode([try entry("one")]))
+        XCTAssertThrowsError(try EncryptedBackup.open(crypto: SharedVaultCrypto.make(), documents: SharedEntryDocumentAdapter(), password: "backup pasS", data: sealed))
     }
 }

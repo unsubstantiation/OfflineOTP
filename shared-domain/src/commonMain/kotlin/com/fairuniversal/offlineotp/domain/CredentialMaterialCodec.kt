@@ -4,7 +4,7 @@ class CredentialFields(val names: List<String>, val values: List<String>) {
     override fun toString() = "CredentialFields(redacted)"
 }
 
-/** Shared binary credential framing. Native engines retain ownership, crypto and OS access. */
+/** Shared credential framing and validation. Platform engines retain only crypto and OS access. */
 class CredentialMaterialCodec {
     companion object {
         // LinSCP embeds Base64 TLS blobs up to 384 KiB in PWD1 fields.
@@ -30,15 +30,18 @@ class CredentialMaterialCodec {
         CredentialFields(names, values)
     }
     fun sshEncode(publicKey: String, privateKey: String): ByteArray? = safely {
-        require(publicKey.isNotBlank() || privateKey.isNotBlank())
-        encode(null, 0, listOf(publicKey, privateKey), 65544, 32768)
+        val public = publicKey.trim(); val private = privateKey.trim()
+        require(public.isNotEmpty() || private.isNotEmpty())
+        require('\u0000' !in public && '\u0000' !in private)
+        encode(null, 0, listOf(public, private), 65544, 32768)
     }
     fun sshDecode(bytes: ByteArray): CredentialFields? = safely {
         require(bytes.size in 8..65548)
         val reader = Reader(bytes)
         if (bytes.size >= 12 && reader.peek() == 0x53534831) reader.int()
-        val publicKey = reader.text(32768); val privateKey = reader.text(32768)
+        val publicKey = reader.text(32768, 32768); val privateKey = reader.text(32768, 32768)
         require(reader.done() && (publicKey.isNotBlank() || privateKey.isNotBlank()))
+        require('\u0000' !in publicKey && '\u0000' !in privateKey)
         CredentialFields(listOf("public", "private"), listOf(publicKey, privateKey))
     }
     /** FairEmail JSON preserves all native/unknown account and identity fields verbatim. */

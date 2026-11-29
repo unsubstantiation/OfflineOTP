@@ -6,8 +6,8 @@ import OfflineOTPKit
 /// the vault stops agreeing with it.
 ///
 /// The Keychain itself cannot be driven from a unit test — a biometric prompt needs a face — so the
-/// store's rules are exercised through `BiometricKeyStore`, and the sentences and the security
-/// properties of the real Keychain item are pinned by `scripts/tests/test_ios_app.py`.
+/// store's rules are exercised through `BiometricKeyStore`. Production service bridge tests below
+/// cover noninteractive failures; enrolled-sensor access-control behavior still needs a device gate.
 final class BiometricUnlockTests: XCTestCase {
     private var directory: URL!
 
@@ -34,7 +34,7 @@ final class BiometricUnlockTests: XCTestCase {
     }
 
     private func entry(_ label: String) throws -> Entry {
-        try EntryDraft.create(kind: .totp, issuer: "Issuer", label: label,
+        try SharedEntryDraftAdapter.create(kind: .totp, issuer: "Issuer", label: label,
                               secret: "JBSWY3DPEHPK3PXP", digits: "6", timing: "30",
                               algorithm: .sha1, tags: [], newEntry: true)
     }
@@ -365,5 +365,24 @@ final class FakeBiometricKeyStore: BiometricKeyStore {
             storedKey = nil
             storedAccount = nil
         }
+    }
+}
+
+/// Uses the production Kotlin service; these invalid requests must never show a system prompt.
+final class BiometricNativeBridgeTests: XCTestCase {
+    func testInvalidKeyAndAccountCannotBeSaved() {
+        let service = KeychainBiometricKeyStore()
+        XCTAssertThrowsError(try service.save(key: [1, 2, 3], account: "native-bridge-test"))
+        XCTAssertThrowsError(try service.save(key: Array(repeating: 1, count: 32), account: ""))
+        service.remove(account: "")
+    }
+    func testInvalidLoadDeliversFailureOnMainQueue() {
+        let delivered = expectation(description: "invalid load")
+        KeychainBiometricKeyStore().load(account: "", reason: "test") { result in
+            XCTAssertTrue(Thread.isMainThread)
+            if case .success = result { XCTFail("invalid account must not release a key") }
+            delivered.fulfill()
+        }
+        wait(for: [delivered], timeout: 2)
     }
 }

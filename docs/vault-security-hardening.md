@@ -107,7 +107,8 @@ Automatic exports request new UUID-named documents, even if the old date/time na
 
 ## FairEmail backup compatibility exception
 
-`EmailMaterial.decryptFairEmailBackup` reads two password-protected FairEmail wire formats:
+`EmailMaterial.decryptFairEmailBackup` (JVM) and shared `FairEmailImport` with the Kotlin/Native
+`AppleFairEmailTransport` (iOS) read two password-protected FairEmail wire formats:
 
 | Format | Framing | KDF | Cipher | Integrity |
 | --- | --- | --- | --- | --- |
@@ -137,6 +138,20 @@ checks that v1 rejects wrong passwords, ciphertext/tag tampering, unsupported ve
 and missing passwords. Retire the exception only after upstream stops writing v0 and the supported
 FairEmail versions no longer require it, or after an explicit product decision accepts breaking those
 imports.
+
+The iOS reader now uses `cryptography-provider-openssl3-prebuilt:0.6.0` for PBKDF2
+and AES, not Swift crypto or private CommonCrypto GCM symbols. It is a read-only
+provider operation; no new CBC writer was introduced. The existing JVM exception
+above remains localized to its legacy factory. Kotlin/Native uses zlib to validate
+the gzip header, deflate stream and trailer under an 8 MiB plaintext ceiling. It
+rejects truncation, CRC errors, trailing bytes and concatenated members rather than
+silently consuming only the first member as the former Swift reader did.
+
+Owned password-encoding, derived-key, ciphertext-copy, decrypted and inflated
+buffers are cleared on exit. Immutable password/JSON strings and crypto-provider
+internal key copies are not claimed to be physically erasable. Common ownership
+and independent JCA fixture tests passed; the added Apple provider/link/inflater
+simulator tests still require execution on an Apple runner.
 
 ## Historical regression evidence and follow-up
 
@@ -192,3 +207,74 @@ behavior, actual TalkBack traversal, cloud/work-profile provider grants, externa
 and UI/process-death/rotation flows need device or provider testing.
 
 This work does not defend against a rooted device, compromised signing key, malicious user-selected OpenPGP/storage provider, privileged accessibility tooling, clipboard/token sharing chosen by the user, or arbitrary same-signer code. The production app must continue to have no `INTERNET` permission; external providers can have their own network access. Reviewed dependency locks/checksums and an archived/digest-pinned release toolchain remain separate supply-chain follow-up work.
+
+### Active Apple crypto cutover (chunk 8)
+
+Production vault, backup and key-wrapper primitive operations now delegate to the shared Kotlin
+crypto engine with an explicit provider dependency, not a global registry or Swift fallback.
+Argon2id uses the shared RFC implementation; Apple PBKDF2/AES-GCM/SHA-256 use the maintained
+OpenSSL3 provider, and HMAC/entropy are Kotlin/Native platform calls. Shared tests exercise existing
+wire-format fixtures, invalid/tampered inputs, credential splitting and transfer-buffer cleanup.
+Swift cryptographic algorithm implementations have been removed. Apple provider tests exist but
+have not run here; no native execution or physical-wipe guarantee follows from the JVM checks.
+
+Chunk 9 moves candidate/current authentication, exact-byte rollback preservation, verified promotion
+and authenticated restore into a common persistence executor. Uncertain writes quarantine the owner;
+no blind rollback or repeated mutation is allowed. Kotlin/Native uses bounded non-symlink descriptor
+reads and private same-directory staging with file/directory sync, rename and verified readback.
+Unexplained staging artifacts are preserved and block writes. Settings are still compatibility metadata,
+not a multi-file atomic transaction: portable headers remain password-recovery authority. Native
+compilation, Swift bridge, Apple file protection and device durability still need Apple CI validation;
+host fault-injection coverage does not establish power-loss durability or cross-process locking.
+
+Automatic-backup service execution now requires exclusive private ciphertext creation and exact
+readback before pruning. Common Kotlin checks work revocation before creation and each deletion;
+uncertain writes/readback failures preserve existing files and any output rather than guessing at
+cleanup. Kotlin/Native applies complete file protection before writing, avoids managed-file symlink
+reads, syncs writes, and only removes recognized regular backup names. A newly verified output is
+protected against clock-rollback retention. Cancellation cannot retract an OS operation already in
+progress, and coordination is not a cross-process atomic transaction. Apple protection/durability and
+provider behavior need real native testing; desktop fault-injection tests are not proof of either.
+
+Biometric shortcut service execution moved from Swift to Kotlin/Native. The existing item remains
+service/account-scoped, WhenUnlockedThisDeviceOnly, biometric-current-set protected and explicitly
+nonsynchronizable; device-passcode fallback is not requested. The authenticated LAContext is reused
+for the Keychain read and invalidated afterwards. Invalid accounts/keys fail closed, result type/length
+are checked, and common-owned key deliveries are destroyed by the bridge. Mutable transfer copies are
+cleared; immutable Apple/Swift copies are not claimed wipeable. Delete/add replacement is not atomic
+and failure can cost the shortcut, not password recovery. Session-ticket checks remain mandatory in
+the caller. Native compile, entitlement, enrollment-change and device-only guarantees require Apple
+build/device validation; host policy tests and source checks do not prove those OS properties.
+
+Saved automatic-backup credentials now use a common Kotlin ABP1 codec and verified-persistence service.
+The existing domain-separated HMAC wrapping key, nonce/header AAD and ciphertext layout are unchanged.
+Configuration validation and strict UTF8 decoding precede adoption; candidate authentication and exact
+readback precede successful save acknowledgment. Wrong-key/corrupt/uncertain records are never deleted
+as recovery. Pending staging files block replacement; explicit forget is restricted to the fixed regular
+record, never a symlink. Mutable temporary secrets are cleared; immutable strings and OS copies are not
+claimed wipeable. Bookmark access still belongs to the remaining Swift adapter. Native build, filesystem
+and device evidence is still required; host tests do not establish power-loss or provider guarantees.
+
+Automatic-backup bookmarks and scope grants now execute in Kotlin/Native. Absolute UTF8 path and
+opaque bookmark bounds are checked; present invalid/stale bookmarks fail without stored-path fallback.
+Native resolution returns the provider URL directly so grant metadata is retained. Scope release is
+locked/idempotent and only balances successful starts; app-local URLs may legitimately deny a scoped
+start. Detached workers retain the explicit scope owner until coordinated work ends, including after
+disable. No Kotlin GC-finalizer timing is used. Native Foundation/Swift bridge, provider permission
+revocation, restart and in-flight lifetime behavior still need Apple compilation/device validation.
+
+Automatic-backup provider coordination now executes in Kotlin/Native, using the original capability
+URL and the directory supplied by NSFileCoordinator's accessor. Common Kotlin checks admission around
+the operation, enforces a single synchronous accessor, and requires both operation and coordinator
+success. Errors after an accessor may leave ciphertext/retention effects but never authorize successful
+publication, retries or rollback. A cancellation cannot retract OS effects already in progress. Native
+provider redirection, grant lifetimes and coordination failures still need Apple build/device evidence;
+common port tests establish control-flow behavior only.
+
+Settings persistence now uses a common verified-snapshot publication gate with a Kotlin/Native plist
+codec and atomic file writer. Unreadable existing files and uncertain writes block further mutation
+on that owner; neither failure publishes candidate cache state or authorizes blind rollback/default
+replacement. Exact readback precedes publication, and merges retain unmentioned native plist fields.
+Batch imports propagate storage failure; nonthrowing legacy single-setting APIs remain a host error-
+reporting limitation. This is not an atomic vault/settings transaction or cross-process conflict lock.
+Apple type-fidelity, generated bridge, native filesystem/durability evidence remains outstanding.

@@ -1,3 +1,4 @@
+@testable import OfflineOTP
 import Foundation
 import XCTest
 @testable import OfflineOTPKit
@@ -42,7 +43,7 @@ final class GoldenVaultTests: XCTestCase {
     }
 
     func testTheDerivedVerifierMatchesTheGoldenSettings() throws {
-        let credentials = try VaultCrypto.credentials(password: GoldenCorpus.password,
+        let credentials = try SharedVaultCrypto.make().credentials(password: GoldenCorpus.password,
                                                      salt: GoldenCorpus.vaultSalt,
                                                      iterations: GoldenCorpus.vaultIterations)
         XCTAssertEqual(credentials.key.count, 16)
@@ -50,7 +51,7 @@ final class GoldenVaultTests: XCTestCase {
         XCTAssertEqual(VaultCrypto.base64URLEncode(credentials.verifier),
                        GoldenCorpus.vaultVerifierBase64URL)
 
-        let argonCredentials = try VaultCrypto.argon2idCredentials(
+        let argonCredentials = try SharedVaultCrypto.make().argon2idCredentials(
             password: GoldenCorpus.password,
             salt: GoldenCorpus.argon2VaultSalt,
             memoryKiB: GoldenCorpus.argon2VaultMemoryKiB,
@@ -65,8 +66,8 @@ final class GoldenVaultTests: XCTestCase {
 
     func testDecodingAndReencodingReproducesTheGoldenBytesExactly() throws {
         let expected = try GoldenCorpus.goldenText("expected-vault.json")
-        let entries = try VaultDocument.decode(expected)
-        XCTAssertEqual(try VaultDocument.encode(entries), expected,
+        let entries = try SharedEntryDocumentAdapter().decode(expected)
+        XCTAssertEqual(try SharedEntryDocumentAdapter().encode(entries), expected,
                        "a re-encode must reproduce the shared document byte for byte")
     }
 
@@ -76,10 +77,10 @@ final class GoldenVaultTests: XCTestCase {
         for name in ["argon2id-otp_accounts.json.aes", "otp_accounts.json.aes",
                      "desktop-note-export.json.aes", "desktop-ssh-export.json.aes",
                      "desktop-privacy-export.json.aes"] {
-            let text = try EncryptedBackup.open(password: GoldenCorpus.password,
+            let text = try EncryptedBackup.open(crypto: SharedVaultCrypto.make(), documents: SharedEntryDocumentAdapter(), password: GoldenCorpus.password,
                                                 data: try GoldenCorpus.golden(name))
-            let once = try VaultDocument.encode(try VaultDocument.decode(text))
-            let twice = try VaultDocument.encode(try VaultDocument.decode(once))
+            let once = try SharedEntryDocumentAdapter().encode(try SharedEntryDocumentAdapter().decode(text))
+            let twice = try SharedEntryDocumentAdapter().encode(try SharedEntryDocumentAdapter().decode(once))
             XCTAssertEqual(once, twice, "\(name) does not round-trip stably")
         }
     }

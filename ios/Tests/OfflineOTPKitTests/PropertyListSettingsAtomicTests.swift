@@ -1,5 +1,6 @@
 import Foundation
 import XCTest
+@testable import OfflineOTP
 @testable import OfflineOTPKit
 
 final class PropertyListSettingsAtomicTests: XCTestCase {
@@ -17,7 +18,7 @@ final class PropertyListSettingsAtomicTests: XCTestCase {
         XCTAssertEqual("LABEL", reopened.string("ui_sort_mode"))
         XCTAssertEqual(45, reopened.integer("ui_inactivity_lock_seconds"))
     }
-    func testFailedWritePreservesCacheAndCanBeRetried() throws {
+    func testFailedWritePreservesCacheAndRequiresReopenBeforeRetry() throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: directory) }
         let blocker = directory.appendingPathComponent("parent")
@@ -27,8 +28,10 @@ final class PropertyListSettingsAtomicTests: XCTestCase {
         XCTAssertThrowsError(try settings.mergeAtomic(["ui_sort_mode": "LABEL"]))
         XCTAssertTrue(settings.keys().isEmpty())
         try FileManager.default.removeItem(at: blocker)
-        try settings.mergeAtomic(["ui_sort_mode": "LABEL"])
-        XCTAssertEqual("LABEL", settings.string("ui_sort_mode"))
+        XCTAssertThrowsError(try settings.mergeAtomic(["ui_sort_mode": "LABEL"]))
+        let recovered = PropertyListSettings(url: blocker.appendingPathComponent("settings.plist"))
+        try recovered.mergeAtomic(["ui_sort_mode": "LABEL"])
+        XCTAssertEqual("LABEL", recovered.string("ui_sort_mode"))
         XCTAssertEqual("LABEL", PropertyListSettings(url: blocker.appendingPathComponent("settings.plist")).string("ui_sort_mode"))
     }
 }

@@ -4,8 +4,13 @@ import Foundation
 public protocol AtomicByteStore {
     func exists() -> Bool
     func read() throws -> Data
+    func hasPending() -> Bool
     func writeAtomic(_ data: Data) throws
     func delete()
+}
+
+extension AtomicByteStore {
+    public func hasPending() -> Bool { false }
 }
 
 /// The small flat key/value surface a password vault needs — the port of `KeyValueSettings`.
@@ -62,17 +67,18 @@ public final class PasswordVault {
     public let backupFile: AtomicByteStore
     public let settings: KeyValueSettings
     private let storageLock = NSRecursiveLock()
+    private let crypto: VaultCrypto
     private let documents: EntryDocumentAdapter
     private let protocolPolicy: VaultProtocolAdapter
     private let persistence: PersistenceAdapter
 
-    public init(vaultFile: AtomicByteStore, backupFile: AtomicByteStore, settings: KeyValueSettings,
-                documents: EntryDocumentAdapter = NativeEntryDocumentAdapter(),
+    public init(crypto: VaultCrypto, documents: EntryDocumentAdapter, vaultFile: AtomicByteStore, backupFile: AtomicByteStore, settings: KeyValueSettings,
                 protocolPolicy: VaultProtocolAdapter = NativeVaultProtocolAdapter(),
-                persistence: PersistenceAdapter = NativePersistenceAdapter()) {
+                persistence: PersistenceAdapter) {
         self.vaultFile = vaultFile
         self.backupFile = backupFile
         self.settings = settings
+        self.crypto = crypto
         self.documents = documents
         self.protocolPolicy = protocolPolicy
         self.persistence = persistence
@@ -84,7 +90,7 @@ public final class PasswordVault {
         public let key: [UInt8]
     }
 
-    public var isInitialized: Bool { vaultFile.exists() }
+    public var isInitialized: Bool { vaultFile.exists() || backupFile.exists() || vaultFile.hasPending() || backupFile.hasPending() }
 
     /// A stable name for *this* vault, derived from its stored salt.
     ///
@@ -112,7 +118,7 @@ public final class PasswordVault {
     /// Creates a new vault containing a complete, already-decoded restore in one encrypted write.
     public func create(password: String, entries: [Entry]) throws {
         storageLock.lock(); defer { storageLock.unlock() }
-        guard persistence.canInitialize(vaultExists: vaultFile.exists(), backupExists: backupFile.exists()) else {
+        guard persistence.canInitialize(vault: vaultFile, backup: backupFile) else {
             throw VaultWriteError.alreadyExists
         }
         guard !password.isEmpty, password.utf16.count <= InputPolicy.maxTextChars else {
@@ -120,7 +126,7 @@ public final class PasswordVault {
         }
         let candidateSettings = CredentialSettings()
         let key = try provisionCredentials(password: password, target: candidateSettings)
-        try writeEncrypted(key: key, entries: entries, newHeader: VaultContainer.fromSettings(candidateSettings, protocolPolicy: protocolPolicy))
+        try writeEncrypted(key: key, entries: entries, newHeader: VaultContainer.fromSettings(candidateSettings, protocolPolicy: protocolPolicy), initialize: true)
         candidateSettings.publish(to: settings)
     }
 
@@ -133,7 +139,7 @@ public final class PasswordVault {
         do { bytes = try vaultFile.read() } catch { throw VaultOpenError.ioFailure }
         let key: [UInt8]
         if VaultContainer.isContainer(bytes) {
-            key = try VaultContainer.deriveKey(password: password, header: VaultContainer.header(bytes, protocolPolicy: protocolPolicy))
+            key = try VaultContainer.deriveKey(crypto: crypto, password: password, header: VaultContainer.header(bytes, protocolPolicy: protocolPolicy))
         } else { key = try deriveSessionKey(password: password) }
         return try decrypt(key: key, bytes: bytes)
     }
@@ -152,28 +158,16 @@ public final class PasswordVault {
         try writeEncrypted(key: key, entries: entries)
     }
 
-    /// Copies the current vault bytes over the `.bck` store.
+    /// Authenticated rollback operations. No unauthenticated byte-copy restore.
     @discardableResult
-    public func backup() -> Bool {
+    public func backup(key: [UInt8]) -> Bool {
         storageLock.lock(); defer { storageLock.unlock() }
-        do {
-            try backupFile.writeAtomic(vaultFile.read())
-            return true
-        } catch {
-            return false
-        }
+        return persistence.backup(vault: vaultFile, backup: backupFile, key: key)
     }
-
-    /// Promotes the `.bck` bytes back over the vault.
     @discardableResult
-    public func restoreBackup() -> Bool {
+    public func restoreBackup(key: [UInt8]) -> Bool {
         storageLock.lock(); defer { storageLock.unlock() }
-        do {
-            try vaultFile.writeAtomic(backupFile.read())
-            return true
-        } catch {
-            return false
-        }
+        return persistence.restore(vault: vaultFile, backup: backupFile, key: key)
     }
 
     /// Verifies `currentPassword`, provisions fresh Argon2id credentials for `newPassword`,
@@ -185,23 +179,14 @@ public final class PasswordVault {
             throw VaultWriteError.invalidInput
         }
         let unlocked = try open(password: currentPassword)
-        let workflow = persistence.transaction(requiresBackup: true)
-        guard workflow.verified() else { throw VaultWriteError.ioFailure }
-        guard backup() else {
-            throw VaultWriteError.ioFailure
-        }
-        guard workflow.backedUp() else { throw VaultWriteError.ioFailure }
         do {
             let candidateSettings = CredentialSettings()
             let newKey = try provisionCredentials(password: newPassword, target: candidateSettings)
             do {
-                guard workflow.beginPromotion() else { throw VaultWriteError.ioFailure }
-                try writeEncrypted(key: newKey, entries: unlocked.entries, newHeader: VaultContainer.fromSettings(candidateSettings, protocolPolicy: protocolPolicy))
-                guard workflow.promoted() else { throw VaultWriteError.ioFailure }
+                try writeEncrypted(key: newKey, entries: unlocked.entries, newHeader: VaultContainer.fromSettings(candidateSettings, protocolPolicy: protocolPolicy), keepBackup: true, previousKey: unlocked.key)
                 candidateSettings.publish(to: settings)
                 return Unlocked(entries: unlocked.entries, key: newKey)
             } catch {
-                workflow.promotionFailed()
                 throw error
             }
         } catch let err as VaultWriteError {
@@ -216,7 +201,7 @@ public final class PasswordVault {
         storageLock.lock(); defer { storageLock.unlock() }
         let bytes = try vaultFile.read()
         guard VaultContainer.isContainer(bytes) else { throw VaultWriteError.invalidInput }
-        var plaintext = try VaultContainer.openWithKey(key, data: bytes, protocolPolicy: protocolPolicy)
+        var plaintext = try VaultContainer.openWithKey(crypto: crypto, key, data: bytes, protocolPolicy: protocolPolicy)
         defer { plaintext.resetBytes(in: 0..<plaintext.count) }
         return bytes
     }
@@ -228,29 +213,22 @@ public final class PasswordVault {
         let prior = try vaultFile.read()
         if VaultContainer.isContainer(prior) { return }
         let descriptor = try VaultContainer.fromSettings(settings, protocolPolicy: protocolPolicy)
-        var plaintext = try VaultCrypto.open(prior, key: opened.key)
+        var plaintext = try crypto.open(prior, key: opened.key)
         defer { plaintext.resetBytes(in: 0..<plaintext.count) }
-        let migrated = try VaultContainer.seal(key: opened.key, header: descriptor, plaintext: plaintext, protocolPolicy: protocolPolicy)
-        var verified = try VaultContainer.open(password: password, data: migrated, protocolPolicy: protocolPolicy)
-        verified.resetBytes(in: 0..<verified.count)
-        let workflow = persistence.transaction(requiresBackup: true)
-        guard workflow.verified() else { throw VaultWriteError.ioFailure }
-        try backupFile.writeAtomic(prior)
-        guard workflow.backedUp(), workflow.beginPromotion() else { throw VaultWriteError.ioFailure }
-        do {
-            try vaultFile.writeAtomic(migrated)
-            guard workflow.promoted() else { throw VaultWriteError.ioFailure }
-        } catch { workflow.promotionFailed(); throw error }
+        let migrated = try VaultContainer.seal(crypto: crypto, key: opened.key, header: descriptor, plaintext: plaintext, protocolPolicy: protocolPolicy)
+        guard let document = String(data: plaintext, encoding: .utf8) else { throw VaultWriteError.invalidInput }
+        try persistence.commit(vault: vaultFile, backup: backupFile, candidate: migrated, key: opened.key,
+            document: document, expectedCurrent: prior, previousKey: opened.key, keepBackup: true, initialize: false)
     }
 
     // MARK: - Internals
 
     private func provisionCredentials(password: String, target: KeyValueSettings) throws -> [UInt8] {
-        let salt = VaultCrypto.randomBytes(VaultCrypto.argon2SaltBytes)
+        let salt = try crypto.randomBytes(VaultCrypto.argon2SaltBytes)
         let memoryKiB = VaultCrypto.argon2MemoryKiB
         let iterations = VaultCrypto.argon2Iterations
         let parallelism = VaultCrypto.argon2Parallelism
-        let credentials = try VaultCrypto.argon2idCredentials(
+        let credentials = try crypto.argon2idCredentials(
             password: password,
             salt: salt,
             memoryKiB: memoryKiB,
@@ -292,7 +270,7 @@ public final class PasswordVault {
             let parallelism = settings.integer(VaultSettingsKeys.authParallelism)
                 ?? VaultCrypto.argon2Parallelism
             do {
-                credentials = try VaultCrypto.argon2idCredentials(
+                credentials = try crypto.argon2idCredentials(
                     password: password,
                     salt: salt,
                     memoryKiB: memoryKiB,
@@ -306,7 +284,7 @@ public final class PasswordVault {
             let iterations = settings.integer(VaultSettingsKeys.authIterations)
                 ?? VaultCrypto.minAuthIterations
             do {
-                credentials = try VaultCrypto.credentials(
+                credentials = try crypto.credentials(
                     password: password,
                     salt: salt,
                     iterations: iterations
@@ -318,7 +296,7 @@ public final class PasswordVault {
             throw VaultOpenError.corrupt
         }
 
-        guard VaultCrypto.constantTimeEquals(verifier, credentials.verifier) else {
+        guard crypto.constantTimeEquals(verifier, credentials.verifier) else {
             throw VaultOpenError.authenticationFailed
         }
         return credentials.key
@@ -333,8 +311,8 @@ public final class PasswordVault {
         }
         var plain: Data
         do {
-            if VaultContainer.isContainer(sealed) { plain = try VaultContainer.openWithKey(key, data: sealed, protocolPolicy: protocolPolicy) }
-            else { plain = try VaultCrypto.open(sealed, key: key) }
+            if VaultContainer.isContainer(sealed) { plain = try VaultContainer.openWithKey(crypto: crypto, key, data: sealed, protocolPolicy: protocolPolicy) }
+            else { plain = try crypto.open(sealed, key: key) }
         } catch VaultCryptoError.authenticationFailed {
             throw VaultOpenError.authenticationFailed
         } catch let error as VaultOpenError {
@@ -351,49 +329,28 @@ public final class PasswordVault {
         }
     }
 
-    private func writeEncrypted(key: [UInt8], entries: [Entry], newHeader: VaultContainer.Header? = nil) throws {
+    private func writeEncrypted(key: [UInt8], entries: [Entry], newHeader: VaultContainer.Header? = nil,
+                                initialize: Bool = false, keepBackup: Bool = false, previousKey: [UInt8]? = nil) throws {
         let text: String
+        do { text = try documents.encode(entries) } catch { throw VaultWriteError.invalidInput }
+        var plain = Data(text.utf8)
+        defer { plain.resetBytes(in: 0..<plain.count) }
+        guard plain.count <= InputPolicy.maxDocumentBytes - 68 else { throw VaultWriteError.invalidInput }
         do {
-            text = try documents.encode(entries)
-        } catch {
-            throw VaultWriteError.invalidInput
-        }
-        let plain = Data(text.utf8)
-        // Leave room for the nonce and the tag, as `writeEncrypted` in `:core` does.
-        guard plain.count <= InputPolicy.maxDocumentBytes - 64 else {
-            throw VaultWriteError.invalidInput
-        }
-        let ciphertext: Data
-        do {
+            let prior = vaultFile.exists() ? try vaultFile.read() : nil
             var descriptor = newHeader
-            if descriptor == nil, vaultFile.exists() {
-                let prior = try vaultFile.read()
-                if VaultContainer.isContainer(prior) {
-                    var authenticated = try VaultContainer.openWithKey(key, data: prior, protocolPolicy: protocolPolicy)
-                    authenticated.resetBytes(in: 0..<authenticated.count)
-                    descriptor = try VaultContainer.header(prior, protocolPolicy: protocolPolicy)
-                }
+            if descriptor == nil, let prior, VaultContainer.isContainer(prior) {
+                descriptor = try VaultContainer.header(prior, protocolPolicy: protocolPolicy)
             }
-            if let descriptor { ciphertext = try VaultContainer.seal(key: key, header: descriptor, plaintext: plain, protocolPolicy: protocolPolicy) }
-            else { ciphertext = try VaultCrypto.sealWithRandomNonce(plain, key: key) }
-        } catch {
-            throw VaultWriteError.ioFailure
-        }
-        let workflow = persistence.transaction(requiresBackup: false)
-        do {
-            var verified: Data
-            if VaultContainer.isContainer(ciphertext) {
-                verified = try VaultContainer.openWithKey(key, data: ciphertext, protocolPolicy: protocolPolicy)
-            } else { verified = try VaultCrypto.open(ciphertext, key: key) }
-            verified.resetBytes(in: 0..<verified.count)
-            guard workflow.verified(), workflow.beginPromotion() else { throw VaultWriteError.ioFailure }
-            try vaultFile.writeAtomic(ciphertext)
-            guard workflow.promoted() else { throw VaultWriteError.ioFailure }
-        } catch {
-            workflow.promotionFailed()
-            throw VaultWriteError.ioFailure
-        }
+            let ciphertext: Data
+            if let descriptor { ciphertext = try VaultContainer.seal(crypto: crypto, key: key, header: descriptor, plaintext: plain, protocolPolicy: protocolPolicy) }
+            else { ciphertext = try crypto.sealWithRandomNonce(plain, key: key) }
+            try persistence.commit(vault: vaultFile, backup: backupFile, candidate: ciphertext, key: key, document: text,
+                expectedCurrent: prior, previousKey: previousKey, keepBackup: keepBackup, initialize: initialize)
+        } catch let error as VaultWriteError { throw error }
+        catch { throw VaultWriteError.ioFailure }
     }
+
 }
 
 public enum VaultOpenError: Error, Equatable {
@@ -407,119 +364,12 @@ public enum VaultWriteError: Error, Equatable {
     case alreadyExists
     case invalidInput
     case ioFailure
-}
-
-/// A file-backed `AtomicByteStore` for the app's `Documents` folder.
-///
-/// `Data.write(options: .atomic)` stages the bytes in a temporary file in the same directory and
-/// renames it into place, so a failed write leaves the previous target intact; the read-back check
-/// proves the promoted bytes are the ones that were handed over. The file is excluded from iCloud
-/// backups by the caller when that is wanted (`isExcludedFromBackup`), because the vault has its own
-/// encrypted backup story.
-public struct FileByteStore: AtomicByteStore {
-    public let url: URL
-
-    public init(url: URL) {
-        self.url = url
-    }
-
-    public func exists() -> Bool {
-        FileManager.default.fileExists(atPath: url.path)
-    }
-
-    public func read() throws -> Data {
-        let attributes = try FileManager.default.attributesOfItem(atPath: url.path)
-        let size = (attributes[.size] as? NSNumber)?.intValue ?? 0
-        guard size <= InputPolicy.maxDocumentBytes else {
-            throw FileByteStoreError.tooLarge
-        }
-        do { return try BoundedFileReader.read(url) }
-        catch BoundedFileReader.Failure.tooLarge { throw FileByteStoreError.tooLarge }
-    }
-
-    public func writeAtomic(_ data: Data) throws {
-        guard data.count <= InputPolicy.maxDocumentBytes else {
-            throw FileByteStoreError.tooLarge
-        }
-        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(),
-                                                withIntermediateDirectories: true)
-        try data.write(to: url, options: [.atomic])
-        let promoted = try read()
-        guard promoted == data else { throw FileByteStoreError.verificationFailed }
-    }
-
-    public func delete() {
-        try? FileManager.default.removeItem(at: url)
-    }
+    case recoveryRequired
 }
 
 public enum FileByteStoreError: Error, Equatable {
     case tooLarge
     case verificationFailed
-}
-
-/// A plist-backed `KeyValueSettings`, the mirror of the desktop `vault.properties` file.
-///
-/// It holds the salt, the iteration count and the verifier — the material needed to *check* a
-/// password, none of which unlocks a vault on its own. The password, the derived key and any Keychain
-/// item stay out of it; the app keeps the unlocked key in memory only.
-public final class PropertyListSettings: KeyValueSettings {
-    private let url: URL
-    private var values: [String: Any]
-
-    public init(url: URL) {
-        self.url = url
-        if let data = try? BoundedFileReader.read(url),
-           let parsed = try? PropertyListSerialization.propertyList(from: data, format: nil),
-           let dictionary = parsed as? [String: Any] {
-            values = dictionary
-        } else {
-            values = [:]
-        }
-    }
-
-    public func string(_ key: String) -> String? { values[key] as? String }
-
-    public func setString(_ key: String, _ value: String) {
-        values[key] = value
-        persist()
-    }
-
-    public func keys() -> Set<String> { Set(values.keys) }
-
-    public func remove(_ key: String) {
-        guard values.removeValue(forKey: key) != nil else { return }
-        persist()
-    }
-
-    public func integer(_ key: String) -> Int? { values[key] as? Int }
-
-    public func setInteger(_ key: String, _ value: Int) {
-        values[key] = value
-        persist()
-    }
-
-    /// Merge only imported keys, preserving vault material and settings changed since preview.
-    /// Publish the in-memory view only after the complete atomic file write succeeds.
-    public func mergeAtomic(_ changes: [String: Any]) throws {
-        guard !changes.isEmpty else { return }
-        var next = values
-        next.merge(changes) { _, replacement in replacement }
-        let data = try PropertyListSerialization.data(fromPropertyList: next, format: .xml, options: 0)
-        guard data.count <= InputPolicy.maxDocumentBytes else { throw FileByteStoreError.tooLarge }
-        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try data.write(to: url, options: [.atomic])
-        values = next
-    }
-
-    private func persist() {
-        guard let data = try? PropertyListSerialization.data(fromPropertyList: values,
-                                                            format: .xml,
-                                                            options: 0) else { return }
-        try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(),
-                                                 withIntermediateDirectories: true)
-        try? data.write(to: url, options: [.atomic])
-    }
 }
 
 /// Only the self-contained promoted vault authorizes publishing these compatibility settings.

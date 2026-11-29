@@ -6,10 +6,9 @@ import OfflineOTPPresentation
 /// transfers a detached document to a serial worker and cancels publication after lock/disable.
 final class SessionAutomaticBackup {
     private final class Scope {
-        let url: URL
-        let granted: Bool
-        init(_ url: URL) { self.url = url; granted = url.startAccessingSecurityScopedResource() }
-        deinit { if granted { url.stopAccessingSecurityScopedResource() } }
+        private let lease: IosSecurityScopedLease
+        init(_ url: URL) throws { lease = try IosBackupLocation().lease(url: url) }
+        deinit { lease.close() }
     }
     private var scope: Scope?
     private struct Input {
@@ -48,7 +47,7 @@ final class SessionAutomaticBackup {
          schedule: ((TimeInterval, @escaping () -> Void) -> (() -> Void))? = nil) {
         self.enqueue = enqueue ?? { task in SessionAutomaticBackup.worker.async(execute: task) }
         self.seal = seal ?? { password, document in
-            try EncryptedBackup.sealWithFreshParameters(password: password, plain: document, protocolPolicy: SharedVaultProtocolAdapter())
+            try EncryptedBackup.sealWithFreshParameters(crypto: SharedVaultCrypto.make(), password: password, plain: document, protocolPolicy: SharedVaultProtocolAdapter())
         }
         self.schedule = schedule ?? { delay, action in
             let timer = Timer.scheduledTimer(withTimeInterval: delay, repeats: false) { _ in action() }
@@ -105,22 +104,10 @@ final class SessionAutomaticBackup {
                 passwordUnits: Int32(password.utf16.count), passwordsMatch: password == confirmation)
         }
         guard !busy, admitted(), valid else { return false }
-        let scope = Scope(directory)
         do {
+            let scope = try Scope(directory)
             let root = directory.standardizedFileURL.resolvingSymlinksInPath()
-            var isDirectory: ObjCBool = false
-            guard FileManager.default.fileExists(atPath: root.path, isDirectory: &isDirectory), isDirectory.boolValue else { return false }
-            let managed = root.appendingPathComponent("OfflineOTP-automatic", isDirectory: true)
-            if FileManager.default.fileExists(atPath: managed.path) {
-                let values = try managed.resourceValues(forKeys: [.isSymbolicLinkKey, .isDirectoryKey])
-                guard values.isSymbolicLink != true, values.isDirectory == true else { return false }
-                if let mode = try FileManager.default.attributesOfItem(atPath: managed.path)[.posixPermissions] as? NSNumber {
-                    try FileManager.default.setAttributes([.posixPermissions: mode.intValue & 0o700], ofItemAtPath: managed.path)
-                }
-            } else {
-                try FileManager.default.createDirectory(at: managed, withIntermediateDirectories: false,
-                    attributes: [.posixPermissions: 0o700, .protectionKey: FileProtectionType.complete])
-            }
+            let managed = try SharedAutomaticBackup.prepareDirectory(root)
             if let vaultSnapshot { guard vaultSnapshot() != nil else { return false } }
             try beforeEnable()
             guard admitted() else { return false }
@@ -176,25 +163,8 @@ final class SessionAutomaticBackup {
                 else { encrypted = try seal(input.password, input.document) }
                 defer { encrypted.resetBytes(in: 0..<encrypted.count) }
                 guard task.active() else { return }
-                var coordinationError: NSError?
-                var writeError: Error?
-                NSFileCoordinator(filePresenter: nil).coordinate(writingItemAt: directory, options: .forMerging,
-                    error: &coordinationError) { coordinatedDirectory in
-                    do {
-                        guard task.active() else { throw CocoaError(.userCancelled) }
-                        let values = try coordinatedDirectory.resourceValues(forKeys: [.isSymbolicLinkKey, .isDirectoryKey])
-                        guard values.isSymbolicLink != true, values.isDirectory == true else { throw CocoaError(.fileWriteNoPermission) }
-                        let stamp = String(format: "%016lld", Int64(Date().timeIntervalSince1970 * 1000))
-                        let name = "auto-\(stamp)-\(UUID().uuidString.lowercased()).\(input.fileExtension)"
-                        let target = coordinatedDirectory.appendingPathComponent(name)
-                        // Exclusive creation: no overwrite of any existing backup. No plaintext file.
-                        try encrypted.write(to: target, options: [.withoutOverwriting, .completeFileProtection])
-                        try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: target.path)
-                        if task.active() { try Self.prune(coordinatedDirectory, keep: keep, fileExtension: input.fileExtension) }
-                    } catch { writeError = error }
-                }
-                if let error = coordinationError { throw error }
-                if let error = writeError { throw error }
+                try SharedAutomaticBackup.write(directory: directory, encrypted: encrypted,
+                    keep: keep, fileExtension: input.fileExtension, active: { task.active() })
                 success = true
             } catch { /* No raw paths, passwords or crypto diagnostics in presentation. */ }
             let succeeded = success
@@ -227,17 +197,7 @@ final class SessionAutomaticBackup {
     }
 
     static func prune(_ directory: URL, keep: Int, fileExtension: String = "aes") throws {
-        guard ["aes", "offlineotp"].contains(fileExtension), (1...100).contains(keep), try directory.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink != true else {
-            throw CocoaError(.fileWriteNoPermission)
-        }
-        let files = try FileManager.default.contentsOfDirectory(at: directory,
-            includingPropertiesForKeys: [.isRegularFileKey, .isSymbolicLinkKey])
-        let owned = try files.filter { url in
-            let values = try url.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
-            return values.isRegularFile == true && values.isSymbolicLink != true
-        }
-        let plan = AutomaticBackupRetention().managedPlan(names: owned.map { $0.lastPathComponent }, keep: Int32(keep), fileExtension: fileExtension)
-        for name in plan { try FileManager.default.removeItem(at: directory.appendingPathComponent(name)) }
+        try SharedAutomaticBackup.prune(directory, keep: keep, fileExtension: fileExtension)
     }
 
     deinit { cancelTimer?(); work?.cancel() }

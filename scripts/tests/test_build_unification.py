@@ -37,7 +37,7 @@ class BuildUnificationTest(unittest.TestCase):
         sheet = (ROOT / 'ios/App/Sources/ComposeVaultHost.swift').read_text()
         for guard in ('openedGeneration.map({ store.generation == $0 }) == true',
                       'store.entries[index].compact() == openedFields',
-                      'store.isRevealed(store.entries[index])', 'PasswordCsvExport.supportsCommonEdit'):
+                      'store.isRevealed(store.entries[index])', 'SharedPasswordEntryAdapter.supportsCommonEdit'):
             self.assertIn(guard, sheet)
         for source in ('desktop/src/test/kotlin/com/fairuniversal/offlineotp/desktop/control/PasswordEditContractTest.kt',
                        'shared-domain/src/commonTest/kotlin/com/fairuniversal/offlineotp/domain/BrowserPasswordPolicyTest.kt'):
@@ -105,7 +105,7 @@ class BuildUnificationTest(unittest.TestCase):
         self.assertIn('clearAddedPasswords()', swift_host)
 
         prefs_kt = (ROOT / 'core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/PreferencesExport.kt').read_text()
-        prefs_swift = (ROOT / 'ios/Sources/OfflineOTPKit/PreferencesExport.swift').read_text()
+        prefs_swift = (ROOT / 'ios/Sources/OfflineOTPKit/PreferencesSettings.swift').read_text()
         for key in ('ui_selected_tags', 'ui_untagged_selected'):
             self.assertIn(f'"{key}"', prefs_kt)
             self.assertIn(f'"{key}"', prefs_swift)

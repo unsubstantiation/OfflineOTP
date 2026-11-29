@@ -37,11 +37,11 @@ class CrossAppFeatureParityTest(unittest.TestCase):
                      ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/ManualEntryInput.kt"]:
             self.assertIn("preserveExtensionFieldsFrom(", path.read_text())
         for path in [ROOT / "desktop/src/test/kotlin/com/fairuniversal/offlineotp/desktop/storage/EntryExtensionContractTest.kt",
-                     ROOT / "ios/Tests/OfflineOTPKitTests/EntryExtensionContractTests.swift"]:
+                     ROOT / "shared-domain/src/desktopTest/kotlin/com/fairuniversal/offlineotp/domain/EntryModelCorpusTest.kt"]:
             self.assertIn("entry-extension-fields.json", path.read_text())
         self.assertTrue((ROOT / "desktop/src/test/resources/golden/entry-extension-fields.json").is_file())
         self.assertIn("preserveExtensionFieldsFrom(existing)", (DESKTOP / "control/EntryEditor.kt").read_text())
-        self.assertIn("result.preserveExtensionFields(from: existing)", (IOS_KIT / "EntryDraft.swift").read_text())
+        self.assertIn("EntryDraftCodec().preservingMetadata(", (IOS_APP / "SharedEntryDraftAdapter.swift").read_text())
         self.assertIn("SharedEntryMutationAdapter.replacing(entries[index], with: entry)", (IOS_APP / "VaultStore.swift").read_text())
 
     def test_all_three_clients_support_ssh_passwords_and_email_materials(self):
@@ -55,10 +55,12 @@ class CrossAppFeatureParityTest(unittest.TestCase):
         self.assertTrue((CORE / "Utilities/LinScpCredentials.kt").is_file())
 
         # OfflineOTPKit (iOS)
-        self.assertTrue((IOS_KIT / "SshMaterial.swift").is_file())
+        self.assertFalse((IOS_KIT / "SshMaterial.swift").exists())
+        self.assertTrue((ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/SshEntryCodec.kt").is_file())
         self.assertTrue((IOS_KIT / "PasswordCredentials.swift").is_file())
         self.assertTrue((IOS_KIT / "EmailCredentials.swift").is_file())
-        self.assertTrue((IOS_KIT / "LinScpVault.swift").is_file())
+        self.assertFalse((IOS_KIT / "LinScpVault.swift").exists())
+        self.assertTrue((ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/LinScpInterchangeCodec.kt").is_file())
 
     def test_vault_password_change_auto_lock_and_clipboard_expiry_exist_everywhere(self):
         core_vault = (CORE / "Utilities/PasswordVault.kt").read_text(encoding="utf-8")
@@ -125,7 +127,7 @@ class CrossAppFeatureParityTest(unittest.TestCase):
         self.assertIn("entry.noteText", ios_backup)
 
         # Direct password editing and bulk CSV export on iOS, and per-entry tag editing on Android
-        self.assertIn("PasswordCsvExport.supportsCommonEdit(entry, interchange: store.interchangePolicy)", ios_backup)
+        self.assertIn("SharedPasswordEntryAdapter.supportsCommonEdit(entry)", ios_backup)
         self.assertIn('row("csvExport", "Export passwords as browser CSV…")', ios_backup)
         popup_menu = (ROOT / "app/src/main/res/menu/menu_popup.xml").read_text(encoding="utf-8")
         self.assertIn('android:id="@+id/menu_popup_tags"', popup_menu)

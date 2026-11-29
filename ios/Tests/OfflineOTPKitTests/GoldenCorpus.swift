@@ -1,3 +1,6 @@
+#if canImport(OfflineOTP)
+@testable import OfflineOTP
+#endif
 import Foundation
 import XCTest
 @testable import OfflineOTPKit
@@ -68,6 +71,7 @@ enum GoldenCorpus {
         return try Data(contentsOf: url)
     }
 
+    #if canImport(OfflineOTP)
     /// A vault backed by the legacy PBKDF2 golden `secrets.dat`.
     static func fixtureVault(secrets: Data) -> (PasswordVault, MemoryByteStore) {
         let store = MemoryByteStore(data: secrets)
@@ -79,7 +83,7 @@ enum GoldenCorpus {
             VaultSettingsKeys.authCredentials: .string(vaultVerifierBase64URL),
         ])
         let backup = MemoryByteStore(data: nil)
-        return (PasswordVault(vaultFile: store, backupFile: backup, settings: settings), store)
+        return (PasswordVault(crypto: SharedVaultCrypto.make(), documents: SharedEntryDocumentAdapter(), vaultFile: store, backupFile: backup, settings: settings, persistence: SharedPersistenceAdapter()), store)
     }
 
     /// A vault backed by the Argon2id golden `argon2id-secrets.dat`.
@@ -96,8 +100,9 @@ enum GoldenCorpus {
             VaultSettingsKeys.authCredentials: .string(argon2VaultVerifierBase64URL),
         ])
         let backup = MemoryByteStore(data: nil)
-        return (PasswordVault(vaultFile: store, backupFile: backup, settings: settings), store)
+        return (PasswordVault(crypto: SharedVaultCrypto.make(), documents: SharedEntryDocumentAdapter(), vaultFile: store, backupFile: backup, settings: settings, persistence: SharedPersistenceAdapter()), store)
     }
+    #endif
 }
 
 enum GoldenCorpusError: Error {

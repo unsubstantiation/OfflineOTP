@@ -5,8 +5,9 @@ class PreferencesReply(val json: String?, val error: String?, val source: String
     val accepted: List<String>, val unknown: List<String>, val refused: List<String>, val includesSecrets: Boolean) {
     override fun toString() = "PreferencesReply(redacted)"
 }
-/** Catalogs remain native because settings address a named client, not similarly spelled OS keys.
- * Complete validation precedes the native mutation port; no key or value is persisted here.
+/** Catalogs address a named client, not similarly spelled OS keys. iOS uses IosPreferencesCodec;
+ * other callers supply their own platform catalog. Complete validation precedes mutation.
+ * No key or value is persisted here.
  */
 class PreferencesInterchangeCodec {
     fun decode(text: String, platform: String, rules: List<PreferenceRule>, deviceBound: List<String>): PreferencesReply {

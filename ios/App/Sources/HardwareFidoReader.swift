@@ -1,5 +1,4 @@
 import Foundation
-import CryptoKit
 import YubiKit
 import OfflineOTPKit
 
@@ -22,18 +21,18 @@ final class HardwareFidoReader {
     }
     private static func verified(_ authData: Data) -> Bool {
         let bytes = Array(authData)
-        return bytes.count >= 37 && Data(bytes.prefix(32)) == Data(SHA256.hash(data: Data(rp.utf8)))
+        return bytes.count >= 37 && Data(bytes.prefix(32)) == Data((try? SharedVaultCrypto.make().sha256(Data(rp.utf8))) ?? [])
             && bytes[32] & 0x05 == 0x05 // user presence AND verification
     }
     private static func evaluate(_ client: WebAuthn.Client, credential: Data, salt: Data, pin: String) async throws -> Data {
         guard (1...1024).contains(credential.count), salt.count == 32 else { throw VaultCryptoError.invalidParameters }
         try Task.checkCancellation()
-        let options = WebAuthn.Authentication.Options(challenge: Data(VaultCrypto.randomBytes(32)), rpId: rp,
+        let options = WebAuthn.Authentication.Options(challenge: Data(try SharedVaultCrypto.make().randomBytes(32)), rpId: rp,
             allowCredentials: [.init(id: credential)], userVerification: .required, timeout: .seconds(25),
             extensions: .init(prf: .eval(first: salt)))
         let responses = try await client.getAssertion(options, authorization: authorization(pin)).value
         guard responses.count == 1, let response = responses.first, verified(response.rawAuthenticatorData),
-              VaultCrypto.constantTimeEquals(Array(credential), Array(response.credentialId)),
+              SharedVaultCrypto.make().constantTimeEquals(Array(credential), Array(response.credentialId)),
               var prf = response.clientExtensionResults.prf?.results.first, prf.count == 32 else {
             throw VaultCryptoError.authenticationFailed
         }
@@ -51,22 +50,22 @@ final class HardwareFidoReader {
         pendingKey = material
         native.start(transport, operation: { connection in
             let client = try await Self.client(connection)
-            let options = WebAuthn.Registration.Options(challenge: Data(VaultCrypto.randomBytes(32)),
+            let options = WebAuthn.Registration.Options(challenge: Data(try SharedVaultCrypto.make().randomBytes(32)),
                 rp: .init(id: Self.rp, name: "OfflineOTP"),
-                user: .init(id: Data(VaultCrypto.randomBytes(32)), name: "OfflineOTP", displayName: "OfflineOTP"),
+                user: .init(id: Data(try SharedVaultCrypto.make().randomBytes(32)), name: "OfflineOTP", displayName: "OfflineOTP"),
                 residentKey: .discouraged, userVerification: .required, attestation: .none,
                 pubKeyCredParams: [.es256], timeout: .seconds(25), extensions: .init(prf: .enable))
             let registered = try await client.makeCredential(options, authorization: Self.authorization(pin)).value
             guard registered.clientExtensionResults.prf?.enabled == true, Self.verified(registered.rawAuthenticatorData),
                   (1...1024).contains(registered.credentialId.count) else { throw VaultCryptoError.authenticationFailed }
             try Task.checkCancellation()
-            let salt = Data(VaultCrypto.randomBytes(32))
+            let salt = Data(try SharedVaultCrypto.make().randomBytes(32))
             var prf = try await Self.evaluate(client, credential: registered.credentialId, salt: salt, pin: pin)
             defer { prf.resetBytes(in: 0..<prf.count) }
             try Task.checkCancellation()
             guard var key = material.take() else { throw CancellationError() }
             defer { key.resetBytes(in: 0..<key.count) }
-            return try HardwareUnlockEnvelope.seal(credentialID: registered.credentialId, salt: salt, prf: prf, vaultKey: key)
+            return try HardwareUnlockEnvelope.seal(crypto: SharedVaultCrypto.make(), credentialID: registered.credentialId, salt: salt, prf: prf, vaultKey: key)
         }, dispose: { data in data.resetBytes(in: 0..<data.count) }, completion: { [weak self] result in
             material.clear()
             if self?.pendingKey === material { self?.pendingKey = nil }
@@ -85,7 +84,7 @@ final class HardwareFidoReader {
             let client = try await Self.client(connection)
             var prf = try await Self.evaluate(client, credential: request.credentialID, salt: request.salt, pin: pin)
             defer { prf.resetBytes(in: 0..<prf.count) }
-            guard let key = HardwareUnlockEnvelope.open(envelope, prf: prf) else { throw VaultCryptoError.authenticationFailed }
+            guard let key = HardwareUnlockEnvelope.open(crypto: SharedVaultCrypto.make(), envelope, prf: prf) else { throw VaultCryptoError.authenticationFailed }
             return key
         }, dispose: { data in data.resetBytes(in: 0..<data.count) }, completion: { result in
             switch result {

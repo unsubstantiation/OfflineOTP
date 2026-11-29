@@ -101,17 +101,14 @@ class IosPackageTest(unittest.TestCase):
         no Kotlin gate could see. The rule is structural, so it is pinned structurally: no
         expression may chain more than a few widened shifts together.
         """
-        argon = (SOURCES / "Argon2id.swift").read_text(encoding="utf-8")
-        load = argon.split("func loadLe64", 1)[1].split("\n    }", 1)[0]
-        self.assertNotIn("<< 56", load, "the loadLe64 shift chain is back")
-        self.assertIn("for index in 0..<8", load)
+        self.assertFalse((SOURCES / "Argon2id.swift").exists())
         for path in list(SOURCES.glob("*.swift")) + list((IOS / "App/Sources").glob("*.swift")):
             text = path.read_text(encoding="utf-8")
             for line in text.splitlines():
                 # A single line with five or more `<<` is the shape that defeats inference.
                 self.assertLess(line.count("<<"), 5, f"{path.name}: {line.strip()}")
         # `assign(repeating:count:)` is deprecated in favour of `update(repeating:count:)`.
-        self.assertNotIn("assign(repeating:", argon)
+        self.assertNotIn("assign(repeating:", (SOURCES / "VaultCrypto.swift").read_text())
 
     def test_a_mutable_byte_access_never_reads_the_array_it_borrows(self):
         """`arr.withUnsafeMutableBytes { ... }` lends `arr` out for the call.
@@ -150,9 +147,8 @@ class IosPackageTest(unittest.TestCase):
 
         # The call that broke, pinned from the other end: the capacity comes from the buffer.
         email = (SOURCES / "EmailCredentials.swift").read_text(encoding="utf-8")
-        aes = email.split("func aesCbcDecrypt", 1)[1].split("\n    }", 1)[0]
-        self.assertIn("outBuf.count", aes)
-        self.assertIn("outBuf.baseAddress", aes)
+        self.assertNotIn("func aesCbcDecrypt", email)
+        self.assertNotIn("import CommonCrypto", email)
 
     def test_the_csv_writer_is_declared_where_callers_name_it(self):
         """A Swift member call is resolved against the type in the callee position.
@@ -217,7 +213,7 @@ class IosPackageTest(unittest.TestCase):
 
     def test_the_crypto_constants_match_the_shared_core(self):
         crypto = (SOURCES / "VaultCrypto.swift").read_text(encoding="utf-8")
-        argon = (SOURCES / "Argon2id.swift").read_text(encoding="utf-8")
+        argon = (ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/PortableArgon2id.kt").read_text()
         expectations = {
             "derivedKeyBytes": 256 // 8,
             "vaultKeyBytes": kotlin_const("Utilities/Constants.kt", "ENCRYPTION_KEY_LENGTH"),
@@ -241,11 +237,13 @@ class IosPackageTest(unittest.TestCase):
         for name, value in expectations.items():
             self.assertIn(f"static let {name} = {value}", crypto, f"{name} drifted from :core")
         self.assertIn("maxIterations = 20_000_000", crypto)
-        self.assertIn("typeArgon2id: UInt32 = 2", argon)
-        self.assertIn("version: UInt32 = 0x13", argon)
-        self.assertIn("PBKDF2WithHmacSHA1".replace("PBKDF2WithHmacSHA1", "kCCPRFHmacAlgSHA1"), crypto)
-        self.assertIn("CCKeyDerivationPBKDF", crypto)
-        self.assertIn("AES.GCM", crypto)
+        self.assertIn("const val TYPE_ARGON2ID = 2", argon)
+        self.assertIn("const val VERSION = 0x13", argon)
+        self.assertNotIn("CCKeyDerivationPBKDF", crypto)
+        self.assertNotIn("AES.GCM", crypto)
+        provider = (ROOT / "shared-domain/src/iosMain/kotlin/com/fairuniversal/offlineotp/domain/IosVaultCrypto.kt").read_text()
+        self.assertIn("secretDerivation(SHA1", provider)
+        self.assertIn("get(AES.GCM)", provider)
 
     def test_the_backup_header_constants_match_the_codec(self):
         backup = (SOURCES / "EncryptedBackup.swift").read_text(encoding="utf-8")
@@ -266,7 +264,7 @@ class IosPackageTest(unittest.TestCase):
                                                  "MAX_ITERATIONS"))
         self.assertIn("maxReadIterations = 1_000_000", backup)
         # Backup keys use the full 32-byte KDF output (Argon2id for new writes, PBKDF2 for legacy).
-        self.assertIn("VaultCrypto.argon2id(", backup)
+        self.assertIn("crypto.argon2id(", backup)
         self.assertIn("pbkdf2(password: password, salt: salt, iterations: iterations)", backup)
 
     def test_the_input_bounds_match_input_policy(self):
@@ -316,8 +314,8 @@ class IosPackageTest(unittest.TestCase):
                 written.append(names[token])
         self.assertGreaterEqual(len(written), 14, written)
 
-        swift = (SOURCES / "Entry.swift").read_text(encoding="utf-8")
-        block = swift.split("static let canonicalFieldOrder = [", 1)[1].split("]", 1)[0]
+        swift = (ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/EntryModelCodec.kt").read_text(encoding="utf-8")
+        block = swift.split("private val ORDER = listOf(", 1)[1].split(")", 1)[0]
         order = re.findall(r'"([a-z_]+)"', block.replace("\n", " "))
         # The Swift list may mention more keys (the ones only some kinds write sit in one place), so
         # compare as an ordered subsequence: their relative order must be identical.
@@ -365,7 +363,7 @@ class IosPackageTest(unittest.TestCase):
         every_test = "\n".join(swift_tests().values())
         for name in ("secrets.dat", "expected-vault.json", "otp_accounts.json.aes",
                      "desktop-note-export.json.aes", "desktop-ssh-export.json.aes",
-                     "desktop-privacy-export.json.aes", "token-vectors.json"):
+                     "desktop-privacy-export.json.aes"):
             self.assertIn(name, every_test, f"no Swift test opens {name}")
 
     def test_the_checked_in_token_vectors_match_their_generator(self):

@@ -1,0 +1,126 @@
+package com.fairuniversal.offlineotp.domain
+
+/** An operation-scoped storage port. Reads return fresh, bounded caller-owned ciphertext buffers.
+ * Writes must atomically replace, or throw; an exception MAY mean the replacement already happened.
+ * The owner must serialize access to a vault/backup pair across a whole executor operation.
+ */
+interface PersistenceByteStore {
+    @Throws(Exception::class) fun exists(): Boolean
+    @Throws(Exception::class) fun hasPending(): Boolean = false
+    @Throws(Exception::class) fun read(): ByteArray
+    @Throws(Exception::class) fun writeAtomic(bytes: ByteArray)
+}
+enum class PersistenceExecutionFailure { INVALID_INPUT, MISSING, CONFLICT, BACKUP_FAILED, IO_FAILURE, AUTHENTICATION_FAILED, RECOVERY_REQUIRED, ALREADY_EXISTS }
+class PersistenceExecutionResult internal constructor(val failure: PersistenceExecutionFailure?) {
+    val saved: Boolean get() = failure == null
+    override fun toString() = "PersistenceExecutionResult(redacted)"
+}
+
+/** Executes verification, rollback preservation and promotion. No automatic rollback on ambiguous
+ * acknowledgment: quarantine this instance and retain both files for explicit authenticated recovery.
+ * Self-contained container headers permit restart recovery without publishing stale KDF settings.
+ */
+class VaultPersistenceExecutor(private val crypto: VaultCryptoEngine) {
+    var recoveryRequired: Boolean = false
+        private set
+    fun canInitialize(vault: PersistenceByteStore, backup: PersistenceByteStore): Boolean = try {
+        !recoveryRequired && !vault.exists() && !backup.exists() && !vault.hasPending() && !backup.hasPending()
+    } catch (_: Exception) { false }
+
+    fun commit(vault: PersistenceByteStore, backup: PersistenceByteStore, candidate: ByteArray, key: ByteArray,
+        document: String, expectedCurrent: ByteArray?, previousKey: ByteArray?, keepBackup: Boolean, initialize: Boolean): PersistenceExecutionResult {
+        if (recoveryRequired) return failure(PersistenceExecutionFailure.RECOVERY_REQUIRED)
+        if (candidate.size !in 29..MAX_BYTES || (initialize && (keepBackup || expectedCurrent != null))) return failure(PersistenceExecutionFailure.INVALID_INPUT)
+        if (EntryModelCodec().decode(document).models == null) return failure(PersistenceExecutionFailure.INVALID_INPUT)
+        var current: ByteArray? = null
+        try {
+            if (vault.hasPending() || backup.hasPending()) { recoveryRequired = true; return failure(PersistenceExecutionFailure.RECOVERY_REQUIRED) }
+            // Verify the exact proposed document, not merely an authentic but different ciphertext.
+            authenticate(candidate, key, document)
+            if (initialize) {
+                if (!canInitialize(vault, backup)) return failure(PersistenceExecutionFailure.ALREADY_EXISTS)
+            } else {
+                if (!vault.exists()) return failure(PersistenceExecutionFailure.MISSING)
+                current = read(vault)
+                if (expectedCurrent == null || !current.contentEquals(expectedCurrent)) return failure(PersistenceExecutionFailure.CONFLICT)
+                authenticate(current, previousKey ?: key, null)
+            }
+            if (keepBackup) {
+                val prior = current ?: return failure(PersistenceExecutionFailure.MISSING)
+                try { writeChecked(backup, prior) }
+                catch (_: Exception) { recoveryRequired = true; return failure(PersistenceExecutionFailure.BACKUP_FAILED) }
+            }
+            if (initialize) {
+                if (vault.exists() || backup.exists() || vault.hasPending() || backup.hasPending()) return failure(PersistenceExecutionFailure.CONFLICT)
+            } else {
+                val latest = read(vault)
+                try { if (!latest.contentEquals(current)) return failure(PersistenceExecutionFailure.CONFLICT) }
+                finally { latest.fill(0) }
+            }
+            return promote(vault, candidate)
+        } catch (_: AuthenticationFailure) { return failure(PersistenceExecutionFailure.AUTHENTICATION_FAILED) }
+        catch (_: Exception) { return failure(PersistenceExecutionFailure.IO_FAILURE) }
+        finally { current?.fill(0) }
+    }
+    fun backup(vault: PersistenceByteStore, backup: PersistenceByteStore, key: ByteArray): PersistenceExecutionResult {
+        if (recoveryRequired) return failure(PersistenceExecutionFailure.RECOVERY_REQUIRED)
+        var bytes: ByteArray? = null
+        return try {
+            if (vault.hasPending() || backup.hasPending()) { recoveryRequired = true; return failure(PersistenceExecutionFailure.RECOVERY_REQUIRED) }
+            bytes = read(vault); authenticate(bytes, key, null)
+            try { writeChecked(backup, bytes); success() }
+            catch (_: Exception) { recoveryRequired = true; failure(PersistenceExecutionFailure.BACKUP_FAILED) }
+        } catch (_: AuthenticationFailure) { failure(PersistenceExecutionFailure.AUTHENTICATION_FAILED) }
+        catch (_: Exception) { failure(PersistenceExecutionFailure.IO_FAILURE) }
+        finally { bytes?.fill(0) }
+    }
+    /** Explicit recovery only. Never changes/deletes the rollback file, including on failure.
+     * A valid backup key is mandatory; unauthenticated bytes cannot authorize a promotion.
+     */
+    fun restore(vault: PersistenceByteStore, backup: PersistenceByteStore, key: ByteArray): PersistenceExecutionResult {
+        var bytes: ByteArray? = null
+        return try {
+            if (vault.hasPending() || backup.hasPending()) { recoveryRequired = true; return failure(PersistenceExecutionFailure.RECOVERY_REQUIRED) }
+            bytes = read(backup); authenticate(bytes, key, null)
+            promote(vault, bytes).also { if (it.saved) recoveryRequired = false }
+        } catch (_: AuthenticationFailure) { failure(PersistenceExecutionFailure.AUTHENTICATION_FAILED) }
+        catch (_: Exception) { failure(PersistenceExecutionFailure.IO_FAILURE) }
+        finally { bytes?.fill(0) }
+    }
+    private fun promote(vault: PersistenceByteStore, bytes: ByteArray): PersistenceExecutionResult = try {
+        writeChecked(vault, bytes); success()
+    } catch (_: Exception) { recoveryRequired = true; failure(PersistenceExecutionFailure.RECOVERY_REQUIRED) }
+    private fun read(store: PersistenceByteStore): ByteArray {
+        val bytes = store.read()
+        if (bytes.size !in 29..MAX_BYTES) { bytes.fill(0); throw IllegalArgumentException() }
+        return bytes
+    }
+    private fun writeChecked(store: PersistenceByteStore, bytes: ByteArray) {
+        store.writeAtomic(bytes)
+        val readback = read(store)
+        try { check(readback.contentEquals(bytes)) } finally { readback.fill(0) }
+    }
+    private fun authenticate(bytes: ByteArray, key: ByteArray, document: String?) {
+        var plaintext: ByteArray? = null
+        var sealed: ByteArray? = null
+        var aad: ByteArray? = null
+        try {
+            val protocol = VaultProtocol()
+            if (protocol.isVault(bytes)) {
+                val header = protocol.vaultHeader(bytes, bytes.size).header ?: throw AuthenticationFailure()
+                require(key.size == header.keyBytes)
+                sealed = bytes.copyOfRange(header.encryptedOffset, bytes.size); aad = header.bytes()
+                plaintext = crypto.open(sealed, key, aad)
+            } else plaintext = crypto.open(bytes, key, byteArrayOf())
+            val text = plaintext.decodeToString(throwOnInvalidSequence = true)
+            if (document != null && text != document) throw AuthenticationFailure()
+            if (EntryModelCodec().decode(text).models == null) throw AuthenticationFailure()
+        } catch (_: Exception) { throw AuthenticationFailure() }
+        finally { plaintext?.fill(0); sealed?.fill(0); aad?.fill(0) }
+    }
+    private fun success() = PersistenceExecutionResult(null)
+    private fun failure(error: PersistenceExecutionFailure) = PersistenceExecutionResult(error)
+    private class AuthenticationFailure : Exception()
+    override fun toString() = "VaultPersistenceExecutor(redacted)"
+    companion object { const val MAX_BYTES = 16 * 1024 * 1024 }
+}

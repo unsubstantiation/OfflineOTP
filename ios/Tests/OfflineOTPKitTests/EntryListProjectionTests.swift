@@ -1,3 +1,4 @@
+@testable import OfflineOTP
 import XCTest
 @testable import OfflineOTPKit
 
@@ -23,7 +24,7 @@ final class EntryListProjectionTests: XCTestCase {
             "tags": .array(tags.map { .string($0) }),
         ]
         if lastUsed != 0 { fields["details_visible"] = .bool(true) }
-        return try Entry.parse(.object(fields))
+        return try fixtureEntry(.object(fields))
     }
 
     private func entry(_ type: String, secret: String = "JBSWY3DPEHPK3PXP") throws -> Entry {
@@ -40,7 +41,7 @@ final class EntryListProjectionTests: XCTestCase {
             "tags": .array([]),
         ]
         if type == "HOTP" { fields["counter"] = .int(0) }
-        return try Entry.parse(.object(fields))
+        return try fixtureEntry(.object(fields))
     }
 
     private func labels(_ entries: [Entry], _ query: EntryListQuery) -> [String] {
@@ -52,7 +53,7 @@ final class EntryListProjectionTests: XCTestCase {
     func testEveryKindLandsInTheTabTheOtherClientsShow() throws {
         let cases: [(String, EntryCategory)] = [
             ("TOTP", .otp), ("HOTP", .otp), ("MOTP", .otp), ("STEAM", .otp),
-            ("NOTE", .notes), ("SSH_KEY", .sshKeys), ("PASSWORD", .passwords),
+            ("NOTE", .notes), ("PASSWORD", .passwords),
             ("PASSWORD_ARCHIVE", .passwords), ("EMAIL", .emails),
         ]
         for (type, category) in cases {

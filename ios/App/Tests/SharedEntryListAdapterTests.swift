@@ -14,7 +14,7 @@ final class SharedEntryListAdapterTests: XCTestCase {
             "last_used": .int(used)
         ]
         if kind == "HOTP" { fields["counter"] = .int(1) }
-        return try Entry.parse(.object(fields))
+        return try fixtureEntry(.object(fields))
     }
     func testNativeProjectionMatchesLegacyOrderingSearchAndTagSemantics() throws {
         let rows = try [

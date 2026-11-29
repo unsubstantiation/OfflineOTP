@@ -167,3 +167,155 @@ mandatory. DTO storage and presentation wording remain native; this is not full
 collector/model retirement. Common coverage includes the independent exporter
 sample plus malformed input and batch safety cases; 70 common tests passed with
 `-Werror`. Apple compilation remains unverified.
+
+### Workable chunk 1 completed: migration account ownership
+
+Deleted `MigrationImport.swift` and the native migration DTO/collector/authority
+conversion path. The live Kotlin collector now owns parsed account seeds and
+returns one complete entry document, disposing buffers on rejection, cancellation
+and transfer. Kotlin also owns migration presentation/preview rules. Native entry
+conversion, confirmation/commit orchestration and artwork resolution remain for
+later model/store chunks. Current validation: 77 common Kotlin tests (`-Werror`,
+JVM target 11), 837 Python tests, source boundaries and diff checks passed. Apple
+native compilation and runtime validation remain unverified.
+
+### Workable chunk 2: SSH source cutover
+
+Swift SSH framing/connection policy and the native SSH factory/manual builder are
+removed, including LinSCP's duplicate key decoder. Common Kotlin owns framing,
+load-time target validation, form port parsing, display summaries and identity
+projection. Native Entry/UI callers retain only shared-result projections; full
+model ownership remains outstanding. LinSCP enrichment still belongs to chunk 5
+and now revalidates its SSH result through the shared document port. Direct import,
+selection and auto-routed backup paths pass that port. Validation: 83 common tests
+with `-Werror`/JVM 11 and 838 Python tests passed; source boundary/diff checks passed.
+Apple native build/runtime acceptance is still unverified.
+
+### Workable chunk 3: preferences interchange source cutover
+
+The Swift preferences parser/export/application planner is deleted. Shared Kotlin
+now owns the iOS catalog, device-bound exclusions, typed snapshots, bounded wire
+format and complete import plan. The native caller converts values and requires
+one atomic batch write, with no per-key fallback. `PreferencesSettings.swift`
+retains only temporary port/value/key/error vocabulary; OS settings IO remains in
+the existing native store pending persistence/platform migration. Validation: 88
+common tests (`-Werror`, JVM 11), 839 Python tests, source boundaries and diff checks
+passed. Apple native build/runtime acceptance remains unverified.
+
+### Workable chunk 4: FairEmail transport source cutover
+
+FairEmail detection, version/framing policy, decryption/inflation orchestration and
+cleanup now live in Kotlin. Kotlin/Native uses zlib and the iOS-only OpenSSL3
+prebuilt provider 0.6.0; the Swift import path no longer decrypts or inflates.
+The Swift backup parser and helpers are deleted. Bounded single-member gzip,
+headerless v0 CBC and authenticated v1 GCM inputs remain supported; trailing gzip
+data/members are now refused. Legacy CBC authenticity limitations still apply.
+Validation: 93 common plus 2 JCA tests passed with `-Werror`/JVM 11; 840 Python tests,
+boundaries and diff checks passed. New Apple crypto/inflater tests are present but
+unexecuted locally. Native dependency resolution/linking and simulator/app/device
+acceptance remain outstanding. This is not complete email-model retirement.
+
+### Workable chunk 5: LinSCP interchange source cutover
+
+The native LinSCP codec is deleted. Kotlin owns complete session/document assembly,
+key-link enrichment, metadata-preserving export, bundle/INI/key interpretation,
+lscp1 authentication and LSCPVLT2 framing. Kotlin/Native supplies Argon2id, Apple
+HMAC, OpenSSL3 GCM and secure random salt/nonces. All live iOS import, selection,
+export and auto-routed restore paths call the shared engine without a native
+fallback. Opaque entry/PWD1 fields and embedded material are retained; INI key paths
+and local directories are metadata only, never dereferenced. Existing native
+store/host orchestration remains for its scheduled chunks. Validation: 106 Kotlin
+tests (101 common + 5 desktop, `-Werror`, JVM 11) and 841 Python tests passed, along
+with boundaries/diff checks. New native LinSCP tests are unexecuted locally; Apple
+link/build/runtime acceptance remains outstanding.
+
+Chunk 6 source cutover: credential reads, email editor projections/link rules, copy/detail policies
+and browser admission/consensus now use shared Kotlin. Removed replaced Swift credential engines
+and factories; temporary Entry/form DTO conversion remains until model/store retirement. Shared
+Kotlin behavior tests cover legacy modes, opaque typed values, masking, multi-identity permissions,
+copy fallbacks, foreign browser-column refusal and malformed input. Apple build/runtime acceptance
+is still outstanding; source checks and JVM tests are not native proof.
+
+Chunk 7 source cutover: the live Apple Entry handle delegates to immutable shared Kotlin models.
+Kotlin is authoritative for complete field storage, typed defaults, validation, serialization,
+lossless extension metadata, account equality and hashing. Removed replaced native Entry,
+EntryDraft, EntryUsage and VaultDocument engines; the remaining Entry/form vocabulary is a
+read-only host bridge, not a second model implementation. Existing model-dependent integration
+suites now target the app's actual Kotlin framework. Common/desktop model and fixture tests run
+locally; Apple build/link/runtime acceptance remains outstanding. Active native crypto is chunk 8.
+
+Chunk 8 source cutover: active vault/backup KDF, AES-GCM, hashes/MACs, secure entropy and comparison
+now use explicit shared Kotlin crypto instances. Deleted the replaced Swift Argon2id/BLAKE2b,
+CryptoKit/CommonCrypto implementations and dead token algorithms. Native vault persistence,
+Keychain/biometric operations, credential-record framing and hardware orchestration remain for
+later chunks. Validation: 136 common/desktop Kotlin tests (JVM11, `-Werror`) and 847 Python tests;
+Apple-provider tests added but Apple compilation/link/runtime verification is still outstanding.
+
+### Chunk 9 persistence execution cutover
+
+Common Kotlin now executes verified persistence, exact rollback preservation, conflict detection,
+authenticated recovery and ambiguous-outcome quarantine; Kotlin/Native owns the atomic file writer.
+Swift retains only storage/model buffer bridges, host serialization and later service/session/settings
+orchestration. Removed the native phase oracle and Foundation vault-file writer. Validation: 144 host
+Kotlin tests and 848 Python tests; boundaries/diff clean. Apple runtime tests added but native build,
+Swift bridge and runtime durability/file protection remain unverified. See `ios-kotlin-cutover.md` for
+ownership limits, recovery behavior and the remaining Apple gates.
+
+### Chunk 10 automatic-backup services (bounded extraction)
+
+Kotlin now executes managed-directory preparation, private exclusive backup creation, exact readback
+verification and scoped retention with cancellation checks. Removed the replaced Swift file-writing,
+permission/listing/pruning and naming implementations. New common fault-injection tests cover uncertain
+I/O, collisions, readback failures, cancellation and clock rollback; Apple service runtime tests added.
+Validation: 152 Kotlin tests, 849 Python tests, boundary/diff checks. Apple build/bridge/protection/provider
+runtime evidence remains outstanding. Swift security-scoped lifetimes, file coordination, timers,
+Keychain/biometrics, bookmarks, settings and session hosts remain; this does not claim all Apple-service
+migration is complete. See the cutover document for exact ownership and failure semantics.
+
+### Chunk 11 biometric/Keychain service source cutover
+
+Kotlin/Native now owns LocalAuthentication and Keychain create/read/delete, preserving the device-only,
+biometric-current-set, nonsynchronizable item and same-context authentication. The Swift service is a
+DTO/buffer bridge only; common Kotlin handles bounds, status mapping and destroyable deliveries. Host
+session-ticket admission remains unchanged. Validation: 156 Kotlin tests, 851 Python tests, clean
+boundaries/diff. Apple noninteractive/bridge tests added but native build, generated APIs and enrolled-
+device security flows remain unverified. Other native services and Swift session/UI hosts still remain;
+see the cutover document for the required Apple/device gates.
+
+### Chunk 12 saved automatic-backup credentials
+
+Common Kotlin now owns ABP1 framing/wrapping, configuration validation and verified credential-record
+save/load/forget; Kotlin/Native owns the fixed-file storage capability. Removed the Swift credential
+codec and record filesystem implementation. The Swift store only converts DTOs/key buffers and handles
+remaining bookmark validation. Validation: 160 Kotlin tests and 852 Python tests, boundaries/diff clean.
+Apple runtime tests added but compile/bridge/filesystem/runtime evidence remains outstanding. Bookmarks,
+security-scoped lifetimes and the broader Swift host migration remain unfinished.
+
+### Chunk 13 backup bookmarks and security-scoped access
+
+Kotlin/Native now executes backup bookmark creation/resolution and scope acquisition/release. Common
+Kotlin owns location bounds and one-shot release decisions. Removed the replaced Swift service calls;
+a temporary Swift owner explicitly closes the lease when detached work releases its last reference.
+Resolved provider URLs are preserved rather than rebuilt from paths, and invalid/stale bookmarks do
+not silently fall back. Validation: 163 Kotlin tests, 853 Python tests, clean boundary/diff checks.
+Apple bookmark/bridge tests added but native compilation and provider runtime verification remain
+outstanding. File coordination, settings, timers and Swift session/UI orchestration still remain.
+
+### Chunk 14 automatic-backup provider coordination
+
+Kotlin/Native now owns NSFileCoordinator, coordinated-directory selection and timestamp/UUID output
+naming. Removed the Swift coordinator/accessor/error block. Common Kotlin requires one completed,
+admitted accessor and a successful provider acknowledgment; absent/duplicate/late accessors and
+uncertain outcomes cannot report success or trigger retries/cleanup. Validation: 167 Kotlin tests,
+854 Python tests, clean boundary/diff checks. Apple coordination tests added but native build/bridge
+and real-provider behavior remain unverified. Settings, timers and Swift session/UI hosts still remain.
+
+### Chunk 15 settings persistence
+
+Kotlin/Native now owns plist decoding/XML serialization, locked snapshots and atomic storage. Common
+Kotlin gates cache publication on exact readback and quarantines unreadable/pending/uncertain files.
+Removed the Swift plist writer/cache; the app class is only a settings protocol bridge. Batch imports
+remain throwing; legacy individual setters still cannot report every storage error to host UI.
+Validation: 171 Kotlin tests, 855 Python tests (no skips), clean boundaries/diff. App plist integration
+tests are now registered against the actual framework; native tests added but Apple build/bridge/plist
+runtime verification remains outstanding. Timers and Swift session/UI orchestration still remain.

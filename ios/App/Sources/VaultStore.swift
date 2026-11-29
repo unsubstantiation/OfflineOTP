@@ -52,9 +52,7 @@ public final class VaultStore: ObservableObject {
     }
 
     public func displayEntry(_ entry: Entry) -> Entry {
-        var displayed = entry
-        displayed.setDetailsVisible(isRevealed(entry))
-        return displayed
+        (try? SharedEntryMutationAdapter.setDetailsVisible(entry, visible: isRevealed(entry))) ?? entry
     }
 
     public func toggleReveal(at index: Int) {
@@ -97,7 +95,7 @@ public final class VaultStore: ObservableObject {
     /// vault and are never readable through this port.
     public var interchangePolicy: InterchangeAdapter { interchange }
 
-    public var preferencesPort: PreferencesExport.SettingsPort { PreferencesPort(settings: settings) }
+    public var preferencesPort: PreferencesExport.AtomicSettingsPort { PreferencesPort(settings: settings) }
 
     private final class PreferencesPort: PreferencesExport.AtomicSettingsPort {
         private let settings: PropertyListSettings
@@ -106,7 +104,7 @@ public final class VaultStore: ObservableObject {
         func storedKeys() -> Set<String> { settings.keys() }
 
         func read(_ key: String) -> PreferencesExport.Value? {
-            guard let entry = PreferencesExport.setting(key) else { return nil }
+            guard let entry = SharedPreferences.setting(key) else { return nil }
             switch entry.kind {
             case .integer:
                 // 0 is how this app spells "disabled", so an explicit zero is a value, not absence.
@@ -129,7 +127,7 @@ public final class VaultStore: ObservableObject {
         func writeBatch(_ values: [String: PreferencesExport.Value]) throws {
             var changes: [String: Any] = [:]
             for (key, value) in values {
-                guard let entry = PreferencesExport.setting(key) else {
+                guard let entry = SharedPreferences.setting(key) else {
                     throw PreferencesExport.PreferencesError.typeMismatch(key)
                 }
                 switch (entry.kind, value) {
@@ -145,13 +143,13 @@ public final class VaultStore: ObservableObject {
 
         /// Writes one value.
         ///
-        /// The port contract is deliberately non-throwing: `PreferencesExport.apply` validates and
+        /// The port contract is deliberately non-throwing: `SharedPreferences.apply` validates and
         /// types every value *before* it calls this, so a key or type that does not match the
         /// catalog cannot reach here. Writing nothing is the safe outcome if that ever changes —
         /// it is strictly better than crashing a settings import, and the codec's own tests pin the
         /// validation that makes this branch unreachable.
         func write(_ key: String, _ value: PreferencesExport.Value) {
-            guard let entry = PreferencesExport.setting(key) else { return }
+            guard let entry = SharedPreferences.setting(key) else { return }
             switch (entry.kind, value) {
             case (.integer, .integer(let number)):
                 settings.setInteger(key, number)
@@ -261,7 +259,9 @@ public final class VaultStore: ObservableObject {
     @Published public private(set) var generation = 0
 
     /// The export being collected, if one is open.
-    private var migration: MigrationBatchCollector?
+    deinit { migration?.cancel(); migrationConfirmation?.cancel() }
+
+    private var migration: MigrationAccountCollector?
     private var migrationConfirmation: InterchangeWorkflow?
     private var pendingMigrationEntries: [Entry]?
 
@@ -280,7 +280,7 @@ public final class VaultStore: ObservableObject {
         let documents = SharedEntryDocumentAdapter()
         self.entryDocuments = documents
         self.protocolPolicy = SharedVaultProtocolAdapter()
-        self.vault = PasswordVault(vaultFile: vaultFile, backupFile: backupFile, settings: settings, documents: documents, protocolPolicy: protocolPolicy, persistence: SharedPersistenceAdapter())
+        self.vault = PasswordVault(crypto: SharedVaultCrypto.make(), documents: documents, vaultFile: vaultFile, backupFile: backupFile, settings: settings, protocolPolicy: protocolPolicy, persistence: SharedPersistenceAdapter())
         self.hasVault = vault.isInitialized
         // A client preference, not vault data: it is written beside the vault, under the same key the
         // desktop client uses, and an unreadable value falls back to the vault order.
@@ -370,8 +370,8 @@ public final class VaultStore: ObservableObject {
         let ticket = workflow.start(authority: expected, firstRun: true)
         defer { workflow.cancel() }
         do {
-            let document = try format.map { try EncryptedBackup.openSelected(password: backupPassword, data: data, format: $0, andOtpVariant: andOtpVariant, documents: entryDocuments, protocolPolicy: protocolPolicy, interchange: interchange) }
-                ?? EncryptedBackup.open(password: backupPassword, data: data, protocolPolicy: protocolPolicy, interchange: interchange)
+            let document = try format.map { try EncryptedBackup.openSelected(crypto: SharedVaultCrypto.make(), documents: entryDocuments, password: backupPassword, data: data, format: $0, andOtpVariant: andOtpVariant, protocolPolicy: protocolPolicy, interchange: interchange, linScpOpen: SharedLinScp.openDocument) }
+                ?? EncryptedBackup.open(crypto: SharedVaultCrypto.make(), documents: entryDocuments, password: backupPassword, data: data, protocolPolicy: protocolPolicy, interchange: interchange, linScpOpen: SharedLinScp.openDocument)
             let restored = try entryDocuments.decode(document)
             guard workflow.decoded(ticket: ticket, authority: Int64(generation), permitted: !hasVault && !isUnlocked,
                     count: Int32(restored.count), unique: Set(restored).count == restored.count),
@@ -1015,7 +1015,7 @@ public final class VaultStore: ObservableObject {
         } catch VaultOpenError.authenticationFailed {
             message = "The current password is incorrect."
             return false
-        } catch VaultWriteError.ioFailure {
+        } catch let error as VaultWriteError where error == .ioFailure || error == .recoveryRequired {
             // Promotion can have succeeded even if acknowledgment/settings publication failed.
             // Never retain old-key write authority or claim the password stayed unchanged.
             lock()
@@ -1161,6 +1161,9 @@ public final class VaultStore: ObservableObject {
             try vault.save(key: key, entries: entries)
             persistedRevision += 1
             return true
+        } catch VaultWriteError.recoveryRequired {
+            message = "The storage outcome is uncertain. Writes are blocked. Preserve the vault and backup files, restart, and unlock the saved vault before making further changes."
+            return false
         } catch {
             message = "The vault could not be saved. Your entries are still open here."
             return false
@@ -1174,6 +1177,9 @@ public final class VaultStore: ObservableObject {
         guard isUnlocked, !key.isEmpty else { return false }
         do {
             try vault.save(key: key, entries: proposed)
+        } catch VaultWriteError.recoveryRequired {
+            message = "The storage outcome is uncertain. Writes are blocked. Preserve the vault and backup files, restart, and unlock the saved vault before making further changes."
+            return false
         } catch {
             message = "The vault could not be saved. Your entries are still open here."
             return false
@@ -1369,7 +1375,7 @@ public final class VaultStore: ObservableObject {
         }
         do {
             let document = try entryDocuments.encode(entries)
-            let data = try EncryptedBackup.sealWithFreshParameters(password: password,
+            let data = try EncryptedBackup.sealWithFreshParameters(crypto: SharedVaultCrypto.make(), password: password,
                                                                   plain: document, protocolPolicy: protocolPolicy)
             return ExportedBackup(
                 name: BackupFileNames.encrypted(now, appendTimestamp: backupAppendDateTime),
@@ -1410,8 +1416,8 @@ public final class VaultStore: ObservableObject {
         let ticket = restoreWorkflow.start(authority: Int64(generation), firstRun: false)
         defer { if pendingRestore == nil { restoreWorkflow.cancel() } }
         do {
-            let document = try format.map { try EncryptedBackup.openSelected(password: password, data: data, format: $0, andOtpVariant: andOtpVariant, documents: entryDocuments, protocolPolicy: protocolPolicy, interchange: interchange) }
-                ?? EncryptedBackup.open(password: password, data: data, protocolPolicy: protocolPolicy, interchange: interchange)
+            let document = try format.map { try EncryptedBackup.openSelected(crypto: SharedVaultCrypto.make(), documents: entryDocuments, password: password, data: data, format: $0, andOtpVariant: andOtpVariant, protocolPolicy: protocolPolicy, interchange: interchange, linScpOpen: SharedLinScp.openDocument) }
+                ?? EncryptedBackup.open(crypto: SharedVaultCrypto.make(), documents: entryDocuments, password: password, data: data, protocolPolicy: protocolPolicy, interchange: interchange, linScpOpen: SharedLinScp.openDocument)
             let decoded = try entryDocuments.decode(document)
             guard restoreWorkflow.decoded(ticket: ticket, authority: Int64(generation), permitted: isUnlocked,
                     count: Int32(decoded.count), unique: Set(decoded).count == decoded.count) else {
@@ -1461,12 +1467,12 @@ public final class VaultStore: ObservableObject {
 
     /// True when `data` is a LinSCP `LSCPVLT2` encrypted vault requiring a backup password.
     public func isLinScpEncryptedVault(_ data: Data) -> Bool {
-        LinScpVault.isEncryptedVault(data)
+        SharedLinScp.isEncryptedVault(data)
     }
 
     /// True when `data` is a LinSCP `sessions.ini` (or bundle) requiring a `sessions.key` secret.
     public func needsLinScpMasterKey(_ data: Data) -> Bool {
-        LinScpVault.needsSessionMasterKey(data)
+        SharedLinScp.needsSessionMasterKey(data)
     }
 
     /// Exports SSH keys and login sessions in LinSCP's `LSCPVLT2` encrypted credential-vault format.
@@ -1480,10 +1486,9 @@ public final class VaultStore: ObservableObject {
             let chosen = selected ?? entries
             guard selected == nil || chosen.allSatisfy({ candidate in entries.contains { $0.compact() == candidate.compact() } }) else { return nil }
             let data: Data
-            if plainText { data = try LinScpVault.exportPlain(entries: chosen, interchange: interchange) }
-            else { data = try LinScpVault.sealWithFreshParameters(entries: chosen, password: password, interchange: interchange) }
-            return ExportedBackup(name: LinScpVault.exportFilename(now, plainText: plainText), data: data)
-        } catch LinScpVaultError.emptyCredentials {
+            data = try SharedLinScp.export(chosen, password: plainText ? nil : password)
+            return ExportedBackup(name: SharedLinScp.exportFilename(now, plainText: plainText), data: data)
+        } catch SharedLinScp.Failure.emptyCredentials {
             message = "There are no keys or login sessions to export."
             return nil
         } catch {
@@ -1510,11 +1515,10 @@ public final class VaultStore: ObservableObject {
             let keyData = masterKeyText?
                 .trimmingCharacters(in: .whitespacesAndNewlines)
                 .data(using: .utf8)
-            let imported = try LinScpVault.importData(
+            let imported = try SharedLinScp.importData(
                 data,
                 password: password,
-                masterKeyData: (keyData?.isEmpty == false) ? keyData : nil,
-                interchange: interchange
+                masterKeyData: (keyData?.isEmpty == false) ? keyData : nil
             )
             let document = try entryDocuments.encode(imported)
             return install(document: document, replace: replace)
@@ -1524,7 +1528,7 @@ public final class VaultStore: ObservableObject {
         } catch EncryptedBackupError.invalidPassword {
             message = "The backup password is empty or too long."
             return nil
-        } catch LinScpVaultError.missingMasterKey, LinScpVaultError.invalidMasterKey {
+        } catch SharedLinScp.Failure.missingMasterKey, SharedLinScp.Failure.invalidMasterKey {
             message = "A valid Base64 LinSCP sessions.key is required to decrypt saved passwords."
             return nil
         } catch {
@@ -1604,7 +1608,7 @@ public final class VaultStore: ObservableObject {
             if entry.kind == .passwordArchive {
                 archives += 1
             } else if entry.kind == .password {
-                switch PasswordCsvExport.support(entry, interchange: interchange) {
+                switch SharedPasswordEntryAdapter.support(entry) {
                 case .exportable(let dialect):
                     buckets[dialect, default: []].append(idx)
                 case .foreign:
@@ -1647,7 +1651,7 @@ public final class VaultStore: ObservableObject {
         guard isUnlocked else { return nil }
         let revealed = entries.filter { isRevealed($0) }
         let exportable = revealed.compactMap { entry -> (Entry, PasswordCsvExport.Dialect)? in
-            if case .exportable(let dialect) = PasswordCsvExport.support(entry, interchange: interchange) {
+            if case .exportable(let dialect) = SharedPasswordEntryAdapter.support(entry) {
                 return (entry, dialect)
             }
             return nil
@@ -1656,7 +1660,7 @@ public final class VaultStore: ObservableObject {
             message = "Reveal at least one browser-imported password entry to export."
             return nil
         }
-        let chosen = PasswordCsvExport.agreedDialect(exportable.map(\.0), interchange: interchange)
+        let chosen = SharedPasswordEntryAdapter.agreedDialect(exportable.map(\.0))
         do {
             let data = try SharedPasswordEntryAdapter.exportCsv(entries: exportable.map(\.0), dialect: chosen)
             return ExportedBackup(name: "passwords.csv", data: data)
@@ -1733,7 +1737,7 @@ public final class VaultStore: ObservableObject {
 
     /// True when `data` is an encrypted FairEmail `.efb` backup requiring a password.
     public func needsFairEmailPassword(_ data: Data) -> Bool {
-        EmailMaterial.needsPassword(data)
+        SharedEmailEntryAdapter.backupNeedsPassword(data)
     }
 
     /// Imports FairEmail `.json`, gzipped JSON, or `.efb` (v0 & v1) encrypted backups.
@@ -2016,16 +2020,16 @@ public final class VaultStore: ObservableObject {
         public var message: String {
             switch self {
             case .imported(let added, let skipped):
-                return MigrationWording.finished(added: added, skipped: skipped)
+                return MigrationPresentation.shared.finished(added: Int32(added), skipped: Int32(skipped))
             case .saveFailed, .locked:
-                return MigrationWording.saveFailed
+                return MigrationPresentation.shared.saveFailed
             }
         }
     }
 
     /// Adds one code of a Google Authenticator export.
     ///
-    /// The rules are `MigrationBatchCollector`'s, which mirrors Android's: a code from a different
+    /// The rules are `MigrationAccountCollector`'s, which mirrors Android's: a code from a different
     /// export is refused but leaves the export open, a repeated code is refused, and an export that
     /// would not fit in the vault ends instead of importing part of it. Nothing is written until
     /// `confirmMigrationImport`.
@@ -2033,50 +2037,45 @@ public final class VaultStore: ObservableObject {
     public func addMigrationImportCode(_ text: String, now: Date = Date())
         -> MigrationImportStep {
         guard isUnlocked else {
-            migration = nil
+            cancelMigrationImport()
             return MigrationImportStep(received: 0, expected: 0, entries: nil, message: nil)
         }
         migrationConfirmation?.cancel(); migrationConfirmation = nil; pendingMigrationEntries = nil
-        let payload: MigrationPayload
-        do {
-            payload = try interchange.migration(text)
-        } catch let error as MigrationError {
-            // The open export survives a code that could not be read, as it does on the phone: the
-            // person can scan the right code next.
-            message = error.message
-            return step(message: error.message)
-        } catch {
-            message = MigrationWording.invalid
-            return step(message: MigrationWording.invalid)
+        let collector = migration ?? MigrationAccountCollector(generation: Int64(generation))
+        let reply = collector.add(input: text, currentGeneration: Int64(generation), sessionReady: isUnlocked)
+        if let error = reply.error {
+            message = MigrationPresentation.shared.error(error: error)
+            return step(message: message)
         }
-
-        var collector = migration ?? MigrationBatchCollector(generation: generation, authority: interchange.migrationBatch(generation: generation))
-        let status = collector.add(payload, generation: generation, sessionReady: isUnlocked)
+        guard let status = reply.status else { return step(message: MigrationPresentation.shared.invalid) }
         switch status {
         case .added:
             migration = collector
-            let notice = MigrationWording.progress(received: collector.received,
+            let notice = MigrationPresentation.shared.progress(received: collector.received,
                                                    expected: collector.expected)
             message = nil
-            return MigrationImportStep(received: collector.received,
-                                       expected: collector.expected, entries: nil,
+            return MigrationImportStep(received: Int(collector.received),
+                                       expected: Int(collector.expected), entries: nil,
                                        message: notice)
         case .complete:
             // The counts have to be read before the accounts are taken: taking them closes the
             // collector, which empties it.
-            let received = collector.received
-            let expected = collector.expected
+            let received = Int(collector.received)
+            let expected = Int(collector.expected)
             migration = collector
-            let accounts = collector.takeAccounts(generation: generation, sessionReady: isUnlocked)
+            let result = collector.takeDocument(currentGeneration: Int64(generation), sessionReady: isUnlocked,
+                now: EntryUsage.nowMillis(now))
             migration = nil
-            guard let accounts else {
-                message = MigrationWording.invalid
-                return step(message: MigrationWording.invalid)
+            guard result.error == nil, let json = result.json else {
+                message = MigrationPresentation.shared.invalid
+                return step(message: MigrationPresentation.shared.invalid)
             }
             do {
-                let entries = try accounts.map { try SharedInterchangeAdapter.entry($0, now: EntryUsage.nowMillis(now)) }
+                let entries = try SharedEntryDocumentAdapter().decode(json).map {
+                    try SharedEntryMutationAdapter.setThumbnail($0, name: "")
+                }
                 let confirmation = InterchangeWorkflow(generation: Int64(generation))
-                guard confirmation.preview(count: Int32(entries.count)) else { return step(message: MigrationWording.invalid) }
+                guard confirmation.preview(count: Int32(entries.count)) else { return step(message: MigrationPresentation.shared.invalid) }
                 migrationConfirmation?.cancel()
                 migrationConfirmation = confirmation
                 pendingMigrationEntries = entries
@@ -2084,8 +2083,8 @@ public final class VaultStore: ObservableObject {
                 return MigrationImportStep(received: received, expected: expected,
                                            entries: entries, message: nil)
             } catch {
-                message = MigrationWording.invalid
-                return step(message: MigrationWording.invalid)
+                message = MigrationPresentation.shared.invalid
+                return step(message: MigrationPresentation.shared.invalid)
             }
         case .duplicate, .differentExport, .tooMany, .stale:
             // A duplicate or a foreign code leaves the export open; the other two end it.
@@ -2094,17 +2093,20 @@ public final class VaultStore: ObservableObject {
             } else {
                 migration = collector
             }
-            let notice = MigrationWording.message(for: status)
+            let notice = MigrationPresentation.shared.message(status: status)
             message = notice.isEmpty ? nil : notice
             return step(message: notice.isEmpty ? nil : notice)
+        default:
+            collector.cancel(); migration = nil
+            return step(message: MigrationPresentation.shared.invalid)
         }
     }
 
     /// The export as it stands, for a sheet that was dismissed and reopened.
     public var openMigrationImport: MigrationImportStep? {
         guard let migration, migration.isOpen, migration.received > 0 else { return nil }
-        return MigrationImportStep(received: migration.received, expected: migration.expected,
-                                   entries: nil, message: MigrationWording.progress(
+        return MigrationImportStep(received: Int(migration.received), expected: Int(migration.expected),
+                                   entries: nil, message: MigrationPresentation.shared.progress(
                                     received: migration.received, expected: migration.expected))
     }
 
@@ -2159,7 +2161,7 @@ public final class VaultStore: ObservableObject {
     }
 
     private func step(message: String?) -> MigrationImportStep {
-        MigrationImportStep(received: migration?.received ?? 0, expected: migration?.expected ?? 0,
+        MigrationImportStep(received: Int(migration?.received ?? 0), expected: Int(migration?.expected ?? 0),
                             entries: nil, message: message)
     }
 

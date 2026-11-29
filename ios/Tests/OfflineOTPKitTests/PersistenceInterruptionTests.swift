@@ -1,3 +1,4 @@
+@testable import OfflineOTP
 import Foundation
 import XCTest
 @testable import OfflineOTPKit
@@ -21,7 +22,7 @@ final class PersistenceInterruptionTests: XCTestCase {
     func testFailedCreateNeverPublishesCredentials() {
         let file = Store(); file.failBefore = true
         let settings = MemorySettings()
-        let vault = PasswordVault(vaultFile: file, backupFile: Store(), settings: settings)
+        let vault = PasswordVault(crypto: SharedVaultCrypto.make(), documents: SharedEntryDocumentAdapter(), vaultFile: file, backupFile: Store(), settings: settings, persistence: SharedPersistenceAdapter())
         XCTAssertThrowsError(try vault.create(password: "original-password"))
         XCTAssertNil(settings.string(VaultSettingsKeys.authSalt))
         XCTAssertFalse(file.exists())
@@ -29,10 +30,10 @@ final class PersistenceInterruptionTests: XCTestCase {
 
     func testLegacyRekeyKeepsOriginalSettingsUntilPromotion() throws {
         let file = Store(), backup = Store(), settings = MemorySettings()
-        let vault = PasswordVault(vaultFile: file, backupFile: backup, settings: settings)
+        let vault = PasswordVault(crypto: SharedVaultCrypto.make(), documents: SharedEntryDocumentAdapter(), vaultFile: file, backupFile: backup, settings: settings, persistence: SharedPersistenceAdapter())
         try vault.create(password: "original-password")
         let opened = try vault.open(password: "original-password")
-        file.bytes = try VaultCrypto.sealWithRandomNonce(Data("[]".utf8), key: opened.key)
+        file.bytes = try SharedVaultCrypto.make().sealWithRandomNonce(Data("[]".utf8), key: opened.key)
         let prior = try file.read(), salt = settings.string(VaultSettingsKeys.authSalt)
         file.failBefore = true
         XCTAssertThrowsError(try vault.changePassword(currentPassword: "original-password", newPassword: "replacement-password"))
@@ -43,23 +44,23 @@ final class PersistenceInterruptionTests: XCTestCase {
 
     func testAcknowledgmentFailureAfterRekeyDoesNotOverwriteRecoverableCandidate() throws {
         let file = Store(), backup = Store(), settings = MemorySettings()
-        let vault = PasswordVault(vaultFile: file, backupFile: backup, settings: settings)
+        let vault = PasswordVault(crypto: SharedVaultCrypto.make(), documents: SharedEntryDocumentAdapter(), vaultFile: file, backupFile: backup, settings: settings, persistence: SharedPersistenceAdapter())
         try vault.create(password: "original-password")
         let prior = try file.read(), salt = settings.string(VaultSettingsKeys.authSalt)
         file.failAfter = true
         XCTAssertThrowsError(try vault.changePassword(currentPassword: "original-password", newPassword: "replacement-password"))
         XCTAssertEqual(try backup.read(), prior)
         XCTAssertEqual(settings.string(VaultSettingsKeys.authSalt), salt)
-        let recovered = PasswordVault(vaultFile: file, backupFile: Store(), settings: MemorySettings())
+        let recovered = PasswordVault(crypto: SharedVaultCrypto.make(), documents: SharedEntryDocumentAdapter(), vaultFile: file, backupFile: Store(), settings: MemorySettings(), persistence: SharedPersistenceAdapter())
         XCTAssertNoThrow(try recovered.open(password: "replacement-password"))
     }
 
     func testMigrationBackupFailureNeverPromotes() throws {
         let file = Store(), backup = Store(), settings = MemorySettings()
-        let vault = PasswordVault(vaultFile: file, backupFile: backup, settings: settings)
+        let vault = PasswordVault(crypto: SharedVaultCrypto.make(), documents: SharedEntryDocumentAdapter(), vaultFile: file, backupFile: backup, settings: settings, persistence: SharedPersistenceAdapter())
         try vault.create(password: "original-password")
         let opened = try vault.open(password: "original-password")
-        file.bytes = try VaultCrypto.sealWithRandomNonce(Data("[]".utf8), key: opened.key)
+        file.bytes = try SharedVaultCrypto.make().sealWithRandomNonce(Data("[]".utf8), key: opened.key)
         let prior = try file.read(); backup.failBefore = true
         XCTAssertThrowsError(try vault.migrateToContainer(password: "original-password"))
         XCTAssertEqual(try file.read(), prior)

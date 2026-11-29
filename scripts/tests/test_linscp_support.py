@@ -43,17 +43,36 @@ class LinScpSupportTest(unittest.TestCase):
         self.assertIn("reader.text(MAX_PASSWORD_FIELD_BYTES, MAX_PASSWORD_FIELD_BYTES)", material)
         core = (CORE / "Utilities/LinScpCredentials.kt").read_text()
         self.assertIn("CredentialMaterialCodec.MAX_PASSWORD_FIELD_BYTES", core)
-        # Native LinSCP no longer maintains a second, narrower PWD1 codec.
-        native = (IOS / "Sources/OfflineOTPKit/LinScpVault.swift").read_text()
-        self.assertIn("PasswordMaterial.decode(bytes).items", native)
-        self.assertIn("PasswordMaterial.encodeFields(pairs.map", native)
-        self.assertNotIn("func readField()", native)
-        self.assertNotIn("func appendField(", native)
-        adapter = (IOS / "App/Sources/SharedInterchangeAdapter.swift").read_text()
-        self.assertIn("CredentialDocumentCodec().linScp", adapter)
+        self.assertFalse((IOS / "Sources/OfflineOTPKit/LinScpVault.swift").exists())
+        shared = (ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/LinScpInterchangeCodec.kt").read_text()
+        self.assertIn("CredentialMaterialCodec().passwordDecode(bytes)", shared)
+        self.assertIn("CredentialMaterialCodec().passwordEncode(", shared)
+        adapter = (IOS / "App/Sources/SharedLinScp.swift").read_text()
+        self.assertIn("IosLinScpEngine().importFile", adapter)
         # Large certificates are credential metadata, not an expanded CSV import allowance.
         csv = (ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/BrowserCsvCodec.kt").read_text()
         self.assertIn("MAX_FIELD_CHARS = 64 * 1024", csv)
+
+    def test_ios_linscp_implementation_is_deleted_and_all_live_paths_use_kotlin(self):
+        self.assertFalse((IOS / "Sources/OfflineOTPKit/LinScpVault.swift").exists())
+        self.assertFalse((IOS / "Tests/OfflineOTPKitTests/LinScpVaultTests.swift").exists())
+        service = (IOS / "App/Sources/SharedLinScp.swift").read_text()
+        for required in ("IosLinScpEngine().importFile", "IosLinScpEngine().exportFile", "result.destroy()", "LinScpInterchangeCodec().filename"):
+            self.assertIn(required, service)
+        for forbidden in ("CryptoKit", "VaultCrypto.argon2id", "JSONSerialization", "FileManager", "parseSessionsIni"):
+            self.assertNotIn(forbidden, service)
+        store = (IOS / "App/Sources/VaultStore.swift").read_text()
+        self.assertIn("SharedLinScp.export(chosen, password: plainText ? nil : password)", store)
+        self.assertIn("SharedLinScp.importData(", store)
+        self.assertEqual(4, store.count("linScpOpen: SharedLinScp.openDocument"))
+        boundary = (IOS / "Sources/OfflineOTPKit/InterchangeAdapter.swift").read_text()
+        self.assertNotIn("func linScp(", boundary)
+        self.assertNotIn("func linScpIni(", boundary)
+        backup = (IOS / "Sources/OfflineOTPKit/EncryptedBackup.swift").read_text()
+        self.assertEqual(2, backup.count("guard let linScpOpen else"))
+        transport = (ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/LinScpTransport.kt").read_text()
+        for required in ("key?.fill(0)", "plain?.fill(0)", "if (different != 0)", "expected?.fill(0)"):
+            self.assertIn(required, transport)
 
     def test_android_linscp_import_and_export_are_session_guarded_and_wipe_secrets(self):
         main = (APP / "kotlin/com/fairuniversal/offlineotp/Activities/MainActivity.kt").read_text(encoding="utf-8")
@@ -73,11 +92,11 @@ class LinScpSupportTest(unittest.TestCase):
     def test_desktop_and_ios_expose_bidirectional_linscp_interchange(self):
 
 
-        ios_vault = (IOS / "Sources/OfflineOTPKit/LinScpVault.swift").read_text(encoding="utf-8")
-        self.assertIn('magicText = "LSCPVLT2"', ios_vault)
-        self.assertIn("argon2Parallelism = 1", ios_vault)
-        self.assertIn("authenticating: Data(magic)", ios_vault)
-        self.assertIn("decryptLscp1Password", ios_vault)
+        shared = (ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/LinScpInterchangeCodec.kt").read_text()
+        apple = (ROOT / "shared-domain/src/iosMain/kotlin/com/fairuniversal/offlineotp/domain/IosLinScpEngine.kt").read_text()
+        self.assertIn('MAGIC = "LSCPVLT2"', shared)
+        self.assertIn('65536, 3, 1, 32', apple)
+        self.assertIn('decryptToken', (ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/LinScpTransport.kt").read_text())
 
         ios_backup_view = (IOS / "App/Sources/ComposeVaultHost.swift").read_text(encoding="utf-8")
         self.assertIn('title: "Import LinSCP Key/Sessions"', ios_backup_view)

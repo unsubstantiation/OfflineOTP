@@ -1,6 +1,6 @@
 package com.fairuniversal.offlineotp.domain
 
-/** Plaintext FairEmail backup interpretation. Native ports temporarily decrypt/inflate first.
+/** Plaintext FairEmail backup interpretation. FairEmailImport owns transport selection and cleanup.
  * Keeps unknown account/identity fields and exact JSON numbers; results never expose diagnostics.
  */
 class FairEmailBackupCodec {
