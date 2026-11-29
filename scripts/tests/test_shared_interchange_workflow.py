@@ -60,10 +60,10 @@ class SharedInterchangeWorkflowTest(unittest.TestCase):
     def test_apple_production_uses_shared_adapters_without_failure_fallback(self):
         store = read(IOS + 'VaultStore.swift')
         self.assertIn('InterchangeAdapter = SharedInterchangeAdapter()', store)
-        for marker in ['OtpUri.parse(trimmed, interchange: interchange)', 'OtpUri.uri(for: entries[index], interchange: interchange)',
-                       'MigrationPayload.parse(text, interchange: interchange)', 'interchange.migrationBatch(generation: generation)',
+        for marker in ['interchange.otp(trimmed)', 'interchange.otpUri(entries[index])',
+                       'interchange.migration(text)', 'interchange.migrationBatch(generation: generation)',
                        'SharedPasswordEntryAdapter.importFile(filename: filename, data: data,',
-                       'ThunderbirdImport.entries(from: data, interchange: interchange)']:
+                       'SharedEmailEntryAdapter.importThunderbird(data)']:
             self.assertIn(marker, store)
         adapter = read(IOS + 'SharedInterchangeAdapter.swift')
         for marker in ['codec.otp(', 'codec.migration(', 'codec.csv(', 'codec.exportCsv(', 'PreferencesInterchangeCodec()',
@@ -110,6 +110,27 @@ class SharedInterchangeWorkflowTest(unittest.TestCase):
     def test_native_regressions_are_retained_until_framework_and_device_validation(self):
         self.assertIn('testSharedProvisioningRoundTripsTheNativeEntryWithoutLosingTagsOrCounter', read('ios/App/Tests/SharedInterchangeAdapterTests.swift'))
         self.assertIn('testMigrationConfirmationCannotReplayAfterLockOrSuccessfulConsumption', read('ios/App/Tests/VaultStoreTests.swift'))
-        self.assertTrue((ROOT / KIT / 'OtpUri.swift').exists())
+        self.assertFalse((ROOT / KIT / 'OtpUri.swift').exists())
         self.assertTrue((ROOT / KIT / 'PasswordCredentials.swift').exists())
         self.assertTrue((ROOT / KIT / 'MigrationImport.swift').exists())
+
+
+class SharedProvisioningRecordOwnershipTest(unittest.TestCase):
+    def test_uri_and_migration_records_are_assembled_in_kotlin(self):
+        for name in ('InterchangeAdapter.swift', 'MigrationImport.swift'):
+            self.assertNotIn('public func entry(', (ROOT / KIT / name).read_text())
+        adapter = (ROOT / 'ios/App/Sources/SharedInterchangeAdapter.swift').read_text()
+        self.assertIn('ProvisioningEntryCodec().assemble(', adapter)
+        self.assertIn('defer { for index in 0..<bytes.size', adapter)
+        store = (ROOT / 'ios/App/Sources/VaultStore.swift').read_text()
+        self.assertEqual(3, store.count('SharedInterchangeAdapter.entry('))
+
+    def test_migration_parser_and_native_batch_fallback_are_retired(self):
+        legacy = (ROOT / KIT / 'MigrationImport.swift').read_text()
+        for retired in ('func parse(', 'struct ProtoReader', 'func decodeBase64(', 'authority?.', 'private var batchId', 'private var closed'):
+            self.assertNotIn(retired, legacy)
+        self.assertIn('authority: MigrationBatchAuthority)', legacy)
+        self.assertIn('authority.take(generation:', legacy)
+        self.assertIn('authority.add(payload,', legacy)
+        store = (ROOT / 'ios/App/Sources/VaultStore.swift').read_text()
+        self.assertIn('payload = try interchange.migration(text)', store)

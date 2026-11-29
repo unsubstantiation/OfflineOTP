@@ -67,3 +67,21 @@ class SharedEmailEntryTest(unittest.TestCase):
         self.assertIn('FairEmailBackupCodec().importPlain(', adapter)
         self.assertNotIn('EmailMaterial.importBackup(', adapter)
         self.assertIn('defer { for index in plain.indices { plain[index] = 0 } }', adapter)
+
+    def test_fairemail_export_has_no_swift_serializer(self):
+        store = (APP / 'VaultStore.swift').read_text()
+        self.assertIn('FairEmailBackupCodec().exportPlain(', store)
+        self.assertNotIn('EmailMaterial.exportBackup(', store)
+        material = (ROOT / 'ios/Sources/OfflineOTPKit/EmailCredentials.swift').read_text()
+        self.assertNotIn('public static func exportBackup(', material)
+
+    def test_thunderbird_account_pipeline_is_kotlin_owned(self):
+        material = (ROOT / 'ios/Sources/OfflineOTPKit/EmailCredentials.swift').read_text()
+        for retired in ('public enum ThunderbirdImport', 'func importThunderbirdCsv(', 'func exportThunderbirdCsv(', 'func parseThunderbirdHostname('):
+            self.assertNotIn(retired, material)
+        adapter = (APP / 'SharedEmailEntryAdapter.swift').read_text()
+        for call in ('ThunderbirdEntryCodec().importFile(', 'ThunderbirdEntryCodec().exportFile(', 'ThunderbirdEntryCodec().isExportable('):
+            self.assertIn(call, adapter)
+        store = (APP / 'VaultStore.swift').read_text()
+        self.assertEqual(2, store.count('SharedEmailEntryAdapter.importThunderbird('))
+        self.assertIn('SharedEmailEntryAdapter.exportThunderbird(', store)

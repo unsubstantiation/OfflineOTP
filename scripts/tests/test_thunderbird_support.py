@@ -78,7 +78,7 @@ class ThunderbirdSupportTest(unittest.TestCase):
         self.assertIn("MultiChoiceSelectionDialog(", compose_main)
 
         ios_host = (ROOT / "ios/App/Sources/ComposeVaultHost.swift").read_text(encoding="utf-8")
-        self.assertIn("ThunderbirdImport.isExportable(", ios_host)
+        self.assertIn("SharedEmailEntryAdapter.thunderbirdExportable(", ios_host)
         self.assertIn("previewThunderbirdBackupCount(", ios_host)
         self.assertIn('"thunderbirdConfirm"', ios_host)
 

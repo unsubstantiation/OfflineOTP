@@ -4,6 +4,27 @@ import OfflineOTPPresentation
 
 /// Temporary form/model conversion only. Kotlin owns email material and complete-record assembly.
 enum SharedEmailEntryAdapter {
+    static func thunderbirdExportable(_ entry: Entry) -> Bool {
+        guard let json = try? SharedEntryDocumentAdapter().encode([entry]) else { return false }
+        return ThunderbirdEntryCodec().isExportable(document: json)
+    }
+    static func importThunderbird(_ data: Data, now: Int64 = EntryUsage.nowMillis()) throws -> [Entry] {
+        guard !data.isEmpty, data.count <= 8 * 1024 * 1024 else { throw EmailCredentialError.invalidThunderbirdCsv }
+        let bytes = KotlinByteArray(size: Int32(data.count))
+        for (index, byte) in data.enumerated() { bytes.set(index: Int32(index), value: Int8(bitPattern: byte)) }
+        defer { for index in 0..<bytes.size { bytes.set(index: index, value: 0) } }
+        let result = ThunderbirdEntryCodec().importFile(bytes: bytes, now: now, uuid: { UUID().uuidString.lowercased() })
+        guard result.error == nil, let json = result.json else { throw EmailCredentialError.invalidThunderbirdCsv }
+        return try SharedEntryDocumentAdapter().decode(json).map { try SharedEntryMutationAdapter.setThumbnail($0, name: "") }
+    }
+    static func exportThunderbird(_ entries: [Entry]) throws -> Data {
+        guard entries.contains(where: { thunderbirdExportable($0) }) else { throw EmailCredentialError.noExportableAccounts }
+        guard let bytes = ThunderbirdEntryCodec().exportFile(document: try SharedEntryDocumentAdapter().encode(entries),
+            uuid: { UUID().uuidString.lowercased() }) else { throw EmailCredentialError.invalidThunderbirdCsv }
+        defer { for index in 0..<bytes.size { bytes.set(index: index, value: 0) } }
+        return Data((0..<Int(bytes.size)).map { UInt8(bitPattern: bytes.get(index: Int32($0))) })
+    }
+
     static func importBackup(_ data: Data, password: String? = nil, now: Int64 = EntryUsage.nowMillis()) throws -> [Entry] {
         var plain = try EmailMaterial.backupPlaintext(data, password: password)
         defer { for index in plain.indices { plain[index] = 0 } }

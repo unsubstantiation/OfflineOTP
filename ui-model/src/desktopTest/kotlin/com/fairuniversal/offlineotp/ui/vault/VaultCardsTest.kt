@@ -109,8 +109,9 @@ class VaultCardsTest {
         val card = VaultCards.of(totp(), nowMillis = 1_000L)
         assertEquals(VaultEntryKind.OTP, card.kind)
         assertNotNull(card.token)
-        assertTrue("codes are grouped into halves", card.token!!.contains(" "))
-        assertEquals(6, card.token!!.replace(" ", "").length)
+        val token = requireNotNull(card.token)
+        assertTrue("codes are grouped into halves", token.contains(" "))
+        assertEquals(6, token.replace(" ", "").length)
         assertEquals(29, card.remainingSeconds)
         assertTrue(card.progress!! > 0.9f)
         assertFalse(card.expiring)
@@ -132,8 +133,9 @@ class VaultCardsTest {
     @Test
     fun groupingCanBeTurnedOffForTheHostsThatDoNotGroup() {
         val plain = VaultCards.of(totp(), nowMillis = 1_000L, appearance = VaultAppearance(groupTokens = false))
-        assertFalse(plain.token!!.contains(" "))
-        assertEquals(6, plain.token!!.length)
+        val token = requireNotNull(plain.token)
+        assertFalse(token.contains(" "))
+        assertEquals(6, token.length)
     }
 
     @Test

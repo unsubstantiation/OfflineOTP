@@ -1198,7 +1198,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
                 confirmLabel: "Export", dismissLabel: "Cancel")
         case "thunderbirdExportSelect":
             let rows = store.entries.enumerated().compactMap { idx, entry -> PortableRow? in
-                guard ThunderbirdImport.isExportable(entry) else { return nil }
+                guard SharedEmailEntryAdapter.thunderbirdExportable(entry) else { return nil }
                 let label = [entry.issuer, entry.label].filter { !$0.isEmpty }.joined(separator: " — ")
                 return row("choice:\(idx)", label.isEmpty ? "Credential" : label, kind: "toggle", checked: true)
             }
@@ -3189,7 +3189,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             onExport(backup.data, backup.name)
             return nil
         case "thunderbirdExport":
-            if store.entries.contains(where: { ThunderbirdImport.isExportable($0) }) {
+            if store.entries.contains(where: { SharedEmailEntryAdapter.thunderbirdExportable($0) }) {
                 draft = [:]
                 openSurface("thunderbirdExportSelect", keepDraft: true)
                 return nil

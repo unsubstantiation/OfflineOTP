@@ -73,8 +73,9 @@ class PasswordEntryInputTest {
 
             val foreignInit = PasswordEntryInput.fromAnyEntry(foreignPw)
             assertTrue(foreignInit.customColumnsMode)
-            assertEquals("", foreignInit.extraFields!!.single { it.name == "password" }.value)
-            assertEquals("", foreignInit.extraFields!!.single { it.name == "passphrase" }.value)
+            val extraFields = requireNotNull(foreignInit.extraFields)
+            assertEquals("", extraFields.single { it.name == "password" }.value)
+            assertEquals("", extraFields.single { it.name == "passphrase" }.value)
             val foreignSaved = foreignInit.copy(tags = "ssh\nops", thumbnail = "GitHub").build(foreignPw)
             try {
                 assertEquals("pw-secret", foreignSaved.getPasswordFields().value("password"))

@@ -126,3 +126,44 @@ passed. Native Apple compilation and hardware validation remain outstanding.
 backup defaults and coalescing delay are Kotlin-owned. The form reads shared
 defaults and the shared scheduler uses the policy delay. Latest validation:
 48 common Kotlin tests and 832 Python tests passed; Apple builds remain unverified.
+
+FairEmail plaintext export now uses shared Kotlin complete-document serialization;
+the Swift export implementation was deleted. Exact unknown metadata, identity
+order, legacy single-identity records and output limits remain covered. Latest
+local validation: 51 common Kotlin tests and 833 Python tests passed. This does
+not complete step 1 or establish an Apple native build pass.
+
+Thunderbird preview/import/export and export eligibility now use shared Kotlin
+complete-entry operations. Swift account assembly, hostname parsing,
+`ThunderbirdImport` and the unused CSV parser were deleted. Native UUID entropy
+and transitional entry conversion remain. The legacy Swift CSV serializer still
+has a password-export caller. Latest validation: 56 common Kotlin tests and
+834 Python tests passed; Apple compilation remains unverified. Step 1 is partial.
+
+The unused Swift password create/edit/CSV implementations and last Thunderbird
+CSV serializer are deleted. Remaining password dialect/support wrappers require
+shared policy injection instead of native fallback rules. Common contract and
+rejection tests replace obsolete Swift implementation/parity tests. Latest local
+validation: 58 common Kotlin tests and 835 Python tests passed; Apple build
+validation remains outstanding. Step 1 remains incomplete.
+
+OTP URI and migration account record assembly now belongs to shared Kotlin;
+the Swift entry builders and raw QR classifier were deleted. Live camera routing
+uses the shared parser/classifier; clipboard and migration metadata still cross
+transitional native values. Native parser/serializer and collector components
+remain. Latest validation: 62 common tests (compiled with `-Werror`, JVM 11 target)
+and 836 Python tests passed. Apple build validation and the rest of step 1 remain.
+
+`OtpUri.swift` is deleted. URI import/export now call the shared Kotlin port
+directly; temporary DTOs and error wording live in the existing interchange
+boundary. Common parser/serializer tests exposed and fixed uppercase OTP host
+compatibility while preserving case-sensitive schemes. Latest validation:
+65 common tests (`-Werror`, JVM 11 target), 836 Python tests, source boundaries and
+diff checks passed. Apple validation and the rest of step 1 remain outstanding.
+
+Swift migration protobuf parsing and the collector's native policy fallback are
+removed. Live parsing calls Kotlin directly and batch policy injection is now
+mandatory. DTO storage and presentation wording remain native; this is not full
+collector/model retirement. Common coverage includes the independent exporter
+sample plus malformed input and batch safety cases; 70 common tests passed with
+`-Werror`. Apple compilation remains unverified.

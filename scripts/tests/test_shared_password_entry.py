@@ -45,3 +45,10 @@ class SharedPasswordEntryTest(unittest.TestCase):
         self.assertIn('defer { for index in 0..<bytes.size', adapter)
         self.assertNotIn('BrowserPasswordCsv.parse(', adapter)
         self.assertNotIn('Entry.passwordArchive(', adapter)
+
+    def test_replaced_swift_serializers_and_mutators_are_deleted(self):
+        legacy = (ROOT / 'ios/Sources/OfflineOTPKit/PasswordCsvExport.swift').read_text()
+        for retired in ('func create(', 'func withEditedFields(', 'func exportCsv(', 'func canonicalHeader('):
+            self.assertNotIn(retired, legacy)
+        material = (ROOT / 'ios/Sources/OfflineOTPKit/EmailCredentials.swift').read_text()
+        self.assertNotIn('public enum ThunderbirdCsv', material)

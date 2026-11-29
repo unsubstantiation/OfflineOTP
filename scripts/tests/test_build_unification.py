@@ -40,7 +40,7 @@ class BuildUnificationTest(unittest.TestCase):
                       'store.isRevealed(store.entries[index])', 'PasswordCsvExport.supportsCommonEdit'):
             self.assertIn(guard, sheet)
         for source in ('desktop/src/test/kotlin/com/fairuniversal/offlineotp/desktop/control/PasswordEditContractTest.kt',
-                       'ios/Tests/OfflineOTPKitTests/PasswordCsvExportTests.swift'):
+                       'shared-domain/src/commonTest/kotlin/com/fairuniversal/offlineotp/domain/BrowserPasswordPolicyTest.kt'):
             self.assertIn('password-edit-contract.json', (ROOT / source).read_text())
 
     def test_import_forms_share_scrollable_body(self):

@@ -91,7 +91,7 @@ class BrowserPasswordExportTest(unittest.TestCase):
         self.assertTrue((CORE / "PasswordCsvExport.kt").is_file())
         self.assertTrue((IOS_KIT / "PasswordCsvExport.swift").is_file())
         self.assertTrue((CORE_TESTS / "PasswordCsvExportTest.kt").is_file())
-        self.assertTrue((ROOT / "ios/Tests/OfflineOTPKitTests/PasswordCsvExportTests.swift").is_file())
+        self.assertTrue((ROOT / "shared-domain/src/commonTest/kotlin/com/fairuniversal/offlineotp/domain/PasswordEntryCodecTest.kt").is_file())
 
     def test_foreign_column_sets_are_refused_rather_than_flattened(self):
         kotlin = read(CORE / "PasswordCsvExport.kt")
@@ -101,15 +101,17 @@ class BrowserPasswordExportTest(unittest.TestCase):
         swift = read(IOS_KIT / "PasswordCsvExport.swift")
         self.assertIn("case foreign", swift)
         self.assertIn("case notPassword", swift)
-        self.assertIn("PasswordCsvExportError.notABrowserEntry", swift)
+        self.assertNotIn("func exportCsv(", swift)
+        self.assertIn("PasswordEntryCodec().exportCsv(", read(ROOT / "ios/App/Sources/SharedPasswordEntryAdapter.swift"))
 
     def test_an_edit_keeps_every_other_column_and_refuses_an_empty_password(self):
         kotlin = read(CORE / "PasswordCsvExport.kt")
         self.assertIn("fun withEditedFields(", kotlin)
         self.assertIn('require(!effectivePassword.isNullOrEmpty())', kotlin)
         swift = read(IOS_KIT / "PasswordCsvExport.swift")
-        self.assertIn("public static func withEditedFields(", swift)
-        self.assertIn("PasswordCsvExportError.emptyPassword", swift)
+        self.assertNotIn("func withEditedFields(", swift)
+        self.assertNotIn("func create(", swift)
+        self.assertIn("PasswordEntryCodec().edit(", read(ROOT / "ios/App/Sources/SharedPasswordEntryAdapter.swift"))
 
     def test_android_reaches_the_policy_from_the_entry_menu(self):
         menu = read(RES / "menu/menu_popup.xml")

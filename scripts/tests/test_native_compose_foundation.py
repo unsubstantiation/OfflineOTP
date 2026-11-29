@@ -665,5 +665,7 @@ class NativeComposeFoundationTest(unittest.TestCase):
         self.assertIn('store.addPasswordEntry(', host)
 
         csv = (ROOT / 'ios/Sources/OfflineOTPKit/PasswordCsvExport.swift').read_text(encoding='utf-8')
-        self.assertIn('public static func create(', csv)
-        self.assertIn('case missingIdentity', csv)
+        self.assertNotIn('public static func create(', csv)
+        codec = (ROOT / 'shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/PasswordEntryCodec.kt').read_text()
+        self.assertIn('fun create(', codec)
+        self.assertIn('MISSING_IDENTITY', codec)

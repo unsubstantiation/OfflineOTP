@@ -1788,12 +1788,15 @@ public final class VaultStore: ObservableObject {
         guard isUnlocked else { return nil }
         do {
             let source = selected ?? entries
-            let accounts = try source.filter { $0.kind == .email }.map { try $0.emailAccount() }
-            guard !accounts.isEmpty else {
+            guard source.contains(where: { $0.kind == .email }) else {
                 message = "There are no email accounts in this vault to export."
                 return nil
             }
-            let data = try EmailMaterial.exportBackup(accounts)
+            guard let bytes = FairEmailBackupCodec().exportPlain(document: try SharedEntryDocumentAdapter().encode(source)) else {
+                throw EmailCredentialError.invalidBackup
+            }
+            defer { for index in 0..<bytes.size { bytes.set(index: index, value: 0) } }
+            let data = Data((0..<Int(bytes.size)).map { UInt8(bitPattern: bytes.get(index: Int32($0))) })
             return ExportedBackup(name: BackupFileNames.fairEmail(now), data: data)
         } catch {
             message = "The FairEmail backup could not be written."
@@ -1805,7 +1808,7 @@ public final class VaultStore: ObservableObject {
     public func previewThunderbirdBackupCount(data: Data) -> Int? {
         guard isUnlocked else { return nil }
         do {
-            let parsed = try ThunderbirdImport.entries(from: data, interchange: interchange)
+            let parsed = try SharedEmailEntryAdapter.importThunderbird(data)
             guard !parsed.isEmpty else {
                 message = BackupWording.emptyBackup
                 return nil
@@ -1824,7 +1827,7 @@ public final class VaultStore: ObservableObject {
         now: Date = Date()
     ) -> RestorePlan? {
         do {
-            var imported = try ThunderbirdImport.entries(from: data, interchange: interchange)
+            var imported = try SharedEmailEntryAdapter.importThunderbird(data)
             let stamp = EntryUsage.nowMillis(now)
             for idx in imported.indices {
                 imported[idx] = try SharedEntryMutationAdapter.markImported(imported[idx], now: stamp)
@@ -1843,7 +1846,7 @@ public final class VaultStore: ObservableObject {
     public func exportThunderbirdBackup(now: Date = Date(), selected: [Entry]? = nil) -> ExportedBackup? {
         guard isUnlocked else { return nil }
         do {
-            let data = try ThunderbirdImport.exportCsv(entries: selected ?? entries, interchange: interchange)
+            let data = try SharedEmailEntryAdapter.exportThunderbird(selected ?? entries)
             return ExportedBackup(name: BackupFileNames.thunderbird(now), data: data)
         } catch EmailCredentialError.noExportableAccounts {
             message = "There are no email credentials in this vault to export."
@@ -1902,7 +1905,7 @@ public final class VaultStore: ObservableObject {
     /// **Show QR code** and **Copy link** can never disagree.
     public func otpUri(for index: Int) -> String? {
         guard entries.indices.contains(index) else { return nil }
-        return OtpUri.uri(for: entries[index], interchange: interchange)
+        return interchange.otpUri(entries[index])
     }
 
     /// What an import did. The duplicate-issuer case is a question, not a failure: the other two
@@ -1947,7 +1950,7 @@ public final class VaultStore: ObservableObject {
         // byte-exact, as it is for a scanned payload.
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         do {
-            return insert(try OtpUri.parse(trimmed, interchange: interchange).entry(now: EntryUsage.nowMillis(now)),
+            return insert(try SharedInterchangeAdapter.entry(interchange.otp(trimmed), now: EntryUsage.nowMillis(now)),
                           allowDuplicateIssuer: allowDuplicateIssuer)
         } catch let error as OtpParseError {
             message = error.message
@@ -1963,10 +1966,10 @@ public final class VaultStore: ObservableObject {
     /// accounts back for a single confirmation.
     public func importPayload(_ text: String, allowDuplicateIssuer: Bool = false,
                               now: Date = Date()) -> ImportOutcome {
-        switch QrPayload.classify(text) {
+        switch SharedInterchangeAdapter.classify(text) {
         case .otp(let uri):
             do {
-                return insert(try uri.entry(now: EntryUsage.nowMillis(now)),
+                return insert(try SharedInterchangeAdapter.entry(uri, now: EntryUsage.nowMillis(now)),
                               allowDuplicateIssuer: allowDuplicateIssuer)
             } catch let error as OtpParseError {
                 message = error.message
@@ -2036,7 +2039,7 @@ public final class VaultStore: ObservableObject {
         migrationConfirmation?.cancel(); migrationConfirmation = nil; pendingMigrationEntries = nil
         let payload: MigrationPayload
         do {
-            payload = try MigrationPayload.parse(text, interchange: interchange)
+            payload = try interchange.migration(text)
         } catch let error as MigrationError {
             // The open export survives a code that could not be read, as it does on the phone: the
             // person can scan the right code next.
@@ -2071,7 +2074,7 @@ public final class VaultStore: ObservableObject {
                 return step(message: MigrationWording.invalid)
             }
             do {
-                let entries = try accounts.map { try $0.entry(now: EntryUsage.nowMillis(now)) }
+                let entries = try accounts.map { try SharedInterchangeAdapter.entry($0, now: EntryUsage.nowMillis(now)) }
                 let confirmation = InterchangeWorkflow(generation: Int64(generation))
                 guard confirmation.preview(count: Int32(entries.count)) else { return step(message: MigrationWording.invalid) }
                 migrationConfirmation?.cancel()

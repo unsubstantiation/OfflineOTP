@@ -600,7 +600,7 @@ class IosAppTest(unittest.TestCase):
         block = re.search(r"enum class OtpParseError \{(.*?)\}", kotlin, re.S)
         self.assertIsNotNone(block, "the shared error enum moved")
         kotlin_names = re.findall(r"\b[A-Z][A-Z_]+\b", block.group(1))
-        swift = (KIT / "OtpUri.swift").read_text(encoding="utf-8")
+        swift = (KIT / "InterchangeAdapter.swift").read_text(encoding="utf-8")
         swift_names = re.findall(r'case \w+ = "([A-Z_]+)"', swift)
         self.assertEqual(kotlin_names, swift_names,
                          "the Swift error cases drifted from OtpParseError")
@@ -608,20 +608,15 @@ class IosAppTest(unittest.TestCase):
     def test_the_link_parser_uses_the_shared_bounds_and_decodes_itself(self):
         policy = (UTILITIES / "InputPolicy.kt").read_text(encoding="utf-8")
         self.assertIn("const val MAX_URI_CHARS = 16384", policy)
-        swift = (KIT / "OtpUri.swift").read_text(encoding="utf-8")
-        self.assertIn("maxURIChars = 16384", (KIT / "InputPolicy.swift").read_text(
-            encoding="utf-8"))
-        for bound in ("InputPolicy.maxSecretBytes", "InputPolicy.maxTags",
-                      "InputPolicy.maxTagChars", "InputPolicy.maxTextChars"):
-            self.assertIn(bound, swift, f"the parser must apply {bound}")
-        # The decoding is the parser's own: the system URL types accept encodings the JVM clients
-        # reject, so using one would make the same link work here and fail there.
-        self.assertNotIn("URLComponents(", swift)
-        self.assertNotIn("URL(string:", swift)
-        self.assertNotIn("removingPercentEncoding", swift)
-        # Raw spaces are escaped before parsing and `+` means space only inside the query.
-        self.assertIn('replacingOccurrences(of: " ", with: "%20")', swift)
-        self.assertIn("plusAsSpace", swift)
+        self.assertFalse((KIT / "OtpUri.swift").exists())
+        shared = (ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/ProvisioningCodec.kt").read_text()
+        for bound in ("MAX_SECRET_BYTES", "MAX_TAGS", "MAX_TAG_CHARS", "MAX_TEXT_CHARS"):
+            self.assertIn(bound, shared)
+        self.assertIn('input.replace(" ", "%20")', shared)
+        self.assertIn("plusAsSpace", shared)
+        adapter = (SOURCES / "SharedInterchangeAdapter.swift").read_text()
+        self.assertIn("codec.otp(input: input)", adapter)
+        self.assertNotIn("URLComponents(", adapter)
 
     def test_the_thumbnail_catalog_is_generated_from_the_shared_one(self):
         """The stored logo name is shared data, so the list of names cannot be a hand copy."""
@@ -641,7 +636,7 @@ class IosAppTest(unittest.TestCase):
         # The names themselves are compared by the generator; this proves it is being used.
         self.assertIn("ThumbnailCatalog.resolveName(issuer)", (KIT / "EntryDraft.swift").read_text(
             encoding="utf-8"))
-        self.assertIn("ThumbnailCatalog.resolveName(issuer)", (KIT / "OtpUri.swift").read_text(
+        self.assertIn("ThumbnailCatalog.resolveName(issuer)", (SOURCES / "SharedInterchangeAdapter.swift").read_text(
             encoding="utf-8"))
 
     def test_a_link_round_trips_through_the_shared_field_order(self):
@@ -654,14 +649,10 @@ class IosAppTest(unittest.TestCase):
                       'query["period"]', 'query["digits"]', 'query["algorithm"]',
                       '"&tags=" + percentEncode(it)'):
             self.assertIn(piece, kotlin)
-        swift = (KIT / "OtpUri.swift").read_text(encoding="utf-8")
-        for piece in ('pairs.append(("secret"', 'pairs.append(("issuer"',
-                      'pairs.append(("counter"', 'pairs.append(("period"',
-                      'pairs.append(("digits"', 'pairs.append(("algorithm"',
-                      'out += "&tags=" + percentEncode(tag)'):
-            self.assertIn(piece, swift, f"the serializer must keep {piece}")
-        # Only an entry with an otpauth form has a code to show.
-        self.assertIn("case .note, .sshKey, .password, .passwordArchive, .email: return nil", swift)
+        self.assertFalse((KIT / "OtpUri.swift").exists())
+        adapter = (SOURCES / "SharedInterchangeAdapter.swift").read_text()
+        self.assertIn("ProvisioningCodec.shared.encode(", adapter)
+        self.assertIn("kind.isOtp", adapter)
 
     def test_a_backup_is_dated_and_plain_text_is_import_only(self):
         swift = (KIT / "BackupRestore.swift").read_text(encoding="utf-8")
@@ -741,8 +732,8 @@ class IosAppTest(unittest.TestCase):
         project = yaml.safe_load((IOS / "project.yml").read_text(encoding="utf-8"))
         camera = plistlib.loads((APP / "Info.base.plist").read_bytes())["NSCameraUsageDescription"]
         self.assertIn("on this device", camera)
-        uri = (KIT / "OtpUri.swift").read_text(encoding="utf-8")
-        self.assertIn("otpauth-migration:", uri)
+        uri = (KIT / "InterchangeAdapter.swift").read_text(encoding="utf-8")
+        self.assertIn("case otp(OtpUri)", uri)
         self.assertIn("case migration", uri)
         strings = (SOURCES / "VaultStore.swift").read_text(encoding="utf-8")
         self.assertIn("case .migration:", strings)
@@ -758,10 +749,10 @@ class IosAppTest(unittest.TestCase):
 
         # The scheme, the fixed authority, and the rule that only the scheme is case-insensitive.
         self.assertIn('SCHEME = "otpauth-migration"', kotlin)
-        self.assertIn('scheme = "otpauth-migration"', swift)
-        self.assertIn('authority = "offline"', swift)
+        self.assertNotIn("struct ProtoReader", swift)
+        self.assertNotIn("func parse(", swift)
         self.assertIn('uri.rawAuthority != "offline"', kotlin)
-        self.assertIn("input.lowercased().hasPrefix(head)", swift)
+        self.assertIn("SCHEME.equals(uri.scheme, ignoreCase = true)", kotlin)
 
         # The failure names are shared, so the same code is refused for the same reason.
         self.assertIn(
@@ -781,18 +772,12 @@ class IosAppTest(unittest.TestCase):
         # The reader is bounded and non-recursive, refuses an unknown field rather than guessing,
         # and never imports part of an export.
         self.assertIn("reader.message()", kotlin)
-        self.assertIn("var nested = try reader.message()", swift)
         self.assertIn("else -> reject(PortableMigrationError.UNSUPPORTED)", kotlin)
-        self.assertIn("throw MigrationError.unsupported", swift)
-        for bound in ("InputPolicy.maxURIChars", "InputPolicy.maxEntries",
-                      "InputPolicy.maxSecretBytes", "InputPolicy.maxTextChars"):
-            self.assertIn(bound, swift, f"the export reader must apply {bound}")
-        self.assertIn("payload.count > InputPolicy.maxEntries - total", swift)
-        self.assertIn("guard !closed, sessionReady, current == generation, parts.count == batchSize",
-                      swift)
-        # A repeated or foreign code never closes the export; a stale one does.
-        self.assertIn("return .differentExport", swift)
-        self.assertIn("current != generation", swift)
+        for bound in ("MAX_URI_CHARS", "MAX_ENTRIES", "MAX_SECRET_BYTES", "MAX_TEXT_CHARS"):
+            self.assertIn(bound, kotlin)
+        self.assertIn("authority.add(payload", swift)
+        self.assertIn("authority.take(generation:", swift)
+        self.assertNotIn("authority?.", swift)
 
         # The wording is Android's, sentence for sentence.
         strings = (ANDROID_VALUES / "strings_main.xml").read_text(encoding="utf-8")

@@ -25,7 +25,7 @@ data class ManualEntryInput(
         require(type in EntryDraft.offerableTypes())
         require(thumbnailName == null || thumbnailName in ThumbnailCatalog.NAMES || thumbnailName == existing?.getThumbnailName()) { "Unknown thumbnail" }
         val changingType = existing != null && existing.getType() != type
-        require(!changingType || (existing!!.getType() in otpTypes && type in otpTypes)) { "Only OTP types can be changed" }
+        require(!changingType || (existing.getType() in otpTypes && type in otpTypes)) { "Only OTP types can be changed" }
         require(!changingType || secret.isNotBlank()) { "Re-enter the secret when changing OTP type" }
         require(existing != null || !(clearPin || clearSshPassword || clearHiddenLabel)) { "Removal requires an existing entry" }
         require(!clearPin || (type == Entry.OTPType.MOTP && pin.isEmpty())) { "Conflicting PIN removal" }
