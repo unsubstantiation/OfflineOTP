@@ -11,7 +11,8 @@ final class HardwareOathWriter {
     func copy(_ entry: Entry, transport: HardwareTransport, password: String, requireTouch: Bool,
               completion: @escaping (String?) -> Void) {
         guard password.utf16.count <= InputPolicy.maxTextChars,
-              let names = OathCopyPolicy().names(kind: entry.kind.rawValue, digits: Int32(entry.digits),
+              let kind = entry.kind,
+              let names = OathCopyPolicy().names(kind: kind.rawValue, digits: Int32(entry.digits),
                       period: Int64(entry.period), counter: entry.counter, issuer: entry.issuer, account: entry.label) else {
             completion("Unsupported OATH account parameters or name."); return
         }

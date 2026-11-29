@@ -34,7 +34,7 @@ enum SharedPasswordEntryAdapter {
         return try entries.map { try SharedEntryMutationAdapter.setThumbnail($0, name: "") }
     }
     static func exportCsv(entries: [Entry], dialect: PasswordCsvExport.Dialect) throws -> Data {
-        guard let bytes = PasswordEntryCodec().exportCsv(document: SharedEntryDocumentAdapter().encode(entries),
+        guard let bytes = PasswordEntryCodec().exportCsv(document: try SharedEntryDocumentAdapter().encode(entries),
             dialect: dialect.rawValue) else { throw EntryError.invalidParameters }
         defer { for index in 0..<bytes.size { bytes.set(index: index, value: 0) } }
         return Data((0..<Int(bytes.size)).map { UInt8(bitPattern: bytes.get(index: Int32($0))) })
