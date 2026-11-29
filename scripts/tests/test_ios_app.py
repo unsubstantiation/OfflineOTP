@@ -575,10 +575,10 @@ class IosAppTest(unittest.TestCase):
         self.assertIn("CODE_SIGNING_REQUIRED=NO", WORKFLOW)
         self.assertNotIn("platform=iOS Simulator,id=$UDID", WORKFLOW)
         self.assertIn("Payload/OfflineOTP.app", WORKFLOW)
-        # The .ipa is the only thing this workflow publishes.
+        # The unsigned .ipa remains the product; native validation evidence is separate.
         self.assertIn("archive: false", WORKFLOW)
         self.assertIn("path: artifacts/OfflineOTP-ios-unsigned.ipa", WORKFLOW)
-        self.assertEqual(1, WORKFLOW.count("actions/upload-artifact@"))
+        self.assertEqual(2, WORKFLOW.count("actions/upload-artifact@"))
         for dropped in ("OfflineOTP-ios-simulator", "OfflineOTP-ios-kit-source",
                         "OfflineOTP-ios-diagnostics", "SHA256SUMS.txt",
                         "Debug-iphonesimulator", "artifacts/stage"):
@@ -968,25 +968,20 @@ class IosAppTest(unittest.TestCase):
         self.assertNotIn(".sheet(", host)
         self.assertNotIn("some View", host)
 
-    def test_the_ios_job_builds_required_compose_framework_without_simulator_xctest(self):
-        """The simulator XCTest step consumed the old job after the app had already compiled.
-
-        CI builds the required Compose presentation XCFramework and the iOS device app; it does not
-        publish a SwiftUI fallback. Shared Kotlin presentation tests run on macOS;
-        The Apple build keeps shared presentation tests and native framework/app compilation.
-        """
+    def test_the_ios_job_builds_framework_device_app_and_native_tests(self):
+        """Native tests supplement, never replace, the release app/framework build."""
         self.assertIn("timeout-minutes: 20", WORKFLOW)
         compose = WORKFLOW.split("- name: Build required Compose presentation XCFramework", 1)[1].split(
             "- name: Generate the Xcode project", 1)[0]
         self.assertIn("assembleOfflineOTPPresentationReleaseXCFramework", compose)
         self.assertIn("ditto ui-foundation/build/XCFrameworks/release/OfflineOTPPresentation.xcframework", compose)
         self.assertIn(": \"${ANDROID_HOME:?", compose)
-        self.assertNotIn("simctl", WORKFLOW)
+        self.assertIn("simctl bootstatus", WORKFLOW)
         self.assertNotIn("generic/platform=iOS Simulator", WORKFLOW)
         self.assertNotIn("Build the app for the simulator", WORKFLOW)
         self.assertNotIn("Boot the app test simulator", WORKFLOW)
-        self.assertNotIn("Run the app unit tests", WORKFLOW)
-        self.assertNotIn("-resultBundlePath", WORKFLOW)
+        self.assertIn("Run the app unit tests against the real Kotlin framework", WORKFLOW)
+        self.assertIn("-resultBundlePath", WORKFLOW)
         self.assertNotIn("ENABLE_TESTABILITY=YES", WORKFLOW)
         self.assertNotIn("openpgp-host:", WORKFLOW)
         self.assertNotIn("cargo test", WORKFLOW)

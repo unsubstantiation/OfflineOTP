@@ -51,14 +51,19 @@ The runner input selects a supported macOS image; the workflow:
 
 1. Installs JDK 17 and Android SDK 37, and checks Xcode/Swift/iPhoneOS SDK availability.
 2. Checks generated vectors/catalog and generates the icon.
-3. Runs `:ui-model:desktopTest` and builds/stages the Compose XCFramework.
+3. Runs `:ui-model:desktopTest` and `:shared-domain:desktopTest`, then builds/stages the Compose XCFramework.
 4. Generates the Xcode project and builds an unsigned ARM64 Release device app.
-5. Packages and inspects `OfflineOTP-ios-unsigned.ipa` before uploading it.
+5. Selects an installed, available iPhone simulator and runs
+   `:shared-domain:iosSimulatorArm64Test --device <UDID>` (common and Apple-specific tests).
+6. Runs the `OfflineOTP` scheme's complete app XCTest target in Debug against the real framework.
+7. Packages and inspects `OfflineOTP-ios-unsigned.ipa` before uploading it.
 
-The job limit is 75 minutes; individual long steps are also bounded. This is a
-ceiling, not expected runtime. Gradle and Xcode output shares
-`ios/build-log.txt`; diagnostics appear in the run, not a separate log artifact.
-The workflow does **not** run standalone `swift test`, simulator XCTest, signing,
+The job limit is 120 minutes; individual long steps are also bounded. This is a
+ceiling, not expected runtime. Gradle and Xcode output shares `ios/build-log.txt`.
+The always-attempted `OfflineOTP-apple-validation` artifact retains that log,
+simulator inventory, Kotlin/Native test results and the XCTest `.xcresult` bundle
+when produced, including on failure. Missing simulators fail the gate rather than
+skipping tests. The workflow does **not** run standalone `swift test`, signing,
 notarization or release publishing. Remaining Swift production dependencies still
 compile as part of the Xcode app build.
 
@@ -92,9 +97,10 @@ emits duplicate Swift palette or link dictionaries.
 
 `ios/Tests` retains legacy Swift package tests during engine replacement; they are
 not the Kotlin/Compose CI gate. `App/Tests` still contains integration/bridge tests,
-including readers of shared golden fixtures. Building the app does not execute them.
-On an equipped Mac, generate the project and run the `OfflineOTP` scheme's test
-action against an available simulator; no simulator/device pass is claimed here.
+including readers of shared golden fixtures. The workflow now explicitly executes
+them; a device app build alone does not. The new gates require a successful Apple
+run on the same commit before claiming a verified native baseline. Physical-device
+services still need separate verification.
 
 ## Architecture and safety
 

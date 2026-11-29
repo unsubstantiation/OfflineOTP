@@ -243,3 +243,26 @@ expired clipboard value without writing the pasteboard. Common tests check seed
 snapshot independence and user-lock generation revocation. Linux source/sandbox
 checks cannot establish Swift export signatures: an Apple CI rebuild remains
 required for confirmation. No source-build requirement or scanning step is removed.
+
+## Chunk 1: required Apple baseline gates
+
+The iOS workflow now retains its real Release XCFramework/device-app builds and
+adds two required simulator execution gates on the same checkout:
+
+- `:shared-domain:iosSimulatorArm64Test --device <selected UDID>` runs common-domain
+  and Apple-specific tests with actual Kotlin/Native bindings.
+- `xcodebuild test` executes the full `OfflineOTPAppTests` target in Debug against
+  the staged framework, with its bundled fixture and Swift-export integration tests.
+
+Selection uses the latest available installed iOS iPhone runtime, prefers an already
+booted device within that runtime, and fails if no usable device exists. It does not
+silently skip tests or download a runtime. Apple Silicon is required, matching the
+published framework variants. Separate bounded steps and a 120-minute job ceiling
+keep test execution visible instead of consuming the old device-build timeout.
+An always-attempted artifact preserves logs, simulator inventory, native test reports
+and the XCTest result bundle when available, even after a failure.
+
+Status: workflow wiring and local source tests are not an Apple pass. Chunk 1 remains
+pending until the framework, device app, domain simulator tests and app XCTest gates
+all pass on one commit. The new workflow supersedes earlier descriptions above of
+CI as compilation-only; legacy standalone SwiftPM tests remain retired.

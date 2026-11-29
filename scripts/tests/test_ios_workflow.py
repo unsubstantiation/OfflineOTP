@@ -84,3 +84,28 @@ class IosWorkflowTest(unittest.TestCase):
                 with self.subTest(step=step.get("name")):
                     result = subprocess.run(["bash", "-n"], input=step["run"], text=True, capture_output=True)
                     self.assertEqual(0, result.returncode, result.stderr)
+
+    def test_native_tests_are_required_and_keep_device_artifact_build(self):
+        device = self.step("Build the unsigned Release app for iOS devices")
+        boot = self.step("Select and boot the native test simulator")
+        domain = self.step("Run shared-domain tests on iOS simulator")
+        app = self.step("Run the app unit tests against the real Kotlin framework")
+        self.assertLess(self.steps.index(device), self.steps.index(boot))
+        self.assertLess(self.steps.index(boot), self.steps.index(domain))
+        self.assertLess(self.steps.index(domain), self.steps.index(app))
+        self.assertIn('simctl bootstatus "$device" -b', boot['run'])
+        self.assertIn(':shared-domain:iosSimulatorArm64Test --device "$IOS_TEST_DEVICE"', domain['run'])
+        self.assertNotIn('deviceId', domain['run'])
+        for step in (boot, domain, app):
+            self.assertNotIn('if', step)
+            self.assertNotIn('continue-on-error', step)
+            self.assertIn('set -euo pipefail', step['run'])
+            self.assertIn('tee -a "$IOS_BUILD_LOG"', step['run'])
+        self.assertIn('-configuration Debug', app['run'])
+        self.assertIn('-destination "platform=iOS Simulator,id=$IOS_TEST_DEVICE"', app['run'])
+        self.assertIn('test 2>&1', app['run'])
+        self.assertNotIn('-only-testing', app['run'])
+        evidence = self.step('Upload Apple build and test evidence')
+        self.assertEqual('${{ always() }}', evidence['if'])
+        self.assertIn('OfflineOTPAppTests.xcresult', evidence['with']['path'])
+        self.assertIn('test-results/iosSimulatorArm64Test', evidence['with']['path'])
