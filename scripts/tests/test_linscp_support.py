@@ -10,6 +10,13 @@ IOS = ROOT / "ios"
 
 
 class LinScpSupportTest(unittest.TestCase):
+    def test_shared_linscp_links_do_not_use_jvm_only_map_defaults(self):
+        # JVM compilation accepts java.util.Map defaults in commonMain; metadata compilation does not.
+        # This guards the reported regression, not all possible platform API leaks.
+        source = (ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/LinScpInterchangeCodec.kt").read_text()
+        self.assertNotIn(".putIfAbsent(", source)
+        self.assertEqual(2, source.count("if (label !in links) links[label] = Link("))
+
     def test_core_linscp_codec_supports_lscpvlt2_backup_bundle_and_sessions_ini(self):
         constants = (CORE / "Utilities/Constants.kt").read_text(encoding="utf-8")
         self.assertIn("INTENT_MAIN_LINSCP_IMPORT = 111", constants)
