@@ -1543,7 +1543,7 @@ public final class VaultStore: ObservableObject {
     ) -> Int? {
         guard isUnlocked else { return nil }
         do {
-            let parsed = try PasswordImport.entries(filename: filename, data: data, mode: mode, interchange: interchange)
+            let parsed = try SharedPasswordEntryAdapter.importFile(filename: filename, data: data, mode: mode)
             guard !parsed.isEmpty else {
                 message = BackupWording.emptyBackup
                 return nil
@@ -1566,11 +1566,8 @@ public final class VaultStore: ObservableObject {
         now: Date = Date()
     ) -> RestorePlan? {
         do {
-            var imported = try PasswordImport.entries(filename: filename, data: data, mode: mode, interchange: interchange)
-            let stamp = EntryUsage.nowMillis(now)
-            for idx in imported.indices {
-                imported[idx] = try SharedEntryMutationAdapter.markImported(imported[idx], now: stamp)
-            }
+            let imported = try SharedPasswordEntryAdapter.importFile(filename: filename, data: data,
+                mode: mode, now: EntryUsage.nowMillis(now))
             let document = try entryDocuments.encode(imported)
             let plan = install(document: document, replace: replace)
             if plan != nil { category = .passwords }
@@ -1636,7 +1633,7 @@ public final class VaultStore: ObservableObject {
             return nil
         }
         do {
-            let data = try PasswordCsvExport.exportCsv(entries: selected, dialect: dialect, interchange: interchange)
+            let data = try SharedPasswordEntryAdapter.exportCsv(entries: selected, dialect: dialect)
             return ExportedBackup(name: "\(dialect.browserName.lowercased())-passwords.csv", data: data)
         } catch {
             message = "The browser password CSV could not be written."
@@ -1661,7 +1658,7 @@ public final class VaultStore: ObservableObject {
         }
         let chosen = PasswordCsvExport.agreedDialect(exportable.map(\.0), interchange: interchange)
         do {
-            let data = try PasswordCsvExport.exportCsv(entries: exportable.map(\.0), dialect: chosen, interchange: interchange)
+            let data = try SharedPasswordEntryAdapter.exportCsv(entries: exportable.map(\.0), dialect: chosen)
             return ExportedBackup(name: "passwords.csv", data: data)
         } catch {
             message = "The browser password CSV could not be written."
@@ -1693,7 +1690,7 @@ public final class VaultStore: ObservableObject {
         now: Date = Date()
     ) -> Bool {
         do {
-            let entry = try PasswordCsvExport.create(
+            let entry = try SharedPasswordEntryAdapter.create(
                 issuer: issuer,
                 url: url,
                 username: username,
@@ -1747,9 +1744,7 @@ public final class VaultStore: ObservableObject {
         now: Date = Date()
     ) -> RestorePlan? {
         do {
-            let accounts = try EmailMaterial.importBackup(data, password: password)
-            let stamp = EntryUsage.nowMillis(now)
-            let imported = try accounts.map { try SharedEntryDraftAdapter.email(account: $0, now: stamp) }
+            let imported = try SharedEmailEntryAdapter.importBackup(data, password: password, now: EntryUsage.nowMillis(now))
             let document = try entryDocuments.encode(imported)
             let plan = install(document: document, replace: replace)
             if plan != nil { category = .emails }
@@ -1770,7 +1765,7 @@ public final class VaultStore: ObservableObject {
     public func previewFairEmailBackupCount(data: Data, password: String? = nil) -> Int? {
         guard isUnlocked else { return nil }
         do {
-            let accounts = try EmailMaterial.importBackup(data, password: password)
+            let accounts = try SharedEmailEntryAdapter.importBackup(data, password: password)
             guard !accounts.isEmpty else {
                 message = BackupWording.emptyBackup
                 return nil

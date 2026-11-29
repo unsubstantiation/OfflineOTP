@@ -2,6 +2,10 @@ package com.fairuniversal.offlineotp.domain
 
 /** Secret-free policy. Native timers, provider grants, key derivation and file I/O stay in adapters. */
 class BackupAutomationPolicy {
+    val defaultMinutes: Int get() = 15
+    val defaultRetention: Int get() = 10
+    val changeDelayMillis: Long get() = 1000
+
     fun valid(minutes: Int, keep: Int, passwordUnits: Int, passwordsMatch: Boolean): Boolean =
         timing(minutes, keep) && passwordUnits in 1..EntryMetadata.MAX_TEXT_CHARS && passwordsMatch
     fun timing(minutes: Int, keep: Int): Boolean = minutes in 1..1440 && keep in 1..100
@@ -31,7 +35,7 @@ class AutomaticBackupSchedule {
         if (!current(currentGeneration, ready)) { disable(); return -1 }
         if (pendingChange) return -1
         pendingChange = true
-        return if (busy) -1 else 1000
+        return if (busy) -1 else BackupAutomationPolicy().changeDelayMillis
     }
     fun begin(currentGeneration: Long, ready: Boolean): Long {
         if (!current(currentGeneration, ready)) { disable(); return 0 }
@@ -43,7 +47,7 @@ class AutomaticBackupSchedule {
         if (!enabled || !busy || ticket != this.ticket) return -1
         if (!current(currentGeneration, ready) || !success) { disable(); return -1 }
         busy = false
-        return if (pendingChange) 1000 else interval
+        return if (pendingChange) BackupAutomationPolicy().changeDelayMillis else interval
     }
     private fun current(generation: Long, ready: Boolean) = enabled && ready && this.generation == generation
     fun disable() { enabled = false; busy = false; pendingChange = false; ticket = 0; serial++ }

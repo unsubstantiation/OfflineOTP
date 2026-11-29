@@ -39,6 +39,13 @@ if [[ -z "$STDLIB" || ! -f "$STDLIB" ]]; then
 fi
 
 CORE_SOURCES=(
+    "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/OathOperationPolicy.kt"
+    "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/OathCopyPolicy.kt"
+    "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/OathRenamePolicy.kt"
+    "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/FileReadDelivery.kt"
+    "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/FairEmailBackupCodec.kt"
+    "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/EmailEntryCodec.kt"
+    "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/PasswordEntryCodec.kt"
     "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/EntryListPolicy.kt"
     "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/EntryMutationCodec.kt"
     "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/EntryDraftCodec.kt"

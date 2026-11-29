@@ -69,3 +69,60 @@ Swift persistence and lifecycle orchestration are still pending replacement.
 Common tests exercise forward/backward moves, rejected bounds/filters/no-ops and
 reversible permutations. Added app tests require Apple execution; local sandbox
 validation is not Kotlin/Native or Swift link evidence.
+
+### Chunk 2a: password forms and browser exports
+
+The live iOS password creator/editor and browser CSV serializer now use shared
+`PasswordEntryCodec` complete-record operations. This includes foreign-column and
+opaque archive edit branches. Swift still supplies model conversion, artwork and
+session/commit orchestration. Broader Chunk 2 credential/import migration and Apple
+execution remain pending; this slice is not a completed credential cutover.
+
+Browser-password preview/import and raw archive creation now also use shared Kotlin
+record assembly. CSV columns and raw archive bytes are retained; native conversion,
+artwork and installation orchestration remain. This extends Chunk 2a but does not
+complete Chunk 2 or establish an Apple build/test pass.
+
+Full-email and masked password/token editors now delegate material validation and
+complete-record assembly to `EmailEntryCodec`. Native typed form conversion,
+connection editing, account creation/import decoding and session/commit handling
+remain; Chunk 2 is still partial. Tests added for the native framework path require
+Apple execution before claiming parity.
+
+Typed email full-editor saves now pass redacted field DTOs to Kotlin for JSON-kind
+validation and exact-number parsing, removing Swift `EmailFieldInput.json` from
+that live boundary. Row enumeration/linking and connection/sender editing remain
+native and are not considered completed by this change.
+
+Email connection/sender settings now use Kotlin candidate assembly and identity
+addition/removal/primary rules, including checked ID exhaustion. Swift supplies
+form conversion and new UUIDs, plus unchanged session/commit orchestration. Native
+execution and remaining Chunk 2 paths are still pending.
+
+Manual email creation and legacy primary-account edits now delegate default field
+assembly, validation and merging to Kotlin. Swift still supplies UUIDs and converts
+the validated material into legacy account models. Import decoding and the rest of
+Chunk 2 remain incomplete; native parity tests require Apple execution.
+
+Kotlin retirement update: `NativeFileReader.swift` and
+`HardwareOathRenamePolicy.swift` are deleted. Their live callers now use
+Kotlin/Native `IosFileReader` and shared-domain `OathRenamePolicy` directly.
+Revocable buffer delivery and rename naming rules have Kotlin tests; the current
+common suite passes 36 tests on the JVM and source guards pass 830 tests. Native
+Apple builds and hardware validation are still outstanding. Remaining Swift
+components are transitional, not an approved final ownership boundary.
+
+`HardwareOathCopyPolicy.swift` and its Swift tests are also deleted. Shared-domain
+`OathCopyPolicy` owns copy eligibility and SDK names; the UI and YubiKit writer
+call it directly. Current validation: 39 common Kotlin tests and 830 Python tests
+pass; Apple compilation and hardware execution remain unverified.
+
+`HardwareOathPolicy.swift` and its Swift-only tests are deleted. Kotlin now owns
+OATH reconnect matching, counter consent and code expiry/admission; the reader
+calls it directly. Latest validation: 44 common Kotlin tests and 831 Python tests
+passed. Native Apple compilation and hardware validation remain outstanding.
+
+`AutomaticBackupPolicy.swift` and its Swift-only tests are deleted. Automatic
+backup defaults and coalescing delay are Kotlin-owned. The form reads shared
+defaults and the shared scheduler uses the policy delay. Latest validation:
+48 common Kotlin tests and 832 Python tests passed; Apple builds remain unverified.

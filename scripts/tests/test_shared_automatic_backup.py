@@ -15,6 +15,15 @@ def read(path):
 
 
 class SharedAutomaticBackupTest(unittest.TestCase):
+    def test_swift_backup_policy_is_retired_and_form_defaults_are_shared(self):
+        self.assertFalse((ROOT / 'ios/Sources/OfflineOTPKit/AutomaticBackupPolicy.swift').exists())
+        host = read(IOS + 'ComposeVaultHost.swift')
+        self.assertEqual(2, host.count('Int(BackupAutomationPolicy().defaultMinutes)'))
+        self.assertEqual(2, host.count('Int(BackupAutomationPolicy().defaultRetention)'))
+        self.assertNotIn('AutomaticBackupPolicy.', host)
+        policy = read(DOMAIN + 'AutomaticBackupPolicy.kt')
+        self.assertEqual(2, policy.count('BackupAutomationPolicy().changeDelayMillis'))
+
     def test_common_configuration_and_scheduling_do_not_access_native_services(self):
         for name in ['AutomaticBackupPolicy', 'AutomaticBackupConfigurationCodec']:
             text = read(DOMAIN + name + '.kt')

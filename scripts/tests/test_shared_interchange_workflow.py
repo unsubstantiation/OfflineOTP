@@ -62,7 +62,7 @@ class SharedInterchangeWorkflowTest(unittest.TestCase):
         self.assertIn('InterchangeAdapter = SharedInterchangeAdapter()', store)
         for marker in ['OtpUri.parse(trimmed, interchange: interchange)', 'OtpUri.uri(for: entries[index], interchange: interchange)',
                        'MigrationPayload.parse(text, interchange: interchange)', 'interchange.migrationBatch(generation: generation)',
-                       'PasswordImport.entries(filename: filename, data: data, mode: mode, interchange: interchange)',
+                       'SharedPasswordEntryAdapter.importFile(filename: filename, data: data,',
                        'ThunderbirdImport.entries(from: data, interchange: interchange)']:
             self.assertIn(marker, store)
         adapter = read(IOS + 'SharedInterchangeAdapter.swift')

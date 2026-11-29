@@ -243,3 +243,274 @@ expired clipboard value without writing the pasteboard. Common tests check seed
 snapshot independence and user-lock generation revocation. Linux source/sandbox
 checks cannot establish Swift export signatures: an Apple CI rebuild remains
 required for confirmation. No source-build requirement or scanning step is removed.
+
+## Chunk 1: required Apple baseline gates
+
+The iOS workflow now retains its real Release XCFramework/device-app builds and
+adds two required simulator execution gates on the same checkout:
+
+- `:shared-domain:iosSimulatorArm64Test --device <selected UDID>` runs common-domain
+  and Apple-specific tests with actual Kotlin/Native bindings.
+- `xcodebuild test` executes the full `OfflineOTPAppTests` target in Debug against
+  the staged framework, with its bundled fixture and Swift-export integration tests.
+
+Selection uses the latest available installed iOS iPhone runtime, prefers an already
+booted device within that runtime, and fails if no usable device exists. It does not
+silently skip tests or download a runtime. Apple Silicon is required, matching the
+published framework variants. Separate bounded steps and a 120-minute job ceiling
+keep test execution visible instead of consuming the old device-build timeout.
+An always-attempted artifact preserves logs, simulator inventory, native test reports
+and the XCTest result bundle when available, even after a failure.
+
+Status: workflow wiring and local source tests are not an Apple pass. Chunk 1 remains
+pending until the framework, device app, domain simulator tests and app XCTest gates
+all pass on one commit. The new workflow supersedes earlier descriptions above of
+CI as compilation-only; legacy standalone SwiftPM tests remain retired.
+
+## Chunk 2a: password form and browser export ownership
+
+`PasswordEntryCodec` now owns complete-record password creation, the live common
+browser-password editor, foreign credential-column editing and password-archive
+metadata edits. The Swift host retains session/identity checks and commit handling,
+but no longer assembles PWD1 material or reconstructs records in these editor
+branches. Blank password edits keep the stored secret, extra columns retain their
+original positions/names, archive bytes are never interpreted, and opaque record
+fields/exact timestamps survive. Editor column snapshots are cleared after a save
+attempt. The temporary adapter converts legacy entries and resolves artwork only.
+
+Both live browser CSV export paths now delegate header retention, cross-dialect
+cell mapping, foreign-schema refusal and RFC4180 serialization to Kotlin. Native
+selection/reveal checks and default-dialect selection remain temporary callers.
+Same-dialect agreeing headers retain the original columns, including optional data;
+conversion to an explicitly selected different dialect keeps the existing mapping
+behavior. Material byte buffers and the native exported Kotlin byte buffer are
+cleared after use. Immutable credential strings still require ownership care and
+are not claimed to be securely zeroizable.
+
+Common tests cover form bounds/NUL rejection, blank-password retention, foreign
+secret aliases, archive preservation, exact unknown numbers, CSV quoting and
+cross-dialect mapping. Apple parity tests compare legacy and shared output but
+require the Chunk 1 native test run; local JVM results are not native evidence.
+
+Chunk 2 is **not complete**: email field editing and import decoding, password
+import-to-record assembly, remaining SSH/material callers, LinSCP orchestration,
+preferences/link workflows and remaining native validation/artwork decisions still
+need caller-by-caller replacement. Existing shared CSV/provisioning/material codecs
+should be reused, not duplicated. No OpenPGP paths are restored by this slice.
+
+## Chunk 2b: browser import and password archives
+
+Both live browser-password preview and import now use `PasswordEntryCodec.importFile`.
+The shared CSV parser and material encoder assemble complete records, retaining raw
+column names/order/values, optional browser metadata and intentionally empty imported
+password cells. Display names preserve the legacy name/title/URL precedence and
+username fallback. Both individual records and the aggregate document are validated
+before publishing a candidate. The archive mode stores arbitrary bounded bytes
+verbatim with the original filename (or the legacy blank-name fallback); it never
+tries to parse an archived password file.
+
+The Swift adapter only converts input/output buffers and resolves imported artwork.
+Its owned Kotlin input buffer is cleared on success or failure. The live import
+passes a single timestamp directly into shared assembly rather than rebuilding each
+record to stamp it afterward. Preview still installs nothing; restore/commit/session
+orchestration is unchanged. Legacy `PasswordImport` remains for package callers and
+comparison tests, not as a live fallback.
+
+Common tests cover raw columns, multiline cells, metadata numbers, empty passwords,
+Safari OTPAuth columns, malformed files, byte-exact archives, name defaults and size
+bounds. An Apple parity test is added but not claimed executed. Chunk 2 still needs
+email editing/import decoding, remaining SSH/LinSCP material paths, preferences/link
+workflows and remaining native policy decisions.
+
+## Chunk 2c: email full-record and credential edits
+
+The live full email editor and masked incoming/outgoing password editor now use
+`EmailEntryCodec` for complete-record candidates. Shared Kotlin validates EMAIL
+kind, single-record shape, connection material and output bounds. Blank password
+inputs retain stored credentials; outgoing slots must match the stored identity
+count. Unknown account/identity JSON fields, opaque entry extensions, exact numeric
+values, usage and concealment survive. Legacy singular-identity material is read
+and emitted in the existing plural-identity form. Temporary decoded/encoded byte
+buffers and parsed record ownership are released on success and rejection.
+
+`SharedEmailEntryAdapter` still converts native typed form rows to account/identity
+JSON, while the host retains session/reveal checks and persist-before-publish
+updates. Typed field parsing/linking and the separate connection editor still need
+migration; this is not retirement of `EmailEditInput` or the native email model.
+FairEmail encrypted/compressed import decoding also remains pending. Common tests
+exercise multiple identities, retained blank secrets, exact unknown values, edited
+metadata and invalid-count/length/document rejection. Apple fixture parity tests
+are added but not claimed executed locally.
+
+## Chunk 2d: typed email field validation
+
+The full editor no longer calls Swift `EmailFieldInput.json` before shared assembly.
+Its adapter now converts rows into redacted `EmailFieldDraft`/`EmailIdentityDraft`
+DTOs. Kotlin validates their declared JSON kinds, parses compound fragments with
+the existing bounded strict parser, retains numeric decimal lexemes without Double
+conversion, and validates the completed email material/record. Text remains text,
+not JSON to reinterpret. Malformed numbers, mismatched kinds, duplicate object keys
+and oversized material fail without returning a partial candidate.
+
+This supersedes Chunk 2c's remaining native typed-value parsing at the save boundary.
+Native form-row enumeration and protocol/encryption field-linking still remain;
+the connection/sender editor and account creation/import decoding are also pending.
+Common tests cover all six field kinds, nested unknown fields, numbers above 2^53,
+fraction lexemes, malformed fragments and bounds. Apple tests cover the real DTO
+export/adapter path but require native execution; local checks are not native proof.
+
+## Chunk 2e: email connection and sender settings
+
+The connection/sender editor now calls `EmailEntryCodec.settings` rather than
+`EmailSettingsInput.build`. Kotlin validates protocol/connection settings, sender
+addresses, identity counts and removal/primary-slot rules; updates legacy `pop` and
+`starttls` aliases when present; and preserves existing credential and unknown
+fields. New SMTP identities receive the existing defaults and account association.
+Their IDs increment exactly from the greatest stored ID, rejecting exhaustion
+instead of overflowing. Primary selection rewrites primary flags and moves the
+selected identity first while retaining the other identities' order.
+
+The native adapter converts existing form DTOs and supplies fresh UUIDs for new
+identities. Integer conversions are checked before crossing the Int32 boundary so
+invalid UI values cannot trap Swift. Existing host session/identity/reveal guards,
+added-password clearing and persist-before-publish commits remain unchanged.
+Native form construction and UUID generation are temporary ports, not approved
+final Swift exceptions. Account creation and FairEmail import decoding, and other
+Chunk 2 credential/interchange paths, remain unfinished.
+
+Common tests cover additions/removals/primary ordering, unknown metadata, retained
+secrets, invalid connections and counts, protected identity removal and Int64 ID
+exhaustion. Added native parity tests are not proof of an Apple run.
+
+## Xcode version-stamp sandbox repair
+
+The merged-base Apple build reached the version-stamp phase and failed because it
+attempted to overwrite the processed app Info.plist, declared only as a script input.
+The project now generates a separate stamped plist in `DERIVED_FILE_DIR` before
+processing. That file is the declared script output and `INFOPLIST_FILE`; the
+committed `App/Info.base.plist` and version script are declared inputs. Xcode owns
+processing the generated input into the final bundle and signing remains afterward.
+`ENABLE_USER_SCRIPT_SANDBOXING` stays enabled. The version timestamp and pinned
+`SOURCE_DATE_EPOCH` behavior are unchanged. Capabilities and privacy strings move
+unchanged from the XcodeGen info properties into the base plist. Tests exercise the
+actual generation command, immutable source template and deterministic output.
+A fresh Apple build remains required to confirm the Xcode dependency/sandbox path.
+
+## Chunk 2f: manual email account defaults and legacy edits
+
+The live manual account creator and legacy primary-account edit form now call
+`EmailEntryCodec.manualAccount` through the temporary native adapter. Kotlin owns
+the FairEmail account/identity defaults, input cleanup and validation, blank-password
+retention, and primary-identity merge with the existing material. Unknown account
+and primary-identity properties and all secondary identities survive legacy edits;
+existing record metadata preservation and transaction checks remain in their already
+migrated/shared caller paths. New UUID values are still supplied by the native port.
+
+The adapter decodes the validated material into the legacy account model while
+clearing its temporary byte buffer. That remaining decode/model dependency is not
+full ownership migration, and encrypted/compressed FairEmail import decoding remains
+unfinished. Common tests exercise defaults, blank secret retention, secondary and
+unknown-field preservation, numeric metadata and invalid connection/credential
+inputs. Native parity tests compare legacy defaults ignoring fresh UUID values but
+have not been executed here. No Apple/native pass is inferred from local JVM tests.
+
+## Chunk 2g: FairEmail plaintext backup interpretation
+
+Live FairEmail preview/import now use `FairEmailBackupCodec.importPlain` after the
+temporary native `backupPlaintext` decrypt/gzip boundary. Shared Kotlin validates
+backup/root/account shapes, each account's material and the aggregate vault bounds;
+promotes the first primary identity while retaining other identities' order; and
+assembles complete EMAIL records. Unknown account/identity fields and exact numbers
+remain in encoded material instead of round-tripping through Swift account values.
+Both single-account and accounts-array backup forms remain supported. Any invalid
+row rejects the whole candidate, never a partial import. Imported artwork remains
+a native presentation lookup. Plaintext/native Kotlin bridge buffers are cleared.
+
+The existing Swift crypto/compression code is factored into an explicit port used
+by both legacy comparison helpers and the migrated caller. It still sniffs file
+format, decrypts and inflates data; those operations and FairEmail export are not
+claimed migrated by this slice. Shared tests cover exact metadata, identity order,
+unchanged input bytes, malformed UTF-8/rows and limits; Apple parity tests remain
+unexecuted locally. Chunk 2 remains incomplete.
+
+### Kotlin/Native file-import reader replacement
+
+Deleted `NativeFileReader.swift` and its Swift-only tests. `IosFileReader` now owns
+worker dispatch, bounded streaming reads, security-scoped URL access, cancellation,
+byte wiping and identity-bound main-queue delivery. The existing root host calls
+Kotlin directly and copies the callback's borrowed bytes before returning; it
+cancels outstanding work on teardown. Shared `FileReadDelivery` owns revocable
+buffer delivery with Kotlin tests for cancellation, duplicate results and limits.
+The remaining Swift `BoundedFileReader` still has other callers and is not retired.
+
+Validation: 829 Python guards passed; boundary checks passed; the new Kotlin
+reader type-checks against sandbox platform stubs. Stub checks are not Apple SDK
+compilation, concurrency tests, or runtime proof. Native framework/app validation
+still requires the macOS CI gates.
+
+### Kotlin OATH rename naming policy replacement
+
+Deleted `HardwareOathRenamePolicy.swift`. Shared-domain `OathRenamePolicy` now
+owns rename validation, UTF-8 identifier limits, literal-period disambiguation,
+and reconstruction of the old ID for comparison with the raw hardware ID.
+`HardwareOathReader` calls Kotlin directly; its SDK invocation still rejects
+noncanonical old IDs and collisions before sending one rename command. No new
+Swift adapter or Swift parity tests were added. The obsolete rename cases were
+removed from the mixed Swift copy-policy test file; copy-policy coverage remains.
+
+Kotlin tests cover all 20 existing rename naming vectors, SDK argument escaping,
+old-ID reconstruction, UTF-8 boundaries, invalid UTF-16, and supplementary Unicode
+format characters. Validation: 36 common Kotlin tests passed on the JVM, 830
+Python guards passed, and source boundaries/diff checks passed. Apple framework
+compilation and hardware execution remain unverified; this is not completion of
+the full YubiKit bridge reduction or of chunk 2.
+
+### Kotlin OATH seed-copy policy replacement
+
+Deleted `HardwareOathCopyPolicy.swift` and its Swift-only test file.
+`OathCopyPolicy` in shared-domain now admits only TOTP/HOTP, enforces digit,
+period and HOTP counter bounds, and delegates SDK name/identifier construction
+to the shared rename naming rules. The seed-copy selection UI and live
+`HardwareOathWriter` call Kotlin directly. The remaining SDK bridge still checks
+raw-ID collisions, seed bounds, template identifier equality and cancellation
+before a single provisioning call; seed buffers are still cleared afterward.
+No additional Swift adapter was introduced.
+
+All 20 existing copy-policy vectors now have Kotlin tests, alongside non-OTP
+rejection, exact numeric bounds and escaped SDK argument assertions. Validation:
+39 common Kotlin tests passed on the JVM; 830 Python tests, shared boundaries and
+diff checks passed. Native Apple SDK compilation and on-key NFC/USB-C validation
+remain outstanding. This replaces one component, not the entire hardware bridge
+or the remaining credential/interchange scope.
+
+### Kotlin OATH operation safety policy replacement
+
+Deleted `HardwareOathPolicy.swift` and its Swift-only tests. Shared-domain
+`OathOperationPolicy` now owns exact raw credential identity matching after
+reconnect, ambiguity rejection, HOTP calculation consent and ASCII OTP/expiry
+validation. `HardwareOathReader` passes raw identity fields and native Date epoch
+seconds to Kotlin directly and converts only the validated expiry back to Date.
+The SDK bridge still performs cancellation checks and sends each command once.
+
+The replacement retains the 30-second HOTP display window and bounded TOTP
+validity. It additionally rejects invalid periods and nonfinite clock inputs.
+Kotlin tests cover all identity fields, duplicates, consent, expiry boundaries,
+malformed codes and nonfinite times. Validation: 44 common Kotlin tests and 831
+Python tests passed; source boundaries and diff checks passed. Apple SDK builds
+and NFC/USB-C execution remain unverified. Hardware orchestration is not yet
+reduced to the final minimal SDK bridge, and chunk 2 remains incomplete.
+
+### Retired Swift automatic-backup configuration policy
+
+Deleted `AutomaticBackupPolicy.swift` and its Swift-only tests. The existing
+shared `BackupAutomationPolicy` now exposes interval/retention defaults and the
+change-coalescing delay; the iOS form reads these defaults directly from Kotlin.
+`AutomaticBackupSchedule` uses the same Kotlin delay for first-change and catchup
+scheduling. Existing native credential encryption and file I/O are not replaced
+by this slice.
+
+Common Kotlin tests replace the 11 configuration contract vectors and UTF-16
+password-boundary tests, and exercise coalescing, catchup, stale completions and
+locked-session rejection. Validation: 48 common Kotlin tests and 832 Python tests
+passed; source boundary and diff checks passed. Apple SDK compilation remains
+unverified, and the broader migration is still in progress.

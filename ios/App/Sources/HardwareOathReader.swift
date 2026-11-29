@@ -1,6 +1,7 @@
 import Foundation
 import YubiKit
 import OfflineOTPKit
+import OfflineOTPPresentation
 
 /// Native OATH only. No seed export/import, password changes, reset, or FIDO/PIN substitution.
 final class HardwareOathReader {
@@ -8,18 +9,18 @@ final class HardwareOathReader {
     struct Account {
         fileprivate let credential: OATHSession.Credential
         var canRename: Bool {
-            Data(HardwareOathRenamePolicy.sdkIdentifier(counterBased: counterBased, period: period,
+            Data(OathRenamePolicy().sdkIdentifier(counterBased: counterBased, period: Int64(period),
                 issuer: credential.issuer, account: credential.name).utf8) == credential.id
         }
         func permitsRename(issuer: String, account: String) -> Bool {
-            canRename && HardwareOathRenamePolicy.names(counterBased: counterBased, period: period,
+            canRename && OathRenamePolicy().names(counterBased: counterBased, period: Int64(period),
                 issuer: issuer, account: account) != nil
         }
         var counterBased: Bool { credential.type.period == nil }
         fileprivate var period: UInt { UInt(credential.type.period ?? 0) }
-        fileprivate var identity: HardwareOathPolicy.Identity {
-            .init(deviceID: credential.deviceId, label: credential.id.base64EncodedString(), account: credential.name,
-                  issuer: credential.issuer, type: UInt(credential.type.code), period: period)
+        fileprivate var identity: OathCredentialIdentity {
+            .init(deviceID: credential.deviceId, rawID: credential.id.base64EncodedString(), account: credential.name,
+                  issuer: credential.issuer, type: Int64(credential.type.code), period: Int64(period))
         }
         var label: String {
             String([credential.issuer, credential.name].compactMap { $0 }.filter { !$0.isEmpty }
@@ -46,7 +47,7 @@ final class HardwareOathReader {
         if let rename, account?.permitsRename(issuer: rename.issuer, account: rename.account) != true {
             completion(nil, "Unsupported account name or noncanonical old hardware ID. Read the key again. No command was sent."); return
         }
-        guard rename != nil || deleteConfirmed || (account.map({ HardwareOathPolicy.permitsCalculation(period: $0.period, counterConsent: allowCounterAdvance) }) ?? true) else {
+        guard rename != nil || deleteConfirmed || (account.map({ OathOperationPolicy().permitsCalculation(period: Int64($0.period), counterConsent: allowCounterAdvance) }) ?? true) else {
             completion(nil, "Calculating HOTP advances the key counter. Explicit consent is required."); return
         }
         native.start(transport, operation: { connection in
@@ -64,12 +65,14 @@ final class HardwareOathReader {
             }) else { throw CocoaError(.coderInvalidValue) }
             let accounts = credentials.map { Account(credential: $0) }
             guard let selected = account else { return Result(accounts: accounts, code: nil, expires: nil) }
-            guard let index = HardwareOathPolicy.uniqueMatch(selected.identity, candidates: accounts.map({ $0.identity })) else {
+            let match = OathOperationPolicy().uniqueMatch(selected: selected.identity, candidates: accounts.map({ $0.identity }))
+            guard match >= 0 else {
                 throw CocoaError(.coderInvalidValue)
             }
+            let index = Int(match)
             if let rename {
                 guard selected.canRename,
-                      let names = HardwareOathRenamePolicy.names(counterBased: selected.counterBased, period: selected.period,
+                      let names = OathRenamePolicy().names(counterBased: selected.counterBased, period: Int64(selected.period),
                           issuer: rename.issuer, account: rename.account) else { throw CocoaError(.coderInvalidValue) }
                 let newID = Data(names.identifier.utf8)
                 guard newID != selected.credential.id, !credentials.contains(where: { $0.id == newID }) else {
@@ -88,9 +91,10 @@ final class HardwareOathReader {
             let requested = Date()
             let code = try await session.calculateCredentialCode(for: credentials[index], timestamp: requested)
             try Task.checkCancellation()
-            guard let expires = HardwareOathPolicy.codeExpiry(otp: code.code, period: selected.period,
-                requested: requested, validUntil: code.validTo, now: Date()) else { throw CocoaError(.coderInvalidValue) }
-            return Result(accounts: accounts, code: code.code, expires: expires)
+            guard let validity = OathOperationPolicy().codeValidity(otp: code.code, period: Int64(selected.period),
+                requested: requested.timeIntervalSince1970, validUntil: code.validTo.timeIntervalSince1970,
+                now: Date().timeIntervalSince1970) else { throw CocoaError(.coderInvalidValue) }
+            return Result(accounts: accounts, code: code.code, expires: Date(timeIntervalSince1970: validity.expiresAtSeconds))
         }, completion: { result in
             switch result {
             case .success(let value): completion(value, nil)

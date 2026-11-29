@@ -145,7 +145,9 @@ class BrowserPasswordExportTest(unittest.TestCase):
         details = read(IOS_APP / "ComposeVaultHost.swift")
         self.assertIn("private func savePasswordEdit() -> String?", details)
         self.assertIn("store.update(at: index, with: replacement)", details)
-        self.assertIn("password.isEmpty ? nil : password", details)
+        self.assertIn("SharedPasswordEntryAdapter.edit(entry, draft: draft,", details)
+        codec = (ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/PasswordEntryCodec.kt").read_text()
+        self.assertIn('"password" -> if (password.isNotEmpty()) values[i] = password', codec)
         view = details
         self.assertIn("case\"csvExport\":", view.replace(" ", ""))
         self.assertIn("onExport(csv.data, \"passwords.csv\")", view)

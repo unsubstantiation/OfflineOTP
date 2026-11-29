@@ -1,6 +1,7 @@
 import Foundation
 import YubiKit
 import OfflineOTPKit
+import OfflineOTPPresentation
 
 /// Explicit vault-to-key seed export only. Never reads seeds from the key or overwrites an ID.
 final class HardwareOathWriter {
@@ -10,7 +11,8 @@ final class HardwareOathWriter {
     func copy(_ entry: Entry, transport: HardwareTransport, password: String, requireTouch: Bool,
               completion: @escaping (String?) -> Void) {
         guard password.utf16.count <= InputPolicy.maxTextChars,
-              let names = HardwareOathCopyPolicy.names(for: entry) else {
+              let names = OathCopyPolicy().names(kind: entry.kind.rawValue, digits: Int32(entry.digits),
+                      period: Int64(entry.period), counter: entry.counter, issuer: entry.issuer, account: entry.label) else {
             completion("Unsupported OATH account parameters or name."); return
         }
         native.start(transport, operation: { connection in

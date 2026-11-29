@@ -262,8 +262,8 @@ class WorkflowWiringTest(unittest.TestCase):
         self.assertIn("scripts/ios/report-ipa-contents.py", WORKFLOW)
         self.assertIn("--link-map-dir ios/build/DerivedData", WORKFLOW)
         self.assertIn("--annotate", WORKFLOW)
-        # Still exactly one published file: the report is an annotation, not an artifact.
-        self.assertEqual(1, WORKFLOW.count("actions/upload-artifact@"))
+        # Product IPA and native validation evidence; bundle report remains an annotation.
+        self.assertEqual(2, WORKFLOW.count("actions/upload-artifact@"))
         self.assertIn("path: artifacts/OfflineOTP-ios-unsigned.ipa", WORKFLOW)
 
     def test_the_report_runs_on_the_archive_that_gets_uploaded(self):

@@ -23,7 +23,7 @@ jobs:
   build:
     runs-on: ${{ inputs.runner || 'macos-26' }}
     # Gradle/Kotlin Native and Xcode builds have separate bounded steps below.
-    timeout-minutes: 75
+    timeout-minutes: 120
     env:
       IOS_BUILD_LOG: ${{ github.workspace }}/ios/build-log.txt
     steps:
@@ -195,6 +195,44 @@ jobs:
           test -d build/DerivedData/Build/Products/Release-iphoneos/OfflineOTP.app
           test -x build/DerivedData/Build/Products/Release-iphoneos/OfflineOTP.app/OfflineOTP
 
+      - name: Select and boot the native test simulator
+        timeout-minutes: 10
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = arm64
+          xcrun simctl list devices available --json > ios/build/simulators.json
+          device=$(python3 scripts/ios/select-test-simulator.py < ios/build/simulators.json)
+          echo "IOS_TEST_DEVICE=$device" >> "$GITHUB_ENV"
+          xcrun simctl bootstatus "$device" -b 2>&1 | tee -a "$IOS_BUILD_LOG"
+
+      - name: Run shared-domain tests on iOS simulator
+        timeout-minutes: 20
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./gradlew --no-daemon :shared-domain:iosSimulatorArm64Test --device "$IOS_TEST_DEVICE" \
+            2>&1 | tee -a "$IOS_BUILD_LOG"
+
+      - name: Run the app unit tests against the real Kotlin framework
+        timeout-minutes: 25
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd ios
+          xcodebuild -project OfflineOTP.xcodeproj -scheme OfflineOTP \
+            -configuration Debug \
+            -destination "platform=iOS Simulator,id=$IOS_TEST_DEVICE" \
+            -destination-timeout 120 \
+            -derivedDataPath build/SimulatorDerivedData \
+            -resultBundlePath build/OfflineOTPAppTests.xcresult \
+            -parallel-testing-enabled NO \
+            ARCHS=arm64 \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            test 2>&1 | tee -a "$IOS_BUILD_LOG"
+
       - name: Package the unsigned device IPA
         shell: bash
         run: |
@@ -254,4 +292,18 @@ jobs:
           archive: false
           path: artifacts/OfflineOTP-ios-unsigned.ipa
           if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload Apple build and test evidence
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: OfflineOTP-apple-validation
+          path: |
+            ios/build-log.txt
+            ios/build/simulators.json
+            ios/build/OfflineOTPAppTests.xcresult
+            shared-domain/build/test-results/iosSimulatorArm64Test
+            shared-domain/build/reports/tests/iosSimulatorArm64Test
+          if-no-files-found: warn
           retention-days: 14

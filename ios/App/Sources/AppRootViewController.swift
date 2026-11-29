@@ -11,7 +11,7 @@ final class AppRootViewController: UIViewController {
     let store = VaultStore()
 
     private let filePicker = NativeFilePicker()
-    private let fileReader = NativeFileReader()
+    private let fileReader = IosFileReader()
     private var subscription: AnyCancellable?
     private var inactivityTimer: Timer?
     private var current: UIViewController?
@@ -196,10 +196,11 @@ final class AppRootViewController: UIViewController {
             self?.store.reportRestoreSelectionFailure(reason)
         }
         let epoch = nativeEpoch; let generation = store.generation
-        fileReader.start(url, maxBytes: InputPolicy.maxDocumentBytes) { [weak self] data in
+        fileReader.start(url: url, maxBytes: Int32(InputPolicy.maxDocumentBytes)) { [weak self] data in
             guard let self, self.foreground, self.nativeEpoch == epoch, self.store.generation == generation else { return }
             guard let data else { reportFailure("The file is empty, oversized or could not be read."); return }
-            then(data)
+            let owned = Data((0..<Int(data.size)).map { UInt8(bitPattern: data.get(index: Int32($0))) })
+            then(owned)
         }
     }
 
@@ -247,6 +248,7 @@ final class AppRootViewController: UIViewController {
     }
 
     deinit {
+        fileReader.cancel()
         subscription?.cancel()
         inactivityTimer?.invalidate()
         NotificationCenter.default.removeObserver(self)
