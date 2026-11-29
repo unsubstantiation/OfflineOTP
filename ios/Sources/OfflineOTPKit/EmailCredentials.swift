@@ -240,7 +240,8 @@ public enum EmailMaterial {
     }
 
     /// Imports FairEmail plain JSON, gzipped JSON, or encrypted `.efb` (v0 & v1) backups.
-    public static func importBackup(_ data: Data, password: String? = nil) throws -> [Account] {
+    /// Temporary crypto/compression port. Shared Kotlin owns plaintext backup interpretation.
+    public static func backupPlaintext(_ data: Data, password: String? = nil) throws -> [UInt8] {
         guard !data.isEmpty, data.count <= maxImportBytes else {
             throw EmailCredentialError.tooLarge
         }
@@ -251,13 +252,19 @@ public enum EmailMaterial {
         } else if isPlainBackup(input) {
             plain = input
         } else {
-            let decrypted = try decryptFairEmailBackup(input, password: password)
+            var decrypted = try decryptFairEmailBackup(input, password: password)
+            defer { for index in decrypted.indices { decrypted[index] = 0 } }
             if decrypted.count >= 2 && decrypted[0] == 0x1f && decrypted[1] == 0x8b {
                 plain = try gunzip(decrypted)
             } else {
                 plain = decrypted
             }
         }
+        return plain
+    }
+
+    public static func importBackup(_ data: Data, password: String? = nil) throws -> [Account] {
+        var plain = try backupPlaintext(data, password: password)
         defer {
             for i in 0..<plain.count { plain[i] = 0 }
         }

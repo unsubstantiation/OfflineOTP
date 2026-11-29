@@ -121,7 +121,7 @@ echo "phase 0: native-compatible presentation (no core/model classpath; JVM stub
 echo "phase 0b: ios host seam (${#IOS_UI_SOURCES[@]} files, UIKit + Compose iOS stubs)"
 [[ ${#IOS_UI_SOURCES[@]} -gt 0 ]] || { echo "no sources under ui-foundation/src/iosMain/kotlin" >&2; exit 2; }
 [[ ${#COMPOSE_IOS_STUB_SOURCES[@]} -gt 0 ]] || { echo "no Compose iOS stubs under $COMPOSE_STUBS/ios" >&2; exit 2; }
-"$KOTLINC" -jvm-target 11 -nowarn -module-name ui-foundation-ios -Xfriend-paths="$OUT/foundation" -cp "$OUT/foundation:$OUT/contract:$STDLIB" \
+"$KOTLINC" -jvm-target 11 -nowarn -module-name ui-foundation-ios -Xfriend-paths="$OUT/foundation" -cp "$OUT/foundation:$OUT/contract:$OUT/domain:$STDLIB" \
     "${IOS_UI_SOURCES[@]}" "${COMPOSE_IOS_STUB_SOURCES[@]}" -d "$OUT/ios"
 
 echo "phase 1: core (${#CORE_SOURCES[@]} files, no android/androidx stubs)"

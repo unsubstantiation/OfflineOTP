@@ -364,7 +364,8 @@ class NativeComposeFoundationTest(unittest.TestCase):
         self.assertIn('openSurface("counterEdit", keepDraft: true)', host)
         self.assertIn('private func openSurface(_ key: String, keepDraft: Bool = false)', host)
         self.assertIn('EmailMaterial.details(account: account, revealSecrets: emailSecretsVisible)', host)
-        self.assertIn('EmailMaterial.create(', host)
+        self.assertIn('SharedEmailEntryAdapter.manualAccount(', host)
+        self.assertNotIn('EmailMaterial.create(', host)
         self.assertIn('store.importBrowserPasswords(', host)
         self.assertNotIn(r'action("edit:\(index)")', host)
 

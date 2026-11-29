@@ -79,7 +79,7 @@ class SharedRecordPatchOwnershipTest(unittest.TestCase):
         host = (APP / 'ComposeVaultHost.swift').read_text()
         self.assertNotIn('Entry.email(account:', store)
         self.assertNotIn('Entry.email(account:', host)
-        self.assertEqual(2, store.count('SharedEntryDraftAdapter.email(account:'))
+        self.assertEqual(1, store.count('SharedEntryDraftAdapter.email(account:'))
         self.assertEqual(1, host.count('SharedEntryDraftAdapter.email(account:'))
         adapter = (APP / 'SharedEntryDraftAdapter.swift').read_text()
         self.assertIn('EntryDraftCodec().email(accountJson:', adapter)

@@ -75,8 +75,8 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
     private var backupChanges: AnyCancellable?
     private var automaticVaultCopyMode = true
     private var automaticFolder: URL?
-    private var automaticMinutes = AutomaticBackupPolicy.defaultMinutes
-    private var automaticKeep = AutomaticBackupPolicy.defaultRetention
+    private var automaticMinutes = Int(BackupAutomationPolicy().defaultMinutes)
+    private var automaticKeep = Int(BackupAutomationPolicy().defaultRetention)
     private var hardwareBusy = false
     private var hardwareAccounts: [HardwareOathReader.Account] = []
     private var hardwareCode: String?
@@ -1006,7 +1006,8 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
                     row("hardwareSeedUSB", "Copy seed using USB-C", enabled: !hardwareBusy && HardwareNativeOperation.supportsUSBC)]
             } else {
                 rows += store.entries.enumerated().compactMap { index, entry in
-                    guard HardwareOathCopyPolicy.names(for: entry) != nil else { return nil }
+                    guard OathCopyPolicy().names(kind: entry.kind.rawValue, digits: Int32(entry.digits),
+                      period: Int64(entry.period), counter: entry.counter, issuer: entry.issuer, account: entry.label) != nil else { return nil }
                     return row("hardwareSeedSelect:\(index)", entry.issuer + " — " + entry.label)
                 }
                 if rows.count == 1 { rows.append(row("hardwareSeedEmpty", "No compatible TOTP/HOTP accounts in this vault.", kind: "info")) }
@@ -2377,88 +2378,13 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             .filter { !$0.isEmpty }
         let chosenThumbnail = (draft["thumbnail"] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         do {
-            var replacement: Entry
-            if entry.kind == .passwordArchive {
-                var updated = entry.fields
-                updated["issuer"] = .string(draft["issuer"] ?? entry.issuer)
-                let nextLabel = (draft["label"] ?? "").isEmpty ? entry.label : (draft["label"] ?? entry.label)
-                updated["label"] = .string(nextLabel)
-                updated["tags"] = .array(parsedTags.map { .string($0) })
-                replacement = try Entry.parse(.object(updated))
-                replacement.setThumbnail(chosenThumbnail.isEmpty ? entry.thumbnail : chosenThumbnail)
-            } else if PasswordCsvExport.supportsCommonEdit(entry, interchange: store.interchangePolicy) {
-                let url = draft["url"] ?? ""
-                let username = draft["username"] ?? ""
-                let password = draft["password"] ?? ""
-                guard url.utf16.count <= PasswordCsvExport.commonEditFieldLimit,
-                      username.utf16.count <= PasswordCsvExport.commonEditFieldLimit,
-                      password.utf16.count <= PasswordCsvExport.commonEditFieldLimit else {
-                    return "Every value must fit the entry limits."
-                }
-                replacement = try PasswordCsvExport.withEditedFields(entry, url: url,
-                    username: username, password: password.isEmpty ? nil : password)
-                if let currentFields = try? replacement.passwordFields() {
-                    let coreNames: Set<String> = ["url", "username", "password"]
-                    var extraIdx = 0
-                    var changedExtra = false
-                    var updatedPairs: [PasswordMaterial.Field] = []
-                    for item in currentFields.items {
-                        let norm = item.name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-                        if coreNames.contains(norm) {
-                            updatedPairs.append(item)
-                        } else {
-                            let nextVal = draft["pwColVal:\(extraIdx)"] ?? item.value
-                            if nextVal != item.value { changedExtra = true }
-                            updatedPairs.append(PasswordMaterial.Field(name: item.name, value: nextVal))
-                            extraIdx += 1
-                        }
-                    }
-                    if changedExtra {
-                        var updated = replacement.fields
-                        updated["secret"] = .string(Base32.encode(try PasswordMaterial.encodeFields(updatedPairs)))
-                        let nameVal = updatedPairs.first { $0.name.lowercased() == "name" }?.value ?? ""
-                        let titleVal = updatedPairs.first { $0.name.lowercased() == "title" }?.value ?? ""
-                        let urlVal = updatedPairs.first { $0.name.lowercased() == "url" }?.value ?? ""
-                        let computedIssuer = !nameVal.isEmpty ? nameVal : (!titleVal.isEmpty ? titleVal : urlVal)
-                        updated["issuer"] = .string(computedIssuer)
-                        replacement = try Entry.parse(.object(updated))
-                    }
-                }
-                replacement.setTags(parsedTags)
-                replacement.setThumbnail(chosenThumbnail.isEmpty ? entry.thumbnail : chosenThumbnail)
-            } else {
-                let origFields = try entry.passwordFields()
-                let pwNames: Set<String> = ["password", "pass", "login_password", "passphrase", "pwd", "secret"]
-                var pairs: [PasswordMaterial.Field] = []
-                for (idx, item) in origFields.items.enumerated() {
-                    let norm = item.name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-                    let typed = draft["pwColVal:\(idx)"] ?? ""
-                    let nextVal = (pwNames.contains(norm) && typed.isEmpty) ? item.value : typed
-                    pairs.append(PasswordMaterial.Field(name: item.name, value: nextVal))
-                    if pwNames.contains(norm) { draft["pwColVal:\(idx)"] = "" }
-                }
-                let hasPwColumn = pairs.contains {
-                    pwNames.contains($0.name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased())
-                }
-                if hasPwColumn {
-                    let effectivePw = pairs.last {
-                        pwNames.contains($0.name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased())
-                    }?.value ?? ""
-                    guard !effectivePw.isEmpty else { throw PasswordCsvExportError.emptyPassword }
-                } else {
-                    guard pairs.contains(where: { !$0.value.isEmpty }) else {
-                        throw PasswordCsvExportError.emptyPassword
-                    }
-                }
-                var updated = entry.fields
-                updated["secret"] = .string(Base32.encode(try PasswordMaterial.encodeFields(pairs)))
-                updated["issuer"] = .string(draft["issuer"] ?? entry.issuer)
-                let nextLabel = (draft["label"] ?? "").isEmpty ? entry.label : (draft["label"] ?? entry.label)
-                updated["label"] = .string(nextLabel)
-                updated["tags"] = .array(parsedTags.map { .string($0) })
-                replacement = try Entry.parse(.object(updated))
-                replacement.setThumbnail(chosenThumbnail.isEmpty ? entry.thumbnail : chosenThumbnail)
+            // Release password snapshots on both rejection and success, including foreign columns.
+            defer {
+                draft["password"] = ""
+                for key in Array(draft.keys) where key.hasPrefix("pwColVal:") { draft[key] = "" }
             }
+            let replacement = try SharedPasswordEntryAdapter.edit(entry, draft: draft,
+                tags: parsedTags, thumbnail: chosenThumbnail)
             guard store.update(at: index, with: replacement) else {
                 draft["password"] = ""
                 return store.message ?? "The password entry could not be saved to the vault."
@@ -2504,7 +2430,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             }
         }
         do {
-            let replacement = try input.build(existing: store.entries[index])
+            let replacement = try SharedEmailEntryAdapter.edit(store.entries[index], input: input)
             guard store.update(at: index, with: replacement) else {
                 let err = store.message ?? "Could not save email entry. Original retained."
                 draft["surfaceError"] = err
@@ -2542,7 +2468,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         }
         clearSecrets()
         do {
-            let replacement = try input.build(existing: store.entries[index])
+            let replacement = try SharedEmailEntryAdapter.passwords(store.entries[index], input: input)
             guard store.update(at: index, with: replacement) else {
                 let err = store.message ?? "Could not save email credentials. Original retained."
                 draft["surfaceError"] = err
@@ -2627,7 +2553,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         }
         clearAddedPasswords()
         do {
-            let replacement = try input.build(existing: store.entries[index])
+            let replacement = try SharedEmailEntryAdapter.settings(store.entries[index], input: input)
             guard store.update(at: index, with: replacement) else {
                 let err = store.message ?? "Could not save email settings. Original retained."
                 draft["surfaceError"] = err
@@ -2650,51 +2576,17 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
               (1...65535).contains(outPort) else {
             return "Server ports must be between 1 and 65535."
         }
-        let inEnc = Int(draft["inEnc"] ?? "0") ?? 0
-        let inProto = Int(draft["inProto"] ?? "0") ?? 0
-        let outEnc = Int(draft["outEnc"] ?? "0") ?? 0
-        guard let inAuth = Int((draft["inAuth"] ?? "1").trimmingCharacters(in: .whitespacesAndNewlines)),
-              let outAuth = Int((draft["outAuth"] ?? "1").trimmingCharacters(in: .whitespacesAndNewlines)) else {
+        guard Int((draft["inAuth"] ?? "1").trimmingCharacters(in: .whitespacesAndNewlines)) != nil,
+              Int((draft["outAuth"] ?? "1").trimmingCharacters(in: .whitespacesAndNewlines)) != nil else {
             return "Authentication types must be numeric FairEmail IDs."
         }
         let tags = (draft["tags"] ?? "").split(whereSeparator: { $0 == "," || $0.isNewline }).map(String.init)
-        let typedInPass = draft["inPass"] ?? ""
-        let typedOutPass = draft["outPass"] ?? ""
         do {
             if let index = editorIndex {
-                guard store.entries.indices.contains(index),
-                      let existingAccount = try? store.entries[index].emailAccount() else {
+                guard store.entries.indices.contains(index) else {
                     return "The email entry changed. Close and reopen the editor."
                 }
-                let inPass = typedInPass.isEmpty ? (existingAccount.account["password"]?.stringValue ?? "") : typedInPass
-                let outPass = typedOutPass.isEmpty ? (existingAccount.identities.first?["password"]?.stringValue ?? "") : typedOutPass
-                let validated = try EmailMaterial.create(
-                    name: draft["name"] ?? "",
-                    address: draft["address"] ?? "",
-                    incomingHost: draft["inHost"] ?? "",
-                    incomingPort: inPort,
-                    incomingEncryption: inEnc,
-                    incomingProtocol: inProto,
-                    incomingUser: draft["inUser"] ?? "",
-                    incomingPassword: inPass,
-                    incomingAuth: inAuth,
-                    outgoingHost: draft["outHost"] ?? "",
-                    outgoingPort: outPort,
-                    outgoingEncryption: outEnc,
-                    outgoingUser: draft["outUser"] ?? "",
-                    outgoingPassword: outPass,
-                    outgoingAuth: outAuth)
-                var mergedAccount = existingAccount.account
-                for (k, v) in validated.account { mergedAccount[k] = v }
-                var mergedIdentities = existingAccount.identities
-                if mergedIdentities.isEmpty {
-                    mergedIdentities = validated.identities
-                } else {
-                    var primary = mergedIdentities[0]
-                    for (k, v) in validated.identity { primary[k] = v }
-                    mergedIdentities[0] = primary
-                }
-                let account = EmailMaterial.Account(account: mergedAccount, identities: mergedIdentities)
+                let account = try SharedEmailEntryAdapter.manualAccount(existing: store.entries[index], draft: draft)
                 guard openedFields == nil || store.entries[index].compact() == openedFields else {
                     return "The email account changed. Close and reopen the editor."
                 }
@@ -2708,22 +2600,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
                     return store.message ?? "The email account could not be saved."
                 }
             } else {
-                let account = try EmailMaterial.create(
-                    name: draft["name"] ?? "",
-                    address: draft["address"] ?? "",
-                    incomingHost: draft["inHost"] ?? "",
-                    incomingPort: inPort,
-                    incomingEncryption: inEnc,
-                    incomingProtocol: inProto,
-                    incomingUser: draft["inUser"] ?? "",
-                    incomingPassword: typedInPass,
-                    incomingAuth: inAuth,
-                    outgoingHost: draft["outHost"] ?? "",
-                    outgoingPort: outPort,
-                    outgoingEncryption: outEnc,
-                    outgoingUser: draft["outUser"] ?? "",
-                    outgoingPassword: typedOutPass,
-                    outgoingAuth: outAuth)
+                let account = try SharedEmailEntryAdapter.manualAccount(draft: draft)
                 let chosenThumbnail = (draft["thumbnail"] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
                 guard store.addEmailAccount(account, tags: tags, thumbnail: chosenThumbnail) else {
                     return store.message ?? "The email account could not be saved."
@@ -3002,7 +2879,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             automaticBackup.disable()
             do { try store.forgetAutomaticBackupConfiguration() }
             catch { automaticBackup.reportRestoreFailure(); return "Could not remove saved configuration. It may resume on a later unlock." }
-            automaticFolder = nil; automaticMinutes = AutomaticBackupPolicy.defaultMinutes; automaticKeep = AutomaticBackupPolicy.defaultRetention
+            automaticFolder = nil; automaticMinutes = Int(BackupAutomationPolicy().defaultMinutes); automaticKeep = Int(BackupAutomationPolicy().defaultRetention)
             automaticVaultCopyMode = true
             draft.removeValue(forKey: "automaticMinutes"); draft.removeValue(forKey: "automaticKeep")
             return nil
@@ -3018,7 +2895,8 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         case "hardwareSeedSelect":
             guard surfaceKey == "hardwareSeedCopy", !hardwareBusy, surfaceEpoch == store.generation,
                   let index = index, store.entries.indices.contains(index),
-                  HardwareOathCopyPolicy.names(for: store.entries[index]) != nil else { return "Reopen account selection." }
+                  OathCopyPolicy().names(kind: store.entries[index].kind.rawValue, digits: Int32(store.entries[index].digits),
+                      period: Int64(store.entries[index].period), counter: store.entries[index].counter, issuer: store.entries[index].issuer, account: store.entries[index].label) != nil else { return "Reopen account selection." }
             hardwareCopyIndex = index; hardwareCopyFields = store.entries[index].compact()
             draft["hardwareSeedConsent"] = "false"; draft["hardwareSeedTouch"] = "true"
             return nil

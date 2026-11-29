@@ -66,43 +66,20 @@ targets:
       path: App/OfflineOTP.entitlements
       properties:
         com.apple.developer.nfc.readersession.formats: [TAG]
-    postBuildScripts:
-      - name: Stamp AKST build version before signing
-        script: 'python3 "$SRCROOT/../scripts/versioning/stamp-ios-version.py"'
+    preBuildScripts:
+      - name: Generate stamped app Info.plist
+        script: 'python3 "$SRCROOT/../scripts/versioning/stamp-ios-version.py" --generate'
         basedOnDependencyAnalysis: false
         inputFiles:
-          - "$(TARGET_BUILD_DIR)/$(INFOPLIST_PATH)"
-    info:
-      path: App/Info.plist
-      properties:
-        CFBundleDisplayName: OfflineOTP
-        UILaunchScreen: {}
-        UISupportedInterfaceOrientations:
-          - UIInterfaceOrientationPortrait
-          - UIInterfaceOrientationLandscapeLeft
-          - UIInterfaceOrientationLandscapeRight
-        # Expose Documents/ in the iOS Files app ("On My iPhone -> OfflineOTP") so vaults and
-        # encrypted backups can be inspected or copied directly on a physical device.
-        UIFileSharingEnabled: true
-        LSSupportsOpeningDocumentsInPlace: true
-        # The app declares no networking at all, so there is no export-controlled cryptography to
-        # report beyond the standard library imports.
-        ITSAppUsesNonExemptEncryption: false
-        # Face ID and live QR scanning are optional. iOS requires explicit purpose strings before
-        # either protected API is first used; photo-library access remains limited to the system picker.
-        NSFaceIDUsageDescription: >-
-          Unlock your OfflineOTP vault with Face ID instead of typing its password. The vault stays
-          encrypted with the password; this only releases a key kept on this device.
-        NFCReaderUsageDescription: Read OATH account names from your security key after you choose NFC.
-        com.apple.developer.nfc.readersession.iso7816.select-identifiers:
-          - A0000005272101
-          - A0000006472F0001
-        NSCameraUsageDescription: >-
-          Scan an OTP QR code to add its account to your encrypted vault. The image is processed on
-          this device and is not uploaded.
+          - "$(SRCROOT)/App/Info.base.plist"
+          - "$(SRCROOT)/../scripts/versioning/stamp-ios-version.py"
+        outputFiles:
+          - "$(DERIVED_FILE_DIR)/OfflineOTP-Info.plist"
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.fairuniversal.offlineotp
+        GENERATE_INFOPLIST_FILE: NO
+        INFOPLIST_FILE: "$(DERIVED_FILE_DIR)/OfflineOTP-Info.plist"
         TARGETED_DEVICE_FAMILY: "1,2"
         ENABLE_USER_SCRIPT_SANDBOXING: YES
         # Without this the catalog compiles but no icon is chosen, and iOS draws the blank

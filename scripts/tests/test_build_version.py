@@ -5,6 +5,9 @@ import datetime as dt
 import importlib.util
 import plistlib
 import tempfile
+import os
+import subprocess
+import sys
 import yaml
 import xml.etree.ElementTree as ET
 
@@ -49,12 +52,20 @@ class BuildVersionTest(unittest.TestCase):
             workflow = (ROOT / f".github/workflows/{platform}.yml").read_text()
             self.assertIn(":desktop-compose:packageDesktop", workflow)
 
-    def test_ios_stamps_built_plist_on_every_local_or_ci_build(self):
+    def test_ios_generates_declared_input_plist_on_every_local_or_ci_build(self):
         project = yaml.safe_load((ROOT / "ios/project.yml").read_text())
-        phase = project["targets"]["OfflineOTP"]["postBuildScripts"][0]
+        target = project["targets"]["OfflineOTP"]
+        self.assertNotIn("postBuildScripts", target)
+        phase = target["preBuildScripts"][0]
         self.assertIn("stamp-ios-version.py", phase["script"])
         self.assertFalse(phase["basedOnDependencyAnalysis"])
-        self.assertIn("$(TARGET_BUILD_DIR)/$(INFOPLIST_PATH)", phase["inputFiles"])
+        self.assertIn("--generate", phase["script"])
+        self.assertEqual(["$(DERIVED_FILE_DIR)/OfflineOTP-Info.plist"], phase["outputFiles"])
+        self.assertEqual(phase["outputFiles"][0], target["settings"]["base"]["INFOPLIST_FILE"])
+        self.assertIn("$(SRCROOT)/App/Info.base.plist", phase["inputFiles"])
+        self.assertIn("$(SRCROOT)/../scripts/versioning/stamp-ios-version.py", phase["inputFiles"])
+        self.assertTrue(target["settings"]["base"]["ENABLE_USER_SCRIPT_SANDBOXING"])
+        self.assertNotIn("$(TARGET_BUILD_DIR)/$(INFOPLIST_PATH)", phase["outputFiles"])
         about = (ROOT / "ios/App/Sources/ComposeVaultHost.swift").read_text()
         self.assertIn('Bundle.main.object(forInfoDictionaryKey: "OfflineOTPBuildVersion")', about)
         self.assertIn('row("build", "Build"', about)
@@ -85,6 +96,30 @@ class BuildVersionTest(unittest.TestCase):
         for invalid in ("not-a-timestamp", "0", "999999999999999999999999"):
             with self.assertRaises((ValueError, OverflowError, OSError)):
                 module.versions(invalid)
+
+    def test_ios_generation_writes_only_declared_output_and_preserves_template(self):
+        source = ROOT / "ios/App/Info.base.plist"
+        original = source.read_bytes()
+        epoch = str(int(dt.datetime.fromisoformat("2026-11-16T20:38:00+00:00").timestamp()))
+        with tempfile.TemporaryDirectory() as directory:
+            destination = Path(directory) / "derived" / "OfflineOTP-Info.plist"
+            env = dict(os.environ, SCRIPT_INPUT_FILE_0=str(source), SCRIPT_OUTPUT_FILE_0=str(destination),
+                       SOURCE_DATE_EPOCH=epoch)
+            subprocess.run([sys.executable, str(ROOT / "scripts/versioning/stamp-ios-version.py"), "--generate"],
+                           env=env, check=True, capture_output=True)
+            info = plistlib.loads(destination.read_bytes())
+            self.assertEqual("V2026-11-16-11-38", info["OfflineOTPBuildVersion"])
+            self.assertEqual("$(PRODUCT_BUNDLE_IDENTIFIER)", info["CFBundleIdentifier"])
+            self.assertEqual("$(EXECUTABLE_NAME)", info["CFBundleExecutable"])
+            self.assertIn("NSFaceIDUsageDescription", info)
+            self.assertIn("NSCameraUsageDescription", info)
+            self.assertIn("NFCReaderUsageDescription", info)
+            self.assertTrue(info["UIFileSharingEnabled"])
+            first = destination.read_bytes()
+            subprocess.run([sys.executable, str(ROOT / "scripts/versioning/stamp-ios-version.py"), "--generate"],
+                           env=env, check=True, capture_output=True)
+            self.assertEqual(first, destination.read_bytes())
+        self.assertEqual(original, source.read_bytes())
 
     def test_reproducibility_checks_pin_time_for_both_builds(self):
         for name in ("scripts/verify_reproducible_build.sh", "scripts/packaging/verify-desktop-build.sh"):

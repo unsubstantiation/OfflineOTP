@@ -6,6 +6,7 @@ length, the fact that nothing in the app talks to a network, and the shape of th
 build with no signing identity).
 """
 import re
+import plistlib
 import subprocess
 import sys
 import unittest
@@ -73,7 +74,7 @@ class IosAppTest(unittest.TestCase):
         self.assertEqual("03fe66d15b6e863e87a44c7a263b7bffedda9d79", sdk["revision"])
         target = project["targets"]["OfflineOTP"]
         self.assertEqual(["TAG"], target["entitlements"]["properties"]["com.apple.developer.nfc.readersession.formats"])
-        info = target["info"]["properties"]
+        info = plistlib.loads((APP / "Info.base.plist").read_bytes())
         self.assertEqual(["A0000005272101", "A0000006472F0001"], info["com.apple.developer.nfc.readersession.iso7816.select-identifiers"])
         self.assertIn("NFCReaderUsageDescription", info)
         reader = app_sources()["HardwareOathReader.swift"]
@@ -90,7 +91,7 @@ class IosAppTest(unittest.TestCase):
         self.assertIn("self.store.generation == generation", host)
         self.assertIn("session.unlock(password: password)", reader)
         self.assertIn("account?.credential.deviceId == deviceID", reader)
-        self.assertIn("HardwareOathPolicy.uniqueMatch(selected.identity", reader)
+        self.assertIn("OathOperationPolicy().uniqueMatch(selected: selected.identity", reader)
         self.assertEqual(1, reader.count("session.calculateCredentialCode("))
         self.assertIn("allowCounterAdvance", reader)
         self.assertIn("code.validTo", reader)
@@ -153,19 +154,19 @@ class IosAppTest(unittest.TestCase):
                        'store.entries[index].compact() == hardwareCopyFields',
                        'hardwareWriter.cancel()', 'self.store.generation == generation']:
             self.assertIn(marker, host)
-        policy = (KIT / "HardwareOathCopyPolicy.swift").read_text()
-        for marker in ["identifier.utf8.count <= 64", "Int64(Int32.max)", "(6...8).contains(entry.digits)", ".format"]:
+        self.assertFalse((KIT / "HardwareOathCopyPolicy.swift").exists())
+        policy = (ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/OathCopyPolicy.kt").read_text()
+        for marker in ["Int.MAX_VALUE.toLong()", "digits !in 6..8", "OathRenamePolicy().names", 'kind != "TOTP" && kind != "HOTP"']:
             self.assertIn(marker, policy)
+        self.assertIn("OathCopyPolicy().names(", writer)
+        self.assertEqual(2, host.count("OathCopyPolicy().names("))
 
     def test_native_file_reader_owns_revocable_scopes_and_dispatches_identity_bound_results(self):
         sources = app_sources()
-        reader = sources["NativeFileReader.swift"]
-        self.assertIn('DispatchQueue(label: "OfflineOTP.file-import"', reader)
-        self.assertIn("Work(Scope(url), completion)", reader)
-        self.assertIn("guard let scope = task.takeScope(), task.active()", reader)
-        self.assertIn("self.work === task", reader)
-        self.assertIn("completion = nil; scope = nil", reader)
-        self.assertIn("data.count <= maxBytes", reader)
+        self.assertNotIn("NativeFileReader.swift", sources)
+        reader = (ROOT / "ui-foundation/src/iosMain/kotlin/com/fairuniversal/offlineotp/ui/platform/IosFileReader.kt").read_text()
+        for marker in ["dispatch_queue_create", "work !== task", "task.cancel()", "stopAccessingSecurityScopedResource", "storage.fill(0)", "close(fd)", "count > maxBytes"]:
+            self.assertIn(marker, reader)
         root = sources["AppRootViewController.swift"]
         self.assertIn("filePicker.cancel(); fileReader.cancel()", root)
         self.assertIn("self.nativeEpoch == epoch, self.store.generation == generation", root)
@@ -223,8 +224,8 @@ class IosAppTest(unittest.TestCase):
         root = sources["AppRootViewController.swift"]
         self.assertIn("foreground = false; nativeEpoch = UUID(); filePicker.cancel()", root)
         self.assertGreaterEqual(root.count("coordinator.acceptsNativeResult(request)"), 6)
-        self.assertIn("fileReader.start(url, maxBytes: InputPolicy.maxDocumentBytes)", root)
-        self.assertIn("try BoundedFileReader.read($0, maxBytes: $1)", sources["NativeFileReader.swift"])
+        self.assertIn("fileReader.start(url: url, maxBytes: Int32(InputPolicy.maxDocumentBytes))", root)
+        self.assertIn("IosFileReader()", root)
         self.assertNotIn("Data(contentsOf: url)", root)
         reader = (KIT / "BoundedFileReader.swift").read_text()
         self.assertIn("remaining + 1", reader)
@@ -297,7 +298,9 @@ class IosAppTest(unittest.TestCase):
         self.assertNotIn("HardwareUnlockEnvelope.open", app_sources()["HardwareOathReader.swift"])
         for name in ["hardware-unlock-envelope.json", "automatic-backup-options.json"]:
             self.assertTrue((ROOT / "desktop/src/test/resources/golden" / name).is_file())
-            self.assertTrue(any(name in path.read_text() for path in (IOS / "Tests/OfflineOTPKitTests").glob("*Tests.swift")))
+            tests = ((ROOT / "shared-domain/src/commonTest").rglob("*.kt") if name == "automatic-backup-options.json"
+                     else (IOS / "Tests/OfflineOTPKitTests").glob("*Tests.swift"))
+            self.assertTrue(any(name in path.read_text() for path in tests))
 
     def test_the_project_format_is_one_the_runner_can_open(self):
         """The project has to open on the runner's Xcode, and on older ones.
@@ -736,7 +739,7 @@ class IosAppTest(unittest.TestCase):
         self.assertIn("symbologies: [.qr]", scanner)
         self.assertNotIn("import SwiftUI", scanner)
         project = yaml.safe_load((IOS / "project.yml").read_text(encoding="utf-8"))
-        camera = project["targets"]["OfflineOTP"]["info"]["properties"]["NSCameraUsageDescription"]
+        camera = plistlib.loads((APP / "Info.base.plist").read_bytes())["NSCameraUsageDescription"]
         self.assertIn("on this device", camera)
         uri = (KIT / "OtpUri.swift").read_text(encoding="utf-8")
         self.assertIn("otpauth-migration:", uri)
@@ -863,14 +866,14 @@ class IosAppTest(unittest.TestCase):
         """Face ID is a shortcut to the vault key, never a second way to derive it."""
         # iOS refuses the prompt outright without the usage sentence, so it has to be declared.
         project = yaml.safe_load((IOS / "project.yml").read_text(encoding="utf-8"))
-        description = project["targets"]["OfflineOTP"]["info"]["properties"][
+        description = plistlib.loads((APP / "Info.base.plist").read_bytes())[
             "NSFaceIDUsageDescription"]
         self.assertIn("Face ID", description)
         self.assertGreater(len(description), 40, "the reason must be a real sentence")
         # Camera is separately explained for optional QR scanning; no unrelated sensor permissions.
-        self.assertIn("NSCameraUsageDescription", project["targets"]["OfflineOTP"]["info"]["properties"])
+        self.assertIn("NSCameraUsageDescription", plistlib.loads((APP / "Info.base.plist").read_bytes()))
         for absent in ("NSMicrophoneUsageDescription", "NSLocationWhenInUseUsageDescription"):
-            self.assertNotIn(absent, project["targets"]["OfflineOTP"]["info"]["properties"])
+            self.assertNotIn(absent, plistlib.loads((APP / "Info.base.plist").read_bytes()))
 
         sources = app_sources()
         biometric = sources["BiometricUnlock.swift"]
@@ -1023,10 +1026,28 @@ class IosAppTest(unittest.TestCase):
 
 
 class HardwareOathDeletionTests(unittest.TestCase):
+    def test_oath_operation_policy_is_kotlin_owned(self):
+        self.assertFalse((KIT / "HardwareOathPolicy.swift").exists())
+        policy = (ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/OathOperationPolicy.kt").read_text()
+        for marker in ("fun uniqueMatch(", "fun permitsCalculation(", "fun codeValidity(", "candidate == selected", "!end.isFinite()"):
+            self.assertIn(marker, policy)
+        reader = (SOURCES / "HardwareOathReader.swift").read_text()
+        for marker in ("OathCredentialIdentity", "rawID: credential.id.base64EncodedString()", "OathOperationPolicy().codeValidity", "guard match >= 0", "let index = Int(match)"):
+            self.assertIn(marker, reader)
+
+    def test_rename_policy_is_kotlin_owned_and_swift_component_is_deleted(self):
+        self.assertFalse((KIT / "HardwareOathRenamePolicy.swift").exists())
+        policy = (ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/OathRenamePolicy.kt").read_text()
+        for marker in ("fun names(", "fun sdkIdentifier(", "CharCategory.FORMAT", "id.encodeToByteArray().size > 64", "char.isHighSurrogate()"):
+            self.assertIn(marker, policy)
+        reader = (SOURCES / "HardwareOathReader.swift").read_text()
+        self.assertEqual(2, reader.count("OathRenamePolicy().names("))
+        self.assertIn("import OfflineOTPPresentation", reader)
+
     def test_rename_refuses_sdk_old_id_reconstruction_and_new_id_collisions(self):
         reader = (Path(__file__).resolve().parents[2] / "ios/App/Sources/HardwareOathReader.swift").read_text()
         host = (Path(__file__).resolve().parents[2] / "ios/App/Sources/ComposeVaultHost.swift").read_text()
-        self.assertIn("HardwareOathRenamePolicy.sdkIdentifier", reader)
+        self.assertIn("OathRenamePolicy().sdkIdentifier", reader)
         self.assertIn("issuer: credential.issuer, account: credential.name).utf8) == credential.id", reader)
         branch = reader[reader.index("            if let rename {"):reader.index("            if deleteConfirmed {")]
         for check in ("selected.canRename", "newID != selected.credential.id", "!credentials.contains(where: { $0.id == newID })", "Task.checkCancellation()"):
@@ -1043,7 +1064,7 @@ class HardwareOathDeletionTests(unittest.TestCase):
         reader = (Path(__file__).resolve().parents[2] / "ios/App/Sources/HardwareOathReader.swift").read_text()
         host = (Path(__file__).resolve().parents[2] / "ios/App/Sources/ComposeVaultHost.swift").read_text()
         self.assertIn("account?.credential.deviceId == deviceID", reader)
-        self.assertLess(reader.index("HardwareOathPolicy.uniqueMatch"), reader.index("session.deleteCredential"))
+        self.assertLess(reader.index("OathOperationPolicy().uniqueMatch"), reader.index("session.deleteCredential"))
         branch = reader[reader.index("if deleteConfirmed {"):reader.index("// One calculation only")]
         self.assertLess(branch.index("Task.checkCancellation()"), branch.index("session.deleteCredential"))
         self.assertEqual(1, reader.count("session.deleteCredential"))
