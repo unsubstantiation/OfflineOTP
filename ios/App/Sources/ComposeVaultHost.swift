@@ -1006,7 +1006,8 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
                     row("hardwareSeedUSB", "Copy seed using USB-C", enabled: !hardwareBusy && HardwareNativeOperation.supportsUSBC)]
             } else {
                 rows += store.entries.enumerated().compactMap { index, entry in
-                    guard OathCopyPolicy().names(kind: entry.kind.rawValue, digits: Int32(entry.digits),
+                    guard let kind = entry.kind,
+                          OathCopyPolicy().names(kind: kind.rawValue, digits: Int32(entry.digits),
                       period: Int64(entry.period), counter: entry.counter, issuer: entry.issuer, account: entry.label) != nil else { return nil }
                     return row("hardwareSeedSelect:\(index)", entry.issuer + " — " + entry.label)
                 }
@@ -2895,7 +2896,8 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         case "hardwareSeedSelect":
             guard surfaceKey == "hardwareSeedCopy", !hardwareBusy, surfaceEpoch == store.generation,
                   let index = index, store.entries.indices.contains(index),
-                  OathCopyPolicy().names(kind: store.entries[index].kind.rawValue, digits: Int32(store.entries[index].digits),
+                  let kind = store.entries[index].kind,
+                  OathCopyPolicy().names(kind: kind.rawValue, digits: Int32(store.entries[index].digits),
                       period: Int64(store.entries[index].period), counter: store.entries[index].counter, issuer: store.entries[index].issuer, account: store.entries[index].label) != nil else { return "Reopen account selection." }
             hardwareCopyIndex = index; hardwareCopyFields = store.entries[index].compact()
             draft["hardwareSeedConsent"] = "false"; draft["hardwareSeedTouch"] = "true"
