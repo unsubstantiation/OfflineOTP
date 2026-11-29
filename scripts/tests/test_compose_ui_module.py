@@ -651,7 +651,7 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertIn('let kind = EntryKind(rawValue: draft["type"] ?? "")', host)
         self.assertIn('row("label", "Account"', host)
         self.assertIn('row("hiddenLabel", "Password"', host)
-        self.assertIn("EntryDraft.preservingMetadata(of: store.entries[index], in: built)", host)
+        self.assertIn("SharedEntryDraftAdapter.preservingMetadata(of: store.entries[index], in: built)", host)
         self.assertIn('draft["tags"] = entry?.tags.joined(separator: ", ")', host)
         self.assertIn('draft["tags"] ?? "").split(separator: ",")', host)
 

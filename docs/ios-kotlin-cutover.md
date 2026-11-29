@@ -52,7 +52,7 @@ The unexecuted legacy tests are not accepted as Kotlin/Compose validation.
   parity. Native Apple HMAC/document tests and a common RFC 9106 test are added.
   The iOS build workflow also runs the common-domain desktop tests.
 
-**Still incomplete in stage 1:** Swift entry/draft/material ownership and callers,
+**Still incomplete in stage 1:** Swift entry/material ownership and remaining callers,
 Swift vault/backup/LinSCP crypto orchestration and its active KDF calls, and removal
 of the old Swift algorithm implementations/tests once all callers have moved.
 The common KDF extraction does not mean iOS vault encryption already uses it.
@@ -60,10 +60,68 @@ No format or KDF parameter changes are intended. Native test sources are not pro
 of execution; run `:shared-domain:iosSimulatorArm64Test` on a configured Apple host,
 then build the XCFramework and Xcode app. Apple SDK compilation remains required.
 
+## Shared entry editing and usage (partial cutover)
+
+The redundant Swift `SharedEntryMetadataAdapter` field-patching implementation is
+removed; its native test now exercises the complete shared document boundary.
+
+The live iOS manual editor, PIN/counter editor and email-edit metadata preservation
+now call `EntryDraftCodec` through a temporary `SharedEntryDraftAdapter`. Kotlin owns
+kind-specific form interpretation, payload encoding/framing, validation, tag cleanup,
+field assembly and preservation of opaque extensions, usage, concealment and custom
+thumbnails. The Swift adapter resolves artwork names and converts remaining Swift
+entry values; it never falls back to the old Swift builder on failure.
+
+`EntryMutationCodec` now owns the live iOS usage increment, HOTP step and import
+stamp decisions. It returns complete candidate documents, preserves exact 64-bit
+values/opaque fields, and rejects exhausted usage/counters without partial output.
+`VaultStore` still checks session authority and persists a candidate before publishing
+it or releasing clipboard text. Usage exhaustion now returns a visible failure rather
+than overflowing Swift's signed integer. Shared errors contain no submitted values.
+
+Shared/JVM regressions cover field shapes, Unicode/code-point note limits, numeric
+errors, SSH framing/connection checks, omitted-default concealment, custom artwork,
+unknown fields and counter/usage ceilings. Common test sources cover the portable
+operations on Native too; their presence does not establish a native run.
+
+**Not complete:** Swift `Entry`/material values and remaining factory/import callers,
+legacy package helpers, vault crypto/storage, host orchestration and Apple service
+adapters still remain. Existing Swift builder/usage implementations are retained for
+those package callers and legacy comparison tests, not used by the migrated app paths.
+Do not delete the package until all remaining production callers have moved.
+
+## Shared list projection (partial cutover)
+
+The live iOS store now delegates search precedence, tag OR/AND/SINGLE filtering,
+category membership, stable ordering, drag eligibility, tag counts and category
+counts to `EntryListPolicy`. Displayed-entry moves also use a Kotlin-produced
+source-index permutation: filtered/sorted/invalid/no-op requests are rejected,
+other categories keep their original slots, and Swift applies the candidate only
+through the existing persist-before-publish commit. The policy recomputes the
+visible slice rather than trusting caller-provided indices. Results are original
+source indices, not detached entry copies. Only metadata snapshots cross this boundary; seeds and key material
+are never read or owned by the projection.
+
+`SharedEntryListAdapter` still converts legacy Swift values and supplies Foundation
+text primitives with the same case/diacritic/width options as the old implementation.
+Canonical tag-comparison keys are never written into stored metadata. Hash-based
+identity deduplication avoids pairwise comparisons over the maximum tag catalog.
+The Swift text adapter remains conversion work, not a new approved final exception.
+
+Shared tests cover search replacing tag filtering, category-after-search behavior,
+all tag modes, untagged rules, stable source indices, full signed-64-bit usage sort,
+drag restrictions and canonical tag identity/counts. Reorder tests additionally
+cover both move directions, signed index bounds, interleaved categories, and
+reversible bijections over multiple list sizes. An app integration test compares
+the real Kotlin/Native/Foundation path against the retained legacy Swift projection;
+that test requires Apple execution and is not established by local JVM/stub checks.
+The old package projection remains for its legacy callers and comparison tests, not
+as a production fallback.
+
 ## Remaining production replacement inventory
 
-1. **Shared engine:** replace Swift `Entry`/drafts/JSON/material models and their
-   callers with shared Kotlin domain values. Token generation now uses shared Kotlin;
+1. **Shared engine:** replace remaining Swift `Entry`/JSON/material models and
+   callers with shared Kotlin domain values; live draft and usage policy is now shared. Token generation now uses shared Kotlin;
    replace the remaining crypto orchestration with shared algorithms and Native ports;
    preserve RFC/golden vectors and existing password/KDF/wire policy.
 2. **Vault IO:** port Keychain/biometry, protected files/settings, bounded/security-
@@ -120,3 +178,68 @@ so a missing import no longer passes the seam check. AndroidX uses the same
 Source regression checks pass. Rerun the metadata task, CodeQL and the native iOS
 build to verify the fixes. Duplicate-KLIB messages in that log are warnings, not resolved by these edits.
 No replacement CodeQL workflow, task exclusion or analysis suppression remains.
+
+## Complete-record metadata patches
+
+Live iOS tag updates, thumbnail updates (including the email-account create path),
+and persisted reveal/conceal updates now use `EntryMutationCodec` complete-record
+candidates. Shared validation rejects malformed records and tag bounds without
+publishing partial output, preserving exact numeric and opaque extension values.
+Artwork lookup/allowlisting remains a temporary native presentation boundary.
+
+Session reveal timestamps, overrides, commit rollback and persistence are still
+Swift-owned. Concealment installs its session override before attempting the shared
+patch, so a rejected patch cannot leave a requested concealment revealed; failed
+writes retain the prior fail-closed in-memory concealment behavior. The display-only
+snapshot setter remains a legacy model conversion, not persisted mutation policy.
+Common regression tests cover record patches and native fixture parity tests are
+added but not executed locally. This is not a completed Swift or native cutover.
+
+## Edit replacement ownership
+
+`VaultStore.update` now asks shared `EntryMutationCodec.replacing` for the complete
+replacement candidate before committing it. Kotlin validates both single-entry
+documents and overlays only the original opaque extensions onto the replacement.
+Original extensions win name collisions; newly introduced extension names remain.
+Known fields, secrets, type-specific parameters and usage values come from the
+replacement, matching the former store-level merge instead of silently undoing
+edits. Original and replacement records are released on every rejection path.
+The password editor's duplicate native merge is removed; the store is the sole
+live replacement merge boundary. Shared/common tests cover type/secret changes,
+large numeric extension values, nulls, collisions and invalid documents. An Apple
+integration test is added but requires native execution; local JVM tests do not
+establish Swift or Kotlin/Native build parity.
+
+## Email entry assembly
+
+Live email entry assembly for manual account creation, account edits and FairEmail
+imports now uses `EntryDraftCodec.email`, not the Swift `Entry.email` factory.
+Kotlin builds and validates the complete FairEmail material and vault record,
+including multi-identity material, name/address label selection, metadata defaults,
+tag cleaning and exact timestamps. Unknown account/identity JSON fields remain in
+the material; temporary material bytes are cleared after encoding. Swift converts
+existing account dictionaries to JSON and resolves artwork only at this boundary.
+The native account editor and encrypted/compressed import decoding are not migrated
+by this change, nor are their remaining orchestration and model types.
+
+Common tests cover multiple identities, unknown numeric fields above 2^53, label
+fallback, legacy protocol/encryption aliases and invalid inputs. An Apple fixture
+comparison test was added, but has not been executed on this Linux workspace.
+
+## Swift export build repair
+
+The base-commit Xcode build reported invalid clipboard `copy`/`copyUntil` calls,
+an unavailable `PortableOtp.copySecret` Swift member, an unavailable `.explicit`
+enum member, a nonexistent `RestorePlan.message`, and an ambiguous guard closure.
+The live Swift callers now use non-copy-family clipboard names (`writeCode` and
+`writeCodeUntil`), an owned `secretBytesSnapshot`, and `SessionAuthority.lockByUser`.
+The existing Kotlin `copySecret` API remains for JVM compatibility and delegates to
+the same snapshot operation. Swift continues to clear its owned seed after adoption.
+Restore success uses the existing `BackupWording.restoreSummary` with merge/replace
+counts; the guard closure is parenthesized, not warning-suppressed.
+
+A native-framework test references the exported entry points and rejects an already
+expired clipboard value without writing the pasteboard. Common tests check seed
+snapshot independence and user-lock generation revocation. Linux source/sandbox
+checks cannot establish Swift export signatures: an Apple CI rebuild remains
+required for confirmation. No source-build requirement or scanning step is removed.

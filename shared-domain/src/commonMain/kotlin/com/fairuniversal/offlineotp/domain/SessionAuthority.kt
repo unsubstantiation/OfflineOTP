@@ -24,6 +24,8 @@ class SessionAuthority {
     fun isUnlocked(expected: Long): Boolean = isCurrent(expected) && phase == SessionPhase.UNLOCKED
     fun beginUnlock(): Long { advance(); if (!exhausted) { phase = SessionPhase.UNLOCKING; failure = null }; return generation }
     fun lock(reason: SessionLockReason): Long { advance(); if (!exhausted) { phase = SessionPhase.LOCKED; this.reason = reason; failure = null }; return generation }
+    /** Keep Swift callers independent of Objective-C's reserved `explicit` identifier. */
+    fun lockByUser(): Long = lock(SessionLockReason.EXPLICIT)
     fun fail(error: SessionFailure): Long { advance(); phase = SessionPhase.FAILED; failure = error; return generation }
     /** Null means applied; replacing a native key invalidates old operations even while unlocked.
      * Same-key reactivation is intentionally idempotent for existing JVM session callers. */

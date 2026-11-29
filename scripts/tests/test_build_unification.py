@@ -35,7 +35,7 @@ class BuildUnificationTest(unittest.TestCase):
 
     def test_native_password_policy_and_shared_contract_are_wired(self):
         sheet = (ROOT / 'ios/App/Sources/ComposeVaultHost.swift').read_text()
-        for guard in ('openedGeneration.map { store.generation == $0 } == true',
+        for guard in ('openedGeneration.map({ store.generation == $0 }) == true',
                       'store.entries[index].compact() == openedFields',
                       'store.isRevealed(store.entries[index])', 'PasswordCsvExport.supportsCommonEdit'):
             self.assertIn(guard, sheet)

@@ -31,7 +31,9 @@ class PortableOtp(val kind: EntryRecordKind, secret: ByteArray, val period: Int,
             require(tags.size <= InterchangeLimits.MAX_TAGS && tags.all { it.length <= InterchangeLimits.MAX_TAG_CHARS })
         } catch (e: IllegalArgumentException) { destroy(); throw e }
     }
-    fun copySecret(): ByteArray = checkNotNull(seed).copyOf()
+    // Avoid Objective-C's reserved copy method family at the Swift export boundary.
+    fun secretBytesSnapshot(): ByteArray = checkNotNull(seed).copyOf()
+    fun copySecret(): ByteArray = secretBytesSnapshot()
     fun destroy() { seed?.fill(0); seed = null }
     override fun toString() = "PortableOtp(redacted)"
     companion object {

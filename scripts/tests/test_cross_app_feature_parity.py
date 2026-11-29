@@ -42,7 +42,7 @@ class CrossAppFeatureParityTest(unittest.TestCase):
         self.assertTrue((ROOT / "desktop/src/test/resources/golden/entry-extension-fields.json").is_file())
         self.assertIn("preserveExtensionFieldsFrom(existing)", (DESKTOP / "control/EntryEditor.kt").read_text())
         self.assertIn("result.preserveExtensionFields(from: existing)", (IOS_KIT / "EntryDraft.swift").read_text())
-        self.assertIn("replacement.preserveExtensionFields(from: entries[index])", (IOS_APP / "VaultStore.swift").read_text())
+        self.assertIn("SharedEntryMutationAdapter.replacing(entries[index], with: entry)", (IOS_APP / "VaultStore.swift").read_text())
 
     def test_all_three_clients_support_ssh_passwords_and_email_materials(self):
         # :core

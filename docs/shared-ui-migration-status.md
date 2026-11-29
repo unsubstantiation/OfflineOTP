@@ -29,7 +29,10 @@ CodeQL default setup remains unchanged; no replacement workflow or skipped metad
 - iOS still uses substantial Swift production logic. Five leaf implementations and
   the live token-generation path have moved to Kotlin. Argon2id/BLAKE2b are now
   common Kotlin and used by JVM callers, but iOS vault KDF callers remain Swift.
-  The engine/model/host cutover is not complete.
+  Live draft assembly, edit-metadata preservation and entry usage/HOTP/import-stamp
+  decisions also use shared Kotlin. Live list filtering, stable ordering, categories
+  and tag counts now use shared Kotlin, with temporary Foundation text primitives. Swift entry/material values and the engine/host
+  cutover are not complete.
 
 ## Outstanding iOS work
 
@@ -56,3 +59,13 @@ Related: [ownership](shared-ui-ownership.md), [target matrix](shared-code-migrat
 [release checklist](shared-migration-release.md),
 [native validation](shared-ui-native-validation.md),
 [device checklist](shared-ui-device-checklist.md).
+
+### iOS displayed reorder policy
+
+Displayed-entry move validation and source-index permutations now belong to shared
+`EntryListPolicy`, including drag eligibility and category-slot preservation.
+`VaultStore` only converts the permutation into a candidate array and commits it;
+Swift persistence and lifecycle orchestration are still pending replacement.
+Common tests exercise forward/backward moves, rejected bounds/filters/no-ops and
+reversible permutations. Added app tests require Apple execution; local sandbox
+validation is not Kotlin/Native or Swift link evidence.
