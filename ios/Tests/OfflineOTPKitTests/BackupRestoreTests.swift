@@ -8,8 +8,8 @@ final class BackupRestoreTests: XCTestCase {
 
     private func entry(_ label: String, issuer: String = "Issuer",
                        used: Int64 = 0, frequency: Int64 = 0) throws -> Entry {
-        var entry = try OtpUri.parse("otpauth://totp/\(issuer):\(label)?secret=\(seed)"
-                                     + "&issuer=\(issuer)").entry(newEntry: false)
+        var entry = try Entry.parse(.object(["type": .string("TOTP"), "secret": .string(seed),
+            "issuer": .string(issuer), "label": .string(label)]))
         entry.setLastUsed(used)
         entry.setUsedFrequency(frequency)
         return entry

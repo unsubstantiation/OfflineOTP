@@ -514,3 +514,136 @@ password-boundary tests, and exercise coalescing, catchup, stale completions and
 locked-session rejection. Validation: 48 common Kotlin tests and 832 Python tests
 passed; source boundary and diff checks passed. Apple SDK compilation remains
 unverified, and the broader migration is still in progress.
+
+### Step 1 continuation: FairEmail plaintext export
+
+The live FairEmail exporter now passes complete entry documents to shared-domain
+`FairEmailBackupCodec.exportPlain`. Deleted the Swift `EmailMaterial.exportBackup`
+serializer and its obsolete Swift round-trip assertions. Kotlin owns selection
+filtering, account/material validation, legacy single-identity handling, address
+fallback for blank account names, empty folders/contacts, restore-root fields and
+the 8 MiB output limit. Unknown account/identity fields and exact JSON numbers do
+not round-trip through native account values. Callback bridge buffers are wiped.
+
+Validation: 51 common Kotlin tests passed on a JVM 11 bytecode target using the
+sandbox JDK/compiler, including export round trips, unknown metadata, primary
+ordering, blank-name fallback, legacy material and mixed selections. 833 Python
+tests, architecture source checks and whitespace checks passed. Native Apple
+compilation is not verified. A pre-existing redundant Elvis compiler warning in
+`ProvisioningCodec` remains outside this change.
+
+Step 1 is not complete: FairEmail decryption/inflation, Thunderbird account
+assembly/export, remaining SSH/LinSCP/provisioning/preferences native paths and
+retirement of their Swift implementations remain. The containing Swift email
+component still has live callers and is therefore not deleted wholesale.
+
+### Step 1 continuation: Thunderbird complete-entry interchange
+
+Shared-domain `ThunderbirdEntryCodec` now owns Thunderbird CSV account grouping,
+incoming/outgoing selection, mail-server parsing/defaults, account/identity
+assembly, export eligibility and CSV row generation. UUID entropy remains a
+caller-supplied platform function. Live preview/import/export and selection
+callers delegate through the existing transitional email model bridge.
+
+Deleted the Swift `ThunderbirdImport` component, `EmailMaterial` Thunderbird
+import/export methods, hostname parsing helpers and the unused native Thunderbird
+CSV parser. The small Swift CSV serializer remains because legacy
+`PasswordCsvExport` still calls it; it is not claimed retired. Removed obsolete
+Swift Thunderbird assertions and replaced them with common Kotlin tests.
+
+Coverage includes case-insensitive username grouping, multiple outgoing
+identities, primary/secondary identity rules, POP/mailbox/default host handling,
+legacy mail-scheme PASSWORD exports, browser-login exclusion, all record
+separators, quoted secrets, malformed rows and invalid ports. Validation:
+56 common Kotlin tests passed (JVM target 11); 834 Python tests, boundary checks
+and whitespace checks passed. No native Apple build or runtime parity is claimed.
+Step 1 remains incomplete: FairEmail decryption/inflation and remaining native
+SSH/LinSCP/provisioning/preferences paths still require migration and deletion.
+
+### Step 1 continuation: retire superseded password serializers
+
+Deleted the obsolete Swift password create/edit/CSV serialization implementations,
+header conversion helpers and their private error vocabulary. Deleted the final
+Swift `ThunderbirdCsv` serializer component, which no longer has production
+callers. `PasswordCsvExport.swift` remains only as transitional dialect/support
+vocabulary, native-model conversion and selection aggregation. Admission/common
+edit helpers now require the injected shared interchange port; their duplicate
+native fallback rules are removed. Do not describe the whole file as retired.
+
+Deleted obsolete Swift password implementation/parity tests. Existing common
+complete-record tests cover the active paths; added common browser-edit contract
+vectors and create rejection tests for empty passwords, missing identity, NUL,
+oversize form fields and issuer bounds. The remaining native entry-document test
+fixture now calls the active shared editor rather than the deleted implementation.
+
+Validation: 58 common Kotlin tests and 835 Python tests passed; source boundaries
+and whitespace checks passed. Apple compilation remains unverified. This retires
+superseded implementations, not the still-pending SSH/LinSCP/provisioning,
+preferences, or FairEmail decryption/inflation paths.
+
+### Step 1 continuation: provisioning record ownership and raw QR routing
+
+Shared `ProvisioningEntryCodec` now owns complete OTP record assembly for pasted
+URIs, scanned accounts and Google Authenticator migration account confirmations.
+Deleted `OtpUri.entry` and `MigrationAccount.entry` Swift builders. Existing
+native parsed values temporarily cross the bridge as typed fields and borrowed
+seed bytes; Kotlin owns record validation, kind-specific fields, tags, exact usage
+stamps and default concealment. Native artwork resolution remains supplied by the
+bridge. Temporary bridge seed buffers and Kotlin owned seed copies are cleared.
+
+Raw QR classification now uses `InterchangeCodec.qr` and shared parsing, preserving
+untrimmed camera input and migration-prefix routing. Deleted the Swift QR
+classifier; its enum remains a transitional DTO. Swift parser/URI serializer and
+migration payload/collector components still exist and are not claimed retired.
+Removed obsolete Swift assembly/classifier assertions, retained native parser
+coverage, and moved dependent app fixtures to the shared record builder.
+
+Common tests cover all four OTP kinds, parameter/tag/seed preservation, exact
+Int64 timestamps, migration-style RFC seed parameters, unstamped mode, invalid
+inputs, caller buffer ownership and QR routing. Removed the redundant rawPath
+Elvis expression in shared provisioning parsing rather than suppressing its warning.
+Validation: all common production/test sources compiled for JVM 11 with `-Werror`;
+62 common tests and 836 Python tests passed. Source boundaries/diff checks passed.
+Apple framework compilation remains outstanding. Step 1 is still partial.
+
+### Step 1 continuation: retire Swift OTP URI parser/serializer
+
+Deleted `OtpUri.swift` and its Swift-only tests. The live URI import and QR export
+call the shared interchange port directly; no Swift URI parser, percent codec or
+serializer remains. Only the temporary parsed-value DTO, error wording and QR
+result enum were retained in the existing `InterchangeAdapter.swift` boundary.
+They do not parse or serialize links. Existing app test callers use the shared
+port rather than the removed static Swift APIs.
+
+Common parser/serializer tests replace native coverage for URI shapes, malformed
+percent encodings, duplicate parameters, bounds, mOTP, Steam, tags, escaping and
+round trips. These exposed a shared compatibility bug: uppercase OTP hosts were
+rejected despite the previous Swift parser accepting them. Kotlin now normalizes
+the host for kind lookup while retaining case-sensitive scheme validation.
+
+Validation: 65 common tests passed, with all common production/test sources
+compiled using `-Werror` and JVM target 11. 836 Python tests passed, as did source
+boundary and whitespace checks. Apple SDK compilation/runtime validation remains
+outstanding. Migration protobuf/parser/collector, SSH/LinSCP/preferences and
+FairEmail decryption/inflation retirement are still pending; step 1 is incomplete.
+
+### Step 1 continuation: retire Swift migration protobuf parsing
+
+Deleted the Swift migration URI/base64/protobuf parser and its helpers, and the
+obsolete Swift parser/batch implementation tests. The live caller invokes
+`interchange.migration` directly, implemented by the shared Kotlin codec.
+Removed the native batch-policy fallback: collector initialization now requires
+the shared authority, which decides identity matching, duplicate handling,
+limits, session-generation admission and one-shot completion.
+
+`MigrationImport.swift` is not wholly retired: it still contains temporary
+account/payload DTOs, native ordered DTO retention and presentation wording. It
+cannot parse protobuf or make fallback batch-admission decisions. Moving account
+buffer ownership and the remaining presentation/collector wrapper is outstanding.
+
+Common Kotlin tests replace parser/batch coverage using the independent MIT
+export sample, malformed URI/base64/protobuf fixtures, enum/field/version
+rejections, counter/seed/name bounds, account mapping, duplicate/foreign batches,
+replay, lock, generation changes and aggregate limits. Validation: 70 common tests
+passed with `-Werror` and JVM target 11; source boundaries and diff checks passed.
+Apple compilation/runtime validation is still required. Step 1 remains partial.

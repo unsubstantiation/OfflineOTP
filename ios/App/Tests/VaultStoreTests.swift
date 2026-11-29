@@ -1240,7 +1240,7 @@ final class VaultStoreTests: XCTestCase {
     func testMigrationConfirmationCannotSubstituteAnUnpreviewedEntry() throws {
         let store = unlockedStore()
         _ = try XCTUnwrap(store.addMigrationImportCode(migrationSingle).entries)
-        let different = try OtpUri.parse("otpauth://totp/not-previewed?secret=KRSXG5A=").entry()
+        let different = try SharedInterchangeAdapter.entry(SharedInterchangeAdapter().otp("otpauth://totp/not-previewed?secret=KRSXG5A="), now: 0)
         XCTAssertEqual(store.confirmMigrationImport([different]), .saveFailed)
         XCTAssertTrue(store.entries.isEmpty)
     }

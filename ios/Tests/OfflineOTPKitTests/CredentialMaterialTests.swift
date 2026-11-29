@@ -55,15 +55,6 @@ final class CredentialMaterialTests: XCTestCase {
         let masked = EmailMaterial.details(account: try emailEntry.emailAccount(), revealSecrets: false)
         XCTAssertTrue(masked.contains { $0.value == EmailMaterial.secretMask })
 
-        let exportedFairEmail = try EmailMaterial.exportBackup([account])
-        let reimportedFairEmail = try EmailMaterial.importBackup(exportedFairEmail)
-        XCTAssertEqual(reimportedFairEmail.count, 1)
-        XCTAssertEqual(reimportedFairEmail[0].address, "alice@example.com")
-
-        let tbCsv = try ThunderbirdImport.exportCsv(entries: [emailEntry])
-        let tbEntries = try ThunderbirdImport.entries(from: tbCsv)
-        XCTAssertEqual(tbEntries.count, 1)
-        XCTAssertEqual(try tbEntries[0].emailAccount().address, "alice@example.com")
     }
 
     func testMultiIdentityEmailEditPasswordAndSettingsParity() throws {

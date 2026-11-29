@@ -207,12 +207,13 @@ class IosPackageTest(unittest.TestCase):
         }
         self.assertEqual(set(), unresolved, f"members a call names but no type declares: {unresolved}")
 
-        # The specific pair that broke, from both ends.
+        # The former Swift CSV call graph is retired; the active serializer is Kotlin.
         password = (SOURCES / "PasswordCsvExport.swift").read_text(encoding="utf-8")
-        self.assertIn("ThunderbirdCsv.exportCsv(columns: columns, rows: rows)", password)
+        self.assertNotIn("func exportCsv(", password)
+        self.assertNotIn("ThunderbirdCsv", declared)
         self.assertNotIn("EmailMaterial.exportCsv(", whole)
-        self.assertIn("exportCsv", declared["ThunderbirdCsv"])
-        self.assertNotIn("exportCsv", declared["EmailMaterial"])
+        bridge = (IOS / "App/Sources/SharedPasswordEntryAdapter.swift").read_text()
+        self.assertIn("PasswordEntryCodec().exportCsv(", bridge)
 
     def test_the_crypto_constants_match_the_shared_core(self):
         crypto = (SOURCES / "VaultCrypto.swift").read_text(encoding="utf-8")

@@ -9,11 +9,11 @@ final class SharedInterchangeAdapterTests: XCTestCase {
 
     func testSharedProvisioningRoundTripsTheNativeEntryWithoutLosingTagsOrCounter() throws {
         let source = "otpauth://hotp/Acme:alice%2Bwork?secret=JBSWY3DPEHPK3PXP&issuer=Acme&counter=42&tags=work&tags=mail"
-        let parsed = try OtpUri.parse(source, interchange: policy)
+        let parsed = try policy.otp(source)
         XCTAssertEqual(parsed.label, "alice+work"); XCTAssertEqual(parsed.counter, 42)
-        let entry = try parsed.entry()
-        let exported = try XCTUnwrap(OtpUri.uri(for: entry, interchange: policy))
-        let reopened = try OtpUri.parse(exported, interchange: policy)
+        let entry = try SharedInterchangeAdapter.entry(parsed, now: 0)
+        let exported = try XCTUnwrap(policy.otpUri(entry))
+        let reopened = try policy.otp(exported)
         XCTAssertEqual(reopened, parsed)
         XCTAssertFalse(exported.contains("alice+work"))
     }

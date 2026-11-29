@@ -3,7 +3,7 @@ import XCTest
 @testable import OfflineOTPKit
 
 final class CsvRecordSeparatorTests: XCTestCase {
-    func testBothImportersRecogniseEveryRecordSeparator() throws {
+    func testBrowserImporterRecognisesEveryRecordSeparator() throws {
         for separator in ["\r\n", "\n", "\r"] {
             for trailingSeparator in ["", separator] {
                 let text = "url,username,password" + separator
@@ -15,7 +15,6 @@ final class CsvRecordSeparatorTests: XCTestCase {
                     BrowserPasswordCsv.Row(values: ["https://other.test", "bob", "second"]),
                 ]
                 XCTAssertEqual(try BrowserPasswordCsv.parse(data).rows, expected)
-                XCTAssertEqual(try ThunderbirdCsv.parse(data).rows, expected)
             }
         }
     }
@@ -27,7 +26,6 @@ final class CsvRecordSeparatorTests: XCTestCase {
             let data = Data(("url,username,password\r\n"
                 + "https://example.test,alice," + encodedPassword + "\r\n").utf8)
             XCTAssertEqual(try BrowserPasswordCsv.parse(data).rows[0].value(at: 2), password)
-            XCTAssertEqual(try ThunderbirdCsv.parse(data).rows[0].value(at: 2), password)
         }
     }
 

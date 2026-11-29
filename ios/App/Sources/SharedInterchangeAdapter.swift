@@ -4,6 +4,39 @@ import OfflineOTPPresentation
 
 struct SharedInterchangeAdapter: InterchangeAdapter {
     private let codec = InterchangeCodec()
+    static func classify(_ text: String?) -> QrPayload {
+        let adapter = SharedInterchangeAdapter()
+        let result = adapter.codec.qr(input: text)
+        defer { result.value?.destroy() }
+        switch result.kind {
+        case "migration": return .migration
+        case "unrecognized": return .unrecognized
+        case "otp":
+            guard let value = result.value, let uri = try? adapter.adopt(value) else { return .invalid("INVALID_PARAMETERS") }
+            return .otp(uri)
+        default: return .invalid(result.error ?? "INVALID_URI")
+        }
+    }
+    static func entry(_ value: OtpUri, now: Int64) throws -> Entry {
+        try record(kind: value.kind, secret: value.secret, period: value.period, digits: value.digits,
+            counter: value.counter, issuer: value.issuer, label: value.label, algorithm: value.algorithm, tags: value.tags, now: now)
+    }
+    static func entry(_ value: MigrationAccount, now: Int64) throws -> Entry {
+        try record(kind: value.kind, secret: value.secret, period: 30, digits: value.digits,
+            counter: value.counter, issuer: value.issuer, label: value.label, algorithm: value.algorithm, tags: [], now: now)
+    }
+    private static func record(kind: EntryKind, secret: [UInt8], period: Int, digits: Int, counter: Int64,
+        issuer: String, label: String, algorithm: OtpHashAlgorithm, tags: [String], now: Int64) throws -> Entry {
+        let bytes = KotlinByteArray(size: Int32(secret.count))
+        for (index, byte) in secret.enumerated() { bytes.set(index: Int32(index), value: Int8(bitPattern: byte)) }
+        defer { for index in 0..<bytes.size { bytes.set(index: index, value: 0) } }
+        let result = ProvisioningEntryCodec().assemble(kind: kind.rawValue, seed: bytes, period: Int32(period), digits: Int32(digits),
+            counter: counter, issuer: issuer, label: label, algorithm: algorithm.rawValue, tags: tags,
+            thumbnail: ThumbnailCatalog.resolveName(issuer), newEntry: true, now: now)
+        guard result.error == nil, let json = result.json,
+              let entry = try SharedEntryDocumentAdapter().decode(json).first else { throw OtpParseError.invalidParameters }
+        return entry
+    }
     func browserDialect(_ columns: [String]) -> String? { BrowserCsvPolicy().dialect(columns: columns) }
     func browserHeader(_ dialect: String) -> [String] { BrowserCsvPolicy().header(dialect: dialect) }
     func browserCommonEdit(_ columns: [String]) -> Bool { BrowserCsvPolicy().commonEdit(columns: columns) }

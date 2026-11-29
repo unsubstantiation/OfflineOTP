@@ -92,7 +92,7 @@ class ManualEntryInputTest {
             try {
                 assertEquals("", changed.getSshConnection()!!.password)
                 assertEquals("host", changed.getSshConnection()!!.host)
-                assertEquals(ssh.getSshKeys()!!.privateKey, changed.getSshKeys()!!.privateKey)
+                assertEquals(ssh.getSshKeys().privateKey, changed.getSshKeys().privateKey)
                 assertEquals("password", ssh.getSshConnection()!!.password)
             } finally { changed.destroy() }
             val retry = ManualEntryInput.fromEntry(motp).copy(clearPin = true, clearHiddenLabel = true).withoutSecrets()
@@ -189,8 +189,8 @@ class ManualEntryInputTest {
                     when (original.getType()) {
                         Entry.OTPType.NOTE -> assertEquals(note.getNote(), replacement.getNote())
                         Entry.OTPType.SSH_KEY -> {
-                            assertEquals(ssh.getSshKeys()!!.privateKey, replacement.getSshKeys()!!.privateKey)
-                            assertEquals(ssh.getSshKeys()!!.publicKey, replacement.getSshKeys()!!.publicKey)
+                            assertEquals(ssh.getSshKeys().privateKey, replacement.getSshKeys().privateKey)
+                            assertEquals(ssh.getSshKeys().publicKey, replacement.getSshKeys().publicKey)
                             assertEquals("password", replacement.getSshConnection()!!.password)
                             assertEquals(2222, replacement.getSshConnection()!!.port)
                         }

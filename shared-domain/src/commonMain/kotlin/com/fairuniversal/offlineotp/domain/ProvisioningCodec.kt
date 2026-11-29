@@ -48,7 +48,7 @@ object ProvisioningCodec {
         val uri = RawInterchangeUri(input.replace(" ", "%20"))
         if (uri.scheme != "otpauth" || uri.isOpaque || uri.host == null ||
             uri.rawAuthority != uri.host || uri.rawFragment != null) reject(ProvisioningError.INVALID_URI)
-        val kind = when (uri.host) {
+        val kind = when (uri.host.lowercase()) {
             "totp" -> EntryRecordKind.TOTP
             "hotp" -> EntryRecordKind.HOTP
             "motp" -> EntryRecordKind.MOTP
@@ -89,7 +89,7 @@ object ProvisioningCodec {
             ?: reject(ProvisioningError.INVALID_ALGORITHM)
         val issuer = parameters["issuer"] ?: ""
         boundedText(issuer, InterchangeLimits.MAX_TEXT_CHARS)
-        val path = decode(uri.rawPath ?: "", false)
+        val path = decode(uri.rawPath, false)
         val fullLabel = path.removePrefix("/")
         val label = (if (issuer.isNotEmpty()) fullLabel.removePrefix("$issuer:") else fullLabel).trim { it <= ' ' }
         boundedText(label, InterchangeLimits.MAX_TEXT_CHARS)
