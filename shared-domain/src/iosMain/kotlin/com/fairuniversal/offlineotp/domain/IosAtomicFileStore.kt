@@ -12,19 +12,17 @@ import platform.posix.*
 class IosAtomicFileStore(private val path: String) : PersistenceByteStore {
     private val parent = path.substringBeforeLast('/', "").ifEmpty { "/" }
     init { require(path.startsWith('/') && '\u0000' !in path && !path.endsWith('/')) }
-    @Throws(Exception::class)
+    // Inherit the common port's @Throws contract; do not redeclare a native override filter.
     override fun exists(): Boolean = memScoped {
         val status = alloc<stat>()
         if (lstat(path, status.ptr) == 0) true else { check(errno == ENOENT); false }
     }
-    @Throws(Exception::class)
     override fun hasPending(): Boolean {
         if (!NSFileManager.defaultManager.fileExistsAtPath(parent)) return false
         val names = checkNotNull(NSFileManager.defaultManager.contentsOfDirectoryAtPath(parent, null))
         val prefix = path.substringAfterLast('/') + ".pending."
         return names.any { it.toString().startsWith(prefix) }
     }
-    @Throws(Exception::class)
     override fun read(): ByteArray {
         val fd = open(path, O_RDONLY or O_NOFOLLOW)
         check(fd >= 0)
@@ -55,7 +53,6 @@ class IosAtomicFileStore(private val path: String) : PersistenceByteStore {
         } catch (failure: Exception) { output?.fill(0); throw failure }
         finally { close(fd) }
     }
-    @Throws(Exception::class)
     override fun writeAtomic(bytes: ByteArray) {
         require(bytes.size <= VaultPersistenceExecutor.MAX_BYTES)
         check(NSFileManager.defaultManager.createDirectoryAtPath(parent, true, null, null))

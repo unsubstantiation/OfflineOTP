@@ -9,7 +9,7 @@ import platform.Foundation.*
  * Keep the original provider URL: coordination may supply a different accessible URL to the accessor.
  */
 private class IosBackupDirectoryCoordinator(private val url: NSURL) : BackupDirectoryCoordinator {
-    @Throws(Exception::class)
+    // Inherit the common port's @Throws contract; do not redeclare a native override filter.
     override fun coordinate(accessor: (ManagedBackupDirectory) -> Unit): Boolean = memScoped {
         require(url.scheme == "file")
         val error = alloc<ObjCObjectVar<NSError?>>(); error.value = null
@@ -17,8 +17,9 @@ private class IosBackupDirectoryCoordinator(private val url: NSURL) : BackupDire
         NSFileCoordinator(filePresenter = null).coordinateWritingItemAtURL(url, options = NSFileCoordinatorWritingForMerging,
             error = error.ptr) { coordinated ->
             try {
-                require(coordinated.scheme == "file")
-                val path = checkNotNull(coordinated.path)
+                val coordinatedUrl = checkNotNull(coordinated)
+                require(coordinatedUrl.scheme == "file")
+                val path = checkNotNull(coordinatedUrl.path)
                 require(BackupLocationPolicy.validPath(path))
                 accessor(IosManagedBackupDirectory(path))
             } catch (_: Exception) { accessorFailed = true }
