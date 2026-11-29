@@ -1,3 +1,5 @@
+@file:OptIn(kotlinx.cinterop.ExperimentalForeignApi::class)
+
 package com.fairuniversal.offlineotp.domain
 
 import platform.Foundation.*

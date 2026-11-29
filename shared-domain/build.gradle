@@ -22,6 +22,12 @@ kotlin {
         commonTest.dependencies { implementation 'org.jetbrains.kotlin:kotlin-test:2.4.21' }
     }
 }
+// Corpus tests share the authoritative desktop and iOS fixtures via repository-relative paths.
+// Gradle otherwise starts desktopTest in :shared-domain instead of the repository root.
+tasks.withType(Test).configureEach {
+    workingDir rootProject.layout.projectDirectory.asFile
+}
+
 // Keep Java sources aligned with Kotlin's JVM 11 target (also for generated Java).
 tasks.withType(JavaCompile).configureEach {
     sourceCompatibility = JavaVersion.VERSION_11
