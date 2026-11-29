@@ -558,7 +558,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             message(store.message ?? "Token not copied: the vault could not be saved.")
             return
         }
-        IosClipboard.shared.copy(code: fresh)
+        IosClipboard.shared.writeCode(code: fresh)
         message("Token copied — the clipboard clears in \(Int(IosClipboard.shared.expirySeconds)) s")
     }
 
@@ -567,7 +567,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             message(store.message ?? "Not copied: the vault could not be saved.")
             return
         }
-        IosClipboard.shared.copy(code: secret)
+        IosClipboard.shared.writeCode(code: secret)
         message("\(label) copied — the clipboard clears in \(Int(IosClipboard.shared.expirySeconds)) s")
     }
 
@@ -2038,7 +2038,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             let current = store.entries[index]
             let newPin = draft["pin"] ?? ""
             do {
-                var updated = try EntryDraft.create(
+                var updated = try SharedEntryDraftAdapter.create(
                     kind: .motp,
                     issuer: current.issuer,
                     label: current.label,
@@ -2049,7 +2049,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
                     pin: newPin,
                     tags: current.tags,
                     newEntry: false)
-                updated = EntryDraft.preservingMetadata(of: current, in: updated)
+                updated = try SharedEntryDraftAdapter.preservingMetadata(of: current, in: updated)
                 guard store.update(at: index, with: updated) else {
                     return store.message ?? "The PIN could not be saved."
                 }
@@ -2070,7 +2070,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             }
             let current = store.entries[index]
             do {
-                var updated = try EntryDraft.create(
+                var updated = try SharedEntryDraftAdapter.create(
                     kind: .hotp,
                     issuer: current.issuer,
                     label: current.label,
@@ -2081,7 +2081,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
                     algorithm: current.algorithm,
                     tags: current.tags,
                     newEntry: false)
-                updated = EntryDraft.preservingMetadata(of: current, in: updated)
+                updated = try SharedEntryDraftAdapter.preservingMetadata(of: current, in: updated)
                 guard store.update(at: index, with: updated) else {
                     return store.message ?? "The counter could not be saved."
                 }
@@ -2240,7 +2240,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
                 return store.message ?? "The backup could not be read."
             }
             pendingImport = Data()
-            message(plan.message ?? "Backup restored.")
+            message(BackupWording.restoreSummary(plan, replace: replace))
             closeSurface()
             return nil
         case "cardLayout":
@@ -2363,7 +2363,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
 
     private func savePasswordEdit() -> String? {
         guard let index = passwordEditIndex, store.isUnlocked,
-              openedGeneration.map { store.generation == $0 } == true,
+              openedGeneration.map({ store.generation == $0 }) == true,
               store.entries.indices.contains(index),
               store.entries[index].compact() == openedFields,
               store.isRevealed(store.entries[index]) else {
@@ -2459,7 +2459,6 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
                 replacement = try Entry.parse(.object(updated))
                 replacement.setThumbnail(chosenThumbnail.isEmpty ? entry.thumbnail : chosenThumbnail)
             }
-            replacement.preserveExtensionFields(from: entry)
             guard store.update(at: index, with: replacement) else {
                 draft["password"] = ""
                 return store.message ?? "The password entry could not be saved to the vault."
@@ -2699,8 +2698,8 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
                 guard openedFields == nil || store.entries[index].compact() == openedFields else {
                     return "The email account changed. Close and reopen the editor."
                 }
-                var built = try Entry.email(account: account, tags: tags)
-                built = EntryDraft.preservingMetadata(of: store.entries[index], in: built)
+                var built = try SharedEntryDraftAdapter.email(account: account, tags: tags)
+                built = try SharedEntryDraftAdapter.preservingMetadata(of: store.entries[index], in: built)
                 let chosenThumbnail = (draft["thumbnail"] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
                 if !chosenThumbnail.isEmpty {
                     built.setThumbnail(chosenThumbnail)
@@ -2796,7 +2795,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
                 return typed
             }()
             let chosenThumbnail = (draft["thumbnail"] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-            var built = try EntryDraft.create(
+            var built = try SharedEntryDraftAdapter.create(
                 kind: kind,
                 issuer: draft["issuer"] ?? "",
                 label: draft["label"] ?? "",
@@ -2821,17 +2820,15 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
                 }
                 let explicitOverride: String? = (!chosenThumbnail.isEmpty && chosenThumbnail != store.entries[index].thumbnail)
                     ? chosenThumbnail : nil
-                built = EntryDraft.preservingMetadata(
+                built = try SharedEntryDraftAdapter.preservingMetadata(
                     of: store.entries[index],
                     in: built,
                     overrideThumbnail: explicitOverride
                 )
-                built = try SharedEntryMetadataAdapter.roundTrip(built)
                 guard store.update(at: index, with: built) else {
                     return store.message ?? "The entry could not be saved."
                 }
             } else {
-                built = try SharedEntryMetadataAdapter.roundTrip(built)
                 guard store.add(built) else { return store.message ?? "The entry could not be saved." }
             }
             message("Entry saved.")
@@ -3121,7 +3118,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         case "hardwareCopy":
             guard surfaceKey == "hardwareOath", !hardwareBusy,
                   let code = hardwareCode, let expires = hardwareCodeExpiry, expires > Date() else { return "Code expired." }
-            guard IosClipboard.shared.copyUntil(code: code, expiresAtEpochSeconds: expires.timeIntervalSince1970) else { return "Code expired." }
+            guard IosClipboard.shared.writeCodeUntil(code: code, expiresAtEpochSeconds: expires.timeIntervalSince1970) else { return "Code expired." }
             hardwareMessage = "Code copied. Clipboard clears automatically."
             return nil
         case "hideIssuer":
@@ -3161,7 +3158,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             openSurface("uriImport")
             return nil
         case "type":
-            let offerable = EntryDraft.offerableKinds
+            let offerable = SharedEntryDraftAdapter.offerableKinds
             let current = EntryKind(rawValue: draft["type"] ?? "") ?? editorKind
             let next = offerable[((offerable.firstIndex(of: current) ?? 0) + 1) % offerable.count]
             draft["type"] = next.rawValue

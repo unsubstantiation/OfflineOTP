@@ -502,14 +502,14 @@ class IosAppTest(unittest.TestCase):
                       usage)
         # The store records the use of the entry that was copied, not of the row that was tapped.
         store = (SOURCES / "VaultStore.swift").read_text(encoding="utf-8")
-        self.assertIn("EntryUsage.recordUse(&proposed[index]", store)
-        self.assertIn("EntryUsage.advanceHotp(&proposed[index])", store)
+        self.assertIn("SharedEntryMutationAdapter.recordUse(proposed[index]", store)
+        self.assertIn("advanceHotp: true", store)
 
     def test_a_concealed_entry_can_copy_without_showing_its_code(self):
         """Both other clients redact the token until the entry is revealed."""
         store = (SOURCES / "VaultStore.swift").read_text(encoding="utf-8")
         self.assertIn("guard isRevealed(entry) else { return nil }", store)
-        self.assertIn("proposed[index].setDetailsVisible(true)", store)
+        self.assertIn("SharedEntryMutationAdapter.setDetailsVisible(current, visible: true)", store)
         host = (SOURCES / "ComposeVaultHost.swift").read_text(encoding="utf-8")
         self.assertIn("let revealed = store.isRevealed(entry)", host)
         self.assertIn('entry.kind?.isOtp == true && code != nil', host)
@@ -527,9 +527,9 @@ class IosAppTest(unittest.TestCase):
                       draft)
         self.assertIn("SshKeyMaterial", draft)
         host = (SOURCES / "ComposeVaultHost.swift").read_text(encoding="utf-8")
-        self.assertIn("let offerable = EntryDraft.offerableKinds", host)
-        self.assertIn("EntryDraft.create(", host)
-        self.assertIn("EntryDraft.preservingMetadata(of: store.entries[index], in: built)", host)
+        self.assertIn("let offerable = SharedEntryDraftAdapter.offerableKinds", host)
+        self.assertIn("SharedEntryDraftAdapter.create(", host)
+        self.assertIn("SharedEntryDraftAdapter.preservingMetadata(of: store.entries[index], in: built)", host)
         # The shared wording for a refused number, verbatim.
         for wording in ('"Digits must be a number"', '"Period must be a number"',
                         '"HOTP counter must be a number"'):
@@ -826,7 +826,7 @@ class IosAppTest(unittest.TestCase):
         self.assertIn("EntryUsage.markImported(it, now)", adapter)
         store = (SOURCES / "VaultStore.swift").read_text(encoding="utf-8")
         self.assertIn("if distinct.contains(entry)", store)
-        self.assertIn("EntryUsage.markImported(&imported, now: stamp)", store)
+        self.assertIn("SharedEntryMutationAdapter.markImported(entry, now: stamp)", store)
 
     def test_an_identical_account_is_decided_the_way_entry_equals_decides_it(self):
         """Android compares the *account*, not the field bag, so the port has to compare the same."""

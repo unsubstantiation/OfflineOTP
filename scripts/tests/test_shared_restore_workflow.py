@@ -54,7 +54,7 @@ class SharedRestoreWorkflowTest(unittest.TestCase):
             self.assertIn(marker, confirmation)
         self.assertIn('RestoreMergePolicy().plan(', store)
         self.assertNotIn('VaultRestoreMerge.plan(', store)
-        self.assertIn('sessionAuthority.lock(reason: .explicit)', store)
+        self.assertIn('sessionAuthority.lockByUser()', store)
         self.assertIn('private func didBeginSession() {\n        cancelPendingRestore()', store)
         host = source('ios/App/Sources/ComposeVaultHost.swift')
         self.assertIn('if surfaceKey == "restore" { store.cancelPendingRestore() }', host)

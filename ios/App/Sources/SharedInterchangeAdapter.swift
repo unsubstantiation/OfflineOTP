@@ -22,7 +22,7 @@ struct SharedInterchangeAdapter: InterchangeAdapter {
     private func adopt(_ value: PortableOtp) throws -> OtpUri {
         guard let kind = EntryKind(rawValue: value.kind.name),
               let algorithm = OtpHashAlgorithm(rawValue: value.algorithm.name) else { throw OtpParseError.invalidParameters }
-        let seed = value.copySecret(); defer { clear(seed) }
+        let seed = value.secretBytesSnapshot(); defer { clear(seed) }
         return OtpUri(kind: kind, secret: array(seed), period: Int(value.period), digits: Int(value.digits),
                       counter: value.counter, issuer: value.issuer, label: value.label, algorithm: algorithm, tags: value.tags)
     }

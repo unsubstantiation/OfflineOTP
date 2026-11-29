@@ -14,12 +14,12 @@ import platform.UIKit.UIPasteboardOptionLocalOnly
 object IosClipboard {
     val expirySeconds: Double get() = PortableClipboardPolicy.expirySeconds
 
-    fun copy(code: String): Boolean {
+    fun writeCode(code: String): Boolean {
         val now = NSDate().timeIntervalSince1970
         return copyAt(code, now, now + expirySeconds)
     }
 
-    fun copyUntil(code: String, expiresAtEpochSeconds: Double): Boolean =
+    fun writeCodeUntil(code: String, expiresAtEpochSeconds: Double): Boolean =
         copyAt(code, NSDate().timeIntervalSince1970, expiresAtEpochSeconds)
 
     private fun copyAt(code: String, now: Double, requestedExpiry: Double): Boolean {

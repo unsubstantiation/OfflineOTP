@@ -83,7 +83,10 @@ class IosTagChipsShowCountsTest(unittest.TestCase):
 
     def test_the_counts_count_each_entry_once_per_tag(self):
         self.assertIn("public func tagCounts(for category: EntryCategory) -> [String: Int]", self.store)
-        self.assertIn("for tag in Set(entry.tags) { counts[tag, default: 0] += 1 }", self.store)
+        self.assertIn("SharedEntryListAdapter.tagCounts(entries, category: category)", self.store)
+        policy = (ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/EntryListPolicy.kt").read_text()
+        self.assertIn("for (tag in unique(row.metadata.tags))", policy)
+        self.assertIn("counts[key] = (counts[key] ?: 0) + 1", policy)
 
     def test_the_decoration_matches_the_other_clients(self):
         adapter = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/View/TagsAdapter.kt")\

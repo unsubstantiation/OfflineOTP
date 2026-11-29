@@ -9,9 +9,9 @@ import OfflineOTPPresentation
 /// This is the only place in the app that touches the vault files. It is a plain `ObservableObject`
 /// driven from the main actor by the UIKit/Compose adapter actions, and it is used from unit tests the same
 /// way, so the wiring — where the files live, what a wrong password says, what a save does, what a
-/// reveal or a counter step writes — is covered without a UI. Every rule the other clients apply
-/// (tabs, search, tag filter, the five orders, usage stamps, the counter ceiling) comes from
-/// `OfflineOTPKit`, which mirrors `:core`; this class only sequences it.
+/// reveal or a counter step writes — is covered without a UI. List, edit, token and usage policy
+/// now delegates to shared Kotlin; remaining engine, storage and service dependencies still use
+/// `OfflineOTPKit`. This Swift orchestration itself remains part of the unfinished cutover.
 public final class VaultStore: ObservableObject {
     /// Where the vault, its `.bck` copy and the settings live: a `data` folder inside the app's
     /// Documents directory, mirroring the desktop client's portable folder and Android's files.
@@ -441,7 +441,7 @@ public final class VaultStore: ObservableObject {
         cancelPendingRestore()
         biometricAttempt.cancel(); biometricTicket = nil
         inactivity.cancel()
-        _ = sessionAuthority.lock(reason: .explicit)
+        _ = sessionAuthority.lockByUser()
         generation = Int(sessionAuthority.generation)
         // The lock screen is about to ask whether it can offer the quick unlock; the answer can have
         // changed while the vault was open (a face enrolled in Settings, for instance).
@@ -1039,37 +1039,32 @@ public final class VaultStore: ObservableObject {
     /// Source-list indices of the entries on screen, in display order. Indices, not copies, because a
     /// delete or an edit needs the vault's own position and the projection must own nothing.
     public var visibleIndices: [Int] {
-        EntryListProjection.visibleIndices(entries, query: listQuery)
+        SharedEntryListAdapter.visibleIndices(entries, query: listQuery)
     }
 
     /// True when manual reordering is allowed (`UNSORTED`, no active search or tag filter).
     public var canReorder: Bool {
-        listQuery.canReorder
+        SharedEntryListAdapter.canReorder(listQuery)
     }
 
     /// Every tag in use, in the order both other clients list them.
     public var allTags: [String] {
-        EntryTagFilter.sortedNames(entries.flatMap { $0.tags })
+        SharedEntryListAdapter.allTags(entries)
     }
 
     /// How many entries on the current tab carry each tag; the chip shows this.
     public func tagCounts(for category: EntryCategory) -> [String: Int] {
-        var counts: [String: Int] = [:]
-        for entry in entries where EntryCategory.of(entry) == category {
-            for tag in Set(entry.tags) { counts[tag, default: 0] += 1 }
-        }
-        return counts
+        SharedEntryListAdapter.tagCounts(entries, category: category)
     }
 
     /// Tags offered on the current tab, so a chip can never filter to an empty list by accident.
     public func tags(for category: EntryCategory) -> [String] {
-        let counts = tagCounts(for: category)
-        return EntryTagFilter.sortedNames(Array(counts.keys))
+        SharedEntryListAdapter.tags(entries, category: category)
     }
 
     /// How many entries the current tab holds in total, before search and tag filtering.
     public func entryCount(for category: EntryCategory) -> Int {
-        entries.filter { EntryCategory.of($0) == category }.count
+        SharedEntryListAdapter.count(entries, category: category)
     }
 
     public func setSortMode(_ mode: SortMode) {
@@ -1138,7 +1133,10 @@ public final class VaultStore: ObservableObject {
     public func recordUse(at index: Int, now: Date = Date()) -> Bool {
         guard entries.indices.contains(index) else { return false }
         var proposed = entries
-        EntryUsage.recordUse(&proposed[index], now: EntryUsage.nowMillis(now))
+        guard let candidate = try? SharedEntryMutationAdapter.recordUse(proposed[index], now: EntryUsage.nowMillis(now)) else {
+            message = "The entry usage could not be updated."; return false
+        }
+        proposed[index] = candidate
         return commit(proposed)
     }
 
@@ -1147,8 +1145,8 @@ public final class VaultStore: ObservableObject {
     public func advanceCounter(at index: Int, now: Date = Date()) -> Bool {
         guard entries.indices.contains(index) else { return false }
         var proposed = entries
-        guard EntryUsage.advanceHotp(&proposed[index]) else { return false }
-        EntryUsage.recordUse(&proposed[index], now: EntryUsage.nowMillis(now))
+        guard let candidate = try? SharedEntryMutationAdapter.recordUse(proposed[index], now: EntryUsage.nowMillis(now), advanceHotp: true) else { return false }
+        proposed[index] = candidate
         return commit(proposed)
     }
 
@@ -1215,7 +1213,7 @@ public final class VaultStore: ObservableObject {
             return false
         }
         guard commit(entries + [entry]) else { return false }
-        category = EntryCategory.of(entry)
+        category = SharedEntryListAdapter.category(entry)
         return true
     }
 
@@ -1232,8 +1230,9 @@ public final class VaultStore: ObservableObject {
     @discardableResult
     public func update(at index: Int, with entry: Entry) -> Bool {
         guard entries.indices.contains(index) else { return false }
-        var replacement = entry
-        replacement.preserveExtensionFields(from: entries[index])
+        guard let replacement = try? SharedEntryMutationAdapter.replacing(entries[index], with: entry) else {
+            message = "The edited entry could not be prepared."; return false
+        }
         var proposed = entries
         proposed[index] = replacement
         return commit(proposed)
@@ -1243,7 +1242,7 @@ public final class VaultStore: ObservableObject {
     @discardableResult
     public func setTags(at index: Int, tags: [String]) -> Bool {
         guard entries.indices.contains(index) else { return false }
-        let cleaned = EntryDraft.cleanedTags(tags)
+        let cleaned = SharedEntryDraftAdapter.cleanedTags(tags)
         guard cleaned.count <= InputPolicy.maxTags else {
             message = "Use at most \(InputPolicy.maxTags) tags."
             return false
@@ -1257,7 +1256,10 @@ public final class VaultStore: ObservableObject {
             }
         }
         var proposed = entries
-        proposed[index].setTags(cleaned)
+        guard let candidate = try? SharedEntryMutationAdapter.setTags(proposed[index], tags: cleaned) else {
+            message = "The entry tags could not be updated."; return false
+        }
+        proposed[index] = candidate
         return commit(proposed)
     }
 
@@ -1270,29 +1272,19 @@ public final class VaultStore: ObservableObject {
             return false
         }
         var proposed = entries
-        proposed[index].setThumbnail(name)
+        guard let candidate = try? SharedEntryMutationAdapter.setThumbnail(proposed[index], name: name) else {
+            message = "The entry thumbnail could not be updated."; return false
+        }
+        proposed[index] = candidate
         return commit(proposed)
     }
 
     /// Swaps or moves an entry within the displayed category slice when `canReorder` is true.
     @discardableResult
     public func moveDisplayed(from displayedOrigin: Int, to displayedDestination: Int) -> Bool {
-        guard canReorder else { return false }
-        let visible = visibleIndices
-        guard visible.indices.contains(displayedOrigin),
-              visible.indices.contains(displayedDestination),
-              displayedOrigin != displayedDestination else {
-            return false
-        }
-        var proposed = entries
-        let moving = proposed[visible[displayedOrigin]]
-        var reorderedSlice = visible.map { proposed[$0] }
-        reorderedSlice.remove(at: displayedOrigin)
-        reorderedSlice.insert(moving, at: displayedDestination)
-        for (slot, sourceIndex) in visible.enumerated() {
-            proposed[sourceIndex] = reorderedSlice[slot]
-        }
-        return commit(proposed)
+        guard let permutation = SharedEntryListAdapter.reorderedIndices(entries, query: listQuery,
+                origin: displayedOrigin, destination: displayedDestination) else { return false }
+        return commit(permutation.map { entries[$0] })
     }
 
     /// Reveals or conceals one entry and persists the choice, which is vault data
@@ -1306,7 +1298,10 @@ public final class VaultStore: ObservableObject {
         let current = entries[index]
         if visible {
             var proposed = entries
-            proposed[index].setDetailsVisible(true)
+            guard let candidate = try? SharedEntryMutationAdapter.setDetailsVisible(current, visible: true) else {
+                message = "The entry visibility could not be updated."; return false
+            }
+            proposed[index] = candidate
             let previousOverride = sessionVisibility[current]
             let previousDate = revealedAtDates[current]
             sessionVisibility[current] = true
@@ -1318,12 +1313,15 @@ public final class VaultStore: ObservableObject {
             }
             return true
         }
-        var proposed = entries
-        proposed[index].setDetailsVisible(false)
         sessionVisibility[current] = false
         revealedAtDates.removeValue(forKey: current)
+        guard let concealed = try? SharedEntryMutationAdapter.setDetailsVisible(current, visible: false) else {
+            message = "The entry visibility could not be updated."; return false
+        }
+        var proposed = entries
+        proposed[index] = concealed
         if commit(proposed) { return true }
-        entries[index].setDetailsVisible(false)
+        entries[index] = concealed
         return false
     }
 
@@ -1571,7 +1569,7 @@ public final class VaultStore: ObservableObject {
             var imported = try PasswordImport.entries(filename: filename, data: data, mode: mode, interchange: interchange)
             let stamp = EntryUsage.nowMillis(now)
             for idx in imported.indices {
-                EntryUsage.markImported(&imported[idx], now: stamp)
+                imported[idx] = try SharedEntryMutationAdapter.markImported(imported[idx], now: stamp)
             }
             let document = try entryDocuments.encode(imported)
             let plan = install(document: document, replace: replace)
@@ -1721,13 +1719,13 @@ public final class VaultStore: ObservableObject {
         now: Date = Date()
     ) -> Bool {
         do {
-            var entry = try Entry.email(account: account, tags: tags, now: EntryUsage.nowMillis(now))
+            var entry = try SharedEntryDraftAdapter.email(account: account, tags: tags, now: EntryUsage.nowMillis(now))
             if !thumbnail.isEmpty {
                 guard ThumbnailCatalog.names.contains(thumbnail) else {
                     message = "The email account settings are incomplete or invalid."
                     return false
                 }
-                entry.setThumbnail(thumbnail)
+                entry = try SharedEntryMutationAdapter.setThumbnail(entry, name: thumbnail)
             }
             return add(entry)
         } catch {
@@ -1751,7 +1749,7 @@ public final class VaultStore: ObservableObject {
         do {
             let accounts = try EmailMaterial.importBackup(data, password: password)
             let stamp = EntryUsage.nowMillis(now)
-            let imported = try accounts.map { try Entry.email(account: $0, now: stamp) }
+            let imported = try accounts.map { try SharedEntryDraftAdapter.email(account: $0, now: stamp) }
             let document = try entryDocuments.encode(imported)
             let plan = install(document: document, replace: replace)
             if plan != nil { category = .emails }
@@ -1834,7 +1832,7 @@ public final class VaultStore: ObservableObject {
             var imported = try ThunderbirdImport.entries(from: data, interchange: interchange)
             let stamp = EntryUsage.nowMillis(now)
             for idx in imported.indices {
-                EntryUsage.markImported(&imported[idx], now: stamp)
+                imported[idx] = try SharedEntryMutationAdapter.markImported(imported[idx], now: stamp)
             }
             let document = try entryDocuments.encode(imported)
             let plan = install(document: document, replace: replace)
@@ -2145,8 +2143,9 @@ public final class VaultStore: ObservableObject {
             // whole batch instead of importing the first few.
             guard proposed.count < InputPolicy.maxEntries else { return .saveFailed }
             // Imported entries are stamped as just used, so they lead a **Last used** list.
-            var imported = entry
-            EntryUsage.markImported(&imported, now: stamp)
+            guard let imported = try? SharedEntryMutationAdapter.markImported(entry, now: stamp) else {
+                message = "The imported entry could not be prepared."; return .saveFailed
+            }
             distinct.insert(entry)
             proposed.append(imported)
             accepted.append(imported)
@@ -2157,7 +2156,7 @@ public final class VaultStore: ObservableObject {
         }
         guard commit(proposed) else { return .saveFailed }
         // Android shows the tab of the first imported account.
-        if let first = accepted.first { category = EntryCategory.of(first) }
+        if let first = accepted.first { category = SharedEntryListAdapter.category(first) }
         return .imported(added: accepted.count, skipped: skipped)
     }
 
