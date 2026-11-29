@@ -94,6 +94,32 @@ class LinScpInterchangeCodecTest {
             assertEquals("opaque", fields("[" + roundtrip[1].json() + "]")["future_column"])
         } finally { exported.fill(0) }
     }
+    @Test fun duplicateLinksKeepFirstMainAndTunnelTargetsInDocumentOrder() {
+        val key = (EntryJsonText.parse(LinScpVectors.bytes(LinScpVectors.plain).decodeToString()) as EntryArray).values.single() as EntryObject
+        fun login(host: String, mainLabel: String, tunnelLabel: String): EntryObject {
+            val site = """{"host":"$host","port":2222,"tunnel":{"host":"$host-jump","port":2200,"username":"ops","password":"$host-tunnel-secret"}}"""
+            val material = checkNotNull(CredentialMaterialCodec().passwordEncode(
+                listOf("url", "username", "password", LinScpInterchangeCodec.SESSION, LinScpInterchangeCodec.KEY_LABEL, LinScpInterchangeCodec.TUNNEL_LABEL),
+                listOf("sftp://$host:2222", "$host-user", "$host-secret", site, mainLabel, tunnelLabel)))
+            return try {
+                EntryObject(mapOf("type" to EntryText("PASSWORD"), "label" to EntryText(host), "secret" to EntryText(InterchangeEncoding.base32(material))))
+            } finally { material.fill(0) }
+        }
+        val jumpKey = EntryObject(key.fields + ("label" to EntryText("jump-key")))
+        val rows = (EntryJsonText.parse(codec.importDocument(EntryArray(listOf(
+            key, jumpKey, login("first", "key", "jump-key"), login("second", "key", "jump-key")
+        )).json())) as EntryArray).values.map { it as EntryObject }
+        assertEquals("\"first\"", rows[0]["ssh_host"]!!.json())
+        assertEquals("\"first-user\"", rows[0]["ssh_username"]!!.json())
+        assertEquals("\"first-secret\"", rows[0]["ssh_password"]!!.json())
+        assertEquals("\"first-jump\"", rows[1]["ssh_host"]!!.json())
+        assertEquals("\"first-tunnel-secret\"", rows[1]["ssh_password"]!!.json())
+        // Within a single session, the main target is encountered before the tunnel target.
+        val shared = (EntryJsonText.parse(codec.importDocument(EntryArray(listOf(
+            key, login("main", "key", "key")
+        )).json())) as EntryArray).values.first() as EntryObject
+        assertEquals("\"main\"", shared["ssh_host"]!!.json())
+    }
     @Test fun selectionFilteringAndLabelDeduplicationDoNotRewriteLinkedNames() {
         val raw = LinScpVectors.bytes(LinScpVectors.plain).decodeToString()
         val row = (EntryJsonText.parse(raw) as EntryArray).values.single() as EntryObject

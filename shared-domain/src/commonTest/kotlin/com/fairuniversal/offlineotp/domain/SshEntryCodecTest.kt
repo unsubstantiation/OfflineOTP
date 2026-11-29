@@ -15,7 +15,7 @@ class SshEntryCodecTest {
         val bytes = material.sshEncode("  ssh-ed25519 AAAA user@host\n", "\nPRIVATE\nKEY\n")!!
         val borrowed = bytes.copyOf()
         try {
-            assertEquals(listOf("ssh-ed25519 AAAA user@host", "PRIVATE\nKEY"), material.sshDecode(bytes)!!.values)
+            assertEquals(listOf("  ssh-ed25519 AAAA user@host\n", "\nPRIVATE\nKEY\n"), material.sshDecode(bytes)!!.values)
             assertContentEquals(borrowed, bytes)
             val legacy = byteArrayOf(0x53, 0x53, 0x48, 0x31) + bytes
             try { assertEquals(material.sshDecode(bytes)!!.values, material.sshDecode(legacy)!!.values) }
@@ -23,6 +23,21 @@ class SshEntryCodecTest {
             val padded = byteArrayOf(0, 0, 0, 3, 32, 65, 32, 0, 0, 0, 0)
             assertEquals(listOf(" A ", ""), material.sshDecode(padded)!!.values)
         } finally { bytes.fill(0); borrowed.fill(0) }
+    }
+    @Test fun keyStoragePreservesLineEndingsWhitespaceAndEmptyCompanionFields() {
+        for ((publicKey, privateKey) in listOf(
+            "ssh-ed25519 example public\n" to "-----BEGIN OPENSSH PRIVATE KEY-----\r\nbody\r\n-----END OPENSSH PRIVATE KEY-----\r\n",
+            "" to " \tPRIVATE\nKEY\n ",
+            "  PUBLIC\r\n " to "",
+            "PUBLIC" to " \n\t"
+        )) {
+            val bytes = material.sshEncode(publicKey, privateKey)!!
+            try { assertEquals(listOf(publicKey, privateKey), material.sshDecode(bytes)!!.values) }
+            finally { bytes.fill(0) }
+        }
+        // Bounds apply to the verbatim text, not a smaller trimmed representation.
+        assertNull(material.sshEncode("x".repeat(32768) + "\n", ""))
+        assertNull(material.sshEncode("", " " + "x".repeat(32768)))
     }
     @Test fun invalidMaterialIsRefusedAndUtf8ByteBoundsAreEnforced() {
         assertNull(material.sshEncode(" \n", ""))

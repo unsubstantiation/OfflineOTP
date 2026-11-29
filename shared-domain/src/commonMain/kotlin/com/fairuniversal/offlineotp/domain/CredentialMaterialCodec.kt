@@ -30,10 +30,11 @@ class CredentialMaterialCodec {
         CredentialFields(names, values)
     }
     fun sshEncode(publicKey: String, privateKey: String): ByteArray? = safely {
-        val public = publicKey.trim(); val private = privateKey.trim()
-        require(public.isNotEmpty() || private.isNotEmpty())
-        require('\u0000' !in public && '\u0000' !in private)
-        encode(null, 0, listOf(public, private), 65544, 32768)
+        // Storage is verbatim: terminal newlines and surrounding whitespace are key material,
+        // not form normalization. Validate blankness without rewriting either supplied field.
+        require(publicKey.isNotBlank() || privateKey.isNotBlank())
+        require('\u0000' !in publicKey && '\u0000' !in privateKey)
+        encode(null, 0, listOf(publicKey, privateKey), 65544, 32768)
     }
     fun sshDecode(bytes: ByteArray): CredentialFields? = safely {
         require(bytes.size in 8..65548)

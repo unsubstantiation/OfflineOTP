@@ -86,11 +86,11 @@ class LinScpInterchangeCodec {
             val user = fields.getValue("username").ifEmpty { site?.let { string(it, "username") }.orEmpty() }
             val tunnel = site?.get("tunnel") as? EntryObject
             fields[KEY_LABEL]?.takeIf { it.isNotBlank() }?.let { label ->
-                links.putIfAbsent(label, Link(host, site?.let { int(it, "port", 0) } ?: 0, user, fields.getValue("password")))
+                if (label !in links) links[label] = Link(host, site?.let { int(it, "port", 0) } ?: 0, user, fields.getValue("password"))
             }
             fields[TUNNEL_LABEL]?.takeIf { it.isNotBlank() }?.let { label ->
-                links.putIfAbsent(label, Link(tunnel?.let { string(it, "host") }.orEmpty(), tunnel?.let { int(it, "port", 0) } ?: 0,
-                    tunnel?.let { string(it, "username") }.orEmpty(), tunnel?.let { string(it, "password") }.orEmpty()))
+                if (label !in links) links[label] = Link(tunnel?.let { string(it, "host") }.orEmpty(), tunnel?.let { int(it, "port", 0) } ?: 0,
+                    tunnel?.let { string(it, "username") }.orEmpty(), tunnel?.let { string(it, "password") }.orEmpty())
             }
             val updated = row.fields.toMutableMap()
             if (string(row, "issuer").isBlank()) updated["issuer"] = EntryText(host.ifEmpty { hostFromUrl(fields.getValue("url")) })
