@@ -1,3 +1,4 @@
+@testable import OfflineOTP
 import Foundation
 import XCTest
 @testable import OfflineOTPKit
@@ -12,13 +13,13 @@ final class VaultRoundTripTests: XCTestCase {
         let vaultStore = MemoryByteStore(data: nil)
         let backupStore = MemoryByteStore(data: nil)
         let settings = MemorySettings()
-        let vault = PasswordVault(vaultFile: vaultStore, backupFile: backupStore, settings: settings)
+        let vault = PasswordVault(crypto: SharedVaultCrypto.make(), documents: SharedEntryDocumentAdapter(), vaultFile: vaultStore, backupFile: backupStore, settings: settings, persistence: SharedPersistenceAdapter())
         try vault.create(password: "correct horse battery")
         return (vault, vaultStore, backupStore)
     }
 
     private func totpEntry() throws -> Entry {
-        try Entry.parse(.object([
+        try fixtureEntry(.object([
             "secret": .string("JBSWY3DPEHPK3PXP"),
             "issuer": .string("Issuer"),
             "label": .string("alice@example.com"),
@@ -43,9 +44,9 @@ final class VaultRoundTripTests: XCTestCase {
 
     func testTheProvisionedSettingsAreTheSharedOnes() throws {
         let settings = MemorySettings()
-        let vault = PasswordVault(vaultFile: MemoryByteStore(data: nil),
+        let vault = PasswordVault(crypto: SharedVaultCrypto.make(), documents: SharedEntryDocumentAdapter(), vaultFile: MemoryByteStore(data: nil),
                                   backupFile: MemoryByteStore(data: nil),
-                                  settings: settings)
+                                  settings: settings, persistence: SharedPersistenceAdapter())
         try vault.create(password: "correct horse battery")
 
         XCTAssertEqual(settings.string(VaultSettingsKeys.authMethod), "password")
@@ -67,9 +68,9 @@ final class VaultRoundTripTests: XCTestCase {
     func testContainerRecoveryDoesNotDependOnExternalKdfSettings() throws {
         let settings = MemorySettings()
         let store = MemoryByteStore(data: nil)
-        let vault = PasswordVault(vaultFile: store,
+        let vault = PasswordVault(crypto: SharedVaultCrypto.make(), documents: SharedEntryDocumentAdapter(), vaultFile: store,
                                   backupFile: MemoryByteStore(data: nil),
-                                  settings: settings)
+                                  settings: settings, persistence: SharedPersistenceAdapter())
         try vault.create(password: "correct horse battery")
         settings.setString(VaultSettingsKeys.authKdf, "scrypt")
         XCTAssertNoThrow(try vault.open(password: "correct horse battery"))
@@ -136,8 +137,8 @@ final class VaultRoundTripTests: XCTestCase {
         try vault.save(key: unlocked.key, entries: [try totpEntry()])
         let second = try XCTUnwrap(store.data)
         XCTAssertNotEqual(first, second, "a fresh nonce is written every time")
-        XCTAssertEqual(try VaultContainer.openWithKey(unlocked.key, data: first),
-                       try VaultContainer.openWithKey(unlocked.key, data: second))
+        XCTAssertEqual(try VaultContainer.openWithKey(crypto: SharedVaultCrypto.make(), unlocked.key, data: first),
+                       try VaultContainer.openWithKey(crypto: SharedVaultCrypto.make(), unlocked.key, data: second))
     }
 
     func testBackupAndRestoreRoundTrip() throws {
@@ -146,20 +147,20 @@ final class VaultRoundTripTests: XCTestCase {
         try vault.save(key: unlocked.key, entries: [try totpEntry()])
         let original = try XCTUnwrap(store.data)
 
-        XCTAssertTrue(vault.backup())
+        XCTAssertTrue(vault.backup(key: unlocked.key))
         XCTAssertEqual(backupStore.data, original)
 
         // Replace the vault with an empty one, then promote the backup back.
         try vault.save(key: unlocked.key, entries: [])
         XCTAssertNotEqual(store.data, original)
-        XCTAssertTrue(vault.restoreBackup())
+        XCTAssertTrue(vault.restoreBackup(key: unlocked.key))
         XCTAssertEqual(store.data, original)
         XCTAssertEqual(try vault.open(password: "correct horse battery").entries.count, 1)
     }
 
     func testAnEntryThisBuildCannotDisplaySurvivesASave() throws {
         // The data-loss rule: a vault written by a client with more entry kinds must not lose them.
-        let preserved = try Entry.parse(.object([
+        let preserved = try fixtureEntry(.object([
             "secret": .string("MZXW6==="),
             "issuer": .string(""),
             "label": .string("Mail"),
@@ -190,9 +191,9 @@ final class VaultRoundTripTests: XCTestCase {
     }
 
     func testAnEmptyPasswordIsRefused() {
-        let vault = PasswordVault(vaultFile: MemoryByteStore(data: nil),
+        let vault = PasswordVault(crypto: SharedVaultCrypto.make(), documents: SharedEntryDocumentAdapter(), vaultFile: MemoryByteStore(data: nil),
                                   backupFile: MemoryByteStore(data: nil),
-                                  settings: MemorySettings())
+                                  settings: MemorySettings(), persistence: SharedPersistenceAdapter())
         XCTAssertThrowsError(try vault.create(password: "")) { error in
             XCTAssertEqual(error as? VaultWriteError, .invalidInput)
         }
@@ -211,8 +212,8 @@ final class VaultRoundTripTests: XCTestCase {
         // A settings store without a salt is a broken vault, not a wrong password: reporting it as a
         // failed authentication would make the user retype a password that was never the problem.
         let store = MemoryByteStore(data: Data([0, 1, 2, 3]))
-        let vault = PasswordVault(vaultFile: store, backupFile: MemoryByteStore(data: nil),
-                                  settings: MemorySettings())
+        let vault = PasswordVault(crypto: SharedVaultCrypto.make(), documents: SharedEntryDocumentAdapter(), vaultFile: store, backupFile: MemoryByteStore(data: nil),
+                                  settings: MemorySettings(), persistence: SharedPersistenceAdapter())
         XCTAssertThrowsError(try vault.open(password: "anything")) { error in
             XCTAssertEqual(error as? VaultOpenError, .corrupt)
         }
@@ -240,19 +241,19 @@ final class VaultRoundTripTests: XCTestCase {
             .appendingPathComponent("offlineotp-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: directory) }
 
-        let first = PasswordVault(
+        let first = PasswordVault(crypto: SharedVaultCrypto.make(), documents: SharedEntryDocumentAdapter(),
             vaultFile: FileByteStore(url: directory.appendingPathComponent("secrets.dat")),
             backupFile: FileByteStore(url: directory.appendingPathComponent("secrets.dat.bck")),
-            settings: PropertyListSettings(url: directory.appendingPathComponent("vault.plist")))
+            settings: PropertyListSettings(url: directory.appendingPathComponent("vault.plist")), persistence: SharedPersistenceAdapter())
         try first.create(password: "correct horse battery")
         let unlocked = try first.open(password: "correct horse battery")
         try first.save(key: unlocked.key, entries: [try totpEntry()])
 
         // A second PasswordVault over the same directory, as after a relaunch.
-        let second = PasswordVault(
+        let second = PasswordVault(crypto: SharedVaultCrypto.make(), documents: SharedEntryDocumentAdapter(),
             vaultFile: FileByteStore(url: directory.appendingPathComponent("secrets.dat")),
             backupFile: FileByteStore(url: directory.appendingPathComponent("secrets.dat.bck")),
-            settings: PropertyListSettings(url: directory.appendingPathComponent("vault.plist")))
+            settings: PropertyListSettings(url: directory.appendingPathComponent("vault.plist")), persistence: SharedPersistenceAdapter())
         let reopened = try second.open(password: "correct horse battery")
         XCTAssertEqual(reopened.entries.count, 1)
         // The stored seed still produces the expected code after a relaunch through real files.

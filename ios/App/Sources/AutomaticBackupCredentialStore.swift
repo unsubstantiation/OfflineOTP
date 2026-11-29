@@ -12,13 +12,11 @@ struct AutomaticBackupConfiguration: Codable, CustomStringConvertible {
     let minutes: Int
     let keep: Int
     init(folder: URL, password: String, minutes: Int, keep: Int, vaultCopy: Bool = false) throws {
-        let access = folder.startAccessingSecurityScopedResource()
-        defer { if access { folder.stopAccessingSecurityScopedResource() } }
         guard !vaultCopy || password.isEmpty else { throw VaultCryptoError.invalidParameters }
         version = vaultCopy ? 3 : 1
         mode = vaultCopy ? "vault-copy" : nil
         self.folder = folder.path; self.password = password; self.minutes = minutes; self.keep = keep
-        bookmark = access ? try folder.bookmarkData(options: [.minimalBookmark], includingResourceValuesForKeys: nil, relativeTo: nil) : nil
+        bookmark = try SharedBackupLocation.bookmark(folder)
     }
     var vaultCopy: Bool { version == 3 && mode == "vault-copy" }
     var description: String { "AutomaticBackupConfiguration(redacted)" }
@@ -27,43 +25,37 @@ struct AutomaticBackupConfiguration: Codable, CustomStringConvertible {
         defer { encoded.resetBytes(in: 0..<encoded.count) }
         guard let text = String(data: encoded, encoding: .utf8),
               AutomaticBackupConfigurationCodec().canonical(text: text) != nil,
-              folder.hasPrefix("/"), folder.utf8.count <= 4096 else { throw VaultCryptoError.invalidParameters }
-        guard let bookmark = bookmark else { return URL(fileURLWithPath: folder, isDirectory: true) }
-        guard bookmark.count <= 32768 else { throw VaultCryptoError.invalidParameters }
-        var stale = false
-        let url = try URL(resolvingBookmarkData: bookmark, options: [.withoutUI], relativeTo: nil, bookmarkDataIsStale: &stale)
-        guard !stale, url.isFileURL else { throw VaultCryptoError.invalidParameters }
-        return url
+              !folder.isEmpty else { throw VaultCryptoError.invalidParameters }
+        return try SharedBackupLocation.destination(path: folder, bookmark: bookmark)
     }
 }
 
 struct AutomaticBackupCredentialStore {
     static let filename = "automatic-backup.credentials"
     let directory: URL
-    private var url: URL { directory.appendingPathComponent(Self.filename) }
-    var exists: Bool { FileManager.default.fileExists(atPath: url.path) }
+    private let engine = IosAutomaticBackupCredentials()
+    var exists: Bool { (try? engine.exists(directory: directory.path)) ?? true }
+    private func withKey<T>(_ key: [UInt8], _ action: (KotlinByteArray) throws -> T) throws -> T {
+        guard [16, 24, 32].contains(key.count) else { throw VaultCryptoError.invalidKey }
+        let bytes = KotlinByteArray(size: Int32(key.count))
+        for (index, value) in key.enumerated() { bytes.set(index: Int32(index), value: Int8(bitPattern: value)) }
+        defer { for index in 0..<bytes.size { bytes.set(index: index, value: 0) } }
+        return try action(bytes)
+    }
     func save(_ config: AutomaticBackupConfiguration, key: [UInt8]) throws {
         _ = try config.destination()
-        if exists { guard try url.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink != true else { throw CocoaError(.fileWriteNoPermission) } }
         var document = try JSONEncoder().encode(config)
         defer { document.resetBytes(in: 0..<document.count) }
-        var encrypted = try AutomaticBackupCredentialCodec.seal(key: key, plaintext: document)
-        defer { encrypted.resetBytes(in: 0..<encrypted.count) }
-        try FileByteStore(url: url).writeAtomic(encrypted)
+        guard let text = String(data: document, encoding: .utf8) else { throw VaultCryptoError.invalidParameters }
+        try withKey(key) { try engine.save(directory: directory.path, key: $0, document: text) }
     }
     func load(key: [UInt8]) throws -> AutomaticBackupConfiguration? {
-        guard exists else { return nil }
-        let values = try url.resourceValues(forKeys: [.isSymbolicLinkKey, .isRegularFileKey])
-        guard values.isSymbolicLink != true, values.isRegularFile == true else { throw CocoaError(.fileReadNoPermission) }
-        var encrypted = try BoundedFileReader.read(url, maxBytes: AutomaticBackupCredentialCodec.maxPlaintextBytes + 32)
-        defer { encrypted.resetBytes(in: 0..<encrypted.count) }
-        var document = try AutomaticBackupCredentialCodec.open(key: key, encrypted: encrypted)
+        guard let text = try withKey(key, { try engine.load(directory: directory.path, key: $0) }) else { return nil }
+        var document = Data(text.utf8)
         defer { document.resetBytes(in: 0..<document.count) }
-        guard let text = String(data: document, encoding: .utf8),
-              let canonical = AutomaticBackupConfigurationCodec().canonical(text: text) else { throw VaultCryptoError.invalidParameters }
-        let config = try JSONDecoder().decode(AutomaticBackupConfiguration.self, from: Data(canonical.utf8))
+        let config = try JSONDecoder().decode(AutomaticBackupConfiguration.self, from: document)
         _ = try config.destination()
         return config
     }
-    func forget() throws { if exists { try FileManager.default.removeItem(at: url) } }
+    func forget() throws { try engine.forget(directory: directory.path) }
 }

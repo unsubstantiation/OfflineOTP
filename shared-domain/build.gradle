@@ -16,6 +16,9 @@ kotlin {
     iosArm64()
     iosSimulatorArm64()
     sourceSets {
+        iosMain.dependencies {
+            implementation 'dev.whyoleg.cryptography:cryptography-provider-openssl3-prebuilt:0.6.0'
+        }
         commonTest.dependencies { implementation 'org.jetbrains.kotlin:kotlin-test:2.4.21' }
     }
 }

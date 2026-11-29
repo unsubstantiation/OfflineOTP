@@ -7,10 +7,7 @@ enum SharedPasswordEntryAdapter {
     static func create(issuer: String = "", url: String = "", username: String = "", password: String,
                        note: String = "", tags: [String] = [], thumbnail: String = "", now: Int64) throws -> Entry {
         guard thumbnail.isEmpty || ThumbnailCatalog.names.contains(thumbnail) else { throw EntryError.invalidParameters }
-        let trimmedIssuer = issuer.trimmingCharacters(in: .whitespacesAndNewlines)
-        let name = trimmedIssuer.isEmpty ? url.trimmingCharacters(in: .whitespacesAndNewlines) : trimmedIssuer
-        let user = username.trimmingCharacters(in: .whitespacesAndNewlines)
-        let seed = name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? (user.isEmpty ? "Password" : user) : name
+        let seed = CredentialPresentationCodec().passwordArtworkSeed(issuer: issuer, url: url, username: username)
         return try entry(PasswordEntryCodec().create(issuer: issuer, url: url, username: username,
             password: password, note: note, tags: tags,
             thumbnail: thumbnail.isEmpty ? ThumbnailCatalog.resolveName(seed) : thumbnail, now: now))
@@ -46,5 +43,22 @@ enum SharedPasswordEntryAdapter {
         guard result.error == nil, let json = result.json,
               let entry = try SharedEntryDocumentAdapter().decode(json).first else { throw EntryError.invalidParameters }
         return entry
+    }
+}
+
+extension SharedPasswordEntryAdapter {
+    static func supportsCommonEdit(_ entry: Entry) -> Bool {
+        guard let json = try? SharedEntryDocumentAdapter().encode([entry]) else { return false }
+        return CredentialPresentationCodec().browserCommonEdit(document: json)
+    }
+    static func support(_ entry: Entry) -> PasswordCsvExport.Support {
+        guard let json = try? SharedEntryDocumentAdapter().encode([entry]) else { return .foreign }
+        let value = CredentialPresentationCodec().browserSupport(document: json)
+        if value == "NOT_PASSWORD" { return .notPassword }
+        return PasswordCsvExport.Dialect(rawValue: value).map { .exportable($0) } ?? .foreign
+    }
+    static func agreedDialect(_ entries: [Entry]) -> PasswordCsvExport.Dialect {
+        guard let json = try? SharedEntryDocumentAdapter().encode(entries) else { return .firefox }
+        return PasswordCsvExport.Dialect(rawValue: CredentialPresentationCodec().agreedDialect(document: json, fallback: "FIREFOX")) ?? .firefox
     }
 }

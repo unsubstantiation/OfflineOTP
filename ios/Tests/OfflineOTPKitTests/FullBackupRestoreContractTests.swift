@@ -1,3 +1,4 @@
+@testable import OfflineOTP
 import Foundation
 import XCTest
 @testable import OfflineOTPKit
@@ -23,20 +24,20 @@ final class FullBackupRestoreContractTests: XCTestCase {
             from: GoldenCorpus.golden("full-backup-restore.json"))
         for row in corpus.vectors {
             let data = bytes(row.dataHex)
-            let text = try EncryptedBackup.openSelected(password: row.password, data: data,
+            let text = try EncryptedBackup.openSelected(crypto: SharedVaultCrypto.make(), documents: SharedEntryDocumentAdapter(), password: row.password, data: data,
                 format: row.format, andOtpVariant: row.variant)
             XCTAssertEqual(text, row.plaintext)
-            let entries = try VaultDocument.decode(text)
+            let entries = try SharedEntryDocumentAdapter().decode(text)
             XCTAssertEqual(entries.count, 2)
             XCTAssertEqual(entries[1].counter, 9)
-            XCTAssertThrowsError(try EncryptedBackup.openSelected(password: row.password,
+            XCTAssertThrowsError(try EncryptedBackup.openSelected(crypto: SharedVaultCrypto.make(), documents: SharedEntryDocumentAdapter(), password: row.password,
                 data: data, format: "vault-copy"))
             if row.variant != "plain" {
-                XCTAssertThrowsError(try EncryptedBackup.openSelected(password: "wrong", data: data,
+                XCTAssertThrowsError(try EncryptedBackup.openSelected(crypto: SharedVaultCrypto.make(), documents: SharedEntryDocumentAdapter(), password: "wrong", data: data,
                     format: row.format, andOtpVariant: row.variant))
                 var tampered = data
                 tampered[tampered.count - 1] ^= 1
-                XCTAssertThrowsError(try EncryptedBackup.openSelected(password: row.password,
+                XCTAssertThrowsError(try EncryptedBackup.openSelected(crypto: SharedVaultCrypto.make(), documents: SharedEntryDocumentAdapter(), password: row.password,
                     data: tampered, format: row.format, andOtpVariant: row.variant))
             }
         }
@@ -44,14 +45,14 @@ final class FullBackupRestoreContractTests: XCTestCase {
 
     func testInvalidPlaintextAndUnknownSelectionAreRejected() throws {
         for text in ["[{},{}]", "[] trailing"] {
-            XCTAssertThrowsError(try EncryptedBackup.openSelected(password: "",
+            XCTAssertThrowsError(try EncryptedBackup.openSelected(crypto: SharedVaultCrypto.make(), documents: SharedEntryDocumentAdapter(), password: "",
                 data: Data(text.utf8), format: "andotp", andOtpVariant: "plain"))
         }
-        XCTAssertThrowsError(try EncryptedBackup.openSelected(password: "",
+        XCTAssertThrowsError(try EncryptedBackup.openSelected(crypto: SharedVaultCrypto.make(), documents: SharedEntryDocumentAdapter(), password: "",
             data: Data([0xc0, 0xaf]), format: "andotp", andOtpVariant: "plain"))
-        XCTAssertThrowsError(try EncryptedBackup.openSelected(password: "",
+        XCTAssertThrowsError(try EncryptedBackup.openSelected(crypto: SharedVaultCrypto.make(), documents: SharedEntryDocumentAdapter(), password: "",
             data: Data("[]".utf8), format: "unknown"))
-        XCTAssertEqual(try EncryptedBackup.openSelected(password: "", data: Data("[]".utf8),
+        XCTAssertEqual(try EncryptedBackup.openSelected(crypto: SharedVaultCrypto.make(), documents: SharedEntryDocumentAdapter(), password: "", data: Data("[]".utf8),
             format: "andotp", andOtpVariant: "plain"), "[]")
     }
 }

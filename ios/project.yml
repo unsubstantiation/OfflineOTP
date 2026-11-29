@@ -97,6 +97,18 @@ targets:
     platform: iOS
     sources:
       - path: App/Tests
+      - path: Tests/OfflineOTPKitTests/GoldenVaultTests.swift
+      - path: Tests/OfflineOTPKitTests/FullBackupRestoreContractTests.swift
+      - path: Tests/OfflineOTPKitTests/VaultRoundTripTests.swift
+      - path: Tests/OfflineOTPKitTests/BackupRestoreTests.swift
+      - path: Tests/OfflineOTPKitTests/EntryListProjectionTests.swift
+      - path: Tests/OfflineOTPKitTests/PersistenceInterruptionTests.swift
+      - path: Tests/OfflineOTPKitTests/PropertyListSettingsAtomicTests.swift
+      - path: Tests/OfflineOTPKitTests/VaultContainerTests.swift
+      - path: Tests/OfflineOTPKitTests/GoldenBackupTests.swift
+      - path: Tests/OfflineOTPKitTests/AutomaticBackupCredentialCodecTests.swift
+      - path: Tests/OfflineOTPKitTests/HardwareUnlockEnvelopeTests.swift
+      - path: Tests/OfflineOTPKitTests/GoldenCorpus.swift
       - path: ../desktop/src/test/resources/golden/portable-entry-metadata.json
         buildPhase: resources
       - path: ../desktop/src/test/resources/golden/portable-entry-documents.json

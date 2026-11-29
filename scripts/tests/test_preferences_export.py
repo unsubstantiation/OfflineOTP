@@ -30,12 +30,13 @@ def read(path: Path) -> str:
 class PreferencesFormatTest(unittest.TestCase):
     def test_the_codec_exists_on_every_client(self):
         self.assertTrue((CORE / "PreferencesExport.kt").is_file())
-        self.assertTrue((IOS_KIT / "PreferencesExport.swift").is_file())
+        self.assertFalse((IOS_KIT / "PreferencesExport.swift").exists())
+        self.assertTrue((ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/IosPreferencesCodec.kt").is_file())
         self.assertTrue((APP / "Utilities/AndroidPreferencesPort.kt").is_file())
         self.assertTrue((DESKTOP / "storage/DesktopPreferencesPort.kt").is_file())
         self.assertTrue((ROOT / "core/src/test/kotlin/com/fairuniversal/offlineotp/Utilities/"
                          "PreferencesExportTest.kt").is_file())
-        self.assertTrue((ROOT / "ios/Tests/OfflineOTPKitTests/PreferencesExportTests.swift").is_file())
+        self.assertFalse((ROOT / "ios/Tests/OfflineOTPKitTests/PreferencesExportTests.swift").exists())
 
     def test_device_bound_material_is_documented_and_never_catalogued(self):
         kotlin = read(CORE / "PreferencesExport.kt")
@@ -59,10 +60,10 @@ class PreferencesFormatTest(unittest.TestCase):
         self.assertIn(".put(\"platform\", platform)", kotlin)
         self.assertIn('plan.error == "PLATFORM"', kotlin)
         self.assertIn("if (source != platform)", read(ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/PreferencesInterchangeCodec.kt"))
-        swift = read(IOS_KIT / "PreferencesExport.swift")
+        swift = read(IOS_KIT / "PreferencesSettings.swift")
         self.assertIn("case wrongPlatform(source: String, target: String)", swift)
-        self.assertIn("guard source == platform else", swift)
-        self.assertIn("func apply(_ bytes: Data", swift)
+        self.assertNotIn("parseDocument", swift)
+        self.assertIn("func apply(_ bytes: Data", read(IOS_APP / "SharedPreferences.swift"))
 
     def test_the_desktop_catalog_is_its_two_real_settings(self):
         kotlin = read(CORE / "PreferencesExport.kt")
@@ -76,7 +77,7 @@ class PreferencesFormatTest(unittest.TestCase):
         port = read(DESKTOP / "storage/DesktopPreferencesPort.kt")
         self.assertIn("PreferencesExport.setting(key, PreferencesExport.PLATFORM_DESKTOP)", port)
 
-        swift = read(IOS_KIT / "PreferencesExport.swift")
+        swift = read(IOS_KIT / "PreferencesSettings.swift")
         for key in ("tagFunctionalityKey", "showPrevTokenKey", "showIndividualTimeoutsKey", "splitGroupSizeKey", "searchIncludesKey"):
             self.assertIn(key, swift)
 
@@ -134,19 +135,19 @@ class PreferencesWiringTest(unittest.TestCase):
         view = read(IOS_APP / "ComposeVaultHost.swift")
         self.assertIn('row("prefsExport", "Export preferences…")', view)
         self.assertIn('row("prefsImport", "Import preferences…")', view)
-        self.assertIn("PreferencesExport.export(store.preferencesPort, interchange: store.interchangePolicy)", view)
+        self.assertIn("SharedPreferences.export(store.preferencesPort)", view)
         # The picked file is confirmed in a shared Compose surface; this adapter applies it.
         self.assertIn('case "prefsImport": kind = "preferences"', view)
         # `apply`, not `import`: the latter is a declaration keyword in Swift.
-        self.assertIn("PreferencesExport.apply(pendingImport, into: store.preferencesPort, interchange: store.interchangePolicy)", view)
+        self.assertIn("SharedPreferences.apply(pendingImport, into: store.preferencesPort)", view)
         self.assertIn("store.reloadInactivityLock()", view)
         picker = read(IOS_APP / "NativeFilePicker.swift")
         self.assertIn("UIDocumentPickerViewController(forExporting:", picker)
-        self.assertIn("public static func apply(_ bytes: Data", read(IOS_KIT / "PreferencesExport.swift"))
+        self.assertNotIn("public static func apply(_ bytes: Data", read(IOS_KIT / "PreferencesSettings.swift"))
         store = read(IOS_APP / "VaultStore.swift")
-        self.assertIn("public var preferencesPort: PreferencesExport.SettingsPort", store)
+        self.assertIn("public var preferencesPort: PreferencesExport.AtomicSettingsPort", store)
         self.assertIn("SortMode.stored(settings.string(SortMode.settingsKey))", store)
-        self.assertIn('public static let sortModeKey = "ui_sort_mode"', read(IOS_KIT / "PreferencesExport.swift"))
+        self.assertIn('public static let sortModeKey = "ui_sort_mode"', read(IOS_KIT / "PreferencesSettings.swift"))
         # The vault's own material is not readable through the port.
         self.assertIn("case .secret, .deviceBound:", store)
         # The port's write is non-throwing, so a port must not `throw` inside it.
@@ -160,7 +161,8 @@ class PreferencesWiringTest(unittest.TestCase):
         kit = read(IOS_KIT / "PasswordVault.swift")
         self.assertIn("func remove(_ key: String)", kit)
         self.assertIn("public func remove(_ key: String) { }", kit)
-        self.assertIn("public func remove(_ key: String) {\n        guard values.removeValue(forKey: key) != nil else { return }", kit)
+        bridge = read(ROOT / "ios/App/Sources/SharedPropertyListSettings.swift")
+        self.assertIn("try? engine.remove(key: key)", bridge)
 
     def test_the_sandbox_executes_the_ports(self):
         run = read(SANDBOX / "run.sh")
@@ -168,6 +170,19 @@ class PreferencesWiringTest(unittest.TestCase):
         self.assertIn("Utilities/AndroidPreferencesPort.kt", run)
         checks = read(SANDBOX / "Checks.kt")
         self.assertIn("portable preferences export", checks)
+
+    def test_ios_interchange_is_shared_and_application_requires_atomic_port(self):
+        self.assertFalse((IOS_KIT / "PreferencesExport.swift").exists())
+        vocabulary = read(IOS_KIT / "PreferencesSettings.swift")
+        for retired in ("parseDocument", "JSONSerialization", "static let catalog", "static let neverExported", "public static func apply", "public static func export"):
+            self.assertNotIn(retired, vocabulary)
+        service = read(IOS_APP / "SharedPreferences.swift")
+        for required in ("IosPreferencesCodec().plan(", "IosPreferencesCodec().catalog", "IosPreferencesCodec().export(", "into port: PreferencesExport.AtomicSettingsPort", "try port.writeBatch(values)"):
+            self.assertIn(required, service)
+        self.assertLess(service.index("let ready = try plan(bytes)"), service.index("try port.writeBatch(values)"))
+        self.assertNotIn("port.write(", service)
+        boundary = read(IOS_KIT / "InterchangeAdapter.swift")
+        self.assertNotIn("func preferences(", boundary)
 
 
 if __name__ == "__main__":

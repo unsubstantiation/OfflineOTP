@@ -1,3 +1,4 @@
+@testable import OfflineOTP
 import Foundation
 import XCTest
 @testable import OfflineOTPKit
@@ -20,10 +21,10 @@ final class GoldenBackupTests: XCTestCase {
         XCTAssertEqual(header.encrypted.count,
                        goldenBytes.count - EncryptedBackup.argon2HeaderBytes)
 
-        let opened = try EncryptedBackup.open(password: GoldenCorpus.password, data: goldenBytes)
+        let opened = try EncryptedBackup.open(crypto: SharedVaultCrypto.make(), documents: SharedEntryDocumentAdapter(), password: GoldenCorpus.password, data: goldenBytes)
         XCTAssertEqual(opened, expectedText)
 
-        let resealed = try EncryptedBackup.sealArgon2id(
+        let resealed = try EncryptedBackup.sealArgon2id(crypto: SharedVaultCrypto.make(),
             password: GoldenCorpus.password,
             plain: expectedText,
             memoryKiB: VaultCrypto.argon2MemoryKiB,
@@ -36,7 +37,7 @@ final class GoldenBackupTests: XCTestCase {
     }
 
     func testTheGoldenBackupOpensToTheSharedDocument() throws {
-        let opened = try EncryptedBackup.open(password: GoldenCorpus.password,
+        let opened = try EncryptedBackup.open(crypto: SharedVaultCrypto.make(), documents: SharedEntryDocumentAdapter(), password: GoldenCorpus.password,
                                               data: try GoldenCorpus.golden("otp_accounts.json.aes"))
         XCTAssertEqual(opened, try GoldenCorpus.goldenText("expected-vault.json"))
     }
@@ -44,7 +45,7 @@ final class GoldenBackupTests: XCTestCase {
     func testTheGoldenBackupReframesToTheSameBytes() throws {
         // Deterministic re-seal with the fixture's own salt, nonce and iteration count. This is the
         // test that proves the header framing and the full-key (not halved) derivation.
-        let resealed = try EncryptedBackup.seal(
+        let resealed = try EncryptedBackup.seal(crypto: SharedVaultCrypto.make(),
             password: GoldenCorpus.password,
             plain: try GoldenCorpus.goldenText("expected-vault.json"),
             iterations: GoldenCorpus.backupIterations,
@@ -66,7 +67,7 @@ final class GoldenBackupTests: XCTestCase {
     }
 
     func testARealDesktopNoteExportKeepsItsUnicodeNote() throws {
-        let entries = try EncryptedBackup.openEntries(
+        let entries = try EncryptedBackup.openEntries(crypto: SharedVaultCrypto.make(), documents: SharedEntryDocumentAdapter(),
             password: GoldenCorpus.password,
             data: try GoldenCorpus.golden("desktop-note-export.json.aes"))
         guard let note = entries.first(where: { $0.kind == .note }) else {
@@ -83,7 +84,7 @@ final class GoldenBackupTests: XCTestCase {
     }
 
     func testARealDesktopSshExportKeepsItsKeyMaterial() throws {
-        let entries = try EncryptedBackup.openEntries(
+        let entries = try EncryptedBackup.openEntries(crypto: SharedVaultCrypto.make(), documents: SharedEntryDocumentAdapter(),
             password: GoldenCorpus.password,
             data: try GoldenCorpus.golden("desktop-ssh-export.json.aes"))
         guard let key = entries.first(where: { $0.kind == .sshKey }) else {
@@ -96,7 +97,7 @@ final class GoldenBackupTests: XCTestCase {
     }
 
     func testARealDesktopPrivacyExportKeepsHiddenAndRevealedEntries() throws {
-        let entries = try EncryptedBackup.openEntries(
+        let entries = try EncryptedBackup.openEntries(crypto: SharedVaultCrypto.make(), documents: SharedEntryDocumentAdapter(),
             password: GoldenCorpus.password,
             data: try GoldenCorpus.golden("desktop-privacy-export.json.aes"))
         XCTAssertEqual(entries.count, 4)
@@ -107,7 +108,7 @@ final class GoldenBackupTests: XCTestCase {
 
     func testAWrongBackupPasswordIsRejected() throws {
         let data = try GoldenCorpus.golden("otp_accounts.json.aes")
-        XCTAssertThrowsError(try EncryptedBackup.open(password: GoldenCorpus.password + "-wrong",
+        XCTAssertThrowsError(try EncryptedBackup.open(crypto: SharedVaultCrypto.make(), documents: SharedEntryDocumentAdapter(), password: GoldenCorpus.password + "-wrong",
                                                       data: data))
     }
 

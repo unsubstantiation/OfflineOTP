@@ -1,0 +1,43 @@
+@file:OptIn(kotlinx.cinterop.ExperimentalForeignApi::class)
+
+package com.fairuniversal.offlineotp.domain
+
+import kotlinx.cinterop.*
+import platform.Foundation.*
+import kotlin.test.*
+
+/** Real Foundation binding tests. Provider grants/stale bookmark scenarios also need device gates. */
+class AppleBackupLocationTest {
+    @Test fun localLocationsAndExplicitLeaseClosePreserveUrlAndDoNotNeedProviderGrants() {
+        val engine = IosBackupLocation()
+        val url = NSURL.fileURLWithPath(NSTemporaryDirectory(), isDirectory = true)
+        val path = checkNotNull(url.path)
+        val lease = engine.lease(url)
+        try {
+            val local = engine.destination(path, null)
+            assertEquals(path, local.path)
+            assertEquals("file", local.scheme)
+            val optionalBookmark = engine.bookmark(url)
+            if (optionalBookmark != null) {
+                try { assertEquals(path, engine.destination(path, optionalBookmark).path) }
+                finally { optionalBookmark.fill(0) }
+            }
+        } finally { lease.close(); lease.close() }
+    }
+    @Test fun resolvingARealBookmarkAndInvalidBookmarkNeverSilentlyFallsBack() = memScoped {
+        val url = NSURL.fileURLWithPath(NSTemporaryDirectory(), isDirectory = true)
+        val error = alloc<ObjCObjectVar<NSError?>>(); error.value = null
+        val data = checkNotNull(url.bookmarkDataWithOptions(NSURLBookmarkCreationMinimalBookmark,
+            includingResourceValuesForKeys = null, relativeToURL = null, error = error.ptr))
+        val bytes = checkNotNull(data.bytes).reinterpret<ByteVar>().readBytes(data.length.toInt())
+        try {
+            val engine = IosBackupLocation()
+            // A bookmarked URL takes precedence over an unrelated stored path.
+            assertEquals(url.path, engine.destination("/unrelated-fallback", bytes).path)
+            assertFails { engine.destination("/unrelated-fallback", byteArrayOf(1, 2, 3)) }
+            assertFails { engine.destination("/unrelated-fallback", byteArrayOf()) }
+            assertFails { engine.destination("relative", null) }
+            assertFails { engine.lease(checkNotNull(NSURL.URLWithString("https://example.invalid/"))) }
+        } finally { bytes.fill(0) }
+    }
+}

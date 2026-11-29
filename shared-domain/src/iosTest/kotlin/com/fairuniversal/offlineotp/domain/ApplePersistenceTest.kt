@@ -1,0 +1,43 @@
+@file:OptIn(kotlinx.cinterop.ExperimentalForeignApi::class)
+
+package com.fairuniversal.offlineotp.domain
+
+import platform.Foundation.NSFileManager
+import platform.Foundation.NSTemporaryDirectory
+import platform.Foundation.NSUUID
+import kotlin.test.*
+
+/** Apple runtime gate, not exercised by the desktop test runner. */
+class ApplePersistenceTest {
+    @Test fun nativeAtomicStoreAndExecutorCreateBackupRekeyRestore() {
+        val directory = NSTemporaryDirectory() + "offlineotp-" + NSUUID().UUIDString
+        try {
+            val live = IosAtomicFileStore("$directory/vault")
+            val backup = IosAtomicFileStore("$directory/backup")
+            val crypto = VaultCryptoEngine(AppleVaultCryptoPrimitives())
+            val executor = VaultPersistenceExecutor(crypto)
+            val key = ByteArray(16) { 1 }; val nextKey = ByteArray(16) { 2 }
+            val original = crypto.sealRandom("[]".encodeToByteArray(), key)
+            assertTrue(executor.canInitialize(live, backup))
+            assertTrue(executor.commit(live, backup, original, key, "[]", null, null, false, true).saved)
+            val next = crypto.sealRandom("[]".encodeToByteArray(), nextKey)
+            assertTrue(executor.commit(live, backup, next, nextKey, "[]", original, key, true, false).saved)
+            assertContentEquals(original, backup.read()); assertContentEquals(next, live.read())
+            assertFalse(executor.restore(live, backup, nextKey).saved)
+            assertTrue(executor.restore(live, backup, key).saved)
+            assertContentEquals(original, live.read()); assertContentEquals(original, backup.read())
+            assertFalse(live.hasPending()); assertFalse(backup.hasPending())
+        } finally { NSFileManager.defaultManager.removeItemAtPath(directory, null) }
+    }
+    @Test fun orphanIsPreservedAndBlocksInitialization() {
+        val directory = NSTemporaryDirectory() + "offlineotp-" + NSUUID().UUIDString
+        try {
+            val orphan = IosAtomicFileStore("$directory/vault.pending.orphan")
+            orphan.writeAtomic(byteArrayOf(1))
+            val live = IosAtomicFileStore("$directory/vault")
+            assertTrue(live.hasPending())
+            assertFalse(IosVaultPersistence().canInitialize(live, IosAtomicFileStore("$directory/backup")))
+            assertContentEquals(byteArrayOf(1), orphan.read())
+        } finally { NSFileManager.defaultManager.removeItemAtPath(directory, null) }
+    }
+}

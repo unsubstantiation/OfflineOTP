@@ -24,7 +24,7 @@ final class SharedEntryDocumentAdapterTests: XCTestCase {
             var entries = try adapter.decode(row.document)
             let original = entries[0].fields
             XCTAssertEqual(entries[0].kind?.rawValue, row.kind)
-            entries[0].set("label", .string("edited " + row.kind))
+            entries[0] = try fixturePatch(entries[0], "label", .string("edited " + row.kind))
             let reloaded = try adapter.decode(adapter.encode(entries))
             var expected = original
             expected["label"] = .string("edited " + row.kind)
@@ -47,11 +47,11 @@ final class SharedEntryDocumentAdapterTests: XCTestCase {
         let source = #"[{"secret":"JBSWY3DPEHPK3PXP","label":"synthetic","future":{"huge":123456789012345678901234567890,"decimal":1.2300e-15,"wide":1e9999}}]"#
         let adapter = SharedEntryDocumentAdapter()
         var entry = try XCTUnwrap(adapter.decode(source).first)
-        XCTAssertNoThrow(try EncryptedBackup.openSelected(password: "", data: Data(source.utf8),
-            format: "andotp", andOtpVariant: "plain", documents: adapter))
+        XCTAssertNoThrow(try EncryptedBackup.openSelected(crypto: SharedVaultCrypto.make(), documents: adapter, password: "", data: Data(source.utf8),
+            format: "andotp", andOtpVariant: "plain"))
         let original = entry.validatedExtensionFields
-        entry.set("label", .string("edited"))
-        let edited = try SharedEntryMetadataAdapter.roundTrip(entry)
+        entry = try fixturePatch(entry, "label", .string("edited"))
+        let edited = try XCTUnwrap(adapter.decode(adapter.encode([entry])).first)
         XCTAssertEqual(edited.validatedExtensionFields, original)
         let output = try adapter.encode([edited])
         for token in ["123456789012345678901234567890", "1.2300e-15", "1e9999"] {
@@ -70,7 +70,7 @@ final class SharedEntryDocumentAdapterTests: XCTestCase {
             if row.kind == "PASSWORD" {
                 replacement = try SharedPasswordEntryAdapter.edit(entry, draft: ["password": "changed synthetic"], tags: entry.tags, thumbnail: entry.thumbnail)
             } else {
-                replacement = try EmailPasswordInput(incoming: "changed synthetic", outgoing: [""]).build(existing: entry)
+                replacement = try SharedEmailEntryAdapter.passwords(entry, input: EmailPasswordInput(incoming: "changed synthetic", outgoing: [""]))
             }
             XCTAssertEqual(replacement.validatedExtensionFields, entry.validatedExtensionFields)
             XCTAssertTrue(try adapter.encode([replacement]).contains("1e9999"))

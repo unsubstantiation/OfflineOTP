@@ -56,17 +56,18 @@ class SharedEmailEntryTest(unittest.TestCase):
         self.assertIn('SharedEmailEntryAdapter.manualAccount(draft: draft)', host)
         adapter = (APP / 'SharedEmailEntryAdapter.swift').read_text()
         self.assertIn('EmailEntryCodec().manualAccount(', adapter)
-        self.assertIn('defer { for index in bytes.indices { bytes[index] = 0 } }', adapter)
+        self.assertIn('CredentialPresentationCodec().emailMaterial(json: json)', adapter)
+        self.assertNotIn('EmailMaterial.decode(', adapter)
 
     def test_plain_backup_interpretation_is_shared_for_preview_and_import(self):
         store = (APP / 'VaultStore.swift').read_text()
         self.assertNotIn('EmailMaterial.importBackup(', store)
         self.assertEqual(2, store.count('SharedEmailEntryAdapter.importBackup('))
         adapter = (APP / 'SharedEmailEntryAdapter.swift').read_text()
-        self.assertIn('EmailMaterial.backupPlaintext(', adapter)
-        self.assertIn('FairEmailBackupCodec().importPlain(', adapter)
+        self.assertNotIn('EmailMaterial.backupPlaintext(', adapter)
+        self.assertIn('IosFairEmailImporter().importFile(', adapter)
         self.assertNotIn('EmailMaterial.importBackup(', adapter)
-        self.assertIn('defer { for index in plain.indices { plain[index] = 0 } }', adapter)
+        self.assertIn('defer { for index in 0..<bytes.size { bytes.set(index: index, value: 0) } }', adapter)
 
     def test_fairemail_export_has_no_swift_serializer(self):
         store = (APP / 'VaultStore.swift').read_text()
@@ -85,3 +86,39 @@ class SharedEmailEntryTest(unittest.TestCase):
         store = (APP / 'VaultStore.swift').read_text()
         self.assertEqual(2, store.count('SharedEmailEntryAdapter.importThunderbird('))
         self.assertIn('SharedEmailEntryAdapter.exportThunderbird(', store)
+
+
+class FairEmailTransportRetirementTest(unittest.TestCase):
+    def test_native_crypto_inflation_and_backup_parser_are_retired(self):
+        material = (ROOT / 'ios/Sources/OfflineOTPKit/EmailCredentials.swift').read_text()
+        for retired in ('import CryptoKit', 'import CommonCrypto', 'import zlib', 'func backupPlaintext(', 'func importBackup(', 'func needsPassword(', 'func gunzip(', 'func decryptFairEmailBackup(', 'func aesCbcDecrypt('):
+            self.assertNotIn(retired, material)
+        adapter = (APP / 'SharedEmailEntryAdapter.swift').read_text()
+        self.assertIn('IosFairEmailImporter().needsPassword(', adapter)
+        self.assertIn('IosFairEmailImporter().importFile(', adapter)
+        shared = (ROOT / 'shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/FairEmailImport.kt').read_text()
+        for required in ('decrypted?.fill(0)', 'inflated?.fill(0)', 'encodedPassword?.fill(0)', 'key?.fill(0)', 'MAX_BYTES = 8 * 1024 * 1024'):
+            self.assertIn(required, shared)
+        apple = (ROOT / 'shared-domain/src/iosMain/kotlin/com/fairuniversal/offlineotp/domain/IosFairEmailImporter.kt').read_text()
+        for required in ('CryptographyProvider.Openssl3', '65536 else 120000', 'inflateEnd(stream.ptr)', 'output.fill(0)', 'stream.avail_in != 0u'):
+            self.assertIn(required, apple)
+        self.assertNotIn('CCCryptorGCM', apple)
+
+
+class CredentialReadRetirementTest(unittest.TestCase):
+    def test_native_credential_engines_and_factories_are_deleted(self):
+        material = (ROOT / 'ios/Sources/OfflineOTPKit/EmailCredentials.swift').read_text()
+        for retired in ('func decode(', 'func encode(', 'func create(', 'func details(', 'func build(', 'func apply(', 'func putInto(', 'func fromEntry(', 'func updated(', 'func fields('):
+            self.assertNotIn(retired, material)
+        password = (ROOT / 'ios/Sources/OfflineOTPKit/PasswordCredentials.swift').read_text()
+        for retired in ('func decode(', 'func encode', 'enum BrowserPasswordCsv', 'func entries(', 'trimmingCharacters', 'lowercased()'):
+            self.assertNotIn(retired, password)
+        entry = (ROOT / 'ios/Sources/OfflineOTPKit/Entry.swift').read_text()
+        for retired in ('return try PasswordMaterial.decode', 'return try EmailMaterial.decode', 'public static func password(', 'public static func passwordArchive(', 'public static func email('):
+            self.assertNotIn(retired, entry)
+        adapter = (APP / 'SharedEntryDocumentAdapter.swift').read_text()
+        self.assertIn('credentialProjection: projection', adapter)
+        self.assertIn('CredentialPresentationCodec()', adapter)
+        host = (APP / 'ComposeVaultHost.swift').read_text()
+        for shared in ('editInput(', 'passwordInput(', 'settingsInput(', 'updated(', 'details('):
+            self.assertIn('SharedEmailEntryAdapter.' + shared, host)

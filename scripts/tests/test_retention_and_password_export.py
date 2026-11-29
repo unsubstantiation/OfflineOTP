@@ -153,7 +153,7 @@ class BrowserPasswordExportTest(unittest.TestCase):
         view = details
         self.assertIn("case\"csvExport\":", view.replace(" ", ""))
         self.assertIn("onExport(csv.data, \"passwords.csv\")", view)
-        self.assertIn("PasswordCsvExport.supportsCommonEdit(entry, interchange: store.interchangePolicy)", view)
+        self.assertIn("SharedPasswordEntryAdapter.supportsCommonEdit(entry)", view)
         self.assertIn('row("csvExport", "Export passwords as browser CSV…")', view)
         self.assertIn("public func exportBrowserPasswordsCsv()", read(IOS_APP / "VaultStore.swift"))
         store = read(IOS_APP / "VaultStore.swift")

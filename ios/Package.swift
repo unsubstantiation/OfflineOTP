@@ -1,16 +1,15 @@
 // swift-tools-version:5.9
 import PackageDescription
 
-// The portable half of the OfflineOTP iOS client: the vault, backup and token formats shared with
-// the Android app and the desktop client. No SwiftUI and no app target lives here, so the format
-// layer can be unit-tested on a plain macOS runner without a simulator, a signing identity or an
-// Apple developer account. See docs/ios-client-plan.md.
+// Transitional native service/persistence package. Shared Kotlin owns entry models and crypto.
+// Remaining independent service tests can run in SwiftPM; model/crypto-dependent integration
+// suites below are registered in ios/project.yml against the app's actual Kotlin framework.
 
 let targets: [Target] = [
     .target(name: "OfflineOTPKit"),
     .testTarget(name: "OfflineOTPKitTests", dependencies: ["OfflineOTPKit"],
                 // Read from the source tree through #filePath, not bundled.
-                exclude: ["Fixtures"]),
+                exclude: ["Fixtures", "AutomaticBackupCredentialCodecTests.swift", "BackupRestoreTests.swift", "EntryListProjectionTests.swift", "FullBackupRestoreContractTests.swift", "GoldenBackupTests.swift", "GoldenVaultTests.swift", "HardwareUnlockEnvelopeTests.swift", "PersistenceInterruptionTests.swift", "PropertyListSettingsAtomicTests.swift", "VaultContainerTests.swift", "VaultRoundTripTests.swift"]),
 ]
 
 let package = Package(

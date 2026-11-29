@@ -1,25 +1,21 @@
 import XCTest
+import Foundation
 import OfflineOTPKit
 import OfflineOTPPresentation
 @testable import OfflineOTP
 
 final class SharedPersistenceAdapterTests: XCTestCase {
-    func testProductionAndOracleRequireBackupAndOneShotPromotion() {
-        let adapters: [PersistenceAdapter] = [SharedPersistenceAdapter(), NativePersistenceAdapter()]
-        for adapter in adapters {
-            let transaction = adapter.transaction(requiresBackup: true)
-            XCTAssertFalse(transaction.beginPromotion())
-            XCTAssertFalse(transaction.backedUp())
-            XCTAssertTrue(transaction.verified())
-            XCTAssertFalse(transaction.beginPromotion())
-            XCTAssertTrue(transaction.backedUp())
-            XCTAssertTrue(transaction.beginPromotion())
-            XCTAssertTrue(transaction.promoted())
-            XCTAssertFalse(transaction.promoted())
-            XCTAssertFalse(transaction.beginPromotion())
-            XCTAssertFalse(adapter.canInitialize(vaultExists: false, backupExists: true))
-            XCTAssertTrue(adapter.canInitialize(vaultExists: false, backupExists: false))
-        }
+    func testProductionBlocksInitializationWhenRollbackOrPendingExists() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let vault = FileByteStore(url: directory.appendingPathComponent("vault"))
+        let backup = FileByteStore(url: directory.appendingPathComponent("backup"))
+        let adapter = SharedPersistenceAdapter()
+        XCTAssertTrue(adapter.canInitialize(vault: vault, backup: backup))
+        try Data([1]).write(to: directory.appendingPathComponent("vault.pending.orphan"))
+        XCTAssertFalse(adapter.canInitialize(vault: vault, backup: backup))
+        XCTAssertFalse(vault.exists())
     }
 
     func testSharedJournalDoesNotDiscardAmbiguousOrCommittedWork() {

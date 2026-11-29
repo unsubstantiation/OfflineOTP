@@ -39,42 +39,42 @@ public enum VaultContainer {
             iterations: iterations, parallelism: parallelism))
     }
 
-    public static func deriveKey(password: String, header: Header) throws -> [UInt8] {
+    public static func deriveKey(crypto: VaultCrypto, password: String, header: Header) throws -> [UInt8] {
         guard !password.isEmpty, password.utf16.count <= InputPolicy.maxTextChars else { throw VaultOpenError.authenticationFailed }
         let credentials: VaultCrypto.Credentials
         if header.kdf == VaultCrypto.kdfArgon2id {
-            credentials = try VaultCrypto.argon2idCredentials(password: password, salt: header.salt, memoryKiB: header.memoryKiB,
+            credentials = try crypto.argon2idCredentials(password: password, salt: header.salt, memoryKiB: header.memoryKiB,
                 iterations: header.iterations, parallelism: header.parallelism)
         } else {
-            credentials = try VaultCrypto.credentials(password: password, salt: header.salt, iterations: header.iterations)
+            credentials = try crypto.credentials(password: password, salt: header.salt, iterations: header.iterations)
         }
-        // Swift/CryptoKit may retain immutable/COW temporaries; physical zeroization is not promised.
+        // Native projection arrays may retain COW temporaries; physical zeroization is not promised.
         return credentials.key
     }
-    public static func open(password: String, data: Data, protocolPolicy: VaultProtocolAdapter = NativeVaultProtocolAdapter()) throws -> Data {
+    public static func open(crypto: VaultCrypto, password: String, data: Data, protocolPolicy: VaultProtocolAdapter = NativeVaultProtocolAdapter()) throws -> Data {
         let descriptor = try header(data, protocolPolicy: protocolPolicy)
-        var key = try deriveKey(password: password, header: descriptor)
+        var key = try deriveKey(crypto: crypto, password: password, header: descriptor)
         defer { for i in key.indices { key[i] = 0 } }
-        return try openWithKey(key, data: data, protocolPolicy: protocolPolicy)
+        return try openWithKey(crypto: crypto, key, data: data, protocolPolicy: protocolPolicy)
     }
-    public static func openWithKey(_ key: [UInt8], data: Data, protocolPolicy: VaultProtocolAdapter = NativeVaultProtocolAdapter()) throws -> Data {
+    public static func openWithKey(crypto: VaultCrypto, _ key: [UInt8], data: Data, protocolPolicy: VaultProtocolAdapter = NativeVaultProtocolAdapter()) throws -> Data {
         let descriptor = try header(data, protocolPolicy: protocolPolicy)
         guard key.count == (descriptor.kdf == VaultCrypto.kdfArgon2id ? 32 : 16) else { throw VaultOpenError.authenticationFailed }
-        return try VaultCrypto.open(Data(data.dropFirst(headerBytes)), key: key, authenticating: descriptor.bytes)
+        return try crypto.open(Data(data.dropFirst(headerBytes)), key: key, authenticating: descriptor.bytes)
     }
-    public static func seal(key: [UInt8], header: Header, plaintext: Data, protocolPolicy: VaultProtocolAdapter = NativeVaultProtocolAdapter()) throws -> Data {
+    public static func seal(crypto: VaultCrypto, key: [UInt8], header: Header, plaintext: Data, protocolPolicy: VaultProtocolAdapter = NativeVaultProtocolAdapter()) throws -> Data {
         guard !plaintext.isEmpty, plaintext.count <= maxPlaintextBytes,
               key.count == (header.kdf == VaultCrypto.kdfArgon2id ? 32 : 16) else { throw VaultWriteError.invalidInput }
         let descriptor = Header(bytes: try protocolPolicy.makeVaultHeader(kdf: header.kdf, salt: header.salt,
             memoryKiB: header.memoryKiB, iterations: header.iterations, parallelism: header.parallelism))
-        let sealed = try VaultCrypto.seal(plaintext, key: key, nonce: VaultCrypto.randomBytes(12), authenticating: descriptor.bytes)
+        let sealed = try crypto.seal(plaintext, key: key, nonce: crypto.randomBytes(12), authenticating: descriptor.bytes)
         return descriptor.bytes + sealed
     }
     static func nativeCheckedHeader(_ bytes: Data) throws -> Data {
         guard bytes.count == headerBytes, isContainer(bytes), bytes[8] == 1, bytes[9] == 1, bytes[11] == 0 else { throw VaultOpenError.corrupt }
         let memory = intAt(bytes, 12), iterations = intAt(bytes, 16), parallelism = intAt(bytes, 20)
         if bytes[10] == 1 {
-            do { try Argon2id.validateParameters(saltCount: 16, memoryKiB: memory, iterations: iterations, parallelism: parallelism, tagLength: 64) }
+            do { try KdfParameters.validateParameters(saltCount: 16, memoryKiB: memory, iterations: iterations, parallelism: parallelism, tagLength: 64) }
             catch { throw VaultOpenError.corrupt }
         } else if bytes[10] == 2 {
             guard memory == 0, parallelism == 0, (1...20_000_000).contains(iterations) else { throw VaultOpenError.corrupt }

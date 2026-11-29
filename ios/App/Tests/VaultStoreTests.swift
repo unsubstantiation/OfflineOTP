@@ -1,6 +1,7 @@
 import XCTest
 import UIKit
 import OfflineOTPKit
+import OfflineOTPPresentation
 @testable import OfflineOTP
 
 /// The app's wiring around the vault: which folder it uses, what a wrong password says, what a save
@@ -34,13 +35,13 @@ final class VaultStoreTests: XCTestCase {
 
     private func draft(_ label: String, issuer: String = "Issuer", kind: EntryKind = .totp,
                        tags: [String] = []) throws -> Entry {
-        try EntryDraft.create(kind: kind, issuer: issuer, label: label, secret: "JBSWY3DPEHPK3PXP",
+        try SharedEntryDraftAdapter.create(kind: kind, issuer: issuer, label: label, secret: "JBSWY3DPEHPK3PXP",
                              digits: "6", timing: "30", algorithm: .sha1, tags: tags,
                              newEntry: true)
     }
 
     private func rawEntry(_ label: String) throws -> Entry {
-        try Entry.parse(.object([
+        try fixtureEntry(.object([
             "secret": .string("JBSWY3DPEHPK3PXP"),
             "issuer": .string("Issuer"),
             "label": .string(label),
@@ -222,7 +223,7 @@ final class VaultStoreTests: XCTestCase {
         XCTAssertTrue(store.add(try draft("bob")))
 
         var edited = store.entries[1]
-        edited.setUsedFrequency(4)
+        edited = try fixturePatch(edited, "used_frequency", .int(4))
         XCTAssertTrue(store.update(at: 1, with: edited))
         XCTAssertFalse(store.remove(at: 9))
 
@@ -248,7 +249,7 @@ final class VaultStoreTests: XCTestCase {
         // A time-based entry has no step to take.
         XCTAssertFalse(store.advanceCounter(at: 0))
 
-        let hotp = try Entry.parse(.object([
+        let hotp = try fixtureEntry(.object([
             "secret": .string("KRSXG5A="),
             "issuer": .string("Issuer"),
             "label": .string("counter"),
@@ -425,8 +426,8 @@ final class VaultStoreTests: XCTestCase {
         // The same entry plus one the vault does not have yet.
         let imported = try rawEntry("kept")
         let extra = try rawEntry("extra")
-        let document = try VaultDocument.encode([imported, extra])
-        let backup = try EncryptedBackup.sealWithFreshParameters(password: "backup pass", plain: document)
+        let document = try SharedEntryDocumentAdapter().encode([imported, extra])
+        let backup = try EncryptedBackup.sealWithFreshParameters(crypto: SharedVaultCrypto.make(), password: "backup pass", plain: document)
         XCTAssertNotNil(store.previewEncryptedBackupCount(encrypted: backup, password: "backup pass"))
         let plan = try XCTUnwrap(store.restore(encrypted: backup, password: "", replace: false))
         XCTAssertEqual(plan.added, 1)
@@ -436,8 +437,8 @@ final class VaultStoreTests: XCTestCase {
     func testReplacingTakesTheBackupVerbatim() throws {
         let store = unlockedStore()
         XCTAssertTrue(store.add(try rawEntry("current")))
-        let document = try VaultDocument.encode([try rawEntry("imported")])
-        let data = try EncryptedBackup.sealWithFreshParameters(password: "pw", plain: document)
+        let document = try SharedEntryDocumentAdapter().encode([try rawEntry("imported")])
+        let data = try EncryptedBackup.sealWithFreshParameters(crypto: SharedVaultCrypto.make(), password: "pw", plain: document)
         XCTAssertNotNil(store.previewEncryptedBackupCount(encrypted: data, password: "pw"))
         let plan = try XCTUnwrap(store.restore(encrypted: data, password: "", replace: true))
         XCTAssertEqual(plan.entries.map(\.label), ["imported"])
@@ -460,11 +461,11 @@ final class VaultStoreTests: XCTestCase {
 
         // Plain-text backups were removed — the import path no longer exists. Verify the
         // encrypted path's empty-backup refusal and that exports are never plain text.
-        let document = try VaultDocument.encode([try rawEntry("plain")])
+        let document = try SharedEntryDocumentAdapter().encode([try rawEntry("plain")])
         let exported = try XCTUnwrap(store.exportBackup(password: "backup pass"))
         XCTAssertNotEqual(String(data: exported.data, encoding: .utf8), document)
 
-        let emptyData = try EncryptedBackup.sealWithFreshParameters(password: "pw", plain: "[]")
+        let emptyData = try EncryptedBackup.sealWithFreshParameters(crypto: SharedVaultCrypto.make(), password: "pw", plain: "[]")
         XCTAssertNil(store.previewEncryptedBackupCount(encrypted: emptyData, password: "pw"))
         XCTAssertEqual(store.message, BackupWording.emptyBackup)
         XCTAssertNil(store.previewEncryptedBackupCount(encrypted: Data(), password: "pw"))
@@ -529,8 +530,8 @@ final class VaultStoreTests: XCTestCase {
         guard case .migration(let step) = store.importPayload("otpauth-migration://offline?data=abc")
         else { return XCTFail("a migration code must be routed to the export import") }
         XCTAssertNil(step.entries)
-        XCTAssertEqual(step.message, MigrationWording.invalid)
-        XCTAssertEqual(store.message, MigrationWording.invalid)
+        XCTAssertEqual(step.message, MigrationPresentation.shared.invalid)
+        XCTAssertEqual(store.message, MigrationPresentation.shared.invalid)
         XCTAssertEqual(store.importPayload("otpauth://totp/x?secret=JBSWY3DPEHPK3PXP"), .added)
         XCTAssertEqual(store.entries.count, 1)
     }
@@ -647,10 +648,10 @@ final class VaultStoreTests: XCTestCase {
     func testTheConfirmationNamesTheAccountsAndNeverTheSecrets() throws {
         let store = unlockedStore()
         let entries = try XCTUnwrap(store.addMigrationImportCode(migrationSingle).entries)
-        let preview = MigrationWording.preview(entries)
+        let preview = MigrationPresentation.shared.preview(issuers: entries.map { $0.issuer }, labels: entries.map { $0.label })
         XCTAssertTrue(preview.hasPrefix("Import 1 accounts from this export?\n\n"))
         XCTAssertTrue(preview.contains("Example — alice"))
-        XCTAssertTrue(preview.hasSuffix(MigrationWording.duplicateNotice))
+        XCTAssertTrue(preview.hasSuffix(MigrationPresentation.shared.duplicateNotice))
         // The seed behind the account is not in the confirmation.
         XCTAssertFalse(preview.contains("12345678901234567890"))
         XCTAssertFalse(preview.contains(entries[0].secretBase32 ?? "\u{0}"))
@@ -763,7 +764,7 @@ final class VaultStoreTests: XCTestCase {
     func testCentralEntryReplacementPreservesOpaqueMetadataOnDisk() throws {
         let store = unlockedStore()
         var original = try rawEntry("alice")
-        original.set("future_extension", .object(["version": .int(2), "opaque": .null]))
+        original = try fixturePatch(original, "future_extension", .object(["version": .int(2), "opaque": .null]))
         XCTAssertTrue(store.add(original))
         XCTAssertTrue(store.update(at: 0, with: try rawEntry("changed")))
         store.lock()
@@ -900,7 +901,7 @@ final class VaultStoreTests: XCTestCase {
     func testComposePreferencesImportPlansWithoutApplyingUntilConfirmed() throws {
         let store = unlockedStore()
         store.setInactivityLockSeconds(60)
-        let exported = try PreferencesExport.export(store.preferencesPort)
+        let exported = try SharedPreferences.export(store.preferencesPort)
         store.setInactivityLockSeconds(30)
         let adapter = vaultAdapter(store)
         // Planning validates the document without touching any setting.
@@ -915,7 +916,7 @@ final class VaultStoreTests: XCTestCase {
     func testComposePreferencesImportDiskFailureDoesNotPublishAndCanRetry() throws {
         let store = unlockedStore()
         store.setInactivityLockSeconds(60)
-        let exported = try PreferencesExport.export(store.preferencesPort)
+        let exported = try SharedPreferences.export(store.preferencesPort)
         store.setInactivityLockSeconds(30)
         let adapter = vaultAdapter(store)
         defer { adapter.invalidate() }
@@ -941,12 +942,12 @@ final class VaultStoreTests: XCTestCase {
     @MainActor
     func testComposePreferencesImportRefusesForeignFileAndStaleSession() throws {
         let store = unlockedStore()
-        let foreign = try PreferencesExport.export(store.preferencesPort, platform: "desktop")
+        let foreign = Data("{\"format\":\"offlineotp.preferences\",\"version\":1,\"platform\":\"desktop\",\"settings\":{}}".utf8)
         let refused = vaultAdapter(store)
-        refused.imported(data: foreign.bytes, kind: "preferences")
+        refused.imported(data: foreign, kind: "preferences")
         XCTAssertNotNil(refused.action(key: "confirm"))
         refused.invalidate()
-        let exported = try PreferencesExport.export(store.preferencesPort)
+        let exported = try SharedPreferences.export(store.preferencesPort)
         let stale = vaultAdapter(store)
         stale.imported(data: exported.bytes, kind: "preferences")
         store.lock()
@@ -1004,21 +1005,13 @@ final class VaultStoreTests: XCTestCase {
         XCTAssertNotNil(store.importBrowserPasswords(filename: "logins.csv", data: csv, mode: .individual))
         XCTAssertEqual(store.category, .passwords)
 
-        let mail = try EmailMaterial.create(
-            name: "Ops Mail",
-            address: "ops@example.com",
-            incomingHost: "imap.example.com",
-            incomingPort: 993,
-            incomingEncryption: 0,
-            incomingProtocol: 0,
-            incomingUser: "ops@example.com",
-            incomingPassword: "in-pw",
-            outgoingHost: "smtp.example.com",
-            outgoingPort: 465,
-            outgoingEncryption: 0,
-            outgoingUser: "ops@example.com",
-            outgoingPassword: "out-pw"
-        )
+        let mail = try SharedEmailEntryAdapter.manualAccount(draft: [
+            "name": "Ops Mail", "address": "ops@example.com",
+            "inHost": "imap.example.com", "inPort": "993",
+            "inUser": "ops@example.com", "inPass": "in-pw",
+            "outHost": "smtp.example.com", "outPort": "465",
+            "outUser": "ops@example.com", "outPass": "out-pw"
+        ])
         XCTAssertTrue(store.addEmailAccount(mail))
         XCTAssertNotNil(store.exportFairEmailBackup())
         XCTAssertNotNil(store.exportThunderbirdBackup())
@@ -1156,7 +1149,7 @@ final class VaultStoreTests: XCTestCase {
         adapter.tool(action: "tagRule")
         XCTAssertEqual(store.tagFunctionality, .and)
 
-        let exported = try PreferencesExport.export(store.preferencesPort)
+        let exported = try SharedPreferences.export(store.preferencesPort)
         store.setCardLayout("DEFAULT")
         store.setHideIssuer(false)
         store.setShowPreviousToken(true)

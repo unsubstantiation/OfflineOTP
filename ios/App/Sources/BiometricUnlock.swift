@@ -1,6 +1,5 @@
 import Foundation
-import LocalAuthentication
-import Security
+import OfflineOTPPresentation
 
 /// Which sensor the device uses for the quick unlock. Only ever used for wording: the decision the
 /// system makes is the same one either way.
@@ -145,150 +144,52 @@ public protocol BiometricKeyStore {
     func remove(account: String)
 }
 
-/// A Keychain item that the system releases only after a **successful biometric check of the face or
-/// finger enrolled at the time it was written** — `kSecAccessControlBiometryCurrentSet`.
-///
-/// The properties are the security decision, so they are spelled out:
-///
-/// - the item never leaves this device (`ThisDeviceOnly`, no `kSecAttrSynchronizable`), so a stolen
-///   backup, an iCloud restore on another phone or a copied app container does not carry it;
-/// - enrolling a new face or finger invalidates it, which is the point of `CurrentSet`: someone who
-///   can add a face to an unlocked phone still cannot use the key they added;
-/// - it holds the vault's *session key*, never the password, and never anything that could derive it.
-///   The vault file stays PBKDF2 + AES-GCM over the password, so losing this item only costs the
-///   shortcut — the password opens the vault exactly as before.
+/// Compatibility DTO/callback bridge only. Kotlin/Native owns LocalAuthentication and Keychain I/O.
 public struct KeychainBiometricKeyStore: BiometricKeyStore {
-    /// The Keychain service name; the account is the vault's `vaultIdentifier`.
-    public static let service = "com.fairuniversal.offlineotp.vault-key"
-
+    private let engine = IosBiometricKeyStore()
     public init() {}
 
     public func availability() -> BiometryAvailability {
-        let context = LAContext()
-        var error: NSError?
-        // `canEvaluatePolicy` is also what fills in `biometryType`, so it has to be asked first.
-        let allowed = context.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics,
-                                                error: &error)
-        let kind = Self.kind(for: context.biometryType)
-        guard allowed else {
-            if error?.code == LAError.Code.biometryNotEnrolled.rawValue {
-                return .notEnrolled(kind)
-            }
-            return .unavailable(kind)
+        let device = engine.availability()
+        let kind: BiometryKind
+        switch device.sensor {
+        case .face: kind = .faceID
+        case .touch: kind = .touchID
+        case .optic: kind = .opticID
+        default: kind = .other
         }
-        return .available(kind)
+        switch device.state {
+        case .available: return .available(kind)
+        case .notEnrolled: return .notEnrolled(kind)
+        default: return .unavailable(kind)
+        }
     }
-
     public func save(key: [UInt8], account: String) throws {
-        guard case .available = availability(), !key.isEmpty else {
-            throw BiometricKeyError.unavailable
-        }
-        // A replace, not a second item: an item written under a changed face set has to go.
-        remove(account: account)
-        var creationError: Unmanaged<CFError>?
-        guard let access = SecAccessControlCreateWithFlags(
-            nil,
-            kSecAttrAccessibleWhenUnlockedThisDeviceOnly,
-            .biometryCurrentSet,
-            &creationError
-        ) else {
-            throw BiometricKeyError.failed
-        }
-        let item: [String: Any] = [
-            kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: Self.service,
-            kSecAttrAccount as String: account,
-            kSecValueData as String: Data(key),
-            kSecAttrAccessControl as String: access,
-            kSecAttrSynchronizable as String: false,
-        ]
-        guard SecItemAdd(item as CFDictionary, nil) == errSecSuccess else {
-            throw BiometricKeyError.failed
-        }
+        guard key.count <= 32 else { throw BiometricKeyError.failed }
+        let bytes = KotlinByteArray(size: Int32(key.count))
+        for (index, value) in key.enumerated() { bytes.set(index: Int32(index), value: Int8(bitPattern: value)) }
+        defer { for index in 0..<bytes.size { bytes.set(index: index, value: 0) } }
+        if let failure = engine.save(key: bytes, account: account) { throw Self.error(failure) }
     }
-
     public func load(account: String, reason: String,
                      completion: @escaping (Result<[UInt8], BiometricKeyError>) -> Void) {
-        let context = LAContext()
-        context.localizedCancelTitle = BiometricWording.cancel
-        var evaluationError: NSError?
-        guard context.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics,
-                                        error: &evaluationError) else {
-            completion(.failure(Self.error(for: evaluationError)))
-            return
-        }
-        context.evaluatePolicy(.deviceOwnerAuthenticationWithBiometrics,
-                               localizedReason: reason) { success, error in
-            guard success else {
-                DispatchQueue.main.async { completion(.failure(Self.error(for: error))) }
-                return
-            }
-            // The same, now-authenticated context reads the item, so the person is asked once. The
-            // item's own access control still decides: a context that did not pass biometry cannot
-            // read it.
-            let query: [String: Any] = [
-                kSecClass as String: kSecClassGenericPassword,
-                kSecAttrService as String: Self.service,
-                kSecAttrAccount as String: account,
-                kSecReturnData as String: true,
-                kSecMatchLimit as String: kSecMatchLimitOne,
-                kSecUseAuthenticationContext as String: context,
-            ]
-            var result: CFTypeRef?
-            let status = SecItemCopyMatching(query as CFDictionary, &result)
-            DispatchQueue.main.async {
-                switch status {
-                case errSecSuccess:
-                    if let data = result as? Data, !data.isEmpty {
-                        completion(.success([UInt8](data)))
-                    } else {
-                        completion(.failure(.missing))
-                    }
-                case errSecItemNotFound, errSecAuthFailed, errSecInteractionNotAllowed:
-                    // The face or finger set changed, or the item was removed: same answer either
-                    // way, and the caller offers the password.
-                    completion(.failure(.missing))
-                default:
-                    completion(.failure(.failed))
-                }
-            }
+        engine.load(account: account, reason: reason) { result in
+            defer { result.destroy() }
+            if let failure = result.failure { completion(.failure(Self.error(failure))); return }
+            guard let bytes = result.keyBytes() else { completion(.failure(.missing)); return }
+            defer { for index in 0..<bytes.size { bytes.set(index: index, value: 0) } }
+            completion(.success((0..<Int(bytes.size)).map { UInt8(bitPattern: bytes.get(index: Int32($0))) }))
         }
     }
-
-    public func remove(account: String) {
-        let query: [String: Any] = [
-            kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: Self.service,
-            kSecAttrAccount as String: account,
-        ]
-        _ = SecItemDelete(query as CFDictionary)
-    }
-
-    private static func kind(for type: LABiometryType) -> BiometryKind {
-        switch type {
-        case .faceID: return .faceID
-        case .touchID: return .touchID
-        case .opticID: return .opticID
-        default: return .other
-        }
-    }
-
-    /// The system's answer, mapped. Compared by raw code so the mapping does not depend on a bridge
-    /// cast from `NSError` to `LAError`.
-    private static func error(for error: Error?) -> BiometricKeyError {
-        guard let error else { return .failed }
-        switch (error as NSError).code {
-        case LAError.Code.userCancel.rawValue, LAError.Code.appCancel.rawValue,
-             LAError.Code.systemCancel.rawValue, LAError.Code.userFallback.rawValue:
-            return .cancelled
-        case LAError.Code.biometryNotEnrolled.rawValue:
-            return .notEnrolled
-        case LAError.Code.biometryLockout.rawValue:
-            return .lockedOut
-        case LAError.Code.biometryNotAvailable.rawValue, LAError.Code.passcodeNotSet.rawValue:
-            return .unavailable
-        default:
-            return .failed
+    public func remove(account: String) { engine.remove(account: account) }
+    private static func error(_ failure: BiometricFailure) -> BiometricKeyError {
+        switch failure {
+        case .unavailable: return .unavailable
+        case .notEnrolled: return .notEnrolled
+        case .cancelled: return .cancelled
+        case .lockedOut: return .lockedOut
+        case .missing: return .missing
+        default: return .failed
         }
     }
 }

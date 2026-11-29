@@ -60,10 +60,7 @@ class EntryRecord internal constructor(fields: EntryObject) {
         if (kind in listOf(EntryRecordKind.NOTE, EntryRecordKind.SSH_KEY, EntryRecordKind.PASSWORD, EntryRecordKind.PASSWORD_ARCHIVE)) require(metadata.label.isNotBlank())
         if (kind == EntryRecordKind.MOTP) require(optionalText(fields, "pin", "").length <= EntryMetadata.MAX_TAG_CHARS)
         if (kind == EntryRecordKind.SSH_KEY) {
-            require(optionalText(fields, "ssh_host", "").length <= 255)
-            require(optionalText(fields, "ssh_username", "").length <= 128)
-            require(optionalText(fields, "ssh_password", "").length <= 256)
-            if (fields["ssh_port"] != null) require(integer(fields, "ssh_port", 0) in 1..65535)
+            SshEntryCodec().validateFields(fields)
         }
     }
 
@@ -83,6 +80,9 @@ class EntryRecord internal constructor(fields: EntryObject) {
     fun extensionFieldsJson(): Map<String, String> = value().fields.filterKeys { it !in KNOWN_FIELDS }.mapValues { it.value.json() }
     fun materialJson(): String? = normalizedFields()?.let { normalized ->
         val fields = normalized.filterKeys { name -> name in KNOWN_FIELDS }.toMutableMap()
+        if (parameters.kind == EntryRecordKind.SSH_KEY && fields["ssh_port"] is EntryText) {
+            fields["ssh_port"] = EntryNumber((fields.getValue("ssh_port") as EntryText).value.toInt().toString())
+        }
         val thumbnail = fields["thumbnail"] as? EntryText
         if (thumbnail == null || thumbnail.value.length > EntryMetadata.MAX_TEXT_CHARS) fields.remove("thumbnail")
         if (parameters.kind != EntryRecordKind.MOTP) fields.remove("pin")

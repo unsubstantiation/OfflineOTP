@@ -88,17 +88,17 @@ class SharedEntryDocumentWiringTest(unittest.TestCase):
         source = ROOT / "ios/App/Sources"
         store = (source / "VaultStore.swift").read_text()
         self.assertIn("let documents = SharedEntryDocumentAdapter()", store)
-        self.assertIn("settings: settings, documents: documents, protocolPolicy: protocolPolicy, persistence: SharedPersistenceAdapter())", store)
-        self.assertEqual(2, store.count("andOtpVariant: andOtpVariant, documents: entryDocuments"))
+        self.assertIn("settings: settings, protocolPolicy: protocolPolicy, persistence: SharedPersistenceAdapter())", store)
+        self.assertEqual(2, store.count("openSelected(crypto: SharedVaultCrypto.make(), documents: entryDocuments,"))
         self.assertNotIn("VaultDocument.decode(", store)
         self.assertNotIn("VaultDocument.encode(", store)
         host = (source / "ComposeVaultHost.swift").read_text()
         self.assertNotIn("VaultDocument.encode(", host)
         adapter = (source / "SharedEntryDocumentAdapter.swift").read_text()
-        self.assertIn("EntryDocumentCodec().decode(text: text)", adapter)
-        self.assertIn("record.materialJson()", adapter)
-        self.assertIn("entry.attachValidatedExtensionFields(record.extensionFieldsJson())", adapter)
-        self.assertIn("_ = try decode(text)", adapter)
+        self.assertIn("EntryModelCodec().decode(text: text)", adapter)
+        self.assertIn("snapshot.materialJson", adapter)
+        self.assertIn("Entry(model: SharedEntryModelView(snapshot: snapshot)", adapter)
+        self.assertIn("EntryModelCodec().encodeRecords(records:", adapter)
         vault = (ROOT / "ios/Sources/OfflineOTPKit/PasswordVault.swift").read_text()
         self.assertIn("documents.decode(text)", vault)
         self.assertIn("documents.encode(entries)", vault)
@@ -113,8 +113,8 @@ class SharedEntryDocumentWiringTest(unittest.TestCase):
         self.assertIn("fun detachedCopy(): Entry = Entry(nativeJSON())", entry)
         self.assertIn("raw.getValue(it)", entry)
         swift = (ROOT / "ios/Sources/OfflineOTPKit/Entry.swift").read_text()
-        self.assertIn("portableExtensions[name] ?? fields[name]?.compact()", swift)
-        self.assertIn("portableExtensions = source.portableExtensions", swift)
+        self.assertIn("public func compact() -> String { model.recordJson }", swift)
+        self.assertNotIn("mutating func", swift)
 
     def test_new_kind_corpus_is_bundled_for_actual_apple_adapter_tests(self):
         project = (ROOT / "ios/project.yml").read_text().split("  OfflineOTPAppTests:", 1)[1]
@@ -139,8 +139,41 @@ class SharedEntryDocumentWiringTest(unittest.TestCase):
 
     def test_swift_compatibility_projection_and_shared_schema_agree_on_known_names(self):
         import re
-        swift = (ROOT / "ios/Sources/OfflineOTPKit/Entry.swift").read_text()
+        swift = (ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/EntryModelCodec.kt").read_text()
         domain = (ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/EntryRecord.kt").read_text()
-        swift_names = set(re.findall(r'"([a-z_]+)"', swift.split("static let canonicalFieldOrder = [", 1)[1].split("]", 1)[0]))
+        swift_names = set(re.findall(r'"([a-z_]+)"', swift.split("private val ORDER = listOf(", 1)[1].split(")", 1)[0]))
         shared_names = set(re.findall(r'"([a-z_]+)"', domain.split("private val KNOWN_FIELDS = setOf(", 1)[1].split(")", 1)[0]))
         self.assertEqual(swift_names, shared_names)
+
+
+class AuthoritativeEntryModelTest(unittest.TestCase):
+    def test_native_model_parser_mutators_identity_and_document_oracle_are_retired(self):
+        kit = ROOT / 'ios/Sources/OfflineOTPKit'
+        model = (kit / 'Entry.swift').read_text()
+        for retired in ('static func parse(', 'mutating func', 'canonicalFieldOrder', 'Base32.decode(', 'portableExtensions', 'init(fields:'):
+            self.assertNotIn(retired, model)
+        self.assertIn('lhs.model.sameAccount(rhs.model)', model)
+        self.assertIn('hasher.combine(model.accountHash)', model)
+        self.assertIn('public func compact() -> String { model.recordJson }', model)
+        documents = (kit / 'VaultDocument.swift').read_text()
+        for retired in ('public enum VaultDocument {', 'NativeEntryDocumentAdapter', 'JSONValue.decode'):
+            self.assertNotIn(retired, documents)
+        self.assertNotIn('public enum EntryDraft {', (kit / 'EntryDraft.swift').read_text())
+        adapter = (ROOT / 'ios/App/Sources/SharedEntryDocumentAdapter.swift').read_text()
+        self.assertIn('EntryModelCodec().decode(text: text)', adapter)
+        self.assertIn('EntryModelCodec().encodeRecords(records:', adapter)
+        self.assertNotIn('Entry.parse(', adapter)
+        self.assertNotIn('VaultDocument.', adapter)
+        self.assertNotIn('snapshot.identityKey', adapter)
+        for file in ('PasswordVault.swift', 'EncryptedBackup.swift'):
+            self.assertNotIn('NativeEntryDocumentAdapter', (kit / file).read_text())
+
+    def test_model_dependent_native_integration_suites_move_to_real_framework_target(self):
+        import re
+        package = (ROOT / 'ios/Package.swift').read_text()
+        excluded = set(re.findall(r'"([A-Za-z]+Tests.swift)"', package.split('exclude:', 1)[1]))
+        self.assertGreaterEqual(len(excluded), 9)
+        app_tests = (ROOT / 'ios/project.yml').read_text().split('  OfflineOTPAppTests:', 1)[1]
+        for filename in excluded:
+            self.assertIn('Tests/OfflineOTPKitTests/' + filename, app_tests)
+        self.assertIn('Tests/OfflineOTPKitTests/GoldenCorpus.swift', app_tests)

@@ -146,7 +146,7 @@ class NativeComposeFoundationTest(unittest.TestCase):
         swift = (ROOT / 'ios/App/Sources/ComposeVaultHost.swift').read_text()
         self.assertIn('row("prefsImport", "Import preferences…")', swift)
         self.assertIn('case "prefsImport": kind = "preferences"', swift)
-        self.assertIn('PreferencesExport.apply(pendingImport, into: store.preferencesPort, interchange: store.interchangePolicy)', swift)
+        self.assertIn('SharedPreferences.apply(pendingImport, into: store.preferencesPort)', swift)
         self.assertIn('store.reloadInactivityLock()', swift)
         bridge = (MODULE / 'src/iosMain/kotlin/com/fairuniversal/offlineotp/ui/vault/PreferencesImportViewController.kt').read_text()
         self.assertIn('platformName = "iOS"', bridge)
@@ -363,7 +363,7 @@ class NativeComposeFoundationTest(unittest.TestCase):
         self.assertIn('openSurface("pinEdit", keepDraft: true)', host)
         self.assertIn('openSurface("counterEdit", keepDraft: true)', host)
         self.assertIn('private func openSurface(_ key: String, keepDraft: Bool = false)', host)
-        self.assertIn('EmailMaterial.details(account: account, revealSecrets: emailSecretsVisible)', host)
+        self.assertIn('SharedEmailEntryAdapter.details(entry, revealSecrets: emailSecretsVisible)', host)
         self.assertIn('SharedEmailEntryAdapter.manualAccount(', host)
         self.assertNotIn('EmailMaterial.create(', host)
         self.assertIn('store.importBrowserPasswords(', host)
@@ -408,17 +408,18 @@ class NativeComposeFoundationTest(unittest.TestCase):
         self.assertIn('draft["clearHiddenLabel"]', host)
         self.assertIn('draft["clearPin"]', host)
         self.assertIn('draft["clearSshPassword"]', host)
-        self.assertIn('PreferencesExport.inspect(', host)
+        self.assertIn('SharedPreferences.inspect(', host)
         self.assertIn('store.hideIssuer', host)
         self.assertIn('store.cardLayout', host)
 
-        prefs = (ROOT / 'ios/Sources/OfflineOTPKit/PreferencesExport.swift').read_text(encoding='utf-8')
+        prefs = (ROOT / 'ios/Sources/OfflineOTPKit/PreferencesSettings.swift').read_text(encoding='utf-8')
         self.assertIn('public static let cardLayoutKey = "ui_card_layout"', prefs)
         self.assertIn('public static let hideIssuerKey = "ui_hide_issuer"', prefs)
-        self.assertIn('public static func inspect(', prefs)
+        self.assertNotIn('public static func inspect(', prefs)
+        self.assertIn('static func inspect(', (ROOT / 'ios/App/Sources/SharedPreferences.swift').read_text())
 
     def test_ios_thumbnail_preservation_password_export_dialog_and_card_copy_parity(self):
-        draft = (ROOT / 'ios/Sources/OfflineOTPKit/EntryDraft.swift').read_text(encoding='utf-8')
+        draft = (ROOT / 'ios/App/Sources/SharedEntryDraftAdapter.swift').read_text(encoding='utf-8')
         self.assertIn('thumbnailName: String? = nil', draft)
         self.assertIn('overrideThumbnail: String? = nil', draft)
 
@@ -479,9 +480,9 @@ class NativeComposeFoundationTest(unittest.TestCase):
         ios_clip = (ROOT / 'ui-foundation/src/iosMain/kotlin/com/fairuniversal/offlineotp/ui/platform/IosClipboard.kt').read_text(encoding='utf-8')
         self.assertIn('UIPasteboardOptionLocalOnly to true', ios_clip)
 
-        prefs_swift = (ROOT / 'ios/Sources/OfflineOTPKit/PreferencesExport.swift').read_text(encoding='utf-8')
-        self.assertIn('number.objCType', prefs_swift)
-        self.assertIn('flag.objCType', prefs_swift)
+        prefs_swift = (ROOT / 'ios/Sources/OfflineOTPKit/PreferencesSettings.swift').read_text(encoding='utf-8')
+        self.assertNotIn('parseDocument', prefs_swift)
+        self.assertNotIn('jsonValue(', prefs_swift)
 
     def test_shared_vault_bars_ios_backups_tools_dialog_and_cross_platform_uri_import(self):
         shared_components = (COMMON / 'com/fairuniversal/offlineotp/ui/vault/SharedVaultComponents.kt').read_text(encoding='utf-8') + card_render_chain()
@@ -563,7 +564,7 @@ class NativeComposeFoundationTest(unittest.TestCase):
         self.assertIn('labelDisplayName: store.labelDisplay', host)
         self.assertIn('showThumbnails: store.showThumbnails', host)
 
-        ios_prefs = (ROOT / 'ios/Sources/OfflineOTPKit/PreferencesExport.swift').read_text(encoding='utf-8')
+        ios_prefs = (ROOT / 'ios/Sources/OfflineOTPKit/PreferencesSettings.swift').read_text(encoding='utf-8')
         self.assertIn('public static let labelDisplayKey = "ui_label_display"', ios_prefs)
         self.assertIn('public static let showThumbnailsKey = "ui_show_thumbnails"', ios_prefs)
         self.assertIn('public static let labelSizeSpKey = "ui_label_size_sp"', ios_prefs)
@@ -628,7 +629,7 @@ class NativeComposeFoundationTest(unittest.TestCase):
         self.assertIn('toggleBackupTimestamp', compose_main)
 
         core_prefs = (ROOT / 'core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/PreferencesExport.kt').read_text(encoding='utf-8')
-        ios_prefs = (ROOT / 'ios/Sources/OfflineOTPKit/PreferencesExport.swift').read_text(encoding='utf-8')
+        ios_prefs = (ROOT / 'ios/Sources/OfflineOTPKit/PreferencesSettings.swift').read_text(encoding='utf-8')
         for key in ('"ui_thumbnail_size_dp"', '"ui_focus_search_on_start"',
                     '"ui_relock_background"', '"ui_backup_append_date_time"'):
             self.assertIn(key, core_prefs)

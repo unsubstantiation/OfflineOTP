@@ -37,8 +37,9 @@ class SharedVaultProtocolTest(unittest.TestCase):
     def test_apple_production_never_silently_uses_the_standalone_oracle(self):
         store = source('ios/App/Sources/VaultStore.swift')
         self.assertIn('self.protocolPolicy = SharedVaultProtocolAdapter()', store)
-        self.assertIn('documents: documents, protocolPolicy: protocolPolicy, persistence: SharedPersistenceAdapter())', store)
-        self.assertEqual(2, store.count('documents: entryDocuments, protocolPolicy: protocolPolicy, interchange: interchange)'))
+        self.assertIn('settings: settings, protocolPolicy: protocolPolicy, persistence: SharedPersistenceAdapter())', store)
+        self.assertEqual(4, store.count('documents: entryDocuments,'))
+        self.assertEqual(4, store.count('linScpOpen: SharedLinScp.openDocument'))
         self.assertIn('plain: document, protocolPolicy: SharedVaultProtocolAdapter()', source('ios/App/Sources/SessionAutomaticBackup.swift'))
         adapter = source('ios/App/Sources/SharedVaultProtocolAdapter.swift')
         self.assertNotIn('NativeVaultProtocolAdapter', adapter)

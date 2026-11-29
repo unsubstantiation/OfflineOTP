@@ -14,7 +14,6 @@ public enum BackupFileNames {
     public static let encryptedSuffix = ".json.aes"
     public static let fairEmailPrefix = "fairemail_backup_"
     public static let thunderbirdPrefix = "thunderbird_logins_"
-    public static let linScpPrefix = "linscp_vault_"
 
     public static func timestamp(_ date: Date = Date(), timeZone: TimeZone = .current) -> String {
         let formatter = DateFormatter()
@@ -45,10 +44,7 @@ public enum BackupFileNames {
         thunderbirdPrefix + timestamp(date, timeZone: timeZone) + ".csv"
     }
 
-    /// Dated LinSCP `LSCPVLT2` vault export name.
-    public static func linScp(_ date: Date = Date(), timeZone: TimeZone = .current) -> String {
-        linScpPrefix + timestamp(date, timeZone: timeZone) + encryptedSuffix
-    }
+
 }
 
 public enum VaultRestoreMergeError: Error, Equatable {

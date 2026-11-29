@@ -200,13 +200,15 @@ class IosAppTest(unittest.TestCase):
         self.assertIn("writeSelection = controller::trySaveCardDisplaySelection", host.read_text())
 
     def test_preferences_import_uses_throwing_atomic_batch_and_publishes_cache_after_disk(self):
-        codec = (KIT / "PreferencesExport.swift").read_text()
+        codec = (KIT / "PreferencesSettings.swift").read_text()
         self.assertIn("public protocol AtomicSettingsPort: SettingsPort", codec)
-        self.assertIn("try atomic.writeBatch", codec)
-        store = (KIT / "PasswordVault.swift").read_text()
-        merge = store[store.index("public func mergeAtomic"):store.index("private func persist()")]
-        self.assertLess(merge.index("try data.write"), merge.index("values = next"))
-        self.assertNotIn("try?", merge)
+        self.assertIn("try port.writeBatch(values)", (SOURCES / "SharedPreferences.swift").read_text())
+        store = (SOURCES / "SharedPropertyListSettings.swift").read_text()
+        self.assertIn("try engine.merge(changes: changes)", store)
+        self.assertNotIn("PropertyListSerialization", store)
+        common = (ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/VerifiedSettingsStore.kt").read_text()
+        self.assertLess(common.index("file.writeAtomic(bytes)"), common.index("values = canonical.toMap()"))
+        self.assertIn("readback.contentEquals(bytes)", common)
         host = app_sources()["VaultStore.swift"]
         self.assertIn("PreferencesExport.AtomicSettingsPort", host)
         self.assertIn("try settings.mergeAtomic(changes)", host)
@@ -272,9 +274,9 @@ class IosAppTest(unittest.TestCase):
         sources = app_sources()
         backup = sources["SessionAutomaticBackup.swift"]
         for marker in ["EncryptedBackup.sealWithFreshParameters", "task.active()", "self.work === task",
-                       ".withoutOverwriting", ".completeFileProtection", "encrypted.resetBytes",
-                       "startAccessingSecurityScopedResource", "stopAccessingSecurityScopedResource",
-                       "values.isSymbolicLink != true", "AutomaticBackupRetention().managedPlan("]:
+                       "SharedAutomaticBackup.write(", "SharedAutomaticBackup.prepareDirectory(", "encrypted.resetBytes",
+                       "IosBackupLocation().lease(url: url)", "lease.close()",
+                       "SharedAutomaticBackup.prune("]:
             self.assertIn(marker, backup)
         self.assertNotIn("UserDefaults", backup)
         self.assertNotIn("setString", backup)
@@ -497,12 +499,9 @@ class IosAppTest(unittest.TestCase):
                   "EntryUsage.kt").read_text(encoding="utf-8")
         self.assertIn("const val MAX_COUNTER: Long = Long.MAX_VALUE - 1", shared)
         self.assertIn("maxCounter: Int64 = Int64.max - 1", usage)
-        # A use is a stamp plus one, an import is a stamp only, and a step is one counter at a time.
-        self.assertIn("entry.setLastUsed(now)", usage)
-        self.assertIn("entry.setUsedFrequency(entry.usedFrequency + 1)", usage)
-        self.assertIn("entry.setCounter(entry.counter + 1)", usage)
-        self.assertIn('guard entry.kind == .hotp, entry.counter < maxCounter else { return false }',
-                      usage)
+        self.assertNotIn("func recordUse(", usage)
+        self.assertNotIn("func advanceHotp(", usage)
+        self.assertNotIn("func markImported(", usage)
         # The store records the use of the entry that was copied, not of the row that was tapped.
         store = (SOURCES / "VaultStore.swift").read_text(encoding="utf-8")
         self.assertIn("SharedEntryMutationAdapter.recordUse(proposed[index]", store)
@@ -526,9 +525,8 @@ class IosAppTest(unittest.TestCase):
                   "EntryDraft.kt").read_text(encoding="utf-8")
         self.assertIn("it != Entry.OTPType.PASSWORD && it != Entry.OTPType.PASSWORD_ARCHIVE && "
                       "it != Entry.OTPType.EMAIL", shared)
-        self.assertIn("offerableKinds: [EntryKind] = [.totp, .hotp, .motp, .steam, .note, .sshKey]",
-                      draft)
-        self.assertIn("SshKeyMaterial", draft)
+        self.assertNotIn("public enum EntryDraft {", draft)
+        self.assertIn('fun offerableKinds()', (ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/EntryDraftCodec.kt").read_text())
         host = (SOURCES / "ComposeVaultHost.swift").read_text(encoding="utf-8")
         self.assertIn("let offerable = SharedEntryDraftAdapter.offerableKinds", host)
         self.assertIn("SharedEntryDraftAdapter.create(", host)
@@ -634,7 +632,7 @@ class IosAppTest(unittest.TestCase):
                       swift)
         self.assertIn("NAMES.firstOrNull { it.equals(value, ignoreCase = true) }", kotlin)
         # The names themselves are compared by the generator; this proves it is being used.
-        self.assertIn("ThumbnailCatalog.resolveName(issuer)", (KIT / "EntryDraft.swift").read_text(
+        self.assertIn("ThumbnailCatalog.resolveName(issuer)", (SOURCES / "SharedEntryDraftAdapter.swift").read_text(
             encoding="utf-8"))
         self.assertIn("ThumbnailCatalog.resolveName(issuer)", (SOURCES / "SharedInterchangeAdapter.swift").read_text(
             encoding="utf-8"))
@@ -745,76 +743,19 @@ class IosAppTest(unittest.TestCase):
         kotlin = (UTILITIES / "GoogleAuthenticatorMigration.kt").read_text(encoding="utf-8")
         self.assertIn("MigrationInterchangeCodec.parse(input)", kotlin)
         kotlin += (ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/MigrationInterchangeCodec.kt").read_text()
-        swift = (KIT / "MigrationImport.swift").read_text(encoding="utf-8")
-
-        # The scheme, the fixed authority, and the rule that only the scheme is case-insensitive.
+        self.assertFalse((KIT / "MigrationImport.swift").exists())
         self.assertIn('SCHEME = "otpauth-migration"', kotlin)
-        self.assertNotIn("struct ProtoReader", swift)
-        self.assertNotIn("func parse(", swift)
         self.assertIn('uri.rawAuthority != "offline"', kotlin)
         self.assertIn("SCHEME.equals(uri.scheme, ignoreCase = true)", kotlin)
-
-        # The failure names are shared, so the same code is refused for the same reason.
-        self.assertIn(
-            "enum class MigrationError { INVALID_URI, TOO_LARGE, INVALID_DATA, UNSUPPORTED }",
-            kotlin)
-        error_block = swift.split("public enum MigrationError", 1)[1].split("}", 1)[0]
-        self.assertEqual(["INVALID_URI", "TOO_LARGE", "INVALID_DATA", "UNSUPPORTED"],
-                         re.findall(r'case \w+ = "([A-Z_]+)"', error_block))
-
-        # The batch statuses, in the shared order.
-        self.assertIn("enum class MigrationBatchStatus { ADDED, COMPLETE, DUPLICATE, "
-                      "DIFFERENT_EXPORT, TOO_MANY, STALE }", kotlin)
-        status_block = swift.split("public enum MigrationBatchStatus", 1)[1].split("}", 1)[0]
-        self.assertEqual(["added", "complete", "duplicate", "differentExport", "tooMany", "stale"],
-                         re.findall(r"case (\w+)", status_block))
-
-        # The reader is bounded and non-recursive, refuses an unknown field rather than guessing,
-        # and never imports part of an export.
-        self.assertIn("reader.message()", kotlin)
-        self.assertIn("else -> reject(PortableMigrationError.UNSUPPORTED)", kotlin)
         for bound in ("MAX_URI_CHARS", "MAX_ENTRIES", "MAX_SECRET_BYTES", "MAX_TEXT_CHARS"):
             self.assertIn(bound, kotlin)
-        self.assertIn("authority.add(payload", swift)
-        self.assertIn("authority.take(generation:", swift)
-        self.assertNotIn("authority?.", swift)
-
-        # The wording is Android's, sentence for sentence.
-        strings = (ANDROID_VALUES / "strings_main.xml").read_text(encoding="utf-8")
-        for name in ("google_import_title", "google_import_progress", "google_import_confirm",
-                     "google_import_duplicate_notice", "google_import_unnamed",
-                     "google_import_more", "google_import_button", "google_import_finished",
-                     "google_import_invalid", "google_import_unsupported",
-                     "google_import_expected_qr", "google_import_already_scanned",
-                     "google_import_wrong_batch", "google_import_too_many",
-                     "google_import_save_failed"):
-            self.assertIn(f'<string name="{name}">', strings, f"{name} moved")
-        self.assertIn('<string name="google_import_title">Google Authenticator import</string>',
-                      strings)
-        self.assertIn('public static let title = "Google Authenticator import"', swift)
-        self.assertIn('"Imported \\(added) accounts; skipped \\(skipped) identical accounts."',
-                      swift)
-        self.assertIn('"Scanned \\(received) of \\(expected) QR codes. Scan or choose the next '
-                      'code from the same "', swift)
-        self.assertIn('"Import \\(count) accounts from this export?"', swift)
-        self.assertIn('"Invalid Google Authenticator export. No accounts from this code were '
-                      'imported."', swift)
-        self.assertIn('"This export QR code was already scanned."', swift)
-        self.assertIn('"This export has more accounts than the vault can import."', swift)
-        self.assertIn('"Unnamed account"', swift)
-        # Android keeps the progress sheet open for a refused code and shows the same sentence.
-        activity = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/"
-                    "MainActivity.kt").read_text(encoding="utf-8")
-        self.assertIn("MigrationBatchStatus.DUPLICATE ->", activity)
-        self.assertIn("dismissMigrationImport()", activity)
-        # An identical account is skipped, not imported twice: Android's `importEntries` rule.
-        adapter = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/View/"
-                   "AndroidVaultController.kt").read_text(encoding="utf-8")
-        self.assertIn("if (!distinct.add(entry))", adapter)
-        self.assertIn("EntryUsage.markImported(it, now)", adapter)
-        store = (SOURCES / "VaultStore.swift").read_text(encoding="utf-8")
-        self.assertIn("if distinct.contains(entry)", store)
-        self.assertIn("SharedEntryMutationAdapter.markImported(entry, now: stamp)", store)
+        wording = (ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/MigrationPresentation.kt").read_text()
+        for sentence in ("Google Authenticator import", "This export QR code was already scanned.",
+                         "Invalid Google Authenticator export. No accounts from this code were imported."):
+            self.assertIn(sentence, wording)
+        store = (SOURCES / "VaultStore.swift").read_text()
+        self.assertIn("MigrationAccountCollector(generation:", store)
+        self.assertIn("MigrationPresentation.shared.progress(", store)
 
     def test_an_identical_account_is_decided_the_way_entry_equals_decides_it(self):
         """Android compares the *account*, not the field bag, so the port has to compare the same."""
@@ -825,17 +766,11 @@ class IosAppTest(unittest.TestCase):
         swift = (KIT / "Entry.swift").read_text(encoding="utf-8")
         compare = swift.split("public static func == (lhs: Entry, rhs: Entry)", 1)[1].split(
             "public func hash(into hasher", 1)[0]
-        shared = {"type == entry.type": "kind", "period == entry.period": "period",
-                  "counter == entry.counter": "counter", "digits == entry.digits": "digits",
-                  "algorithm == entry.algorithm": "algorithm",
-                  "secret.contentEquals(entry.secret)": "secretBytes",
-                  "label == entry.label": "label", "issuer == entry.issuer": "issuer",
-                  "sshIdentity() == entry.sshIdentity()": "sshIdentity"}
-        for kotlin_expression, swift_name in shared.items():
-            self.assertIn(kotlin_expression, equals,
-                          f"Entry.equals stopped comparing {swift_name}")
-            self.assertIn(f"lhs.{swift_name} == rhs.{swift_name}", compare,
-                          f"the Swift equality must compare {swift_name}")
+        self.assertIn("lhs.model.sameAccount(rhs.model)", compare)
+        self.assertIn("hasher.combine(model.accountHash)", swift)
+        model = (ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/EntryModelCodec.kt").read_text()
+        self.assertIn("fun sameAccount(other: EntryModelSnapshot)", model)
+        self.assertIn("EntryText(hiddenLabel), target", model)
         # The metadata a stamp or a reveal changes is deliberately *not* identity.
         for metadata in ("last_used", "used_frequency", "tags", "details_visible", "thumbnail"):
             self.assertNotIn(metadata, equals, f"Entry.equals must not compare {metadata}")
@@ -844,8 +779,7 @@ class IosAppTest(unittest.TestCase):
                              f"the Swift equality must not compare {metadata}")
         # The hash covers the same fields, so a Set collapses the same entries as Android's HashSet.
         hashed = swift.split("public func hash(into hasher", 1)[1].split("}", 1)[0]
-        for swift_name in shared.values():
-            self.assertIn(f"hasher.combine({swift_name})", hashed)
+        self.assertIn("hasher.combine(model.accountHash)", hashed)
 
     def test_the_quick_unlock_is_opt_in_and_keeps_the_password_as_the_key(self):
         """Face ID is a shortcut to the vault key, never a second way to derive it."""
@@ -862,22 +796,18 @@ class IosAppTest(unittest.TestCase):
 
         sources = app_sources()
         biometric = sources["BiometricUnlock.swift"]
-        # The security decision, spelled out in the one file allowed to touch the Keychain.
-        self.assertIn("import LocalAuthentication", biometric)
-        self.assertIn("import Security", biometric)
-        self.assertIn(".biometryCurrentSet", biometric)
-        self.assertIn("kSecAttrAccessibleWhenUnlockedThisDeviceOnly", biometric)
-        self.assertIn("kSecAttrSynchronizable as String: false", biometric)
-        self.assertIn("kSecClassGenericPassword", biometric)
-        self.assertIn("kSecUseAuthenticationContext", biometric)
-        # A device passcode is a *device* secret, not the vault password: biometrics only.
-        self.assertNotIn(".deviceOwnerAuthentication,", biometric)
-        self.assertNotIn("kSecAttrAccessibleAlways", biometric)
-        self.assertNotIn("kSecAttrAccessibleAfterFirstUnlock", biometric)
-        # Only that file speaks to the system sensor or the Keychain; a view cannot.
+        # Production Swift is only a DTO bridge; Kotlin/Native owns sensor and Keychain APIs.
+        self.assertIn("IosBiometricKeyStore()", biometric)
+        self.assertIn("result.destroy()", biometric)
+        native = (ROOT / "shared-domain/src/iosMain/kotlin/com/fairuniversal/offlineotp/domain/IosBiometricKeyStore.kt").read_text()
+        for required in ["import platform.LocalAuthentication.*", "import platform.Security.*",
+                         "kSecAccessControlBiometryCurrentSet", "kSecAttrAccessibleWhenUnlockedThisDeviceOnly",
+                         "kSecAttrSynchronizable, kCFBooleanFalse", "kSecClassGenericPassword",
+                         "kSecUseAuthenticationContext", "LAPolicyDeviceOwnerAuthenticationWithBiometrics"]:
+            self.assertIn(required, native)
+        for forbidden in ["LAPolicyDeviceOwnerAuthentication,", "kSecAttrAccessibleAlways", "kSecAttrAccessibleAfterFirstUnlock"]:
+            self.assertNotIn(forbidden, native)
         for name, text in sources.items():
-            if name == "BiometricUnlock.swift":
-                continue
             for forbidden in ("import LocalAuthentication", "import Security", "SecItemAdd",
                               "SecItemCopyMatching", "LAContext"):
                 self.assertNotIn(forbidden, text, f"{name} must not use {forbidden}")

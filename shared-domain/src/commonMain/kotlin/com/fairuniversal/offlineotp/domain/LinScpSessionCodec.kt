@@ -4,7 +4,7 @@ class IniCredentialSection(val name: String, val fields: Map<String, String>) {
     override fun toString() = "IniCredentialSection(redacted)"
 }
 /** Bounded sessions.ini syntax, escaped values and duplicate-section ordering shared across hosts.
- * lscp1 credential decryption is deliberately left to native vetted crypto adapters.
+ * LinScpTransport owns lscp1 interpretation above platform HMAC providers.
  */
 class LinScpSessionCodec {
     fun parse(text: String): List<IniCredentialSection>? = try {

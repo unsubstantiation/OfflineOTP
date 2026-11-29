@@ -28,9 +28,8 @@ class EntryDocument internal constructor(records: List<EntryRecord>) {
     override fun toString() = "EntryDocument(redacted)"
 }
 
-/** Full entry-document representation and strict syntax/shape/parameter policy. Native engines
- * remain responsible for interpreting NOTE/SSH/PWD1/email payload bytes with their existing
- * validated material codecs. This class neither derives keys nor opens encrypted vaults.
+/** Full entry-document representation and strict syntax/shape/parameter policy. Shared material codecs
+ * interpret NOTE/SSH/PWD1/email payload bytes; platform engines provide crypto and OS access. This class neither derives keys nor opens encrypted vaults.
  */
 class EntryDocumentCodec {
     fun decode(text: String): EntryDocumentResult {

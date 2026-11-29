@@ -1,3 +1,4 @@
+@testable import OfflineOTP
 import Foundation
 import XCTest
 @testable import OfflineOTPKit
@@ -18,21 +19,21 @@ final class VaultContainerTests: XCTestCase {
             let password = try XCTUnwrap(row["password"] as? String)
             let plaintext = try XCTUnwrap(row["plaintext"] as? String)
             let key = Array(try hex(XCTUnwrap(row["keyHex"] as? String)))
-            XCTAssertEqual(Data(plaintext.utf8), try VaultContainer.open(password: password, data: file))
-            XCTAssertEqual(Data(plaintext.utf8), try VaultContainer.openWithKey(key, data: file))
-            XCTAssertEqual(plaintext, try EncryptedBackup.open(password: password, data: file))
+            XCTAssertEqual(Data(plaintext.utf8), try VaultContainer.open(crypto: SharedVaultCrypto.make(), password: password, data: file))
+            XCTAssertEqual(Data(plaintext.utf8), try VaultContainer.openWithKey(crypto: SharedVaultCrypto.make(), key, data: file))
+            XCTAssertEqual(plaintext, try EncryptedBackup.open(crypto: SharedVaultCrypto.make(), documents: SharedEntryDocumentAdapter(), password: password, data: file))
             // Exercise the Swift writer against the same header/key contract as the JVM writer.
-            let rewritten = try VaultContainer.seal(key: key, header: VaultContainer.header(file),
+            let rewritten = try VaultContainer.seal(crypto: SharedVaultCrypto.make(), key: key, header: VaultContainer.header(file),
                 plaintext: Data(plaintext.utf8))
             XCTAssertEqual(rewritten.prefix(VaultContainer.headerBytes), file.prefix(VaultContainer.headerBytes))
             XCTAssertEqual(rewritten.count, Data(plaintext.utf8).count + VaultContainer.overheadBytes)
-            XCTAssertEqual(try VaultContainer.open(password: password, data: rewritten), Data(plaintext.utf8))
-            XCTAssertEqual(try EncryptedBackup.openSelected(password: password, data: rewritten,
+            XCTAssertEqual(try VaultContainer.open(crypto: SharedVaultCrypto.make(), password: password, data: rewritten), Data(plaintext.utf8))
+            XCTAssertEqual(try EncryptedBackup.openSelected(crypto: SharedVaultCrypto.make(), documents: SharedEntryDocumentAdapter(), password: password, data: rewritten,
                 format: "vault-copy"), plaintext)
-            XCTAssertThrowsError(try VaultContainer.open(password: "wrong", data: file))
+            XCTAssertThrowsError(try VaultContainer.open(crypto: SharedVaultCrypto.make(), password: "wrong", data: file))
             for offset in file.indices {
                 var changed = file; changed[offset] ^= 1
-                XCTAssertThrowsError(try VaultContainer.openWithKey(key, data: changed))
+                XCTAssertThrowsError(try VaultContainer.openWithKey(crypto: SharedVaultCrypto.make(), key, data: changed))
             }
         }
     }
@@ -48,24 +49,24 @@ final class VaultContainerTests: XCTestCase {
         try vault.migrateToContainer(password: password)
         let migrated = try XCTUnwrap(file.data)
         XCTAssertTrue(VaultContainer.isContainer(migrated))
-        XCTAssertEqual(try VaultCrypto.open(original, key: vault.open(password: password).key),
-                       try VaultContainer.open(password: password, data: migrated))
-        let orphan = PasswordVault(vaultFile: MemoryByteStore(data: migrated), backupFile: MemoryByteStore(data: nil), settings: MemorySettings())
+        XCTAssertEqual(try SharedVaultCrypto.make().open(original, key: vault.open(password: password).key),
+                       try VaultContainer.open(crypto: SharedVaultCrypto.make(), password: password, data: migrated))
+        let orphan = PasswordVault(crypto: SharedVaultCrypto.make(), documents: SharedEntryDocumentAdapter(), vaultFile: MemoryByteStore(data: migrated), backupFile: MemoryByteStore(data: nil), settings: MemorySettings(), persistence: SharedPersistenceAdapter())
         XCTAssertNoThrow(try orphan.open(password: password))
-        XCTAssertTrue(vault.restoreBackup())
+        XCTAssertTrue(vault.restoreBackup(key: try vault.open(password: password).key))
         XCTAssertEqual(original, file.data)
         XCTAssertNoThrow(try vault.open(password: password))
     }
 
     func testCopiedContainerOpensAndSavesWithoutTheOriginalSettings() throws {
         let file = MemoryByteStore(data: nil)
-        let engine = PasswordVault(vaultFile: file, backupFile: MemoryByteStore(data: nil), settings: MemorySettings())
+        let engine = PasswordVault(crypto: SharedVaultCrypto.make(), documents: SharedEntryDocumentAdapter(), vaultFile: file, backupFile: MemoryByteStore(data: nil), settings: MemorySettings(), persistence: SharedPersistenceAdapter())
         try engine.create(password: "recovery password")
         let opened = try engine.open(password: "recovery password")
         let snapshot = try engine.snapshot(key: opened.key)
         XCTAssertEqual(file.data, snapshot)
         let copied = MemoryByteStore(data: snapshot)
-        let restored = PasswordVault(vaultFile: copied, backupFile: MemoryByteStore(data: nil), settings: MemorySettings())
+        let restored = PasswordVault(crypto: SharedVaultCrypto.make(), documents: SharedEntryDocumentAdapter(), vaultFile: copied, backupFile: MemoryByteStore(data: nil), settings: MemorySettings(), persistence: SharedPersistenceAdapter())
         let recovered = try restored.open(password: "recovery password")
         XCTAssertEqual(engine.vaultIdentifier, restored.vaultIdentifier)
         try restored.save(key: recovered.key, entries: recovered.entries)

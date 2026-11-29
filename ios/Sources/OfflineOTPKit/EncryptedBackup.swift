@@ -1,5 +1,4 @@
 import Foundation
-import CryptoKit
 
 /// Password-encrypted backups, byte-compatible with `EncryptedBackupCodec` and
 /// `EncryptedBackupHeader` in `:core`.
@@ -67,7 +66,7 @@ public enum EncryptedBackup {
             let parallelism = Int(bytes[13])
             let salt = Array(bytes[14..<(14 + argon2SaltBytes)])
             do {
-                try Argon2id.validateParameters(
+                try KdfParameters.validateParameters(
                     saltCount: salt.count,
                     memoryKiB: memoryKiB,
                     iterations: iterations,
@@ -109,7 +108,7 @@ public enum EncryptedBackup {
     /// Encrypts `plain` under Argon2id v1.3 with explicit parameters, salt, and nonce (used both by
     /// `sealWithFreshParameters` and by byte-identical golden fixture verification).
     public static func sealArgon2id(
-        password: String,
+        crypto: VaultCrypto, password: String,
         plain: String,
         memoryKiB: Int = VaultCrypto.argon2MemoryKiB,
         iterations: Int = VaultCrypto.argon2Iterations,
@@ -125,7 +124,7 @@ public enum EncryptedBackup {
         let framing = try protocolPolicy.makeBackupHeader(salt: salt, memoryKiB: memoryKiB,
             iterations: iterations, parallelism: parallelism)
 
-        var key = try VaultCrypto.argon2id(
+        var key = try crypto.argon2id(
             password: password,
             salt: salt,
             memoryKiB: memoryKiB,
@@ -135,14 +134,14 @@ public enum EncryptedBackup {
         defer {
             for i in 0..<key.count { key[i] = 0 }
         }
-        let encrypted = try VaultCrypto.seal(Data(plain.utf8), key: key, nonce: nonce)
+        let encrypted = try crypto.seal(Data(plain.utf8), key: key, nonce: nonce)
 
         return framing + encrypted
     }
 
     /// Legacy PBKDF2 deterministic sealer retained so the legacy golden fixture test can verify
     /// byte-for-byte framing compatibility.
-    public static func seal(password: String, plain: String, iterations: Int, salt: [UInt8],
+    public static func seal(crypto: VaultCrypto, password: String, plain: String, iterations: Int, salt: [UInt8],
                             nonce: [UInt8]) throws -> Data {
         guard password.count <= InputPolicy.maxVaultPasswordChars, !password.isEmpty else {
             throw EncryptedBackupError.invalidPassword
@@ -150,8 +149,8 @@ public enum EncryptedBackup {
         guard iterations >= 1, iterations <= VaultCrypto.maxIterations, salt.count == saltBytes else {
             throw EncryptedBackupError.invalidParameters
         }
-        let key = try VaultCrypto.pbkdf2(password: password, salt: salt, iterations: iterations)
-        let encrypted = try VaultCrypto.seal(Data(plain.utf8), key: key, nonce: nonce)
+        let key = try crypto.pbkdf2(password: password, salt: salt, iterations: iterations)
+        let encrypted = try crypto.seal(Data(plain.utf8), key: key, nonce: nonce)
         var out = Data()
         appendBigEndianInt32(iterations, to: &out)
         out.append(contentsOf: salt)
@@ -160,30 +159,32 @@ public enum EncryptedBackup {
     }
 
     /// Encrypts with Argon2id (`64 MiB, t=3, p=4`), a fresh 16-byte salt, and a fresh 12-byte GCM nonce.
-    public static func sealWithFreshParameters(password: String, plain: String, protocolPolicy: VaultProtocolAdapter = NativeVaultProtocolAdapter()) throws -> Data {
-        try sealArgon2id(
+    public static func sealWithFreshParameters(crypto: VaultCrypto, password: String, plain: String, protocolPolicy: VaultProtocolAdapter = NativeVaultProtocolAdapter()) throws -> Data {
+        try sealArgon2id(crypto: crypto,
             password: password,
             plain: plain,
             memoryKiB: VaultCrypto.argon2MemoryKiB,
             iterations: VaultCrypto.argon2Iterations,
             parallelism: VaultCrypto.argon2Parallelism,
-            salt: VaultCrypto.randomBytes(argon2SaltBytes),
-            nonce: VaultCrypto.randomBytes(nonceBytes), protocolPolicy: protocolPolicy
+            salt: crypto.randomBytes(argon2SaltBytes),
+            nonce: crypto.randomBytes(nonceBytes), protocolPolicy: protocolPolicy
         )
     }
 
     /// Decrypts an Argon2id or legacy PBKDF2 backup (or a LinSCP `LSCPVLT2` vault), or fails.
-    public static func open(password: String, data: Data, protocolPolicy: VaultProtocolAdapter = NativeVaultProtocolAdapter(),
-                            interchange: InterchangeAdapter? = nil) throws -> String {
+    public static func open(crypto: VaultCrypto, documents: EntryDocumentAdapter, password: String, data: Data, protocolPolicy: VaultProtocolAdapter = NativeVaultProtocolAdapter(),
+                            interchange: InterchangeAdapter? = nil,
+                            linScpOpen: ((String, Data) throws -> String)? = nil) throws -> String {
         let route = try protocolPolicy.route(data, format: "auto", variant: "")
         if route == "vault-copy" {
-            var plaintext = try VaultContainer.open(password: password, data: data, protocolPolicy: protocolPolicy)
+            var plaintext = try VaultContainer.open(crypto: crypto, password: password, data: data, protocolPolicy: protocolPolicy)
             defer { plaintext.resetBytes(in: 0..<plaintext.count) }
             guard let text = String(data: plaintext, encoding: .utf8) else { throw EncryptedBackupError.invalidUTF8 }
             return text
         }
         if route == "linscp" {
-            return try LinScpVault.openToDocument(password: password, data: data, interchange: interchange)
+            guard let linScpOpen else { throw EncryptedBackupError.invalidParameters }
+            return try linScpOpen(password, data)
         }
         guard password.count <= InputPolicy.maxVaultPasswordChars, !password.isEmpty else {
             throw EncryptedBackupError.invalidPassword
@@ -192,7 +193,7 @@ public enum EncryptedBackup {
         var key: [UInt8]
         switch header.kdf {
         case .argon2id:
-            key = try VaultCrypto.argon2id(
+            key = try crypto.argon2id(
                 password: password,
                 salt: header.salt,
                 memoryKiB: header.memoryKiB,
@@ -200,13 +201,13 @@ public enum EncryptedBackup {
                 parallelism: header.parallelism
             )
         case .pbkdf2:
-            key = try VaultCrypto.pbkdf2(password: password, salt: header.salt,
+            key = try crypto.pbkdf2(password: password, salt: header.salt,
                                          iterations: header.iterations)
         }
         defer {
             for i in 0..<key.count { key[i] = 0 }
         }
-        let plain = try VaultCrypto.open(header.encrypted, key: key)
+        let plain = try crypto.open(header.encrypted, key: key)
         guard let text = String(data: plain, encoding: .utf8) else {
             throw EncryptedBackupError.invalidUTF8
         }
@@ -214,23 +215,26 @@ public enum EncryptedBackup {
     }
 
     /// Explicit source selection; no authentication-failure fallback to another format/KDF.
-    public static func openSelected(password: String, data: Data, format: String, andOtpVariant: String = "encrypted",
-                                    documents: EntryDocumentAdapter = NativeEntryDocumentAdapter(),
+    public static func openSelected(crypto: VaultCrypto, documents: EntryDocumentAdapter, password: String, data: Data, format: String, andOtpVariant: String = "encrypted",
                                     protocolPolicy: VaultProtocolAdapter = NativeVaultProtocolAdapter(),
-                                    interchange: InterchangeAdapter? = nil) throws -> String {
+                                    interchange: InterchangeAdapter? = nil,
+                                    linScpOpen: ((String, Data) throws -> String)? = nil) throws -> String {
         let route = try protocolPolicy.route(data, format: format, variant: andOtpVariant)
         var plain: Data
         switch route {
         case "vault-copy":
-            plain = try VaultContainer.open(password: password, data: data, protocolPolicy: protocolPolicy)
+            plain = try VaultContainer.open(crypto: crypto, password: password, data: data, protocolPolicy: protocolPolicy)
+        case "linscp":
+            guard let linScpOpen else { throw EncryptedBackupError.invalidParameters }
+            plain = Data(try linScpOpen(password, data).utf8)
         case "offlineotp", "andotp-pbkdf2":
-            plain = Data(try open(password: password, data: data, protocolPolicy: protocolPolicy, interchange: interchange).utf8)
+            plain = Data(try open(crypto: crypto, documents: documents, password: password, data: data, protocolPolicy: protocolPolicy, interchange: interchange).utf8)
         case "plain": plain = data
         case "pre063":
             guard !password.isEmpty, password.utf16.count <= InputPolicy.maxTextChars else { throw EncryptedBackupError.invalidPassword }
-            var key = Array(SHA256.hash(data: Data(password.utf8)))
+            var key = try crypto.sha256(Data(password.utf8))
             defer { for index in key.indices { key[index] = 0 } }
-            plain = try VaultCrypto.open(data, key: key)
+            plain = try crypto.open(data, key: key)
         default: throw EncryptedBackupError.invalidParameters
         }
         defer { plain.resetBytes(in: 0..<plain.count) }
@@ -242,8 +246,8 @@ public enum EncryptedBackup {
     }
 
     /// Opens a backup and decodes its entries, so a restore cannot half-succeed.
-    public static func openEntries(password: String, data: Data) throws -> [Entry] {
-        try VaultDocument.decode(try open(password: password, data: data))
+    public static func openEntries(crypto: VaultCrypto, documents: EntryDocumentAdapter, password: String, data: Data) throws -> [Entry] {
+        try documents.decode(try open(crypto: crypto, documents: documents, password: password, data: data))
     }
 
     private static func appendBigEndianInt32(_ value: Int, to out: inout Data) {

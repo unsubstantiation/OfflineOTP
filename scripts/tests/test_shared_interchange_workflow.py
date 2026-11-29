@@ -54,26 +54,28 @@ class SharedInterchangeWorkflowTest(unittest.TestCase):
         self.assertIn('value.values.all', shared)
         host = read(IOS + 'ComposeVaultHost.swift')
         for method in ['inspect(pendingImport', 'apply(pendingImport', 'export(store.preferencesPort']:
-            line = next(line for line in host.splitlines() if 'PreferencesExport.' + method in line)
-            self.assertIn('interchange: store.interchangePolicy', line)
+            line = next(line for line in host.splitlines() if 'SharedPreferences.' + method in line)
+            self.assertNotIn('interchange:', line)
 
     def test_apple_production_uses_shared_adapters_without_failure_fallback(self):
         store = read(IOS + 'VaultStore.swift')
         self.assertIn('InterchangeAdapter = SharedInterchangeAdapter()', store)
         for marker in ['interchange.otp(trimmed)', 'interchange.otpUri(entries[index])',
-                       'interchange.migration(text)', 'interchange.migrationBatch(generation: generation)',
+                       'MigrationAccountCollector(generation: Int64(generation))', 'collector.takeDocument(',
                        'SharedPasswordEntryAdapter.importFile(filename: filename, data: data,',
                        'SharedEmailEntryAdapter.importThunderbird(data)']:
             self.assertIn(marker, store)
         adapter = read(IOS + 'SharedInterchangeAdapter.swift')
-        for marker in ['codec.otp(', 'codec.migration(', 'codec.csv(', 'codec.exportCsv(', 'PreferencesInterchangeCodec()',
-                       'CredentialDocumentCodec()', 'LinScpSessionCodec()', 'MigrationBatchPolicy(', 'defer { clear(input) }']:
+        for marker in ['codec.otp(', 'codec.csv(', 'codec.exportCsv(',
+                       'defer { clear(input) }']:
             self.assertIn(marker, adapter)
         self.assertNotIn('NativeInterchange', adapter)
         self.assertNotIn('OtpUri.parse(', adapter)
-        self.assertIn('CredentialMaterialCodec().validateEncoded', read(IOS + 'SharedEntryDocumentAdapter.swift'))
+        self.assertIn('EntryModelCodec().decode(text: text)', read(IOS + 'SharedEntryDocumentAdapter.swift'))
+        self.assertIn('CredentialMaterialCodec().validateEncoded', read(DOMAIN + 'EntryModelCodec.kt'))
         backup = read(KIT + 'EncryptedBackup.swift')
-        self.assertIn('LinScpVault.openToDocument(password: password, data: data, interchange: interchange)', backup)
+        self.assertIn('return try linScpOpen(password, data)', backup)
+        self.assertIn('linScpOpen: SharedLinScp.openDocument', store)
         self.assertIn('@Volatile private var publishedGeneration', read('desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/control/DesktopVaultState.kt'))
 
     def test_linscp_and_email_share_shape_material_and_ini_validation_above_native_crypto(self):
@@ -83,12 +85,14 @@ class SharedInterchangeWorkflowTest(unittest.TestCase):
         self.assertIn('LinScpSessionCodec().parse(iniText)', lin)
         self.assertNotIn('for (rawLine in iniText.lineSequence())', lin)
         self.assertIn('CredentialMaterialCodec().emailValid(bytes)', read(CORE + 'EmailMaterial.kt'))
-        swift = read(KIT + 'LinScpVault.swift')
-        self.assertIn('interchange?.linScp(jsonText, bundle: false)', swift)
-        self.assertIn('interchange?.linScp(jsonText, bundle: true)', swift)
-        self.assertIn('interchange.linScpIni(iniText)', swift)
-        self.assertIn('VaultCrypto.argon2id(', swift)
-        self.assertIn('authenticating: Data(magic)', swift)
+        self.assertFalse((ROOT / KIT / 'LinScpVault.swift').exists())
+        shared = read(DOMAIN + 'LinScpInterchangeCodec.kt')
+        self.assertIn('LinScpSessionCodec().parse(text)', shared)
+        self.assertIn('CredentialMaterialCodec().passwordDecode(bytes)', shared)
+        self.assertIn('EntryDocumentCodec().decode(text)', shared)
+        apple = read('shared-domain/src/iosMain/kotlin/com/fairuniversal/offlineotp/domain/IosLinScpEngine.kt')
+        self.assertIn('PortableArgon2id().deriveFromPassword(password, salt, 65536, 3, 1, 32)', apple)
+        self.assertIn('.decryptWithIvBlocking(nonce, ciphertext, aad)', apple)
 
     def test_pending_import_and_export_workers_consume_generation_bound_delivery_once(self):
         for name in ['PendingEntryImport', 'PendingMigrationImport']:
@@ -112,25 +116,47 @@ class SharedInterchangeWorkflowTest(unittest.TestCase):
         self.assertIn('testMigrationConfirmationCannotReplayAfterLockOrSuccessfulConsumption', read('ios/App/Tests/VaultStoreTests.swift'))
         self.assertFalse((ROOT / KIT / 'OtpUri.swift').exists())
         self.assertTrue((ROOT / KIT / 'PasswordCredentials.swift').exists())
-        self.assertTrue((ROOT / KIT / 'MigrationImport.swift').exists())
+        self.assertFalse((ROOT / KIT / 'MigrationImport.swift').exists())
 
 
 class SharedProvisioningRecordOwnershipTest(unittest.TestCase):
     def test_uri_and_migration_records_are_assembled_in_kotlin(self):
-        for name in ('InterchangeAdapter.swift', 'MigrationImport.swift'):
+        for name in ('InterchangeAdapter.swift',):
             self.assertNotIn('public func entry(', (ROOT / KIT / name).read_text())
         adapter = (ROOT / 'ios/App/Sources/SharedInterchangeAdapter.swift').read_text()
         self.assertIn('ProvisioningEntryCodec().assemble(', adapter)
         self.assertIn('defer { for index in 0..<bytes.size', adapter)
         store = (ROOT / 'ios/App/Sources/VaultStore.swift').read_text()
-        self.assertEqual(3, store.count('SharedInterchangeAdapter.entry('))
+        self.assertEqual(2, store.count('SharedInterchangeAdapter.entry('))
 
     def test_migration_parser_and_native_batch_fallback_are_retired(self):
-        legacy = (ROOT / KIT / 'MigrationImport.swift').read_text()
-        for retired in ('func parse(', 'struct ProtoReader', 'func decodeBase64(', 'authority?.', 'private var batchId', 'private var closed'):
-            self.assertNotIn(retired, legacy)
-        self.assertIn('authority: MigrationBatchAuthority)', legacy)
-        self.assertIn('authority.take(generation:', legacy)
-        self.assertIn('authority.add(payload,', legacy)
-        store = (ROOT / 'ios/App/Sources/VaultStore.swift').read_text()
-        self.assertIn('payload = try interchange.migration(text)', store)
+        self.assertFalse((ROOT / KIT / 'MigrationImport.swift').exists())
+        adapter = read(IOS + 'SharedInterchangeAdapter.swift')
+        for retired in ('MigrationAccount', 'MigrationPayload', 'MigrationBatchAuthority', 'SharedMigrationBatchAuthority'):
+            self.assertNotIn(retired, adapter)
+        store = read(IOS + 'VaultStore.swift')
+        for required in ('MigrationAccountCollector?', 'collector.add(input: text', 'collector.takeDocument(', 'migration?.cancel()'):
+            self.assertIn(required, store)
+        self.assertNotIn('takeAccounts(', store)
+        collector = read(DOMAIN + 'MigrationAccountCollector.kt')
+        for required in ('parts.keys.sorted()', 'seed.fill(0)', 'finally { cancel() }', 'accounts.forEach { it.destroy() }'):
+            self.assertIn(required, collector)
+
+
+class SharedSshRetirementTest(unittest.TestCase):
+    def test_ssh_has_no_native_framing_target_policy_or_builder_fallback(self):
+        self.assertFalse((ROOT / KIT / 'SshMaterial.swift').exists())
+        model = read(KIT + 'Entry.swift')
+        self.assertNotIn('public static func sshKey(', model)
+        self.assertNotIn('SshConnection.of(', model)
+        self.assertNotIn('public static func parse(', model)
+        projection = read(IOS + 'SharedEntryDocumentAdapter.swift')
+        self.assertIn('var sshHost: String? { snapshot.sshHost }', projection)
+        self.assertIn('SshEntryCodec().connection(', read(DOMAIN + 'EntryModelCodec.kt'))
+        display = read(IOS + 'SharedSshEntry.swift')
+        self.assertIn('SshEntryCodec().connection(document:', display)
+        self.assertIn('SshEntryCodec().keys(document:', display)
+        self.assertFalse((ROOT / KIT / 'LinScpVault.swift').exists())
+        host = read(IOS + 'ComposeVaultHost.swift')
+        self.assertIn('SharedLinScp.importData(', host)
+        self.assertIn('masterKeyData: masterKey', host)

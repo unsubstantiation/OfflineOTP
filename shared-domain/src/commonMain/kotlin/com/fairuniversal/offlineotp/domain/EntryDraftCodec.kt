@@ -138,16 +138,14 @@ class EntryDraftCodec {
     }
 
     private fun sshConnection(fields: Map<String, String>): Map<String, EntryValue> {
-        val host = (fields["sshHost"] ?: "").trim()
-        val user = (fields["sshUsername"] ?: "").trim()
-        val password = fields["sshPassword"] ?: ""
-        val portText = (fields["sshPort"] ?: "").trim()
-        val port = if (portText.isEmpty()) 0 else {
-            if (portText.any { it !in '0'..'9' }) reject(EntryDraftFailure.INVALID_SSH_PORT)
-            portText.toIntOrNull()?.takeIf { it in 1..65535 } ?: reject(EntryDraftFailure.INVALID_SSH_PORT)
-        }
-        if (host.length > 255 || user.length > 128 || password.length > 256 || '\u0000' in password ||
-            (host + user).any { it <= ' ' || it == '\u007f' }) reject(EntryDraftFailure.INVALID_SSH_CONNECTION)
+        val codec = SshEntryCodec()
+        val port = codec.parsePort(fields["sshPort"] ?: "") ?: reject(EntryDraftFailure.INVALID_SSH_PORT)
+        val connection = try { codec.destination(fields["sshHost"] ?: "", port,
+            fields["sshUsername"] ?: "", fields["sshPassword"] ?: "") }
+        catch (_: IllegalArgumentException) { reject(EntryDraftFailure.INVALID_SSH_CONNECTION) }
+        val host = connection?.host ?: ""
+        val user = connection?.username ?: ""
+        val password = connection?.password ?: ""
         return buildMap {
             if (host.isNotEmpty()) put("ssh_host", EntryText(host))
             if (user.isNotEmpty()) put("ssh_username", EntryText(user))

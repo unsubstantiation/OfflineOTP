@@ -12,7 +12,7 @@ final class SharedEntryMetadataAdapterTests: XCTestCase {
         let fixture = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "portable-entry-metadata", withExtension: "json"))
         let corpus = try JSONDecoder().decode(Corpus.self, from: Data(contentsOf: fixture))
         for row in corpus.cases {
-            let entry = try XCTUnwrap(VaultDocument.decode(row.document).first)
+            let entry = try XCTUnwrap(SharedEntryDocumentAdapter().decode(row.document).first)
             let model = EntryMetadata(issuer: entry.issuer, label: entry.label, hiddenLabel: entry.hiddenLabel,
                 tags: entry.tags, lastUsed: entry.lastUsed, usedFrequency: entry.usedFrequency,
                 detailsVisible: entry.detailsVisible)
@@ -23,7 +23,7 @@ final class SharedEntryMetadataAdapterTests: XCTestCase {
             let documents = SharedEntryDocumentAdapter()
             let restored = try XCTUnwrap(documents.decode(documents.encode([entry])).first)
             XCTAssertEqual(entry.fields, restored.fields, row.name)
-            let reloaded = try XCTUnwrap(VaultDocument.decode(VaultDocument.encode([restored])).first)
+            let reloaded = try XCTUnwrap(SharedEntryDocumentAdapter().decode(SharedEntryDocumentAdapter().encode([restored])).first)
             XCTAssertEqual(entry.fields, reloaded.fields, row.name)
         }
     }
@@ -35,29 +35,6 @@ final class SharedEntryMetadataAdapterTests: XCTestCase {
         XCTAssertFalse(model.description.contains("private-label"))
         XCTAssertFalse(model.description.contains("private-hidden"))
     }
-    func testSharedRecordPatchesMatchLegacyMutationsAcrossAllFixtureKinds() throws {
-        let fixture = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "portable-entry-metadata", withExtension: "json"))
-        let corpus = try JSONDecoder().decode(Corpus.self, from: Data(contentsOf: fixture))
-        for row in corpus.cases {
-            let entry = try XCTUnwrap(VaultDocument.decode(row.document).first)
-            let tags = [" a ", "é", "e\u{301}", "a", "a"]
-            var expected = entry
-            expected.setTags(tags)
-            var actual = try SharedEntryMutationAdapter.setTags(entry, tags: tags)
-            XCTAssertEqual(expected.fields, actual.fields, row.name)
-            expected.setThumbnail("")
-            actual = try SharedEntryMutationAdapter.setThumbnail(actual, name: "")
-            XCTAssertEqual(expected.fields, actual.fields, row.name)
-            for visible in [true, false] {
-                expected.setDetailsVisible(visible)
-                actual = try SharedEntryMutationAdapter.setDetailsVisible(actual, visible: visible)
-                XCTAssertEqual(expected.fields, actual.fields, row.name)
-            }
-            XCTAssertThrowsError(try SharedEntryMutationAdapter.setThumbnail(entry, name: "not-an-artwork-name"))
-            XCTAssertThrowsError(try SharedEntryMutationAdapter.setTags(entry, tags: Array(repeating: "a", count: 33)))
-        }
-    }
-
     func testSharedReplacementKeepsOriginalOpaqueFieldsAndEditedKnownFields() throws {
         let originalText = """
         [{"type":"HOTP","label":"old","secret":"JBSWY3DPEHPK3PXP","counter":9007199254740993,"future":{"n":9007199254740995}}]
@@ -81,27 +58,6 @@ final class SharedEntryMetadataAdapterTests: XCTestCase {
         XCTAssertEqual("old", original.label)
     }
 
-    func testSharedEmailFactoryMatchesLegacyFixtureAssembly() throws {
-        struct EmailCorpus: Decodable { let valid: [EmailRow] }
-        struct EmailRow: Decodable { let kind: String; let document: String }
-        let fixture = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "portable-entry-documents", withExtension: "json"))
-        let corpus = try JSONDecoder().decode(EmailCorpus.self, from: Data(contentsOf: fixture))
-        var tested = 0
-        for row in corpus.valid {
-            let original = try XCTUnwrap(VaultDocument.decode(row.document).first)
-            guard original.kind == .email else { continue }
-            let account = try original.emailAccount()
-            let expected = try Entry.email(account: account, tags: [" work ", "work"], now: 9007199254740997)
-            let actual = try SharedEntryDraftAdapter.email(account: account, tags: [" work ", "work"], now: 9007199254740997)
-            var expectedFields = expected.fields
-            var actualFields = actual.fields
-            expectedFields.removeValue(forKey: "secret")
-            actualFields.removeValue(forKey: "secret")
-            XCTAssertEqual(expectedFields, actualFields, row.kind)
-            XCTAssertEqual(try expected.emailAccount(), try actual.emailAccount(), row.kind)
-            tested += 1
-        }
-        XCTAssertGreaterThan(tested, 0)
-    }
+
 
 }
