@@ -8,9 +8,8 @@ import androidx.documentfile.provider.DocumentFile
 import com.fairuniversal.offlineotp.R
 
 import java.util.UUID
-import java.util.function.BooleanSupplier
 
-/** Filenames, MIME types, and file I/O for password-encrypted backups. */
+/** Filenames, MIME types, and document creation for password-encrypted backups. */
 object BackupHelper {
     /** Resolved backup target [file], or [errorMessage] resource ID if creation failed. */
     open class BackupFile {
@@ -75,22 +74,4 @@ object BackupHelper {
         else Constants.BackupType.UNAVAILABLE
     }
 
-    /** Writes a password-encrypted backup: iteration count + salt + nonce + AES-GCM ciphertext. */
-    @JvmStatic
-    fun backupToFile(context: Context, uri: Uri?, password: String?, plain: String): Boolean =
-        backupToFile(context, uri, password, plain, BooleanSupplier { true })
-
-    @JvmStatic
-    fun backupToFile(context: Context, uri: Uri?, password: String?, plain: String,
-                     permitted: BooleanSupplier): Boolean {
-        return try {
-            if (password == null || password.isEmpty() || !permitted.getAsBoolean()) return false
-            // Framing and key derivation live in core EncryptedBackupCodec; only document I/O stays here.
-            val data = EncryptedBackupCodec.seal(password, plain)
-            StorageAccessHelper.saveFile(context, uri, data, permitted)
-        } catch (error: Exception) {
-            // Never log passwords or document contents.
-            false
-        }
-    }
 }

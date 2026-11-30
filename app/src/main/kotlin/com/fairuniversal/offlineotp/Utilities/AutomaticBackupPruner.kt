@@ -2,6 +2,7 @@ package com.fairuniversal.offlineotp.Utilities
 
 import android.content.Context
 import android.net.Uri
+import java.util.function.BooleanSupplier
 
 import androidx.documentfile.provider.DocumentFile
 
@@ -39,7 +40,8 @@ object AutomaticBackupPruner {
      * Returns [NONE] when retention is off, no folder is configured, or nothing needs pruning.
      */
     @JvmStatic
-    fun prune(context: Context, settings: Settings, keep: Int): Result {
+    fun prune(context: Context, settings: Settings, keep: Int, permitted: BooleanSupplier = BooleanSupplier { true }): Result {
+        if (!permitted.getAsBoolean()) return NONE
         val retain = BackupRetention.normalizeKeep(keep)
         if (retain <= 0) return NONE
         if (!settings.isBackupLocationSet()) return NONE
@@ -48,12 +50,13 @@ object AutomaticBackupPruner {
         } catch (_: RuntimeException) {
             return NONE
         }
-        return pruneTree(context, location, retain)
+        return pruneTree(context, location, retain, permitted)
     }
 
     /** The tree-level half, split out so a test can drive it with a fake folder. */
     @JvmStatic
-    fun pruneTree(context: Context, location: Uri, keep: Int): Result {
+    fun pruneTree(context: Context, location: Uri, keep: Int, permitted: BooleanSupplier = BooleanSupplier { true }): Result {
+        if (!permitted.getAsBoolean()) return NONE
         val retain = BackupRetention.normalizeKeep(keep)
         if (retain <= 0) return NONE
         val tree = try {
@@ -91,6 +94,7 @@ object AutomaticBackupPruner {
         var deleted = 0
         var failed = 0
         for (name in doomed) {
+            if (!permitted.getAsBoolean()) break
             val file = byName[name] ?: continue
             val removed = try {
                 file.delete()

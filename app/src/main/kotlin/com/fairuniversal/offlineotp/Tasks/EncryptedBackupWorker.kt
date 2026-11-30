@@ -66,7 +66,7 @@ open class EncryptedBackupWorker(context: Context, params: WorkerParameters) :
         try {
             val generation: Long
             val entries: ArrayList<Entry>
-            val marker: PendingAutomaticBackup.Marker
+            val marker: com.fairuniversal.offlineotp.domain.PendingBackupMarker
             synchronized(DatabaseHelper.DatabaseFileLock) {
                 if (isStopped() || !settings.isEncryptedBackupBroadcastEnabled()) return Result.failure()
                 marker = PendingAutomaticBackup.read(context) ?: return Result.success()

@@ -112,7 +112,7 @@ class EntryPersistence(context: Context) {
         try { callback?.onOutcome(outcome) } catch (_: RuntimeException) { }
     }
 
-    private fun schedule(entries: ArrayList<Entry>, marker: PendingAutomaticBackup.Marker,
+    private fun schedule(entries: ArrayList<Entry>, marker: com.fairuniversal.offlineotp.domain.PendingBackupMarker,
                          callback: UiBasedBackgroundTask.OutcomeCallback<BackupTaskResult>?) {
         val claimed = try { PendingAutomaticBackup.claim(context, marker.token) } catch (_: RuntimeException) {
             reportFailure(callback)

@@ -7,7 +7,8 @@ import platform.darwin.dispatch_async
 import platform.darwin.dispatch_get_main_queue
 import platform.darwin.dispatch_queue_create
 import platform.darwin.dispatch_queue_attr_make_with_qos_class
-import platform.darwin.QOS_CLASS_UTILITY
+// QoS constants are declared by POSIX pthread headers; dispatch functions live in darwin.
+import platform.posix.QOS_CLASS_UTILITY
 
 /** OS execution capabilities only. Session/runtime policy decides when to queue, fire or revoke. */
 class IosAutomaticBackupTimer internal constructor(private var timer: NSTimer?) : AutomaticBackupTimer {

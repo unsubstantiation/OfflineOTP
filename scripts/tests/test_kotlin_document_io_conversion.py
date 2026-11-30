@@ -29,17 +29,21 @@ class BackupHelperGuardTest(unittest.TestCase):
                          "automatic backups must not write a fixed, truncatable filename")
 
     def test_backup_password_and_permission_gate(self):
-        """backupToFile refuses an empty password and consults the permission supplier."""
-        self.assertIn("password == null || password.isEmpty() || !permitted.getAsBoolean()",
-                      self.text)
-        self.assertIn("StorageAccessHelper.saveFile(context, uri, data, permitted)", self.text)
+        tasks = ROOT / 'app/src/main/kotlin/com/fairuniversal/offlineotp/Tasks'
+        encrypted = (tasks / 'EncryptedBackupTask.kt').read_text()
+        generic = (tasks / 'GenericBackupTask.kt').read_text()
+        self.assertIn('password == null || password.isEmpty()', encrypted)
+        self.assertIn('AutomaticBackupWorker().execute(', generic)
+        self.assertIn('override fun active() = canWrite()', generic)
+        self.assertIn('BooleanSupplier { admission.active() }', generic)
+        self.assertNotIn('fun backupToFile(', self.text)
 
     def test_task_callers_supply_cancellation_or_permission_guards(self):
-        """Legacy convenience overloads remain, but app tasks use the guarded versions."""
+        """Tasks route through the shared admitted worker."""
         tasks = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Tasks"
         encrypted = (tasks / "EncryptedBackupTask.kt").read_text(encoding="utf-8")
         change = (tasks / "ChangeEncryptionTask.kt").read_text(encoding="utf-8")
-        self.assertIn("BackupHelper.backupToFile(applicationContext, uri, password, payload, this::canWrite)",
+        self.assertIn("writePayload { EncryptedBackupCodec.seal(requireNotNull(password), payload) }",
                       encrypted)
         self.assertIn(
             "EncryptionHelper.tryEncryptionChange(context, oldEncryptionKey, newEncryptionType, "
@@ -47,7 +51,9 @@ class BackupHelperGuardTest(unittest.TestCase):
 
     def test_backup_helper_delegates_framing_to_core_codec(self):
         """BackupHelper owns only document I/O; byte framing is delegated to the shared codec."""
-        self.assertIn("EncryptedBackupCodec.seal(password, plain)", self.text)
+        task = (ROOT / 'app/src/main/kotlin/com/fairuniversal/offlineotp/Tasks/EncryptedBackupTask.kt').read_text()
+        self.assertIn('EncryptedBackupCodec.seal(requireNotNull(password), payload)', task)
+        self.assertNotIn('EncryptedBackupCodec', self.text)
         self.assertNotIn("ByteBuffer", self.text,
                          "framing must live in the core codec, not be rebuilt in BackupHelper")
 

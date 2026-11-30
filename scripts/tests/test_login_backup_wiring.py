@@ -48,8 +48,9 @@ class LoginBackupWiringTest(unittest.TestCase):
                       source("Utilities/VaultRestoreOperation.kt"))
         self.assertIn("PendingAutomaticBackup.clear(context)", source("Utilities/DatabaseHelper.kt"))
         pending = source("Utilities/PendingAutomaticBackup.kt")
-        self.assertIn("ConcurrentHashMap.newKeySet", pending)
-        self.assertIn("fun release(token: String) { inFlight.remove(token) }", pending)
+        self.assertIn("PendingBackupOwner(", pending)
+        self.assertNotIn("inFlight", pending)
+        self.assertIn("fun release(token: String) = owner.release(token)", pending)
 
     def test_legacy_configuration_is_preserved_and_restore_prompts_for_each_file(self):
         policy = source("Utilities/LoginBackupPolicy.kt")

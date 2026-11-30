@@ -43,7 +43,9 @@ class PortableVaultContainerWiringTest(unittest.TestCase):
         android = source("app/src/main/kotlin/com/fairuniversal/offlineotp/Tasks/EncryptedBackupTask.kt").split("open class VaultSnapshotBackupTask", 1)[1]
         self.assertIn("DatabaseHelper.vaultSnapshot", android)
         self.assertIn("this::canWrite", android)
-        self.assertIn("snapshot?.fill(0)", android)
+        self.assertIn('override fun doBackup(): Boolean = writePayload {', android)
+        worker = source('shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/AutomaticBackupWorker.kt')
+        self.assertIn('encrypted?.fill(0)', worker)
         self.assertNotIn("entriesToString", android)
         self.assertNotIn("EncryptedBackupCodec.seal", android)
         desktop = source("desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/control/DesktopEncryptedExport.kt")
