@@ -148,6 +148,12 @@ class SharedAutomaticBackupTest(unittest.TestCase):
         self.assertIn('withExtendedLifetime(input.scope)', session)
         self.assertTrue((ROOT / 'shared-domain/src/iosTest/kotlin/com/fairuniversal/offlineotp/domain/AppleBackupLocationTest.kt').exists())
 
+    def test_native_bookmark_test_explicitly_returns_unit(self):
+        source = read('shared-domain/src/iosTest/kotlin/com/fairuniversal/offlineotp/domain/AppleBackupLocationTest.kt')
+        # assertFails returns Throwable; memScoped must not infer that as the test return type.
+        self.assertIn('fun resolvingARealBookmarkAndInvalidBookmarkNeverSilentlyFallsBack(): Unit = memScoped {', source)
+        self.assertIn('finally { bytes.fill(0) }', source)
+
     def test_provider_coordination_is_native_and_errors_cannot_report_success(self):
         for file in ['SessionAutomaticBackup.swift', 'SharedAutomaticBackup.swift']:
             swift = read(IOS + file)

@@ -467,3 +467,18 @@ including query-error/no-write coverage; all 868 Python checks passed. Boundary
 and whitespace checks passed. Apple tests now cover object query results and
 filesystem query failures, but Xcode compilation/tests cannot run in this Linux
 workspace and remain required CI evidence.
+
+### Apple native verification follow-up (run 46332528588)
+
+For base commit `b47a003a740e963a838118fb3468e5c47f1fe3d5`, the iOS workflow
+successfully built the presentation XCFramework and unsigned Release device app.
+This supplies native compilation evidence for the object-valued persistence query
+bridge. The run then failed compiling shared-domain simulator tests: the bookmark
+test's expression body inferred `Throwable` from its final `assertFails` through
+`memScoped` and `try/finally`, whereas native test functions must return `Unit`.
+
+The test now explicitly declares `Unit`; assertions and secret-buffer cleanup are
+unchanged. All 11 automatic-backup source checks and the architecture/diff checks
+pass locally. This source regression guard does not replace native compilation.
+Simulator execution, Swift app tests and IPA packaging remain unverified because
+those steps failed or were skipped in that run; rerun Apple CI with this correction.
