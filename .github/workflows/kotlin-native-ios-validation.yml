@@ -1,0 +1,129 @@
+name: Kotlin Native iOS validation
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'shared-domain/**'
+      - 'ui-contract/**'
+      - 'ui-foundation/**'
+      - 'ui-model/**'
+      - '**/*.gradle'
+      - 'gradle/**'
+      - 'scripts/ios/select-test-simulator.py'
+      - '.github/workflows/kotlin-native-ios-validation.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  kotlin-native:
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          cmdline-tools-version: '15859902'
+          packages: 'platform-tools platforms;android-37.0 build-tools;37.0.0'
+
+      - name: Cache Gradle packages and build cache
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+
+      - name: Configure Maven Central mirror to avoid HTTP 429 rate limits
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.gradle/init.d
+          H1="repo.maven"
+          H2="apache.org/maven2"
+          M1="maven-central.storage-download"
+          M2="googleapis.com/maven2/"
+          cat << EOF > ~/.gradle/init.d/maven-mirror.gradle
+          allprojects {
+            buildscript {
+              repositories {
+                all { ArtifactRepository repo ->
+                  if (repo instanceof MavenArtifactRepository && repo.url.toString().startsWith("https://${H1}.${H2}")) {
+                    repo.url = uri("https://${M1}.${M2}")
+                  }
+                }
+              }
+            }
+            repositories {
+              all { ArtifactRepository repo ->
+                if (repo instanceof MavenArtifactRepository && repo.url.toString().startsWith("https://${H1}.${H2}")) {
+                  repo.url = uri("https://${M1}.${M2}")
+                }
+              }
+            }
+          }
+          EOF
+
+
+      - name: Record Kotlin Native validation environment
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p reports/kotlin-native-ios
+          git rev-parse HEAD > reports/kotlin-native-ios/commit.txt
+          test "$(uname -m)" = arm64
+          java -version 2>&1 | tee reports/kotlin-native-ios/environment.txt
+          xcrun --sdk iphoneos --show-sdk-version | tee -a reports/kotlin-native-ios/environment.txt
+
+      - name: Test shared Kotlin and compile device and simulator frameworks
+        timeout-minutes: 50
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./gradlew --no-daemon --stacktrace :ui-model:desktopTest :shared-domain:desktopTest :ui-foundation:assembleOfflineOTPPresentationReleaseXCFramework \
+            2>&1 | tee reports/kotlin-native-ios/compile.log
+          test -f ui-foundation/build/XCFrameworks/release/OfflineOTPPresentation.xcframework/Info.plist
+
+      - name: Select and boot Kotlin Native test simulator
+        timeout-minutes: 10
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcrun simctl list devices available --json > reports/kotlin-native-ios/simulators.json
+          device=$(python3 scripts/ios/select-test-simulator.py < reports/kotlin-native-ios/simulators.json)
+          echo "IOS_TEST_DEVICE=$device" >> "$GITHUB_ENV"
+          xcrun simctl bootstatus "$device" -b
+
+      - name: Run Kotlin Native tests on iOS simulator
+        timeout-minutes: 25
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./gradlew --no-daemon --stacktrace :shared-domain:iosSimulatorArm64Test --device "$IOS_TEST_DEVICE" \
+            2>&1 | tee reports/kotlin-native-ios/simulator-tests.log
+
+      - name: Summarize Kotlin test failures
+        if: failure()
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/report-test-failures.py
+
+      - name: Upload Kotlin validation evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: kotlin-native-ios-validation
+          if-no-files-found: warn
+          retention-days: 14
+          path: |
+            reports/kotlin-native-ios/
+            shared-domain/build/test-results/
+            shared-domain/build/reports/tests/
+            ui-model/build/test-results/
