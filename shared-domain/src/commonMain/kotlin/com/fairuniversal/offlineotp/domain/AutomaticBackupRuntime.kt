@@ -44,6 +44,9 @@ class AutomaticBackupRuntime {
         message = "Writing automatic backup…"
         return AutomaticBackupRuntimeEffect(AutomaticBackupEffectKind.START, ticket = ticket)
     }
+    /** Recheck after synchronous snapshot callbacks, which can reenter lock/rekey/configuration. */
+    fun acceptsSnapshot(ticket: Long, generation: Long, ready: Boolean): Boolean =
+        enabled && busy && ticket == activeTicket && ready && generation == this.generation
     fun complete(ticket: Long, generation: Long, ready: Boolean, success: Boolean): AutomaticBackupRuntimeEffect {
         if (!enabled || !busy || ticket != activeTicket) return none()
         if (!ready || generation != this.generation) return stopped()
@@ -66,6 +69,10 @@ class AutomaticBackupRuntime {
         schedule.disable(); activeTicket = 0; failed = true
         message = "Saved automatic-backup configuration could not be opened or resumed. After a vault key/password change, re-enter its password and destination, or forget the saved configuration."
         return AutomaticBackupRuntimeEffect(AutomaticBackupEffectKind.STOP)
+    }
+    fun configurationRejected(vaultCopy: Boolean) {
+        message = if (vaultCopy) "Cannot enable full vault copies. Migrate the legacy vault in Backups first and choose a writable private folder."
+            else "Cannot configure automatic backups. Choose an existing writable private folder."
     }
     fun dismissNotice() { failed = false }
     private fun stopped(): AutomaticBackupRuntimeEffect {

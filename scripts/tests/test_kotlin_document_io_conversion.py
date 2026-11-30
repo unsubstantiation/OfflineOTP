@@ -55,8 +55,8 @@ class BackupHelperGuardTest(unittest.TestCase):
         """New backups use the versioned Argon2id header; legacy PBKDF2 backups remain readable."""
         codec = BACKUP_CODEC.read_text(encoding="utf-8")
         header = (ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/EncryptedBackupHeader.kt").read_text(encoding="utf-8")
-        self.assertIn("EncryptedBackupHeader.frameArgon2id(", codec)
-        self.assertIn("CryptoPrimitives.generateSymmetricKeyArgon2id(", codec)
+        self.assertIn("EncryptedBackupWriter(", codec)
+        self.assertIn("Argon2id.deriveFromPassword(password, salt, memoryKiB, iterations, parallelism, 32)", codec)
         self.assertIn("VaultProtocol().makeBackupHeader", header)
         self.assertIn("descriptor.bytes() + encrypted", header)
         self.assertIn("VaultProtocol().backupHeader", header)

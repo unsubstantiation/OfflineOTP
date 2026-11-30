@@ -268,13 +268,12 @@ class IosAppTest(unittest.TestCase):
         self.assertIn("generation == self.store.generation", host)
         self.assertIn("self.automaticBackup.vaultChanged()", host)
         self.assertIn("backupChanges?.cancel()", host)
-        backup = app_sources()["SessionAutomaticBackup.swift"]
-        for marker in ["func vaultChanged()", "runtime.changed(generation:", "runtime.complete(ticket:",
-                       "input = nil", "guard let input = task.take()", "self.timerEpoch == id"]:
+        self.assertNotIn("SessionAutomaticBackup.swift", app_sources())
+        backup = (ROOT / 'shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/AutomaticBackupSession.kt').read_text()
+        for marker in ['fun vaultChanged()', 'runtime.changed(', 'runtime.complete(', 'payload = null', 'task.take()', 'timerEpoch === epoch']:
             self.assertIn(marker, backup)
-        self.assertNotIn("[weak self, scope]", backup)
         desktop = (ROOT / "desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/control/DesktopAutomaticBackup.kt").read_text()
-        for marker in ["fun vaultChanged()", "automation.changed(state.generation", "input?.close(); input = null", "timer === scheduled"]:
+        for marker in ["fun vaultChanged() = session.vaultChanged()", "AutomaticBackupSession(", "session.disable()", "scheduler.postDelayed(callback, delayMillis)"]:
             self.assertIn(marker, desktop)
         compose = (ROOT / "desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt").read_text()
         self.assertIn("controller.persistedRevision", compose)
@@ -282,14 +281,11 @@ class IosAppTest(unittest.TestCase):
 
     def test_automatic_backups_use_session_credentials_and_scoped_native_folder_selection(self):
         sources = app_sources()
-        backup = sources["SessionAutomaticBackup.swift"]
-        for marker in ["EncryptedBackup.sealWithFreshParameters", "task.active()", "self.work === task",
-                       "SharedAutomaticBackup.write(", "SharedAutomaticBackup.prepareDirectory(", "encrypted.resetBytes",
-                       "IosBackupLocation().lease(url: url)", "lease.close()",
-                       "SharedAutomaticBackup.prune("]:
+        backup = (ROOT / 'shared-domain/src/iosMain/kotlin/com/fairuniversal/offlineotp/domain/IosSessionAutomaticBackup.kt').read_text()
+        for marker in ['AutomaticBackupSession(', 'IosBackupLocation().lease(directory)', 'lease.close()', 'IosCoordinatedAutomaticBackup().write(']:
             self.assertIn(marker, backup)
-        self.assertNotIn("UserDefaults", backup)
-        self.assertNotIn("setString", backup)
+        self.assertNotIn('UserDefaults', backup)
+        self.assertNotIn('setString', backup)
         host = sources["ComposeVaultHost.swift"]
         self.assertIn('case "automaticEnable":', host)
         self.assertIn('controller.beginAutomaticBackup(', host)

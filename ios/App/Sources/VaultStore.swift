@@ -2174,18 +2174,31 @@ public final class VaultStore: ObservableObject {
         } catch { message = "The hardware key did not open this vault. Use the vault password and re-enroll if its key changed."; return false }
     }
 
-    var hasAutomaticBackupConfiguration: Bool { AutomaticBackupCredentialStore(directory: directory).exists }
-    func loadAutomaticBackupConfiguration() throws -> AutomaticBackupConfiguration? {
-        guard isUnlocked, !key.isEmpty else { throw VaultCryptoError.invalidKey }
-        return try AutomaticBackupCredentialStore(directory: directory).load(key: key)
+    var hasAutomaticBackupConfiguration: Bool { (try? IosAutomaticBackupCredentials().exists(directory: directory.path)) ?? true }
+    // Binary boundary for the remaining native vault key; no configuration or persistence policy.
+    private func withAutomaticBackupKey<T>(_ action: (KotlinByteArray) throws -> T) throws -> T {
+        guard isUnlocked, [16, 24, 32].contains(key.count) else { throw VaultCryptoError.invalidKey }
+        let bytes = KotlinByteArray(size: Int32(key.count))
+        for (index, value) in key.enumerated() { bytes.set(index: Int32(index), value: Int8(bitPattern: value)) }
+        defer { for index in 0..<bytes.size { bytes.set(index: index, value: 0) } }
+        return try action(bytes)
     }
-    func saveAutomaticBackupConfiguration(_ configuration: AutomaticBackupConfiguration) throws {
-        guard isUnlocked, !key.isEmpty else { throw VaultCryptoError.invalidKey }
-        try AutomaticBackupCredentialStore(directory: directory).save(configuration, key: key)
+    func loadAutomaticBackupConfiguration() throws -> AutomaticBackupConfigurationRecord? {
+        try withAutomaticBackupKey { try IosAutomaticBackupCredentials().loadConfiguration(directory: directory.path, key: $0) }
+    }
+    func saveAutomaticBackupConfiguration(_ configuration: AutomaticBackupConfigurationRecord, admitted: @escaping () -> Bool) throws {
+        let expectedGeneration = generation
+        try withAutomaticBackupKey { bytes in
+            try IosAutomaticBackupCredentials().saveConfiguration(directory: directory.path, key: bytes, configuration: configuration,
+                admitted: { [weak self] in
+                    guard let self else { return KotlinBoolean(bool: false) }
+                    return KotlinBoolean(bool: admitted() && self.isUnlocked && self.generation == expectedGeneration)
+                })
+        }
     }
     func forgetAutomaticBackupConfiguration() throws {
         guard isUnlocked else { throw VaultCryptoError.invalidKey }
-        try AutomaticBackupCredentialStore(directory: directory).forget()
+        try IosAutomaticBackupCredentials().forget(directory: directory.path)
     }
 
     public var folderPath: String { directory.path }

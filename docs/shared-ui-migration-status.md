@@ -1376,3 +1376,179 @@ both tests. No production coordinator behavior, fallback, test skips or success 
 
 Local validation: 899 Python checks completed successfully (two skipped); shared-boundary and
 whitespace checks passed. Linux cannot execute the Apple tests; no Swift/Xcode build was run.
+
+### Automatic-backup completion follow-up: worker, writer and desktop adoption
+
+Common `AutomaticBackupWorker` now owns materialize/admit/write/result/cleanup ordering. It
+rejects revoked/empty/oversized work, checks admission again after materialization and provider
+completion, never retries, clears acquired ciphertext and releases the payload on every path.
+A cleanup exception cannot report success. `AutomaticBackupSnapshotPayload` owns one-use detached
+full-copy bytes or an export document/password; full copies bypass serialization and encryption.
+
+Common `EncryptedBackupWriter` now owns the current OOTP export framing, bounded strict UTF-8
+inputs, fixed Argon2id profile (65536 KiB, t=3, p=4), entropy lengths and secret/output buffer
+cleanup. JVM `EncryptedBackupCodec` delegates to it, so Android and desktop adopt the same writer
+as the Apple worker. Primitive providers remain explicit. Readers and legacy-reader support are
+unchanged; no fallback or new compatibility path was introduced. Independent libargon2/AESGCM
+vector bytes run against the real JCA provider and have a matching Apple-provider test (not locally
+executed). Ownership probes are explicitly not cryptographic vector proofs.
+
+Deleted the Swift worker's encryption-versus-copy/write/error decision tree. Its adapter calls
+`IosAutomaticBackupWorker`, which binds the common worker/writer to coordinated Apple storage.
+The existing injected exporter seam remains for tests; production uses the Kotlin writer, not the
+standalone Swift crypto implementation. Queue/main-executor/timer API calls now bind in Kotlin/Native
+(`IosAutomaticBackupDispatch`), preserving a serial utility queue and foreground one-shot timers.
+Native payload conversion is bounded, temporary bridge buffers are cleared, and the security-scoped
+lease is retained until synchronous provider execution returns.
+
+Desktop now uses the same `AutomaticBackupRuntime`, `AutomaticBackupHandoff`, worker and managed
+executor. Deleted its duplicate flags/messages/completion scheduling, synthetic interchange-preview
+handoff and write-then-prune branch. The filesystem adapter creates exclusively, rejects symlinks
+and traversal, bounds readback and rechecks regular-file kind before removal. Common execution now
+requires exact readback before desktop retention, checks revocation between removals and protects
+the just-verified backup from clock-rollback pruning. Configuration failure guidance and both
+retention families remain. Runtime snapshot admission also rechecks the original ticket and
+session generation after synchronous callbacks; reentrant lock/rekey/disable cannot restamp old
+snapshot data into new authority. Both hosts recheck admission after disable notifications.
+
+Validation:
+- 196 shared-domain/common plus real JCA crypto tests passed, compiled with `-Werror`.
+- 17 focused desktop runtime/filesystem tests passed against the real desktop owner and filesystem
+  adapters, with the repository's sandbox core/JUnit stand-ins; not full Gradle/native evidence.
+- 445 core/app JVM sandbox tests passed.
+- 901 Python checks completed successfully (two skipped); boundary and whitespace checks passed.
+- Updated the Compose sandbox signatures to accept the real Material3 enabled parameters; this
+  fixes a pre-existing sandbox compilation mismatch, not a production UI API change.
+- No Swift/Xcode build or Apple simulator execution was performed.
+
+**The automatic-backup milestone is not complete.** Remaining: replace the residual Swift session
+configuration/snapshot/resource host and remembered-credential wrappers; finish applicable Android
+worker/provider orchestration adoption without dropping its pending-marker and explicit broadcast
+semantics; and verify actual Apple directory/provider coordination, cancellation and retention.
+Cocoa 512 remains unresolved. GitHub base-commit iOS CI currently fails while building the Compose
+framework, before the coordinator tests; remote log download was unavailable from this sandbox.
+That failure does not validate or disprove the earlier test-executable-identity candidate. No
+uncoordinated fallback, skips or weakened native test assertions were added.
+
+### Typed remembered-configuration service and Swift wrapper deletion
+
+Common `RememberedAutomaticBackup` now owns authenticated typed loading, location validation and
+save admission. Authentication/schema validation happens before a location capability is invoked.
+Failed resolution, wrong keys, malformed authenticated documents and uncertain readback never
+implicitly delete a remembered record. Save admission is checked before/after location resolution,
+at the actual atomic-write capability, and after verified persistence. Cancellation cannot undo
+an already executing write; the owner nevertheless refuses to report it as an admitted success.
+
+`IosAutomaticBackupCredentials` binds typed creation/load/save and destination resolution directly
+to the common owner and Apple bookmark APIs. Common configuration creation serializes bounded
+borrowed bookmark bytes without modifying them. Native acquired/decoded bookmark buffers are
+cleared in finally blocks. Resolved provider NSURLs are returned directly, never reconstructed
+from their path or silently replaced by a fallback path.
+
+Deleted `AutomaticBackupCredentialStore.swift`, its Swift configuration value, and the now-unused
+`SharedBackupLocation.swift`. The host consumes common records directly. The remaining native
+VaultStore only converts its still-native vault key to a bounded temporary Kotlin byte buffer and
+clears it; it contains no replacement configuration/store service. Persistence admission combines
+vault generation/unlocked state with the host's foreground/request authority. That request token
+is intentionally NOT made a lifetime condition for enabled backups: unrelated native UI commands
+must not disable an otherwise current backup session.
+
+Deleted the old Swift wrapper test suites in favor of common typed-service tests and three Apple
+Kotlin integration tests. The existing byte-only helper used by remaining golden codec tests is
+retained under its own test-only filename. Existing Apple location tests cover the removed bridge
+suite's local/invalid-bookmark behavior. No compatibility, migration or fallback path was added.
+
+Validation: 209 common/domain plus real JCA crypto/credential tests passed with `-Werror`, including
+seven typed sequencing probes, borrowed-bookmark ownership/bounds, and real authenticated wrong-key/
+corrupt-record rejection before location invocation. The 445 core/app JVM sandbox tests also
+passed during this slice. 902 Python checks completed successfully (two skipped); shared-boundary
+and whitespace checks passed. The three new Apple integration tests were not executed here.
+No Swift/Xcode build or Apple simulator execution was performed.
+
+Remaining automatic-backup work: residual native session configuration/snapshot/resource host,
+applicable Android worker/provider orchestration adoption, and Apple execution verification.
+Cocoa 512 and the prior framework-build CI blocker remain unverified; this slice does not claim
+complete automatic backups or complete shared UI.
+
+### Automatic-backup common session ownership (in progress)
+
+Deleted `SessionAutomaticBackup.swift`, `SharedAutomaticBackup.swift`, their obsolete
+Swift session tests, and the separate Apple worker wrapper. `AutomaticBackupSession`
+now owns snapshot capture, runtime effects, detached handoff, timer identity,
+configuration-versus-session admission, worker execution, and explicit resource
+lifetime. `IosSessionAutomaticBackup` supplies native locks, dispatch/timers,
+security-scoped directory references, coordinated provider writes and Apple crypto.
+The host binds snapshots/configuration persistence and disables the owner on teardown.
+Queued cancellation disposes snapshots immediately; in-flight work retains its grant
+until the provider returns. Session/export payload password arrays are cleared on
+release (temporary immutable strings required by crypto APIs cannot be wiped).
+
+Added common session behavior/reentry tests, a real-thread JVM cancellation probe at
+both encryption and provider entry, and an Apple directory-reference test. Updated
+source ratchets to enforce Kotlin ownership and absence of the retired Swift files.
+Apple tests are added, **not executed**; no Swift/Xcode build was attempted.
+
+Current Linux evidence: **225/225 common/JCA/JVM tests**, **445/445 core/app tests**,
+**902 Python checks OK (2 skipped)**; architecture boundaries and `git diff --check`
+pass. Logs: `/tmp/backup-session-final-{kotlin,core,python}.log`.
+
+This is not completion of automatic backups end-to-end. Android and desktop still
+need adoption of the same common session owner (desktop already uses shared runtime,
+handoff, worker and executor). Apple Kotlin/Native ABI/build and real provider
+coordination, cancellation, readback and retention remain unverified; Cocoa error 512
+is still a release blocker, not fixed by the Linux results above.
+
+### Desktop adoption of the common automatic-backup session
+
+Desktop now binds `AutomaticBackupSession` rather than maintaining its own runtime,
+work token, password owner, timer identity or snapshot/encryption workflow. Its
+remaining code supplies executor/dispatch/scheduler/lock capabilities, snapshots,
+configuration persistence callback and managed filesystem writes. Removed the old
+`Input`/`Work` orchestration outright. Full-vault copies are now detached on the
+presentation executor before worker entry, rather than retaining a vault key for
+later snapshot access. Preflight and transferred snapshot buffers are cleared.
+
+Added an optional thread-safe `workerPermitted(generation)` capability to common
+session ports. Desktop binds only its published volatile lock/generation metadata;
+Apple keeps its synchronous lifecycle-disable contract and does not query
+main-confined vault state from workers. Common session now rechecks authority after
+host notification before enqueueing, preventing a notification-time lock from
+leaving stale queued work. Updated desktop tests to exercise common ownership rather
+than reflect into deleted implementation details; common tests retain cleanup
+coverage. Added a desktop saved-container detachment/clearing test.
+
+Evidence: **226/226 common/JCA/JVM**, **18/18 desktop session/filesystem**,
+**445/445 core/app**, **902 Python checks OK (2 skipped)**. Boundary and whitespace
+checks pass. Logs: `/tmp/backup-desktop-common.log`,
+`/tmp/backup-desktop-session{,-core,-python}.log`.
+
+Remaining: Android adoption, Apple Kotlin/Native integration/provider verification,
+and resolution of the Cocoa 512 blocker. No Swift/Xcode build performed. These
+headless desktop tests are not a full Compose application build or native evidence.
+
+### CI configuration regression: explicit Kotlin/Native test-binary receiver
+
+Audited the latest failed runs: Android 46380583146, Debian 46380583343,
+Windows 46380583153, CodeQL 46380583292, iOS 46380691173, Compose desktop
+46380703352 (all three OS builds), and Kotlin Native 46380435357. All failed
+jobs stopped in their Gradle build/autobuild steps; the scripted hardware job
+and CodeQL Python/actions jobs passed. Full Actions logs cannot be downloaded
+in this sandbox (the results-receiver.actions.githubusercontent.com host fails
+with EOF), so job summaries/annotations do not prove identical exception text
+for every job.
+
+The supplied build trace identifies a configuration-time regression in
+`shared-domain/build.gradle`: the `configureEach` Action closure resolves the
+unqualified `linkerOpts` call on the simulator target, not its test binary.
+Fixed both binary linker options and link-task inputs with explicit closure
+parameters/receivers. This retains the test executable bundle identity and
+does not disable tests, coordination, or any platform target. Updated the
+source regression guard to require explicit receivers.
+
+Validation: full headless desktop compile/test script **462 passed, 2 skipped,
+0 failed (464 total)**; Python **902 checks OK, 2 skipped**; shared boundaries
+and whitespace pass. `gradlew help` could not download Gradle from
+services.gradle.org (SSL EOF under the sandbox network restrictions), so this
+is **not** a verified Gradle/CI-green result. Hosted reruns are still required
+to establish whether further failures exist after configuration succeeds.
+No Swift/Xcode build was run.

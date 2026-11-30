@@ -46,7 +46,7 @@ final class VaultComposeViewController: UIViewController {
     }
 }
 
-final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceActions, PortablePayloadImportPort, PortableFileArrivalPort, PortableAutomaticBackupResumePort {
+final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceActions, PortablePayloadImportPort, PortableFileArrivalPort, PortableAutomaticBackupResumePort, IosAutomaticBackupConfigurationPersistence {
     let store: VaultStore
     let presentation = PortableVaultPresentation()
     let onExport: (Data, String) -> Void
@@ -78,7 +78,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
     private var hardwareCopyIndex: Int?
     private var hardwareCopyFields: String?
     private let hardwareFido = HardwareFidoReader()
-    private let automaticBackup = SessionAutomaticBackup()
+    private let automaticBackup = IosSessionAutomaticBackup()
     private let automaticResume = PortableAutomaticBackupResumeController()
     private var backupChanges: AnyCancellable?
     private var automaticVaultCopyMode = true
@@ -153,7 +153,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         }
     }
 
-    deinit { timer?.invalidate(); NotificationCenter.default.removeObserver(self) }
+    deinit { automaticBackup.disable(); timer?.invalidate(); NotificationCenter.default.removeObserver(self) }
 
     @objc private func backgroundSensitiveOperations() {
         foreground = false
@@ -2951,8 +2951,8 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
                 guard let self, self.acceptsNativeResult(request), authority == Int64(self.store.generation) else { return false }
                 self.automaticVaultCopyMode = config.vaultCopy
                 do {
-                    return self.configureAutomaticBackups(destination: try config.destination(), password: config.password,
-                        confirmation: config.password, minutes: config.minutes, keep: config.keep, remember: false, vaultCopy: config.vaultCopy)
+                    return self.configureAutomaticBackups(destination: try IosAutomaticBackupCredentials().destination(configuration: config), password: config.password,
+                        confirmation: config.password, minutes: Int(config.minutes), keep: Int(config.keep), remember: false, vaultCopy: config.vaultCopy)
                 } catch { return false }
             }
             return PortableAutomaticBackupResumeLoad(configuration: capability, failed: false)
@@ -2961,28 +2961,40 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
 
     func reportBackupResumeFailure() { automaticBackup.reportRestoreFailure() }
 
+    func rememberBackupConfiguration(configuration: AutomaticBackupConfigurationRecord, admission: BackupWorkAdmission) throws {
+        let request = nativeRequestID
+        try store.saveAutomaticBackupConfiguration(configuration, admitted: { [weak self] in
+            guard let self else { return false }
+            return admission.active() && self.acceptsNativeResult(request)
+        })
+    }
+
     private func configureAutomaticBackups(destination: URL, password: String, confirmation: String,
                                            minutes: Int, keep: Int, remember: Bool, vaultCopy: Bool = false) -> Bool {
-        guard active, foreground, store.isUnlocked else { return false }
+        guard active, foreground, store.isUnlocked, let boundedMinutes = Int32(exactly: minutes),
+              let boundedKeep = Int32(exactly: keep) else { return false }
         let generation = store.generation
-        let configured = automaticBackup.configure(directory: destination, password: password, confirmation: confirmation,
-            minutes: minutes, keep: keep, snapshot: { [weak self] in
-                guard let self = self, self.active, self.foreground, self.store.isUnlocked, self.store.generation == generation else { return nil }
+        let request = nativeRequestID
+        let configured = automaticBackup.configure(directory: destination,
+            settings: AutomaticBackupSessionSettings(password: password, confirmation: confirmation, minutes: boundedMinutes,
+                keep: boundedKeep, vaultCopy: vaultCopy, remember: remember),
+            sessionContext: { [weak self] in
+                guard let self else { return AutomaticBackupSessionContext(generation: -1, permitted: false) }
+                return AutomaticBackupSessionContext(generation: Int64(self.store.generation),
+                    permitted: self.active && self.foreground && self.store.isUnlocked)
+            }, requestContext: { [weak self] in
+                guard let self else { return AutomaticBackupSessionContext(generation: -1, permitted: false) }
+                return AutomaticBackupSessionContext(generation: Int64(self.store.generation), permitted: self.acceptsNativeResult(request))
+            }, documentSnapshot: { [weak self] in
+                guard let self, self.active, self.foreground, self.store.isUnlocked, self.store.generation == generation else { return nil }
                 return try? SharedEntryDocumentAdapter().encode(self.store.entries)
-            }, changed: { [weak self] in self?.refresh() }, beforeEnable: {
-                if remember {
-                    let config = try AutomaticBackupConfiguration(folder: destination, password: password, minutes: minutes, keep: keep, vaultCopy: vaultCopy)
-                    try self.store.saveAutomaticBackupConfiguration(config)
-                }
-            },
-            admitted: { [weak self] in
-                guard let self else { return false }
-                return self.active && self.foreground && self.store.isUnlocked && self.store.generation == generation
-            }, generation: { [weak self] in self?.store.generation ?? -1 },
-            vaultSnapshot: vaultCopy ? { [weak self] in
-                guard let self = self, self.active, self.foreground, self.store.isUnlocked, self.store.generation == generation else { return nil }
-                return self.store.exportVaultSnapshot()?.data
-            } : nil)
+            }, vaultSnapshot: vaultCopy ? { [weak self] in
+                guard let self, self.active, self.foreground, self.store.isUnlocked, self.store.generation == generation,
+                      let data = self.store.exportVaultSnapshot()?.data, data.count <= InputPolicy.maxDocumentBytes else { return nil }
+                let bytes = KotlinByteArray(size: Int32(data.count))
+                for (index, value) in data.enumerated() { bytes.set(index: Int32(index), value: Int8(bitPattern: value)) }
+                return bytes
+            } : nil, notifyHost: { [weak self] in self?.refresh() }, persistence: remember ? self : nil)
         if configured {
             automaticVaultCopyMode = vaultCopy
             automaticFolder = destination; automaticMinutes = minutes; automaticKeep = keep

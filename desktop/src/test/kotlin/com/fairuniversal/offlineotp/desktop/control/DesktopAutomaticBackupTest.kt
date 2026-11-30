@@ -23,6 +23,39 @@ class DesktopAutomaticBackupTest {
         override fun remove(runnable: Runnable) { if (pending === runnable) pending = null }
         override fun elapsedRealtime() = 0L
     }
+    @Test fun synchronousSnapshotRevocationNeverRestampsOldDataIntoNewAuthority() {
+        for (mode in 0..2) {
+            val folder = Files.createTempDirectory("auto-snapshot-revoke-").toFile()
+            val state = DesktopVaultState(SecretKeySpec(ByteArray(32), "AES"))
+            val worker = Queue(); val timer = Timer()
+            lateinit var backup: DesktopAutomaticBackup
+            backup = DesktopAutomaticBackup(state, timer, worker, { it.run() }, {}, snapshot = {
+                when (mode) {
+                    0 -> state.lock()
+                    1 -> state.updateKey(SecretKeySpec(ByteArray(32) { 3 }, "AES"))
+                    else -> backup.disable()
+                }
+                "old-sensitive-snapshot"
+            }, seal = { _, _ -> error("revoked snapshot was encrypted") })
+            try {
+                backup.configure(folder, "secret".toCharArray(), "secret".toCharArray(), 1, 2)
+                assertTrue(worker.tasks.isEmpty()); assertFalse(backup.enabled); assertFalse(backup.busy)
+                assertFalse(backup.failed); assertTrue(timer.pending == null)
+            } finally { backup.close(); state.lock(); folder.deleteRecursively() }
+        }
+    }
+    @Test fun configureRechecksAdmissionAfterSynchronousDisableNotification() {
+        val folder = Files.createTempDirectory("auto-config-notify-").toFile()
+        val state = DesktopVaultState(SecretKeySpec(ByteArray(32), "AES"))
+        val worker = Queue()
+        val backup = DesktopAutomaticBackup(state, Timer(), worker, { it.run() }, { state.lock() })
+        try {
+            val secret = "secret".toCharArray(); val confirmation = secret.copyOf()
+            assertFalse(backup.configure(folder, secret, confirmation, 1, 2))
+            assertFalse(backup.enabled); assertTrue(worker.tasks.isEmpty())
+            assertTrue(secret.all { it == '\u0000' }); assertTrue(confirmation.all { it == '\u0000' })
+        } finally { backup.close(); folder.deleteRecursively() }
+    }
     @Test fun fullVaultCopiesNeverSerializeOrReencryptAndKeepTheirOwnRetentionFamily() {
         val folder = Files.createTempDirectory("auto-copy-").toFile()
         val state = DesktopVaultState(SecretKeySpec(ByteArray(32) { 7 }, "AES"))
@@ -34,7 +67,7 @@ class DesktopAutomaticBackupTest {
             rawSnapshot = { key -> reads++; assertTrue(key.encoded.all { it == 7.toByte() }); saved.copyOf() })
         try {
             assertTrue(backup.configureSnapshots(folder, 1, 1)); assertTrue(backup.vaultCopy)
-            assertEquals(1, reads) // portability preflight, no entry serialization
+            assertEquals(2, reads) // preflight plus detached saved-container capture before worker entry
             val managed = File(folder, "OfflineOTP-automatic")
             val oldExport = File(managed, "auto-0000000000000000-00000000-0000-0000-0000-000000000000.aes").apply { writeText("keep") }
             worker.run(); ui.run()
@@ -46,6 +79,27 @@ class DesktopAutomaticBackupTest {
             assertEquals(1, managed.listFiles()!!.count { it.extension == "offlineotp" })
             assertEquals("keep", oldExport.readText())
             backup.disable(); assertFalse(backup.vaultCopy); assertTrue(timer.pending == null)
+        } finally { backup.close(); state.lock(); folder.deleteRecursively() }
+    }
+
+    @Test fun fullCopyIsDetachedBeforeWorkerEntryAndEveryTransferredBufferIsCleared() {
+        val folder = Files.createTempDirectory("auto-detached-copy-").toFile()
+        val state = DesktopVaultState(SecretKeySpec(ByteArray(32), "AES"))
+        val worker = Queue(); val ui = Queue(); val transfers = arrayListOf<ByteArray>()
+        var current = byteArrayOf(7, 6, 5)
+        val backup = DesktopAutomaticBackup(state, Timer(), worker, ui::execute, {},
+            snapshot = { error("Full copy serialized entries") },
+            seal = { _, _ -> error("Full copy encrypted again") },
+            rawSnapshot = { current.copyOf().also { transfers.add(it) } })
+        try {
+            assertTrue(backup.configureSnapshots(folder, 1, 2))
+            assertEquals(2, transfers.size)
+            assertTrue(transfers.all { bytes -> bytes.all { it == 0.toByte() } })
+            current = byteArrayOf(1)
+            worker.run(); ui.run()
+            val saved = File(folder, "OfflineOTP-automatic").listFiles()!!.single().readBytes()
+            assertTrue(saved.contentEquals(byteArrayOf(7, 6, 5)))
+            assertEquals(2, transfers.size)
         } finally { backup.close(); state.lock(); folder.deleteRecursively() }
     }
 
@@ -61,12 +115,9 @@ class DesktopAutomaticBackupTest {
             assertFalse(remembered); assertFalse(backup.enabled)
             legacy = false
             assertTrue(backup.configureSnapshots(folder, 1, 2) { remembered = true })
-            assertTrue(remembered); assertEquals(2, reads)
-            val task = backup.javaClass.getDeclaredField("work").apply { isAccessible = true }.get(backup)
-            val input = task.javaClass.getDeclaredField("input").apply { isAccessible = true }.get(task)
-            val key = input.javaClass.getDeclaredField("key").apply { isAccessible = true }.get(input) as ByteArray
-            backup.disable(); assertTrue(key.all { it == 0.toByte() }); worker.run()
-            assertEquals(2, reads); assertEquals(0, File(folder, "OfflineOTP-automatic").listFiles()!!.size)
+            assertTrue(remembered); assertEquals(3, reads)
+            backup.disable(); worker.run()
+            assertEquals(3, reads); assertEquals(0, File(folder, "OfflineOTP-automatic").listFiles()!!.size)
         } finally { backup.close(); state.lock(); folder.deleteRecursively() }
     }
 
@@ -191,14 +242,7 @@ class DesktopAutomaticBackupTest {
             seal = { _, _ -> error("revoked input reached encryption") })
         try {
             assertTrue(backup.configure(folder, "secret".toCharArray(), "secret".toCharArray(), 15, 3))
-            val workField = backup.javaClass.getDeclaredField("work").apply { isAccessible = true }
-            val task = workField.get(backup)
-            val inputField = task.javaClass.getDeclaredField("input").apply { isAccessible = true }
-            val input = inputField.get(task)
-            val passwordField = input.javaClass.getDeclaredField("password").apply { isAccessible = true }
-            val ownedPassword = passwordField.get(input) as CharArray
             backup.disable()
-            assertTrue(ownedPassword.all { it == '\u0000' }); assertEquals(null, inputField.get(task))
             worker.run(); assertFalse(backup.busy)
             assertTrue(File(folder, "OfflineOTP-automatic").listFiles()!!.isEmpty())
         } finally { backup.close(); state.lock(); folder.deleteRecursively() }

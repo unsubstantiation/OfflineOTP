@@ -7,6 +7,7 @@ import kotlin.test.assertFails
 
 /** Must execute on Apple CI; host JVM vectors do not prove provider linkage or native behavior. */
 class AppleVaultCryptoTest {
+    @Test fun currentBackupWriterMatchesIndependentVector() { BackupWriterVector.verify(VaultCryptoEngine(AppleVaultCryptoPrimitives())) }
     private fun hex(text: String) = text.chunked(2).map { it.toInt(16).toByte() }.toByteArray()
     @Test fun maintainedProviderMatchesNistGcmAndRejectsTampering() {
         val engine = IosVaultCrypto(); val key = ByteArray(16); val nonce = ByteArray(12)

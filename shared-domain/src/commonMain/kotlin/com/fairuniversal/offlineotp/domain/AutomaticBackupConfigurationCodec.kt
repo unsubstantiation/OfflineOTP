@@ -1,5 +1,7 @@
 package com.fairuniversal.offlineotp.domain
 
+import kotlin.io.encoding.Base64
+
 /** Local vault-encrypted configuration, not an export. Native bookmarks are opaque but bounded.
  * Immutable JSON strings are sensitive and cannot promise physical zeroization.
  */
@@ -32,6 +34,13 @@ class AutomaticBackupConfigurationCodec {
         val fields = LinkedHashMap(root.fields)
         fields["bookmark"] = EntryText(bookmarkBase64)
         return decode(EntryObject(fields).json())
+    }
+
+    /** Borrowed native grant bytes; serialization never mutates the caller's buffer. */
+    fun createWithBookmark(folder: String, password: String, minutes: Int, keep: Int, vaultCopy: Boolean,
+        bookmark: ByteArray?): AutomaticBackupConfigurationRecord? {
+        if (bookmark != null && bookmark.size !in 1..BackupLocationPolicy.MAX_BOOKMARK_BYTES) return null
+        return create(folder, password, minutes, keep, vaultCopy, bookmark?.let { Base64.encode(it) })
     }
 
     fun canonical(text: String): String? {

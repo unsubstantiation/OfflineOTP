@@ -4,6 +4,7 @@ package com.fairuniversal.offlineotp.domain
 
 import kotlinx.cinterop.*
 import platform.posix.*
+import platform.Foundation.NSURL
 
 /** Only the fixed credential-record filename is addressable. No Swift filesystem fallback. */
 private class IosBackupCredentialRecord(directory: String) : BackupCredentialRecord {
@@ -61,5 +62,33 @@ class IosAutomaticBackupCredentials {
     fun load(directory: String, key: ByteArray): String? = service.load(IosBackupCredentialRecord(directory), key)
     @Throws(Exception::class)
     fun forget(directory: String) = service.forget(IosBackupCredentialRecord(directory))
+    private val remembered = RememberedAutomaticBackup(service)
+    private val location = object : AutomaticBackupConfigurationLocation {
+        override fun validate(configuration: AutomaticBackupConfigurationRecord) { destination(configuration) }
+    }
+    @Throws(Exception::class)
+    fun createConfiguration(folder: NSURL, password: String, minutes: Int, keep: Int, vaultCopy: Boolean): AutomaticBackupConfigurationRecord {
+        // Validate the mode/timing/password before requesting a provider bookmark.
+        val path = checkNotNull(folder.path)
+        checkNotNull(AutomaticBackupConfigurationCodec().create(path, password, minutes, keep, vaultCopy, null))
+        val bookmark = IosBackupLocation().bookmark(folder)
+        return try {
+            checkNotNull(AutomaticBackupConfigurationCodec().createWithBookmark(path, password, minutes, keep, vaultCopy, bookmark))
+        } finally { bookmark?.fill(0) }
+    }
+    @Throws(Exception::class)
+    fun destination(configuration: AutomaticBackupConfigurationRecord): NSURL {
+        val bookmark = configuration.bookmarkBytes()
+        return try { IosBackupLocation().destination(configuration.folder, bookmark) }
+        finally { bookmark?.fill(0) }
+    }
+    @Throws(Exception::class)
+    fun loadConfiguration(directory: String, key: ByteArray): AutomaticBackupConfigurationRecord? =
+        remembered.load(IosBackupCredentialRecord(directory), key, location)
+    @Throws(Exception::class)
+    fun saveConfiguration(directory: String, key: ByteArray, configuration: AutomaticBackupConfigurationRecord, admitted: () -> Boolean) =
+        remembered.save(IosBackupCredentialRecord(directory), key, configuration, location, object : BackupWorkAdmission {
+            override fun active() = admitted()
+        })
     override fun toString() = "IosAutomaticBackupCredentials(redacted)"
 }
