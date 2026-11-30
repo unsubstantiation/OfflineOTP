@@ -49,12 +49,12 @@ object VaultContainer {
     }
 
     fun deriveKey(password: String, header: Header): SecretKey {
-        require(password.isNotEmpty() && password.length <= InputPolicy.MAX_TEXT_CHARS && java.nio.charset.StandardCharsets.UTF_8.newEncoder().canEncode(password)) { "Invalid recovery password" }
-        val credentials = if (header.kdf == Constants.KDF_ARGON2ID)
-            CryptoPrimitives.generateArgon2idCredentials(password, header.salt, header.memoryKiB, header.iterations, header.parallelism)
-        else CryptoPrimitives.generatePBKDF2Credentials(password, header.salt, header.iterations)
-        return try { SecretKeySpec(credentials.key, "AES") }
-        finally { credentials.password.fill(0); credentials.key.fill(0) }
+        val credentials = com.fairuniversal.offlineotp.domain.VaultPasswordCredentials(JvmVaultPasswordDerivation)
+            .deriveHeader(password, header.descriptor)
+        return try {
+            val key = credentials.keyBytes()
+            try { SecretKeySpec(key, "AES") } finally { key.fill(0) }
+        } finally { credentials.destroy() }
     }
 
     fun open(password: String, data: ByteArray): ByteArray {
@@ -81,4 +81,15 @@ object VaultContainer {
         try { require(raw.size == if (header.kdf == Constants.KDF_ARGON2ID) 32 else 16) { "Wrong vault key size" } }
         finally { raw.fill(0) }
     }
+}
+
+/** JVM execution capability shared by container and legacy-settings credential owners.
+ * Common Kotlin owns algorithm policy, output validation, splitting and authentication.
+ */
+internal object JvmVaultPasswordDerivation : com.fairuniversal.offlineotp.domain.VaultPasswordDerivation {
+    override fun argon2id(password: String, salt: ByteArray, memoryKiB: Int, iterations: Int,
+        parallelism: Int): ByteArray = Argon2id.deriveFromPassword(password, salt, memoryKiB,
+            iterations, parallelism, Constants.ARGON2_AUTH_HASH_LENGTH)
+    override fun pbkdf2(password: String, salt: ByteArray, iterations: Int): ByteArray =
+        CryptoPrimitives.generateSymmetricKeyPBKDF2(password, iterations, salt).encoded
 }

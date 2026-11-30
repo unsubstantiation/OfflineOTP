@@ -110,7 +110,7 @@ class ReleaseSigningTest(unittest.TestCase):
         # The environment allows master only, so non-master dispatches report a skip, not a gate
         # failure they cannot explain, and pull requests do not trigger the workflow at all.
         self.assertNotIn("pull_request", workflow)
-        self.assertIn("if: github.ref == 'refs/heads/master'\n", workflow)
+        self.assertIn("if: github.ref == 'refs/heads/master' && !inputs.backup-only\n", workflow)
 
     def test_the_repository_secret_names_are_accepted_with_the_old_ones_as_fallback(self):
         workflow = self.workflow_text()
@@ -144,7 +144,7 @@ class ReleaseSigningTest(unittest.TestCase):
         self.assertIn("    needs: [signing-preflight]\n"
                       "    if: needs.signing-preflight.outputs.enabled == 'true'\n", workflow)
         # No job may build/sign release APKs without the keystore preflight gate.
-        self.assertNotIn("sign-release:\n    if: github.ref == 'refs/heads/master'\n", workflow)
+        self.assertNotIn("sign-release:\n    if: github.ref == 'refs/heads/master' && !inputs.backup-only\n", workflow)
         self.assertEqual(1, workflow.count("assembleFdroidRelease"))
 
     # -- preflight --------------------------------------------------------------------------

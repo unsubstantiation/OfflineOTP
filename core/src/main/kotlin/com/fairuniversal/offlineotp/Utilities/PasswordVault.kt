@@ -2,11 +2,14 @@ package com.fairuniversal.offlineotp.Utilities
 
 import com.fairuniversal.offlineotp.Database.Entry
 import com.fairuniversal.offlineotp.Database.VaultJson
+import com.fairuniversal.offlineotp.domain.VaultOpenException
+import com.fairuniversal.offlineotp.domain.VaultOpenExecutor
+import com.fairuniversal.offlineotp.domain.VaultOpenPort
+import com.fairuniversal.offlineotp.domain.PersistenceFlag
 
 import java.io.IOException
 import java.nio.charset.StandardCharsets
 import java.security.GeneralSecurityException
-import java.security.MessageDigest
 import java.util.ArrayList
 import java.util.Arrays
 import java.util.Base64
@@ -91,62 +94,54 @@ class PasswordVault(
      */
     @Synchronized
     fun open(password: String): Open {
-        if (!vaultFile.exists()) return Open.Failed(VaultReadError.MISSING)
-        if (password.isEmpty() || password.length > InputPolicy.MAX_TEXT_CHARS) return Open.Failed(VaultReadError.AUTHENTICATION_FAILED)
-
-        val bytes = try { vaultFile.read() } catch (_: Exception) { return Open.Failed(VaultReadError.IO_FAILURE) }
-        val key: SecretKey = try {
-            if (VaultContainer.isContainer(bytes)) VaultContainer.deriveKey(password, VaultContainer.header(bytes))
-            else deriveSessionKey(password)
-        } catch (error: BadPaddingException) {
-            return Open.Failed(VaultReadError.AUTHENTICATION_FAILED)
-        } catch (error: GeneralSecurityException) {
-            return Open.Failed(VaultReadError.IO_FAILURE)
-        } catch (error: Exception) {
-            return Open.Failed(VaultReadError.CORRUPT)
-        }
-
-        var plain: ByteArray? = null
-        return try {
-            plain = if (VaultContainer.isContainer(bytes)) VaultContainer.openWithKey(key, bytes)
-                else CryptoPrimitives.decrypt(key, bytes)
-            Open.Unlocked(VaultJson.stringToEntries(String(plain, StandardCharsets.UTF_8)), key)
-        } catch (error: BadPaddingException) {
-            Open.Failed(VaultReadError.AUTHENTICATION_FAILED)
-        } catch (error: IOException) {
-            Open.Failed(VaultReadError.IO_FAILURE)
-        } catch (error: Exception) {
-            Open.Failed(VaultReadError.CORRUPT)
-        } finally {
-            plain?.let { Arrays.fill(it, 0.toByte()) }
+        return openDocument { bytes ->
+            if (password.isEmpty() || password.length > InputPolicy.MAX_TEXT_CHARS)
+                throw VaultOpenException(VaultReadError.AUTHENTICATION_FAILED)
+            try {
+                if (VaultContainer.isContainer(bytes)) VaultContainer.deriveKey(password, VaultContainer.header(bytes))
+                else deriveSessionKey(password)
+            } catch (error: BadPaddingException) {
+                throw VaultOpenException(VaultReadError.AUTHENTICATION_FAILED)
+            } catch (error: GeneralSecurityException) {
+                throw VaultOpenException(VaultReadError.IO_FAILURE)
+            }
         }
     }
 
-    /**
-     * Opens the vault with an already-derived [key], the hardware-unlock counterpart of [open]:
-     * no password verification is possible, so GCM authentication alone gates access. The error
-     * categories match [open] so callers map them identically. The key is never stored here.
-     */
+    /** Hardware unlock uses the same common read/authenticate/validate transaction as password
+     * unlock. This operation never publishes a session key; its caller must admit the result. */
     @Synchronized
-    fun openWithKey(key: SecretKey): Open {
-        if (!vaultFile.exists()) return Open.Failed(VaultReadError.MISSING)
+    fun openWithKey(key: SecretKey): Open = openDocument { key }
 
-        var plain: ByteArray? = null
+    private fun openDocument(derive: (ByteArray) -> SecretKey): Open {
+        var key: SecretKey? = null
+        val result = VaultOpenExecutor().open(
+            object : VaultOpenPort {
+                override fun exists(): PersistenceFlag = storage {
+                    PersistenceFlag(vaultFile.exists())
+                }
+                override fun read(): ByteArray = storage { vaultFile.read() }
+                override fun decrypt(ciphertext: ByteArray): ByteArray {
+                    val derived = derive(ciphertext)
+                    key = derived
+                    return try {
+                        if (VaultContainer.isContainer(ciphertext)) VaultContainer.openWithKey(derived, ciphertext)
+                        else CryptoPrimitives.decrypt(derived, ciphertext)
+                    } catch (_: BadPaddingException) {
+                        throw VaultOpenException(VaultReadError.AUTHENTICATION_FAILED)
+                    } catch (_: IOException) {
+                        throw VaultOpenException(VaultReadError.IO_FAILURE)
+                    }
+                }
+            })
+        result.failure?.let { return Open.Failed(it) }
         return try {
-            val bytes = vaultFile.read()
-            plain = if (VaultContainer.isContainer(bytes)) VaultContainer.openWithKey(key, bytes)
-                else CryptoPrimitives.decrypt(key, bytes)
-            Open.Unlocked(VaultJson.stringToEntries(String(plain, StandardCharsets.UTF_8)), key)
-        } catch (error: BadPaddingException) {
-            Open.Failed(VaultReadError.AUTHENTICATION_FAILED)
-        } catch (error: IOException) {
-            Open.Failed(VaultReadError.IO_FAILURE)
-        } catch (error: Exception) {
-            Open.Failed(VaultReadError.CORRUPT)
-        } finally {
-            plain?.let { Arrays.fill(it, 0.toByte()) }
-        }
+            Open.Unlocked(VaultJson.stringToEntries(checkNotNull(result.document)), checkNotNull(key))
+        } catch (_: Exception) { Open.Failed(VaultReadError.CORRUPT) }
     }
+
+    private inline fun <T> storage(operation: () -> T): T = try { operation() }
+    catch (_: Exception) { throw VaultOpenException(VaultReadError.IO_FAILURE) }
 
     /** Serializes [entries], encrypts them under [key] and promotes the vault atomically. */
     @Synchronized
@@ -287,35 +282,32 @@ class PasswordVault(
      * Generates the Argon2id salt/verifier/parameter settings for a new password and returns the
      * matching AES key.
      */
+    private val credentialOwner = com.fairuniversal.offlineotp.domain.VaultPasswordCredentials(JvmVaultPasswordDerivation)
+
     private fun provisionCredentials(password: String, target: KeyValueSettings): SecretKey {
         val salt = CryptoPrimitives.generateRandom(Constants.ARGON2_SALT_LENGTH)
         val memoryKiB = Constants.ARGON2_MEMORY_KIB
         val iterations = Constants.ARGON2_ITERATIONS
         val parallelism = Constants.ARGON2_PARALLELISM
-        val derived = CryptoPrimitives.generateArgon2idCredentials(
-            password = password,
-            salt = salt,
-            memoryKiB = memoryKiB,
-            iterations = iterations,
-            parallelism = parallelism
-        )
+        val derived = try { credentialOwner.derive(password, Constants.KDF_ARGON2ID, salt, memoryKiB, iterations, parallelism) }
+        catch (error: Exception) { salt.fill(0); throw error }
         try {
             target.putString(VaultSettingsKeys.AUTH_METHOD,
                 Constants.AuthMethod.PASSWORD.name.lowercase())
             target.putString(VaultSettingsKeys.ENCRYPTION,
                 Constants.EncryptionType.PASSWORD.name.lowercase())
             target.putString(VaultSettingsKeys.AUTH_KDF, Constants.KDF_ARGON2ID)
-            target.putString(VaultSettingsKeys.AUTH_CREDENTIALS, base64Url(derived.password))
+            val verifier = derived.verifierBytes()
+            try { target.putString(VaultSettingsKeys.AUTH_CREDENTIALS, base64Url(verifier)) }
+            finally { verifier.fill(0) }
             target.putString(VaultSettingsKeys.AUTH_SALT, base64Url(salt))
             target.putInt(VaultSettingsKeys.AUTH_MEMORY_KIB, memoryKiB)
             target.putInt(VaultSettingsKeys.AUTH_ITERATIONS, iterations)
             target.putInt(VaultSettingsKeys.AUTH_PARALLELISM, parallelism)
             // SecretKeySpec copies the bytes, so wiping the derived material leaves the key intact.
-            return SecretKeySpec(derived.key, "AES")
-        } finally {
-            Arrays.fill(derived.password, 0.toByte())
-            Arrays.fill(derived.key, 0.toByte())
-        }
+            val key = derived.keyBytes()
+            return try { SecretKeySpec(key, "AES") } finally { key.fill(0) }
+        } finally { derived.destroy(); salt.fill(0) }
     }
 
     private fun deriveSessionKey(password: String): SecretKey {
@@ -328,34 +320,18 @@ class PasswordVault(
             .lowercase()
             .ifEmpty { Constants.KDF_PBKDF2 }
 
-        val derived = when (kdf) {
-            Constants.KDF_ARGON2ID -> {
-                val memoryKiB = settings.getInt(VaultSettingsKeys.AUTH_MEMORY_KIB, Constants.ARGON2_MEMORY_KIB)
-                val iterations = settings.getInt(VaultSettingsKeys.AUTH_ITERATIONS, Constants.ARGON2_ITERATIONS)
-                val parallelism = settings.getInt(VaultSettingsKeys.AUTH_PARALLELISM, Constants.ARGON2_PARALLELISM)
-                CryptoPrimitives.generateArgon2idCredentials(
-                    password = password,
-                    salt = salt,
-                    memoryKiB = memoryKiB,
-                    iterations = iterations,
-                    parallelism = parallelism
-                )
-            }
-            Constants.KDF_PBKDF2 -> {
-                val iterations = settings.getInt(VaultSettingsKeys.AUTH_ITERATIONS,
-                    Constants.PBKDF2_MIN_AUTH_ITERATIONS)
-                CryptoPrimitives.generatePBKDF2Credentials(password, salt, iterations)
-            }
-            else -> throw IllegalStateException("Unsupported vault KDF: $kdf")
-        }
         try {
-            if (!MessageDigest.isEqual(verifier, derived.password))
-                throw BadPaddingException("Vault password verification failed")
-            return SecretKeySpec(derived.key, "AES")
-        } finally {
-            Arrays.fill(derived.password, 0.toByte())
-            Arrays.fill(derived.key, 0.toByte())
-        }
+            val derived = credentialOwner.authenticate(password, kdf, salt, verifier,
+                settings.getInt(VaultSettingsKeys.AUTH_MEMORY_KIB, Constants.ARGON2_MEMORY_KIB),
+                settings.getInt(VaultSettingsKeys.AUTH_ITERATIONS,
+                    if (kdf == Constants.KDF_ARGON2ID) Constants.ARGON2_ITERATIONS else Constants.PBKDF2_MIN_AUTH_ITERATIONS),
+                settings.getInt(VaultSettingsKeys.AUTH_PARALLELISM, Constants.ARGON2_PARALLELISM))
+                ?: throw BadPaddingException("Vault password verification failed")
+            try {
+                val key = derived.keyBytes()
+                return try { SecretKeySpec(key, "AES") } finally { key.fill(0) }
+            } finally { derived.destroy() }
+        } finally { salt.fill(0); verifier.fill(0) }
     }
 
     private fun writeEncrypted(key: SecretKey, entries: ArrayList<Entry>?, newHeader: VaultContainer.Header? = null) {

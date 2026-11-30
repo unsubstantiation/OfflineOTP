@@ -7859,6 +7859,63 @@ fun main() {
             expect(deleted.none { it == "otp_accounts_00000000$uuidEnd.json.aes" },
                 { "the read-only copy was reported as deleted" })
 
+            // A newly verified document can have the oldest timestamp after clock rollback.
+            deleted.clear()
+            val protected = contentUri("document", "otp_accounts_00000001$uuidEnd.json.aes")
+            AutomaticBackupPruner.pruneTree(context, treeUri, 3, protectedUri = protected)
+            expect("otp_accounts_00000001$uuidEnd.json.aes" !in deleted && deleted.size == 2,
+                { "retention removed the just-verified copy: $deleted" })
+
+            // Cancellation during a delete stops before any subsequent provider mutation.
+            deleted.clear()
+            var allowed = true
+            var removals = 0
+            val revoking = object : DocumentFile() {
+                override fun getUri(): Uri = treeUri
+                override fun delete() = false
+                override fun listFiles(): Array<DocumentFile> = (1..4).map { index ->
+                    object : DocumentFile() {
+                        override fun getUri() = contentUri("document", "revoke-$index")
+                        override fun getName() = "otp_accounts_0000000$index$uuidEnd.json.aes"
+                        override fun lastModified() = index * 1000L
+                        override fun isDirectory() = false
+                        override fun delete(): Boolean { removals++; allowed = false; return true }
+                    }
+                }.toTypedArray()
+            }
+            DocumentFile.treeFactory = { _, _ -> revoking }
+            val revoked = AutomaticBackupPruner.pruneTree(context, treeUri, 1,
+                java.util.function.BooleanSupplier { allowed })
+            expect(removals == 1 && revoked.deleted == 1, { "revoked retention kept deleting" })
+            // Provider metadata may change between listing and mutation. Preserve both renamed
+            // documents and objects that became directories rather than deleting recursively.
+            for (becomesDirectory in listOf(true, false)) {
+                var unsafeDeletes = 0
+                val morphing = object : DocumentFile() {
+                    override fun getUri() = treeUri
+                    override fun delete() = false
+                    override fun listFiles(): Array<DocumentFile> = (1..3).map { index ->
+                        object : DocumentFile() {
+                            private var names = 0
+                            private var kinds = 0
+                            override fun getUri() = contentUri("document", "morph-$index")
+                            override fun getName(): String {
+                                names++
+                                return if (!becomesDirectory && names > 1) "manual-export.aes"
+                                else "otp_accounts_0000000$index$uuidEnd.json.aes"
+                            }
+                            override fun lastModified() = index * 1000L
+                            override fun isDirectory(): Boolean { kinds++; return becomesDirectory && kinds > 1 }
+                            override fun delete(): Boolean { unsafeDeletes++; return true }
+                        }
+                    }.toTypedArray()
+                }
+                DocumentFile.treeFactory = { _, _ -> morphing }
+                val result = AutomaticBackupPruner.pruneTree(context, treeUri, 1)
+                expect(unsafeDeletes == 0 && result.failed == 2, { "changed provider objects were deleted" })
+            }
+            DocumentFile.treeFactory = { _, _ -> tree }
+
             // The stored setting is read through the core normalizer.
             fixture.seed(R.string.settings_key_auto_backup_keep, "10")
             expect(fixture.settings.getAutoBackupKeepCount() == 10, { "stored retention was not read" })

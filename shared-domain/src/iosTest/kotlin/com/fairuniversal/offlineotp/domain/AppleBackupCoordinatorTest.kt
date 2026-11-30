@@ -3,6 +3,7 @@
 package com.fairuniversal.offlineotp.domain
 
 import platform.Foundation.*
+import kotlinx.cinterop.*
 import kotlin.test.*
 
 /** Requires Apple Foundation/provider execution; host policy tests are not a substitute. */
@@ -14,6 +15,44 @@ class AppleBackupCoordinatorTest {
         assertEquals("com.fairuniversal.offlineotp.domain.tests", NSBundle.mainBundle.bundleIdentifier,
             "Foundation coordination tests require the test executable's embedded bundle identity")
     }
+
+    /** Failure-only isolation probes in this disposable test directory. They never replace the
+     * production coordinator or authorize a backup. Emit fixed labels/counters only: NSError
+     * descriptions, userInfo, URLs and environment values can contain private filesystem paths.
+     */
+    private fun coordinationDiagnostics(root: String): String = try { memScoped {
+        fun probe(url: NSURL): String {
+            val error = alloc<ObjCObjectVar<NSError?>>()
+            error.value = null
+            var calls = 0
+            NSFileCoordinator(filePresenter = null).coordinateWritingItemAtURL(url, options = 0uL,
+                error = error.ptr) { calls++ }
+            val failure = error.value
+            val domain = when (failure?.domain) {
+                null -> "NONE"
+                NSCocoaErrorDomain -> "COCOA"
+                NSPOSIXErrorDomain -> "POSIX"
+                else -> "OTHER"
+            }
+            return "calls=$calls/domain=$domain/code=${failure?.code}"
+        }
+        val directory = NSURL.fileURLWithPath(root, isDirectory = true)
+        val canonical = checkNotNull(directory.URLByResolvingSymlinksInPath)
+        val probePath = "$root/foundation-coordination-probe"
+        val created = NSFileManager.defaultManager.createFileAtPath(probePath, NSData(), null)
+        try {
+            val environment = NSProcessInfo.processInfo.environment
+            val simulatorHome = environment["CFFIXED_USER_HOME"] as? String
+            val temporary = NSTemporaryDirectory()
+            val homeMatchesTemp = simulatorHome?.let { temporary.startsWith(it.trimEnd('/') + "/") }
+            val directoryProbe = probe(directory)
+            val canonicalProbe = probe(canonical)
+            val fileProbe = if (created) probe(NSURL.fileURLWithPath(probePath)) else "not-created"
+            "directDirectory=[$directoryProbe], canonicalDirectory=[$canonicalProbe], " +
+                "directFile=[$fileProbe], canonicalPathChanged=${canonical.path != directory.path}, " +
+                "simulatorHomePresent=${simulatorHome != null}, tempUnderSimulatorHome=$homeMatchesTemp"
+        } finally { if (created) NSFileManager.defaultManager.removeItemAtPath(probePath, null) }
+    } } catch (_: Exception) { "diagnostic-probe-failed" }
 
     @Test fun realLocalDirectoryCoordinationWritesVerifiesAndPrunes() {
         requireTestBundleIdentity()
@@ -62,12 +101,14 @@ class AppleBackupCoordinatorTest {
                 executionFailure = result.failure
                 saved = result.saved
             }
+            val diagnostics = if (coordinated && accessorCalled && saved) "not-needed" else coordinationDiagnostics(root)
             assertTrue(coordinated && accessorCalled && saved,
                 "Coordinated local write must succeed: coordinated=$coordinated, accessorCalled=$accessorCalled, " +
                     "stage=$stage, failure=$executionFailure, nativeStage=${nativeCoordinator.stage}, " +
                     "nativeInvocations=${nativeCoordinator.accessorInvocations}, " +
                     "errorDomain=${nativeCoordinator.errorDomain}, errorCode=${nativeCoordinator.errorCode}, " +
-                    "underlyingDomain=${nativeCoordinator.underlyingErrorDomain}, underlyingCode=${nativeCoordinator.underlyingErrorCode}")
+                    "underlyingDomain=${nativeCoordinator.underlyingErrorDomain}, underlyingCode=${nativeCoordinator.underlyingErrorCode}, " +
+                    "isolation=[$diagnostics]")
             assertEquals(1, nativeCoordinator.accessorInvocations)
             assertEquals(IosBackupCoordinationStage.COMPLETED, nativeCoordinator.stage)
             assertNull(nativeCoordinator.errorDomain)
@@ -94,7 +135,8 @@ class AppleBackupCoordinatorTest {
             val coordinator = IosBackupDirectoryCoordinator(NSURL.fileURLWithPath(root, isDirectory = true))
             assertFalse(coordinator.coordinate { throw IllegalStateException("accessor failure") })
             assertEquals(1, coordinator.accessorInvocations,
-                "Foundation must reach the accessor before this test exercises exception containment")
+                "Foundation must reach the accessor before this test exercises exception containment; " +
+                    if (coordinator.accessorInvocations == 0) coordinationDiagnostics(root) else "accessor-called")
             assertEquals(IosBackupCoordinationStage.ACCESSOR_FAILED, coordinator.stage)
             assertNull(coordinator.errorDomain)
             var calls = 0
