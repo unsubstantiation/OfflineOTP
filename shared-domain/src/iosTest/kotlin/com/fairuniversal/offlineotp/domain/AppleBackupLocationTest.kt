@@ -24,7 +24,7 @@ class AppleBackupLocationTest {
             }
         } finally { lease.close(); lease.close() }
     }
-    @Test fun resolvingARealBookmarkAndInvalidBookmarkNeverSilentlyFallsBack() = memScoped {
+    @Test fun resolvingARealBookmarkAndInvalidBookmarkNeverSilentlyFallsBack(): Unit = memScoped {
         val url = NSURL.fileURLWithPath(NSTemporaryDirectory(), isDirectory = true)
         val error = alloc<ObjCObjectVar<NSError?>>(); error.value = null
         val data = checkNotNull(url.bookmarkDataWithOptions(NSURLBookmarkCreationMinimalBookmark,
