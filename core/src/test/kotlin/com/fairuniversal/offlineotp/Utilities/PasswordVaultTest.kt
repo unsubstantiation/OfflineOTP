@@ -76,6 +76,22 @@ class PasswordVaultTest {
     }
 
     @Test
+    fun commonOpenPreservesMissingPrecedenceAndMapsStorageFailures() {
+        val (_, _, missing) = newHarness()
+        assertEquals(VaultReadError.MISSING, (missing.open("") as PasswordVault.Open.Failed).error)
+        val broken = object : AtomicByteStore {
+            override fun exists(): Boolean = throw IOException("private path")
+            override fun read(): ByteArray = error("unreachable")
+            override fun writeAtomic(data: ByteArray) = error("unreachable")
+            override fun delete() = error("unreachable")
+        }
+        val vault = PasswordVault(broken, InMemoryByteStore(), InMemorySettings())
+        assertEquals(VaultReadError.IO_FAILURE, (vault.open(password) as PasswordVault.Open.Failed).error)
+        val key = javax.crypto.spec.SecretKeySpec(ByteArray(32), "AES")
+        assertEquals(VaultReadError.IO_FAILURE, (vault.openWithKey(key) as PasswordVault.Open.Failed).error)
+    }
+
+    @Test
     fun wrongAndMissingCredentialsMapToTheirDocumentedErrors() {
         val (vaultFile, _, vault) = newHarness()
         vault.create(password)

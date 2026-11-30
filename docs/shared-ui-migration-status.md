@@ -1792,3 +1792,103 @@ No branch validation runs appeared in GitHub when checked. The Actions dispatch 
 blocker remains; these local retention probes are not real Android/cloud-provider or
 Apple execution evidence. Automatic-backup step 1 remains open pending hosted device
 and Kotlin/Native/provider tests, including resolution/verification of Cocoa 512.
+
+### Step 2 — common vault-open transaction (first production slice)
+
+Added `VaultOpenExecutor` in common Kotlin and wired both password and already-derived
+key opening in the Android/desktop `PasswordVault` engine to it. Deleted the duplicated
+native read/decrypt/document-opening sequences. Common owns existence/read ordering,
+ciphertext/plaintext bounds, authentication-before-document handling, strict UTF-8,
+all-or-nothing portable document validation and temporary byte-buffer cleanup. Storage
+and platform cryptography remain operation-scoped capabilities; typed capability errors
+are translated without common code inspecting Java exceptions. JVM model projection is
+performed only after common success. No fallback or parallel implementation was added.
+
+Storage existence/read exceptions now produce IO_FAILURE instead of escaping; missing
+vault precedence remains MISSING, including with an empty password. Invalid UTF-8 is
+rejected rather than repaired by a platform decoder. The caller still serializes the
+transaction and admits the returned key/entries; this owner does not activate sessions
+or claim to replace remaining native credential provisioning/derivation or mutation logic.
+Returned immutable document strings cannot be physically wiped. No Swift was modified
+and no Swift/Xcode builds were run; Apple adoption remains part of the unfinished step.
+
+Validation: **257/257 common/JCA/JVM**, **446/446 core/app**, all sandbox checks,
+**912 Python checks OK (2 skipped)**, boundaries and whitespace pass. New behavior
+coverage includes missing/read/authentication failures, malformed documents, strict
+UTF-8 rejection, undersized ciphertext, provider exceptions, temporary-buffer clearing,
+redacted results and native storage-failure mapping for both opening modes. Logs:
+`/tmp/vault-open-{domain,core,sandbox,python}.log`. No hosted/native execution is claimed.
+
+Next: consolidate password credential/open policy and mutation/session transactions
+under common owners, adopt those owners in Apple callers and delete superseded
+`VaultStore` workflows without replacing them with new Swift orchestration. Step 2 is
+not complete from this first read transaction slice.
+
+### Step 2 — password credential policy adoption
+
+Added common `VaultPasswordCredentials` with an execution-only KDF port. Android/desktop
+`PasswordVault` provisioning and legacy-settings unlock now delegate KDF selection,
+parameter validation, raw-output size checking, lower-key/upper-verifier splitting and
+constant-time verifier comparison to this owner. Removed the duplicated native KDF
+switch and verifier comparison. Unknown algorithms never fall back. Malformed Unicode
+passwords fail before derivation; raw outputs and temporary key/verifier copies are
+cleared. The JVM capability runs existing parallel common Argon2id execution and JCA
+PBKDF2; native key/settings conversion stays at the edge. Existing persisted formats,
+Argon parameters, PBKDF2 support and staged settings publication are unchanged.
+
+Added common tests for both credential layouts, wrong/short/long verifiers, invalid
+parameters/Unicode/unknown KDFs, malformed provider output, borrowed-buffer preservation,
+raw-output clearing and destroyed credential access. Added production wiring guards
+for the shared open and credential paths. **262/262 common/JCA/JVM tests**, all sandbox
+checks and **914 Python checks OK (2 skipped)** passed; boundaries and whitespace pass.
+The core/app suite passed **446/446** after credential adoption (before the final added
+salt cleanup on derivation failure, which the subsequent full sandbox compilation
+covers). Logs: `/tmp/vault-credentials-{domain,core,sandbox,python}.log`.
+
+Still pending: self-contained-header derivation (`VaultContainer`), credential settings
+transaction ownership, common create/rekey/mutation/session transactions and Apple
+caller adoption/deletion of VaultStore workflows. These slices are not a complete vault
+engine migration and no Apple build/integration result is claimed.
+
+### Step 2 — self-contained header credential adoption
+
+`VaultContainer.deriveKey` now delegates to the same common credential owner as
+provisioning and legacy settings authentication. Added a validated-header entry point
+that derives solely from `ProtocolHeader`, clears its temporary salt copy and never
+consults sidecar settings. Removed the container's native KDF branch and native
+credential-splitting factory calls. Container and PasswordVault share one JVM KDF
+execution capability; temporary key copies are cleared after native key construction.
+
+Tests exercise both validated header layouts, descriptor immutability, output cleanup
+and production wiring. Full results: **263/263 common/JCA/JVM**, **446/446 core/app**,
+all sandbox checks, **915 Python checks OK (2 skipped)**; boundaries and whitespace
+pass. Existing core container/protocol vectors execute through the adopted owner.
+Logs: `/tmp/vault-header-{domain,core,sandbox,python}.log`.
+
+This closes the JVM header-derivation item from the previous slice, not step 2 overall.
+Create/rekey persistence and settings transactions, mutation/session ownership and Apple
+production adoption/deletion remain. No Swift/Xcode builds or Apple integration results.
+
+### Apple Cocoa 512 — supplied simulator execution result
+
+The supplied hosted log reports 266 simulator tests executed, 2 failed. Both coordination
+failures occur before any accessor invocation (Cocoa 512, no underlying NSError). The
+bundle identity assertion passed; adding an embedded identifier did not resolve this
+failure. Native compile/link succeeded for that run, but the log alone does not identify
+its commit and does not validate the current uncommitted step-2 code. Ordinary write,
+readback, retention and exception-containment behavior remain unexercised by these two
+failed cases. The commonTest/Android host-test warning is separate from this failure.
+
+Added failure-only Kotlin/Native isolation probes to the existing assertions: direct
+Foundation coordination of the original directory, its symlink-resolved URL, and an
+existing disposable regular file. Diagnostics report only invocation counts, fixed error
+domains/codes, canonical-path-change and simulator-home/temp containment booleans.
+No paths, environment values or NSError descriptions are emitted. Probe files are
+removed; probe failures cannot replace the original assertion. These probes neither
+bypass production coordination nor downgrade either failing test.
+
+Local validation: **916 Python checks OK (3 skipped)**, boundaries and whitespace pass.
+Apple probe compilation/execution is not available on Linux and is NOT claimed. A new
+Kotlin Native validation run is required to distinguish URL/directory-specific failure
+from broader Foundation/test-process coordination failure. Cocoa 512 remains open;
+no speculative production coordination change or Swift/Xcode build was made.

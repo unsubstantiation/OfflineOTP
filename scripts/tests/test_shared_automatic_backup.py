@@ -214,6 +214,19 @@ class SharedAutomaticBackupTest(unittest.TestCase):
         self.assertIn(identity, tests)
         self.assertEqual(2, tests.count('        requireTestBundleIdentity()'))
 
+    def test_apple_coordination_failure_probes_cannot_bypass_release_assertion(self):
+        source = read('shared-domain/src/iosTest/kotlin/com/fairuniversal/offlineotp/domain/AppleBackupCoordinatorTest.kt')
+        self.assertIn('assertTrue(coordinated && accessorCalled && saved,', source)
+        self.assertIn('val directoryProbe = probe(directory)', source)
+        self.assertIn('val canonicalProbe = probe(canonical)', source)
+        self.assertIn('probe(NSURL.fileURLWithPath(probePath))', source)
+        self.assertIn('tempUnderSimulatorHome=$homeMatchesTemp', source)
+        self.assertIn('diagnostic-probe-failed', source)
+        self.assertNotIn('localizedDescription', source)
+        self.assertNotIn('println(', source)
+        self.assertNotIn('NSLog(', source)
+        self.assertIn('if (created) NSFileManager.defaultManager.removeItemAtPath(probePath, null)', source)
+
     def test_provider_coordination_is_native_and_errors_cannot_report_success(self):
         for file in ['ComposeVaultHost.swift']:
             swift = read(IOS + file)
