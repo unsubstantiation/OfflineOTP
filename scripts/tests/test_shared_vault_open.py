@@ -37,3 +37,14 @@ class SharedVaultOpenTest(unittest.TestCase):
         self.assertNotIn('generatePBKDF2Credentials', derive)
         self.assertIn('credentials.destroy()', derive)
         self.assertIn('key.fill(0)', derive)
+
+    def test_create_and_rekey_delegate_ordering_and_cleanup_to_common_owner(self):
+        source = (ROOT / 'core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/PasswordVault.kt').read_text()
+        create = source.split('fun create(password: String, initialEntries:', 1)[1].split('/**', 1)[0]
+        rekey = source.split('fun changePassword(', 1)[1].split('/**', 1)[0]
+        self.assertIn('PasswordVaultTransaction().create(', create)
+        self.assertIn('PasswordVaultTransaction().rekey(', rekey)
+        self.assertNotIn('writeEncrypted(', create)
+        self.assertNotIn('writeEncrypted(', rekey)
+        self.assertNotIn('PersistenceWorkflow', rekey)
+        self.assertIn('override fun finish(transfer: Boolean)', source)

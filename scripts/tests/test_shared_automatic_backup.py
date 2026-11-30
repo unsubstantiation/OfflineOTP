@@ -214,6 +214,18 @@ class SharedAutomaticBackupTest(unittest.TestCase):
         self.assertIn(identity, tests)
         self.assertEqual(2, tests.count('        requireTestBundleIdentity()'))
 
+    def test_coordination_fixtures_use_simulator_home_not_host_tmpdir(self):
+        source = read('shared-domain/src/iosTest/kotlin/com/fairuniversal/offlineotp/domain/AppleBackupCoordinatorTest.kt')
+        self.assertEqual(2, source.count('val root = simulatorFixture()'))
+        fixture = source.split('private fun simulatorFixture()', 1)[1].split('/** Failure-only', 1)[0]
+        self.assertIn('environment["CFFIXED_USER_HOME"]', fixture)
+        self.assertIn('.URLByResolvingSymlinksInPath?.path', fixture)
+        self.assertIn('$canonicalHome/Library/Caches/offlineotp-coordination-', fixture)
+        self.assertNotIn('NSTemporaryDirectory()', fixture)
+        self.assertIn('fileExistsAtPath(canonicalHome)', fixture)
+        self.assertIn('kotlinx.cinterop.BetaInteropApi::class', source)
+        self.assertEqual(2, source.count('finally { NSFileManager.defaultManager.removeItemAtPath(root, null) }'))
+
     def test_apple_coordination_failure_probes_cannot_bypass_release_assertion(self):
         source = read('shared-domain/src/iosTest/kotlin/com/fairuniversal/offlineotp/domain/AppleBackupCoordinatorTest.kt')
         self.assertIn('assertTrue(coordinated && accessorCalled && saved,', source)
