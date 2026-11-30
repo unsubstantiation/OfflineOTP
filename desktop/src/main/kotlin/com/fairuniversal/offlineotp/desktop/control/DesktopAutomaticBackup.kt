@@ -2,20 +2,17 @@ package com.fairuniversal.offlineotp.desktop.control
 
 import com.fairuniversal.offlineotp.Database.VaultJson
 import com.fairuniversal.offlineotp.Utilities.EncryptedBackupCodec
-import com.fairuniversal.offlineotp.domain.BackupAutomationPolicy
-import com.fairuniversal.offlineotp.domain.AutomaticBackupSchedule
-import com.fairuniversal.offlineotp.domain.InterchangeWorkflow
-import com.fairuniversal.offlineotp.domain.AutomaticBackupRetention
 import com.fairuniversal.offlineotp.Utilities.ScreenTimerController
-import com.fairuniversal.offlineotp.desktop.storage.ExclusiveExportFile
+import com.fairuniversal.offlineotp.domain.*
+import com.fairuniversal.offlineotp.desktop.storage.DesktopManagedBackupDirectory
 import com.fairuniversal.offlineotp.desktop.storage.PrivateFiles
 import java.io.File
 import java.nio.file.Files
-import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.util.UUID
 import java.util.concurrent.Executor
+import java.util.concurrent.locks.ReentrantLock
 
-/** Foreground unlocked-session backups. Credentials are never put in portable preferences. */
+/** Desktop capabilities for the common foreground backup session. */
 class DesktopAutomaticBackup(
     private val state: DesktopVaultState,
     private val scheduler: ScreenTimerController.Scheduler,
@@ -26,169 +23,82 @@ class DesktopAutomaticBackup(
     private val seal: (String, String) -> ByteArray = EncryptedBackupCodec::seal,
     private val rawSnapshot: ((javax.crypto.SecretKey) -> ByteArray)? = null
 ) {
-    private class Input(val document: String, val password: CharArray, val key: ByteArray? = null) : AutoCloseable {
-        val extension = if (key != null) "offlineotp" else "aes"
-        override fun close() { key?.fill(0); password.fill('\u0000') }
-        override fun toString() = "AutomaticBackupInput(redacted)"
-    }
-    private class Work(private var input: Input?, generation: Long) {
-        private val delivery = InterchangeWorkflow(generation).apply { check(preview(1)) }
-        @Synchronized fun current(generation: Long, ready: Boolean) = !cancelled && delivery.current(generation, ready)
-        @Volatile var cancelled = false
-        @Synchronized fun take(generation: Long, ready: Boolean): Input? {
-            if (cancelled || !delivery.consume(generation, ready)) { cancel(); return null }
-            return input.also { input = null }
+    @Volatile private var closed = false
+    private val session = AutomaticBackupSession(object : AutomaticBackupSessionExecution {
+        override fun mutex(): AutomaticBackupMutex = object : AutomaticBackupMutex {
+            private val lock = ReentrantLock()
+            override fun lock() = lock.lock()
+            override fun unlock() = lock.unlock()
         }
-        @Synchronized fun cancel() { cancelled = true; delivery.cancel(); input?.close(); input = null }
-        @Synchronized fun claimWrite() = !cancelled
-    }
-    private var directory: File? = null
-    private var password: CharArray? = null
-    var vaultCopy = false; private set
-    private var interval = 15L * 60_000
-    private var keep = 10
-    private var work: Work? = null
-    private var closed = false
-    var enabled = false; private set
-    var busy = false; private set
-    var failed = false; private set
-    fun dismissNotice() { failed = false; changed() }
-    var message = "Disabled. Enable for this unlocked session."; private set
-    private var timer: Runnable? = null
-    private val automation = AutomaticBackupSchedule()
-    private val pendingChange get() = automation.pendingChange
-    private fun cancelTimer() { val prior = timer; timer = null; prior?.let(scheduler::remove) }
-    private fun scheduleNext(delay: Long) {
-        cancelTimer()
-        lateinit var scheduled: Runnable
-        scheduled = Runnable { if (timer === scheduled) { timer = null; runNow() } }
-        timer = scheduled; scheduler.postDelayed(scheduled, delay)
-    }
-    /** Called after a successful persisted vault change, never for presentation-only refreshes. */
-    fun vaultChanged() {
-        if (closed || !enabled) return
-        val delay = automation.changed(state.generation, !state.isLocked)
-        if (!automation.enabled) { disable(); return }
-        if (delay >= 0) {
-            scheduleNext(delay)
-            message = "Vault saved. Automatic backup scheduled shortly."; changed()
+        override fun enqueue(action: () -> Unit) = worker.execute(action)
+        override fun dispatch(action: () -> Unit) = dispatch(Runnable(action))
+        override fun schedule(delayMillis: Long, action: () -> Unit): AutomaticBackupTimer {
+            val callback = Runnable(action)
+            scheduler.postDelayed(callback, delayMillis)
+            return object : AutomaticBackupTimer { override fun cancel() = scheduler.remove(callback) }
         }
-    }
+    }, object : AutomaticBackupExportSealer {
+        override fun seal(password: String, document: String) = seal.invoke(password, document)
+    })
+    val vaultCopy get() = session.vaultCopy
+    val enabled get() = session.enabled
+    val busy get() = session.busy
+    val failed get() = session.failed
+    val message get() = session.message
+    fun dismissNotice() = session.dismissNotice()
+    fun vaultChanged() = session.vaultChanged()
+    fun disable() = session.disable()
+    fun close() { closed = true; disable() }
+    fun runNow() = session.runNow()
+    fun reportRestoreFailure() = session.reportRestoreFailure()
 
     fun configure(folder: File, password: CharArray, confirmation: CharArray, minutes: Int, retention: Int,
-                  beforeEnable: () -> Unit = {}): Boolean {
-        val generation = state.generation
-        try {
-            if (closed || state.isLocked || busy || !BackupAutomationPolicy().valid(
-                minutes, retention, password.size, password.contentEquals(confirmation))) return false
-            val canonical = folder.toPath().toRealPath().toFile()
-            require(canonical.isDirectory)
-            val managed = File(canonical, "OfflineOTP-automatic")
-            require(!Files.isSymbolicLink(managed.toPath()))
-            PrivateFiles.ensureDirectory(managed)
-            beforeEnable()
-            if (closed || state.isLocked || generation != state.generation) return false
-            disable()
-            this.directory = managed; this.password = password.copyOf(); interval = minutes * 60_000L; keep = retention
-            enabled = true; automation.enable(state.generation, minutes); message = "Enabled for this unlocked session. Running first encrypted backup…"
-            runNow()
-            return true
-        } catch (_: Exception) {
-            message = "Cannot configure automatic backups. Choose an existing writable private folder."; changed(); return false
-        } finally { password.fill('\u0000'); confirmation.fill('\u0000') }
-    }
+                  beforeEnable: () -> Unit = {}): Boolean = try {
+        configureSession(folder, AutomaticBackupSessionSettings(password.concatToString(), confirmation.concatToString(),
+            minutes, retention, false, true), beforeEnable)
+    } finally { password.fill('\u0000'); confirmation.fill('\u0000') }
 
-    fun configureSnapshots(folder: File, minutes: Int, retention: Int, beforeEnable: () -> Unit = {}): Boolean {
-        val generation = state.generation
-        if (closed || state.isLocked || busy || rawSnapshot == null || !BackupAutomationPolicy().timing(minutes, retention)) return false
-        try {
-            val canonical = folder.toPath().toRealPath().toFile()
-            require(canonical.isDirectory)
-            val managed = File(canonical, "OfflineOTP-automatic")
-            require(!Files.isSymbolicLink(managed.toPath()))
-            PrivateFiles.ensureDirectory(managed)
-            // Fail visibly before remembering a configuration for a legacy/nonportable vault.
-            rawSnapshot.invoke(state.key).fill(0)
-            beforeEnable()
-            if (closed || state.isLocked || generation != state.generation) return false
-            disable(); directory = managed; password = CharArray(0); vaultCopy = true
-            interval = minutes * 60_000L; keep = retention; enabled = true; automation.enable(state.generation, minutes)
-            runNow(); return true
-        } catch (_: Exception) {
-            message = "Cannot enable full vault copies. Migrate the legacy vault in Backups first and choose a writable private folder."
-            changed(); return false
+    fun configureSnapshots(folder: File, minutes: Int, retention: Int, beforeEnable: () -> Unit = {}): Boolean =
+        configureSession(folder, AutomaticBackupSessionSettings("", "", minutes, retention, true, true), beforeEnable)
+
+    private fun configureSession(folder: File, settings: AutomaticBackupSessionSettings, beforeEnable: () -> Unit): Boolean =
+        session.configure(settings, object : AutomaticBackupSessionPort {
+            override fun context() = AutomaticBackupSessionContext(state.generation, !closed && !state.isLocked)
+            override fun workerPermitted(generation: Long) = !closed && !state.isLocked && state.generation == generation
+            override fun prepareDirectory(): AutomaticBackupSessionDirectory {
+                val canonical = folder.toPath().toRealPath().toFile()
+                require(canonical.isDirectory)
+                val managed = File(canonical, "OfflineOTP-automatic")
+                require(!Files.isSymbolicLink(managed.toPath()))
+                PrivateFiles.ensureDirectory(managed)
+                return Directory(managed)
+            }
+            override fun snapshotDocument() = snapshot()
+            override fun snapshotVault() = rawSnapshot?.invoke(state.key)
+            override fun remember(settings: AutomaticBackupSessionSettings, admission: BackupWorkAdmission) {
+                check(admission.active()); beforeEnable(); check(admission.active())
+            }
+            override fun changed() = changed.invoke()
+        })
+
+    private class Directory(private val folder: File) : AutomaticBackupSessionDirectory {
+        private var references = 1
+        @Synchronized override fun retainForWorker(): Boolean {
+            if (references == 0) return false
+            references++; return true
+        }
+        @Synchronized override fun releaseReference() { if (references > 0) references-- }
+        override fun write(encrypted: ByteArray, admission: BackupWorkAdmission, keep: Int, fileExtension: String): Boolean {
+            val executor = AutomaticBackupExecutor()
+            val name = requireNotNull(executor.name(System.currentTimeMillis(), UUID.randomUUID().toString(), fileExtension))
+            return executor.write(DesktopManagedBackupDirectory(folder), admission, name, encrypted, keep, fileExtension).saved
         }
     }
-
-    fun disable() {
-        cancelTimer(); automation.disable(); work?.cancel(); work = null
-        password?.fill('\u0000'); password = null; directory = null
-        vaultCopy = false; enabled = false; busy = false; failed = false; message = "Disabled. Existing backups were kept."; changed()
-    }
-    fun close() { closed = true; disable() }
-
-    fun runNow() {
-        if (closed || !enabled || busy) return
-        if (state.isLocked) { disable(); return }
-        cancelTimer()
-        val ticket = automation.begin(state.generation, !state.isLocked)
-        if (ticket == 0L) return
-        val folder = directory ?: return
-        val secret = password?.copyOf() ?: return
-        val key = if (vaultCopy) try { requireNotNull(state.key.encoded).copyOf() } catch (_: Exception) { secret.fill('\u0000'); fail(); return } else null
-        val document = try { if (vaultCopy) "" else snapshot() } catch (_: Exception) { key?.fill(0); secret.fill('\u0000'); fail(); return }
-        val retain = keep
-        val task = Work(Input(document, secret, key), state.generation); work = task; busy = true; message = "Writing automatic backup…"; changed()
-        try {
-            worker.execute {
-                val input = task.take(state.generation, !state.isLocked) ?: run {
-                    dispatch(Runnable { if (work === task) disable() })
-                    return@execute
-                }
-                var bytes: ByteArray? = null
-                var success = false
-                try {
-                    check(task.current(state.generation, !state.isLocked))
-                    bytes = if (input.key != null) {
-                        val key = javax.crypto.spec.SecretKeySpec(input.key, "AES")
-                        try { requireNotNull(rawSnapshot).invoke(key) } finally { runCatching { key.destroy() } }
-                    } else seal(input.password.concatToString(), input.document)
-                    check(task.current(state.generation, !state.isLocked) && task.claimWrite())
-                    require(!Files.isSymbolicLink(folder.toPath()) && folder.isDirectory)
-                    val target = File(folder, "auto-${System.currentTimeMillis().toString().padStart(16, '0')}-${UUID.randomUUID()}.${input.extension}")
-                    ExclusiveExportFile.writeNew(target, bytes)
-                    if (task.current(state.generation, !state.isLocked)) prune(folder, retain, input.extension)
-                    success = true
-                } catch (_: Exception) { /* No filenames, plaintext or crypto diagnostics in UI. */ }
-                finally { bytes?.fill(0); input.close() }
-                try { dispatch(Runnable {
-                    if (closed || work !== task || task.cancelled) return@Runnable
-                    work = null; busy = false
-                    val delay = automation.complete(ticket, state.generation, !state.isLocked, success)
-                    if (state.isLocked || delay < 0 && success) { disable(); return@Runnable }
-                    if (!success) { fail(); return@Runnable }
-                    message = if (pendingChange) "Automatic backup saved. New changes pending; another backup is scheduled shortly."
-                        else "Automatic backup saved. Next periodic backup in ${interval / 60_000} minutes."
-                    scheduleNext(delay); changed()
-                }) } catch (_: Exception) { task.cancel() }
-            }
-        } catch (_: Exception) { task.cancel(); fail() }
-    }
-    fun reportRestoreFailure() {
-        disable(); failed = true
-        message = "Saved automatic-backup settings could not be opened or resumed. After a vault password/key change, re-enter the backup password and destination, or forget the saved configuration."; changed()
-    }
-    private fun fail() {
-        disable(); failed = true; message = "Automatic backup failed and was disabled. Existing backups were kept; check the destination before re-enabling."; changed()
-    }
     companion object {
-        internal fun prune(folder: File, keep: Int, extension: String = "aes") {
-            require(keep in 1..100 && extension in listOf("aes", "offlineotp") && !Files.isSymbolicLink(folder.toPath()))
-            val owned = folder.listFiles()?.filter {
-                Files.isRegularFile(it.toPath(), NOFOLLOW_LINKS)
-            } ?: error("Cannot list backup directory")
-            val plan = AutomaticBackupRetention().managedPlan(owned.map { it.name }, keep, extension)
-            plan.forEach { Files.delete(File(folder, it).toPath()) }
+        internal fun prune(folder: File, keep: Int, extension: String = "aes", active: () -> Boolean = { true }) {
+            check(AutomaticBackupExecutor().prune(DesktopManagedBackupDirectory(folder), object : BackupWorkAdmission {
+                override fun active() = active()
+            }, keep, extension).saved)
         }
     }
 }

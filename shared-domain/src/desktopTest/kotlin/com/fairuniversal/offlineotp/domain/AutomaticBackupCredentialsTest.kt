@@ -20,6 +20,25 @@ class AutomaticBackupCredentialsTest {
         }
         override fun remove() { deletes++; bytes = null }
     }
+    @Test fun typedOwnerAuthenticatesBeforeLocationAndPreservesWrongKeyAndCorruptRecords() {
+        val owner = RememberedAutomaticBackup(AutomaticBackupCredentialService(codec))
+        val store = Record(); var locations = 0
+        val location = object : AutomaticBackupConfigurationLocation {
+            override fun validate(configuration: AutomaticBackupConfigurationRecord) { locations++ }
+        }
+        val configuration = assertNotNull(AutomaticBackupConfigurationCodec().decode(document))
+        owner.save(store, key, configuration, location, object : BackupWorkAdmission { override fun active() = true })
+        val saved = assertNotNull(store.bytes).copyOf()
+        assertEquals(document, assertNotNull(owner.load(store, key, location)).document())
+        assertEquals(2, locations)
+        assertFails { owner.load(store, ByteArray(32), location) }
+        assertEquals(2, locations); assertContentEquals(saved, store.bytes)
+        store.bytes = saved.copyOf().also { it[it.lastIndex]++ }
+        val corrupt = assertNotNull(store.bytes).copyOf()
+        assertFails { owner.load(store, key, location) }
+        assertEquals(2, locations); assertContentEquals(corrupt, store.bytes)
+        assertEquals(0, store.deletes)
+    }
     @Test fun formatAuthenticatesEveryByteAndRejectsWrongKeysAndLengths() {
         val plain = document.encodeToByteArray(); val record = codec.seal(key, plain, ByteArray(12))
         assertContentEquals(plain, codec.open(key, record))

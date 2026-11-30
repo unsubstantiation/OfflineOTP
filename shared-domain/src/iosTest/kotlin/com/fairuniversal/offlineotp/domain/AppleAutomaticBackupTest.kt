@@ -43,3 +43,21 @@ class AppleAutomaticBackupTest {
         } finally { NSFileManager.defaultManager.removeItemAtPath(root, null) }
     }
 }
+
+class AppleBackupSessionResourceTest {
+    @Test fun explicitSessionAndWorkerReferencesCloseTheDirectoryGrantExactlyOnce() {
+        val root = NSTemporaryDirectory() + "offlineotp-session-lease-" + NSUUID().UUIDString
+        check(NSFileManager.defaultManager.createDirectoryAtPath(root, true, null, null))
+        try {
+            val directory = IosBackupSessionDirectory(NSURL.fileURLWithPath(root, isDirectory = true))
+            assertTrue(directory.retainForWorker())
+            directory.releaseReference() // Session revocation; detached worker still holds the grant.
+            assertTrue(directory.retainForWorker())
+            directory.releaseReference()
+            directory.releaseReference() // Worker completion is the final owner.
+            assertFalse(directory.retainForWorker())
+            directory.releaseReference() // Never stops security scope twice.
+            assertFalse(directory.retainForWorker())
+        } finally { NSFileManager.defaultManager.removeItemAtPath(root, null) }
+    }
+}

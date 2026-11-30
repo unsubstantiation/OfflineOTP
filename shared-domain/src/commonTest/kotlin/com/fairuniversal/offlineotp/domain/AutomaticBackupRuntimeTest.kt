@@ -3,6 +3,34 @@ package com.fairuniversal.offlineotp.domain
 import kotlin.test.*
 
 class AutomaticBackupRuntimeTest {
+    @Test fun configurationRejectionPreservesExistingSessionAndItsWork() {
+        val runtime = AutomaticBackupRuntime()
+        runtime.enable(7, 15)
+        val ticket = runtime.begin(7, true).ticket
+        runtime.configurationRejected(false)
+        assertTrue(runtime.enabled); assertTrue(runtime.busy); assertFalse(runtime.failed)
+        assertTrue(runtime.message.contains("existing writable private folder"))
+        runtime.configurationRejected(true)
+        assertTrue(runtime.message.contains("Migrate the legacy vault"))
+        assertEquals(AutomaticBackupEffectKind.SCHEDULE, runtime.complete(ticket, 7, true, true).kind)
+    }
+    @Test fun snapshotAuthorityIsBoundToTicketGenerationAndReadiness() {
+        val runtime = AutomaticBackupRuntime()
+        runtime.enable(7, 15)
+        val old = runtime.begin(7, true).ticket
+        assertTrue(runtime.acceptsSnapshot(old, 7, true))
+        assertFalse(runtime.acceptsSnapshot(old, 8, true))
+        assertFalse(runtime.acceptsSnapshot(old, 7, false))
+        assertFalse(runtime.acceptsSnapshot(old + 1, 7, true))
+        runtime.disable(); runtime.enable(7, 15)
+        val fresh = runtime.begin(7, true).ticket
+        assertFalse(runtime.acceptsSnapshot(old, 7, true))
+        assertTrue(runtime.acceptsSnapshot(fresh, 7, true))
+        runtime.complete(old, 7, true, false)
+        assertTrue(runtime.acceptsSnapshot(fresh, 7, true))
+        runtime.complete(fresh, 7, true, true)
+        assertFalse(runtime.acceptsSnapshot(fresh, 7, true))
+    }
     @Test fun coalescesChangesAndSchedulesOneCatchUpThenPeriodicWork() {
         val runtime = AutomaticBackupRuntime()
         assertTrue(runtime.enable(7, 15))

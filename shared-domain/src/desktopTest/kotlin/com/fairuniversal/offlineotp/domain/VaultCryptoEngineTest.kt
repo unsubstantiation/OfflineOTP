@@ -35,6 +35,7 @@ internal class JcaVaultCrypto : VaultCryptoPrimitives {
 }
 
 class VaultCryptoEngineTest {
+    @Test fun currentBackupWriterMatchesIndependentVector() { BackupWriterVector.verify(VaultCryptoEngine(JcaVaultCrypto())) }
     private val engine = VaultCryptoEngine(JcaVaultCrypto())
     private fun hex(text: String) = text.chunked(2).map { it.toInt(16).toByte() }.toByteArray()
     @Test fun nistGcmVectorAndEmptyPlaintextUseExactNonceCiphertextTagLayout() {

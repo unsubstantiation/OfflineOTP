@@ -3,6 +3,8 @@ package com.fairuniversal.offlineotp.Utilities
 import java.nio.charset.StandardCharsets
 import com.fairuniversal.offlineotp.domain.VaultProtocol
 import com.fairuniversal.offlineotp.domain.BackupRoute
+import com.fairuniversal.offlineotp.domain.BackupEncryption
+import com.fairuniversal.offlineotp.domain.EncryptedBackupWriter
 
 /**
  * Password-encrypted backup framing, shared by the Android app and the desktop client so an
@@ -23,26 +25,18 @@ object EncryptedBackupCodec {
      */
     @JvmStatic
     fun seal(password: String, plain: String): ByteArray {
-        require(password.isNotEmpty() && password.length <= InputPolicy.MAX_TEXT_CHARS) {
-            "Backup password must not be empty"
-        }
-        require(plain.toByteArray(StandardCharsets.UTF_8).size <= BoundedInputReader.MAX_DOCUMENT_BYTES - EncryptedBackupHeader.ARGON2_HEADER_BYTES - 28) { "Backup too large" }
-        val salt = CryptoPrimitives.generateRandom(Constants.ARGON2_SALT_LENGTH)
-        val key = CryptoPrimitives.generateSymmetricKeyArgon2id(
-            password = password,
-            salt = salt,
-            memoryKiB = Constants.ARGON2_MEMORY_KIB,
-            iterations = Constants.ARGON2_ITERATIONS,
-            parallelism = Constants.ARGON2_PARALLELISM
-        )
-        val encrypted = CryptoPrimitives.encrypt(key, plain.toByteArray(StandardCharsets.UTF_8))
-        return EncryptedBackupHeader.frameArgon2id(
-            memoryKiB = Constants.ARGON2_MEMORY_KIB,
-            iterations = Constants.ARGON2_ITERATIONS,
-            parallelism = Constants.ARGON2_PARALLELISM,
-            salt = salt,
-            encrypted = encrypted
-        )
+        return EncryptedBackupWriter(object : BackupEncryption {
+            override fun random(count: Int) = CryptoPrimitives.generateRandom(count)
+            override fun derive(password: String, salt: ByteArray, memoryKiB: Int, iterations: Int, parallelism: Int): ByteArray =
+                Argon2id.deriveFromPassword(password, salt, memoryKiB, iterations, parallelism, 32)
+            override fun seal(plain: ByteArray, key: ByteArray, nonce: ByteArray): ByteArray {
+                val secret = javax.crypto.spec.SecretKeySpec(key, "AES")
+                return try {
+                    val encrypted = CryptoPrimitives.encrypt(secret, javax.crypto.spec.IvParameterSpec(nonce), plain)
+                    try { nonce + encrypted } finally { encrypted.fill(0) }
+                } finally { runCatching { secret.destroy() } }
+            }
+        }).seal(password, plain)
     }
 
     /** Explicit full-restore dispatch. Never retry another format after an authentication failure.

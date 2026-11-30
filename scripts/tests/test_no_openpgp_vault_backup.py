@@ -30,7 +30,7 @@ class NoOpenPgpVaultBackupTest(unittest.TestCase):
         self.assertNotIn('OpenPgp', form)
         self.assertNotIn('signing', form.lower())
         for source in ('desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/control/DesktopAutomaticBackup.kt',
-                       'ios/App/Sources/SessionAutomaticBackup.swift'):
+                       'shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/AutomaticBackupSession.kt'):
             text = (ROOT / source).read_text()
             for forbidden in ('sealRecipients', 'signingKey', '"pgp"'):
                 self.assertNotIn(forbidden, text)

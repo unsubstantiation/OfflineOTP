@@ -42,13 +42,12 @@ class SharedAutomaticBackupTest(unittest.TestCase):
         jvm = read(CORE + 'AutomaticBackupCredentialCodec.kt')
         self.assertIn('configuration.canonical(text)', jvm)
         self.assertNotIn('fun integer(', jvm)
-        swift = read(IOS + 'AutomaticBackupCredentialStore.swift')
-        self.assertIn('AutomaticBackupConfigurationCodec().decode(text: document)', swift)
-        self.assertIn('AutomaticBackupConfigurationCodec().create(folder:', swift)
-        for retired in ['Codable', 'JSONEncoder', 'JSONDecoder', 'let version:', 'let mode:']:
-            self.assertNotIn(retired, swift)
-        self.assertIn('engine.save(directory:', swift)
-        self.assertIn('engine.load(directory:', swift)
+        self.assertFalse((ROOT / IOS / 'AutomaticBackupCredentialStore.swift').exists())
+        native = read('shared-domain/src/iosMain/kotlin/com/fairuniversal/offlineotp/domain/IosAutomaticBackupCredentials.kt')
+        self.assertIn('AutomaticBackupConfigurationCodec().create(', native)
+        self.assertIn('remembered.load(', native)
+        self.assertIn('remembered.save(', native)
+        self.assertNotIn('struct AutomaticBackupConfiguration:', read(IOS + 'VaultStore.swift'))
         shared = read(DOMAIN + 'AutomaticBackupConfigurationCodec.kt')
         self.assertIn('EntryJsonText.parse(text)', shared)
         self.assertIn('root.fields.keys.all', shared)
@@ -59,11 +58,10 @@ class SharedAutomaticBackupTest(unittest.TestCase):
     def test_native_controllers_delegate_timer_decisions_and_scoped_retention(self):
         for path in [DESKTOP + 'control/DesktopAutomaticBackup.kt']:
             text = read(path)
-            for required in ['AutomaticBackupSchedule()', 'automation.enable(', 'automation.changed(',
-                             'automation.begin(', 'automation.complete(', 'automation.disable()',
-                             'InterchangeWorkflow(']:
+            for required in ['AutomaticBackupSession(', 'session.configure(', 'session.vaultChanged()',
+                             'session.runNow()', 'session.disable()', 'workerPermitted(generation: Long)']:
                 self.assertIn(required, text)
-        native = read(IOS + 'SessionAutomaticBackup.swift')
+        native = read(DOMAIN + 'AutomaticBackupSession.kt')
         for required in ('AutomaticBackupRuntime()', 'runtime.enable(', 'runtime.changed(', 'runtime.begin(',
                          'runtime.complete(', 'runtime.disable()', 'AutomaticBackupHandoff('):
             self.assertIn(required, native)
@@ -97,39 +95,35 @@ class SharedAutomaticBackupTest(unittest.TestCase):
         self.assertIn('return admitted(', reader)
 
     def test_detached_handoff_uses_common_authority_under_native_lock(self):
-        native = read(IOS + 'SessionAutomaticBackup.swift')
-        work = native.split('    private final class Work {', 1)[1].split('    private static let worker', 1)[0]
-        self.assertIn('private let delivery = AutomaticBackupHandoff()', work)
-        self.assertNotIn('cancelled', work)
-        self.assertNotIn('InterchangeWorkflow', work)
-        for required in ['guard delivery.take()', 'delivery.cancel(); input = nil',
-                         'return delivery.active()', 'return delivery.finish()']:
-            self.assertIn(required, work)
-        self.assertEqual(work.count('lock.lock()'), 4)
-        self.assertEqual(work.count('lock.unlock()'), 4)
-        self.assertIn('self.work === task, task.finish()', native)
-        self.assertIn('active: { task.active() }', native)
-        self.assertIn('let value = input; input = nil; return value', work)
-        self.assertIn('withExtendedLifetime(input.scope)', native)
+        common = read(DOMAIN + 'AutomaticBackupSession.kt')
+        for required in ['private val handoff = AutomaticBackupHandoff()', 'mutex.lock()', 'mutex.unlock()',
+                         'locked { handoff.cancel(); payload.also { payload = null } }',
+                         'locked { handoff.finish() }', 'locked { handoff.active() }',
+                         'work === task && task.finish()', 'AutomaticBackupWorker().execute(', 'target.releaseReference()']:
+            self.assertIn(required, common)
+        self.assertNotIn('InterchangeWorkflow', common)
+        native = read('shared-domain/src/iosMain/kotlin/com/fairuniversal/offlineotp/domain/IosSessionAutomaticBackup.kt')
+        for required in ['private val native = NSLock()', 'native.lock()', 'native.unlock()',
+                         'override fun retainForWorker()', 'override fun releaseReference()', 'if (last) lease.close()']:
+            self.assertIn(required, native)
 
     def test_native_ownership_crypto_and_failure_visibility_are_retained(self):
         desktop = read(DESKTOP + 'control/DesktopAutomaticBackup.kt')
-        for required in ['ExclusiveExportFile.writeNew', 'input.close()', 'bytes?.fill(0)', 'task.current(state.generation', 'reportRestoreFailure()']:
+        for required in ['executor.write(', "password.fill('\\u0000')", 'state.generation == generation', 'reportRestoreFailure()']:
             self.assertIn(required, desktop)
-        swift = read(IOS + 'SessionAutomaticBackup.swift')
-        for required in ['SharedAutomaticBackup.write(', 'encrypted.resetBytes', 'reportRestoreFailure()']:
-            self.assertIn(required, swift)
+        common_session = read(DOMAIN + 'AutomaticBackupSession.kt')
+        for required in ['AutomaticBackupWorker().execute(', 'reportRestoreFailure()']:
+            self.assertIn(required, common_session)
         self.assertIn('CryptoPrimitives.encryptWithAad', read(CORE + 'AutomaticBackupCredentialCodec.kt'))
         self.assertIn('crypto.seal', read(DOMAIN + 'AutomaticBackupCredentials.kt'))
         self.assertFalse((ROOT / 'ios/Sources/OfflineOTPKit/AutomaticBackupCredentialCodec.swift').exists())
         self.assertIn('separatePasswordRecordsRequireTheUnlockedVaultKey', read('app/src/androidTest/kotlin/com/fairuniversal/offlineotp/AutomaticBackupDeviceTest.kt'))
 
     def test_apple_service_execution_is_kotlin_not_a_swift_phase_wrapper(self):
-        swift = read(IOS + 'SessionAutomaticBackup.swift')
-        for retired in ['encrypted.write(', 'FileManager.default.removeItem(', 'AutomaticBackupRetention().managedPlan(', 'FileManager.default.setAttributes(']:
-            self.assertNotIn(retired, swift)
-        adapter = read(IOS + 'SharedAutomaticBackup.swift')
-        for required in ['IosCoordinatedAutomaticBackup().write(', 'IosCoordinatedAutomaticBackup().prune(', 'IosAutomaticBackupServices()', 'value: 0']:
+        for retired in ['SessionAutomaticBackup.swift', 'SharedAutomaticBackup.swift']:
+            self.assertFalse((ROOT / IOS / retired).exists())
+        adapter = read('shared-domain/src/iosMain/kotlin/com/fairuniversal/offlineotp/domain/IosSessionAutomaticBackup.kt')
+        for required in ['AutomaticBackupSession(', 'IosCoordinatedAutomaticBackup().write(', 'IosAutomaticBackupServices().prepareDirectory(']:
             self.assertIn(required, adapter)
         common = read(DOMAIN + 'AutomaticBackupExecutor.kt')
         self.assertLess(common.index('directory.writeNew('), common.index('directory.read('))
@@ -142,12 +136,11 @@ class SharedAutomaticBackupTest(unittest.TestCase):
         self.assertTrue((ROOT / 'shared-domain/src/iosTest/kotlin/com/fairuniversal/offlineotp/domain/AppleAutomaticBackupTest.kt').exists())
 
     def test_saved_credentials_execute_in_common_service_and_native_storage(self):
-        swift = read(IOS + 'AutomaticBackupCredentialStore.swift')
-        for retired in ['AutomaticBackupCredentialCodec.', 'BoundedFileReader.read(', 'FileByteStore(url:',
-                        'FileManager.default.removeItem(', 'crypto.seal']:
-            self.assertNotIn(retired, swift)
-        for marker in ['IosAutomaticBackupCredentials()', 'engine.save(', 'engine.load(', 'engine.forget(', 'value: 0']:
+        swift = read(IOS + 'VaultStore.swift')
+        for marker in ['IosAutomaticBackupCredentials().loadConfiguration(', 'IosAutomaticBackupCredentials().saveConfiguration(',
+                       'IosAutomaticBackupCredentials().forget(', 'value: 0', 'self.generation == expectedGeneration']:
             self.assertIn(marker, swift)
+        self.assertFalse((ROOT / IOS / 'AutomaticBackupCredentialStore.swift').exists())
         common = read(DOMAIN + 'AutomaticBackupCredentials.kt')
         for marker in ['OfflineOTP automatic backup credentials v1', '0x41, 0x42, 0x50, 1',
                        'verified.contentEquals(plain)', 'readback.contentEquals(encrypted)',
@@ -160,6 +153,25 @@ class SharedAutomaticBackupTest(unittest.TestCase):
             self.assertIn(marker, native)
         self.assertTrue((ROOT / 'shared-domain/src/iosTest/kotlin/com/fairuniversal/offlineotp/domain/AppleAutomaticBackupCredentialsTest.kt').exists())
 
+    def test_typed_remembered_configuration_owns_location_and_mutation_admission(self):
+        owner = read(DOMAIN + 'RememberedAutomaticBackup.kt')
+        self.assertLess(owner.index('credentials.load('), owner.index('location.validate(configuration)'))
+        self.assertIn('override fun writeAtomic(bytes: ByteArray) { check(admission.active()); store.writeAtomic(bytes) }', owner)
+        self.assertIn('check(admission.active())', owner)
+        native = read('shared-domain/src/iosMain/kotlin/com/fairuniversal/offlineotp/domain/IosAutomaticBackupCredentials.kt')
+        self.assertIn('IosBackupLocation().bookmark(folder)', native)
+        self.assertIn('finally { bookmark?.fill(0) }', native)
+        self.assertIn('IosBackupLocation().destination(configuration.folder, bookmark)', native)
+        host = read(IOS + 'ComposeVaultHost.swift')
+        session = read('shared-domain/src/iosMain/kotlin/com/fairuniversal/offlineotp/domain/IosSessionAutomaticBackup.kt')
+        self.assertIn('IosAutomaticBackupCredentials().createConfiguration(', session)
+        self.assertIn('IosAutomaticBackupCredentials().destination(configuration: config)', host)
+        self.assertIn('return admission.active() && self.acceptsNativeResult(request)', host)
+        self.assertIn('permitted: self.acceptsNativeResult(request)', host)
+        store = read(IOS + 'VaultStore.swift')
+        self.assertIn('KotlinBoolean(bool: admitted() && self.isUnlocked && self.generation == expectedGeneration)', store)
+        self.assertNotIn('JSONEncoder', store.split('    var hasAutomaticBackupConfiguration:', 1)[1])
+
     def test_bookmark_and_scope_execution_is_native_and_retains_capability_url(self):
         location = read('shared-domain/src/iosMain/kotlin/com/fairuniversal/offlineotp/domain/IosBackupLocation.kt')
         for marker in ['bookmarkDataWithOptions(', 'URLByResolvingBookmarkData(', 'NSURLBookmarkResolutionWithoutUI',
@@ -167,15 +179,16 @@ class SharedAutomaticBackupTest(unittest.TestCase):
                        'startAccessingSecurityScopedResource()', 'stopAccessingSecurityScopedResource()',
                        'if (bookmark == null) return NSURL.fileURLWithPath', 'lock.lock()', '@Throws(Exception::class)']:
             self.assertIn(marker, location)
-        for file in ['AutomaticBackupCredentialStore.swift', 'SessionAutomaticBackup.swift', 'SharedBackupLocation.swift']:
+        for file in ['VaultStore.swift', 'ComposeVaultHost.swift']:
             swift = read(IOS + file)
             for retired in ['startAccessingSecurityScopedResource', 'stopAccessingSecurityScopedResource',
                             'resolvingBookmarkData:', 'bookmarkData(options:']:
                 self.assertNotIn(retired, swift)
-        session = read(IOS + 'SessionAutomaticBackup.swift')
-        self.assertIn('IosBackupLocation().lease(url: url)', session)
-        self.assertIn('deinit { lease.close() }', session)
-        self.assertIn('withExtendedLifetime(input.scope)', session)
+        self.assertFalse((ROOT / IOS / 'SharedBackupLocation.swift').exists())
+        session = read('shared-domain/src/iosMain/kotlin/com/fairuniversal/offlineotp/domain/IosSessionAutomaticBackup.kt')
+        self.assertIn('IosBackupLocation().lease(directory)', session)
+        self.assertIn('if (last) lease.close()', session)
+        self.assertIn('override fun retainForWorker()', session)
         self.assertTrue((ROOT / 'shared-domain/src/iosTest/kotlin/com/fairuniversal/offlineotp/domain/AppleBackupLocationTest.kt').exists())
 
     def test_native_bookmark_test_explicitly_returns_unit(self):
@@ -191,15 +204,18 @@ class SharedAutomaticBackupTest(unittest.TestCase):
         gradle = read('shared-domain/build.gradle')
         simulator = gradle.split("    targets.named('iosSimulatorArm64') {", 1)[1].split('    sourceSets {', 1)[0]
         self.assertIn('binaries.withType(org.jetbrains.kotlin.gradle.plugin.mpp.TestExecutable)', simulator)
-        self.assertIn("linkerOpts '-sectcreate', '__TEXT', '__info_plist', testInfo.absolutePath", simulator)
-        self.assertIn('linkTaskProvider.configure { inputs.file(testInfo) }', simulator)
+        self.assertIn("testBinary.linkerOpts '-sectcreate', '__TEXT', '__info_plist', testInfo.absolutePath", simulator)
+        self.assertIn('configureEach { testBinary ->', simulator)
+        self.assertIn('testBinary.linkTaskProvider.configure { linkTask -> linkTask.inputs.file(testInfo) }', simulator)
+        self.assertNotIn("\n            linkerOpts ", simulator)
+        self.assertNotIn('configure { inputs.file(testInfo) }', simulator)
         tests = read('shared-domain/src/iosTest/kotlin/com/fairuniversal/offlineotp/domain/AppleBackupCoordinatorTest.kt')
         self.assertIn('NSBundle.mainBundle.bundleIdentifier', tests)
         self.assertIn(identity, tests)
         self.assertEqual(2, tests.count('        requireTestBundleIdentity()'))
 
     def test_provider_coordination_is_native_and_errors_cannot_report_success(self):
-        for file in ['SessionAutomaticBackup.swift', 'SharedAutomaticBackup.swift']:
+        for file in ['ComposeVaultHost.swift']:
             swift = read(IOS + file)
             self.assertNotIn('NSFileCoordinator', swift)
             self.assertNotIn('coordinationError', swift)

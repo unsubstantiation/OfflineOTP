@@ -20,6 +20,17 @@ class AutomaticBackupConfigurationRecordTest {
         assertEquals(original.document(), loaded.document())
         assertEquals("AutomaticBackupConfigurationRecord(redacted)", loaded.toString())
     }
+    @Test fun borrowedBookmarkBytesAreBoundedAndEncodedWithoutChangingCallerOwnership() {
+        val bookmark = byteArrayOf(1, 2, 3)
+        val config = assertNotNull(codec.createWithBookmark("/folder", "secret", 15, 10, false, bookmark))
+        assertEquals("AQID", config.bookmarkBase64)
+        assertContentEquals(byteArrayOf(1, 2, 3), bookmark)
+        bookmark.fill(0)
+        assertContentEquals(byteArrayOf(1, 2, 3), config.bookmarkBytes())
+        assertNull(codec.createWithBookmark("/folder", "secret", 15, 10, false, byteArrayOf()))
+        assertNull(codec.createWithBookmark("/folder", "secret", 15, 10, false, ByteArray(32769)))
+        assertNull(assertNotNull(codec.createWithBookmark("/folder", "secret", 15, 10, false, null)).bookmarkBytes())
+    }
     @Test fun vaultCopyHasNoPasswordAndBookmarkIsOptional() {
         val record = assertNotNull(codec.create("/folder", "", 1, 1, true, null))
         assertTrue(record.vaultCopy)
