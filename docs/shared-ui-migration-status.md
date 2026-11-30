@@ -1630,3 +1630,111 @@ exclusions or numeric QoS substitutions. Added a source regression guard.
 Python **904 checks OK (2 skipped)**, shared boundaries and whitespace pass.
 No Kotlin/Native/Gradle compile is claimed from these source checks; the hosted
 metadata/native builds must verify the fix. No Swift/Xcode build was run.
+
+### Common pending-backup launch orchestration
+
+Added common `PendingBackupLauncher` and capability interfaces for claiming a pending
+change, observing credential availability, constructing/starting/cancelling a task,
+completion/release and failure feedback. The common owner selects full-copy,
+login-key or separate-password modes without falling back between credential sources;
+retains a retry when password credentials are unavailable; suppresses duplicate
+completion; releases on construction/queue failure; and does not start a task cancelled
+during capability construction. Completion calls external persistence outside its mutex.
+
+Both `EntryPersistence` change/unlock launches and WorkManager broadcast retry execution
+now use this owner. Deleted their parallel claim/finish/error launch workflows. Android
+adapters retain settings/lease access, task construction, live generation/stopped gates,
+notification translation and actual scheduling. WorkManager never holds the vault
+mutation lock across encryption/provider I/O; claim/persistence calls lock independently.
+Its pre-existing detached/login restrictions and snapshot cleanup remain intact.
+
+Added nine common behavior tests for mode selection, no credential fallback, waiting
+for password, duplicate claims/completion, failure/cancellation cleanup and failed
+completion persistence. Source ratchets require both Android paths to use the common
+launcher. Evidence: **244/244 common/JCA/JVM**, **445/445 core/app**, **905 Python checks
+OK (2 skipped)**, and **all sandbox checks passed**. Logs:
+`/tmp/launcher-{domain,core,python,sandbox}.log`. No device/provider execution or
+Swift/Xcode build was performed.
+
+Step 1 is still not release-complete: broadcast trigger eligibility and task lifecycle
+bindings require further ownership review; real Android provider/device integration
+and Apple Kotlin/Native/provider evidence remain required. The Apple build and Kotlin
+Native validation were still queued when inspected, so Cocoa 512 is not verified fixed.
+
+### Common broadcast eligibility and task delivery lifetime
+
+Moved broadcast retry gate ordering into common `PendingBackupTrigger` with lazy
+capability probes. The Android receiver maps intent/settings/notification resources
+and enqueues unique WorkManager work, but no longer decides the eligibility workflow.
+Disabled/location errors remain distinct; locked sessions, session-only modes,
+disabled automatic backups, missing pending work and denied throttle slots stop
+before password reads/enqueue. Password/encryption failures preserve their existing
+messages. Deleted the redundant `BackupBroadcastReceiver` base and its source-list
+entry; receiver constants and WorkManager KEEP behavior remain unchanged.
+
+Added common `BackupTaskCompletion` for all three Android automatic-task bindings.
+It replaces duplicated atomic start/finish bookkeeping: queued cancellation notifies
+once immediately; in-flight cancellation waits for worker cleanup; completion and
+finally/cancel reentry cannot release twice. The platform supplies only its lock.
+Callbacks run outside the common lock. Added trigger short-circuit/order tests and
+lifetime cancellation/reentry/error tests, plus updated source/sandbox routing guards.
+
+Current evidence: **251/251 common/JCA/JVM**, **445/445 core/app**, **906 Python checks
+OK (2 skipped)**, **all sandbox checks passed**, shared boundaries and whitespace pass.
+Logs: `/tmp/trigger-{domain,core,python,sandbox}.log`.
+
+Hosted base-commit CodeQL, Android, Windows, macOS and Compose desktop runs now passed.
+iOS run 46396565969 failed to obtain a hosted runner (annotation: "The job was not
+acquired by Runner of type hosted even after multiple attempts"); no build steps ran,
+so it supplies no Apple compilation/provider evidence. Debian failed in packaging and
+requires separate log diagnosis. None of these base-commit runs validate this branch's
+new changes. Step 1 remains blocked on real Android provider/device integration,
+Apple Kotlin/Native/provider execution and Cocoa 512 verification. No Swift/Xcode
+builds were run here.
+
+### Android provider instrumentation probe added (execution pending)
+
+Added an instrumentation-only `BackupProbeProvider`, registered only in the test APK,
+that serves restricted disposable probe files from its own cache. The selected
+`AutomaticBackupDeviceTest` now exercises the production `GenericBackupTask` and
+common worker using real ContentResolver/descriptor calls. Cases cover exact
+readback success, denied readback, corrupt readback, revocation after provider open,
+and manual export with no read permission. Assertions require the correct success
+result, expected provider read/write counts and ciphertext clearing. App resources
+are used with test-APK preferences/cache so automatic retention cannot see a user's
+configured folder. Provider reset/cleanup does not touch a vault.
+
+Registered the new method in `check_compose_device_results.py`: missing/skipped
+execution cannot be mistaken for device success. Existing workflow class selection
+already includes this test. Added test-only provider/cursor/context compile surfaces
+and the resolver call signature to the sandbox; these model API shape only and do
+not simulate provider behavior.
+
+All **30 instrumentation Kotlin files compile** in the no-SDK compile check
+(`/tmp/provider-probe-compile.log`). Python **907 checks OK (2 skipped)**, source
+boundaries and whitespace pass. This is **not an Android SDK/manifest build or device
+execution result**. No emulator/device is available here, so real framework/provider
+execution remains pending; external/cloud SAF providers and provider retention still
+require integration evidence. Apple coordination/Cocoa 512 remains unverified.
+
+### CI dependency-download 429 failures
+
+The supplied log failed before compilation while root buildscript dependencies were
+being fetched directly from Maven Central (HTTP 429). Added one checked-in CI init
+script, explicitly passed to all 11 Gradle invocations across the seven build/validation
+workflows. This covers paths previously missing mirror setup (Compose desktop,
+Windows/macOS packaging and Android release signing) and avoids reliance on a shell's
+HOME versus GRADLE_USER_HOME. Removed the duplicated generated init-script snippets.
+
+The init script installs repository listeners before settings plugin resolution and
+before project buildscript classpaths, routing only HTTPS Maven Central endpoints to
+the Google-hosted Central mirror. Ordinary dependencies, buildscript dependencies and
+settings-managed/plugin repositories use the same rule. Google Maven, Plugin Portal
+and JitPack declarations are not globally replaced; dependency versions, TLS and
+verification settings are unchanged.
+
+Validation: **909 Python checks OK (2 skipped)**, boundaries and whitespace pass.
+Routing guards require the explicit init argument at every workflow Gradle invocation
+and early, narrowly scoped HTTPS repository interception. The sandbox cannot fetch
+Gradle/Maven from these hosts, so hosted dependency resolution is not locally proven.
+A fresh hosted build must verify mirror availability; no CI-green result is claimed.

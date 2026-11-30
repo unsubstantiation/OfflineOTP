@@ -1,6 +1,14 @@
 package com.fairuniversal.offlineotp.Utilities
 
 import android.content.Context
+import com.fairuniversal.offlineotp.domain.PendingBackupLauncher
+import com.fairuniversal.offlineotp.domain.PendingBackupLaunchPort
+import com.fairuniversal.offlineotp.domain.PendingBackupAvailability
+import com.fairuniversal.offlineotp.domain.PendingBackupMode
+import com.fairuniversal.offlineotp.domain.PendingBackupTask
+import com.fairuniversal.offlineotp.domain.PendingBackupLaunchFailure
+import com.fairuniversal.offlineotp.domain.AutomaticBackupMutex
+import java.util.concurrent.locks.ReentrantLock
 import com.fairuniversal.offlineotp.Database.Entry
 import com.fairuniversal.offlineotp.R
 import com.fairuniversal.offlineotp.Tasks.BackupTaskResult
@@ -10,7 +18,8 @@ import com.fairuniversal.offlineotp.Tasks.TaskFailure
 import com.fairuniversal.offlineotp.Tasks.TaskOutcome
 import com.fairuniversal.offlineotp.Tasks.UiBasedBackgroundTask
 import java.util.ArrayList
-import java.util.concurrent.atomic.AtomicBoolean
+import com.fairuniversal.offlineotp.domain.BackupTaskCompletion
+import com.fairuniversal.offlineotp.Tasks.backupTaskMutex
 import java.util.function.BooleanSupplier
 import javax.crypto.SecretKey
 
@@ -114,74 +123,67 @@ class EntryPersistence(context: Context) {
 
     private fun schedule(entries: ArrayList<Entry>, marker: com.fairuniversal.offlineotp.domain.PendingBackupMarker,
                          callback: UiBasedBackgroundTask.OutcomeCallback<BackupTaskResult>?) {
-        val claimed = try { PendingAutomaticBackup.claim(context, marker.token) } catch (_: RuntimeException) {
-            reportFailure(callback)
-            return
-        }
-        if (!claimed) return
-        val finish: (Boolean) -> Unit = { success ->
-            try {
-                if (success) PendingAutomaticBackup.complete(context, marker.token)
-            } finally {
-                PendingAutomaticBackup.release(marker.token)
+        val launcher = PendingBackupLauncher(object : AutomaticBackupMutex {
+            private val native = ReentrantLock()
+            override fun lock() = native.lock()
+            override fun unlock() = native.unlock()
+        })
+        launcher.launch(object : PendingBackupLaunchPort {
+            override fun claim() = PendingAutomaticBackup.claim(context, marker.token)
+            override fun complete() = PendingAutomaticBackup.complete(context, marker.token)
+            override fun release() = PendingAutomaticBackup.release(marker.token)
+            override fun availability(): PendingBackupAvailability {
+                val copy = LoginBackupPolicy.usesVaultCopy(context)
+                val login = LoginBackupPolicy.usesLoginPassword(context)
+                val passwordAuth = settings.getAuthMethod() == Constants.AuthMethod.PASSWORD
+                val folder = settings.isBackupLocationSet()
+                val key = if (!copy && login && passwordAuth && folder) VaultSession.copyBackupKey() else null
+                val available = key != null
+                key?.close()
+                return PendingBackupAvailability(folder, VaultSession.getKey() != null, copy, login,
+                    passwordAuth, available, !copy && !login && settings.getBackupPasswordEnc().isNotEmpty())
             }
-        }
-        var lease: LoginBackupLease? = null
-        var scheduled: UiBasedBackgroundTask<BackupTaskResult>? = null
-        try {
-            if (BackupHelper.autoBackupType(context) != Constants.BackupType.ENCRYPTED) {
-                finish(false)
-                // A hardware-only unlock cannot derive the app-password backup key. Keep the
-                // marker for the next password unlock and explain why no backup was written.
-                val loginConfigured = LoginBackupPolicy.usesLoginPassword(context) &&
-                    settings.getAuthMethod() == Constants.AuthMethod.PASSWORD && settings.isBackupLocationSet()
-                val availableKey = if (loginConfigured) VaultSession.copyBackupKey() else null
-                val awaitingPassword = loginConfigured && availableKey == null
-                availableKey?.close()
-                if (awaitingPassword) reportOutcome(callback, TaskOutcome.Value(
+            override fun prepare(mode: PendingBackupMode, finished: (Boolean) -> Unit): PendingBackupTask {
+                val task = when (mode) {
+                    PendingBackupMode.VAULT_COPY -> TrackedSnapshotBackupTask(context, finished)
+                    PendingBackupMode.LOGIN_KEY -> {
+                        val lease = checkNotNull(VaultSession.copyBackupKey())
+                        try { LoginEncryptedBackupTask(context, entries, lease, finished) }
+                        catch (failure: Exception) { lease.close(); throw failure }
+                    }
+                    PendingBackupMode.SEPARATE_PASSWORD ->
+                        TrackedLegacyBackupTask(context, entries, settings.getBackupPasswordEnc(), finished)
+                }
+                return object : PendingBackupTask {
+                    override fun start() {
+                        // Always install a callback so the platform task releases its listener.
+                        task.setOutcomeCallback { outcome -> reportOutcome(callback, outcome) }
+                        task.execute()
+                    }
+                    override fun cancel() { task.cancel() }
+                }
+            }
+            override fun failed(reason: PendingBackupLaunchFailure) {
+                if (reason == PendingBackupLaunchFailure.AWAITING_PASSWORD) reportOutcome(callback, TaskOutcome.Value(
                     BackupTaskResult.failure(BackupTaskResult.ResultType.BACKUP, R.string.backup_toast_wait_password)))
                 else reportFailure(callback)
-                return
             }
-            val task: UiBasedBackgroundTask<BackupTaskResult> = if (LoginBackupPolicy.usesVaultCopy(context)) {
-                TrackedSnapshotBackupTask(context, finish)
-            } else if (LoginBackupPolicy.usesLoginPassword(context)) {
-                lease = VaultSession.copyBackupKey() ?: run {
-                    finish(false)
-                    reportFailure(callback)
-                    return
-                }
-                LoginEncryptedBackupTask(context, entries, lease, finish).also { lease = null }
-            } else {
-                TrackedLegacyBackupTask(context, entries, settings.getBackupPasswordEnc(), finish)
-            }
-            scheduled = task
-            // A callback is always installed so the task releases its session listener on delivery.
-            task.setOutcomeCallback { outcome -> reportOutcome(callback, outcome) }
-            task.execute()
-        } catch (_: RuntimeException) {
-            try { scheduled?.cancel() } catch (_: RuntimeException) { }
-            try { lease?.close() } catch (_: RuntimeException) { }
-            finish(false)
-            reportFailure(callback)
-        }
+        })
     }
 
     /** Saved-file copies use the same durable retry marker, never entry/password export inputs. */
     private class TrackedSnapshotBackupTask(context: Context, private val onFinished: (Boolean) -> Unit) :
         com.fairuniversal.offlineotp.Tasks.VaultSnapshotBackupTask(context, null) {
         private val configuredLocation = if (settings.isBackupLocationSet()) settings.getBackupLocation() else null
-        private val started = AtomicBoolean(false)
-        private val finished = AtomicBoolean(false)
-        private fun finish(success: Boolean) { if (finished.compareAndSet(false, true)) onFinished(success) }
+        private val completion = BackupTaskCompletion(backupTaskMutex(), onFinished)
         override fun isAutomatic(): Boolean = true
         override fun canWrite(): Boolean = super.canWrite() && LoginBackupPolicy.usesVaultCopy(applicationContext) &&
             settings.getAutoBackupEncryptedPasswordsEnabled() && configuredLocation != null &&
             settings.isBackupLocationSet() && configuredLocation == settings.getBackupLocation()
-        override fun onCancellation() { if (!started.get()) finish(false) }
+        override fun onCancellation() { completion.cancelled() }
         override fun doInBackground(): BackupTaskResult {
-            started.set(true)
-            return try { super.doInBackground().also { finish(it.success) } } finally { finish(false) }
+            completion.started()
+            return try { super.doInBackground().also { completion.finish(it.success) } } finally { completion.finish(false) }
         }
     }
 
@@ -189,21 +191,19 @@ class EntryPersistence(context: Context) {
     private class TrackedLegacyBackupTask(context: Context, entries: ArrayList<Entry>, password: String,
                                           private val onFinished: (Boolean) -> Unit) :
         EncryptedBackupTask(context, entries, password, null, Mode.AUTO_EDIT, BooleanSupplier { true }) {
-        private val started = AtomicBoolean(false)
-        private val finished = AtomicBoolean(false)
-        private fun finish(success: Boolean) { if (finished.compareAndSet(false, true)) onFinished(success) }
+        private val completion = BackupTaskCompletion(backupTaskMutex(), onFinished)
         override fun onCancellation() {
             super.onCancellation()
-            if (!started.get()) finish(false)
+            completion.cancelled()
         }
         override fun doInBackground(): BackupTaskResult {
-            started.set(true)
+            completion.started()
             return try {
                 val result = super.doInBackground()
-                finish(result.success)
+                completion.finish(result.success)
                 result
             } finally {
-                finish(false)
+                completion.finish(false)
             }
         }
     }

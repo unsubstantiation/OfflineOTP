@@ -39,36 +39,6 @@ jobs:
       - name: Cache Gradle packages and build cache
         uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
         
-      - name: Configure Maven Central mirror to avoid HTTP 429 rate limits
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p ~/.gradle/init.d
-          H1="repo.maven"
-          H2="apache.org/maven2"
-          M1="maven-central.storage-download"
-          M2="googleapis.com/maven2/"
-          cat << EOF > ~/.gradle/init.d/maven-mirror.gradle
-          allprojects {
-            buildscript {
-              repositories {
-                all { ArtifactRepository repo ->
-                  if (repo instanceof MavenArtifactRepository && repo.url.toString().startsWith("https://${H1}.${H2}")) {
-                    repo.url = uri("https://${M1}.${M2}")
-                  }
-                }
-              }
-            }
-            repositories {
-              all { ArtifactRepository repo ->
-                if (repo instanceof MavenArtifactRepository && repo.url.toString().startsWith("https://${H1}.${H2}")) {
-                  repo.url = uri("https://${M1}.${M2}")
-                }
-              }
-            }
-          }
-          EOF
-
       - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
         with:
           cmdline-tools-version: '15859902'
@@ -80,7 +50,7 @@ jobs:
           set -euo pipefail
           python3 scripts/check_build_inputs.py
           mkdir -p reports/compose-validation
-          ./gradlew --no-daemon --stacktrace :app:assemble${{ matrix.flavor }}Debug :app:assemble${{ matrix.flavor }}DebugAndroidTest 2>&1 | tee reports/compose-validation/build.log
+          ./gradlew --no-daemon --init-script gradle/ci-maven-mirror.init.gradle --stacktrace :app:assemble${{ matrix.flavor }}Debug :app:assemble${{ matrix.flavor }}DebugAndroidTest 2>&1 | tee reports/compose-validation/build.log
 
       - name: Enable emulator acceleration
         shell: bash
@@ -97,7 +67,7 @@ jobs:
           target: google_apis
           arch: x86_64
           disable-animations: true
-          script: bash -o pipefail -c './gradlew --no-daemon --stacktrace :app:connected${{ matrix.flavor }}DebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.fairuniversal.offlineotp.ComposeVaultDeviceTest,com.fairuniversal.offlineotp.IssuerArtworkDeviceTest,com.fairuniversal.offlineotp.AuthenticationFlowDeviceTest,com.fairuniversal.offlineotp.AutomaticBackupDeviceTest,com.fairuniversal.offlineotp.BackupRestoreDeviceTest,com.fairuniversal.offlineotp.EntryDocumentDeviceTest,com.fairuniversal.offlineotp.InterchangeCodecDeviceTest,com.fairuniversal.offlineotp.GoogleMigrationDeviceTest 2>&1 | tee reports/compose-validation/device.log'
+          script: bash -o pipefail -c './gradlew --no-daemon --init-script gradle/ci-maven-mirror.init.gradle --stacktrace :app:connected${{ matrix.flavor }}DebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.fairuniversal.offlineotp.ComposeVaultDeviceTest,com.fairuniversal.offlineotp.IssuerArtworkDeviceTest,com.fairuniversal.offlineotp.AuthenticationFlowDeviceTest,com.fairuniversal.offlineotp.AutomaticBackupDeviceTest,com.fairuniversal.offlineotp.BackupRestoreDeviceTest,com.fairuniversal.offlineotp.EntryDocumentDeviceTest,com.fairuniversal.offlineotp.InterchangeCodecDeviceTest,com.fairuniversal.offlineotp.GoogleMigrationDeviceTest 2>&1 | tee reports/compose-validation/device.log'
 
       - name: Require all selected device assertions to have run
         run: python3 scripts/check_compose_device_results.py app/build/outputs/androidTest-results/connected
@@ -234,7 +204,7 @@ jobs:
           export ORG_GRADLE_PROJECT_RELEASE_KEY_ALIAS="$RELEASE_KEY_ALIAS"
           export ORG_GRADLE_PROJECT_RELEASE_STORE_PASSWORD="$RELEASE_STORE_PASSWORD"
           export ORG_GRADLE_PROJECT_RELEASE_KEY_PASSWORD="$RELEASE_KEY_PASSWORD"
-          ./gradlew --no-daemon :app:assembleFdroidRelease :app:assemblePlayRelease \
+          ./gradlew --no-daemon --init-script gradle/ci-maven-mirror.init.gradle :app:assembleFdroidRelease :app:assemblePlayRelease \
             -PRELEASE_STORE_FILE="$PWD/signing/OfflineOTP-release-keystore.jks"
 
       - name: Verify APK signatures

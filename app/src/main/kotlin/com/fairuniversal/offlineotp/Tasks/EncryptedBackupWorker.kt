@@ -1,6 +1,14 @@
 package com.fairuniversal.offlineotp.Tasks
 
 import android.content.Context
+import com.fairuniversal.offlineotp.domain.AutomaticBackupMutex
+import com.fairuniversal.offlineotp.domain.PendingBackupLauncher
+import com.fairuniversal.offlineotp.domain.PendingBackupLaunchPort
+import com.fairuniversal.offlineotp.domain.PendingBackupAvailability
+import com.fairuniversal.offlineotp.domain.PendingBackupMode
+import com.fairuniversal.offlineotp.domain.PendingBackupTask
+import com.fairuniversal.offlineotp.domain.PendingBackupLaunchFailure
+import java.util.concurrent.locks.ReentrantLock
 import android.util.Log
 
 import androidx.work.ListenableWorker.Result
@@ -89,27 +97,54 @@ open class EncryptedBackupWorker(context: Context, params: WorkerParameters) :
                     PendingAutomaticBackup.complete(context, marker.token)
                     return Result.success()
                 }
-                if (!PendingAutomaticBackup.claim(context, marker.token)) {
-                    entries.forEach { it.destroy() }
-                    return Result.success()
-                }
             }
-            val result: BackupTaskResult
+            var result: BackupTaskResult? = null
+            var launchFailed = false
             try {
-                result = BroadcastBackupTask(context, entries, password,
-                        BooleanSupplier { !isStopped() && VaultSession.isCurrent(generation) && VaultSession.getKey() != null }).run()
-                if (result.success) PendingAutomaticBackup.complete(context, marker.token)
+                // Claim/persistence capabilities serialize with vault mutations individually.
+                // Never hold MutationLock across synchronous encryption or provider I/O.
+                PendingBackupLauncher(object : AutomaticBackupMutex {
+                    private val native = ReentrantLock()
+                    override fun lock() = native.lock()
+                    override fun unlock() = native.unlock()
+                }).launch(object : PendingBackupLaunchPort {
+                    override fun claim() = PendingAutomaticBackup.claim(context, marker.token)
+                    override fun complete() = PendingAutomaticBackup.complete(context, marker.token)
+                    override fun release() = PendingAutomaticBackup.release(marker.token)
+                    override fun availability() = PendingBackupAvailability(
+                        settings.isBackupLocationSet(), VaultSession.getKey() != null,
+                        LoginBackupPolicy.usesVaultCopy(context), LoginBackupPolicy.usesLoginPassword(context),
+                        settings.getAuthMethod() == Constants.AuthMethod.PASSWORD, false,
+                        !isStopped() && VaultSession.isCurrent(generation) &&
+                            settings.isEncryptedBackupBroadcastEnabled() && settings.getAutoBackupEncryptedPasswordsEnabled() &&
+                            settings.getEncryption() == Constants.EncryptionType.KEYSTORE &&
+                            settings.getBackupPasswordEnc() == password)
+                    override fun prepare(mode: PendingBackupMode, finished: (Boolean) -> Unit): PendingBackupTask {
+                        check(mode == PendingBackupMode.SEPARATE_PASSWORD)
+                        val task = BroadcastBackupTask(context, entries, password,
+                            BooleanSupplier { !isStopped() && VaultSession.isCurrent(generation) && VaultSession.getKey() != null })
+                        return object : PendingBackupTask {
+                            override fun start() {
+                                try { task.run().also { result = it; finished(it.success) } }
+                                finally { finished(false) }
+                            }
+                            override fun cancel() { task.cancel() }
+                        }
+                    }
+                    override fun failed(reason: PendingBackupLaunchFailure) { launchFailed = true }
+                })
             } finally {
                 for (entry in entries) entry.destroy()
-                PendingAutomaticBackup.release(marker.token)
             }
+            if (launchFailed) return fail(context, R.string.backup_receiver_unexpected_error)
+            val completed = result ?: return Result.success() // Another launch already owns this marker.
 
-            if (result.success) {
-                NotificationHelper.notify(context, Constants.NotificationChannel.BACKUP_SUCCESS, R.string.backup_receiver_title_backup_success, result.payload)
+            if (completed.success) {
+                NotificationHelper.notify(context, Constants.NotificationChannel.BACKUP_SUCCESS, R.string.backup_receiver_title_backup_success, completed.payload)
                 return Result.success()
             }
             if (isStopped()) return Result.failure()
-            return fail(context, result.messageId)
+            return fail(context, completed.messageId)
         } catch (e: RuntimeException) {
             Log.e(TAG, "Encrypted backup failed")
             return fail(context, R.string.backup_receiver_unexpected_error)

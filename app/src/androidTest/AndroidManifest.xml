@@ -1,0 +1,9 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- Instrumentation-only provider; serves disposable files from the test APK cache only. -->
+        <provider
+            android:name="com.fairuniversal.offlineotp.BackupProbeProvider"
+            android:authorities="${applicationId}.backup-probe"
+            android:exported="true" />
+    </application>
+</manifest>

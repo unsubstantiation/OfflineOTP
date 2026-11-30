@@ -99,7 +99,7 @@ class PortableVaultContainerWiringTest(unittest.TestCase):
         self.assertIn('if (vaultCopy) checkNotNull(bytes)', common)
         self.assertIn('vaultSnapshot: vaultCopy ?', swift)
         android = source("app/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/EntryPersistence.kt")
-        self.assertIn('TrackedSnapshotBackupTask(context, finish)', android)
+        self.assertIn('TrackedSnapshotBackupTask(context, finished)', android)
         for name in ["Tasks/EncryptedBackupWorker.kt", "Receivers/EncryptedBackupBroadcastReceiver.kt"]:
             self.assertIn('LoginBackupPolicy.usesVaultCopy(context)', source("app/src/main/kotlin/com/fairuniversal/offlineotp/" + name))
 

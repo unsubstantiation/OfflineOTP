@@ -112,3 +112,11 @@ abstract class GenericBackupTask(context: Context, uri: Uri?) :
         return !isCanceled() && VaultSession.getKey() != null
     }
 }
+
+/** Native lock capability; common backup owners keep all lifetime decisions. */
+internal fun backupTaskMutex(): com.fairuniversal.offlineotp.domain.AutomaticBackupMutex =
+    object : com.fairuniversal.offlineotp.domain.AutomaticBackupMutex {
+        private val native = java.util.concurrent.locks.ReentrantLock()
+        override fun lock() = native.lock()
+        override fun unlock() = native.unlock()
+    }

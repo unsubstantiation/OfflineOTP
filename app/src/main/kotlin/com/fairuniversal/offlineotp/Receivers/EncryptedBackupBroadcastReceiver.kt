@@ -23,6 +23,10 @@
 
 package com.fairuniversal.offlineotp.Receivers
 
+import android.content.BroadcastReceiver
+import com.fairuniversal.offlineotp.domain.BackupTriggerPort
+import com.fairuniversal.offlineotp.domain.BackupTriggerFailure
+import com.fairuniversal.offlineotp.domain.PendingBackupTrigger
 import android.content.Context
 import android.content.Intent
 
@@ -43,7 +47,7 @@ import com.fairuniversal.offlineotp.Utilities.Settings
  *
  * Manifest signature permission `CONTROL_VAULT` restricts callers to same-signer apps.
  */
-open class EncryptedBackupBroadcastReceiver : BackupBroadcastReceiver() {
+open class EncryptedBackupBroadcastReceiver : BroadcastReceiver() {
     companion object {
         /** The unique work name of the queued backup. */
         const val UNIQUE_WORK_NAME = "encrypted_backup"
@@ -56,40 +60,32 @@ open class EncryptedBackupBroadcastReceiver : BackupBroadcastReceiver() {
         if (intent == null || !ACTION.equals(intent.getAction())) return
         val settings = Settings(context)
 
-        if (!settings.isEncryptedBackupBroadcastEnabled()) {
-            NotificationHelper.notify(context, Constants.NotificationChannel.BACKUP_FAILED, R.string.backup_receiver_title_backup_failed, R.string.backup_receiver_encrypted_disabled)
-            return
-        }
-
-        if (!canSaveBackup(context)) {
-            NotificationHelper.notify(context, Constants.NotificationChannel.BACKUP_FAILED, R.string.backup_receiver_title_backup_failed, R.string.backup_receiver_no_location_set)
-            return
-        }
-
-        // Broadcasts can retry a real pending change, not manufacture unchanged snapshots. Login
-        // backup keys exist only in the unlocked process and are retried there instead.
-        if (com.fairuniversal.offlineotp.Utilities.VaultSession.getKey() == null) return
-        if (LoginBackupPolicy.usesVaultCopy(context) || LoginBackupPolicy.usesLoginPassword(context) || !settings.getAutoBackupEncryptedPasswordsEnabled() ||
-                PendingAutomaticBackup.read(context) == null) return
-        if (!settings.tryAcquireBroadcastBackupSlot()) return
-        val password: String? = settings.getBackupPasswordEnc()
-
-        if (password == null || password.isEmpty()) {
-            NotificationHelper.notify(context, Constants.NotificationChannel.BACKUP_FAILED, R.string.backup_receiver_title_backup_failed, R.string.backup_receiver_no_password_set)
-            return
-        }
-
-        if (settings.getEncryption() != Constants.EncryptionType.KEYSTORE) {
-            NotificationHelper.notify(context, Constants.NotificationChannel.BACKUP_FAILED, R.string.backup_receiver_title_backup_failed, R.string.backup_receiver_custom_encryption_failed)
-            return
-        }
-
-        // WorkManager runs the backup in the background, so it is not limited by the broadcast's
-        // short time budget and keeps going after this method returns. KEEP means a backup that is
-        // already queued or running is not duplicated.
-        WorkManager.getInstance(context).enqueueUniqueWork(
-                UNIQUE_WORK_NAME,
-                ExistingWorkPolicy.KEEP,
-                OneTimeWorkRequest.Builder(EncryptedBackupWorker::class.java).build())
+        PendingBackupTrigger().receive(object : BackupTriggerPort {
+            override fun enabled() = settings.isEncryptedBackupBroadcastEnabled()
+            override fun locationAvailable() = settings.isBackupLocationSet()
+            override fun unlocked() = com.fairuniversal.offlineotp.Utilities.VaultSession.getKey() != null
+            override fun vaultCopy() = LoginBackupPolicy.usesVaultCopy(context)
+            override fun loginPassword() = LoginBackupPolicy.usesLoginPassword(context)
+            override fun automaticEnabled() = settings.getAutoBackupEncryptedPasswordsEnabled()
+            override fun pending() = PendingAutomaticBackup.read(context) != null
+            override fun acquireSlot() = settings.tryAcquireBroadcastBackupSlot()
+            override fun passwordAvailable() = settings.getBackupPasswordEnc().isNotEmpty()
+            override fun supportedEncryption() = settings.getEncryption() == Constants.EncryptionType.KEYSTORE
+            override fun failed(reason: BackupTriggerFailure) {
+                val message = when (reason) {
+                    BackupTriggerFailure.DISABLED -> R.string.backup_receiver_encrypted_disabled
+                    BackupTriggerFailure.NO_LOCATION -> R.string.backup_receiver_no_location_set
+                    BackupTriggerFailure.NO_PASSWORD -> R.string.backup_receiver_no_password_set
+                    BackupTriggerFailure.UNSUPPORTED_ENCRYPTION -> R.string.backup_receiver_custom_encryption_failed
+                }
+                NotificationHelper.notify(context, Constants.NotificationChannel.BACKUP_FAILED,
+                    R.string.backup_receiver_title_backup_failed, message)
+            }
+            override fun enqueueUnique() {
+                WorkManager.getInstance(context).enqueueUniqueWork(
+                    UNIQUE_WORK_NAME, ExistingWorkPolicy.KEEP,
+                    OneTimeWorkRequest.Builder(EncryptedBackupWorker::class.java).build())
+            }
+        })
     }
 }

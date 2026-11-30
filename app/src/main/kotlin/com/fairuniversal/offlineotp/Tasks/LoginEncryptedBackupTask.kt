@@ -10,7 +10,7 @@ import com.fairuniversal.offlineotp.Utilities.LoginBackupPolicy
 import com.fairuniversal.offlineotp.Utilities.VaultSession
 import java.nio.charset.StandardCharsets
 import java.util.ArrayList
-import java.util.concurrent.atomic.AtomicBoolean
+import com.fairuniversal.offlineotp.domain.BackupTaskCompletion
 
 /** Snapshot encrypted with a session-owned login-derived key, never a stored password. */
 internal class LoginEncryptedBackupTask(
@@ -23,8 +23,7 @@ internal class LoginEncryptedBackupTask(
 ) : GenericBackupTask(context, uri) {
     private val configuredLocation = if (settings.isBackupLocationSet()) settings.getBackupLocation() else null
     private val entries = DatabaseHelper.stringToEntries(DatabaseHelper.entriesToString(source))
-    private val started = AtomicBoolean(false)
-    private val finished = AtomicBoolean(false)
+    private val completion = BackupTaskCompletion(backupTaskMutex(), onFinished)
     private val backupChanged = Runnable { if (!VaultSession.isBackupCurrent(lease)) cancel() }
 
     init {
@@ -33,9 +32,6 @@ internal class LoginEncryptedBackupTask(
         if (!VaultSession.isBackupCurrent(lease)) cancel()
     }
 
-    private fun finish(success: Boolean) {
-        if (finished.compareAndSet(false, true)) onFinished(success)
-    }
 
     private fun destroyOwned() {
         VaultSession.removeBackupChangeListener(backupChanged)
@@ -48,7 +44,7 @@ internal class LoginEncryptedBackupTask(
 
     override fun onCancellation() {
         destroyOwned()
-        if (!started.get()) finish(false)
+        completion.cancelled()
     }
     override fun discardResult(result: BackupTaskResult) = destroyOwned()
 
@@ -62,14 +58,14 @@ internal class LoginEncryptedBackupTask(
     }
 
     override fun doInBackground(): BackupTaskResult {
-        started.set(true)
+        completion.started()
         return try {
             val result = super.doInBackground()
-            finish(result.success)
+            completion.finish(result.success)
             result
         } finally {
             destroyOwned()
-            finish(false)
+            completion.finish(false)
         }
     }
 

@@ -29,6 +29,7 @@ EXPECTED = {
     (PACKAGE + "AuthenticationFlowDeviceTest", "backgroundTimeCountsTowardsTheInactivityRelock"),
     (PACKAGE + "AutomaticBackupDeviceTest", "separatePasswordRecordsRequireTheUnlockedVaultKeyAndSurviveFailedRecovery"),
     (PACKAGE + "AutomaticBackupDeviceTest", "onlyCommittedChangesLeaveARetryMarker"),
+    (PACKAGE + "AutomaticBackupDeviceTest", "automaticProviderReadbackFailuresAndCancellationCannotReportSuccess"),
     (PACKAGE + "AutomaticBackupDeviceTest", "olderOverlappingSnapshotCannotSuppressRetryOfRevertedVault"),
     (PACKAGE + "AutomaticBackupDeviceTest", "setupAndPasswordChangesReplaceTheBackupKeyWithoutBreakingOldFiles"),
     (PACKAGE + "BackupRestoreDeviceTest", "portableRestoreWorkflowRequiresPreviewConsentAndLiveAuthorityOnAndroid"),

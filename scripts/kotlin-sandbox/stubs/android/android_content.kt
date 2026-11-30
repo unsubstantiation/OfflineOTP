@@ -106,6 +106,9 @@ open class Context {
  * documents. No content provider, permission or URI-grant behaviour of the platform is modelled.
  */
 open class ContentResolver {
+    // Compile-only provider control surface, not Binder/provider execution evidence.
+    open fun call(uri: Uri, method: String, arg: String?, extras: android.os.Bundle?): android.os.Bundle? =
+        throw UnsupportedOperationException("provider call compile stub")
     open fun openFileDescriptor(uri: Uri?, mode: String?): android.os.ParcelFileDescriptor? = null
     open fun query(uri: Uri?, projection: Array<String>?, selection: String?, selectionArgs: Array<String>?, sortOrder: String?): android.database.Cursor? = null
     open fun openInputStream(uri: Uri?): java.io.InputStream? = null
