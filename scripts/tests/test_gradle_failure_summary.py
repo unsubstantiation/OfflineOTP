@@ -51,6 +51,20 @@ class GradleFailureSummaryTest(unittest.TestCase):
             self.assertIn('stack trace', text)
             self.assertNotIn('CAPTURED_OUTPUT_NOT_TO_PRINT', text)
 
+    def test_native_tasks_log_full_assertions_without_captured_streams(self):
+        build = (ROOT / 'shared-domain/build.gradle').read_text()
+        logging = build.split('tasks.withType(org.gradle.api.tasks.testing.AbstractTestTask).configureEach {', 1)[1]
+        for marker in ["events 'failed'", 'TestExceptionFormat.FULL', 'showExceptions = true',
+                       'showCauses = true', 'showStackTraces = true', 'showStandardStreams = false']:
+            self.assertIn(marker, logging)
+        self.assertNotIn('ignoreFailures', logging)
+        location = (ROOT / 'shared-domain/src/iosTest/kotlin/com/fairuniversal/offlineotp/domain/AppleBackupLocationTest.kt').read_text()
+        self.assertIn('Local directory URL round-trip must preserve its path', location)
+        self.assertIn('Minimal bookmark must resolve the original directory, not the fallback', location)
+        coordinator = (ROOT / 'shared-domain/src/iosTest/kotlin/com/fairuniversal/offlineotp/domain/AppleBackupCoordinatorTest.kt').read_text()
+        self.assertIn('Coordinated local write must succeed', coordinator)
+        self.assertIn('Coordinated local prune must succeed', coordinator)
+
     def test_errors_are_also_reported(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

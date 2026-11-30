@@ -38,6 +38,7 @@ fun SharedThumbnailPickerContent(
     onSelect: (String) -> Unit,
     onCancel: (() -> Unit)? = null,
     artwork: VaultArtwork? = null,
+    enabled: Boolean = true,
     iconContent: (@Composable (String) -> Unit)? = null
 ) {
     var query by remember { mutableStateOf("") }
@@ -49,12 +50,13 @@ fun SharedThumbnailPickerContent(
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedTextField(
             value = query,
+            enabled = enabled,
             onValueChange = { if (it.length <= PortableInputBounds.MAX_TAG_CHARS) query = it },
             singleLine = true,
             label = { Text(text = "Search artwork") },
             modifier = Modifier.fillMaxWidth()
         )
-        ForestTextAction(text = unchangedLabel, onClick = { onSelect("") })
+        ForestTextAction(text = unchangedLabel, enabled = enabled, onClick = { onSelect("") })
         Text(text = "Default uses a letter tile.")
         if (filtered.isEmpty()) {
             Text(text = "No matching artwork")
@@ -65,7 +67,7 @@ fun SharedThumbnailPickerContent(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable { onSelect(name) }
+                        .clickable(enabled = enabled) { onSelect(name) }
                         .padding(vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -99,20 +101,27 @@ fun SharedThumbnailPickerDialog(
     onDismiss: () -> Unit,
     dismissLabel: String = "Close",
     artwork: VaultArtwork? = null,
+    busy: Boolean = false,
+    message: String = "",
     iconContent: (@Composable (String) -> Unit)? = null
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(text = title) },
         text = {
-            SharedThumbnailPickerContent(
-                selected = selected,
-                catalogNames = catalogNames,
-                unchangedLabel = unchangedLabel,
-                onSelect = onSelect,
-                artwork = artwork,
-                iconContent = iconContent
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (busy) Text(text = "Saving…")
+                if (message.isNotEmpty()) Text(text = message, color = ForestPalette.warning)
+                SharedThumbnailPickerContent(
+                    selected = selected,
+                    catalogNames = catalogNames,
+                    unchangedLabel = unchangedLabel,
+                    onSelect = onSelect,
+                    artwork = artwork,
+                    enabled = !busy,
+                    iconContent = iconContent
+                )
+            }
         },
         confirmButton = { ForestTextAction(text = dismissLabel, onClick = onDismiss) }
     )
