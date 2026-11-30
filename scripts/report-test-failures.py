@@ -5,7 +5,7 @@ import argparse
 import os
 import xml.etree.ElementTree as ET
 
-MODULES = ('core', 'ui-model', 'desktop', 'desktop-compose')
+MODULES = ('core', 'ui-model', 'desktop', 'desktop-compose', 'shared-domain')
 
 
 def summarize(root: Path) -> str:
@@ -25,7 +25,9 @@ def summarize(root: Path) -> str:
                     name = f"{case.get('classname', '(unknown class)')}.{case.get('name', '(unknown test)')}"
                     lines.append(f'### {module}: {name}')
                     lines.append(f'Report: `{report.relative_to(root)}`')
-                    detail = (problem.get('message') or problem.text or '(no failure detail)').strip()
+                    message = (problem.get('message') or '').strip()
+                    trace = (problem.text or '').strip()
+                    detail = '\n'.join(part for part in (message, trace if trace != message else '') if part) or '(no failure detail)'
                     # Bound output and never include the report's captured system-out/system-err.
                     detail = '\n'.join(detail.splitlines()[:12])[:2500].replace('```', "'''")
                     lines.extend(['', '```text', detail, '```', ''])

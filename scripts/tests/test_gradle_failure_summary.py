@@ -38,6 +38,19 @@ class GradleFailureSummaryTest(unittest.TestCase):
                 self.assertIn(required, text)
             self.assertNotIn('CAPTURED_OUTPUT_NOT_TO_PRINT', text)
 
+    def test_native_reports_include_assertion_details_and_not_captured_output(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            report = self.report(root)
+            native = root / 'shared-domain/build/test-results/iosSimulatorArm64Test/TEST-AppleBackupLocationTest.xml'
+            native.parent.mkdir(parents=True)
+            report.rename(native)
+            text = module.summarize(root)
+            self.assertIn('shared-domain: example.VaultTest.roundTrip', text)
+            self.assertIn('Expected success, got failure', text)
+            self.assertIn('stack trace', text)
+            self.assertNotIn('CAPTURED_OUTPUT_NOT_TO_PRINT', text)
+
     def test_errors_are_also_reported(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

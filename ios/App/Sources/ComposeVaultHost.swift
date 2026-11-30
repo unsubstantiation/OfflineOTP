@@ -60,13 +60,17 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
     private var sessionChanges: AnyCancellable?
     private var toast: String = ""
     private var toastExpiry: Date = .distantPast
-    private let surfaceNavigation = PortableSurfaceNavigation()
+    private let controller = PortableVaultController()
+    private var surfaceNavigation: PortableSurfaceNavigation { controller.navigation }
     private let preferenceSurfaces = VaultPreferenceSurfaces()
     private let operationSurfaces = VaultOperationSurfaces()
     private let linScpSurfaces = VaultLinScpSurfaces()
     private let settingsSurfaces = VaultSettingsSurfaces()
     private var surfaceKey: String { surfaceNavigation.key }
-    private var draft: [String: String] = [:]
+    private var draft: [String: String] {
+        get { controller.draftSnapshot() }
+        set { controller.replaceDraft(values: newValue) }
+    }
     private var pendingImport = Data()
     private var lastImported = Data()
     private var pendingQrImagePayload: String?
@@ -169,7 +173,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         draft.removeValue(forKey: "hardwareSeedPassword")
         draft.removeValue(forKey: "hardwareFidoPIN")
         draft.removeValue(forKey: "hardwarePassword"); draft["hardwareCounterConsent"] = "false"
-        draft.removeValue(forKey: "automaticPassword"); draft.removeValue(forKey: "automaticConfirmation")
+        controller.clearBackupCredentials()
         automaticBackup.disable(); automaticFolder = nil
         refresh()
     }
@@ -561,7 +565,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
     // MARK: - Shared dialogs
 
     private func clearAutomaticBackupDraftSecrets() {
-        draft.removeValue(forKey: "automaticPassword"); draft.removeValue(forKey: "automaticConfirmation")
+        controller.clearBackupCredentials()
     }
 
     private func openSurface(_ key: String, keepDraft: Bool = false) {
@@ -572,9 +576,8 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         if cleanup.cancelHardware {
             hardwareWriter.cancel(); hardwareCopyIndex = nil; hardwareCopyFields = nil; hardwareFido.cancel(); hardwareReader.cancel(); hardwareBusy = false; hardwareAccounts = []; hardwareCode = nil; hardwareCodeExpiry = nil; hardwareMessage = ""
         }
-        surfaceNavigation.open(key: key, generation: Int64(store.generation))
+        controller.open(key: key, generation: Int64(store.generation), keepDraft: keepDraft)
         if !keepDraft {
-            draft = [:]
             editorIndex = nil
         }
         presentation.updateSurface(state: surfaceState(key))
@@ -604,8 +607,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         if cleanup.clearPendingImport {
             pendingImport = Data()
         }
-        surfaceNavigation.close()
-        draft = [:]
+        controller.close()
         editorIndex = nil
         passwordEditIndex = nil
         openedFields = nil
@@ -1635,33 +1637,15 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
     func change(key: String, value: String) {
         guard active else { return }
         noteActivity()
-        if surfaceKey == "automaticBackup", key == "automaticVaultCopy" {
+        let change = controller.change(field: key, value: value, active: active, hardwareBusy: hardwareBusy)
+        if change.invalidateCredentialWork {
             nativeRequestID = UUID()
-            clearAutomaticBackupDraftSecrets()
         }
-        if surfaceKey == "hardwareSeedCopy" && hardwareBusy { return }
-        if surfaceKey == "editor" || surfaceKey == "emailEditor" || surfaceKey == "emailEdit"
-            || surfaceKey == "passwordCreate"
-            || surfaceKey == "emailPasswordEdit" || surfaceKey == "emailSettingsEdit"
-            || surfaceKey == "backups" || surfaceKey == "backupExportDialog"
-            || surfaceKey == "biometricEnable" || surfaceKey == "restore" || surfaceKey == "hardwareOath" || surfaceKey == "hardwareSeedCopy" || surfaceKey == "hardwareEnroll" || surfaceKey == "automaticBackup"
-            || surfaceKey == "autoLock" || surfaceKey == "passwordChange"
-            || surfaceKey == "tagEdit" || surfaceKey == "pinEdit" || surfaceKey == "counterEdit"
-            || surfaceKey == "uriImport"
-            || surfaceKey.hasPrefix("passwordEdit:") || surfaceKey == "linScpImport"
-            || surfaceKey == "linScpExport" || surfaceKey == "fairEmailImport"
-            || surfaceKey == "fairEmailExportSelect" || surfaceKey == "thunderbirdExportSelect"
-            || surfaceKey == "cardLayout" || surfaceKey == "searchIncludes"
-            || surfaceKey == "passwordImportChoice" || surfaceKey == "thumbnailEdit" {
-            if key == "linScpSelectedIndices" {
-                linScpSelected = Set(value.split(separator: ",").compactMap { Int($0) })
-            } else if key == "linScpImportSelected" {
-                linScpSelected = Set(value.split(separator: ",").compactMap { Int($0) })
-            } else {
-                draft[key] = value
-            }
-            refresh()
+        guard change.accepted else { return }
+        if change.replacesSelection {
+            linScpSelected = Set(change.selectedIndices.compactMap { Int($0) })
         }
+        refresh()
     }
 
     func action(key: String) -> String? {

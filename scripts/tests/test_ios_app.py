@@ -175,8 +175,9 @@ class IosAppTest(unittest.TestCase):
     def test_automatic_backup_form_navigation_releases_private_not_public_inputs(self):
         host = app_sources()["ComposeVaultHost.swift"]
         helper = host.split("private func clearAutomaticBackupDraftSecrets()")[1].split("private func openSurface")[0]
-        self.assertIn('draft.removeValue(forKey: "automaticPassword")', helper)
-        self.assertIn('draft.removeValue(forKey: "automaticConfirmation")', helper)
+        self.assertIn('controller.clearBackupCredentials()', helper)
+        controller = (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableVaultController.kt').read_text()
+        self.assertIn('draft = draft - setOf("automaticPassword", "automaticConfirmation")', controller)
         self.assertNotIn("automaticRecipientKeys = []", helper)
         self.assertIn('if cleanup.clearBackupSecrets { clearAutomaticBackupDraftSecrets() }', host)
         configure = host.split("private func configureAutomaticBackups")[1].split("func selectedAutomaticBackupFolder")[0]

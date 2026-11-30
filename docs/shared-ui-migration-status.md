@@ -482,3 +482,55 @@ unchanged. All 11 automatic-backup source checks and the architecture/diff check
 pass locally. This source regression guard does not replace native compilation.
 Simulator execution, Swift app tests and IPA packaging remain unverified because
 those steps failed or were skipped in that run; rerun Apple CI with this correction.
+
+### Kotlin-only Apple validation gate
+
+`.github/workflows/kotlin-native-ios-validation.yml` provides a separate gate for
+shared Kotlin changes. It runs shared-domain and presentation JVM tests, compiles
+the Kotlin presentation XCFramework for device and simulator, then executes
+shared-domain Kotlin/Native tests on an ARM64 iOS simulator. It does not invoke
+Swift compilation, generate an Xcode app project, build the native app, or package
+an IPA. Apple SDK and simulator utilities are still required for Kotlin/Native.
+
+The gate runs on relevant pull requests and supports manual dispatch. It records
+the tested commit, compiler/test logs and Gradle test reports, including on failure.
+The existing app packaging workflow is separate and is not a dependency of this
+gate. Four workflow wiring/shell-syntax tests and shared boundary checks passed
+locally; this is not evidence that the new remote Kotlin/Native run has passed.
+
+### Common controller: live form-change routing
+
+`PortableVaultController` now owns dialog navigation and the live form-edit routing
+policy in common Kotlin. The Apple host delegates edit admission, busy hardware
+seed-copy rejection, automatic-backup mode credential invalidation and LinSCP
+selection parsing to it. The duplicated Swift screen allowlist, mode-change
+condition and comma-separated selection parsing are deleted. Selection indices
+retain signed 64-bit range; invalid values are ignored and duplicates collapse.
+No form credentials are retained by the controller or returned in effect plans.
+
+This is a bounded controller extraction, not a completed common application
+controller: draft ownership, submit handlers, loading/error orchestration,
+session admission and native request identity handling still need moving. JVM
+hosts do not yet use this controller. Native security checks remain in place.
+Three new Kotlin behavior tests exercise rejected edits, credential invalidation,
+empty selection and wide indices. All 33 portable presentation tests pass with
+JVM 11 and `-Werror`. No Swift build was run.
+
+### Common controller: draft ownership and lifecycle
+
+`PortableVaultController` now owns the form draft map. Incoming maps and outgoing
+snapshots are copied, accepted text edits are applied in Kotlin, and selection
+changes remain separate from text drafts. Open-with-reset, explicit keep-draft
+transitions and dismissal clear/preserve the common state directly. Backup-mode
+changes release password/confirmation references centrally without dropping public
+configuration. The Apple host no longer stores its own draft dictionary; its
+computed property forwards native operation inputs and snapshots to the controller.
+Remaining native submit code still initializes/consumes values through that property
+and must move with submit orchestration. No parallel draft store was retained.
+
+Credentials can occur in draft snapshots: they must not be logged or retained by
+renderers. Reference clearing is not physical wiping of immutable Kotlin/Swift
+strings. Native buffer cancellation/cleanup remains unchanged. All 36 portable
+Kotlin behavior tests passed (JVM 11, `-Werror`); all 874 Python tests passed, as did
+boundary and whitespace checks. No Swift compilation was run; Kotlin/Native
+execution for this change remains pending the dedicated validation gate.

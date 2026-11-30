@@ -45,9 +45,23 @@ class PortableSurfaceNavigationTest(unittest.TestCase):
         self.assertIn('guard !selection.isEmpty else { return preferenceSurfaces.searchSelectionError }', host)
 
 
+    def test_form_change_decisions_are_shared_not_duplicated_in_swift(self):
+        host = (ROOT / 'ios/App/Sources/ComposeVaultHost.swift').read_text()
+        change = host.split('    func change(key:', 1)[1].split('    func action(key:', 1)[0]
+        self.assertIn('controller.change(field: key, value: value, active: active, hardwareBusy: hardwareBusy)', change)
+        self.assertIn('change.invalidateCredentialWork', change)
+        self.assertIn('change.replacesSelection', change)
+        self.assertNotIn('surfaceKey ==', change)
+        self.assertNotIn('value.split', change)
+        self.assertNotIn('draft[key] = value', change)
+        self.assertIn('get { controller.draftSnapshot() }', host)
+        self.assertIn('set { controller.replaceDraft(values: newValue) }', host)
+        self.assertNotIn('private var draft: [String: String] =', host)
+
     def test_apple_navigation_uses_shared_state_and_effect_plan_before_publication(self):
         host = (ROOT / 'ios/App/Sources/ComposeVaultHost.swift').read_text()
-        self.assertIn('private let surfaceNavigation = PortableSurfaceNavigation()', host)
+        self.assertIn('private let controller = PortableVaultController()', host)
+        self.assertIn('private var surfaceNavigation: PortableSurfaceNavigation { controller.navigation }', host)
         self.assertNotIn('surfaceEpoch = store.generation', host)
         self.assertNotIn('surfaceKey = key', host)
         opening = host.split('private func openSurface(', 1)[1].split('func closeSurface()', 1)[0]
@@ -59,7 +73,7 @@ class PortableSurfaceNavigationTest(unittest.TestCase):
             self.assertIn('cleanup.' + name, closing)
         for name in ['cancelMigrationImport', 'clearLinScpImport', 'clearPendingImport']:
             self.assertIn('cleanup.' + name, closing)
-        self.assertLess(opening.index('hardwareWriter.cancel()'), opening.index('surfaceNavigation.open('))
-        self.assertLess(closing.index('store.cancelMigrationImport()'), closing.index('surfaceNavigation.close()'))
+        self.assertLess(opening.index('hardwareWriter.cancel()'), opening.index('controller.open('))
+        self.assertLess(closing.index('store.cancelMigrationImport()'), closing.index('controller.close()'))
         self.assertIn('nativeRequestID = UUID()', opening)
         self.assertIn('nativeRequestID = UUID()', closing)
