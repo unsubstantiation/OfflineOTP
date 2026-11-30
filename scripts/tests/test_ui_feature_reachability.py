@@ -62,15 +62,16 @@ class UiFeatureReachabilityTest(unittest.TestCase):
 
     def test_ios_top_level_tool_actions_have_host_dispatch_cases(self):
         host = (ROOT / 'ios/App/Sources/ComposeVaultHost.swift').read_text()
-        catalogs = host.split('private func settingsSurface()', 1)[1].split('private func editorSurface()', 1)[0]
-        keys = set(re.findall(r'row\("(\w+)"', catalogs))
+        catalogs = (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultSettingsSurfaces.kt').read_text()
+        keys = set(re.findall(r'PortableRow\("(\w+)"', catalogs))
         # Explicit informational rows are deliberately noninteractive, not missing features.
         information = {'info', 'info2', 'openpgpUnavailable', 'openpgpNotice'}
         handler = host.split('private func surfaceAction(', 1)[1].split('func importedQrImagePayload(', 1)[0]
         self.assertGreaterEqual(len(keys), 30)
         self.assertEqual(set(), keys - information - swift_cases(handler))
-        self.assertIn('backupSurface().sections + settingsSurface().sections', host)
-        self.assertIn('interactive: itemRow.kind != "info"', host)
+        self.assertIn('settingsSurfaces.toolGroups(state: settingsSnapshot()', host)
+        self.assertIn('backups(appendDateTime, state.message).sections + settings(state).sections', catalogs)
+        self.assertIn('interactive = row.kind != PortableRow.KIND_INFO', catalogs)
         self.assertIn('_ = surfaceAction(action)', host)
 
     def test_nested_import_and_backup_features_remain_visible(self):
@@ -81,7 +82,9 @@ class UiFeatureReachabilityTest(unittest.TestCase):
         host = (ROOT / 'ios/App/Sources/ComposeVaultHost.swift').read_text()
         for key in ('vaultSnapshot', 'migrateVaultSnapshot', 'automaticBackup',
                     'hardwareEnrollNFC', 'hardwareEnrollUSB', 'hardwareSeedNFC', 'hardwareSeedUSB'):
-            self.assertIn('row("' + key + '"', host)
+            catalogs = ''.join((ROOT / ('ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/' + name)).read_text()
+                               for name in ['VaultSettingsSurfaces.kt', 'VaultOperationSurfaces.kt'])
+            self.assertTrue('row("' + key + '"' in host or 'PortableRow("' + key + '"' in catalogs, key)
             self.assertIn(key, swift_cases(host.split('private func surfaceAction(', 1)[1]))
 
     def test_informational_tools_show_details_without_becoming_buttons(self):

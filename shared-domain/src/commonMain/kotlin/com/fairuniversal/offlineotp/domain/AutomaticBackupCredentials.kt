@@ -45,7 +45,7 @@ interface BackupCredentialRecord : PersistenceByteStore {
 class AutomaticBackupCredentialService(private val codec: AutomaticBackupCredentials) {
     fun save(store: BackupCredentialRecord, key: ByteArray, document: String) {
         val canonical = checkNotNull(AutomaticBackupConfigurationCodec().canonical(document))
-        check(!store.hasPending())
+        check(!store.hasPending().value)
         val plain = canonical.encodeToByteArray()
         var encrypted: ByteArray? = null
         var verified: ByteArray? = null
@@ -60,7 +60,7 @@ class AutomaticBackupCredentialService(private val codec: AutomaticBackupCredent
         } finally { plain.fill(0); encrypted?.fill(0); verified?.fill(0); readback?.fill(0) }
     }
     fun load(store: BackupCredentialRecord, key: ByteArray): String? {
-        if (!store.exists()) return null
+        if (!store.exists().value) return null
         val encrypted = store.read()
         var plaintext: ByteArray? = null
         return try {

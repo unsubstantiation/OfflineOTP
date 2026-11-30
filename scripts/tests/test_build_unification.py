@@ -66,7 +66,7 @@ class BuildUnificationTest(unittest.TestCase):
 
     def test_auto_lock_custom_values_remain_visible_on_ios_and_desktop(self):
         swift = (ROOT / 'ios/App/Sources/ComposeVaultHost.swift').read_text()
-        self.assertIn('row("autoLock", "Auto-lock after inactivity"', swift)
+        self.assertIn('PortableRow("autoLock", "Auto-lock after inactivity"', (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultSettingsSurfaces.kt').read_text())
         self.assertNotIn('AutoLockOptions.', swift)
         self.assertIn('try store.saveAutoLockSettings(seconds: seconds, relockOnBackground: raw == "true")', swift)
         form = (ROOT / 'ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/AutoLockDialog.kt').read_text()

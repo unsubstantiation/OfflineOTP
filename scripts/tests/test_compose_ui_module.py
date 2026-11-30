@@ -376,7 +376,7 @@ class FrameLayerBoundaryTest(unittest.TestCase):
     def test_projection_tests_live_with_the_frame_layer(self):
         names = {path.name for path in kotlin_files(MODEL_TEST)}
         self.assertEqual(
-            {"EntryDragTargetTest.kt", "TokenDisplayTest.kt", "PortableCodeFormatTest.kt", "VaultProjectionTest.kt", "VaultFilterTest.kt",
+            {"EntryDragTargetTest.kt", "TokenDisplayTest.kt", "PortableCodeFormatTest.kt", "PortableSurfaceNavigationTest.kt", "VaultPreferenceSurfacesTest.kt", "VaultOperationSurfacesTest.kt", "VaultProjectionTest.kt", "VaultFilterTest.kt",
              "VaultCardsTest.kt", "VaultPresenterTest.kt", "VaultDialogsTest.kt", "VaultFrameHostTest.kt", "VaultClockTest.kt", "VaultAppearanceTest.kt", "ManualEntryInputTest.kt", "EmailEntryInputTest.kt", "EmailEditInputTest.kt", "EmailPasswordInputTest.kt", "EmailSettingsInputTest.kt", "PasswordEntryInputTest.kt", "VaultToolsTest.kt", "PortablePresentationTest.kt", "VaultRenderContractTest.kt"}, names
         )
         # A host that paints one row at a time (the Swing table) asks for a single card; the same
@@ -653,7 +653,9 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertIn('row("hiddenLabel", "Password"', host)
         self.assertIn("SharedEntryDraftAdapter.preservingMetadata(of: store.entries[index], in: built)", host)
         self.assertIn('draft["tags"] = entry?.tags.joined(separator: ", ")', host)
-        self.assertIn('draft["tags"] ?? "").split(separator: ",")', host)
+        self.assertIn('operationSurfaces.tags(entryTags: store.entries.map { $0.tags }, draft: draft)', host)
+        shared = (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultOperationSurfaces.kt').read_text()
+        self.assertIn('draft["tags"].orEmpty().split(\',\')', shared)
 
     def test_note_and_otp_edit_controls_are_consistent(self):
         activity = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/MainActivity.kt").read_text()

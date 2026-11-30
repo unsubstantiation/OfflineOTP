@@ -319,3 +319,151 @@ remain throwing; legacy individual setters still cannot report every storage err
 Validation: 171 Kotlin tests, 855 Python tests (no skips), clean boundaries/diff. App plist integration
 tests are now registered against the actual framework; native tests added but Apple build/bridge/plist
 runtime verification remains outstanding. Timers and Swift session/UI orchestration still remain.
+
+### Portable presentation follow-up: surface navigation (first slice of step 3)
+
+`ui-contract/commonMain/PortableSurfaceNavigation` now owns the live iOS dialog key,
+opening generation and transition/dismissal cleanup decisions. `ComposeVaultHost`
+reads that state instead of maintaining a second mutable key/epoch pair. It executes
+shared effect instructions for restore cancellation, automatic-backup draft-secret
+release, hardware cancellation and import-buffer dismissal before publishing the
+next navigation state. Same-surface reopening and import-flow transition behavior
+are intentionally preserved. Request UUID invalidation, session admission, native
+cancellation handles and actual buffer disposal remain host responsibilities.
+
+This is portable Kotlin with a live Apple caller, not complete shared navigation
+adoption across Android/desktop/iOS. JVM hosts do not yet use this controller.
+`ui-model` and `ui` remain JVM-host adapters. The large Swift surface renderer,
+form drafts/validation, submit routing, screen messages and navigation destinations
+remain to migrate in bounded vertical slices. No Swift package is retired here.
+
+Validation: all portable contract sources plus five navigation behavior tests compile
+with JVM 11 / `-Werror`; all five tests pass. Python suite: 865 tests pass with no
+skips. Architecture and whitespace checks pass. Native framework export, generated
+Swift signatures and Xcode execution remain pending Apple CI; host/source tests are
+not Apple execution evidence.
+
+### Shared screen definitions: preference and import-choice dialogs
+
+`VaultPreferenceSurfaces` now defines the complete password-import choice, token-usage
+notice, search-fields selector and sort selector in portable Kotlin. Their Swift row,
+section, wording and selection-marking implementations are deleted, with no fallback.
+Search selection normalization, deduplication, valid-option filtering and empty-selection
+validation also belong to Kotlin. The current Apple caller supplies settings snapshots
+and executes the persistence effect; it no longer assembles those four screens.
+
+These classes are intended shared implementations, not compatibility facades. The app
+is unreleased: no internal migration path or backward-compatible host API is required.
+Remaining Swift screen assembly and orchestration must be replaced and deleted, not
+preserved as an architectural exception. Current Swift call sites do not establish
+completion of that work, and JVM preference hosts have not yet adopted these definitions.
+
+Validation: ten shared navigation/screen behavior tests pass with JVM 11 `-Werror`.
+The Python suite passed 865 tests before adding the final source-retirement guard;
+the focused navigation/retirement guard also passes. Native export/Swift compilation
+and rendered UI interaction require Apple CI verification.
+
+### Shared settings, backups and tool catalog
+
+Deleted Swift `settingsSurface`, `backupSurface` and `unifiedToolGroups`. The portable
+`VaultSettingsSurfaces` now owns those complete menu definitions, timeout/search/layout
+summaries, biometric visibility, hardware-removal availability and informational/action
+classification. One Kotlin catalog supplies both dialog sections and vault tool groups.
+The Swift caller supplies a nonsecret `VaultSettingsSnapshot` and executes selected
+host actions; it does not construct the replaced menus. Removed the obsolete `.gpg`
+filename promise from the backup menu; retired OpenPGP full-vault export is not offered.
+
+Four additional Kotlin tests exercise capability states, inactivity summaries, timestamp
+wording and exact dialog/tool catalog parity. All 14 navigation/screen tests pass with
+JVM 11 `-Werror`; all 866 Python tests passed before the final deletion guard, which
+also passes separately. Existing reachability tests now inspect the actual Kotlin catalog
+and still verify dispatch on the live Apple caller. Architecture/diff checks pass.
+Apple compile/export/runtime verification remains pending. This does not claim full
+Swift coordinator retirement or adoption of these menus by Android/desktop hosts.
+
+### Shared card-display, auto-lock and About definitions
+
+Deleted the Swift row/section definitions for card display, auto-lock and About.
+`VaultPreferenceSurfaces` now owns the fixed card schema, draft-over-current-value
+selection, auto-lock projection (including custom/empty draft values), About link
+rows and build-version fallback. The Apple caller provides settings and bundle values;
+existing shared Compose forms still render these screens and host save effects are
+unchanged. No compatibility/fallback screen was retained.
+
+Three additional behavior tests cover all 15 card field slots, explicit empty drafts,
+unknown-field exclusion, custom auto-lock values and About build/link behavior.
+All 17 navigation/screen behavior tests pass with JVM 11 `-Werror`; 867 Python tests
+pass with no skips. Architecture/diff checks pass. The temporary local toolchain
+was restored outside Git after the sandbox reset. Apple export/compilation and app
+interaction remain unverified locally; the overall coordinator replacement is unfinished.
+
+### Shared operation forms and tag projection
+
+`VaultOperationSurfaces` replaces the Swift screen definitions for password change,
+quick-unlock enrollment, backup export/restore, FairEmail import, PIN/counter prompts
+and tag editing. Their Swift rows/sections and tag counting/selection implementation
+are deleted. Kotlin owns the fixed form schemas, secure-field kinds, preview rows,
+button wording, tag ordering and entry-membership counts. Duplicate tags in a single
+entry count once. The shared form factory is stateless; it never caches prior drafts.
+Rendered text and String copies are not claimed physically wipeable.
+
+Existing session checks, operation admission, actual save/import/export and credential
+cleanup remain in the native caller. Those must still be replaced; screen extraction
+is not complete shared application orchestration or retirement of the Swift host.
+No fallback form or internal compatibility path was introduced.
+
+Five new Kotlin behavior tests verify secure field projection, blank defaults/no prior
+state retention, optional read-only previews, raw PIN/counter preservation, full-copy
+versus password-export separation and tag membership/selection. All 22 shared
+navigation/screen tests pass (JVM 11, `-Werror`), all 868 Python tests pass with no skips,
+and boundary/diff checks pass. Generated Apple APIs, native compilation and actual
+form interaction remain pending Apple CI verification.
+
+### Shared link import, artwork, storage and confirmation screens
+
+Removed Swift link-import/QR-state rows, artwork catalog/reset row construction,
+Thunderbird count/plural wording, storage information rows and `deleteSurface`.
+`VaultOperationSurfaces` now owns those complete definitions. Apple supplies capability,
+migration-status, entry and filesystem-name snapshots, not row/section schemas.
+Delete rendering receives no fabricated entry when selection is absent; actual mutation
+still requires the existing native selection/session admission checks. No replacement
+Swift builder or fallback was introduced.
+
+Five new Kotlin tests cover all link-import flags, optional migration notices, artwork
+reset/catalog separation, Thunderbird singular/plural/fallback, informational-only storage
+and missing-entry/issuer-label delete projection. All 27 shared navigation/screen tests
+pass (JVM 11, `-Werror`); 868 Python tests pass with no skips. Architecture/diff checks
+pass. Apple generated signatures, app compilation and rendered interactions remain
+unverified locally. The remaining Swift editors, hardware/backup forms and operation
+orchestration are still unfinished; this is not full shared-host completion.
+
+### Shared LinSCP import/export presentation
+
+Deleted Swift `linScpImportSurface` and `linScpExportSurface`. `VaultLinScpSurfaces`
+now owns candidate filtering on export, Key/Session labels, original-index action IDs,
+checked selections, selected-key indication, plaintext-warning presentation, password
+field visibility and import-confirm visibility. Apple supplies nonsecret candidate
+projections plus the current ephemeral draft. Import/export execution and existing
+session/generation/candidate-identity admission are unchanged. No Swift fallback remains.
+
+Three new behavior tests exercise pre-read import state, sparse candidate identities,
+export-kind exclusion, explicit plaintext opt-in, warning persistence and password-field
+projection. All 30 shared navigation/screen tests pass (JVM 11, `-Werror`); all 868
+Python tests pass with no skips. Boundary/diff checks pass. Apple generated APIs,
+compilation and rendered form interaction still require CI; this is not retirement of
+the remaining Swift editors, hardware/session coordinator or native operation handlers.
+
+### Throwing persistence query ABI correction
+
+Apple CI rejected the nonthrowing Swift witnesses for the Kotlin `@Throws` Boolean
+queries. The port now returns `PersistenceFlag`, an object-valued Boolean result,
+so Swift implements throwing object-returning requirements rather than the
+unsupported primitive-Boolean/NSError witness combination. All common consumers,
+native implementations, and test stores use the same contract; no fallback port
+was introduced. Query errors still throw and initialization remains fail-closed.
+
+Validation: all 174 shared-domain JVM tests passed with JVM 11 and `-Werror`,
+including query-error/no-write coverage; all 868 Python checks passed. Boundary
+and whitespace checks passed. Apple tests now cover object query results and
+filesystem query failures, but Xcode compilation/tests cannot run in this Linux
+workspace and remain required CI evidence.

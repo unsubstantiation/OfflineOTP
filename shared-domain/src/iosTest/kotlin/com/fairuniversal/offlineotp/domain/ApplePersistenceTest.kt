@@ -26,7 +26,7 @@ class ApplePersistenceTest {
             assertFalse(executor.restore(live, backup, nextKey).saved)
             assertTrue(executor.restore(live, backup, key).saved)
             assertContentEquals(original, live.read()); assertContentEquals(original, backup.read())
-            assertFalse(live.hasPending()); assertFalse(backup.hasPending())
+            assertFalse(live.hasPending().value); assertFalse(backup.hasPending().value)
         } finally { NSFileManager.defaultManager.removeItemAtPath(directory, null) }
     }
     @Test fun orphanIsPreservedAndBlocksInitialization() {
@@ -35,7 +35,7 @@ class ApplePersistenceTest {
             val orphan = IosAtomicFileStore("$directory/vault.pending.orphan")
             orphan.writeAtomic(byteArrayOf(1))
             val live = IosAtomicFileStore("$directory/vault")
-            assertTrue(live.hasPending())
+            assertTrue(live.hasPending().value)
             assertFalse(IosVaultPersistence().canInitialize(live, IosAtomicFileStore("$directory/backup")))
             assertContentEquals(byteArrayOf(1), orphan.read())
         } finally { NSFileManager.defaultManager.removeItemAtPath(directory, null) }

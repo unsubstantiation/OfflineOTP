@@ -73,7 +73,7 @@ class AboutSectionTest(unittest.TestCase):
             self.assertIn("AboutInfo." + field, dialog)
         swift = (ROOT / "ios/App/Sources/ComposeVaultHost.swift").read_text()
         self.assertIn('case "about":', swift)
-        self.assertIn('row("aboutLink:website"', swift)
+        self.assertIn('PortableRow("aboutLink:website"', (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultPreferenceSurfaces.kt').read_text())
         self.assertNotIn('AboutInfo.description', swift)
         self.assertIn('UIApplication.shared.open(url', (ROOT / "ios/App/Sources/AppRootViewController.swift").read_text())
 

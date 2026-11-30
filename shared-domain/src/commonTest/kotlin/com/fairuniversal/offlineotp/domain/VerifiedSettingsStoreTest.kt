@@ -16,8 +16,8 @@ class VerifiedSettingsStoreTest {
         var bytes: ByteArray? = null; var pending = false
         var before = false; var after = false; var corrupt = false
         var writes = 0
-        override fun exists() = bytes != null
-        override fun hasPending() = pending
+        override fun exists() = PersistenceFlag(bytes != null)
+        override fun hasPending() = PersistenceFlag(pending)
         override fun read() = checkNotNull(bytes).copyOf()
         override fun writeAtomic(bytes: ByteArray) {
             writes++; check(!before)

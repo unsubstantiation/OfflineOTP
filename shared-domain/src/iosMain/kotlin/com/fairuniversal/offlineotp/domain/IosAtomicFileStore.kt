@@ -13,15 +13,15 @@ class IosAtomicFileStore(private val path: String) : PersistenceByteStore {
     private val parent = path.substringBeforeLast('/', "").ifEmpty { "/" }
     init { require(path.startsWith('/') && '\u0000' !in path && !path.endsWith('/')) }
     // Inherit the common port's @Throws contract; do not redeclare a native override filter.
-    override fun exists(): Boolean = memScoped {
+    override fun exists(): PersistenceFlag = PersistenceFlag(memScoped {
         val status = alloc<stat>()
         if (lstat(path, status.ptr) == 0) true else { check(errno == ENOENT); false }
-    }
-    override fun hasPending(): Boolean {
-        if (!NSFileManager.defaultManager.fileExistsAtPath(parent)) return false
+    })
+    override fun hasPending(): PersistenceFlag {
+        if (!NSFileManager.defaultManager.fileExistsAtPath(parent)) return PersistenceFlag(false)
         val names = checkNotNull(NSFileManager.defaultManager.contentsOfDirectoryAtPath(parent, null))
         val prefix = path.substringAfterLast('/') + ".pending."
-        return names.any { it.toString().startsWith(prefix) }
+        return PersistenceFlag(names.any { it.toString().startsWith(prefix) })
     }
     override fun read(): ByteArray {
         val fd = open(path, O_RDONLY or O_NOFOLLOW)

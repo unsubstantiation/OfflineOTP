@@ -60,7 +60,12 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
     private var sessionChanges: AnyCancellable?
     private var toast: String = ""
     private var toastExpiry: Date = .distantPast
-    private var surfaceKey: String = ""
+    private let surfaceNavigation = PortableSurfaceNavigation()
+    private let preferenceSurfaces = VaultPreferenceSurfaces()
+    private let operationSurfaces = VaultOperationSurfaces()
+    private let linScpSurfaces = VaultLinScpSurfaces()
+    private let settingsSurfaces = VaultSettingsSurfaces()
+    private var surfaceKey: String { surfaceNavigation.key }
     private var draft: [String: String] = [:]
     private var pendingImport = Data()
     private var lastImported = Data()
@@ -96,7 +101,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
     private var editorKind: EntryKind = .totp
     private var active = true
     private var foreground = UIApplication.shared.applicationState != .background
-    private var surfaceEpoch: Int?
+    private var surfaceEpoch: Int? { surfaceKey.isEmpty ? nil : Int(surfaceNavigation.generation) }
     private(set) var nativeRequestID = UUID()
     func acceptsNativeResult(_ request: UUID) -> Bool {
         active && foreground && store.isUnlocked && nativeRequestID == request
@@ -321,25 +326,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             hideGlobalTimeout: store.hideGlobalTimeout,
             customThumbnailSizeDp: Int32(store.thumbnailSizeDp),
             focusSearchOnStart: store.focusSearchOnStart,
-            toolGroups: unifiedToolGroups())
-    }
-
-    private func unifiedToolGroups() -> [PortableToolGroup] {
-        let combinedSections = backupSurface().sections + settingsSurface().sections
-        return combinedSections.compactMap { section in
-            guard !section.rows.isEmpty else { return nil }
-            let items = section.rows.map { itemRow in
-                PortableToolItem(
-                    key: itemRow.key,
-                    label: itemRow.title,
-                    detail: itemRow.detail,
-                    value: itemRow.value,
-                    enabled: itemRow.enabled,
-                    interactive: itemRow.kind != "info"
-                )
-            }
-            return PortableToolGroup(title: section.title, items: items)
-        }
+            toolGroups: settingsSurfaces.toolGroups(state: settingsSnapshot(), appendDateTime: store.backupAppendDateTime))
     }
 
     // MARK: - Vault actions
@@ -578,14 +565,14 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
     }
 
     private func openSurface(_ key: String, keepDraft: Bool = false) {
-        if surfaceKey == "restore" && key != "restore" { store.cancelPendingRestore() }
+        let cleanup = surfaceNavigation.cleanup(nextKey: key, dismissing: false)
+        if cleanup.cancelRestore { store.cancelPendingRestore() }
         nativeRequestID = UUID()
-        if surfaceKey == "automaticBackup" && key != surfaceKey { clearAutomaticBackupDraftSecrets() }
-        if ["hardwareOath", "hardwareEnroll", "hardwareRemove", "hardwareSeedCopy"].contains(surfaceKey) && key != surfaceKey {
+        if cleanup.clearBackupSecrets { clearAutomaticBackupDraftSecrets() }
+        if cleanup.cancelHardware {
             hardwareWriter.cancel(); hardwareCopyIndex = nil; hardwareCopyFields = nil; hardwareFido.cancel(); hardwareReader.cancel(); hardwareBusy = false; hardwareAccounts = []; hardwareCode = nil; hardwareCodeExpiry = nil; hardwareMessage = ""
         }
-        surfaceEpoch = store.generation
-        surfaceKey = key
+        surfaceNavigation.open(key: key, generation: Int64(store.generation))
         if !keepDraft {
             draft = [:]
             editorIndex = nil
@@ -594,30 +581,30 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
     }
 
     func closeSurface() {
-        if surfaceKey == "restore" { store.cancelPendingRestore() }
+        let cleanup = surfaceNavigation.cleanup(nextKey: "", dismissing: true)
+        if cleanup.cancelRestore { store.cancelPendingRestore() }
         nativeRequestID = UUID()
-        if surfaceKey == "automaticBackup" {
+        if cleanup.clearBackupSecrets {
             clearAutomaticBackupDraftSecrets()
         }
-        if ["hardwareOath", "hardwareEnroll", "hardwareRemove", "hardwareSeedCopy"].contains(surfaceKey) {
+        if cleanup.cancelHardware {
             hardwareWriter.cancel(); hardwareCopyIndex = nil; hardwareCopyFields = nil; hardwareFido.cancel(); hardwareReader.cancel(); hardwareBusy = false; hardwareAccounts = []; hardwareCode = nil; hardwareCodeExpiry = nil; hardwareMessage = ""
         }
-        if surfaceKey == "uriImport" {
+        if cleanup.cancelMigrationImport {
             store.cancelMigrationImport()
             pendingQrImagePayload = nil
             qrImageFailed = false
         }
-        if surfaceKey == "linScpImport" {
+        if cleanup.clearLinScpImport {
             linScpPendingData = Data()
             linScpMasterKeyData = Data()
             linScpCandidates = []
             linScpSelected = []
         }
-        if ["restore", "fairEmailImport", "passwordImportChoice", "thunderbirdConfirm", "prefsConfirm"].contains(surfaceKey) {
+        if cleanup.clearPendingImport {
             pendingImport = Data()
         }
-        surfaceKey = ""
-        surfaceEpoch = nil
+        surfaceNavigation.close()
         draft = [:]
         editorIndex = nil
         passwordEditIndex = nil
@@ -863,8 +850,17 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             let position = Int(String(key.dropFirst("copySelect:".count))) ?? -1
             return copySelectSurface(at: position)
         }
-        if key == "linScpImport" { return linScpImportSurface() }
-        if key == "linScpExport" { return linScpExportSurface() }
+        if key == "linScpImport" {
+            return linScpSurfaces.importScreen(candidates: linScpCandidates.enumerated().map {
+                PortableInterchangeCandidate(index: Int32($0.offset), kind: $0.element.kind?.rawValue ?? "", label: $0.element.label)
+            }, selected: linScpSelected.map { String($0) }, keySelected: !linScpMasterKeyData.isEmpty,
+               password: draft["linScpPassword"] ?? "", message: store.message ?? "")
+        }
+        if key == "linScpExport" {
+            return linScpSurfaces.exportScreen(candidates: store.entries.enumerated().map {
+                PortableInterchangeCandidate(index: Int32($0.offset), kind: $0.element.kind?.rawValue ?? "", label: $0.element.label)
+            }, selected: linScpSelected.map { String($0) }, draft: draft)
+        }
         if key.hasPrefix("passwordEdit:") {
             let position = Int(String(key.dropFirst("passwordEdit:".count))) ?? -1
             return passwordEditSurface(at: position)
@@ -885,84 +881,29 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             return emailSettingsEditSurface()
         }
         if key == "passwordImportChoice" {
-            var rows = [
-                row("passwordImportMode:individual", "Individual credentials (browser CSV)"),
-                row("passwordImportMode:archive", "Keep original file as archive")
-            ]
-            if let preview = draft["previewCount"] {
-                rows.append(row("previewCount", "Items", value: preview, kind: "info"))
-            }
-            return surface(
-                key: key, title: "Import passwords",
-                sections: [PortableSection(title: "Choose how to store this file", rows: rows)],
-                confirmLabel: "Import", dismissLabel: "Cancel", showConfirm: false)
+            return preferenceSurfaces.passwordImportChoice(previewCount: draft["previewCount"])
         }
         switch key {
         case "cardLayout":
-            return surface(key: key, title: "Card layout",
-                sections: [PortableSection(title: "", rows: [
-                    row("layout", "Card layout", value: draft["layout"] ?? store.cardLayout, kind: "info"),
-                    row("labelDisplay", "Label display", value: draft["labelDisplay"] ?? store.labelDisplay, kind: "info"),
-                    row("labelSizeSp", "Label size", value: draft["labelSizeSp"] ?? String(store.labelSizeSp), kind: "info"),
-                    row("hideIssuer", "Hide issuer",
-                        value: draft["hideIssuer"] ?? (store.hideIssuer ? "true" : "false"), kind: "info"),
-                    row("showPreviousToken", "Show previous code",
-                        value: draft["showPreviousToken"] ?? (store.showPreviousToken ? "true" : "false"), kind: "info"),
-                    row("showIndividualTimeouts", "Show individual countdown timers",
-                        value: draft["showIndividualTimeouts"] ?? (store.showIndividualTimeouts ? "true" : "false"), kind: "info"),
-                    row("showThumbnails", "Show entry thumbnails",
-                        value: draft["showThumbnails"] ?? (store.showThumbnails ? "true" : "false"), kind: "info"),
-                    row("thumbnailSizeDp", "Thumbnail size",
-                        value: draft["thumbnailSizeDp"] ?? String(store.thumbnailSizeDp), kind: "info"),
-                    row("highlightToken", "Highlight expiring tokens",
-                        value: draft["highlightToken"] ?? (store.highlightToken ? "true" : "false"), kind: "info"),
-                    row("tapSingle", "Single-tap action",
-                        value: draft["tapSingle"] ?? store.tapSingle, kind: "info"),
-                    row("tapDouble", "Double-tap action",
-                        value: draft["tapDouble"] ?? store.tapDouble, kind: "info"),
-                    row("hideGlobalTimeout", "Hide global timeout bar",
-                        value: draft["hideGlobalTimeout"] ?? (store.hideGlobalTimeout ? "true" : "false"), kind: "info"),
-                    row("tapToRevealTimeoutSeconds", "Auto-hide revealed codes",
-                        value: draft["tapToRevealTimeoutSeconds"] ?? String(store.tapToRevealTimeoutSeconds), kind: "info"),
-                    row("tokenGroupSize", "Token grouping",
-                        value: draft["tokenGroupSize"] ?? String(store.tokenGroupSize), kind: "info"),
-                    row("focusSearchOnStart", "Focus search on start",
-                        value: draft["focusSearchOnStart"] ?? (store.focusSearchOnStart ? "true" : "false"), kind: "info")])],
-                confirmLabel: "Save", dismissLabel: "Cancel")
+            return preferenceSurfaces.cardDisplay(current: [
+                "layout": store.cardLayout, "labelDisplay": store.labelDisplay,
+                "labelSizeSp": String(store.labelSizeSp), "hideIssuer": String(store.hideIssuer),
+                "showPreviousToken": String(store.showPreviousToken),
+                "showIndividualTimeouts": String(store.showIndividualTimeouts),
+                "showThumbnails": String(store.showThumbnails), "thumbnailSizeDp": String(store.thumbnailSizeDp),
+                "highlightToken": String(store.highlightToken), "tapSingle": store.tapSingle,
+                "tapDouble": store.tapDouble, "hideGlobalTimeout": String(store.hideGlobalTimeout),
+                "tapToRevealTimeoutSeconds": String(store.tapToRevealTimeoutSeconds),
+                "tokenGroupSize": String(store.tokenGroupSize), "focusSearchOnStart": String(store.focusSearchOnStart)
+            ], draft: draft)
         case "usedTokensNotice":
-            let hideChecked = draft["dontShowAgain"] == "true"
-            return surface(
-                key: key,
-                title: "Token usage",
-                sections: [PortableSection(title: "", rows: [
-                    row("dontShowAgain", "Don't show this message again",
-                        value: hideChecked ? "true" : "false", kind: "toggle", checked: hideChecked)
-                ])],
-                confirmLabel: "OK",
-                dismissLabel: "OK",
-                showConfirm: true,
-                message: "OfflineOTP records token usage (revealing or copying a token) so entries can be sorted by \"Most used\" or \"Last used\"."
-            )
+            return preferenceSurfaces.tokenUsageNotice(dontShowAgain: draft["dontShowAgain"] == "true")
         case "searchIncludes":
-            let rows = [
-                row("choice:LABEL", "Account", kind: "toggle", checked: store.searchIncludes.contains(.label)),
-                row("choice:ISSUER", "Issuer", kind: "toggle", checked: store.searchIncludes.contains(.issuer)),
-                row("choice:TAGS", "Tags", kind: "toggle", checked: store.searchIncludes.contains(.tags)),
-            ]
-            return surface(key: key, title: "Search fields",
-                sections: [PortableSection(title: "Choose which entry fields match when searching the vault.", rows: rows)],
-                confirmLabel: "Save", dismissLabel: "Cancel")
+            return preferenceSurfaces.searchFields(selected: store.searchIncludes.map { $0.rawValue })
         case "sort":
-            let rows = SortMode.allCases.map { mode in
-                PortableRow(key: "sort:\(mode.rawValue)", title: mode == store.sortMode ? "✓ \(mode.title)" : mode.title,
-                            value: "", kind: "action", checked: false,
-                            enabled: true, detail: "")
-            }
-            return surface(key: key, title: "Sort entries",
-                sections: [PortableSection(title: "Order", rows: rows)],
-                confirmLabel: "Done", dismissLabel: "Close", showConfirm: false)
-        case "settings": return settingsSurface()
-        case "backups": return backupSurface()
+            return preferenceSurfaces.sortEntries(selected: store.sortMode.rawValue)
+        case "settings": return settingsSurfaces.settings(state: settingsSnapshot())
+        case "backups": return settingsSurfaces.backups(appendDateTime: store.backupAppendDateTime, message: store.message ?? "")
         case "automaticBackup":
             var rows = [
                 row("automaticInfo", "Automatic full-file backups or encrypted exports for this unlocked foreground session", kind: "info", detail: "Runs after successful vault saves (coalesced), at the selected interval, and on request. Configuration and separate backup password are remembered encrypted under the vault key, outside preferences. Resumes after unlock/foreground; never while locked. Key/password changes may require reconfiguration. Full-file mode copies the saved portable vault unchanged and uses its recovery password. Password-encrypted exports remain separate. No OS background scheduling. Writes to OfflineOTP-automatic; retention only removes matching files after a successful new backup. Keep a separate verified backup."),
@@ -1069,55 +1010,20 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
                 message: hardwareBusy ? "Waiting for security key… Close to cancel." : hardwareTransportStatus + hardwareMessage)
         case "editor": return editorSurface()
         case "autoLock":
-            return surface(key: key, title: "Auto-lock after inactivity",
-                sections: [PortableSection(title: "Seconds (0 disables auto-lock)", rows: [
-                    row("seconds", "Inactivity delay",
-                        value: draft["seconds"] ?? String(store.inactivityLockSeconds), kind: "text"),
-                    row("relockOnBackground", "Lock immediately when backgrounded",
-                        value: draft["relockOnBackground"] ?? (store.relockOnBackground ? "true" : "false"),
-                        kind: "toggle",
-                        checked: (draft["relockOnBackground"] ?? (store.relockOnBackground ? "true" : "false")) == "true")])],
-                confirmLabel: "Save", dismissLabel: "Cancel")
+            return preferenceSurfaces.autoLock(currentSeconds: Int64(store.inactivityLockSeconds),
+                currentRelock: store.relockOnBackground, draft: draft)
         case "passwordChange":
-            return surface(key: key, title: "Change vault password",
-                sections: [PortableSection(title: "The new password is never used as a backup password", rows: [
-                    row("current", "Current password", value: draft["current"] ?? "", kind: "secure"),
-                    row("next", "New password", value: draft["next"] ?? "", kind: "secure"),
-                    row("confirmation", "Confirm new password", value: draft["confirmation"] ?? "", kind: "secure")])],
-                confirmLabel: "Change", dismissLabel: "Cancel")
+            return operationSurfaces.passwordChange(draft: draft)
         case "about":
-            return surface(key: key, title: "About OfflineOTP",
-                sections: [PortableSection(title: "Offline authenticator and encrypted credential vault", rows: [
-                    row("info", "Version", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "", kind: "info"),
-                    row("build", "Build",
-                        value: Bundle.main.object(forInfoDictionaryKey: "OfflineOTPBuildVersion") as? String
-                            ?? "Build version unavailable", kind: "info"),
-                    row("aboutLink:website", "Source and changelog", kind: "action"),
-                    row("aboutLink:issues", "Report a problem", kind: "action")])],
-                confirmLabel: "Done", dismissLabel: "Close", showConfirm: false)
+            return preferenceSurfaces.about(
+                version: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "",
+                build: Bundle.main.object(forInfoDictionaryKey: "OfflineOTPBuildVersion") as? String)
         case "fairEmailImport":
-            var rows = [row("password", "Backup password (optional)", value: draft["password"] ?? "", kind: "secure")]
-            if let preview = draft["previewCount"] {
-                rows.append(row("previewCount", "Accounts", value: preview, kind: "info"))
-            }
-            return surface(key: key, title: "Import FairEmail backup",
-                sections: [PortableSection(title: "", rows: rows)],
-                confirmLabel: "Import", dismissLabel: "Cancel")
+            return operationSurfaces.fairEmailImport(draft: draft)
         case "uriImport":
-            let migrationStep = store.openMigrationImport
-            var rows = [
-                row("uri", "Link", value: draft["uri"] ?? "", kind: "text"),
-                row("collecting", "Collecting", value: migrationStep != nil ? "true" : "false", kind: "info"),
-                row("imageReady", "Image ready", value: pendingQrImagePayload != nil ? "true" : "false", kind: "info"),
-                row("imageFailed", "Image failed", value: qrImageFailed ? "true" : "false", kind: "info"),
-                row("cameraSupported", "Camera", value: "true", kind: "info")
-            ]
-            if let notice = migrationStep?.message {
-                rows.append(row("migrationNotice", "Migration", value: notice, kind: "info"))
-            }
-            return surface(key: key, title: "Import otpauth:// link",
-                sections: [PortableSection(title: "One link or QR payload", rows: rows)],
-                confirmLabel: "Import", dismissLabel: "Cancel")
+            return operationSurfaces.linkImport(link: draft["uri"] ?? "",
+                collecting: store.openMigrationImport != nil, imageReady: pendingQrImagePayload != nil,
+                imageFailed: qrImageFailed, cameraSupported: true, migrationNotice: store.openMigrationImport?.message)
         case "prefsExportConfirm":
             return surface(key: key, title: "Export preferences", sections: [],
                 confirmLabel: "Choose destination", dismissLabel: "Cancel")
@@ -1137,56 +1043,20 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
                 sections: [PortableSection(title: "Portable iOS display, sort order and auto-lock settings.", rows: rows)],
                 confirmLabel: "Apply", dismissLabel: "Cancel", message: errorMessage)
         case "backupExportDialog":
-            return surface(key: key, title: "Back up or export vault",
-                sections: [PortableSection(title: "Full file copy uses your vault recovery password. It copies the saved encrypted vault unchanged, not device preferences or local unlock records. Separate exports below can use another password.", rows: [
-                    row("vaultSnapshot", "Save full vault file copy"),
-                    row("migrationPassword", "Current vault recovery password (migration only)", value: draft["migrationPassword"] ?? "", kind: "secure"),
-                    row("migrateVaultSnapshot", "Migrate legacy vault and save full copy"),
-                    row("migrationInfo", "Migration keeps the password and entries, preserves original encrypted bytes in the local rollback file, then upgrades the saved file. Ordinary open/save never migrates.", kind: "info"),
-                    row("backupPassword", "Backup password", value: draft["backupPassword"] ?? "", kind: "secure"),
-                    row("backupConfirm", "Confirm backup password", value: draft["backupConfirm"] ?? "", kind: "secure")])],
-                confirmLabel: "Export", dismissLabel: "Cancel")
+            return operationSurfaces.backupExport(draft: draft)
         case "restore":
-            var rows = [row("password", "Backup password", value: draft["password"] ?? "", kind: "secure")]
-            if let preview = draft["previewCount"] {
-                rows.append(row("previewCount", "Entries", value: preview, kind: "info"))
-            }
-            return surface(key: key, title: "Restore encrypted backup",
-                sections: [PortableSection(title: "Use the export password, or the vault recovery password for a full vault file copy", rows: rows)],
-                confirmLabel: "Restore", dismissLabel: "Cancel")
+            return operationSurfaces.restore(draft: draft)
         case "biometricEnable":
-            return surface(key: key, title: "Enable quick unlock",
-                sections: [PortableSection(title: "Enter the vault password to turn this on.", rows: [
-                    row("password", "Vault password", value: draft["password"] ?? "", kind: "secure")])],
-                confirmLabel: "Enable", dismissLabel: "Cancel")
-        case "delete": return deleteSurface()
+            return operationSurfaces.biometricEnable(draft: draft)
+        case "delete":
+            let entry = editorIndex.flatMap { store.entries.indices.contains($0) ? store.entries[$0] : nil }
+            return operationSurfaces.deleteEntry(issuer: entry?.issuer, label: entry?.label ?? "")
         case "pinEdit":
-            return surface(key: key, title: "Enter mOTP PIN",
-                sections: [PortableSection(title: "", rows: [
-                    row("entryId", "Entry", value: String(editorIndex ?? 0), kind: "info"),
-                    row("pin", "PIN", value: draft["pin"] ?? "", kind: "secure")])],
-                confirmLabel: "Save", dismissLabel: "Cancel")
+            return operationSurfaces.pin(entryIndex: Int32(editorIndex ?? 0), draft: draft)
         case "counterEdit":
-            return surface(key: key, title: "Set HOTP counter",
-                sections: [PortableSection(title: "", rows: [
-                    row("counter", "Counter", value: draft["counter"] ?? "0", kind: "text")])],
-                confirmLabel: "Save", dismissLabel: "Cancel")
+            return operationSurfaces.counter(draft: draft)
         case "tagEdit":
-            let currentSet = Set((draft["tags"] ?? "").split(separator: ",").map {
-                $0.trimmingCharacters(in: .whitespacesAndNewlines)
-            }.filter { !$0.isEmpty })
-            var counts: [String: Int] = [:]
-            for entry in store.entries {
-                for tag in entry.tags { counts[tag, default: 0] += 1 }
-            }
-            var tagRows: [PortableRow] = [row("tags", "Tags (comma separated)", value: draft["tags"] ?? "", kind: "text")]
-            for tag in counts.keys.sorted() {
-                tagRows.append(row("tag:\(tag)", tag, value: String(counts[tag] ?? 0),
-                                   kind: "toggle", checked: currentSet.contains(tag)))
-            }
-            return surface(key: key, title: "Tags",
-                sections: [PortableSection(title: "", rows: tagRows)],
-                confirmLabel: "Save", dismissLabel: "Cancel")
+            return operationSurfaces.tags(entryTags: store.entries.map { $0.tags }, draft: draft)
         case "qr", "qrFromEdit": return qrSurface(key: key)
         case "fairEmailExportSelect":
             let rows = store.entries.enumerated().compactMap { idx, entry -> PortableRow? in
@@ -1207,13 +1077,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
                 sections: [PortableSection(title: "Select the email credentials to export.", rows: rows)],
                 confirmLabel: "Export", dismissLabel: "Cancel")
         case "thunderbirdConfirm":
-            let count = Int(draft["previewCount"] ?? "0") ?? 0
-            let noun = count == 1 ? "credential" : "credentials"
-            return surface(key: key, title: "Import Thunderbird CSV",
-                sections: [PortableSection(title: "", rows: [
-                    row("info", "Import \(count) email \(noun) from this Thunderbird CSV? Identical entries will be skipped.", kind: "info")
-                ])],
-                confirmLabel: "Import", dismissLabel: "Cancel")
+            return operationSurfaces.thunderbirdImport(previewCount: draft["previewCount"])
         case "passwordExport":
             let plan = store.passwordExportPlan()
             var rows: [PortableRow] = [
@@ -1232,14 +1096,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             let resolvedDefault = editorIndex.flatMap {
                 store.entries.indices.contains($0) ? ThumbnailCatalog.resolveName(store.entries[$0].issuer) : nil
             } ?? ThumbnailCatalog.defaultName
-            let rows: [PortableRow] = [
-                row("selected", "Selected", value: current, kind: "info"),
-                row("unchangedLabel", "Reset", value: "Reset to \(resolvedDefault)", kind: "info"),
-                row("catalog", "Catalog", value: ThumbnailCatalog.names.joined(separator: ","), kind: "info")
-            ]
-            return surface(key: key, title: "Choose artwork",
-                sections: [PortableSection(title: "", rows: rows)],
-                confirmLabel: "Save", dismissLabel: "Close", showConfirm: false)
+            return operationSurfaces.artwork(selected: current, defaultName: resolvedDefault, catalog: ThumbnailCatalog.names)
         case "archiveExport":
             let rows = store.entries.enumerated().compactMap { idx, entry -> PortableRow? in
                 guard entry.kind == .passwordArchive else { return nil }
@@ -1250,15 +1107,8 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
                 sections: [PortableSection(title: "", rows: rows)],
                 confirmLabel: "Export", dismissLabel: "Cancel", showConfirm: false)
         case "storageLocation":
-            let rows = [
-                row("directory", "Directory", value: store.folderPath, kind: "info"),
-                row("file:vault", VaultStore.vaultFilename, kind: "info"),
-                row("file:backup", VaultStore.backupFilename, kind: "info"),
-                row("file:preferences", VaultStore.settingsFilename, kind: "info")
-            ]
-            return surface(key: key, title: "Storage location",
-                sections: [PortableSection(title: "", rows: rows)],
-                confirmLabel: "Done", dismissLabel: "Close", showConfirm: false)
+            return operationSurfaces.storage(directory: store.folderPath, vaultFile: VaultStore.vaultFilename,
+                backupFile: VaultStore.backupFilename, preferencesFile: VaultStore.settingsFilename)
         default:
             return surface(key: key, title: "Action",
                 sections: [PortableSection(title: "", rows: [])], confirmLabel: "Done",
@@ -1279,46 +1129,6 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
                      checked: Bool = false, enabled: Bool = true, detail: String = "") -> PortableRow {
         PortableRow(key: key, title: title, value: value, kind: kind, checked: checked,
                     enabled: enabled, detail: detail)
-    }
-
-    private func linScpImportSurface() -> PortableSurfaceState {
-        var rows: [PortableRow] = [
-            row("linScpPassword", "Backup password or base64 sessions.key", value: draft["linScpPassword"] ?? "", kind: "secure"),
-            row("linScpKey", "Master key file", kind: "info", detail: linScpMasterKeyData.isEmpty ? "" : "Key selected"),
-            row("linScpRead", "Read file")]
-        if !linScpCandidates.isEmpty {
-            rows.append(contentsOf: linScpCandidates.enumerated().map { index, entry in
-                row("linScpSelect:\(index)",
-                    "[\(entry.kind == .sshKey ? "Key" : "Session")] \(entry.label)",
-                    kind: "toggle", checked: linScpSelected.contains(index))
-            })
-        }
-        return surface(key: "linScpImport", title: "Import LinSCP Key/Sessions",
-            sections: [PortableSection(title: "Choose keys and sessions. Select referenced keys too if the session needs them. Imports merge; existing entries are not replaced.", rows: rows)],
-            confirmLabel: "Import", dismissLabel: "Cancel", showConfirm: !linScpCandidates.isEmpty,
-            message: store.message ?? "")
-    }
-
-    private func linScpExportSurface() -> PortableSurfaceState {
-        let candidates = store.entries.enumerated().filter { _, entry in
-            entry.kind == .sshKey || entry.kind == .password
-        }
-        let plain = draft["linScpPlain"] == "true"
-        var rows = candidates.map { index, entry in
-            row("linScpExportSelect:\(index)",
-                "[\(entry.kind == .sshKey ? "Key" : "Session")] \(entry.label)",
-                kind: "toggle", checked: linScpSelected.contains(index))
-        }
-        rows.append(row("linScpPlain", "Export without a password (plain text)",
-                        kind: "toggle", checked: plain))
-        rows.append(row("info", "Warning: Exported secrets will be accessible by software on your device.", kind: "info"))
-        if !plain {
-            rows.append(row("linScpExportPassword", "Export password", value: draft["linScpExportPassword"] ?? "", kind: "secure"))
-            rows.append(row("linScpExportConfirm", "Confirm password", value: draft["linScpExportConfirm"] ?? "", kind: "secure"))
-        }
-        return surface(key: "linScpExport", title: "Export LinSCP Key/Sessions",
-            sections: [PortableSection(title: "Choose keys and sessions. Select referenced keys too if the session needs them.", rows: rows)],
-            confirmLabel: "Export", dismissLabel: "Cancel")
     }
 
     private func passwordEditSurface(at index: Int) -> PortableSurfaceState {
@@ -1531,84 +1341,13 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             message: draft["surfaceError"] ?? "")
     }
 
-    private func settingsSurface() -> PortableSurfaceState {
-        let quick = store.biometry.isAvailable ? [
-            row("biometric", store.biometricUnlockEnabled ? "Disable quick unlock" : "Enable quick unlock",
-                detail: "Unlock with \(store.biometryTitle) on this device.")] : []
-        let searchSummary = SearchInclude.allCases
-            .filter { store.searchIncludes.contains($0) }
-            .map { include -> String in
-                switch include {
-                case .label: return "Account"
-                case .issuer: return "Issuer"
-                case .tags: return "Tags"
-                }
-            }
-            .joined(separator: ", ")
-        let sections = [
-            PortableSection(title: "Quick unlock", rows: quick),
-            PortableSection(title: "Security", rows: [
-                row("autoLock", "Auto-lock after inactivity",
-                    detail: store.inactivityLockSeconds <= 0
-                        ? "Disabled"
-                        : (store.inactivityLockSeconds == 60
-                            ? "Currently 1 minute"
-                            : (store.inactivityLockSeconds % 60 == 0
-                                ? "Currently \(store.inactivityLockSeconds / 60) minutes"
-                                : "Currently \(store.inactivityLockSeconds) seconds"))),
-                row("passwordChange", "Change vault password")]),
-            PortableSection(title: "Vault", rows: [
-                row("cardLayout", "Card layout", detail: "Currently \(store.cardLayout.capitalized)"),
-                row("searchIncludes", "Search fields", detail: searchSummary),
-                row("hideIssuer",
-                    store.hideIssuer ? "Show issuer while concealed" : "Hide issuer while concealed",
-                    detail: store.hideIssuer ? "Hidden until revealed" : "Shown while concealed"),
-                row("info", "Entries", value: String(store.entries.count), kind: "info"),
-                row("info2", store.folderPath, kind: "info"),
-                row("storageLocation", "Storage location…")]),
-            PortableSection(title: "Hardware", rows: [row("hardwareOath", "Security-key OATH accounts…",
-                detail: "NFC / USB-C OATH read and explicit calculation; compatible keys only"),
-                row("hardwareSeedCopy", "Copy vault OTP account to security key…"),
-                row("hardwareEnroll", "Enroll / replace hardware vault unlock…"),
-                row("hardwareRemove", "Remove local hardware unlock…", enabled: store.hasHardwareUnlockRecord)]),
-            PortableSection(title: "Preferences", rows: [
-                row("prefsExport", "Export preferences…"), row("prefsImport", "Import preferences…")]),
-            PortableSection(title: "About", rows: [row("about", "About OfflineOTP")])
-        ]
-        return surface(key: "settings", title: "Settings", sections: sections,
-                       confirmLabel: "Done", dismissLabel: "Close", showConfirm: false,
-                       message: store.message ?? "")
-    }
-
-    private func backupSurface() -> PortableSurfaceState {
-        surface(key: "backups", title: "Backups and links", sections: [
-            PortableSection(title: "Encrypted backup", rows: [
-                row("backupExport", "Export encrypted backup…", detail: "Argon2id + AES-256-GCM"),
-                row("backupImport", "Import encrypted backup…"),
-                row("automaticBackup", "Automatic encrypted backups…", detail: "Foreground unlocked-session scheduling, separate password and retention"),
-                row("backupTimestamp",
-                    store.backupAppendDateTime
-                        ? "Timestamp backup filenames: On"
-                        : "Timestamp backup filenames: Off",
-                    detail: store.backupAppendDateTime
-                        ? "Appends YYYY-MM-DD_HH-mm-ss to exported backup filenames"
-                        : "Uses fixed otp_accounts.json.aes / otp_accounts.json.gpg filenames")]),
-            PortableSection(title: "Other formats", rows: [
-                row("csvExport", "Export passwords as browser CSV…"),
-                row("archiveExport", "Export password archive…"),
-                row("importPasswordsCsv", "Import browser passwords…"),
-                row("uriImport", "Import an otpauth:// link…"),
-                row("qrCamera", "Scan an otpauth:// QR code…"),
-                row("qrImageFromTools", "Import QR image…")]),
-            PortableSection(title: "Email clients", rows: [
-                row("fairEmailExport", "Export FairEmail backup…"),
-                row("fairEmailImport", "Import FairEmail backup…"),
-                row("thunderbirdExport", "Export Thunderbird CSV…"),
-                row("thunderbirdImport", "Import Thunderbird CSV…")]),
-            PortableSection(title: "OfflineOTP links", rows: [
-                row("linScpExport", "Export to LinSCP vault…"),
-                row("linScpImport", "Import from LinSCP vault…")])
-        ], confirmLabel: "Done", dismissLabel: "Close", showConfirm: false, message: store.message ?? "")
+    private func settingsSnapshot() -> VaultSettingsSnapshot {
+        VaultSettingsSnapshot(biometricAvailable: store.biometry.isAvailable,
+            biometricEnabled: store.biometricUnlockEnabled, biometricTitle: store.biometryTitle,
+            inactivitySeconds: Int64(store.inactivityLockSeconds), cardLayout: store.cardLayout,
+            searchFields: store.searchIncludes.map { $0.rawValue }, hideIssuer: store.hideIssuer,
+            entryCount: Int32(store.entries.count), folderPath: store.folderPath,
+            hardwareUnlockAvailable: store.hasHardwareUnlockRecord, message: store.message ?? "")
     }
 
     private func editorSurface() -> PortableSurfaceState {
@@ -1658,19 +1397,6 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         return surface(key: "editor", title: editorIndex == nil ? "Add entry" : "Edit entry",
             sections: [PortableSection(title: "", rows: rows)], confirmLabel: "Save",
             dismissLabel: "Cancel", message: store.message ?? "")
-    }
-
-    private func deleteSurface() -> PortableSurfaceState {
-        guard let index = editorIndex, store.entries.indices.contains(index) else {
-            return surface(key: "delete", title: "Delete", sections: [],
-                           confirmLabel: "Delete", dismissLabel: "Cancel")
-        }
-        let name = store.entries[index].issuer.isEmpty ? store.entries[index].label : store.entries[index].issuer
-        return surface(key: "delete", title: "Delete account?",
-            sections: [PortableSection(title: "", rows: [row("info",
-                "Are you sure you want to remove the account \"\(name)\"? This cannot be undone.",
-                kind: "info")])],
-            confirmLabel: "Delete", dismissLabel: "Cancel")
     }
 
     private func qrSurface(key: String = "qr") -> PortableSurfaceState {
@@ -2258,16 +1984,10 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             closeSurface()
             return nil
         case "searchIncludes":
-            let chosen = Set(
-                (draft["selectedIndices"] ?? "")
-                    .split(separator: ",")
-                    .compactMap { SearchInclude(rawValue: $0.trimmingCharacters(in: .whitespaces).uppercased()) }
-            )
-            guard !chosen.isEmpty else {
-                return "Select at least one search field."
-            }
-            store.setSearchIncludes(chosen)
-            message("Search fields updated.")
+            let selection = preferenceSurfaces.searchSelection(raw: draft["selectedIndices"] ?? "")
+            guard !selection.isEmpty else { return preferenceSurfaces.searchSelectionError }
+            store.setSearchIncludes(Set(selection.compactMap { SearchInclude(rawValue: $0) }))
+            message(preferenceSurfaces.searchSavedMessage)
             closeSurface()
             return nil
         case "usedTokensNotice":
