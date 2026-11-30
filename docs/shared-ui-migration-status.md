@@ -834,3 +834,206 @@ All 886 Python checks, boundary checks and whitespace checks pass locally. These
 changes require another Kotlin-only Apple simulator run; Linux/JVM checks cannot
 establish that the bookmark assertions pass or diagnose the coordinated failure.
 No Swift build was run.
+
+### Remaining-submit follow-up: comprehensive email field editor
+
+The full email field editor now delegates form projection, field-position
+validation, metadata/field merging, linked protocol/encryption flags, typed
+one-use requests, busy/error state, completion and cleanup to common Kotlin.
+The old Swift submit implementation and field-update adapter have been deleted.
+The remaining host code obtains the current complete record, verifies opened
+identity/session/reveal state, converts DTOs, calls the existing common domain
+codec and persists its candidate. Tag splitting is common as well. Domain JSON,
+field-kind and total material validation remains in EmailEntryCodec, not Swift.
+
+All account/identity draft values are released on admission (including rejection),
+because arbitrary imported fields can contain private data. Request handoff,
+cancellation and completion release request snapshots. These are reference
+releases, not physical wiping of immutable strings. Untouched typed fields,
+opaque extensions and existing multi-identity accounts are retained. Shared
+controls and Save are disabled while busy. The capability remains synchronous;
+future asynchronous writes must recheck identity/session at mutation time.
+
+Six new controller tests cover merging/linkage, opaque fields and exact numeric
+text, noncanonical/out-of-range field indices, request consumption, shared form
+projection, admission, retries and stale/cancelled completions. All 96 portable
+Kotlin tests pass (JVM 11, -Werror), all 886 Python checks pass, and architecture
+boundary/whitespace checks pass. No Swift build ran. Compose/Kotlin Native
+compilation of these changes is not verified by those local checks.
+
+Step 1 remains incomplete: general/manual email creation/editing, email settings,
+rekey, restore/migration, remaining import/export orchestration, automatic backup
+configuration and hardware workflows still require common submit ownership.
+
+### Remaining-submit follow-up: email connection and identity settings
+
+Email settings now use common Kotlin for form projection, opened-entry/session/
+reveal admission, typed field merging, numeric/connection/sender validation,
+primary reassignment and removal admission, bounded SMTP additions, one-use
+requests, duplicate blocking, error/results and cleanup. The old Swift form
+projection and settings submit implementation were deleted. Native code converts
+DTOs, supplies UUID entropy and persists the common domain codec's candidate;
+the domain independently verifies complete-record and identity integrity.
+
+Existing accounts up to the codec's 128-identity bound remain editable without
+additions; additions retain the 16-surviving-identity bound. Malformed numeric
+values and indexed fields are refused rather than silently defaulted or clamped.
+Added passwords leave the draft on admission, including refusal. Requests release
+retained values on consumption, cancellation and completion. Reducing the staged
+addition count removes discarded identity fields/passwords so a retry cannot
+carry stale additions. Immutable strings cannot be physically wiped. Shared
+fields and actions are disabled while busy; dismiss remains available. Future
+asynchronous persistence needs session/identity revalidation at mutation time.
+
+Six new controller tests cover typed merging, single-use credentials, primary/
+removal rules, invalid connections/numbers/positions, admission, existing large
+accounts, retry/discard cleanup and stale completion. All 102 portable Kotlin
+tests pass (JVM 11, -Werror), all 886 Python checks pass, and boundary/whitespace
+checks pass. No Swift build ran. Compose/Kotlin Native compilation is still
+unverified. General/manual email creation/editing, rekey, restore/migration,
+remaining import/export orchestration, automatic backup configuration and
+hardware workflows remain outside completed step-1 submit ownership.
+
+### Remaining-submit follow-up: manual email account creation/editing
+
+The manual email account form and submit lifecycle now use common Kotlin for
+projection, ports/authentication/protocol/encryption/input-bound admission,
+whitelisted one-use requests, tag parsing, busy/error state, results and cleanup.
+The old Swift projection, encryption-label helper and submit implementation have
+been deleted. Edit admission requires a revealed entry matching both the opened
+complete-record snapshot and session generation; a missing snapshot no longer
+allows mutation. The synchronous native capability converts and persists records
+through the existing common email/draft/metadata codecs and resolves artwork.
+
+Incoming/outgoing draft passwords are released on admission, including failure.
+Requests release credential references on handoff/cancellation/completion; this
+cannot physically wipe immutable strings. Blank edit passwords continue to retain
+stored credentials via the common manual-account codec. Metadata preservation,
+secondary identities and opaque account data continue through the existing common
+assembly path. Shared fields/actions and Save are disabled while busy, while
+Cancel remains available. As elsewhere, asynchronous persistence would require
+identity/session revalidation at mutation time.
+
+Six new portable tests cover shared projection/defaults, create/edit admission,
+exact Long indices, input validation, single-use fields, retry and stale/cancelled
+results. All 108 portable Kotlin tests and 176 shared-domain JVM tests pass with
+JVM 11/-Werror; all 887 Python checks, architecture boundaries and whitespace
+checks pass. No Swift build ran. Compose/Kotlin Native compilation remains
+unverified. Step 1 remains incomplete: the general OTP/note/SSH editor, rekey,
+restore/migration, remaining import/export orchestration, automatic backups and
+hardware workflows still need common submit ownership.
+
+### Remaining-submit follow-up: general OTP/note/SSH editor
+
+The general editor now uses common Kotlin for opened-entry/session/reveal
+admission, supported-kind and OTP-only transition rules, re-enter-secret
+requirements, whitelisted one-use requests, tag parsing, duplicate blocking,
+error/completion results and cleanup. The superseded Swift save implementation
+was deleted. Invalid edit indices or missing opened snapshots fail closed rather
+than being treated as creation. Save is disabled while the request is pending.
+
+EntryDraftCodec.submit independently validates transitions and owns blank secret,
+PIN, hidden-label, SSH private-key/password preservation and explicit clears.
+It uses the existing common builder and metadata-preservation codec to retain
+opaque extensions, exact usage counters, concealment and custom artwork. Native
+code performs artwork lookup/model conversion and persistence, not secret merge
+or type-change decisions. The existing native editor form/QR projection remains
+outside this submit change; common screen/projection ownership is still unfinished.
+
+Five new portable tests cover admission, exact Long indices, transition refusal,
+one-use secret release, duplicate submission, retry/cancellation and stale
+results. Three domain tests cover note/MOTP/SSH blank preservation, explicit
+clears, rejected transitions, exact HOTP counters and opaque/usage metadata.
+All 113 portable Kotlin tests and 179 shared-domain JVM tests pass (JVM 11,
+-Werror); all 888 Python checks and architecture boundary/whitespace checks pass.
+No Swift build ran. Compose/Kotlin Native compilation remains unverified. Step 1
+still requires rekey, restore/migration, remaining import/export orchestration,
+automatic backups and hardware submit ownership. Synchronous capabilities must
+add mutation-time session/identity checks if made asynchronous in future.
+
+### Remaining-submit follow-up: vault password change/rekey submission
+
+Rekey submission now uses common Kotlin for session admission, password validation,
+one-use credential requests, busy/error state, duplicate blocking, authority-aware
+results and cleanup. The direct native capability uses the same common validation
+instead of a second Swift length/confirmation policy. Recovery wording is common.
+The old direct draft-to-store submit branch was deleted. Native storage execution,
+key publication and biometric keychain execution remain capabilities; the existing
+fail-closed storage path still locks on ambiguous I/O/recovery-required results.
+
+Unlike ordinary completion, a successful rekey must have consumed its credential
+handoff, advanced exactly one session generation and remain authorized. Ambiguous
+persistence requires the expected generation transition and revoked authorization;
+it closes with recovery instructions, never a claim that the old password remains
+valid or an ordinary retry prompt. Ordinary failures may retry only in the original
+session. Common completion requests remembered-backup invalidation on success and
+preserves capability-provided safe quick-unlock warnings in the success message.
+
+The native generation subscriber now asks the common controller whether this is
+the expected transition during synchronous rekey execution. It still clears the
+frame and revokes hardware/backup capabilities, but does not discard that one
+completion token. Other generation changes/background/dismissal keep normal
+teardown. This is explicitly not an asynchronous rekey lease: moving execution off
+the presentation thread would require a separately reviewed mutation/authority
+handoff and cancellation contract. Clearing releases immutable-string references,
+not their physical contents. Recovery guidance remains in the native store's
+message after the lock transition.
+
+Six new portable tests cover validation boundaries, redaction/single-use release,
+execution gating, exact-generation success, ambiguous failure, ordinary retries
+and cancelled/stale results. All 119 portable Kotlin tests pass (JVM 11, -Werror);
+all 888 Python checks, architecture boundaries and whitespace checks pass. No
+Swift build ran; native rekey/Combine callback integration and Compose/Kotlin
+Native compilation remain unverified. The preceding domain run passed 179 JVM
+tests; this follow-up did not change domain storage code. Step 1 still includes
+restore/migration, remaining import/export orchestration, automatic backups and
+hardware submits, with broader screen/projection and platform adoption unfinished.
+
+### Remaining-submit follow-up: unlocked-vault backup preview and restore
+
+The unlocked-vault encrypted/full-backup restore flow now uses common Kotlin for
+format/encoding and password admission, preview/confirm requests, busy/error state,
+duplicate blocking, merge/replace validation, result summaries and cleanup effects.
+Preview credentials leave the draft on admission and use a one-use redacted
+handoff. Confirmation has no credential handoff: the unused native compatibility
+password argument was removed, together with its callers. The native capability
+still requires its exact source/format/variant-bound decoded preview ticket and
+uses the existing common RestoreWorkflow/merge/persistence decisions.
+
+Changing decode inputs invalidates the shared preview count and requests native
+preview cancellation. Confirmation requires both the common count and a native
+source-matched preview; the final native ticket confirmation still checks format,
+variant, authority and single-use ownership. Failed installs clear the count and
+consume the preview while retaining the selected file for explicit re-preview.
+Only successful, current completion requests file clearing and closes the form.
+Late results cannot close or overwrite a newer form/session. Shared restore errors
+now show the common safe message rather than only a generic failure label.
+
+Six new portable tests cover format/encoding/password bounds, one-use handoff,
+preview invalidation, native-ticket admission, merge/replace summaries, failed
+install/re-preview and cancelled/stale preview/install results. All 125 portable
+Kotlin tests pass (JVM 11, -Werror), all 888 Python checks pass, and architecture
+boundaries/whitespace checks pass. No Swift build ran. Compose/Kotlin Native and
+native integration verification remain outstanding. First-run restore, migration,
+remaining import/export orchestration, automatic backups and hardware submits
+are not completed by this unlocked-vault restore follow-up. Capabilities remain
+synchronous; asynchronous execution needs mutation-time session/source admission.
+
+### Native coordination evidence: accessor not reached
+
+The next supplied Kotlin simulator run completed 169 tests with one failure. Both
+bookmark tests passed. The remaining coordinated-write assertion reports
+`coordinated=false, accessorCalled=false, stage=accessor-not-called, failure=null`.
+This excludes reaching the test's managed-directory executor, but does not yet
+distinguish Foundation refusal from rejection of the accessor URL inside the
+native adapter. It is not evidence of a write/readback/fsync failure.
+
+The native coordinator now retains only fixed diagnostic stage labels, callback
+count, classified NSError domain (Cocoa/POSIX/other) and numeric code. The test
+includes these fields without dumping URL paths, NSError descriptions or userInfo.
+The adapter also refuses missing/duplicate accessors directly, in addition to the
+common coordinator's existing guards. No uncoordinated fallback, retry or reduced
+protection was introduced. The production failure remains undiagnosed; the next
+Apple simulator run must supply nativeStage/errorDomain/errorCode. All 888 Python
+checks, architecture boundaries and whitespace checks pass locally. No Swift
+build or native simulator execution ran in this Linux workspace.

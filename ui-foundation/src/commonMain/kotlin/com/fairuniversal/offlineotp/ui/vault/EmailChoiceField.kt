@@ -13,15 +13,15 @@ import androidx.compose.runtime.setValue
 
 /** One compact selector shared by email creation and editing. Unknown imported values stay visible. */
 @Composable
-fun EmailChoiceField(label: String, value: String, options: List<Pair<String, String>>, onChange: (String) -> Unit) {
+fun EmailChoiceField(label: String, value: String, options: List<Pair<String, String>>, enabled: Boolean = true, onChange: (String) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     Box {
-        OutlinedButton(onClick = { expanded = true }) {
+        OutlinedButton(enabled = enabled, onClick = { expanded = true }) {
             Text("$label: ${options.firstOrNull { it.first == value }?.second ?: "Unknown ($value)"}")
         }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+        DropdownMenu(expanded = expanded && enabled, onDismissRequest = { expanded = false }) {
             options.forEach { (key, text) ->
-                DropdownMenuItem(text = { Text(text) }, onClick = { expanded = false; onChange(key) })
+                DropdownMenuItem(enabled = enabled, text = { Text(text) }, onClick = { expanded = false; onChange(key) })
             }
         }
     }

@@ -77,7 +77,7 @@ class IosKotlinCutoverTest(unittest.TestCase):
         self.assertIn("fun writeCodeUntil(code: String, expiresAtEpochSeconds: Double)", clipboard)
         self.assertNotIn("IosClipboard.shared.copy", vault)
         self.assertNotIn("plan.message", vault)
-        self.assertIn("BackupWording.restoreSummary(plan, replace: replace)", vault)
+        self.assertIn("controller.completeRestore(request: request", vault)
         self.assertNotIn("openedGeneration.map {", vault)
         interchange = (APP / "SharedInterchangeAdapter.swift").read_text()
         self.assertIn("value.secretBytesSnapshot(); defer { clear(seed) }", interchange)

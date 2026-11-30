@@ -375,7 +375,7 @@ final class VaultStoreTests: XCTestCase {
         other.unlock(password: "correct horse", confirmation: "correct horse", creating: true)
         XCTAssertTrue(other.isUnlocked)
         XCTAssertNotNil(other.previewEncryptedBackupCount(encrypted: exported.data, password: "backup pass"))
-        let plan = try XCTUnwrap(other.restore(encrypted: exported.data, password: "backup pass",
+        let plan = try XCTUnwrap(other.restore(encrypted: exported.data,
                                               replace: false))
         XCTAssertEqual(plan.added, 2)
         XCTAssertEqual(other.entries.map(\.label).sorted(), ["alice@example.com", "bob"])
@@ -429,7 +429,7 @@ final class VaultStoreTests: XCTestCase {
         let document = try SharedEntryDocumentAdapter().encode([imported, extra])
         let backup = try EncryptedBackup.sealWithFreshParameters(crypto: SharedVaultCrypto.make(), password: "backup pass", plain: document)
         XCTAssertNotNil(store.previewEncryptedBackupCount(encrypted: backup, password: "backup pass"))
-        let plan = try XCTUnwrap(store.restore(encrypted: backup, password: "", replace: false))
+        let plan = try XCTUnwrap(store.restore(encrypted: backup, replace: false))
         XCTAssertEqual(plan.added, 1)
         XCTAssertEqual(store.entries.map(\.label), ["extra", "kept"])
     }
@@ -440,7 +440,7 @@ final class VaultStoreTests: XCTestCase {
         let document = try SharedEntryDocumentAdapter().encode([try rawEntry("imported")])
         let data = try EncryptedBackup.sealWithFreshParameters(crypto: SharedVaultCrypto.make(), password: "pw", plain: document)
         XCTAssertNotNil(store.previewEncryptedBackupCount(encrypted: data, password: "pw"))
-        let plan = try XCTUnwrap(store.restore(encrypted: data, password: "", replace: true))
+        let plan = try XCTUnwrap(store.restore(encrypted: data, replace: true))
         XCTAssertEqual(plan.entries.map(\.label), ["imported"])
         XCTAssertEqual(store.entries.map(\.label), ["imported"])
     }

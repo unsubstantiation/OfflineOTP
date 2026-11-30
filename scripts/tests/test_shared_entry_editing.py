@@ -10,11 +10,12 @@ DOMAIN = ROOT / 'shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineot
 class SharedEntryEditingTest(unittest.TestCase):
     def test_live_ios_form_and_metadata_operations_do_not_use_legacy_builder(self):
         host = (APP / 'ComposeVaultHost.swift').read_text()
-        for operation in ('create(', 'preservingMetadata(', 'offerableKinds'):
+        for operation in ('submit(', 'preservingMetadata(', 'offerableKinds'):
             self.assertIn('SharedEntryDraftAdapter.' + operation, host)
             self.assertNotIn('EntryDraft.' + operation, host)
         adapter = (APP / 'SharedEntryDraftAdapter.swift').read_text()
-        self.assertIn('EntryDraftCodec().create(', adapter)
+        self.assertIn('EntryDraftCodec().submit(', adapter)
+        self.assertIn('controller.completeEntry(', host)
         self.assertIn('EntryDraftCodec().preservingMetadata(', adapter)
         self.assertNotIn('EntryDraft.create(', adapter)
         self.assertNotIn('EntryDraft.preservingMetadata(', adapter)

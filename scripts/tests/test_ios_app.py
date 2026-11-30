@@ -534,8 +534,8 @@ class IosAppTest(unittest.TestCase):
         self.assertIn('fun offerableKinds()', (ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/EntryDraftCodec.kt").read_text())
         host = (SOURCES / "ComposeVaultHost.swift").read_text(encoding="utf-8")
         self.assertIn("let offerable = SharedEntryDraftAdapter.offerableKinds", host)
-        self.assertIn("SharedEntryDraftAdapter.create(", host)
-        self.assertIn("SharedEntryDraftAdapter.preservingMetadata(of: store.entries[index], in: built)", host)
+        self.assertIn("SharedEntryDraftAdapter.submit(", host)
+        self.assertIn("SharedEntryDraftAdapter.preservingMetadata(of: entry, in: built)", host)
         # The shared wording for a refused number, verbatim.
         for wording in ('"Digits must be a number"', '"Period must be a number"',
                         '"HOTP counter must be a number"'):
@@ -920,8 +920,8 @@ class IosAppTest(unittest.TestCase):
         host = (SOURCES / "ComposeVaultHost.swift").read_text(encoding="utf-8")
         self.assertIn('case "edit":', host)
         self.assertIn('openEditor(index: index, kind: entry.kind ?? .totp)', host)
-        self.assertIn("private func saveEditor() -> String?", host)
-        self.assertIn("guard store.update(at: index, with: built)", host)
+        self.assertIn("private func submitEntry() -> String?", host)
+        self.assertIn("saved = store.update(at: Int(request.entryIndex), with: built)", host)
         renderer = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/PortableVaultScreen.kt").read_text(encoding="utf-8") + card_render_chain()
         self.assertIn("PortableRow.KIND_SECURE -> OutlinedTextField(", renderer)
         self.assertIn("onChange(row.key, it)", renderer)

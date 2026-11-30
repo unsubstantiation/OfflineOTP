@@ -47,7 +47,8 @@ fun SharedManualEntryDialog(
     onShareKeystrokes: (() -> Unit)? = null,
     onManageTags: (() -> Unit)? = null,
     onViewDetails: (() -> Unit)? = null,
-    onDelete: (() -> Unit)? = null
+    onDelete: (() -> Unit)? = null,
+    busy: Boolean = false
 ) {
     var input by remember(inputKey) { mutableStateOf(initial) }
     var pickingThumbnail by remember(inputKey) { mutableStateOf(false) }
@@ -281,7 +282,7 @@ fun SharedManualEntryDialog(
             }
         },
         confirmButton = {
-            ForestTextAction(text = "Save", enabled = !pickingThumbnail, onClick = {
+            ForestTextAction(text = if (busy) "Saving…" else "Save", enabled = !busy && !pickingThumbnail, onClick = {
                 val submitted = input
                 input = input.withoutSecrets()
                 onSubmit(submitted)

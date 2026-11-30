@@ -47,6 +47,56 @@ class EntryDraftCodec {
             "tags" to EntryArray(cleanedTags(tags).map { EntryText(it) })))
     }
 
+    /** General editor submission. Blank sensitive fields retain stored values unless explicitly cleared.
+     * Session/selection admission is presentation-owned; this independently checks record kind and transitions.
+     */
+    fun submit(existingDocument: String?, kind: String, fields: Map<String, String>, tags: List<String>,
+        thumbnail: String, existingDefaultThumbnail: String, validThumbnailOverride: String?,
+        preserveCustomThumbnail: Boolean, now: Long): EntryDraftResult = checked {
+        val old = existingDocument?.let { single(it) }
+        try {
+            val oldKind = old?.parameters?.kind?.name
+            val changed = old != null && oldKind != kind
+            val otp = setOf("TOTP", "HOTP", "STEAM", "MOTP")
+            require(!changed || (oldKind in otp && kind in otp))
+            require(!changed || !fields["secret"].isNullOrBlank())
+            fun previous(name: String) = (old?.field(name) as? EntryText)?.value.orEmpty()
+            fun text(name: String, fallback: String = "") = fields[name] ?: fallback
+            fun retained(name: String, stored: String, clear: String? = null) =
+                if (clear != null && fields[clear] == "true") "" else text(name).ifEmpty { stored }
+            val secret = if (old != null && !changed && text("secret").isBlank()) {
+                when (kind) {
+                    "NOTE", "MOTP" -> {
+                        val bytes = InterchangeEncoding.unbase32(previous("secret"))
+                        try { bytes.decodeToString(throwOnInvalidSequence = true) } finally { bytes.fill(0) }
+                    }
+                    "SSH_KEY" -> ""
+                    else -> previous("secret")
+                }
+            } else text("secret")
+            val privateKey = if (old != null && kind == "SSH_KEY" && text("privateKey").isEmpty()) {
+                val bytes = InterchangeEncoding.unbase32(previous("secret"))
+                try { requireNotNull(CredentialMaterialCodec().sshDecode(bytes)).values[1] } finally { bytes.fill(0) }
+            } else text("privateKey")
+            val resolved = mapOf("issuer" to text("issuer"), "label" to text("label"),
+                "hiddenLabel" to if (kind in setOf("NOTE", "SSH_KEY")) "" else retained("hiddenLabel", previous("hidden_label"), "clearHiddenLabel"),
+                "secret" to secret, "digits" to text("digits", "6"),
+                "timing" to if (kind == "HOTP") text("counter", "0") else text("period", "30"),
+                "algorithm" to if (kind == "STEAM") "SHA1" else text("algorithm", "SHA1"),
+                "pin" to if (kind != "MOTP") "" else retained("pin", if (changed) "" else previous("pin"), "clearPin"),
+                "publicKey" to text("publicKey"), "privateKey" to privateKey, "sshHost" to text("sshHost"),
+                "sshPort" to text("sshPort"), "sshUsername" to text("sshUsername"),
+                "sshPassword" to retained("sshPassword", previous("ssh_password"), "clearSshPassword"))
+            val created = create(kind, resolved, tags, thumbnail, old == null, now)
+            val json = created.json ?: reject(created.error ?: EntryDraftFailure.INVALID_PARAMETERS)
+            if (existingDocument == null) json else {
+                val override = validThumbnailOverride?.takeIf { it != previous("thumbnail") }
+                val result = preservingMetadata(existingDocument, json, existingDefaultThumbnail, override, preserveCustomThumbnail)
+                result.json ?: reject(result.error ?: EntryDraftFailure.INVALID_PARAMETERS)
+            }
+        } finally { old?.destroy() }
+    }
+
     fun create(kind: String, fields: Map<String, String>, tags: List<String>, thumbnail: String,
         newEntry: Boolean, now: Long): EntryDraftResult = checked {
         if (kind !in offerableKinds()) reject(EntryDraftFailure.KIND_NOT_OFFERABLE)

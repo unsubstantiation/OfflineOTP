@@ -128,7 +128,7 @@ class SharedEntryDocumentWiringTest(unittest.TestCase):
     def test_opaque_fields_participate_in_edit_and_hardware_staleness_checks(self):
         host = (ROOT / "ios/App/Sources/ComposeVaultHost.swift").read_text()
         self.assertIn("private var openedFields: String?", host)
-        self.assertIn("store.entries[index].compact() == openedFields", host)
+        self.assertIn("entry?.compact() == openedFields && openedGeneration == store.generation", host)
         self.assertIn("store.entries[index].compact() == hardwareCopyFields", host)
         self.assertNotIn("replacement.preserveExtensionFields(from: entry)", host)
         store = (ROOT / "ios/App/Sources/VaultStore.swift").read_text()

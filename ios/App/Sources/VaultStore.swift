@@ -976,16 +976,8 @@ public final class VaultStore: ObservableObject {
     @discardableResult
     public func changePassword(currentPassword: String, newPassword: String, confirmation: String) -> Bool {
         guard isUnlocked else { return false }
-        guard newPassword.count >= InputPolicy.minVaultPasswordChars else {
-            message = "Use at least \(InputPolicy.minVaultPasswordChars) characters."
-            return false
-        }
-        guard newPassword.count <= InputPolicy.maxVaultPasswordChars else {
-            message = "Use at most \(InputPolicy.maxVaultPasswordChars) characters."
-            return false
-        }
-        guard newPassword == confirmation else {
-            message = "The two passwords do not match."
+        if let error = PortableRekeyInput.shared.validationError(current: currentPassword, next: newPassword, confirmation: confirmation) {
+            message = error
             return false
         }
         let priorIdentifier = vault.vaultIdentifier
@@ -1019,7 +1011,7 @@ public final class VaultStore: ObservableObject {
             // Promotion can have succeeded even if acknowledgment/settings publication failed.
             // Never retain old-key write authority or claim the password stayed unchanged.
             lock()
-            message = "Password change did not report success. Try your current password, then the new password if necessary. Preserve the vault and backup files if neither works; do not create a replacement vault."
+            message = PortableRekeyInput.shared.recoveryMessage()
             return false
         } catch {
             message = "The vault password could not be updated."
@@ -1438,10 +1430,15 @@ public final class VaultStore: ObservableObject {
         }
     }
 
+    public func hasRestorePreview(encrypted data: Data) -> Bool {
+        guard let pending = pendingRestore else { return false }
+        return isUnlocked && pending.source == data
+    }
+
     /// Restores a password-encrypted backup, merging or replacing. Returns the plan, or nil with a
-    /// sentence in `message`. Requires the matching validated preview. The password parameter is
-    /// retained for source compatibility only; confirmation never decrypts or retains it.
-    public func restore(encrypted data: Data, password: String, replace: Bool, format: String? = nil, andOtpVariant: String = "encrypted") -> RestorePlan? {
+    /// sentence in `message`. Requires the matching validated preview; confirmation never decrypts
+    /// or retains a password.
+    public func restore(encrypted data: Data, replace: Bool, format: String? = nil, andOtpVariant: String = "encrypted") -> RestorePlan? {
         guard let pending = pendingRestore, pending.source == data, pending.format == format,
               pending.variant == andOtpVariant,
               restoreWorkflow.confirm(ticket: pending.ticket, authority: Int64(generation), permitted: isUnlocked, replace: replace) else {

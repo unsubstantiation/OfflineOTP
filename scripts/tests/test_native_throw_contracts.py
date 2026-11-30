@@ -29,4 +29,5 @@ class NativeThrowContractsTest(unittest.TestCase):
         self.assertIn('val coordinatedUrl = checkNotNull(coordinated)', source)
         self.assertNotIn('coordinated.scheme', source)
         self.assertNotIn('coordinated.path', source)
-        self.assertIn('catch (_: Exception) { accessorFailed = true }', source)
+        self.assertRegex(source, r'catch \(_: Exception\) \{\s+accessorFailed = true')
+        self.assertIn('IosBackupCoordinationStage.INVALID_URL else IosBackupCoordinationStage.ACCESSOR_FAILED', source)

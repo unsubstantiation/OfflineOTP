@@ -15,6 +15,7 @@ import com.fairuniversal.offlineotp.ui.portable.PortableInputBounds
 fun EncryptedRestoreDialog(inputKey: Any, busy: Boolean, count: Int?, failed: Boolean,
                            onDecode: (String) -> Unit, onConfirm: (Boolean) -> Unit, onDismiss: () -> Unit,
                            onDecodeSelected: ((String, String, String) -> Unit)? = null,
+                           errorText: String? = null,
                            decodeDescription: String = "Open the selected full backup. You will confirm before entries are changed.") {
     var password by remember(inputKey) { mutableStateOf("") }
     var format by remember(inputKey) { mutableStateOf("vault-copy") }
@@ -38,7 +39,7 @@ fun EncryptedRestoreDialog(inputKey: Any, busy: Boolean, count: Int?, failed: Bo
                 RestoreModeSelection(replace = replace, busy = busy, onReplaceChange = { replace = it })
             }
             if (busy) Text(text = "Decrypting…")
-            if (failed) SharedStatusMessage("Could not restore the backup. Check the password, file and vault storage, then try again.")
+            if (failed) SharedStatusMessage(errorText ?: "Could not restore the backup. Check the password, file and vault storage, then try again.")
         } },
         confirmButton = { ForestTextAction(text = if (count == null) "Open backup" else if (replace) "Replace all entries" else "Merge entries",
             enabled = !busy && (count != null || password.isNotEmpty() || onDecodeSelected != null && format == "andotp" && variant == "plain"), onClick = {

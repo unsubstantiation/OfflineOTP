@@ -85,7 +85,7 @@ final class SharedEntryDocumentAdapterTests: XCTestCase {
         XCTAssertTrue(store.isUnlocked)
         for row in try corpus().valid {
             XCTAssertNotNil(store.previewEncryptedBackupCount(encrypted: Data(row.document.utf8), password: "", format: "andotp", andOtpVariant: "plain"), row.kind)
-            XCTAssertNotNil(store.restore(encrypted: Data(row.document.utf8), password: "", replace: false,
+            XCTAssertNotNil(store.restore(encrypted: Data(row.document.utf8), replace: false,
                 format: "andotp", andOtpVariant: "plain"), row.kind)
         }
         XCTAssertEqual(store.entries.count, 9)

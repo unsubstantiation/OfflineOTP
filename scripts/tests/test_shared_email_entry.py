@@ -9,14 +9,20 @@ APP = ROOT / 'ios/App/Sources'
 class SharedEmailEntryTest(unittest.TestCase):
     def test_live_full_and_password_editors_delegate_record_assembly(self):
         host = (APP / 'ComposeVaultHost.swift').read_text()
-        full = host.split('private func saveEmailFullEditor()', 1)[1].split('private func submitEmailPasswords()', 1)[0]
+        full = host.split('private func submitEmailEdit()', 1)[1].split('private func submitEmailPasswords()', 1)[0]
         passwords = host.split('private func submitEmailPasswords()', 1)[1].split('private func ', 1)[0]
-        self.assertIn('SharedEmailEntryAdapter.edit(store.entries[index], input: input)', full)
+        self.assertIn('SharedEmailEntryAdapter.edit(entry, portable: input)', full)
         self.assertIn('SharedEmailEntryAdapter.passwords(entry,', passwords)
-        for block in (full,):
-            self.assertNotIn('input.build(existing:', block)
-            self.assertIn('store.update(at: index, with: replacement)', block)
-            self.assertIn('store.isRevealed(store.entries[index])', block)
+        for marker in ('controller.beginEmailEdit(', 'request.takeInput()', 'controller.completeEmailEdit(',
+                       'store.update(at: Int(request.entryIndex), with: replacement)', 'guard completion.accepted',
+                       'entry?.compact() == openedFields && openedGeneration == store.generation',
+                       'entry.map { store.isRevealed($0) } ?? false'):
+            self.assertIn(marker, full)
+        for retired in ('draft[', 'input.build(existing:', 'surfaceError', 'Email entry updated.'):
+            self.assertNotIn(retired, full)
+        self.assertNotIn('private func saveEmailFullEditor()', host)
+        self.assertNotIn('static func updated(', (APP / 'SharedEmailEntryAdapter.swift').read_text())
+        self.assertIn('controller.emailEditSurface(initial: portable, catalog:', host)
         for marker in ('controller.beginEmailPasswords(', 'request.takeCredentials()',
                        'controller.completeEmailPasswords(', 'guard completion.accepted',
                        'entry?.compact() == openedFields && openedGeneration == store.generation',
@@ -53,14 +59,19 @@ class SharedEmailEntryTest(unittest.TestCase):
 
     def test_settings_save_uses_shared_identity_and_connection_authority(self):
         host = (APP / 'ComposeVaultHost.swift').read_text()
-        block = host.split('private func saveEmailSettingsEditor()', 1)[1].split('private func ', 1)[0]
-        self.assertIn('SharedEmailEntryAdapter.settings(store.entries[index], input: input)', block)
+        block = host.split('private func submitEmailSettings()', 1)[1].split('private func ', 1)[0]
+        self.assertIn('SharedEmailEntryAdapter.settings(entry, portable: input)', block)
         self.assertNotIn('input.build(existing:', block)
-        self.assertIn('clearAddedPasswords()', block)
+        for marker in ('controller.beginEmailSettings(', 'request.takeInput()', 'controller.completeEmailSettings(',
+                       'guard completion.accepted', 'store.update(at: Int(request.entryIndex), with: replacement)'):
+            self.assertIn(marker, block)
+        self.assertNotIn('draft[', block)
+        self.assertNotIn('private func saveEmailSettingsEditor()', host)
+        self.assertNotIn('private func emailSettingsEditSurface()', host)
         adapter = (APP / 'SharedEmailEntryAdapter.swift').read_text()
         self.assertIn('EmailEntryCodec().settings(', adapter)
-        self.assertIn('Int32(exactly: input.protocolMode)', adapter)
-        self.assertIn('Int32(exactly: $0.encryption)', adapter)
+        self.assertIn('protocolMode: portable.protocolMode', adapter)
+        self.assertIn('encryption: value.encryption', adapter)
         codec = (ROOT / 'shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/EmailEntryCodec.kt').read_text()
         self.assertIn('maxId <= Long.MAX_VALUE - added.size', codec)
         self.assertIn('it > 0 && it in identities.indices', codec)
@@ -69,12 +80,27 @@ class SharedEmailEntryTest(unittest.TestCase):
         host = (APP / 'ComposeVaultHost.swift').read_text()
         self.assertNotIn('EmailMaterial.create(', host)
         self.assertNotIn('var mergedAccount = existingAccount.account', host)
-        self.assertIn('SharedEmailEntryAdapter.manualAccount(existing: store.entries[index], draft: draft)', host)
-        self.assertIn('SharedEmailEntryAdapter.manualAccount(draft: draft)', host)
+        self.assertIn('SharedEmailEntryAdapter.manualAccount(existing: entry, draft: fields)', host)
+        self.assertIn('SharedEmailEntryAdapter.manualAccount(draft: fields)', host)
         adapter = (APP / 'SharedEmailEntryAdapter.swift').read_text()
         self.assertIn('EmailEntryCodec().manualAccount(', adapter)
         self.assertIn('CredentialPresentationCodec().emailMaterial(json: json)', adapter)
         self.assertNotIn('EmailMaterial.decode(', adapter)
+
+    def test_manual_account_submission_is_common_and_native_handlers_are_retired(self):
+        host = (APP / 'ComposeVaultHost.swift').read_text()
+        block = host.split('private func submitEmailAccount()', 1)[1].split('private func submitEntry()', 1)[0]
+        for marker in ('controller.beginEmailAccount(', 'request.takeFields()', 'controller.completeEmailAccount(',
+                       'entry?.compact() == openedFields && openedGeneration == store.generation',
+                       'entry.map { store.isRevealed($0) } ?? false', 'guard completion.accepted',
+                       'SharedEntryDraftAdapter.preservingMetadata(of: entry, in: built)'):
+            self.assertIn(marker, block)
+        self.assertNotIn('draft[', block)
+        for retired in ('private func saveEmailEditor()', 'private func emailEditorSurface()', 'private func emailEncryptionLabel('):
+            self.assertNotIn(retired, host)
+        self.assertIn('controller.emailAccountSurface(editing:', host)
+        dialog = (ROOT / 'ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedEmailAccountDialog.kt').read_text()
+        self.assertIn('enabled = !busy && !pickingThumbnail', dialog)
 
     def test_plain_backup_interpretation_is_shared_for_preview_and_import(self):
         store = (APP / 'VaultStore.swift').read_text()
@@ -137,5 +163,5 @@ class CredentialReadRetirementTest(unittest.TestCase):
         self.assertIn('credentialProjection: projection', adapter)
         self.assertIn('CredentialPresentationCodec()', adapter)
         host = (APP / 'ComposeVaultHost.swift').read_text()
-        for shared in ('editInput(', 'passwordInput(', 'settingsInput(', 'updated(', 'details('):
+        for shared in ('editInput(', 'passwordInput(', 'settingsInput(', 'portableEditInput(', 'details('):
             self.assertIn('SharedEmailEntryAdapter.' + shared, host)

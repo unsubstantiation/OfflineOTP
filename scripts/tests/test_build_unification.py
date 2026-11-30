@@ -35,7 +35,7 @@ class BuildUnificationTest(unittest.TestCase):
 
     def test_native_password_policy_and_shared_contract_are_wired(self):
         sheet = (ROOT / 'ios/App/Sources/ComposeVaultHost.swift').read_text()
-        submit = sheet.split('private func submitPasswordEntry()', 1)[1].split('private func saveEmailFullEditor()', 1)[0]
+        submit = sheet.split('private func submitPasswordEntry()', 1)[1].split('private func submitEmailEdit()', 1)[0]
         for guard in ('entry?.compact() == openedFields && openedGeneration == store.generation',
                       'entry.map { store.isRevealed($0) } ?? false',
                       'controller.beginPasswordEntry(', 'authorized: active && foreground && store.isUnlocked'):
@@ -106,7 +106,9 @@ class BuildUnificationTest(unittest.TestCase):
         self.assertIn('Add SMTP identity', email_dialog)
         self.assertIn('PasswordVisualTransformation()', email_dialog)
         self.assertIn('input = input.withoutSecrets()', email_dialog)
-        self.assertIn('clearAddedPasswords()', swift_host)
+        self.assertIn('controller.beginEmailSettings(', swift_host)
+        controller = (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableVaultController.kt').read_text()
+        self.assertIn('!it.startsWith("addPass:")', controller)
 
         prefs_kt = (ROOT / 'core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/PreferencesExport.kt').read_text()
         prefs_swift = (ROOT / 'ios/Sources/OfflineOTPKit/PreferencesSettings.swift').read_text()

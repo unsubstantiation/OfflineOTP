@@ -256,7 +256,7 @@ class PortableVaultController {
     /** Rendering snapshots are decorated by the same submit owner, not platform-local flags. */
     fun withSubmissionState(state: PortableSurfaceState): PortableSurfaceState {
         if (state.key !in PREFERENCE_OPERATIONS && state.key !in FILE_IMPORT_OPERATIONS &&
-            state.key != "emailPasswordEdit" && state.key != "passwordCreate" && !state.key.startsWith("passwordEdit:")) return state
+            state.key != "restore" && state.key != "passwordChange" && state.key != "editor" && state.key != "emailEditor" && state.key != "emailSettingsEdit" && state.key != "emailEdit" && state.key != "emailPasswordEdit" && state.key != "passwordCreate" && !state.key.startsWith("passwordEdit:")) return state
         return state.copy(busy = submitting && navigation.key == state.key,
             message = if (navigation.key == state.key && submitError.isNotEmpty()) submitError else state.message)
     }
@@ -415,6 +415,307 @@ class PortableVaultController {
         return PortableSubmitCompletion(true, true, message)
     }
 
+    fun restoreSurface(): PortableSurfaceState = withSubmissionState(VaultOperationSurfaces().restore(draft))
+
+    private fun restoreOptions(): Pair<String, String>? {
+        val format = draft["restoreFormat"] ?: "vault-copy"
+        val variant = draft["andOtpVariant"] ?: "encrypted"
+        if (format !in setOf("vault-copy", "offlineotp", "andotp") || variant !in setOf("encrypted", "plain", "pre063") ||
+            (format != "andotp" && variant != "encrypted")) {
+            submitError = "Choose a supported backup format and encoding."
+            return null
+        }
+        return format to variant
+    }
+
+    fun beginRestorePreview(hasFile: Boolean, sessionGeneration: Long, authorized: Boolean): PortableRestorePreviewRequest? {
+        if (submitting) return null
+        submitError = ""
+        val password = draft["password"].orEmpty()
+        draft = draft - setOf("password", "previewCount")
+        if (!authorized || navigation.key != "restore" || navigation.generation != sessionGeneration || !hasFile) {
+            submitError = "Select and open this backup again before restoring."
+            return null
+        }
+        val (format, variant) = restoreOptions() ?: return null
+        if (password.length > PortableInputBounds.MAX_TEXT_CHARS || (password.isEmpty() && !(format == "andotp" && variant == "plain"))) {
+            submitError = "The backup password is empty or too long."
+            return null
+        }
+        return PortableRestorePreviewRequest(format, variant, password, sessionGeneration).also { pending = it }
+    }
+
+    fun completeRestorePreview(request: PortableRestorePreviewRequest, count: Long, safeError: String?,
+                               sessionGeneration: Long, authorized: Boolean): PortableSubmitCompletion {
+        if (!acceptCompletion(request, sessionGeneration, authorized)) return PortableSubmitCompletion(false, false, "")
+        if (count <= 0 || count > Int.MAX_VALUE) {
+            draft = draft - "previewCount"
+            submitError = safeError ?: "The backup could not be read."
+            return PortableSubmitCompletion(true, false, submitError)
+        }
+        draft = draft + ("previewCount" to count.toString())
+        return PortableSubmitCompletion(true, false, "")
+    }
+
+    fun beginRestore(hasFile: Boolean, previewReady: Boolean, sessionGeneration: Long, authorized: Boolean): PortableRestoreRequest? {
+        if (submitting) return null
+        submitError = ""
+        draft = draft - "password"
+        if (!authorized || navigation.key != "restore" || navigation.generation != sessionGeneration || !hasFile || !previewReady ||
+            draft["previewCount"]?.toLongOrNull()?.let { it in 1..Int.MAX_VALUE.toLong() } != true) {
+            draft = draft - "previewCount"
+            submitError = "Open and preview this backup again before restoring."
+            return null
+        }
+        val (format, variant) = restoreOptions() ?: return null
+        val replace = draft["replace"] ?: "false"
+        if (replace !in setOf("true", "false")) { submitError = "Choose merge or replace before restoring."; return null }
+        return PortableRestoreRequest(replace == "true", format, variant, sessionGeneration).also { pending = it }
+    }
+
+    fun completeRestore(request: PortableRestoreRequest, saved: Boolean, addedCount: Long, resultCount: Long,
+                        safeError: String?, sessionGeneration: Long, authorized: Boolean): PortableRestoreCompletion {
+        if (!acceptCompletion(request, sessionGeneration, authorized)) return PortableRestoreCompletion(false, false, "", false, false)
+        // The decoded ticket was consumed even when installation failed. Retry must preview again.
+        draft = draft - "previewCount"
+        if (!saved || addedCount < 0 || resultCount < 0 || addedCount > resultCount) {
+            submitError = safeError ?: "The backup could not be restored. Open and preview it again before retrying."
+            return PortableRestoreCompletion(true, false, submitError, false, true)
+        }
+        val summary = if (request.replace) "Restored $resultCount ${if (resultCount == 1L) "entry" else "entries"}"
+            else if (addedCount == 0L) "The backup had no entries the vault does not already hold."
+            else "Merged $addedCount new ${if (addedCount == 1L) "entry" else "entries"} into the vault"
+        close()
+        return PortableRestoreCompletion(true, true, summary, true, true)
+    }
+
+    fun rekeySurface(): PortableSurfaceState = withSubmissionState(VaultOperationSurfaces().passwordChange(draft))
+
+    fun beginRekey(sessionGeneration: Long, authorized: Boolean): PortableRekeyRequest? {
+        if (submitting) return null
+        submitError = ""
+        val current = draft["current"].orEmpty()
+        val next = draft["next"].orEmpty()
+        val confirmation = draft["confirmation"].orEmpty()
+        draft = draft - setOf("current", "next", "confirmation")
+        if (!authorized || navigation.key != "passwordChange" || navigation.generation != sessionGeneration) {
+            submitError = "The vault is locked or backgrounded. Close and try again."
+            return null
+        }
+        PortableRekeyInput.validationError(current, next, confirmation)?.let { submitError = it; return null }
+        return PortableRekeyRequest(current, next, sessionGeneration).also { pending = it }
+    }
+
+    /** Only the immediate authority transition during the synchronous rekey handoff is expected.
+     * The host still revokes all native hardware/backup capabilities on this transition.
+     */
+    fun preservesExecutingRekey(nextGeneration: Long): Boolean {
+        val request = pending as? PortableRekeyRequest ?: return false
+        return request.executing && request.generation < Long.MAX_VALUE && nextGeneration == request.generation + 1 &&
+            navigation.key == request.surface && navigation.generation == request.generation
+    }
+
+    fun completeRekey(request: PortableRekeyRequest, outcome: String, safeError: String?, sessionGeneration: Long,
+                      authorized: Boolean): PortableRekeyCompletion {
+        if (pending !== request) return PortableRekeyCompletion(false, false, "", false)
+        val unchanged = sessionGeneration == request.generation
+        val transitioned = preservesExecutingRekey(sessionGeneration)
+        val valid = navigation.key == request.surface && navigation.generation == request.generation &&
+            when (outcome) {
+                "saved" -> transitioned && authorized
+                "uncertain" -> transitioned && !authorized
+                else -> unchanged && authorized
+            }
+        request.discard()
+        if (!valid) { resetSubmission(); return PortableRekeyCompletion(false, false, "", false) }
+        pending = null
+        if (outcome == "saved" || outcome == "uncertain") {
+            val message = if (outcome == "uncertain") PortableRekeyInput.RECOVERY_MESSAGE else
+                (safeError ?: "Vault password updated.") + " Reconfigure remembered backups and re-enroll hardware unlock if enabled."
+            close()
+            return PortableRekeyCompletion(true, true, message, outcome == "saved")
+        }
+        submitError = safeError ?: "The vault password could not be updated."
+        return PortableRekeyCompletion(true, false, submitError, false)
+    }
+
+    fun beginEntry(editing: Boolean, entryIndex: Long, entryMatches: Boolean, revealed: Boolean, existingKind: String?,
+                   defaultKind: String, sessionGeneration: Long, authorized: Boolean): PortableEntryRequest? {
+        if (submitting) return null
+        submitError = ""
+        val values = draft
+        draft = draft - setOf("secret", "pin", "hiddenLabel", "privateKey", "sshPassword")
+        if (!authorized || navigation.key != "editor" || navigation.generation != sessionGeneration ||
+            (editing && (entryIndex < 0 || !entryMatches || !revealed || existingKind == null))) {
+            submitError = "The entry or session changed. Close and reopen the editor."
+            return null
+        }
+        val kind = values["type"] ?: defaultKind
+        if (kind !in setOf("TOTP", "HOTP", "STEAM", "MOTP", "NOTE", "SSH_KEY")) {
+            submitError = "Choose a supported entry type."
+            return null
+        }
+        if (editing && existingKind != kind) {
+            val otp = setOf("TOTP", "HOTP", "STEAM", "MOTP")
+            if (existingKind !in otp || kind !in otp) { submitError = "Only OTP types can be changed."; return null }
+            if (values["secret"].isNullOrBlank()) { submitError = "Re-enter the secret when changing OTP type."; return null }
+        }
+        val fields = values.filterKeys { it in ENTRY_FIELDS }
+        val tags = values["tags"].orEmpty().split(',', '\n', '\r', '\u000B', '\u000C', '\u0085', '\u2028', '\u2029')
+        return PortableEntryRequest(!editing, entryIndex, kind, fields, tags, values["thumbnail"].orEmpty().trim(),
+            sessionGeneration).also { pending = it }
+    }
+
+    fun completeEntry(request: PortableEntryRequest, saved: Boolean, safeError: String?, sessionGeneration: Long,
+                      authorized: Boolean): PortableSubmitCompletion {
+        if (!acceptCompletion(request, sessionGeneration, authorized)) return PortableSubmitCompletion(false, false, "")
+        if (!saved) {
+            submitError = safeError ?: "The entry could not be saved."
+            return PortableSubmitCompletion(true, false, submitError)
+        }
+        close()
+        return PortableSubmitCompletion(true, true, "Entry saved.")
+    }
+
+    fun emailAccountSurface(editing: Boolean, catalog: List<String>): PortableSurfaceState =
+        withSubmissionState(VaultOperationSurfaces().emailAccount(draft, editing, catalog))
+
+    fun beginEmailAccount(editing: Boolean, entryIndex: Long, entryMatches: Boolean, revealed: Boolean,
+                          sessionGeneration: Long, authorized: Boolean): PortableEmailAccountRequest? {
+        if (submitting) return null
+        submitError = ""
+        val fields = draft.filterKeys { it in EMAIL_ACCOUNT_FIELDS }
+        draft = draft - setOf("inPass", "outPass")
+        if (!authorized || navigation.key != "emailEditor" || navigation.generation != sessionGeneration ||
+            (editing && (entryIndex < 0 || !entryMatches || !revealed))) {
+            submitError = "The email entry or session changed. Close and reopen the editor."
+            return null
+        }
+        if (listOf("inPort", "outPort").any { fields[it]?.trim()?.toIntOrNull()?.let { port -> port in 1..65535 } != true }) {
+            submitError = "Server ports must be between 1 and 65535."
+            return null
+        }
+        if (listOf("inAuth", "outAuth").any { key ->
+                val value = (fields[key] ?: "1").trim()
+                value.length !in 1..10 || value.any { it !in '0'..'9' }
+            }) {
+            submitError = "Authentication types must be numeric FairEmail IDs."
+            return null
+        }
+        val address = fields["address"].orEmpty().trim()
+        if (fields.any { (key, value) -> value.length > if (key in setOf("inPass", "outPass", "inUser", "outUser"))
+                PortableInputBounds.MAX_EMAIL_CREDENTIAL_CHARS else PortableInputBounds.MAX_TEXT_CHARS } ||
+            listOf("inHost", "outHost").any { fields[it].isNullOrBlank() } ||
+            address.count { it == '@' } != 1 || address.startsWith('@') || address.endsWith('@') || address.any { it.isWhitespace() } ||
+            (fields["inProto"] ?: "0").toIntOrNull() !in 0..1 ||
+            listOf("inEnc", "outEnc").any { (fields[it] ?: "0").toIntOrNull() !in 0..2 }) {
+            submitError = "Check the email address, host names, and credential fields."
+            return null
+        }
+        val tags = draft["tags"].orEmpty().split(',', '\n', '\r', '\u000B', '\u000C', '\u0085', '\u2028', '\u2029')
+        return PortableEmailAccountRequest(!editing, entryIndex, fields, tags, draft["thumbnail"].orEmpty().trim(),
+            sessionGeneration).also { pending = it }
+    }
+
+    fun completeEmailAccount(request: PortableEmailAccountRequest, outcome: String, safeError: String?,
+                             sessionGeneration: Long, authorized: Boolean): PortableSubmitCompletion {
+        if (!acceptCompletion(request, sessionGeneration, authorized)) return PortableSubmitCompletion(false, false, "")
+        if (outcome != "saved") {
+            submitError = safeError ?: if (outcome == "invalid") "Check the email address, host names, and credential fields."
+                else "The email account could not be saved."
+            return PortableSubmitCompletion(true, false, submitError)
+        }
+        close()
+        return PortableSubmitCompletion(true, true, "Email account saved.")
+    }
+
+    fun emailSettingsSurface(): PortableSurfaceState = withSubmissionState(VaultOperationSurfaces().emailSettings(draft))
+
+    fun beginEmailSettings(entryIndex: Long, entryMatches: Boolean, revealed: Boolean, initial: PortableEmailSettingsDraft?,
+                          sessionGeneration: Long, authorized: Boolean): PortableEmailSettingsRequest? {
+        if (submitting) return null
+        submitError = ""
+        val values = draft
+        draft = draft.filterKeys { !it.startsWith("addPass:") }
+        if (!authorized || navigation.key != "emailSettingsEdit" || navigation.generation != sessionGeneration ||
+            entryIndex < 0 || !entryMatches || !revealed || initial == null) {
+            submitError = "The email entry or session changed. Close and reopen the editor."
+            return null
+        }
+        val input = try { PortableEmailSettingsInput.merge(initial, values) } catch (_: IllegalArgumentException) {
+            submitError = "Could not save email settings. Check server, port and sender fields; original retained."
+            return null
+        }
+        return PortableEmailSettingsRequest(entryIndex, input, sessionGeneration).also { pending = it }
+    }
+
+    fun completeEmailSettings(request: PortableEmailSettingsRequest, outcome: String, safeError: String?,
+                             sessionGeneration: Long, authorized: Boolean): PortableSubmitCompletion {
+        if (!acceptCompletion(request, sessionGeneration, authorized)) return PortableSubmitCompletion(false, false, "")
+        if (outcome != "saved") {
+            submitError = safeError ?: if (outcome == "invalid")
+                "Could not save email settings. Check server, port and sender fields; original retained."
+                else "Could not save email settings. Original retained."
+            return PortableSubmitCompletion(true, false, submitError)
+        }
+        close()
+        return PortableSubmitCompletion(true, true, "Email settings updated.")
+    }
+
+    fun emailEditSurface(initial: PortableEmailEditDraft, catalog: List<String>): PortableSurfaceState =
+        withSubmissionState(VaultOperationSurfaces().emailEdit(initial, draft, catalog))
+
+    fun beginEmailEdit(entryIndex: Long, entryMatches: Boolean, revealed: Boolean, initial: PortableEmailEditDraft?,
+                      sessionGeneration: Long, authorized: Boolean): PortableEmailEditRequest? {
+        if (submitting) return null
+        submitError = ""
+        val values = draft
+        // Every field may contain private imported extensions, not just a field named password.
+        draft = draft.filterKeys { !it.startsWith("acctVal:") && !it.startsWith("idVal:") }
+        if (!authorized || navigation.key != "emailEdit" || navigation.generation != sessionGeneration ||
+            entryIndex < 0 || !entryMatches || !revealed || initial == null) {
+            submitError = "The email entry or session changed. Close and reopen the editor."
+            return null
+        }
+        if (initial.identities.size !in 1..PortableInputBounds.MAX_EMAIL_PASSWORD_IDENTITIES ||
+            initial.account.size > 32768 || initial.identities.any { it.size > 32768 }) {
+            submitError = "Invalid email entry. Check field values and JSON structure."
+            return null
+        }
+        val allowed = initial.account.indices.map { "acctVal:$it" }.toSet() +
+            initial.identities.flatMapIndexed { i, fields -> fields.indices.map { "idVal:$i:$it" } }
+        if (values.keys.any { (it.startsWith("acctVal:") || it.startsWith("idVal:")) && it !in allowed } ||
+            values.filterKeys { it in allowed }.values.any { it.length > PortableInputBounds.MAX_EMAIL_BYTES }) {
+            submitError = "Invalid email entry. Check field values and JSON structure."
+            return null
+        }
+        fun fields(source: List<PortableEmailField>, prefix: String): List<PortableEmailField> {
+            var result = source.toList()
+            for (index in source.indices) values["$prefix$index"]?.let {
+                result = PortableEmailField.updated(result, index, it)
+            }
+            return result
+        }
+        val input = initial.copy(issuer = values["issuer"] ?: initial.issuer,
+            label = values["label"] ?: initial.label, hiddenLabel = values["hiddenLabel"] ?: initial.hiddenLabel,
+            tags = values["tags"] ?: initial.tags, thumbnail = values["thumbnail"] ?: initial.thumbnail,
+            account = fields(initial.account, "acctVal:"),
+            identities = initial.identities.mapIndexed { i, fields -> fields(fields, "idVal:$i:") })
+        return PortableEmailEditRequest(entryIndex, input, sessionGeneration).also { pending = it }
+    }
+
+    fun completeEmailEdit(request: PortableEmailEditRequest, outcome: String, safeError: String?,
+                         sessionGeneration: Long, authorized: Boolean): PortableSubmitCompletion {
+        if (!acceptCompletion(request, sessionGeneration, authorized)) return PortableSubmitCompletion(false, false, "")
+        if (outcome != "saved") {
+            submitError = safeError ?: if (outcome == "invalid") "Invalid email entry. Check field values and JSON structure."
+                else "Could not save email entry. Original retained."
+            return PortableSubmitCompletion(true, false, submitError)
+        }
+        close()
+        return PortableSubmitCompletion(true, true, "Email entry updated.")
+    }
+
     fun emailPasswordSurface(): PortableSurfaceState =
         withSubmissionState(VaultOperationSurfaces().emailPasswords(draft["identityCount"].orEmpty()))
 
@@ -541,12 +842,27 @@ class PortableVaultController {
         val indices = if (selection) value.split(',').mapNotNull { it.toLongOrNull() }.distinct() else emptyList()
         if (accepted && !selection) {
             submitError = ""
+            if (surface == "emailSettingsEdit" && field == "addedCount") {
+                value.toIntOrNull()?.takeIf { it in 0..PortableInputBounds.MAX_EMAIL_IDENTITIES }?.let { count ->
+                    draft = draft.filterKeys { key ->
+                        val addedField = key.substringBefore(':') in setOf("addName", "addAddr", "addHost", "addPort",
+                            "addEnc", "addUser", "addAuth", "addPass")
+                        !addedField || key.substringAfter(':', "").toIntOrNull()?.let { it in 0 until count } == true
+                    }
+                }
+            }
+            if (surface == "restore" && field in setOf("restoreFormat", "andOtpVariant", "password")) draft = draft - "previewCount"
             draft = draft + (field to value)
         }
-        return PortableFormChange(accepted, invalidate, selection, indices.map { it.toString() })
+        return PortableFormChange(accepted, invalidate, selection, indices.map { it.toString() },
+            accepted && surface == "restore" && field in setOf("restoreFormat", "andOtpVariant", "password"))
     }
 
     private companion object {
+        val ENTRY_FIELDS = setOf("issuer", "label", "hiddenLabel", "secret", "digits", "period", "counter", "algorithm", "pin",
+            "publicKey", "privateKey", "sshHost", "sshPort", "sshUsername", "sshPassword", "clearHiddenLabel", "clearPin", "clearSshPassword")
+        val EMAIL_ACCOUNT_FIELDS = setOf("name", "address", "inProto", "inHost", "inPort", "inEnc", "inAuth", "inUser", "inPass",
+            "outHost", "outPort", "outEnc", "outAuth", "outUser", "outPass")
         val FILE_IMPORT_OPERATIONS = setOf("fairEmailImport", "thunderbirdConfirm", "passwordImportChoice")
         val PREFERENCE_OPERATIONS = setOf("cardLayout", "searchIncludes", "prefsExportConfirm", "prefsConfirm", "usedTokensNotice")
         val SELECTION_FIELDS = setOf("linScpSelectedIndices", "linScpImportSelected")
@@ -565,7 +881,8 @@ class PortableFormChange(
     val accepted: Boolean,
     val invalidateCredentialWork: Boolean,
     val replacesSelection: Boolean,
-    val selectedIndices: List<String>
+    val selectedIndices: List<String>,
+    val invalidatesRestorePreview: Boolean = false
 )
 
 /** A single pending slot binds every operation to its form, session and object identity. */
@@ -647,4 +964,35 @@ class PortableEmailPasswordsRequest internal constructor(val entryIndex: Long, i
     private var credentials: PortableEmailPasswordDraft? = PortableEmailPasswordDraft(incoming, outgoing.toList())
     fun takeCredentials(): PortableEmailPasswordDraft? = credentials.also { credentials = null }
     internal override fun discard() { credentials = null }
+}
+
+/** A full email record can contain credentials in arbitrary imported fields. */
+class PortableEmailEditRequest internal constructor(val entryIndex: Long, input: PortableEmailEditDraft,
+    generation: Long) : PortableSubmitRequest("emailEdit", generation) {
+    private var input: PortableEmailEditDraft? = input
+    fun takeInput(): PortableEmailEditDraft? = input.also { input = null }
+    internal override fun discard() { input = null }
+}
+
+class PortableEmailSettingsRequest internal constructor(val entryIndex: Long, input: PortableEmailSettingsDraft,
+    generation: Long) : PortableSubmitRequest("emailSettingsEdit", generation) {
+    private var input: PortableEmailSettingsDraft? = input
+    fun takeInput(): PortableEmailSettingsDraft? = input.also { input = null }
+    internal override fun discard() { input = null }
+}
+
+class PortableEmailAccountRequest internal constructor(val creating: Boolean, val entryIndex: Long,
+    fields: Map<String, String>, val tags: List<String>, val thumbnail: String,
+    generation: Long) : PortableSubmitRequest("emailEditor", generation) {
+    private var fields: Map<String, String>? = fields.toMap()
+    fun takeFields(): Map<String, String>? = fields.also { fields = null }
+    internal override fun discard() { fields = null }
+}
+
+class PortableEntryRequest internal constructor(val creating: Boolean, val entryIndex: Long, val kind: String,
+    fields: Map<String, String>, val tags: List<String>, val thumbnail: String,
+    generation: Long) : PortableSubmitRequest("editor", generation) {
+    private var fields: Map<String, String>? = fields.toMap()
+    fun takeFields(): Map<String, String>? = fields.also { fields = null }
+    internal override fun discard() { fields = null }
 }

@@ -58,44 +58,55 @@ enum SharedEmailEntryAdapter {
         guard let value = CredentialPresentationCodec().emailMaterial(json: json) else { throw EmailCredentialError.invalidAccount }
         return try account(value)
     }
-    static func edit(_ source: Entry, input: EmailEditInput) throws -> Entry {
-        func fields(_ values: [EmailFieldInput]) -> [EmailFieldDraft] {
-            values.map { EmailFieldDraft(name: $0.name, value: $0.value, kind: $0.kind.rawValue) }
+    static func portableEditInput(_ source: Entry) throws -> PortableEmailEditDraft {
+        let input = try editInput(source)
+        func fields(_ values: [EmailFieldInput]) -> [PortableEmailField] {
+            values.map { PortableEmailField(name: $0.name, value: $0.value, kind: $0.kind.rawValue) }
         }
-        let account = fields(input.account)
-        let identities = input.identities.map { EmailIdentityDraft(fields: fields($0)) }
-        let tags = input.tags.split(whereSeparator: \.isNewline).map { String($0).trimmingCharacters(in: .whitespaces) }
+        return PortableEmailEditDraft(issuer: input.issuer, label: input.label, hiddenLabel: input.hiddenLabel,
+            tags: input.tags, thumbnail: input.thumbnail, account: fields(input.account),
+            identities: input.identities.map { fields($0) })
+    }
+    static func edit(_ source: Entry, portable: PortableEmailEditDraft) throws -> Entry {
+        func fields(_ values: [PortableEmailField]) -> [EmailFieldDraft] {
+            values.map { EmailFieldDraft(name: $0.name, value: $0.value, kind: $0.kind) }
+        }
         return try entry(EmailEntryCodec().editFields(document: SharedEntryDocumentAdapter().encode([source]),
-            account: account, identities: identities,
-            issuer: input.issuer, label: input.label, hiddenLabel: input.hiddenLabel,
-            tags: tags, thumbnail: input.thumbnail))
+            account: fields(portable.account),
+            identities: portable.identities.map { EmailIdentityDraft(fields: fields($0)) },
+            issuer: portable.issuer, label: portable.label, hiddenLabel: portable.hiddenLabel,
+            tags: portable.tagValues(), thumbnail: portable.thumbnail))
     }
     static func passwords(_ source: Entry, input: EmailPasswordInput) throws -> Entry {
         try entry(EmailEntryCodec().passwords(document: SharedEntryDocumentAdapter().encode([source]),
             incoming: input.incoming, outgoing: input.outgoing))
     }
-    static func settings(_ source: Entry, input: EmailSettingsInput) throws -> Entry {
-        guard Int32(exactly: input.protocolMode) != nil,
-              ([input.incoming] + input.outgoing + input.addedIdentities.map { $0.connection })
-                .allSatisfy({ Int32(exactly: $0.encryption) != nil }),
-              input.removedIdentities.allSatisfy({ Int32(exactly: $0) != nil }),
-              input.primaryIdentityIndex.map({ Int32(exactly: $0) != nil }) ?? true else {
-            throw EmailCredentialError.invalidAccount
-        }
-        func connection(_ value: EmailConnectionInput) -> EmailConnectionDraft {
-            EmailConnectionDraft(host: value.host, port: value.port, encryption: Int32(value.encryption),
+    static func settings(_ source: Entry, portable: PortableEmailSettingsDraft) throws -> Entry {
+        func connection(_ value: PortableEmailConnectionDraft) -> EmailConnectionDraft {
+            EmailConnectionDraft(host: value.host, port: value.port, encryption: value.encryption,
                 username: value.username, authentication: value.authentication)
         }
-        func sender(_ value: EmailIdentityInput) -> EmailSenderDraft { EmailSenderDraft(name: value.name, address: value.address) }
-        let added = input.addedIdentities.map {
+        func sender(_ value: PortableEmailIdentityDraft) -> EmailSenderDraft { EmailSenderDraft(name: value.name, address: value.address) }
+        let added = portable.addedIdentities.map {
             EmailAddedIdentityDraft(sender: sender($0.identity), connection: connection($0.connection),
                 password: $0.password, uuid: UUID().uuidString.lowercased())
         }
         return try entry(EmailEntryCodec().settings(document: SharedEntryDocumentAdapter().encode([source]),
-            protocolMode: Int32(input.protocolMode), incoming: connection(input.incoming), outgoing: input.outgoing.map(connection),
-            senders: input.identities?.map(sender), accountName: input.accountName,
-            removed: input.removedIdentities.map { KotlinInt(int: Int32($0)) },
-            primary: input.primaryIdentityIndex.map { KotlinInt(int: Int32($0)) }, added: added))
+            protocolMode: portable.protocolMode, incoming: connection(portable.incoming), outgoing: portable.outgoing.map(connection),
+            senders: portable.identities?.map(sender), accountName: portable.accountName,
+            removed: Array(portable.removedIdentities), primary: portable.primaryIdentityIndex, added: added))
+    }
+    static func portableSettingsInput(_ source: Entry) throws -> PortableEmailSettingsDraft {
+        let value = try view(source)
+        func connection(_ value: EmailConnectionDraft) -> PortableEmailConnectionDraft {
+            PortableEmailConnectionDraft(host: value.host, port: value.port, encryption: value.encryption,
+                username: value.username, authentication: value.authentication)
+        }
+        return PortableEmailSettingsDraft(protocol: value.protocolMode, incoming: connection(value.incoming),
+            outgoing: value.outgoing.map(connection),
+            identities: value.senders.map { PortableEmailIdentityDraft(name: $0.name, address: $0.address) },
+            accountName: value.accountName, removedIdentities: [], removableIdentities: Set(value.removable),
+            primaryIdentityIndex: nil, addedIdentities: [])
     }
     private static func entry(_ result: EntryMutationResult) throws -> Entry {
         guard result.error == nil, let json = result.json,
@@ -141,12 +152,6 @@ extension SharedEmailEntryAdapter {
         return EmailSettingsInput(protocolMode: Int(value.protocolMode), incoming: connection(value.incoming),
             outgoing: value.outgoing.map(connection), identities: value.senders.map { EmailIdentityInput(name: $0.name, address: $0.address) },
             accountName: value.accountName, removableIdentities: Set(value.removable.map { $0.intValue }))
-    }
-    static func updated(_ fields: [EmailFieldInput], index: Int, value: String) -> [EmailFieldInput] {
-        guard let index = Int32(exactly: index) else { return fields }
-        return self.fields(CredentialPresentationCodec().updatedFields(fields: fields.map {
-            EmailFieldDraft(name: $0.name, value: $0.value, kind: $0.kind.rawValue)
-        }, index: index, value: value))
     }
     static func details(_ entry: Entry, revealSecrets: Bool) -> [CredentialDetail] {
         guard let document = try? SharedEntryDocumentAdapter().encode([entry]) else { return [] }

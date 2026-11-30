@@ -63,7 +63,9 @@ class SharedPersistenceWorkflowTest(unittest.TestCase):
         storeRekey = store.split('public func changePassword(', 1)[1].split('// MARK: - The list', 1)[0]
         self.assertIn('error == .ioFailure || error == .recoveryRequired', storeRekey)
         self.assertIn('lock()', storeRekey)
-        self.assertIn('then the new password if necessary', storeRekey)
+        self.assertIn('PortableRekeyInput.shared.recoveryMessage()', storeRekey)
+        contract = text('ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableRekeyInput.kt')
+        self.assertIn('then the new password if necessary', contract)
         self.assertNotIn('persistence.transaction(', vault)
         self.assertNotIn('struct FileByteStore:', vault)
         self.assertNotIn('NativePersistenceAdapter', text('ios/Sources/OfflineOTPKit/PersistenceAdapter.swift'))
