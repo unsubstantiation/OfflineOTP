@@ -122,7 +122,10 @@ class IosAppTest(unittest.TestCase):
         self.assertIn("foreground = false", host)
         self.assertIn("selector: #selector(backgroundSensitiveOperations)", host)
         self.assertIn("selector: #selector(resumeSensitiveOperations)", host)
-        self.assertIn("guard active, foreground, store.isUnlocked, !automaticBackup.enabled", host)
+        self.assertIn("permitted: active && foreground && store.isUnlocked", host)
+        self.assertIn("automaticResume.restore(port: self)", host)
+        common = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableAutomaticBackupResumeController.kt").read_text()
+        self.assertIn("context.permitted && !context.enabled", common)
         self.assertIn("self.foreground, self.store.isUnlocked", host)
         unlock = app_sources()["ComposeUnlockHost.swift"]
         self.assertIn("foreground = false; store.cancelPendingUnlock(); hardwareCancel()", unlock)
@@ -244,10 +247,12 @@ class IosAppTest(unittest.TestCase):
 
     def test_automatic_backup_forms_display_restored_destination_interval_and_retention_without_passwords(self):
         host = app_sources()["ComposeVaultHost.swift"]
-        self.assertIn('row("automaticActiveFolder", "Destination folder"', host)
-        self.assertIn('row("automaticActivePolicy", "Periodic interval / retention"', host)
+        common = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableAutomaticBackupSettings.kt").read_text()
+        self.assertIn('info("automaticActiveFolder", "Destination folder"', common)
+        self.assertIn('info("automaticActivePolicy", "Periodic interval / retention"', common)
         self.assertIn("automaticFolder = destination; automaticMinutes = minutes; automaticKeep = keep", host)
-        self.assertIn('draft["automaticMinutes"] ?? String(automaticMinutes)', host)
+        self.assertIn('draft["automaticMinutes"] ?: state.minutes.toString()', common)
+        self.assertIn('controller.automaticBackupSurface(state:', host)
         compose = (ROOT / "desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt").read_text()
         self.assertIn("automaticBackupFolder = config.folder; automaticBackupMinutes = config.minutes; automaticBackupRetention = config.keep", compose)
         self.assertIn("initialFolder = automaticBackupFolder", compose)
@@ -264,7 +269,7 @@ class IosAppTest(unittest.TestCase):
         self.assertIn("self.automaticBackup.vaultChanged()", host)
         self.assertIn("backupChanges?.cancel()", host)
         backup = app_sources()["SessionAutomaticBackup.swift"]
-        for marker in ["func vaultChanged()", "automation.changed(currentGeneration:", "automation.complete(ticket:",
+        for marker in ["func vaultChanged()", "runtime.changed(generation:", "runtime.complete(ticket:",
                        "input = nil", "guard let input = task.take()", "self.timerEpoch == id"]:
             self.assertIn(marker, backup)
         self.assertNotIn("[weak self, scope]", backup)
@@ -287,8 +292,9 @@ class IosAppTest(unittest.TestCase):
         self.assertNotIn("setString", backup)
         host = sources["ComposeVaultHost.swift"]
         self.assertIn('case "automaticEnable":', host)
-        self.assertIn('draft.removeValue(forKey: "automaticPassword")', host)
-        self.assertIn('draft.removeValue(forKey: "automaticConfirmation")', host)
+        self.assertIn('controller.beginAutomaticBackup(', host)
+        self.assertIn('request.takePassword()', host)
+        self.assertIn('controller.completeAutomaticBackup(', host)
         self.assertIn("UIScene.didEnterBackgroundNotification", host)
         self.assertIn("toast: automaticBackup.failed ? automaticBackup.message : toast", host)
         self.assertIn("automaticBackup.dismissNotice()", host)

@@ -2085,38 +2085,25 @@ public final class VaultStore: ObservableObject {
     private func commitMigrationImport(expectedDocument: String?, now: Date) -> MigrationImportResult {
         guard isUnlocked, !key.isEmpty else { cancelMigrationImport(); return .locked }
         guard let workflow = migrationImport else { return .saveFailed }
+        let authority = generation
+        let revision = persistedRevision
         let result = workflow.consume(expectedDocument: expectedDocument, currentGeneration: Int64(generation), sessionReady: isUnlocked)
         migrationImport = nil
-        guard result.error == nil, let json = result.json, let entries = try? entryDocuments.decode(json) else { return .saveFailed }
-        let stamp = EntryUsage.nowMillis(now)
-        var proposed = self.entries
-        var distinct = Set(proposed)
-        var accepted: [Entry] = []
-        var skipped = 0
-        for entry in entries {
-            if distinct.contains(entry) {
-                skipped += 1
-                continue
-            }
-            // The vault ceiling is checked per entry, as the phone does: reaching it fails the
-            // whole batch instead of importing the first few.
-            guard proposed.count < InputPolicy.maxEntries else { return .saveFailed }
-            // Imported entries are stamped as just used, so they lead a **Last used** list.
-            guard let imported = try? SharedEntryMutationAdapter.markImported(entry, now: stamp) else {
-                message = "The imported entry could not be prepared."; return .saveFailed
-            }
-            distinct.insert(entry)
-            proposed.append(imported)
-            accepted.append(imported)
+        guard result.error == nil, let imported = result.json,
+              let current = try? entryDocuments.encode(entries) else { return .saveFailed }
+        let plan = MigrationInstallPlanner().plan(currentDocument: current, importedDocument: imported, now: EntryUsage.nowMillis(now))
+        guard plan.error == nil, let json = plan.json, let proposed = try? entryDocuments.decode(json) else {
+            message = plan.error
+            return .saveFailed
         }
-        guard !accepted.isEmpty else {
+        guard plan.added > 0 else {
             message = nil
-            return .imported(added: 0, skipped: skipped)
+            return .imported(added: 0, skipped: Int(plan.skipped))
         }
-        guard commit(proposed) else { return .saveFailed }
-        // Android shows the tab of the first imported account.
-        if let first = accepted.first { category = SharedEntryListAdapter.category(first) }
-        return .imported(added: accepted.count, skipped: skipped)
+        guard isUnlocked, generation == authority, persistedRevision == revision, commit(proposed) else { return .saveFailed }
+        let first = Int(plan.firstAddedIndex)
+        if proposed.indices.contains(first) { category = SharedEntryListAdapter.category(proposed[first]) }
+        return .imported(added: Int(plan.added), skipped: Int(plan.skipped))
     }
 
     /// The one place an imported account is put into the vault, so a link and a QR code share the

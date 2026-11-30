@@ -15,6 +15,16 @@ kotlin {
     // Match the published Compose iOS variants: ARM64 devices and Apple Silicon simulators.
     iosArm64()
     iosSimulatorArm64()
+    targets.named('iosSimulatorArm64') {
+        // Foundation services run inside a bare Kotlin/Native test executable, not an app bundle.
+        // Give only that executable a stable main-bundle identity via its Mach-O info section.
+        // This is not an app/framework setting and does not bypass file coordination.
+        binaries.withType(org.jetbrains.kotlin.gradle.plugin.mpp.TestExecutable).configureEach {
+            def testInfo = project.file('src/iosTest/resources/TestExecutableInfo.plist')
+            linkerOpts '-sectcreate', '__TEXT', '__info_plist', testInfo.absolutePath
+            linkTaskProvider.configure { inputs.file(testInfo) }
+        }
+    }
     sourceSets {
         iosMain.dependencies {
             implementation 'dev.whyoleg.cryptography:cryptography-provider-openssl3-prebuilt:0.6.0'

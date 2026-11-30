@@ -1208,3 +1208,171 @@ controller's existing missing-kind rejection, rather than coercing unknown kinds
 unwrapping them. Added a source regression assertion. Local validation: 893 Python checks
 completed successfully (three skipped), boundaries and whitespace checks passed. No Swift
 compiler/Xcode build was run; native compilation still requires the Apple CI rerun.
+
+### Step 1 follow-up: file arrival, previews and migration installation
+
+Common `PortableFileArrivalController` now owns supported-format routing, file-source/session
+admission, Thunderbird preview-count admission, existing plaintext FairEmail immediate-import
+sequencing, safe failure routing and cleanup effects. Native adapters only inspect/decode the
+selected bytes and execute the requested capability. Unknown formats are rejected rather than
+treated as generic vault backups. A fresh source token identifies each selected file; removed
+the old native byte-equality duplicate suppression (the root's picker/request admission still
+rejects duplicate/stale callbacks). New selections dismiss/revoke previous operation state.
+
+Common file-preview requests now own FairEmail/browser-password read admission, busy/error
+state, one-use read handoff, count validation and confirmation readiness. FairEmail credentials
+are retained privately by the common controller between accepted preview and one confirmation,
+not in rendered drafts. Failed installation requires rereading these formats. Thunderbird can
+retry a failed commit against its unchanged, already-previewed source. Password/mode edits,
+source replacement, cancellation, missing data and stale authority invalidate readiness. Native
+preview/import adapters recheck request source/generation/foreground state before execution.
+
+`MigrationInstallPlanner` owns ordered account-identity deduplication against both the current
+vault and earlier imported entries, stamping only newly accepted entries, all-or-nothing capacity
+admission, candidate serialization, counts and first-added position. Swift's merge/stamping loop
+was deleted. The native store decodes the common candidate and atomically persists it before
+publication; it also rechecks generation and persisted revision immediately before committing.
+Identical-account-only imports remain no-write successes, even when the vault is full.
+
+Navigation cleanup now preserves buffers within the same import operation but cancels/releases
+them when another operation replaces it, as well as on dismissal/background. No compatibility
+or parser/storage fallback was introduced. This completes this follow-up's iOS file-arrival,
+FairEmail/browser-preview and migration-candidate extraction, NOT the full application migration:
+OS picker/bounded-read adapters, other platform workflow adoption, native persistence capabilities,
+automatic backup and hardware/session cutovers remain. Restore/LinSCP/preferences already use
+the earlier common submission paths; this change does not claim those native capabilities are
+removed or that every platform has adopted the new arrival controller.
+
+Validation on this revision:
+- 172 portable presentation Kotlin JVM tests passed (12 new arrival/preview tests).
+- 161 shared-domain common JVM tests passed (four new migration-installation tests).
+- 895 Python checks completed successfully (three skipped), including two new live-routing guards.
+- Common Kotlin compiled with `-Werror`; shared-boundary and whitespace checks passed.
+- No Swift/Xcode builds or Apple simulator execution were run. Prior Apple coordination and
+  integration fixes still need native verification; JVM/source checks are not that evidence.
+
+### Automatic-backup settings and submission follow-up
+
+The automatic-backup form is now projected entirely by common Kotlin from a service-state DTO.
+It preserves foreground-only/full-vault-copy versus separate encrypted export explanations,
+restored folder/timing/mode display, retention controls and forget-configuration controls.
+Deleted the Swift automatic-backup row builder and enable-form parsing/credential-validation
+branch. Common requests own timing/password validation, private one-use redacted credentials,
+busy/error state, run/folder action admission and generation-bound completion. Copy mode drops
+hidden separate passwords. Enable success requires actual credential handoff and an enabled
+service; forget failure retains explicit guidance that configuration may resume on later unlock.
+Disable remains allowed during worker activity so it can revoke detached work.
+
+Native code still supplies the selected directory capability, checks foreground/session authority
+before execution, configures the existing backup service and performs encrypted configuration
+storage/removal. Folder callbacks cannot mutate selection during a pending settings request.
+The Swift worker, timer/lifecycle wiring and automatic remembered-configuration restoration
+remain unfinished; this follow-up does NOT claim automatic-backup orchestration or broader
+step 1 is complete. No native fallback or parallel settings implementation was retained.
+
+Validation: 179 portable presentation Kotlin JVM tests passed (seven new backup settings tests),
+896 Python checks completed successfully (three skipped), shared boundary and whitespace checks
+passed. Common Kotlin compiled with warnings treated as errors. No Swift/Xcode build or Apple
+simulator execution was run; source/JVM validation is not native integration evidence.
+
+### Automatic-backup runtime/effect ownership follow-up
+
+Common `AutomaticBackupRuntime` now owns the live Apple backup runtime's enabled/busy/failed
+state, status messages, coalesced-change decisions, begin/completion admission, catch-up versus
+periodic scheduling, explicit disable, storage failure, restore failure and notice dismissal.
+It wraps the existing common schedule and emits typed START/SCHEDULE/STOP/NONE effects. A
+foreign/cancelled ticket cannot stop new work or overwrite its message; stale generation or
+revoked admission stops without falsely reporting a destination/storage failure. Re-enabling
+while work is busy is rejected. Snapshot failure revokes its ticket before any late success.
+
+Deleted Swift's duplicate runtime flags, status construction, interval/message calculation and
+completion scheduling decision tree. `SessionAutomaticBackup` executes the resulting timer and
+cleanup effects, retains its serial worker/locking token and scoped native inputs, and keeps
+mutation-time work cancellation/readback/retention enforcement. STOP cancels the timer/work,
+releases credentials/directory grants and notifies the host without resetting the common
+failure notice. Existing coordinator/provider failure behavior remains fail-closed; no fallback.
+
+Still unfinished: detached worker/input handoff and crypto execution orchestration, native timer
+bindings themselves, remembered-configuration load/resume sequencing, remaining iOS service
+replacement, and other-platform adoption of this runtime owner. This is not a claim of complete
+automatic backups or complete step 1.
+
+Validation: 167 shared-domain common Kotlin JVM tests passed (six new runtime tests), 896 Python
+checks completed successfully (two skipped), shared-boundary and whitespace checks passed.
+Common Kotlin compiled with `-Werror`. No Swift/Xcode build or Apple simulator execution was run.
+
+### Remembered automatic-backup resume sequencing
+
+Common `PortableAutomaticBackupResumeController` now owns load/admit/resume/discard ordering,
+missing-record versus failure handling, generation checks, cancellation, reentrancy exclusion
+and post-resume state verification. The host calls that owner instead of maintaining a second
+restore decision tree. Decrypted native configuration is held by an opaque one-use capability;
+its action is removed before execution and discarded on every completion path. Native session
+and generation admission remains checked before configuration. Revocation, closing and settings
+submission cancel pending resume sequencing. No raw password/bookmark enters the UI contract.
+
+Native credential decoding, directory resolution, worker/input handoff, timer bindings and the
+remaining native service replacement are still outstanding; this slice does not complete step 2.
+No compatibility path or fallback was added.
+
+Validation: 185 presentation Kotlin JVM tests passed (six resume tests); 897 Python checks
+completed successfully (two skipped). Shared-boundary and whitespace checks passed. Kotlin
+compiled with `-Werror`; no Swift/Xcode build or simulator execution was performed. Source routing
+checks are not native ABI or integration verification.
+
+### Detached automatic-backup handoff authority
+
+`AutomaticBackupHandoff` now owns the queued/running/delivered/cancelled worker authority.
+It permits one input transfer, denies mutation before transfer or after cancellation, and consumes
+completion authority exactly once. The Apple worker uses this owner under its existing lock for
+all four operations. Removed the duplicate Swift cancellation flag and artificial interchange
+preview/count/generation-zero lifecycle. Completion now closes worker mutation authority before
+publishing to the runtime; cancelled or duplicate completion cannot publish.
+
+The native adapter still holds/drops its pending payload under the same lock and retains the
+security-scoped lease through execution. This is handoff authority, not full worker migration:
+crypto execution sequencing, native queue/timer bindings and credential service replacement remain.
+Provider mutation-time admission and readback/retention checks are unchanged. Cancellation does
+not promise to undo a provider write already executing.
+
+Validation: 172 shared-domain Kotlin JVM tests passed, including five handoff tests; 898 Python
+checks completed successfully (two skipped). Common Kotlin compiled with `-Werror`; shared-boundary
+and whitespace checks passed. No Swift/Xcode build or simulator execution was performed.
+
+### Remembered configuration model and serialization
+
+Common Kotlin now creates and decodes validated `AutomaticBackupConfigurationRecord` values,
+including export/vault-copy mode, timing, retention, password and bounded opaque bookmarks.
+The record provides the canonical persistence document and detached bookmark bytes; its diagnostic
+representation is redacted. Unsupported/malformed/duplicate-field documents never project a
+partial configuration. Existing credential encryption and canonical validation remain in place.
+
+Deleted the Swift Codable configuration schema, JSON encoding/decoding and duplicated mode/version
+interpretation. The remaining configuration wrapper projects common values, converts native URLs
+and bridges bookmark creation/resolution. Bookmark bytes are decoded in Kotlin and cleared after
+native resolution. Immutable sensitive strings cannot promise physical zeroization. There is no
+compatibility or migration path for unsupported configurations.
+
+Validation: 177 shared-domain Kotlin JVM tests passed (five new typed configuration tests covering
+round trips/escaping, modes, bounds, malformed schemas and bookmark ownership). 898 Python checks
+completed successfully (two skipped); shared-boundary and whitespace checks passed. Kotlin
+compiled with `-Werror`. No Swift/Xcode build or simulator execution was run.
+
+Step 2 remains incomplete: native worker crypto sequencing, queue/timer bindings, remaining
+credential-service/native-wrapper replacement and other-platform owner adoption remain outstanding.
+
+### Foundation coordinator CI failure: test executable identity candidate
+
+Apple CI still reports Cocoa 512 with zero accessor invocations for both real-directory write
+and accessor-exception containment. Ordinary writing intent did not resolve it. These failures
+occur before the managed-directory executor and do not establish a crypto/write/retention bug.
+No underlying NSError was reported, so the root cause remains unconfirmed.
+
+Added a stable main-bundle identity to the simulator Kotlin/Native TEST EXECUTABLE only, using
+an embedded Mach-O __info_plist section. The link task tracks that plist as an input. Both real
+coordination tests assert Foundation sees that identity before exercising coordination. This is
+a test-host hypothesis, not a verified fix; the next Apple CI run must still execute and pass
+both tests. No production coordinator behavior, fallback, test skips or success criteria changed.
+
+Local validation: 899 Python checks completed successfully (two skipped); shared-boundary and
+whitespace checks passed. Linux cannot execute the Apple tests; no Swift/Xcode build was run.

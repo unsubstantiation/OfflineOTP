@@ -104,5 +104,8 @@ class PortableVaultContainerWiringTest(unittest.TestCase):
         self.assertIn('automaticVaultCopyMode = config.vaultCopy', desktop)
         self.assertIn('initialVaultCopy = automaticVaultCopyMode', desktop)
         swift = source("ios/App/Sources/ComposeVaultHost.swift")
-        restore = swift.split('if let config = try store.loadAutomaticBackupConfiguration()', 1)[1]
-        self.assertIn('draft["automaticVaultCopy"] ?? String(automaticVaultCopyMode)', swift)
+        self.assertIn('guard let config = try store.loadAutomaticBackupConfiguration()', swift)
+        self.assertIn('self.automaticVaultCopyMode = config.vaultCopy', swift)
+        self.assertIn('vaultCopy: automaticBackup.enabled ? automaticBackup.vaultCopy : automaticVaultCopyMode', swift)
+        common = source("ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableAutomaticBackupSettings.kt")
+        self.assertIn('draft["automaticVaultCopy"]?.let { it == "true" } ?: state.vaultCopy', common)

@@ -46,7 +46,7 @@ final class VaultComposeViewController: UIViewController {
     }
 }
 
-final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceActions, PortablePayloadImportPort {
+final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceActions, PortablePayloadImportPort, PortableFileArrivalPort, PortableAutomaticBackupResumePort {
     let store: VaultStore
     let presentation = PortableVaultPresentation()
     let onExport: (Data, String) -> Void
@@ -71,7 +71,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         set { controller.replaceDraft(values: newValue) }
     }
     private var pendingImport = Data()
-    private var lastImported = Data()
+    private let fileArrival = PortableFileArrivalController()
     private let payloadImport = PortablePayloadImportController()
     private let hardwareReader = HardwareOathReader()
     private let hardwareWriter = HardwareOathWriter()
@@ -79,6 +79,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
     private var hardwareCopyFields: String?
     private let hardwareFido = HardwareFidoReader()
     private let automaticBackup = SessionAutomaticBackup()
+    private let automaticResume = PortableAutomaticBackupResumeController()
     private var backupChanges: AnyCancellable?
     private var automaticVaultCopyMode = true
     private var automaticFolder: URL?
@@ -176,6 +177,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
     }
 
     private func revokeNativeCapabilities() {
+        automaticResume.cancel()
         presentation.clearFrame()
         cardIdentities = [:]; displayedEntries = [:]
         nativeRequestID = UUID()
@@ -581,6 +583,19 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         if cleanup.cancelHardware {
             hardwareWriter.cancel(); hardwareCopyIndex = nil; hardwareCopyFields = nil; hardwareFido.cancel(); hardwareReader.cancel(); hardwareBusy = false; hardwareAccounts = []; hardwareCode = nil; hardwareCodeExpiry = nil; hardwareMessage = ""
         }
+        if cleanup.cancelMigrationImport {
+            store.cancelMigrationImport()
+            payloadImport.cancel()
+        }
+        if cleanup.clearLinScpImport {
+            linScpPendingData = Data()
+            linScpMasterKeyData = Data()
+            linScpCandidates = []
+        }
+        if cleanup.clearPendingImport {
+            fileArrival.cancel()
+            pendingImport = Data()
+        }
         controller.open(key: key, generation: Int64(store.generation), keepDraft: keepDraft)
         if !keepDraft {
             editorIndex = nil
@@ -589,6 +604,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
     }
 
     func closeSurface() {
+        fileArrival.cancel()
         let cleanup = surfaceNavigation.cleanup(nextKey: "", dismissing: true)
         if cleanup.cancelRestore { store.cancelPendingRestore() }
         nativeRequestID = UUID()
@@ -616,7 +632,6 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         openedFields = nil
         openedGeneration = nil
         emailSecretsVisible = false
-        lastImported = Data()
         presentation.updateSurface(state: nil)
     }
 
@@ -909,35 +924,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         case "settings": return settingsSurfaces.settings(state: settingsSnapshot())
         case "backups": return settingsSurfaces.backups(appendDateTime: store.backupAppendDateTime, message: store.message ?? "")
         case "automaticBackup":
-            var rows = [
-                row("automaticInfo", "Automatic full-file backups or encrypted exports for this unlocked foreground session", kind: "info", detail: "Runs after successful vault saves (coalesced), at the selected interval, and on request. Configuration and separate backup password are remembered encrypted under the vault key, outside preferences. Resumes after unlock/foreground; never while locked. Key/password changes may require reconfiguration. Full-file mode copies the saved portable vault unchanged and uses its recovery password. Password-encrypted exports remain separate. No OS background scheduling. Writes to OfflineOTP-automatic; retention only removes matching files after a successful new backup. Keep a separate verified backup."),
-                row("automaticStatus", automaticBackup.message, kind: "info")]
-            if automaticBackup.enabled {
-                rows += [row("automaticActiveFolder", "Destination folder", value: automaticFolder?.path ?? store.folderPath, kind: "info"),
-                         row("automaticEncryption", "Encryption", value: automaticBackup.vaultCopy ? "Vault recovery password (file copy)" : "Backup password", kind: "info"),
-                         row("automaticActivePolicy", "Periodic interval / retention", value: "\(automaticMinutes) minutes / \(automaticKeep) files", kind: "info"),
-                         row("automaticRun", "Back up now", enabled: !automaticBackup.busy),
-                         row("automaticDisable", "Disable and forget saved configuration")]
-            } else {
-                rows += [
-                    row("automaticDestination", "Destination folder", value: automaticFolder?.path ?? store.folderPath, kind: "info"),
-                    row("automaticChooseFolder", "Choose destination folder…"),
-                    row("automaticVaultCopy", "Full saved vault file copies (no extra encryption layer)", kind: "toggle", checked: (draft["automaticVaultCopy"] ?? String(automaticVaultCopyMode)) == "true")]
-                if (draft["automaticVaultCopy"] ?? String(automaticVaultCopyMode)) == "true" {
-                    rows.append(row("automaticCopyInfo", "Copies the saved encrypted vault unchanged; recover each copy using the vault recovery password at the time. No separate backup password. Migrate a legacy vault in Backups first. Does not include preferences or device unlock credentials.", kind: "info"))
-                } else {
-                    rows += [row("automaticPassword", "Separate backup password", value: draft["automaticPassword"] ?? "", kind: "secure"),
-                             row("automaticConfirmation", "Confirm backup password", value: draft["automaticConfirmation"] ?? "", kind: "secure")]
-                }
-                rows += [row("automaticMinutes", "Interval minutes (1–1440)", value: draft["automaticMinutes"] ?? String(automaticMinutes), kind: "text"),
-                         row("automaticKeep", "Backups to retain (1–100)", value: draft["automaticKeep"] ?? String(automaticKeep), kind: "text"),
-                         row("automaticEnable", "Enable and remember encrypted")]
-            }
-            if !automaticBackup.enabled && store.hasAutomaticBackupConfiguration {
-                rows.append(row("automaticDisable", "Forget saved configuration"))
-            }
-            return surface(key: key, title: "Automatic encrypted backups", sections: [PortableSection(title: "", rows: rows)],
-                confirmLabel: "Done", dismissLabel: "Close", showConfirm: false)
+            return controller.automaticBackupSurface(state: automaticBackupState())
         case "hardwareSeedCopy":
             var rows = [row("hardwareSeedInfo", "Export an OTP seed to a security key", kind: "info",
                 detail: "The seed leaves this vault and is stored on the connected key. No existing ID is overwritten. This does not remove the vault entry. HOTP copies start at the vault counter but will advance independently; avoid using both copies.")]
@@ -1717,12 +1704,46 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         return completion.message
     }
 
-    private func submitFileImport() -> String? {
-        guard let request = controller.beginFileImport(sessionGeneration: Int64(store.generation),
-                authorized: active && foreground && store.isUnlocked, hasData: !pendingImport.isEmpty) else {
+    private func admitsFileRequest(source: String, authority: Int64) -> Bool {
+        active && foreground && store.isUnlocked && !pendingImport.isEmpty &&
+            authority == Int64(store.generation) && source == nativeRequestID.uuidString
+    }
+
+    private func previewFileImport() -> String? {
+        guard let request = controller.beginFilePreview(source: nativeRequestID.uuidString, hasData: !pendingImport.isEmpty,
+            sessionGeneration: Int64(store.generation), authorized: active && foreground && store.isUnlocked) else {
             return controller.submitError.isEmpty ? nil : controller.submitError
         }
         presentation.updateSurface(state: surfaceState(surfaceKey))
+        guard admitsFileRequest(source: request.source, authority: request.authority) else {
+            _ = controller.completeFilePreview(request: request, count: -1, safeError: nil, source: nativeRequestID.uuidString,
+                sessionGeneration: Int64(store.generation), authorized: false)
+            return nil
+        }
+        let count: Int?
+        switch request.operation {
+        case "fairEmailImport": count = store.previewFairEmailBackupCount(data: pendingImport, password: request.takePassword())
+        case "passwordImportChoice": count = store.previewBrowserPasswordsCount(filename: "passwords.csv", data: pendingImport,
+            mode: request.archive ? .archive : .individual)
+        default: count = nil
+        }
+        let completion = controller.completeFilePreview(request: request, count: Int64(count ?? -1), safeError: store.message,
+            source: nativeRequestID.uuidString, sessionGeneration: Int64(store.generation), authorized: active && foreground && store.isUnlocked)
+        guard completion.accepted else { return nil }
+        return completion.message.isEmpty ? nil : completion.message
+    }
+
+    private func submitFileImport() -> String? {
+        guard let request = controller.beginFileImport(sessionGeneration: Int64(store.generation),
+                authorized: active && foreground && store.isUnlocked, hasData: !pendingImport.isEmpty, source: nativeRequestID.uuidString) else {
+            return controller.submitError.isEmpty ? nil : controller.submitError
+        }
+        presentation.updateSurface(state: surfaceState(surfaceKey))
+        guard admitsFileRequest(source: request.source, authority: request.authority) else {
+            _ = controller.completeFileImport(request: request, saved: false, addedCount: -1, safeError: nil,
+                sessionGeneration: Int64(store.generation), authorized: false)
+            return nil
+        }
         let plan: RestorePlan?
         switch request.operation {
         case "fairEmailImport": plan = store.importFairEmailBackup(data: pendingImport, password: request.takePassword())
@@ -2325,35 +2346,17 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             openSurface("automaticBackup")
             return nil
         case "automaticEnable":
-            guard surfaceKey == "automaticBackup", surfaceEpoch == store.generation else { return "Reopen automatic backup settings." }
-            let selectedVaultCopy = (draft["automaticVaultCopy"] ?? String(automaticVaultCopyMode)) == "true"
-            let passwordInput = draft.removeValue(forKey: "automaticPassword") ?? ""
-            let confirmationInput = draft.removeValue(forKey: "automaticConfirmation") ?? ""
-            let password = selectedVaultCopy ? "" : passwordInput
-            let confirmation = selectedVaultCopy ? "" : confirmationInput
-            guard let minutes = Int(draft["automaticMinutes"] ?? String(automaticMinutes)), let keep = Int(draft["automaticKeep"] ?? String(automaticKeep)) else { return "Enter a valid interval and retention limit." }
-            let destination = automaticFolder ?? URL(fileURLWithPath: store.folderPath, isDirectory: true)
-            guard configureAutomaticBackups(destination: destination, password: password, confirmation: confirmation,
-                minutes: minutes, keep: keep, remember: true, vaultCopy: selectedVaultCopy) else {
-                return "Could not enable or remember backups. Check destination permissions, matching passwords, interval and retention."
-            }
-            return nil
+            return submitAutomaticBackup(action: "enable")
         case "automaticChooseFolder":
-            guard surfaceKey == "automaticBackup", !automaticBackup.enabled else { return nil }
+            guard controller.automaticBackupActionAllowed(action: "chooseFolder", state: automaticBackupState(),
+                sessionGeneration: Int64(store.generation), authorized: active && foreground && store.isUnlocked) else { return nil }
             onImport("automaticBackupFolder")
             return nil
         case "automaticDisable":
-            guard surfaceKey == "automaticBackup" else { return nil }
-            nativeRequestID = UUID()
-            automaticBackup.disable()
-            do { try store.forgetAutomaticBackupConfiguration() }
-            catch { automaticBackup.reportRestoreFailure(); return "Could not remove saved configuration. It may resume on a later unlock." }
-            automaticFolder = nil; automaticMinutes = Int(BackupAutomationPolicy().defaultMinutes); automaticKeep = Int(BackupAutomationPolicy().defaultRetention)
-            automaticVaultCopyMode = true
-            draft.removeValue(forKey: "automaticMinutes"); draft.removeValue(forKey: "automaticKeep")
-            return nil
+            return submitAutomaticBackup(action: "disable")
         case "automaticRun":
-            guard surfaceKey == "automaticBackup" else { return nil }
+            guard controller.automaticBackupActionAllowed(action: "run", state: automaticBackupState(),
+                sessionGeneration: Int64(store.generation), authorized: active && foreground && store.isUnlocked) else { return nil }
             automaticBackup.runNow()
             return nil
         case "hardwareSeedCopy":
@@ -2478,13 +2481,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             message(store.backupAppendDateTime ? "Backup filenames will include timestamps." : "Backup filenames will omit timestamps.")
             return nil
         case "passwordImportPreview":
-            let mode: PasswordImport.Mode = draft["passwordImportMode"] == "archive" ? .archive : .individual
-            guard let count = store.previewBrowserPasswordsCount(
-                filename: "passwords.csv", data: pendingImport, mode: mode) else {
-                return store.message ?? "That password file could not be imported."
-            }
-            draft["previewCount"] = String(count)
-            return nil
+            return previewFileImport()
         case "archiveExport":
             guard store.entries.contains(where: { $0.kind == .passwordArchive }) else {
                 return "There are no stored password archives in this vault."
@@ -2565,14 +2562,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         case "restorePreview":
             return previewRestore()
         case "fairEmailPreview":
-            guard let count = store.previewFairEmailBackupCount(
-                data: pendingImport,
-                password: draft["password"].flatMap({ $0.isEmpty ? nil : $0 })
-            ) else {
-                return store.message ?? "The FairEmail backup could not be read."
-            }
-            draft["previewCount"] = String(count)
-            return nil
+            return previewFileImport()
         case "qrCamera":
             if surfaceKey != "uriImport" {
                 closeSurface()
@@ -2825,7 +2815,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
 
     /// Native document pickers hand bytes to the shared restore dialog. Nothing is applied here.
     func imported(data: Data, kind: String) {
-        guard active, store.isUnlocked, !data.isEmpty else { return }
+        guard active, foreground, store.isUnlocked, !data.isEmpty else { return }
         if kind == "linScpKey" {
             guard controller.acceptsLinScpSource(sessionGeneration: Int64(store.generation), authorized: active && foreground && store.isUnlocked),
                 controller.invalidateLinScpRead() else { return }
@@ -2835,72 +2825,141 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             refresh()
             return
         }
-        guard data != lastImported else { return }
+        closeSurface()
         noteActivity()
-        lastImported = data
         pendingImport = data
-        if kind == "fairEmail" {
-            linScpPendingData = Data()
-            linScpMasterKeyData = Data()
-            if !store.needsFairEmailPassword(data),
-               let plan = store.importFairEmailBackup(data: data, password: nil) {
-                pendingImport = Data()
-                lastImported = Data()
-                message(BackupWording.restoreSummary(plan, replace: false))
-                return
-            }
-            draft = [:]
-            openSurface("fairEmailImport", keepDraft: true)
-            return
-        }
-        if kind == "passwordsCsv" {
-            linScpPendingData = Data()
-            linScpMasterKeyData = Data()
-            draft = [:]
-            openSurface("passwordImportChoice", keepDraft: true)
-            return
-        }
-        if kind == "thunderbird" {
-            linScpPendingData = Data()
-            linScpMasterKeyData = Data()
-            guard let count = store.previewThunderbirdBackupCount(data: data) else {
-                pendingImport = Data()
-                lastImported = Data()
-                message(store.message ?? "That file is not a valid Thunderbird CSV export.")
-                return
-            }
-            draft = ["previewCount": String(count)]
-            openSurface("thunderbirdConfirm", keepDraft: true)
-            return
-        }
-        if kind == "linScp" {
-            closeSurface()
-            linScpPendingData = data
+        let source = nativeRequestID
+        let result = fileArrival.submit(port: self, kind: kind)
+        guard nativeRequestID == source else { return }
+        guard result.accepted else { pendingImport = Data(); return }
+        if result.clearSource { pendingImport = Data() }
+        if result.destination == "linScpImport" {
+            linScpPendingData = pendingImport
+            pendingImport = Data()
             linScpMasterKeyData = Data()
             linScpCandidates = []
             controller.openLinScpImport(generation: Int64(store.generation))
             presentation.updateSurface(state: controller.linScpImportSurface(keySelected: false))
-            return
+        } else if !result.destination.isEmpty {
+            draft = result.draft
+            openSurface(result.destination, keepDraft: true)
+            controller.bindFileImportSource(source: nativeRequestID.uuidString, previewCount: result.previewCount)
         }
-        draft = ["password": ""]
-        openSurface(kind == "preferences" ? "prefsConfirm" : "restore", keepDraft: true)
+        if !result.message.isEmpty { message(result.message) }
+    }
+
+    func fileArrivalContext() -> PortableFileArrivalContext {
+        PortableFileArrivalContext(generation: Int64(store.generation), source: nativeRequestID.uuidString,
+            permitted: active && foreground && store.isUnlocked, hasFile: !pendingImport.isEmpty)
+    }
+
+    private func admitsFileArrival(_ request: PortableFileArrivalRequest) -> Bool {
+        active && foreground && store.isUnlocked && !pendingImport.isEmpty &&
+            request.generation == Int64(store.generation) && request.source == nativeRequestID.uuidString
+    }
+
+    func inspectArrivingFile(request: PortableFileArrivalRequest) -> PortableFileInspection {
+        guard admitsFileArrival(request) else { return PortableFileInspection(requiresPassword: true, previewCount: -1, safeError: nil) }
+        switch request.kind {
+        case "fairEmail":
+            return PortableFileInspection(requiresPassword: store.needsFairEmailPassword(pendingImport), previewCount: -1, safeError: nil)
+        case "thunderbird":
+            let count = store.previewThunderbirdBackupCount(data: pendingImport)
+            return PortableFileInspection(requiresPassword: false, previewCount: Int64(count ?? -1), safeError: store.message)
+        default:
+            return PortableFileInspection(requiresPassword: false, previewCount: -1, safeError: nil)
+        }
+    }
+
+    func importArrivingPlainEmail(request: PortableFileArrivalRequest) -> PortableFileAutoImport {
+        guard request.kind == "fairEmail", admitsFileArrival(request) else { return PortableFileAutoImport(saved: false, addedCount: -1) }
+        let plan = store.importFairEmailBackup(data: pendingImport, password: nil)
+        return PortableFileAutoImport(saved: plan != nil, addedCount: Int64(plan?.added ?? -1))
+    }
+
+    private func automaticBackupState() -> PortableAutomaticBackupState {
+        PortableAutomaticBackupState(enabled: automaticBackup.enabled, workerBusy: automaticBackup.busy,
+            vaultCopy: automaticBackup.enabled ? automaticBackup.vaultCopy : automaticVaultCopyMode,
+            minutes: Int64(automaticMinutes), keep: Int64(automaticKeep), folder: automaticFolder?.path ?? store.folderPath,
+            status: automaticBackup.message, remembered: store.hasAutomaticBackupConfiguration)
+    }
+
+    private func submitAutomaticBackup(action: String) -> String? {
+        let destination = automaticFolder ?? URL(fileURLWithPath: store.folderPath, isDirectory: true)
+        guard let request = controller.beginAutomaticBackup(action: action, state: automaticBackupState(),
+            sessionGeneration: Int64(store.generation), authorized: active && foreground && store.isUnlocked) else {
+            return controller.submitError.isEmpty ? nil : controller.submitError
+        }
+        automaticResume.cancel()
+        presentation.updateSurface(state: controller.automaticBackupSurface(state: automaticBackupState()))
+        var succeeded = false
+        if active && foreground && store.isUnlocked && request.authority == Int64(store.generation) {
+            if request.action == "enable", let password = request.takePassword() {
+                succeeded = configureAutomaticBackups(destination: destination, password: password, confirmation: password,
+                    minutes: Int(request.minutes), keep: Int(request.keep), remember: true, vaultCopy: request.vaultCopy)
+            } else if request.action == "disable" {
+                nativeRequestID = UUID()
+                automaticBackup.disable()
+                do {
+                    try store.forgetAutomaticBackupConfiguration()
+                    automaticFolder = nil
+                    automaticMinutes = Int(BackupAutomationPolicy().defaultMinutes)
+                    automaticKeep = Int(BackupAutomationPolicy().defaultRetention)
+                    automaticVaultCopyMode = true
+                    succeeded = true
+                } catch { automaticBackup.reportRestoreFailure() }
+            }
+        }
+        let completion = controller.completeAutomaticBackup(request: request, succeeded: succeeded, enabled: automaticBackup.enabled,
+            sessionGeneration: Int64(store.generation), authorized: active && foreground && store.isUnlocked)
+        guard completion.accepted else { return nil }
+        return completion.message.isEmpty ? nil : completion.message
     }
 
     @objc private func restoreAutomaticBackups() {
-        guard active, foreground, store.isUnlocked, !automaticBackup.enabled, !automaticBackup.failed,
-              store.hasAutomaticBackupConfiguration else { return }
-        do {
-            if let config = try store.loadAutomaticBackupConfiguration() {
-                automaticVaultCopyMode = config.vaultCopy
-                guard configureAutomaticBackups(destination: try config.destination(), password: config.password,
-                    confirmation: config.password, minutes: config.minutes, keep: config.keep, remember: false,
-                    vaultCopy: config.vaultCopy) else {
-                    automaticBackup.reportRestoreFailure(); refresh(); return
-                }
-            }
-        } catch { automaticBackup.reportRestoreFailure() }
+        _ = automaticResume.restore(port: self)
         refresh()
     }
+
+    func backupResumeContext() -> PortableAutomaticBackupResumeContext {
+        PortableAutomaticBackupResumeContext(generation: Int64(store.generation), permitted: active && foreground && store.isUnlocked,
+            enabled: automaticBackup.enabled, failed: automaticBackup.failed, remembered: store.hasAutomaticBackupConfiguration,
+            settingsBusy: controller.submitting)
+    }
+
+    private final class AutomaticBackupResumeCapability: NSObject, PortableAutomaticBackupResumeConfiguration {
+        private var action: ((Int64) -> Bool)?
+        init(action: @escaping (Int64) -> Bool) { self.action = action }
+        func resume(generation: Int64) -> Bool {
+            let execute = action
+            action = nil
+            return execute?(generation) ?? false
+        }
+        func discard() { action = nil }
+    }
+
+    func loadBackupResumeConfiguration(generation: Int64) -> PortableAutomaticBackupResumeLoad {
+        guard active, foreground, store.isUnlocked, generation == Int64(store.generation) else {
+            return PortableAutomaticBackupResumeLoad(configuration: nil, failed: false)
+        }
+        do {
+            guard let config = try store.loadAutomaticBackupConfiguration() else {
+                return PortableAutomaticBackupResumeLoad(configuration: nil, failed: false)
+            }
+            let request = nativeRequestID
+            let capability = AutomaticBackupResumeCapability { [weak self] authority in
+                guard let self, self.acceptsNativeResult(request), authority == Int64(self.store.generation) else { return false }
+                self.automaticVaultCopyMode = config.vaultCopy
+                do {
+                    return self.configureAutomaticBackups(destination: try config.destination(), password: config.password,
+                        confirmation: config.password, minutes: config.minutes, keep: config.keep, remember: false, vaultCopy: config.vaultCopy)
+                } catch { return false }
+            }
+            return PortableAutomaticBackupResumeLoad(configuration: capability, failed: false)
+        } catch { return PortableAutomaticBackupResumeLoad(configuration: nil, failed: true) }
+    }
+
+    func reportBackupResumeFailure() { automaticBackup.reportRestoreFailure() }
 
     private func configureAutomaticBackups(destination: URL, password: String, confirmation: String,
                                            minutes: Int, keep: Int, remember: Bool, vaultCopy: Bool = false) -> Bool {
@@ -2933,7 +2992,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
 
     func selectedAutomaticBackupFolder(_ url: URL) {
         guard active, foreground, store.isUnlocked, surfaceKey == "automaticBackup", surfaceEpoch == store.generation,
-              !automaticBackup.enabled, url.isFileURL else { return }
+              !controller.submitting, !automaticBackup.enabled, url.isFileURL else { return }
         automaticFolder = url
         refresh()
     }
@@ -2979,6 +3038,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
     }
 
     private func close() {
+        automaticResume.cancel()
         closeSurface()
         nativeRequestID = UUID()
         active = false
@@ -2990,7 +3050,6 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         draft = [:]
         timer?.invalidate()
         pendingImport = Data()
-        lastImported = Data()
         payloadImport.cancel()
         linScpPendingData = Data()
         linScpMasterKeyData = Data()

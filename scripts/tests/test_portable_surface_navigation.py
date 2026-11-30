@@ -215,6 +215,7 @@ class PortableSurfaceNavigationTest(unittest.TestCase):
             self.assertIn('cleanup.' + name, opening)
             self.assertIn('cleanup.' + name, closing)
         for name in ['cancelMigrationImport', 'clearLinScpImport', 'clearPendingImport']:
+            self.assertIn('cleanup.' + name, opening)
             self.assertIn('cleanup.' + name, closing)
         self.assertLess(opening.index('hardwareWriter.cancel()'), opening.index('controller.open('))
         self.assertLess(closing.index('store.cancelMigrationImport()'), closing.index('controller.close()'))

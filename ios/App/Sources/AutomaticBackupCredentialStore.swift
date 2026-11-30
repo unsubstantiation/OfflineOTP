@@ -3,30 +3,31 @@ import OfflineOTPKit
 import OfflineOTPPresentation
 
 /// Local record only: folder grants and backup password are encrypted together under the vault key.
-struct AutomaticBackupConfiguration: Codable, CustomStringConvertible {
-    let mode: String?
-    let version: Int
-    let folder: String
-    let bookmark: Data?
-    let password: String
-    let minutes: Int
-    let keep: Int
-    init(folder: URL, password: String, minutes: Int, keep: Int, vaultCopy: Bool = false) throws {
-        guard !vaultCopy || password.isEmpty else { throw VaultCryptoError.invalidParameters }
-        version = vaultCopy ? 3 : 1
-        mode = vaultCopy ? "vault-copy" : nil
-        self.folder = folder.path; self.password = password; self.minutes = minutes; self.keep = keep
-        bookmark = try SharedBackupLocation.bookmark(folder)
-    }
-    var vaultCopy: Bool { version == 3 && mode == "vault-copy" }
+struct AutomaticBackupConfiguration: CustomStringConvertible {
+    private let record: AutomaticBackupConfigurationRecord
+    var password: String { record.password }
+    var minutes: Int { Int(record.minutes) }
+    var keep: Int { Int(record.keep) }
+    var vaultCopy: Bool { record.vaultCopy }
     var description: String { "AutomaticBackupConfiguration(redacted)" }
+    var document: String { record.document() }
+    init(folder: URL, password: String, minutes: Int, keep: Int, vaultCopy: Bool = false) throws {
+        guard let minutes = Int32(exactly: minutes), let keep = Int32(exactly: keep),
+              let value = AutomaticBackupConfigurationCodec().create(folder: folder.path, password: password,
+                minutes: minutes, keep: keep, vaultCopy: vaultCopy,
+                bookmarkBase64: try SharedBackupLocation.bookmark(folder)?.base64EncodedString()) else {
+            throw VaultCryptoError.invalidParameters
+        }
+        record = value
+    }
+    init(document: String) throws {
+        guard let value = AutomaticBackupConfigurationCodec().decode(text: document) else { throw VaultCryptoError.invalidParameters }
+        record = value
+    }
     func destination() throws -> URL {
-        var encoded = try JSONEncoder().encode(self)
-        defer { encoded.resetBytes(in: 0..<encoded.count) }
-        guard let text = String(data: encoded, encoding: .utf8),
-              AutomaticBackupConfigurationCodec().canonical(text: text) != nil,
-              !folder.isEmpty else { throw VaultCryptoError.invalidParameters }
-        return try SharedBackupLocation.destination(path: folder, bookmark: bookmark)
+        let bookmark = record.bookmarkBytes()
+        defer { if let bookmark { for index in 0..<bookmark.size { bookmark.set(index: index, value: 0) } } }
+        return try IosBackupLocation().destination(path: record.folder, bookmark: bookmark)
     }
 }
 
@@ -44,16 +45,11 @@ struct AutomaticBackupCredentialStore {
     }
     func save(_ config: AutomaticBackupConfiguration, key: [UInt8]) throws {
         _ = try config.destination()
-        var document = try JSONEncoder().encode(config)
-        defer { document.resetBytes(in: 0..<document.count) }
-        guard let text = String(data: document, encoding: .utf8) else { throw VaultCryptoError.invalidParameters }
-        try withKey(key) { try engine.save(directory: directory.path, key: $0, document: text) }
+        try withKey(key) { try engine.save(directory: directory.path, key: $0, document: config.document) }
     }
     func load(key: [UInt8]) throws -> AutomaticBackupConfiguration? {
         guard let text = try withKey(key, { try engine.load(directory: directory.path, key: $0) }) else { return nil }
-        var document = Data(text.utf8)
-        defer { document.resetBytes(in: 0..<document.count) }
-        let config = try JSONDecoder().decode(AutomaticBackupConfiguration.self, from: document)
+        let config = try AutomaticBackupConfiguration(document: text)
         _ = try config.destination()
         return config
     }

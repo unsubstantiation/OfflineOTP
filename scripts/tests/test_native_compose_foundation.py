@@ -463,7 +463,7 @@ class NativeComposeFoundationTest(unittest.TestCase):
             self.assertIn(email_key, host)
 
         self.assertIn('private var emailSecretsVisible = false', host)
-        self.assertIn('lastImported = Data()', host)
+        self.assertIn('fileArrival.cancel()', host)
         self.assertIn('onViewDetails = { onAction("details") }', ios_vc)
         self.assertIn('onExportArchive = if (rowValue("archiveMode") == "true")', ios_vc)
         self.assertIn('command == "archiveExportSelect" || command == "exportArchive"', host)
