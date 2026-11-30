@@ -534,3 +534,164 @@ strings. Native buffer cancellation/cleanup remains unchanged. All 36 portable
 Kotlin behavior tests passed (JVM 11, `-Werror`); all 874 Python tests passed, as did
 boundary and whitespace checks. No Swift compilation was run; Kotlin/Native
 execution for this change remains pending the dedicated validation gate.
+
+### Common controller: auto-lock submit flow
+
+The live auto-lock submit flow now uses `PortableVaultController` for complete
+form validation, operation request creation, busy/error presentation, duplicate
+submit blocking, port-outcome interpretation and success draft/navigation cleanup.
+The Apple handler only executes the settings write and maps its result; its delay
+parsing, background-policy validation, error wording and success decisions are
+removed. Existing platform write admission and atomic settings publication remain.
+
+Requests are identity-bound to a single submission and session generation. Closing,
+opening another form or replacing the draft invalidates pending presentation
+results. Wrong-session/locked completions cannot close or overwrite a newer form.
+This does not revoke an already executing write: capability implementations must
+still enforce session admission. The current write remains synchronous, while the
+common request/result API and busy projection also support delayed execution.
+
+Four new Kotlin tests cover malformed/missing/negative/overflow delays, Int32
+bounds, explicit/default lock policy, duplicate submission, blocked busy edits,
+failure/retry, invalid/unknown port outcomes, success cleanup and stale results.
+All 40 portable presentation tests pass (JVM 11, `-Werror`), all 876 Python checks
+pass, and boundary/whitespace checks pass. No Swift build was run. Native Kotlin
+execution of these changes remains pending. Other submit flows and Android/desktop
+adoption are still outstanding; this is not full shared-controller completion.
+
+### Common controller: quick-unlock enrollment submit
+
+Quick-unlock enrollment now delegates admission, busy/error projection, duplicate
+submission prevention, credential handoff, result interpretation and success
+cleanup to common Kotlin. The native caller executes enrollment and reports the
+existing user-safe service error, without reading credentials from the draft or
+choosing success/failure wording. Kotlin and host lifecycle checks both remain;
+credential verification and Keychain mutation are still executed by the service.
+
+A single-use request takes ownership of the password reference and removes it from
+the form draft before publishing busy state. Taking the password clears that
+request reference; close/open/draft replacement and accepted completions discard
+unconsumed credentials. Failed enrollment requires password re-entry rather than
+retaining the prior credential for retries. No physical immutable-string wiping
+is claimed. Late/duplicate completions cannot modify newer forms or sessions.
+
+Four new Kotlin tests cover handoff/redaction, busy and cross-flow rejection,
+retry/success, missing versus empty credentials, stale/cancelled requests and
+reference release. All 44 portable presentation behavior tests pass (JVM 11,
+`-Werror`), all 877 Python checks pass, as do boundary and whitespace checks.
+No Swift compilation was run; Kotlin/Native execution remains pending. Other
+submits, service ownership and Android/desktop adoption are not claimed complete.
+
+### Common controller: tag-edit submission
+
+Tag-edit submission now uses the common controller for missing/stale selection
+admission, comma/Unicode-newline parsing, busy/error projection, duplicate-submit
+blocking, port-result interpretation and success cleanup. The native host supplies
+the current selection-match snapshot, executes the synchronous tag write, and
+reports its user-safe service error. Domain normalization/count/length validation
+still runs in the write service; the presentation layer does not duplicate it.
+The previous native parsing, form validation and success/failure decisions are
+deleted. Empty drafts explicitly clear tags; missing drafts cannot submit.
+
+Requests carry the selected index and parsed values. The current native adapter
+checks the opened entry snapshot immediately before request creation and executes
+on the same thread; any future asynchronous executor must recheck stable identity
+and session before mutation, not rely on the earlier Boolean admission snapshot.
+As with other flows, stale completion rejection protects presentation state rather
+than revoking a write that has already executed.
+
+Four new Kotlin tests cover Unicode delimiters, whitespace/duplicate preservation,
+empty versus absent tags, invalid selections, busy/cross-flow rejection, safe errors,
+retry/success cleanup and stale lifecycle/session results. All 48 portable Kotlin
+behavior tests pass (JVM 11, `-Werror`); all 878 Python checks, shared boundary checks
+and whitespace checks pass. No Swift compilation ran; Kotlin/Native execution and
+Android/desktop adoption of this controller remain outstanding.
+
+### Common controller: delete confirmation submission
+
+Deletion now uses common Kotlin admission, request creation, duplicate-submit
+blocking, busy/error projection, safe-error fallback and success cleanup. The
+native host supplies a current entry-snapshot match and executes removal; the
+previous native outcome messages and confirmation policy are removed. Missing
+selection creates no request; changed selection requests dismissal after native
+cleanup, without publishing a fabricated entry. A missing opened snapshot now
+fails closed rather than bypassing identity checking.
+
+The selected-index request is not mutation authority. This adapter checks identity
+and executes synchronously on the presentation thread. A delayed executor must
+recheck stable identity and session at execution time. Stale completion rejection
+protects newer presentation state, not a previously executed write.
+
+Three new Kotlin tests cover missing/stale/unauthorized admission, cleanup ordering,
+busy and cross-flow rejection, safe/fallback failures, retry, success cleanup and
+late results after navigation/draft/session changes. All 51 portable Kotlin tests
+pass (JVM 11, `-Werror`); all 879 Python checks pass, as do shared boundaries and
+whitespace checks. No Swift build ran. Kotlin/Native verification, remaining flows
+and JVM-host adoption are still outstanding.
+
+### Common controller: artwork selection submission
+
+Artwork submission now uses Kotlin for admission, catalog membership validation,
+busy/error projection, duplicate-submit prevention, safe-error fallback and success
+cleanup. Empty selection remains a reset; missing selection retains the prior
+empty/reset behavior. Stale/missing entry identity requests picker dismissal before
+any mutation. The host forwards catalog and entry-match snapshots and executes the
+synchronous write; its duplicated draft parsing and outcome decisions are deleted.
+Domain catalog validation remains in the capability as a defense-in-depth check.
+
+The shared picker now consumes busy/error state from the portable frame: selection
+and search are disabled during writes, with a saving indicator and failure text.
+Dismissal remains available, invalidating late presentation results. Native identity
+and session checks must still guard writes, especially if execution becomes delayed.
+No platform fallback or parallel artwork controller was added.
+
+Four new Kotlin behavior tests cover catalog/reset admission, changed selection,
+loading/blocked edits, failures/retry, success cleanup and late lifecycle/session
+results. All 55 portable Kotlin tests pass (JVM 11, `-Werror`); all 880 Python checks,
+shared boundary checks and whitespace checks pass. The portable controller was
+compiled locally; Compose and Kotlin/Native compilation of the rendering changes
+remain remote verification gates. No Swift compilation ran. Remaining flows and
+Android/desktop controller adoption are still outstanding.
+
+### Common controller: encrypted export and unified pending request lifecycle
+
+Encrypted backup export now uses common Kotlin for password/confirmation validation,
+one-use password handoff, busy/error projection, duplicate-submit rejection and
+result admission. Password and confirmation references leave the draft before
+execution. A failure requires re-entry. The native caller generates ciphertext
+and only offers the result to the export capability after common completion is
+accepted. Dismissed, locked, wrong-session and replaced-form results cannot open
+a save/share flow. Generation success is not described as user save success.
+Full saved-vault copies remain a separate operation and are unchanged.
+
+All migrated submit flows now share one typed pending-request slot and one
+identity/session/surface completion gate. Cancellation centrally discards any
+unconsumed credential. Superseded per-flow pending slots and repeated completion
+admission blocks are deleted, not retained as a compatibility path. Native
+capability admission remains required; presentation cancellation does not revoke
+an operation already executing.
+
+Four new Kotlin tests cover validation, secret handoff/redaction, failure/retry,
+success cleanup, cancellation/stale file handoff and foreign-controller result
+rejection without disturbing the active request. All 59 portable Kotlin behavior
+tests pass (JVM 11, `-Werror`); all 881 Python checks pass. Shared boundary and
+whitespace checks pass. No Swift build ran. Kotlin/Native compilation/execution,
+remaining submit flows and Android/desktop adoption remain outstanding.
+
+### Kotlin/Native backup failure diagnostics follow-up
+
+Run 46343404176 (Kotlin-only validation) and run 46343466152 still report the same
+three runtime failures among 167 native tests: two bookmark/location tests and
+one coordinated backup test. They are not fixed or skipped by this branch.
+Downloading the completed logs and JUnit artifacts was blocked by the workspace's
+network restrictions, so no assertion-specific production change is justified yet.
+
+Shared-domain now configures FULL failed-test exception output on AbstractTestTask,
+which includes Kotlin/Native simulator tasks rather than just JVM Test tasks.
+Captured stdout/stderr stays disabled. The failing native assertions now have
+stage labels so the next console log identifies URL round-trip versus bookmark
+resolution, and coordinated write/readback/admission/prune checks. Assertions and
+cleanup behavior are unchanged. Eight diagnostic regression checks and shared
+boundaries/whitespace checks pass locally. Native runtime evidence remains needed:
+attach the failing TEST-*.xml reports or rerun Kotlin-only validation with these
+logging changes; no Swift compilation is needed for that investigation.

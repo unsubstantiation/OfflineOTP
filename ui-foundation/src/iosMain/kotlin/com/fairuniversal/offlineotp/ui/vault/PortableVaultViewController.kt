@@ -652,6 +652,8 @@ private fun RenderSharedSurface(
                 selected = rowValue("selected"),
                 catalogNames = names,
                 artwork = artwork,
+                busy = dialog.busy,
+                message = dialog.message,
                 unchangedLabel = rowValue("unchangedLabel").ifEmpty { "Reset to Default" },
                 onSelect = { chosen ->
                     surfaceActions.change("thumbnail", chosen)

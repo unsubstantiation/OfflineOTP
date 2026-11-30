@@ -653,7 +653,7 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertIn('row("hiddenLabel", "Password"', host)
         self.assertIn("SharedEntryDraftAdapter.preservingMetadata(of: store.entries[index], in: built)", host)
         self.assertIn('draft["tags"] = entry?.tags.joined(separator: ", ")', host)
-        self.assertIn('operationSurfaces.tags(entryTags: store.entries.map { $0.tags }, draft: draft)', host)
+        self.assertIn('controller.tagsSurface(entryTags: store.entries.map { $0.tags })', host)
         shared = (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultOperationSurfaces.kt').read_text()
         self.assertIn('draft["tags"].orEmpty().split(\',\')', shared)
 

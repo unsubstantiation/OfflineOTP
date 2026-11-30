@@ -8,11 +8,10 @@ ROOT = Path(__file__).resolve().parents[2]
 class PortableSurfaceNavigationTest(unittest.TestCase):
     def test_operation_form_definitions_and_tag_projection_are_deleted_from_swift(self):
         host = (ROOT / 'ios/App/Sources/ComposeVaultHost.swift').read_text()
-        for method in ['passwordChange(draft:', 'biometricEnable(draft:', 'restore(draft:',
+        for method in ['passwordChange(draft:', 'restore(draft:',
                        'fairEmailImport(draft:', 'pin(entryIndex:', 'counter(draft:',
-                       'backupExport(draft:', 'tags(entryTags:', 'linkImport(link:',
-                       'artwork(selected:', 'thunderbirdImport(previewCount:', 'storage(directory:',
-                       'deleteEntry(issuer:']:
+                       'linkImport(link:',
+                       'thunderbirdImport(previewCount:', 'storage(directory:']:
             self.assertIn('operationSurfaces.' + method, host)
         for title in ['Change vault password', 'Enable quick unlock', 'Restore encrypted backup',
                       'Import FairEmail backup', 'Enter mOTP PIN', 'Set HOTP counter',
@@ -35,7 +34,7 @@ class PortableSurfaceNavigationTest(unittest.TestCase):
         host = (ROOT / 'ios/App/Sources/ComposeVaultHost.swift').read_text()
         for method in ['passwordImportChoice(previewCount:', 'tokenUsageNotice(dontShowAgain:',
                        'searchFields(selected:', 'sortEntries(selected:', 'searchSelection(raw:',
-                       'cardDisplay(current:', 'autoLock(currentSeconds:', 'about(']:
+                       'cardDisplay(current:', 'about(']:
             self.assertIn('preferenceSurfaces.' + method, host)
         for retired in ['title: "Import passwords"', 'title: "Token usage"',
                         'title: "Search fields"', 'title: "Sort entries"',
@@ -44,6 +43,71 @@ class PortableSurfaceNavigationTest(unittest.TestCase):
             self.assertNotIn(retired, host)
         self.assertIn('guard !selection.isEmpty else { return preferenceSurfaces.searchSelectionError }', host)
 
+
+    def test_backup_export_handoff_only_occurs_after_common_completion_admission(self):
+        host = (ROOT / 'ios/App/Sources/ComposeVaultHost.swift').read_text()
+        submit = host.split('private func confirmSurface()', 1)[1].split('case "backupExportDialog":', 1)[1].split('case "uriImport":', 1)[0]
+        for call in ['controller.beginBackupExport(', 'request.takePassword()', 'controller.completeBackupExport(', 'guard completion.accepted', 'onExport(backup.data, backup.name)']:
+            self.assertIn(call, submit)
+        self.assertLess(submit.index('guard completion.accepted'), submit.index('onExport(backup.data, backup.name)'))
+        for retired in ['draft["backupPassword"]', 'draft["backupConfirm"]', 'Enter a backup password first.', 'The backup passwords do not match.']:
+            self.assertNotIn(retired, submit)
+        self.assertIn('controller.backupExportSurface()', host)
+        controller = (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableVaultController.kt').read_text()
+        self.assertIn('private var pending: PortableSubmitRequest? = null', controller)
+        self.assertIn('pending?.discard()', controller)
+        self.assertIn('if (pending !== request) return false', controller)
+
+    def test_artwork_submission_and_rendered_busy_error_state_are_shared(self):
+        host = (ROOT / 'ios/App/Sources/ComposeVaultHost.swift').read_text()
+        submit = host.split('private func confirmSurface()', 1)[1].split('case "thumbnailEdit":', 1)[1].split('case "thunderbirdConfirm":', 1)[0]
+        for call in ['controller.beginArtwork(', 'controller.completeArtwork(', 'store.setThumbnail(at: Int(request.entryIndex), name: request.name)', 'if submission.closeSurface { closeSurface() }']:
+            self.assertIn(call, submit)
+        for retired in ['draft["thumbnail"]', 'Artwork updated.', 'The artwork could not be saved.']:
+            self.assertNotIn(retired, submit)
+        bridge = (ROOT / 'ui-foundation/src/iosMain/kotlin/com/fairuniversal/offlineotp/ui/vault/PortableVaultViewController.kt').read_text()
+        artwork = bridge.split('"thumbnailEdit" -> {', 1)[1].split('"storageLocation" ->', 1)[0]
+        self.assertIn('busy = dialog.busy', artwork)
+        self.assertIn('message = dialog.message', artwork)
+        picker = (ROOT / 'ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedThumbnailPickerDialog.kt').read_text()
+        for marker in ['enabled = !busy', '.clickable(enabled = enabled)', 'if (message.isNotEmpty())', 'if (busy) Text(text = "Saving…")']:
+            self.assertIn(marker, picker)
+
+    def test_deletion_submission_is_shared_and_missing_identity_cannot_authorize_removal(self):
+        host = (ROOT / 'ios/App/Sources/ComposeVaultHost.swift').read_text()
+        submit = host.split('private func confirmSurface()', 1)[1].split('case "delete":', 1)[1].split('case "tagEdit":', 1)[0]
+        for call in ['controller.beginDelete(', 'controller.completeDelete(', 'store.remove(at: Int(request.entryIndex))', 'openedFields != nil && store.entries[selectedIndex].compact() == openedFields', 'if submission.closeSurface { closeSurface() }']:
+            self.assertIn(call, submit)
+        for retired in ['Entry removed.', 'The entry could not be removed.', 'The entry changed.']:
+            self.assertNotIn(retired, submit)
+        self.assertIn('controller.deleteSurface(', host)
+
+    def test_tag_submit_is_shared_while_host_checks_entry_identity_and_executes_write(self):
+        host = (ROOT / 'ios/App/Sources/ComposeVaultHost.swift').read_text()
+        submit = host.split('private func confirmSurface()', 1)[1].split('case "tagEdit":', 1)[1].split('case "thumbnailEdit":', 1)[0]
+        for call in ['controller.beginTags(', 'controller.completeTags(', 'store.setTags(at: Int(request.entryIndex), tags: request.tags)', 'guard completion.accepted', 'store.entries[selectedIndex].compact() == openedFields']:
+            self.assertIn(call, submit)
+        for retired in ['tags.split', 'draft["tags"]', 'Tags updated.', 'The tags could not be saved.']:
+            self.assertNotIn(retired, submit)
+        self.assertIn('controller.tagsSurface(', host)
+
+    def test_biometric_submit_is_shared_and_credential_handoff_is_single_use(self):
+        host = (ROOT / 'ios/App/Sources/ComposeVaultHost.swift').read_text()
+        submit = host.split('private func confirmSurface()', 1)[1].split('case "biometricEnable":', 1)[1].split('case "autoLock":', 1)[0]
+        for call in ['controller.beginBiometric(', 'request.takePassword()', 'controller.completeBiometric(', 'guard completion.accepted']:
+            self.assertIn(call, submit)
+        for retired in ['draft["password"]', 'Quick unlock could not be enabled.', 'Quick unlock enabled.']:
+            self.assertNotIn(retired, submit)
+        self.assertIn('controller.biometricSurface()', host)
+
+    def test_auto_lock_submit_is_shared_and_host_only_executes_settings_write(self):
+        host = (ROOT / 'ios/App/Sources/ComposeVaultHost.swift').read_text()
+        submit = host.split('private func confirmSurface()', 1)[1].split('case "autoLock":', 1)[1].split('case "passwordChange":', 1)[0]
+        for call in ['controller.beginAutoLock(', 'controller.completeAutoLock(', 'try store.saveAutoLockSettings(seconds: Int(request.seconds)', 'guard completion.accepted']:
+            self.assertIn(call, submit)
+        for retired in ['let seconds = Int(raw)', 'Enter a delay', 'Choose a valid', 'previous lock policy', 'Auto-lock settings updated.']:
+            self.assertNotIn(retired, submit)
+        self.assertIn('controller.autoLockSurface(', host)
 
     def test_form_change_decisions_are_shared_not_duplicated_in_swift(self):
         host = (ROOT / 'ios/App/Sources/ComposeVaultHost.swift').read_text()

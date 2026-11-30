@@ -1012,8 +1012,8 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
                 message: hardwareBusy ? "Waiting for security key… Close to cancel." : hardwareTransportStatus + hardwareMessage)
         case "editor": return editorSurface()
         case "autoLock":
-            return preferenceSurfaces.autoLock(currentSeconds: Int64(store.inactivityLockSeconds),
-                currentRelock: store.relockOnBackground, draft: draft)
+            return controller.autoLockSurface(currentSeconds: Int64(store.inactivityLockSeconds),
+                currentRelock: store.relockOnBackground)
         case "passwordChange":
             return operationSurfaces.passwordChange(draft: draft)
         case "about":
@@ -1045,20 +1045,20 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
                 sections: [PortableSection(title: "Portable iOS display, sort order and auto-lock settings.", rows: rows)],
                 confirmLabel: "Apply", dismissLabel: "Cancel", message: errorMessage)
         case "backupExportDialog":
-            return operationSurfaces.backupExport(draft: draft)
+            return controller.backupExportSurface()
         case "restore":
             return operationSurfaces.restore(draft: draft)
         case "biometricEnable":
-            return operationSurfaces.biometricEnable(draft: draft)
+            return controller.biometricSurface()
         case "delete":
             let entry = editorIndex.flatMap { store.entries.indices.contains($0) ? store.entries[$0] : nil }
-            return operationSurfaces.deleteEntry(issuer: entry?.issuer, label: entry?.label ?? "")
+            return controller.deleteSurface(issuer: entry?.issuer, label: entry?.label ?? "")
         case "pinEdit":
             return operationSurfaces.pin(entryIndex: Int32(editorIndex ?? 0), draft: draft)
         case "counterEdit":
             return operationSurfaces.counter(draft: draft)
         case "tagEdit":
-            return operationSurfaces.tags(entryTags: store.entries.map { $0.tags }, draft: draft)
+            return controller.tagsSurface(entryTags: store.entries.map { $0.tags })
         case "qr", "qrFromEdit": return qrSurface(key: key)
         case "fairEmailExportSelect":
             let rows = store.entries.enumerated().compactMap { idx, entry -> PortableRow? in
@@ -1098,7 +1098,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             let resolvedDefault = editorIndex.flatMap {
                 store.entries.indices.contains($0) ? ThumbnailCatalog.resolveName(store.entries[$0].issuer) : nil
             } ?? ThumbnailCatalog.defaultName
-            return operationSurfaces.artwork(selected: current, defaultName: resolvedDefault, catalog: ThumbnailCatalog.names)
+            return controller.artworkSurface(selected: current, defaultName: resolvedDefault, catalog: ThumbnailCatalog.names)
         case "archiveExport":
             let rows = store.entries.enumerated().compactMap { idx, entry -> PortableRow? in
                 guard entry.kind == .passwordArchive else { return nil }
@@ -1695,43 +1695,68 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         case "emailPasswordEdit": return saveEmailPasswordEditor()
         case "emailSettingsEdit": return saveEmailSettingsEditor()
         case "delete":
-            if let index = editorIndex, let expected = openedFields,
-               (!store.entries.indices.contains(index) || store.entries[index].compact() != expected) {
+            let selectedIndex = editorIndex ?? -1
+            let entryMatches = store.entries.indices.contains(selectedIndex)
+                && openedFields != nil && store.entries[selectedIndex].compact() == openedFields
+            let submission = controller.beginDelete(entryIndex: Int64(selectedIndex), entryMatches: entryMatches,
+                sessionGeneration: Int64(store.generation), authorized: active && foreground && store.isUnlocked)
+            guard let request = submission.request else {
+                if submission.closeSurface { closeSurface() }
+                return submission.message.isEmpty ? nil : submission.message
+            }
+            let entry = store.entries[Int(request.entryIndex)]
+            presentation.updateSurface(state: controller.deleteSurface(issuer: entry.issuer, label: entry.label))
+            let saved = store.remove(at: Int(request.entryIndex))
+            let completion = controller.completeDelete(request: request, saved: saved, safeError: store.message,
+                sessionGeneration: Int64(store.generation), authorized: active && foreground && store.isUnlocked)
+            guard completion.accepted else { return nil }
+            if completion.closeSurface {
+                message(completion.message)
                 closeSurface()
-                return "The entry changed. Close and reopen delete confirmation."
+                return nil
             }
-            guard let index = editorIndex, store.remove(at: index) else {
-                return store.message ?? "The entry could not be removed."
-            }
-            message("Entry removed.")
-            closeSurface()
-            return nil
+            return completion.message
         case "tagEdit":
-            guard let index = editorIndex, store.entries.indices.contains(index),
-                  openedFields == nil || store.entries[index].compact() == openedFields,
-                  let tags = draft["tags"] else {
-                return "The entry changed or no tags were entered."
+            let selectedIndex = editorIndex ?? -1
+            let entryMatches = store.entries.indices.contains(selectedIndex)
+                && (openedFields == nil || store.entries[selectedIndex].compact() == openedFields)
+            guard let request = controller.beginTags(entryIndex: Int64(selectedIndex), entryMatches: entryMatches,
+                    sessionGeneration: Int64(store.generation), authorized: active && foreground && store.isUnlocked) else {
+                return controller.submitError.isEmpty ? nil : controller.submitError
             }
-            let parsedTags = tags.split(whereSeparator: { $0 == "," || $0.isNewline }).map(String.init)
-            guard store.setTags(at: index, tags: parsedTags) else {
-                return store.message ?? "The tags could not be saved."
-            }
-            message("Tags updated.")
-            closeSurface()
-            return nil
-        case "thumbnailEdit":
-            guard let index = editorIndex, store.entries.indices.contains(index),
-                  openedFields == nil || store.entries[index].compact() == openedFields else {
+            presentation.updateSurface(state: controller.tagsSurface(entryTags: store.entries.map { $0.tags }))
+            let saved = store.setTags(at: Int(request.entryIndex), tags: request.tags)
+            let completion = controller.completeTags(request: request, saved: saved, safeError: store.message,
+                sessionGeneration: Int64(store.generation), authorized: active && foreground && store.isUnlocked)
+            guard completion.accepted else { return nil }
+            if completion.closeSurface {
+                message(completion.message)
                 closeSurface()
-                return "The entry changed. Close and reopen the artwork picker."
+                return nil
             }
-            let chosen = draft["thumbnail"] ?? ""
-            guard store.setThumbnail(at: index, name: chosen) else {
-                return store.message ?? "The artwork could not be saved."
+            return completion.message
+        case "thumbnailEdit":
+            let selectedIndex = editorIndex ?? -1
+            let entryMatches = store.entries.indices.contains(selectedIndex)
+                && openedFields != nil && store.entries[selectedIndex].compact() == openedFields
+            let submission = controller.beginArtwork(entryIndex: Int64(selectedIndex), entryMatches: entryMatches,
+                catalog: ThumbnailCatalog.names, sessionGeneration: Int64(store.generation),
+                authorized: active && foreground && store.isUnlocked)
+            guard let request = submission.request else {
+                if submission.closeSurface { closeSurface() }
+                return submission.message.isEmpty ? nil : submission.message
             }
-            message("Artwork updated.")
-            closeSurface()
-            return nil
+            presentation.updateSurface(state: surfaceState(surfaceKey))
+            let saved = store.setThumbnail(at: Int(request.entryIndex), name: request.name)
+            let completion = controller.completeArtwork(request: request, saved: saved, safeError: store.message,
+                sessionGeneration: Int64(store.generation), authorized: active && foreground && store.isUnlocked)
+            guard completion.accepted else { return nil }
+            if completion.closeSurface {
+                message(completion.message)
+                closeSurface()
+                return nil
+            }
+            return completion.message
         case "thunderbirdConfirm":
             guard !pendingImport.isEmpty,
                   let plan = store.importThunderbirdBackup(data: pendingImport) else {
@@ -1806,28 +1831,46 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
                 return "The counter could not be saved."
             }
         case "biometricEnable":
-            guard let password = draft["password"], store.enableBiometricUnlock(password: password) else {
-                return store.message ?? "Quick unlock could not be enabled."
+            guard let request = controller.beginBiometric(sessionGeneration: Int64(store.generation),
+                    authorized: active && foreground && store.isUnlocked) else {
+                return controller.submitError.isEmpty ? nil : controller.submitError
             }
-            message("Quick unlock enabled.")
-            closeSurface()
-            return nil
+            presentation.updateSurface(state: controller.biometricSurface())
+            let saved = request.takePassword().map { password in store.enableBiometricUnlock(password: password) } ?? false
+            let completion = controller.completeBiometric(request: request, saved: saved, safeError: store.message,
+                sessionGeneration: Int64(store.generation), authorized: active && foreground && store.isUnlocked)
+            guard completion.accepted else { return nil }
+            if completion.closeSurface {
+                message(completion.message)
+                closeSurface()
+                return nil
+            }
+            return completion.message
         case "autoLock":
-            guard let raw = draft["seconds"], let seconds = Int(raw), seconds >= 0 else {
-                return "Enter a delay of zero or more seconds."
+            guard let request = controller.beginAutoLock(currentRelock: store.relockOnBackground,
+                    sessionGeneration: Int64(store.generation), authorized: active && foreground && store.isUnlocked) else {
+                return controller.submitError.isEmpty ? nil : controller.submitError
             }
+            presentation.updateSurface(state: controller.autoLockSurface(
+                currentSeconds: Int64(store.inactivityLockSeconds), currentRelock: store.relockOnBackground))
+            let outcome: String
             do {
-                let raw = draft["relockOnBackground"] ?? String(store.relockOnBackground)
-                guard raw == "true" || raw == "false" else { return "Choose a valid background lock policy." }
-                try store.saveAutoLockSettings(seconds: seconds, relockOnBackground: raw == "true")
+                try store.saveAutoLockSettings(seconds: Int(request.seconds), relockOnBackground: request.relockOnBackground)
+                outcome = "saved"
             } catch VaultCryptoError.invalidParameters {
-                return "Choose a valid auto-lock delay."
+                outcome = "invalid"
             } catch {
-                return "The auto-lock settings could not be saved. The previous lock policy is still active."
+                outcome = "failed"
             }
-            message("Auto-lock settings updated.")
-            closeSurface()
-            return nil
+            let completion = controller.completeAutoLock(request: request, outcome: outcome,
+                sessionGeneration: Int64(store.generation), authorized: active && foreground && store.isUnlocked)
+            guard completion.accepted else { return nil }
+            if completion.closeSurface {
+                message(completion.message)
+                closeSurface()
+                return nil
+            }
+            return completion.message
         case "passwordChange":
             guard store.changePassword(currentPassword: draft["current"] ?? "",
                                        newPassword: draft["next"] ?? "",
@@ -1914,17 +1957,21 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             closeSurface()
             return nil
         case "backupExportDialog":
-            let password = draft["backupPassword"] ?? ""
-            let confirmation = draft["backupConfirm"] ?? ""
-            guard !password.isEmpty else { return "Enter a backup password first." }
-            guard password == confirmation else { return "The backup passwords do not match." }
-            guard let backup = store.exportBackup(password: password) else {
-                return store.message ?? "The backup could not be written."
+            guard let request = controller.beginBackupExport(sessionGeneration: Int64(store.generation),
+                    authorized: active && foreground && store.isUnlocked) else {
+                return controller.submitError.isEmpty ? nil : controller.submitError
             }
-            draft["backupPassword"] = ""; draft["backupConfirm"] = ""
-            onExport(backup.data, backup.name)
-            closeSurface()
-            return nil
+            presentation.updateSurface(state: controller.backupExportSurface())
+            let backup = request.takePassword().flatMap { password in store.exportBackup(password: password) }
+            let completion = controller.completeBackupExport(request: request, generated: backup != nil, safeError: store.message,
+                sessionGeneration: Int64(store.generation), authorized: active && foreground && store.isUnlocked)
+            guard completion.accepted else { return nil }
+            if completion.closeSurface, let backup {
+                onExport(backup.data, backup.name)
+                closeSurface()
+                return nil
+            }
+            return completion.message
         case "uriImport":
             let raw = (draft["uri"] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
             let allowAdditional = draft["allowAdditional"] == "true"

@@ -15,11 +15,11 @@ class AppleBackupLocationTest {
         val lease = engine.lease(url)
         try {
             val local = engine.destination(path, null)
-            assertEquals(path, local.path)
-            assertEquals("file", local.scheme)
+            assertEquals(path, local.path, "Local directory URL round-trip must preserve its path")
+            assertEquals("file", local.scheme, "Local destination must retain the file scheme")
             val optionalBookmark = engine.bookmark(url)
             if (optionalBookmark != null) {
-                try { assertEquals(path, engine.destination(path, optionalBookmark).path) }
+                try { assertEquals(path, engine.destination(path, optionalBookmark).path, "Security-scoped bookmark must preserve the directory path") }
                 finally { optionalBookmark.fill(0) }
             }
         } finally { lease.close(); lease.close() }
@@ -33,11 +33,11 @@ class AppleBackupLocationTest {
         try {
             val engine = IosBackupLocation()
             // A bookmarked URL takes precedence over an unrelated stored path.
-            assertEquals(url.path, engine.destination("/unrelated-fallback", bytes).path)
-            assertFails { engine.destination("/unrelated-fallback", byteArrayOf(1, 2, 3)) }
-            assertFails { engine.destination("/unrelated-fallback", byteArrayOf()) }
-            assertFails { engine.destination("relative", null) }
-            assertFails { engine.lease(checkNotNull(NSURL.URLWithString("https://example.invalid/"))) }
+            assertEquals(url.path, engine.destination("/unrelated-fallback", bytes).path, "Minimal bookmark must resolve the original directory, not the fallback")
+            assertFails("Malformed bookmark must not fall back") { engine.destination("/unrelated-fallback", byteArrayOf(1, 2, 3)) }
+            assertFails("Empty bookmark must not fall back") { engine.destination("/unrelated-fallback", byteArrayOf()) }
+            assertFails("Relative directory must be rejected") { engine.destination("relative", null) }
+            assertFails("Non-file lease must be rejected") { engine.lease(checkNotNull(NSURL.URLWithString("https://example.invalid/"))) }
         } finally { bytes.fill(0) }
     }
 }

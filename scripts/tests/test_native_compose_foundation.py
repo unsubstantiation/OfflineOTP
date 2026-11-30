@@ -116,8 +116,8 @@ class NativeComposeFoundationTest(unittest.TestCase):
         self.assertIn('val saved = actions.save(seconds)', native)
         swift = (ROOT / 'ios/App/Sources/ComposeVaultHost.swift').read_text()
         for guard in ('guard active, store.isUnlocked else', 'case "autoLock"',
-                      'try store.saveAutoLockSettings(seconds: seconds, relockOnBackground: raw == "true")',
-                      'let seconds = Int(raw), seconds >= 0', 'closeSurface()'):
+                      'try store.saveAutoLockSettings(seconds: Int(request.seconds), relockOnBackground: request.relockOnBackground)',
+                      'controller.beginAutoLock(', 'closeSurface()'):
             self.assertIn(guard, swift)
         self.assertIn('PortableRow("autoLock", "Auto-lock after inactivity"', (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultSettingsSurfaces.kt').read_text())
 
@@ -158,9 +158,11 @@ class NativeComposeFoundationTest(unittest.TestCase):
         self.assertNotIn('rememberSaveable', form)
         swift = (ROOT / 'ios/App/Sources/ComposeVaultHost.swift').read_text()
         self.assertIn('Are you sure you want to remove the account', (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultOperationSurfaces.kt').read_text())
-        self.assertIn('operationSurfaces.deleteEntry(issuer: entry?.issuer, label: entry?.label ?? "")', swift)
+        self.assertIn('controller.deleteSurface(issuer: entry?.issuer, label: entry?.label ?? "")', swift)
         self.assertIn('case "delete":', swift)
-        self.assertIn('guard let index = editorIndex, store.remove(at: index)', swift)
+        self.assertIn('guard let request = submission.request else', swift)
+        self.assertIn('store.remove(at: Int(request.entryIndex))', swift)
+        self.assertIn('openedFields != nil && store.entries[selectedIndex].compact() == openedFields', swift)
         self.assertIn('if store.isRevealed(entry)', swift)
         bridge = (MODULE / 'src/iosMain/kotlin/com/fairuniversal/offlineotp/ui/vault/EntryConfirmationViewController.kt').read_text()
         self.assertIn('if (failure == null) { close(); actions.dismiss() } else error = failure', bridge)
