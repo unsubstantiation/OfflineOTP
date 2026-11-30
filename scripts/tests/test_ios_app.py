@@ -186,10 +186,12 @@ class IosAppTest(unittest.TestCase):
 
     def test_card_display_form_commits_once_before_publishing_on_both_native_hosts(self):
         sources = app_sources()
-        action = sources["ComposeVaultHost.swift"].split('case "cardLayout":')[-1].split('case "searchIncludes":')[0]
-        self.assertIn("try store.saveCardDisplaySettings(draft)", action)
+        action = sources["ComposeVaultHost.swift"].split("private func submitPreferences()", 1)[1].split("private func exportLinScpSelection()", 1)[0]
+        self.assertIn("try store.saveCardDisplaySettings(request.values)", action)
         self.assertNotIn("store.setCardLayout", action)
-        self.assertIn("No changes were applied", action)
+        controller = (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableVaultController.kt').read_text()
+        self.assertIn("No changes were applied", controller)
+        self.assertIn('guard completion.accepted', action)
         store = sources["VaultStore.swift"]
         batch = store.split("public func saveCardDisplaySettings")[1].split("/// Persists the Compose vault card density")[0]
         self.assertLess(batch.index("writeBatch(changes)"), batch.index("reloadInactivityLock()"))
@@ -213,7 +215,9 @@ class IosAppTest(unittest.TestCase):
         host = app_sources()["VaultStore.swift"]
         self.assertIn("PreferencesExport.AtomicSettingsPort", host)
         self.assertIn("try settings.mergeAtomic(changes)", host)
-        self.assertIn("No settings were imported", app_sources()["ComposeVaultHost.swift"])
+        controller = (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableVaultController.kt').read_text()
+        self.assertIn("No settings were imported", controller)
+        self.assertIn('controller.completePreferences(', app_sources()["ComposeVaultHost.swift"])
 
     def test_native_file_results_are_picker_session_surface_bound_and_reads_are_stream_bounded(self):
         sources = app_sources()

@@ -9,7 +9,7 @@ class PortableSurfaceNavigationTest(unittest.TestCase):
     def test_operation_form_definitions_and_tag_projection_are_deleted_from_swift(self):
         host = (ROOT / 'ios/App/Sources/ComposeVaultHost.swift').read_text()
         for method in ['passwordChange(draft:', 'restore(draft:',
-                       'fairEmailImport(draft:', 'pin(entryIndex:', 'counter(draft:',
+                       'fairEmailImport(draft:',
                        'linkImport(link:',
                        'thunderbirdImport(previewCount:', 'storage(directory:']:
             self.assertIn('operationSurfaces.' + method, host)
@@ -33,7 +33,7 @@ class PortableSurfaceNavigationTest(unittest.TestCase):
     def test_replaced_dialog_definitions_do_not_remain_in_swift(self):
         host = (ROOT / 'ios/App/Sources/ComposeVaultHost.swift').read_text()
         for method in ['passwordImportChoice(previewCount:', 'tokenUsageNotice(dontShowAgain:',
-                       'searchFields(selected:', 'sortEntries(selected:', 'searchSelection(raw:',
+                       'sortEntries(selected:',
                        'cardDisplay(current:', 'about(']:
             self.assertIn('preferenceSurfaces.' + method, host)
         for retired in ['title: "Import passwords"', 'title: "Token usage"',
@@ -41,8 +41,69 @@ class PortableSurfaceNavigationTest(unittest.TestCase):
                         '"Select at least one search field."', 'title: "Card layout"',
                         'title: "Auto-lock after inactivity"', 'title: "About OfflineOTP"']:
             self.assertNotIn(retired, host)
-        self.assertIn('guard !selection.isEmpty else { return preferenceSurfaces.searchSelectionError }', host)
+        self.assertIn('controller.searchSurface(currentSelected:', host)
+        self.assertIn('controller.beginPreferences(', host)
 
+
+    def test_password_create_and_edit_share_controller_lifecycle_and_no_native_submit_fallback(self):
+        host = (ROOT / 'ios/App/Sources/ComposeVaultHost.swift').read_text()
+        submit = host.split('private func submitPasswordEntry()', 1)[1].split('private func saveEmailFullEditor()', 1)[0]
+        for marker in ['controller.beginPasswordEntry(', 'request.takeFields()', 'controller.completePasswordEntry(',
+                       'SharedPasswordEntryAdapter.edit(entry, draft: fields,', 'store.addPasswordEntry(', 'guard completion.accepted']:
+            self.assertIn(marker, submit)
+        for retired in ['draft[', 'Password added.', 'Password entry updated.', 'split(whereSeparator:']:
+            self.assertNotIn(retired, submit)
+        for retired in ['private func savePasswordCreate()', 'private func savePasswordEdit()', 'private func passwordCreateSurface()']:
+            self.assertNotIn(retired, host)
+        self.assertIn('operationSurfaces.passwordCreate(draft: draft, catalog:', host)
+        picker = (ROOT / 'ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedPasswordEntryDialog.kt').read_text()
+        self.assertIn('enabled = !busy && !pickingThumbnail', picker)
+        self.assertIn('if (busy) Text(text = "Saving…")', picker)
+
+    def test_pin_and_counter_submission_use_common_patches_not_native_record_rebuilds(self):
+        host = (ROOT / 'ios/App/Sources/ComposeVaultHost.swift').read_text()
+        submit = host.split('private func submitOtpField()', 1)[1].split('private func submitFileImport()', 1)[0]
+        for marker in ['controller.beginOtpField(', 'controller.completeOtpField(', 'controller.otpFieldSurface(',
+                       'request.takePin()', 'EntryMutationCodec().setPin(', 'EntryMutationCodec().setCounter(',
+                       'store.update(at: Int(request.entryIndex), with: updated)', 'guard completion.accepted']:
+            self.assertIn(marker, submit)
+        for retired in ['SharedEntryDraftAdapter.create', 'preservingMetadata', 'draft[', 'PIN updated.', 'Counter updated.']:
+            self.assertNotIn(retired, submit)
+        self.assertIn('openedFields != nil && current?.compact() == openedFields', submit)
+        self.assertNotIn('Int32(editorIndex ?? 0)', host)
+
+    def test_confirmed_file_imports_and_direct_browser_action_share_one_submit_path(self):
+        host = (ROOT / 'ios/App/Sources/ComposeVaultHost.swift').read_text()
+        submit = host.split('private func submitFileImport()', 1)[1].split('private func submitPreferences()', 1)[0]
+        for marker in ['controller.beginFileImport(', 'controller.completeFileImport(', 'request.takePassword()',
+                       'request.archive ? .archive : .individual', 'request.filename', 'guard completion.accepted']:
+            self.assertIn(marker, submit)
+        self.assertLess(submit.index('guard completion.accepted'), submit.index('pendingImport = Data()'))
+        self.assertNotIn('draft[', submit)
+        self.assertNotIn('BackupWording.restoreSummary', submit)
+        direct = host.split('if command == "passwordImportMode", parts.count > 1 {', 1)[1].split('\n        }', 1)[0]
+        self.assertIn('return submitFileImport()', direct)
+        self.assertNotIn('store.importBrowserPasswords', direct)
+        for method in ['importBrowserPasswords(', 'importFairEmailBackup(', 'importThunderbirdBackup(']:
+            self.assertIn('store.' + method, submit)
+
+    def test_preference_submissions_delegate_validation_and_completion_effects_to_kotlin(self):
+        host = (ROOT / 'ios/App/Sources/ComposeVaultHost.swift').read_text()
+        submit = host.split('private func submitPreferences()', 1)[1].split('private func exportLinScpSelection()', 1)[0]
+        for marker in ['controller.beginPreferences(', 'controller.completePreferences(', 'guard completion.accepted',
+                       'if completion.refreshDisplay', 'if completion.clearImport', 'if completion.offerExport',
+                       'request.exportFilename', 'try store.saveCardDisplaySettings(request.values)']:
+            self.assertIn(marker, submit)
+        self.assertLess(submit.index('guard completion.accepted'), submit.index('onExport(exported, request.exportFilename)'))
+        for retired in ['draft[', 'No changes were applied', 'settings imported.', 'Choose valid', 'The preferences could not']:
+            self.assertNotIn(retired, submit)
+        controller = (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableVaultController.kt').read_text()
+        self.assertIn('"thumbnailEdit", "usedTokensNotice"', controller)
+        bridge = (ROOT / 'ui-foundation/src/iosMain/kotlin/com/fairuniversal/offlineotp/ui/vault/PortableVaultViewController.kt').read_text()
+        for section, end in [('"prefsExportConfirm" ->', '"prefsConfirm" ->'),
+                             ('"cardLayout" ->', '"usedTokensNotice" ->'),
+                             ('"fairEmailExportSelect", "thunderbirdExportSelect", "searchIncludes" ->', '"backupExportDialog" ->')]:
+            self.assertIn('busy = dialog.busy', bridge.split(section, 1)[1].split(end, 1)[0])
 
     def test_backup_export_handoff_only_occurs_after_common_completion_admission(self):
         host = (ROOT / 'ios/App/Sources/ComposeVaultHost.swift').read_text()

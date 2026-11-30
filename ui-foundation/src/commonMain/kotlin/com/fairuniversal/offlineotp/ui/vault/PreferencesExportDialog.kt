@@ -25,7 +25,8 @@ fun PreferencesExportDialog(
     confirmLabel: String = "Choose destination",
     dismissLabel: String = "Cancel",
     errorText: String? = null,
-    detail: String = ""
+    detail: String = "",
+    busy: Boolean = false
 ) {
     var includeBackupPassword by remember(inputKey) { mutableStateOf(false) }
     AlertDialog(
@@ -37,15 +38,16 @@ fun PreferencesExportDialog(
                 if (detail.isNotEmpty()) Text(text = detail)
                 if (allowBackupPassword) {
                     Row {
-                        Checkbox(checked = includeBackupPassword, onCheckedChange = { includeBackupPassword = it })
+                        Checkbox(enabled = !busy, checked = includeBackupPassword, onCheckedChange = { includeBackupPassword = it })
                         Text(text = backupPasswordLabel)
                     }
                 }
                 SharedStatusMessage(errorText)
+                if (busy) Text(text = "Exporting…")
             }
         },
         confirmButton = {
-            ForestTextAction(text = confirmLabel, onClick = {
+            ForestTextAction(text = confirmLabel, enabled = !busy, onClick = {
                 val include = allowBackupPassword && includeBackupPassword
                 includeBackupPassword = false
                 onConfirm(include)

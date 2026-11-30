@@ -8,6 +8,27 @@ class VaultPreferenceSurfaces {
             PortableRow(key, title, value = draft[key] ?: current[key].orEmpty(), kind = PortableRow.KIND_INFO)
         })))
 
+    /** Partial updates are allowed; unknown fields cannot cross the settings capability boundary. */
+    fun cardChanges(draft: Map<String, String>): Map<String, String>? {
+        val changes = draft.filterKeys { field -> CARD_FIELDS.any { it.first == field } }
+        val enums = mapOf("layout" to setOf("DEFAULT", "COMPACT", "FULL"),
+            "labelDisplay" to setOf("TRUNCATE", "SCROLL", "MULTILINE"),
+            "tapSingle" to setOf("NOTHING", "REVEAL", "COPY"), "tapDouble" to setOf("NOTHING", "REVEAL", "COPY"))
+        for ((field, allowed) in enums) if (field in changes && changes[field] !in allowed) return null
+        for (field in listOf("hideIssuer", "showPreviousToken", "showIndividualTimeouts", "showThumbnails",
+            "highlightToken", "hideGlobalTimeout", "focusSearchOnStart")) {
+            if (field in changes && changes[field] !in setOf("true", "false")) return null
+        }
+        for ((field, range) in mapOf("labelSizeSp" to 12L..24L, "thumbnailSizeDp" to 20L..96L,
+            "tapToRevealTimeoutSeconds" to 5L..600L)) {
+            if (field !in changes) continue
+            val number = changes[field]?.toLongOrNull() ?: return null
+            if (number != 0L && number !in range) return null
+        }
+        if ("tokenGroupSize" in changes && changes["tokenGroupSize"]?.toLongOrNull() !in setOf(0L, 2L, 3L)) return null
+        return changes
+    }
+
     fun autoLock(currentSeconds: Long, currentRelock: Boolean, draft: Map<String, String>): PortableSurfaceState {
         val relock = draft["relockOnBackground"] ?: currentRelock.toString()
         return PortableSurfaceState("autoLock", "Auto-lock after inactivity", listOf(

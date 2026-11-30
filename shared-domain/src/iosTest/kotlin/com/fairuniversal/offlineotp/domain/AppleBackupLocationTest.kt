@@ -19,7 +19,9 @@ class AppleBackupLocationTest {
             assertEquals("file", local.scheme, "Local destination must retain the file scheme")
             val optionalBookmark = engine.bookmark(url)
             if (optionalBookmark != null) {
-                try { assertEquals(path, engine.destination(path, optionalBookmark).path, "Security-scoped bookmark must preserve the directory path") }
+                try { assertEquals(checkNotNull(url.URLByResolvingSymlinksInPath?.path),
+                    checkNotNull(engine.destination(path, optionalBookmark).URLByResolvingSymlinksInPath?.path),
+                    "Security-scoped bookmark must preserve the directory path") }
                 finally { optionalBookmark.fill(0) }
             }
         } finally { lease.close(); lease.close() }
@@ -33,7 +35,9 @@ class AppleBackupLocationTest {
         try {
             val engine = IosBackupLocation()
             // A bookmarked URL takes precedence over an unrelated stored path.
-            assertEquals(url.path, engine.destination("/unrelated-fallback", bytes).path, "Minimal bookmark must resolve the original directory, not the fallback")
+            assertEquals(checkNotNull(url.URLByResolvingSymlinksInPath?.path),
+                checkNotNull(engine.destination("/unrelated-fallback", bytes).URLByResolvingSymlinksInPath?.path),
+                "Minimal bookmark must resolve the original directory, not the fallback")
             assertFails("Malformed bookmark must not fall back") { engine.destination("/unrelated-fallback", byteArrayOf(1, 2, 3)) }
             assertFails("Empty bookmark must not fall back") { engine.destination("/unrelated-fallback", byteArrayOf()) }
             assertFails("Relative directory must be rejected") { engine.destination("relative", null) }

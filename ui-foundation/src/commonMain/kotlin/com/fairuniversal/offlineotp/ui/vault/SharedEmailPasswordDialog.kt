@@ -28,6 +28,7 @@ fun SharedEmailPasswordDialog(
     initial: PortableEmailPasswordDraft,
     failed: Boolean,
     errorText: String? = null,
+    busy: Boolean = false,
     visualTransformation: VisualTransformation = PasswordVisualTransformation(),
     onSubmit: (PortableEmailPasswordDraft) -> Unit,
     onDismiss: () -> Unit
@@ -44,12 +45,12 @@ fun SharedEmailPasswordDialog(
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Text(PortableInputBounds.EMAIL_EDIT_WARNING)
                 Text("Leave a field blank to keep its stored credential.")
-                SharedCredentialField("Incoming password / token", input.incoming, visualTransformation) {
+                SharedCredentialField("Incoming password / token", input.incoming, visualTransformation, !busy) {
                     input = input.copy(incoming = it)
                 }
                 input.outgoing.forEachIndexed { index, value ->
                     val label = if (index == 0) "Outgoing password / token" else "Outgoing #${index + 1} password / token"
-                    SharedCredentialField(label, value, visualTransformation) { next ->
+                    SharedCredentialField(label, value, visualTransformation, !busy) { next ->
                         input = input.copy(
                             outgoing = input.outgoing.mapIndexed { i, old -> if (i == index) next else old }
                         )
@@ -61,7 +62,7 @@ fun SharedEmailPasswordDialog(
             }
         },
         confirmButton = {
-            ForestTextAction("Save", onClick = {
+            ForestTextAction(if (busy) "Saving…" else "Save", enabled = !busy, onClick = {
                 val submitted = input
                 input = input.withoutSecrets(); onSubmit(submitted)
             })
@@ -77,11 +78,13 @@ private fun SharedCredentialField(
     label: String,
     value: String,
     visualTransformation: VisualTransformation,
+    enabled: Boolean,
     change: (String) -> Unit
 ) {
     OutlinedTextField(
         value = value,
         onValueChange = { if (it.length <= PortableInputBounds.MAX_EMAIL_CREDENTIAL_CHARS) change(it) },
+        enabled = enabled,
         singleLine = true,
         label = { Text(label) },
         visualTransformation = visualTransformation

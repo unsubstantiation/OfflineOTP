@@ -11,6 +11,48 @@ class EntryEditingTest {
     private val drafts = EntryDraftCodec()
     private fun create(kind: String, fields: Map<String, String>) = drafts.create(kind,
         mapOf("label" to "test", "secret" to "JBSWY3DPEHPK3PXP") + fields, emptyList(), "Default", true, 42)
+    @Test fun pinAndCounterPatchesPreserveEveryUnrelatedField() {
+        val codec = EntryMutationCodec()
+        fun fields(json: String): Map<String, String> {
+            val document = EntryDocumentCodec().decode(json).document!!
+            return try { document.entries.single().fields().mapValues { it.value.json() } }
+            finally { document.destroy() }
+        }
+        val motp = create("MOTP", mapOf("secret" to "1234abcd", "pin" to "old", "hiddenLabel" to "concealed")).json!!
+            .dropLast(2) + ",\"future\":{\"n\":9007199254740995},\"details_visible\":true}]"
+        val originalPin = fields(motp)
+        val patchedPin = codec.setPin(motp, "replacement-pin").json!!
+        assertEquals(originalPin - "pin", fields(patchedPin) - "pin")
+        assertEquals("\"replacement-pin\"", fields(patchedPin)["pin"])
+        val clearedPin = codec.setPin(patchedPin, "").json!!
+        assertNull(fields(clearedPin)["pin"])
+        assertEquals(originalPin - "pin", fields(clearedPin))
+        assertNull(codec.setPin(motp, "x".repeat(129)).json)
+        assertNotNull(codec.setPin(motp, "x".repeat(128)).json)
+        val hotp = """[{"type":"HOTP","label":"test","secret":"JBSWY3DPEHPK3PXP","counter":7,"last_used":9007199254740993,"used_frequency":3,"future":{"n":9007199254740995},"details_visible":true}]"""
+        val originalCounter = fields(hotp)
+        for (counter in listOf(0L, 9007199254740993L, Long.MAX_VALUE - 1)) {
+            val changed = fields(codec.setCounter(hotp, counter).json!!)
+            assertEquals(originalCounter - "counter", changed - "counter")
+            assertEquals(counter.toString(), changed["counter"])
+        }
+        assertNull(codec.setCounter(hotp, -1).json)
+        assertNull(codec.setCounter(hotp, Long.MAX_VALUE).json)
+        assertNull(codec.setCounter(motp, 1).json)
+        assertNull(codec.setPin(hotp, "pin").json)
+        assertEquals(originalPin, fields(motp))
+        assertEquals(originalCounter, fields(hotp))
+    }
+
+    @Test fun otpParameterPatchesRejectMalformedAndMultiEntryDocuments() {
+        val codec = EntryMutationCodec()
+        val entry = create("MOTP", mapOf("secret" to "1234abcd")).json!!.removePrefix("[").removeSuffix("]")
+        for (bad in listOf("[]", "invalid", "{}", "[$entry,$entry]")) {
+            assertEquals(EntryMutationFailure.INVALID_DOCUMENT, codec.setPin(bad, "pin").error)
+            assertEquals(EntryMutationFailure.INVALID_DOCUMENT, codec.setCounter(bad, 1).error)
+        }
+    }
+
     @Test fun draftsRespectKindSpecificParametersAndUnicodeBounds() {
         assertNotNull(create("TOTP", emptyMap()).json)
         assertNotNull(create("NOTE", mapOf("secret" to "🔐".repeat(200))).json)

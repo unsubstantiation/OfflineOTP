@@ -32,7 +32,8 @@ fun SharedEntryPinDialog(
     onDismiss: () -> Unit,
     initialValue: String = "",
     error: String? = null,
-    inputKey: Any = entryId
+    inputKey: Any = entryId,
+    busy: Boolean = false
 ) {
     var pin by remember(inputKey) { mutableStateOf(initialValue.take(maxLength)) }
     fun dismiss() { pin = ""; onDismiss() }
@@ -43,6 +44,7 @@ fun SharedEntryPinDialog(
             Column {
                 OutlinedTextField(
                     value = pin,
+                    enabled = !busy,
                     onValueChange = { if (it.length <= maxLength) pin = it },
                     label = { Text(text = inputLabel) },
                     singleLine = true,
@@ -50,10 +52,11 @@ fun SharedEntryPinDialog(
                     visualTransformation = PasswordVisualTransformation()
                 )
                 SharedStatusMessage(error)
+                if (busy) Text(text = "Saving…")
             }
         },
         confirmButton = {
-            ForestTextAction(text = confirmLabel, enabled = pin.isNotEmpty(), onClick = {
+            ForestTextAction(text = confirmLabel, enabled = !busy && pin.isNotEmpty(), onClick = {
                 val submitted = pin
                 pin = ""
                 onSubmit(submitted)

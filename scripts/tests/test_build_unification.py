@@ -35,10 +35,12 @@ class BuildUnificationTest(unittest.TestCase):
 
     def test_native_password_policy_and_shared_contract_are_wired(self):
         sheet = (ROOT / 'ios/App/Sources/ComposeVaultHost.swift').read_text()
-        for guard in ('openedGeneration.map({ store.generation == $0 }) == true',
-                      'store.entries[index].compact() == openedFields',
-                      'store.isRevealed(store.entries[index])', 'SharedPasswordEntryAdapter.supportsCommonEdit'):
-            self.assertIn(guard, sheet)
+        submit = sheet.split('private func submitPasswordEntry()', 1)[1].split('private func saveEmailFullEditor()', 1)[0]
+        for guard in ('entry?.compact() == openedFields && openedGeneration == store.generation',
+                      'entry.map { store.isRevealed($0) } ?? false',
+                      'controller.beginPasswordEntry(', 'authorized: active && foreground && store.isUnlocked'):
+            self.assertIn(guard, submit)
+        self.assertIn('SharedPasswordEntryAdapter.supportsCommonEdit', sheet)
         for source in ('desktop/src/test/kotlin/com/fairuniversal/offlineotp/desktop/control/PasswordEditContractTest.kt',
                        'shared-domain/src/commonTest/kotlin/com/fairuniversal/offlineotp/domain/BrowserPasswordPolicyTest.kt'):
             self.assertIn('password-edit-contract.json', (ROOT / source).read_text())

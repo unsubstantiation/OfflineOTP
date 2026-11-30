@@ -695,3 +695,142 @@ cleanup behavior are unchanged. Eight diagnostic regression checks and shared
 boundaries/whitespace checks pass locally. Native runtime evidence remains needed:
 attach the failing TEST-*.xml reports or rerun Kotlin-only validation with these
 logging changes; no Swift compilation is needed for that investigation.
+
+### Remaining-submit follow-up: preferences and confirmed file imports
+
+Common Kotlin now owns submission for card-display settings, search fields,
+preferences import/export and the token-usage notice. Card changes are validated
+as a complete partial update and filtered to the fixed setting schema before
+request creation. Search normalization, nonempty selection, notice opt-in,
+import-data admission, outcome wording, display-refresh/import-clear/export-offer
+instructions and completion cleanup are shared decisions. The host executes the
+settings/interchange capabilities, then applies accepted completion effects.
+Preferences export is offered only after current request/session admission; it
+is not reported as user-save success. Domain/persistence validators remain active.
+The notice now accepts its don't-show-again edit in the common change router.
+
+Confirmed FairEmail, Thunderbird and browser-password imports also use common
+requests/results. The separate direct browser-import action now delegates to the
+same path rather than bypassing shared submission. Common Kotlin owns mode
+selection, missing-data rejection, merge summary/plural wording, safe-error
+fallbacks and cleanup. FairEmail passwords use a redacted one-use handoff; failure
+releases the password and clears the preview count so the form permits re-entry.
+Source bytes and actual import/mutation stay in the synchronous native capability;
+a delayed executor must bind its own input snapshot and revalidate session before
+mutation. Rejecting a late completion cannot undo an executed import.
+
+Shared dialogs consume busy/error state for these flows. Old native submit
+validation, summary wording and navigation decisions are deleted, not retained as
+fallbacks. Nine preference and six file-import behavior tests cover complete
+admission/failure/retry/success/cancellation paths, foreign/late results, filtered
+settings, Unicode-independent choice identifiers, and secret disposal. All 74
+portable presentation Kotlin tests pass (JVM 11, `-Werror`); all 884 Python checks
+pass, plus boundary and whitespace checks. No Swift compilation was run. Compose
+and Kotlin/Native compilation of these changes remain remote verification gates.
+
+Step 1 is still incomplete: general/password/email editors, PIN/counter changes,
+rekey, restore/migration, URI/QR orchestration, remaining exports/LinSCP, automatic
+backups and hardware submits still require common ownership. File previews and
+automatic unencrypted-import paths also remain outside the migrated confirmed
+submit paths. Android/desktop adoption is a separate unfinished requirement.
+
+### Remaining-submit follow-up: PIN and HOTP counter edits
+
+Both OTP-parameter submits now use common Kotlin for entry-kind/selection/session
+admission, numeric/length validation, request creation, busy/error state, duplicate
+blocking, safe-error fallback and success cleanup. PIN values use a redacted
+one-use handoff and leave the draft at admission; a failed submit requires an
+explicit new field value. Empty PIN remains an explicit clear operation at the
+controller/codec boundary. Shared counter form admission rejects the reserved
+Long.MAX_VALUE sentinel and preserves exact integers above the floating-point
+safe range. Entry identifiers now travel as Long rather than narrowing to Int32
+or fabricating zero when no entry is selected.
+
+The native handler no longer rebuilds a whole OTP entry from its visible fields.
+`EntryMutationCodec.setPin/setCounter` patch the complete validated record, keeping
+original secret material, metadata, custom artwork, visibility, opaque fields and
+exact integer values unchanged. The host only converts the selected record,
+executes the patch and persists the candidate. Missing opened identity snapshots
+fail closed. As with other migrated flows, capabilities still need session and
+identity checks at mutation time if execution becomes asynchronous.
+
+Five new controller tests cover wrong-kind/session/selection rejection, Int64
+bounds, missing/empty PIN distinctions, one-use secret release, retry and stale
+results. Two common-domain tests verify exact field preservation and invalid-input
+refusal. All 79 portable presentation tests and all 176 shared-domain tests pass
+locally (JVM 11, `-Werror`); all 885 Python checks pass. Boundary/whitespace checks
+pass. No Swift compilation ran; Compose/Kotlin Native verification and the rest
+of step 1 remain outstanding.
+
+### Remaining-submit follow-up: password creation and editing
+
+Password create/edit submission now uses the common controller for session and
+selection admission, create validation, whitelisted field requests, tag parsing,
+busy/error state, duplicate blocking, completion and cleanup. The create form
+projection is common Kotlin. The superseded Swift create projection and separate
+create/edit submit handlers have been deleted; the unified native capability
+converts records through the existing common password codec and persists them.
+
+Password and foreign-column draft values leave the controller at admission and
+are handed off once through a redacted request. Rejected submissions, cancellation
+and stale completion release controller-held credentials. Blank edit passwords
+retain the existing secret through the common codec; archive and foreign-column
+editing remain supported. The native capability checks the opened record and
+session before synchronous execution; asynchronous execution would require these
+checks at mutation time as well.
+
+Six new controller tests cover validation, foreign fields, exact Long indices,
+blank-password edits, admission, retry, lifecycle invalidation and stale results.
+All 85 portable Kotlin tests pass (JVM 11, `-Werror`), and all 886 Python checks
+pass. Boundary and whitespace checks pass. The 176 shared-domain tests passed in
+the preceding OTP follow-up; no domain code changed in this password follow-up.
+No Swift build ran. Compose and Kotlin/Native compilation remain unverified.
+Step 1 is still incomplete: general/email editors, rekey, restore/migration,
+URI/QR orchestration, remaining exports/LinSCP, automatic backups and hardware
+submits still need common ownership, as do the previously noted import paths.
+
+### Remaining-submit follow-up: email password/token editing
+
+Email password/token editing now uses common Kotlin for the form projection,
+current-entry/session/reveal admission, credential length and identity-position
+validation, one-use typed requests, duplicate blocking, busy/error state, results
+and cleanup. The old Swift projection and submit implementation were deleted.
+The native capability checks the opened record, obtains its actual identity count,
+converts the request to the existing codec input and persists the common codec's
+complete-record result. No credentials are preloaded; blank fields still retain
+stored credentials. Existing accounts with up to 128 identities remain editable,
+matching the domain password codec rather than the settings editor's lower limit.
+
+Incoming and outgoing credentials leave the common draft even on admission
+failure. Request handoff, cancellation and completion release retained snapshots;
+immutable string contents cannot be physically wiped. Shared credential fields
+and Save are disabled while submitting. As elsewhere, asynchronous capabilities
+would need identity/session revalidation at mutation time.
+
+Five new portable tests cover admission and secret release, exact Long indices,
+identity/credential bounds, blank retention requests, one-use handoff, duplicate
+blocking, retries, cancellation and stale results. All 90 portable Kotlin tests
+pass (JVM 11, `-Werror`); all 886 Python checks, architecture boundaries and
+whitespace checks pass. No Swift build ran; Compose/Kotlin Native compilation is
+still unverified. Step 1 remains incomplete, including general/email full and
+settings editors, rekey, restore/migration, remaining import/export orchestration,
+automatic backups and hardware submits.
+
+### Native backup failure evidence follow-up
+
+The supplied simulator stack traces identify two bookmark-test failures as path
+alias comparisons: Foundation resolves `/var/...` bookmarks to `/private/var/...`.
+The tests now compare non-null symlink-resolved paths, still rejecting unrelated
+fallback destinations. Production bookmark resolution continues returning the
+original resolved NSURL so provider grants are not discarded.
+
+The coordinated-write failure is not yet diagnosed or fixed. Its native test now
+retains the common executor failure enum and fixed operation-stage labels, plus
+coordination/accessor status, before the Boolean facade hides those distinctions.
+The native coordinator is internal (not public) for test access. The test also
+keeps facade write coverage, revoked-admission checks and a retention-count check.
+No raw provider errors, paths or ciphertext are added to its diagnostic message.
+All 886 Python checks, boundary checks and whitespace checks pass locally. These
+changes require another Kotlin-only Apple simulator run; Linux/JVM checks cannot
+establish that the bookmark assertions pass or diagnose the coordinated failure.
+No Swift build was run.

@@ -45,7 +45,8 @@ fun SharedPasswordEntryDialog(
     onManageTags: (() -> Unit)? = null,
     onViewDetails: (() -> Unit)? = null,
     onExportArchive: (() -> Unit)? = null,
-    onDelete: (() -> Unit)? = null
+    onDelete: (() -> Unit)? = null,
+    busy: Boolean = false
 ) {
     var revealPassword by remember(inputKey) { mutableStateOf(false) }
     var pickingThumbnail by remember(inputKey) { mutableStateOf(false) }
@@ -106,21 +107,25 @@ fun SharedPasswordEntryDialog(
                             )
                         }
                         OutlinedTextField(
+                            enabled = !busy,
                             value = input.issuer,
                             onValueChange = { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) input = input.copy(issuer = it) },
                             label = { Text(text = "Title / Issuer (optional)") }
                         )
                         OutlinedTextField(
+                            enabled = !busy,
                             value = input.url,
                             onValueChange = { if (it.length <= maxFieldChars) input = input.copy(url = it) },
                             label = { Text(text = "URL") }
                         )
                         OutlinedTextField(
+                            enabled = !busy,
                             value = input.username,
                             onValueChange = { if (it.length <= maxFieldChars) input = input.copy(username = it) },
                             label = { Text(text = "Username") }
                         )
                         OutlinedTextField(
+                            enabled = !busy,
                             value = input.password,
                             onValueChange = { if (it.length <= maxFieldChars) input = input.copy(password = it) },
                             label = { Text(text = "Password") },
@@ -131,6 +136,7 @@ fun SharedPasswordEntryDialog(
                             onClick = { revealPassword = !revealPassword }
                         )
                         OutlinedTextField(
+                            enabled = !busy,
                             value = input.note,
                             onValueChange = { if (it.length <= maxFieldChars) input = input.copy(note = it) },
                             singleLine = false,
@@ -139,11 +145,13 @@ fun SharedPasswordEntryDialog(
                     } else if (input.archiveMode) {
                         Text(text = "Archive size: ${input.archiveSizeBytes} bytes")
                         OutlinedTextField(
+                            enabled = !busy,
                             value = input.issuer,
                             onValueChange = { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) input = input.copy(issuer = it) },
                             label = { Text(text = "Issuer") }
                         )
                         OutlinedTextField(
+                            enabled = !busy,
                             value = input.label,
                             onValueChange = { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) input = input.copy(label = it) },
                             label = { Text(text = "Account") }
@@ -151,11 +159,13 @@ fun SharedPasswordEntryDialog(
                     } else if (input.customColumnsMode) {
                         Text(text = "Leave password fields blank to keep stored values.")
                         OutlinedTextField(
+                            enabled = !busy,
                             value = input.issuer,
                             onValueChange = { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) input = input.copy(issuer = it) },
                             label = { Text(text = "Issuer") }
                         )
                         OutlinedTextField(
+                            enabled = !busy,
                             value = input.label,
                             onValueChange = { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) input = input.copy(label = it) },
                             label = { Text(text = "Account") }
@@ -163,6 +173,7 @@ fun SharedPasswordEntryDialog(
                         input.extraFields.forEachIndexed { idx, field ->
                             val isSecret = field.kind == PortableEmailField.KIND_SECRET
                             OutlinedTextField(
+                                enabled = !busy,
                                 value = field.value,
                                 onValueChange = { next ->
                                     if (next.length <= maxFieldChars) {
@@ -190,16 +201,19 @@ fun SharedPasswordEntryDialog(
                     } else {
                         Text(text = "Leave password blank to keep it. Other stored columns, including notes and GUIDs, are preserved.")
                         OutlinedTextField(
+                            enabled = !busy,
                             value = input.url,
                             onValueChange = { if (it.length <= maxFieldChars) input = input.copy(url = it) },
                             label = { Text(text = "URL") }
                         )
                         OutlinedTextField(
+                            enabled = !busy,
                             value = input.username,
                             onValueChange = { if (it.length <= maxFieldChars) input = input.copy(username = it) },
                             label = { Text(text = "Username") }
                         )
                         OutlinedTextField(
+                            enabled = !busy,
                             value = input.password,
                             onValueChange = { if (it.length <= maxFieldChars) input = input.copy(password = it) },
                             label = { Text(text = "Password (blank keeps stored value)") },
@@ -212,6 +226,7 @@ fun SharedPasswordEntryDialog(
                         input.extraFields.forEachIndexed { idx, field ->
                             val maskedExtra = field.name.trim().equals("otpauth", ignoreCase = true) && !revealPassword
                             OutlinedTextField(
+                                enabled = !busy,
                                 value = field.value,
                                 onValueChange = { next ->
                                     if (next.length <= maxFieldChars) {
@@ -228,6 +243,7 @@ fun SharedPasswordEntryDialog(
                         }
                     }
                     OutlinedTextField(
+                        enabled = !busy,
                         value = input.tags,
                         onValueChange = { next ->
                             if (next.length <= PortableInputBounds.MAX_TAGS * (PortableInputBounds.MAX_TAG_CHARS + 1)) {
@@ -288,6 +304,7 @@ fun SharedPasswordEntryDialog(
                             }
                         )
                     }
+                    if (busy) Text(text = "Saving…")
                     if (errorText != null) {
                         SharedStatusMessage(errorText)
                     } else if (failed) {
@@ -305,7 +322,7 @@ fun SharedPasswordEntryDialog(
         confirmButton = {
             ForestTextAction(
                 text = if (editing) "Save" else "Add",
-                enabled = !pickingThumbnail && (editing || canCreate),
+                enabled = !busy && !pickingThumbnail && (editing || canCreate),
                 onClick = {
                     val submitted = input
                     input = input.withoutPassword()

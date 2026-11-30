@@ -9,15 +9,29 @@ APP = ROOT / 'ios/App/Sources'
 class SharedEmailEntryTest(unittest.TestCase):
     def test_live_full_and_password_editors_delegate_record_assembly(self):
         host = (APP / 'ComposeVaultHost.swift').read_text()
-        full = host.split('private func saveEmailFullEditor()', 1)[1].split('private func saveEmailPasswordEditor()', 1)[0]
-        passwords = host.split('private func saveEmailPasswordEditor()', 1)[1].split('private func ', 1)[0]
+        full = host.split('private func saveEmailFullEditor()', 1)[1].split('private func submitEmailPasswords()', 1)[0]
+        passwords = host.split('private func submitEmailPasswords()', 1)[1].split('private func ', 1)[0]
         self.assertIn('SharedEmailEntryAdapter.edit(store.entries[index], input: input)', full)
-        self.assertIn('SharedEmailEntryAdapter.passwords(store.entries[index], input: input)', passwords)
-        for block in (full, passwords):
+        self.assertIn('SharedEmailEntryAdapter.passwords(entry,', passwords)
+        for block in (full,):
             self.assertNotIn('input.build(existing:', block)
             self.assertIn('store.update(at: index, with: replacement)', block)
             self.assertIn('store.isRevealed(store.entries[index])', block)
-        self.assertIn('clearSecrets()', passwords)
+        for marker in ('controller.beginEmailPasswords(', 'request.takeCredentials()',
+                       'controller.completeEmailPasswords(', 'guard completion.accepted',
+                       'entry?.compact() == openedFields && openedGeneration == store.generation',
+                       'entry.map { store.isRevealed($0) } ?? false',
+                       'store.update(at: Int(request.entryIndex), with: replacement)'):
+            self.assertIn(marker, passwords)
+        self.assertNotIn('draft[', passwords)
+        self.assertNotIn('private func saveEmailPasswordEditor()', host)
+        self.assertNotIn('private func emailPasswordEditSurface()', host)
+        controller = (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableVaultController.kt').read_text()
+        self.assertIn('fun beginEmailPasswords(', controller)
+        self.assertIn('!it.startsWith("outPass:")', controller)
+        self.assertIn('identityCount !in 1..PortableInputBounds.MAX_EMAIL_PASSWORD_IDENTITIES', controller)
+        dialog = (ROOT / 'ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedEmailPasswordDialog.kt').read_text()
+        self.assertIn('enabled = !busy', dialog)
         adapter = (APP / 'SharedEmailEntryAdapter.swift').read_text()
         self.assertIn('EmailEntryCodec().editFields(', adapter)
         self.assertNotIn('EmailFieldInput.json(', adapter)
@@ -31,6 +45,9 @@ class SharedEmailEntryTest(unittest.TestCase):
         self.assertIn('finally { parsed.destroy() }', codec)
         self.assertIn('finally { bytes.fill(0) }', codec)
         self.assertIn('outgoing.size == identities.size', codec)
+        self.assertIn('outgoing.size in 1..128', codec)
+        bounds = (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableInputBounds.kt').read_text()
+        self.assertIn('MAX_EMAIL_PASSWORD_IDENTITIES: Int = 128', bounds)
         self.assertNotIn('import java.', codec)
         self.assertNotIn('import platform.', codec)
 

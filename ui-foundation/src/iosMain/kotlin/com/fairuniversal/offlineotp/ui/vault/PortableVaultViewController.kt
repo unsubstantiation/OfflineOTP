@@ -226,6 +226,7 @@ private fun RenderSharedSurface(
         )
         "prefsExportConfirm" -> PreferencesExportDialog(
             inputKey = dialogKey,
+            busy = dialog.busy,
             onConfirm = { confirm() },
             onDismiss = onDismiss,
             errorText = dialog.message.ifEmpty { null }
@@ -255,6 +256,8 @@ private fun RenderSharedSurface(
         )
         "thunderbirdConfirm" -> EntryConfirmationDialog(
             title = dialog.title,
+            busy = dialog.busy,
+            error = dialog.message.ifEmpty { null },
             message = row("info")?.title ?: dialog.message,
             confirmLabel = dialog.confirmLabel,
             dismissLabel = dialog.dismissLabel,
@@ -262,12 +265,13 @@ private fun RenderSharedSurface(
             onDismiss = onDismiss
         )
         "pinEdit" -> SharedEntryPinDialog(
-            entryId = rowValue("entryId").toLongOrNull() ?: 0L,
+            entryId = rowValue("entryId").toLongOrNull() ?: -1L,
             title = dialog.title,
             inputLabel = row("pin")?.title ?: "PIN",
             confirmLabel = dialog.confirmLabel,
             dismissLabel = dialog.dismissLabel,
-            maxLength = PortableInputBounds.MAX_TEXT_CHARS,
+            maxLength = PortableInputBounds.MAX_TAG_CHARS,
+            busy = dialog.busy,
             initialValue = "",
             error = dialog.message.ifEmpty { null },
             inputKey = dialogKey,
@@ -284,7 +288,9 @@ private fun RenderSharedSurface(
             inputLabel = row("counter")?.title ?: "Counter",
             confirmLabel = dialog.confirmLabel,
             dismissLabel = dialog.dismissLabel,
-            isValid = { candidate -> candidate.toLongOrNull()?.let { it >= 0L } == true },
+            isValid = PortableOtpFieldInput::validCounterText,
+            busy = dialog.busy,
+            error = dialog.message.ifEmpty { null },
             onSubmit = { text ->
                 surfaceActions.change("counter", text)
                 confirm()
@@ -345,6 +351,8 @@ private fun RenderSharedSurface(
                 inputKey = dialogKey,
                 current = current,
                 failed = dialog.message.isNotEmpty(),
+                busy = dialog.busy,
+                error = dialog.message.ifEmpty { null },
                 onSave = { selected ->
                     surfaceActions.change("layout", selected.name)
                     confirm()
@@ -469,6 +477,8 @@ private fun RenderSharedSurface(
                 confirmLabel = dialog.confirmLabel,
                 dismissLabel = dialog.dismissLabel,
                 initialSelected = initialSelected,
+                busy = dialog.busy,
+                error = dialog.message.ifEmpty { null },
                 onConfirm = { selected ->
                     val mapped = selected.sorted().mapNotNull { idx ->
                         choiceRows.getOrNull(idx)?.key?.removePrefix("choice:")
@@ -755,6 +765,7 @@ private fun RenderSharedSurface(
                     incoming = "",
                     outgoing = List(count) { "" }
                 ),
+                busy = dialog.busy,
                 failed = dialog.message.isNotEmpty(),
                 errorText = dialog.message.ifEmpty { null },
                 onSubmit = { draft ->
@@ -938,6 +949,7 @@ private fun RenderSharedSurface(
                 note = rowValue("note")
             ),
             failed = dialog.message.isNotEmpty(),
+            busy = dialog.busy,
             editing = false,
             errorText = dialog.message.ifEmpty { null },
             thumbnailNames = rowValue("thumbnailCatalog").split(",").filter { it.isNotEmpty() },
@@ -1084,6 +1096,7 @@ private fun RenderSharedSurface(
                         archiveSizeBytes = rowValue("archiveSizeBytes").toIntOrNull() ?: 0
                     ),
                     failed = dialog.message.isNotEmpty(),
+                    busy = dialog.busy,
                     errorText = dialog.message.ifEmpty { null },
                     thumbnailNames = rowValue("thumbnailCatalog").split(",").filter { it.isNotEmpty() },
                     artwork = artwork,
