@@ -92,6 +92,17 @@ class SharedBackupWorkerTest(unittest.TestCase):
         workflow = (ROOT / '.github/workflows/android.yml').read_text()
         self.assertIn('com.fairuniversal.offlineotp.AutomaticBackupDeviceTest', workflow)
 
+    def test_android_retention_protects_verified_copy_and_revalidates_before_delete(self):
+        root = ROOT / 'app/src/main/kotlin/com/fairuniversal/offlineotp'
+        pruner = (root / 'Utilities/AutomaticBackupPruner.kt').read_text()
+        task = (root / 'Tasks/GenericBackupTask.kt').read_text()
+        self.assertIn('protectedUri = uri', task)
+        self.assertIn('if (file.getUri() == protectedUri) continue', pruner)
+        self.assertIn('file.isDirectory() || file.getName() != name', pruner)
+        self.assertIn('if (files.size > 100_000) return NONE', pruner)
+        deletion = pruner.split('for (name in doomed)', 1)[1]
+        self.assertLess(deletion.index('if (!permitted.getAsBoolean()) break'), deletion.index('file.delete()'))
+
     def test_worker_admission_and_cleanup_are_common(self):
         worker = (DOMAIN / 'AutomaticBackupWorker.kt').read_text()
         self.assertLess(worker.index('if (admission.active())'), worker.index('val bytes = payload.materialize()'))

@@ -40,7 +40,7 @@ object AutomaticBackupPruner {
      * Returns [NONE] when retention is off, no folder is configured, or nothing needs pruning.
      */
     @JvmStatic
-    fun prune(context: Context, settings: Settings, keep: Int, permitted: BooleanSupplier = BooleanSupplier { true }): Result {
+    fun prune(context: Context, settings: Settings, keep: Int, permitted: BooleanSupplier = BooleanSupplier { true }, protectedUri: Uri? = null): Result {
         if (!permitted.getAsBoolean()) return NONE
         val retain = BackupRetention.normalizeKeep(keep)
         if (retain <= 0) return NONE
@@ -50,12 +50,12 @@ object AutomaticBackupPruner {
         } catch (_: RuntimeException) {
             return NONE
         }
-        return pruneTree(context, location, retain, permitted)
+        return pruneTree(context, location, retain, permitted, protectedUri)
     }
 
     /** The tree-level half, split out so a test can drive it with a fake folder. */
     @JvmStatic
-    fun pruneTree(context: Context, location: Uri, keep: Int, permitted: BooleanSupplier = BooleanSupplier { true }): Result {
+    fun pruneTree(context: Context, location: Uri, keep: Int, permitted: BooleanSupplier = BooleanSupplier { true }, protectedUri: Uri? = null): Result {
         if (!permitted.getAsBoolean()) return NONE
         val retain = BackupRetention.normalizeKeep(keep)
         if (retain <= 0) return NONE
@@ -71,6 +71,8 @@ object AutomaticBackupPruner {
             null
         } ?: return NONE
 
+        // A provider listing is untrusted. An excessive response must never become deletions.
+        if (files.size > 100_000) return NONE
         val documents = ArrayList<DocumentFile>(files.size)
         val candidates = ArrayList<BackupRetention.Candidate>(files.size)
         for (file in files) {
@@ -97,6 +99,11 @@ object AutomaticBackupPruner {
             if (!permitted.getAsBoolean()) break
             val file = byName[name] ?: continue
             val removed = try {
+                // The just-verified snapshot survives bad timestamps/clock rollback. Revalidate
+                // kind/name immediately before delete: never recursively delete a changed folder.
+                if (file.getUri() == protectedUri) continue
+                if (file.isDirectory() || file.getName() != name) { failed++; continue }
+                if (!permitted.getAsBoolean()) break
                 file.delete()
             } catch (_: RuntimeException) {
                 false

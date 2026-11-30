@@ -1769,3 +1769,26 @@ To obtain the missing evidence using a GitHub account permitted to run Actions:
 
 No Swift/Xcode build was initiated. Step 1 remains blocked on executed integration
 results and the unresolved Apple coordination verification, not on a source-test pass.
+
+### Android provider-retention safety review
+
+Found and fixed an Android retention gap: the just-verified automatic output was not
+protected against a provider reporting an old timestamp (e.g. clock rollback). The
+production task now passes its output URI into pruning; that provider object is never
+deleted by the same run. Retention also bounds provider listings to 100,000 objects
+and revalidates each candidate's name/directory status plus admission immediately
+before deletion, preserving renamed objects and objects that became directories.
+These are best-effort checks, not an atomic guarantee against concurrent provider
+namespace replacement. Ambiguous metadata errs toward keeping data.
+
+Added executable sandbox scenarios for old timestamps on the protected output,
+cancellation during the first removal, renamed candidates and candidates that became
+directories. Full production/sandbox compilation and execution passed; after adding
+metadata-change scenarios the harness was recompiled against those same production
+outputs and all checks passed again. **912 Python checks OK (2 skipped)**, shared
+boundaries and whitespace pass. Logs: `/tmp/retention-{sandbox,final-sandbox,python}.log`.
+
+No branch validation runs appeared in GitHub when checked. The Actions dispatch scope
+blocker remains; these local retention probes are not real Android/cloud-provider or
+Apple execution evidence. Automatic-backup step 1 remains open pending hosted device
+and Kotlin/Native/provider tests, including resolution/verification of Cocoa 512.

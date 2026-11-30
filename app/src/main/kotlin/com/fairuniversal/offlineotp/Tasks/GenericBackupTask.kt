@@ -74,7 +74,7 @@ abstract class GenericBackupTask(context: Context, uri: Uri?) :
     /** Applies the retention setting to the folder; see [AutomaticBackupPruner]. */
     private fun pruneOldAutomaticBackups() {
         try {
-            AutomaticBackupPruner.prune(applicationContext, settings, settings.getAutoBackupKeepCount(), BooleanSupplier { canWrite() })
+            AutomaticBackupPruner.prune(applicationContext, settings, settings.getAutoBackupKeepCount(), BooleanSupplier { canWrite() }, protectedUri = uri)
         } catch (_: RuntimeException) {
             // The backup itself succeeded; retention is a housekeeping step.
         }
