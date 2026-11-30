@@ -26,6 +26,32 @@ class SharedBackupWorkerTest(unittest.TestCase):
         for retired in ['AutomaticBackupSchedule()', 'InterchangeWorkflow(', 'var cancelled', 'var busy =', 'var enabled =', 'AutomaticBackupRuntime(', 'AutomaticBackupHandoff(', 'AutomaticBackupWorker(', 'private class Work', 'private class Input']:
             self.assertNotIn(retired, desktop)
 
+    def test_android_task_modes_use_shared_worker_and_verified_automatic_destination(self):
+        tasks = ROOT / 'app/src/main/kotlin/com/fairuniversal/offlineotp/Tasks'
+        generic = (tasks / 'GenericBackupTask.kt').read_text()
+        encrypted = (tasks / 'EncryptedBackupTask.kt').read_text()
+        login = (tasks / 'LoginEncryptedBackupTask.kt').read_text()
+        self.assertIn('AutomaticBackupWorker().execute(', generic)
+        self.assertIn('if (isAutomatic()) return VerifiedAutomaticBackupDestination(document)', generic)
+        self.assertIn('StorageAccessHelper.loadFile(applicationContext, uri)', generic)
+        self.assertIn('override fun active() = canWrite()', generic)
+        self.assertIn('return writePayload { EncryptedBackupCodec.seal(', encrypted)
+        self.assertIn('override fun doBackup(): Boolean = writePayload {', encrypted)
+        self.assertIn('return writePayload { lease.key.encrypt(plaintext) }', login)
+        self.assertIn('override fun isAutomatic(): Boolean = automatic', login)
+        self.assertNotIn('StorageAccessHelper.saveFile(', encrypted + login)
+        pruner = (ROOT / 'app/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/AutomaticBackupPruner.kt').read_text()
+        self.assertIn('if (!permitted.getAsBoolean()) break', pruner)
+
+    def test_apple_dispatch_uses_the_posix_qos_declaration(self):
+        # The QoS enum comes from pthread headers in posix; libdispatch is in darwin.
+        # A source guard is not a replacement for compileIosMainKotlinMetadata/native CI.
+        dispatch = (IOS / 'IosAutomaticBackupDispatch.kt').read_text()
+        self.assertIn('import platform.posix.QOS_CLASS_UTILITY', dispatch)
+        self.assertNotIn('import platform.darwin.QOS_CLASS_UTILITY', dispatch)
+        self.assertIn('import platform.darwin.dispatch_queue_attr_make_with_qos_class', dispatch)
+        self.assertIn('dispatch_queue_attr_make_with_qos_class(null, QOS_CLASS_UTILITY, 0)', dispatch)
+
     def test_worker_admission_and_cleanup_are_common(self):
         worker = (DOMAIN / 'AutomaticBackupWorker.kt').read_text()
         self.assertLess(worker.index('if (admission.active())'), worker.index('val bytes = payload.materialize()'))

@@ -57,7 +57,7 @@ class BackupRetentionTest(unittest.TestCase):
     def test_pruning_runs_only_after_a_successful_automatic_export(self):
         task = read(APP / "Tasks/GenericBackupTask.kt")
         self.assertIn("protected open fun isAutomatic(): Boolean = false", task)
-        self.assertIn("if (isAutomatic()) pruneOldAutomaticBackups()", task)
+        self.assertIn("if (isAutomatic() && canWrite()) pruneOldAutomaticBackups()", task)
         encrypted = read(APP / "Tasks/EncryptedBackupTask.kt")
         self.assertIn("override fun isAutomatic(): Boolean = mode != Mode.USER", encrypted)
 

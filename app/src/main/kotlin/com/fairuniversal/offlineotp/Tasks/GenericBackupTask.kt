@@ -2,6 +2,13 @@ package com.fairuniversal.offlineotp.Tasks
 
 import android.content.Context
 import android.net.Uri
+import com.fairuniversal.offlineotp.domain.AutomaticBackupWorker
+import com.fairuniversal.offlineotp.domain.AutomaticBackupPayload
+import com.fairuniversal.offlineotp.domain.AutomaticBackupDestination
+import com.fairuniversal.offlineotp.domain.AutomaticBackupDocument
+import com.fairuniversal.offlineotp.domain.VerifiedAutomaticBackupDestination
+import com.fairuniversal.offlineotp.domain.BackupWorkAdmission
+import java.util.function.BooleanSupplier
 
 import androidx.documentfile.provider.DocumentFile
 
@@ -45,7 +52,7 @@ abstract class GenericBackupTask(context: Context, uri: Uri?) :
                 // fresh document is part of the kept set, so a failed export can never be the
                 // reason an older copy disappears. Best-effort — a provider that refuses to delete
                 // must not turn a completed backup into a reported failure.
-                if (isAutomatic()) pruneOldAutomaticBackups()
+                if (isAutomatic() && canWrite()) pruneOldAutomaticBackups()
                 return BackupTaskResult.success(BackupTaskResult.ResultType.BACKUP, fileName)
             }
             return BackupTaskResult.failure(BackupTaskResult.ResultType.BACKUP, R.string.backup_toast_export_failed)
@@ -67,9 +74,30 @@ abstract class GenericBackupTask(context: Context, uri: Uri?) :
     /** Applies the retention setting to the folder; see [AutomaticBackupPruner]. */
     private fun pruneOldAutomaticBackups() {
         try {
-            AutomaticBackupPruner.prune(applicationContext, settings, settings.getAutoBackupKeepCount())
+            AutomaticBackupPruner.prune(applicationContext, settings, settings.getAutoBackupKeepCount(), BooleanSupplier { canWrite() })
         } catch (_: RuntimeException) {
             // The backup itself succeeded; retention is a housekeeping step.
+        }
+    }
+
+    /** Shared materialization/admission/cleanup; Android supplies only bounded provider I/O.
+     * Automatic exports require readback before GenericBackupTask can authorize retention. */
+    protected fun writePayload(materialize: () -> ByteArray): Boolean = AutomaticBackupWorker().execute(
+        object : AutomaticBackupPayload {
+            override fun materialize() = materialize.invoke()
+            override fun dispose() { /* Task lifecycle owns its detached source and credentials. */ }
+        }, destination(), object : BackupWorkAdmission { override fun active() = canWrite() })
+
+    private fun destination(): AutomaticBackupDestination {
+        val document = object : AutomaticBackupDocument {
+            override fun write(bytes: ByteArray, admission: BackupWorkAdmission): Boolean =
+                StorageAccessHelper.saveFile(applicationContext, uri, bytes, BooleanSupplier { admission.active() })
+            override fun readBack() = StorageAccessHelper.loadFile(applicationContext, uri)
+        }
+        if (isAutomatic()) return VerifiedAutomaticBackupDestination(document)
+        // A manual export can target a write-only document grant. Do not require read permission.
+        return object : AutomaticBackupDestination {
+            override fun write(encrypted: ByteArray, admission: BackupWorkAdmission) = document.write(encrypted, admission)
         }
     }
 

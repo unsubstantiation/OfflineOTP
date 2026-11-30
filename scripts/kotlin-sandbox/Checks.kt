@@ -726,6 +726,7 @@ private class FakeResolver : android.content.ContentResolver() {
     var cursor: Cursor? = null
     var projection: List<String>? = null
     var input: InputStream? = null
+    var readWrittenDocument = false
 
     override fun openFileDescriptor(uri: Uri?, mode: String?): ParcelFileDescriptor? {
         calls.add("open $mode")
@@ -745,7 +746,7 @@ private class FakeResolver : android.content.ContentResolver() {
     override fun openInputStream(uri: Uri?): InputStream? {
         calls.add("read")
         failure?.let { throw it }
-        return input
+        return if (readWrittenDocument) target?.inputStream() else input
     }
 }
 
@@ -2558,11 +2559,19 @@ fun main() {
             val password = "backup password ! with punctuation"
             val plaintext = "[{\"secret\":\"JBSWY3DPEHPK3PXP\",\"label\":\"alice\"}]"
             val permitted = ScriptedPermission()
+            fun write(password: String, permission: java.util.function.BooleanSupplier): Boolean = object : GenericBackupTask(context, uri) {
+                override fun getBackupType() = Constants.BackupType.ENCRYPTED
+                override fun canWrite() = password.isNotEmpty() && permission.asBoolean
+                override fun doBackup() = writePayload {
+                    com.fairuniversal.offlineotp.Utilities.EncryptedBackupCodec.seal(password, plaintext)
+                }
+                fun runWrite() = doBackup()
+            }.runWrite()
 
             resolver.target = document
-            expect(BackupHelper.backupToFile(context, uri, password, plaintext, permitted),
+            expect(write(password, permitted),
                     { "encrypted backup write failed" })
-            expect(permitted.asked == 5, { "permission checked ${permitted.asked} times" })
+            expect(permitted.asked >= 5, { "permission checked ${permitted.asked} times" })
 
             // Read back through the same content-provider boundary used by import, not a raw path.
             resolver.input = ByteArrayInputStream(document.readBytes())
@@ -2583,10 +2592,9 @@ fun main() {
             expectThrows(GeneralSecurityException::class.java) { EncryptionHelper.decrypt(key, damaged) }
 
             val callsBeforeReject = resolver.calls.size
-            expect(!BackupHelper.backupToFile(context, uri, "", plaintext), { "legacy writer accepted an empty password" })
-            expect(!BackupHelper.backupToFile(context, uri, "", plaintext, ScriptedPermission()), { "empty backup password accepted" })
+            expect(!write("", ScriptedPermission()), { "empty backup password accepted" })
             val denied = ScriptedPermission(refuseAt = 1)
-            expect(!BackupHelper.backupToFile(context, uri, password, plaintext, denied), { "denied backup succeeded" })
+            expect(!write(password, denied), { "denied backup succeeded" })
             expect(denied.asked == 1, { "backup permission was not checked first" })
             expect(resolver.calls.size == callsBeforeReject, { "a refused backup reached the provider" })
         } finally {
@@ -2791,11 +2799,8 @@ fun main() {
         expect(storage.declaredMethods.filter { Modifier.isPublic(it.modifiers) && Modifier.isStatic(it.modifiers) }
                 .none { it.exceptionTypes.isNotEmpty() && it.name != "loadFile" }, { "an unexpected checked exception appeared" })
 
-        for (signature in listOf(
-                "static boolean backupToFile(Context,Uri,String,String)",
-                "static boolean backupToFile(Context,Uri,String,String,BooleanSupplier)")) {
-            expectMethod(BackupHelper::class.java, signature)
-        }
+        expect(BackupHelper::class.java.declaredMethods.none { it.name == "backupToFile" },
+                { "superseded encryption/write wrapper returned" })
         for (signature in listOf(
                 "static EncryptionChangeResult tryEncryptionChange(Context,SecretKey,EncryptionType,byte[],EncryptionChangeCallback)",
                 "static EncryptionChangeResult tryEncryptionChange(Context,SecretKey,EncryptionType,byte[],EncryptionChangeCallback,BooleanSupplier)")) {
@@ -4607,7 +4612,7 @@ fun main() {
     check("login-key automatic backup writes portable files, preserves completed files and stops on revocation") {
       withPoisonedTransaction {
         val directory = java.nio.file.Files.createTempDirectory("offlineotp-login-backup").toFile()
-        val resolver = FakeResolver()
+        val resolver = FakeResolver().apply { readWrittenDocument = true }
         val context = BackupSettingsContext(resolver)
         val fixture = SettingsFixture(context)
         val treeUri = contentUri("tree", "backup")
@@ -7555,7 +7560,7 @@ fun main() {
       withPoisonedTransaction {
         Handler.posted.clear()
         val directory = java.nio.file.Files.createTempDirectory("offlineotp-hardware-backup").toFile()
-        val resolver = FakeResolver()
+        val resolver = FakeResolver().apply { readWrittenDocument = true }
         val context = BackupSettingsContext(resolver)
         val fixture = SettingsFixture(context)
         val treeUri = contentUri("tree", "hardware-backup")
@@ -7586,7 +7591,7 @@ fun main() {
             val marker = PendingAutomaticBackup.stage(context, null).marker
             val persistence = EntryPersistence(context)
             val schedule = EntryPersistence::class.java.getDeclaredMethod("schedule", java.util.ArrayList::class.java,
-                PendingAutomaticBackup.Marker::class.java, UiBasedBackgroundTask.OutcomeCallback::class.java)
+                com.fairuniversal.offlineotp.domain.PendingBackupMarker::class.java, UiBasedBackgroundTask.OutcomeCallback::class.java)
             schedule.isAccessible = true
             var outcome: TaskOutcome<BackupTaskResult>? = null
             val callback = UiBasedBackgroundTask.OutcomeCallback<BackupTaskResult> { outcome = it }

@@ -1552,3 +1552,81 @@ services.gradle.org (SSL EOF under the sandbox network restrictions), so this
 is **not** a verified Gradle/CI-green result. Hosted reruns are still required
 to establish whether further failures exist after configuration succeeds.
 No Swift/Xcode build was run.
+
+### Android automatic-backup worker and provider verification slice
+
+Separate-password (including broadcast/WorkManager retries), login-key and saved-vault
+copy tasks now use the same common `AutomaticBackupWorker` for admission,
+materialization, failure handling and ciphertext clearing. Deleted the now-unused
+`BackupHelper.backupToFile` implementation instead of retaining a parallel path.
+Full copies still bypass entry serialization/KDF; login backups retain their existing
+key-lease format and cancellation rules. The Android task lifecycle still owns source
+entry/key-lease cleanup, including queued cancellation.
+
+Added common `VerifiedAutomaticBackupDestination` with a bounded Android document
+readback capability. Automatic backups require exact readback before success can
+trigger retention or complete a durable pending marker. Failed newly-created documents
+still use the existing cleanup path. Manual exports preserve write-only document grant
+support. Fixed login-key tasks to expose their actual automatic/manual mode, so their
+automatic exports also take the readback and retention path. Retention now checks task
+admission before starting and before each provider deletion.
+
+Common tests cover exact/mismatched readback, provider read/write failure, revoked
+admission and clearing both owned ciphertext/readback buffers. Source routing guards
+cover all Android task modes. Evidence: **228/228 common/JCA/JVM**, **445/445 core/app**,
+**903 Python checks OK (2 skipped)**; shared boundaries and whitespace pass. Logs:
+`/tmp/android-backup-{domain,worker-core,python}.log`. No Android emulator, Apple test,
+or Swift/Xcode build was run for these edits.
+
+Step 1 remains incomplete: Android scheduling, pending-change claims and retry/session
+orchestration still reside in Android owners and require a common ownership pass;
+provider integration/device tests are still required. Apple coordination/Cocoa 512
+remains unverified. Hosted base-commit Android, Debian and Windows workflows succeeded
+when inspected; CodeQL Java/Kotlin autobuild failed, while Apple jobs were queued.
+Those hosted results do not validate this branch's new edits.
+
+### Shared durable pending-backup owner
+
+Moved Android's durable retry state machine into common `PendingBackupOwner`:
+staging/coalescing, version-checked rollback, duplicate/stale claim rejection,
+claim release, reverted-change admission, stale-success digest invalidation and
+reset. Common value types replace the Android-nested marker/stage types throughout
+production callers and test harnesses. Android now supplies atomic preference I/O,
+UUIDs and a separate claims mutex; persistence calls remain serialized with vault
+mutations. Cancellation releases only the common claims mutex, never the vault
+mutation lock. The preference adapter scopes and clears its application-context
+reference around synchronous calls; it retains no activity or detached callback.
+Keyed fingerprint generation remains the existing JCA capability.
+
+Added seven common behavior tests for rollback/versioning, failed durability,
+duplicate claims, lock-independent cancellation release, older in-flight copies,
+stale completion, missing original digest and storage read failure. Updated routing
+guards and sandbox reflection to the common marker type. Also repaired the sandbox
+checks left targeting the deleted encryption helper: they now exercise the common
+worker through the production task base. Explicit fake-provider readback support
+was added to the login-backup scenarios rather than bypassing verification.
+
+Evidence: **235/235 common/JCA/JVM**, **445/445 core/app**, **903 Python checks OK
+(2 skipped)**, boundary and whitespace pass. Full sandbox production compilation
+succeeded; its checks initially exposed three obsolete helper/provider expectations.
+After updating those fixtures, the checks harness was recompiled against the same
+production outputs and **all sandbox checks passed**. Logs:
+`/tmp/pending-owner-{domain,core,python,sandbox-final}.log`.
+
+Remaining step-1 work: common ownership of Android trigger/task scheduling and
+session retry orchestration, real Android provider integration tests, and Apple
+Kotlin/Native/provider verification including Cocoa 512. No Swift/Xcode builds run.
+
+### CodeQL iOS metadata compilation failure: QoS import
+
+The supplied CodeQL autobuild log now establishes that Gradle configuration and
+`clean` succeeded, then root `assemble` failed at
+`:shared-domain:compileIosMainKotlinMetadata` because `QOS_CLASS_UTILITY` was
+incorrectly imported from `platform.darwin`. Corrected the import to
+`platform.posix` (pthread QoS declarations); dispatch functions remain in darwin.
+Kept the utility-QoS serial queue and CodeQL coverage unchanged; no target/task
+exclusions or numeric QoS substitutions. Added a source regression guard.
+
+Python **904 checks OK (2 skipped)**, shared boundaries and whitespace pass.
+No Kotlin/Native/Gradle compile is claimed from these source checks; the hosted
+metadata/native builds must verify the fix. No Swift/Xcode build was run.

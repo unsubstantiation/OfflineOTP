@@ -4,7 +4,7 @@ import android.content.Context
 import android.net.Uri
 
 import com.fairuniversal.offlineotp.Database.Entry
-import com.fairuniversal.offlineotp.Utilities.BackupHelper
+import com.fairuniversal.offlineotp.Utilities.EncryptedBackupCodec
 import com.fairuniversal.offlineotp.Utilities.Constants
 import com.fairuniversal.offlineotp.Utilities.DatabaseHelper
 import com.fairuniversal.offlineotp.Utilities.LoginBackupPolicy
@@ -81,7 +81,7 @@ open class EncryptedBackupTask : GenericBackupTask {
 
     protected override fun doBackup(): Boolean {
         val payload = synchronized(entries) { DatabaseHelper.entriesToString(entries) }
-        return BackupHelper.backupToFile(applicationContext, uri, password, payload, this::canWrite)
+        return writePayload { EncryptedBackupCodec.seal(requireNotNull(password), payload) }
     }
 }
 
@@ -89,21 +89,14 @@ open class EncryptedBackupTask : GenericBackupTask {
 open class VaultSnapshotBackupTask(context: Context, uri: Uri?, private val migrationPassword: String? = null) : GenericBackupTask(context, uri) {
     override fun getBackupType(): Constants.BackupType = Constants.BackupType.ENCRYPTED
 
-    override fun doBackup(): Boolean {
-        var snapshot: ByteArray? = null
-        return try {
-            synchronized(DatabaseHelper.DatabaseFileLock) {
-                if (!canWrite()) return false
-                if (migrationPassword != null && DatabaseHelper.migrateToContainer(
-                        applicationContext, migrationPassword, VaultSession.getKey(), this::canWrite)
-                    !is com.fairuniversal.offlineotp.Utilities.VaultWriteResult.Saved) return false
-                if (!canWrite()) return false
-                snapshot = DatabaseHelper.vaultSnapshot(applicationContext, VaultSession.getKey())
-            }
-            if (!canWrite()) return false
-            com.fairuniversal.offlineotp.Utilities.StorageAccessHelper.saveFile(
-                applicationContext, uri, requireNotNull(snapshot), this::canWrite)
-        } catch (_: Exception) { false }
-        finally { snapshot?.fill(0) }
+    override fun doBackup(): Boolean = writePayload {
+        synchronized(DatabaseHelper.DatabaseFileLock) {
+            check(canWrite())
+            if (migrationPassword != null) check(DatabaseHelper.migrateToContainer(
+                    applicationContext, migrationPassword, VaultSession.getKey(), this::canWrite)
+                is com.fairuniversal.offlineotp.Utilities.VaultWriteResult.Saved)
+            check(canWrite())
+            requireNotNull(DatabaseHelper.vaultSnapshot(applicationContext, VaultSession.getKey()))
+        }
     }
 }

@@ -65,3 +65,20 @@ class AutomaticBackupSnapshotPayload(document: String, password: String, vaultBy
     }
     override fun toString() = "AutomaticBackupSnapshotPayload(redacted)"
 }
+
+/** Provider I/O only. readBack transfers an owned bounded buffer to the common verifier. */
+interface AutomaticBackupDocument {
+    @Throws(Exception::class) fun write(bytes: ByteArray, admission: BackupWorkAdmission): Boolean
+    @Throws(Exception::class) fun readBack(): ByteArray
+}
+
+/** A provider's successful write is not evidence that it stored the supplied ciphertext.
+ * Retention must only run after this destination and the worker both report success. */
+class VerifiedAutomaticBackupDestination(private val document: AutomaticBackupDocument) : AutomaticBackupDestination {
+    override fun write(encrypted: ByteArray, admission: BackupWorkAdmission): Boolean {
+        if (!admission.active() || !document.write(encrypted, admission) || !admission.active()) return false
+        val stored = document.readBack()
+        return try { admission.active() && stored.contentEquals(encrypted) }
+        finally { stored.fill(0) }
+    }
+}

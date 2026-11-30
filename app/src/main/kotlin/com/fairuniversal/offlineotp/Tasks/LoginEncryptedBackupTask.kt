@@ -7,12 +7,10 @@ import com.fairuniversal.offlineotp.Utilities.Constants
 import com.fairuniversal.offlineotp.Utilities.DatabaseHelper
 import com.fairuniversal.offlineotp.Utilities.LoginBackupLease
 import com.fairuniversal.offlineotp.Utilities.LoginBackupPolicy
-import com.fairuniversal.offlineotp.Utilities.StorageAccessHelper
 import com.fairuniversal.offlineotp.Utilities.VaultSession
 import java.nio.charset.StandardCharsets
 import java.util.ArrayList
 import java.util.concurrent.atomic.AtomicBoolean
-import java.util.function.BooleanSupplier
 
 /** Snapshot encrypted with a session-owned login-derived key, never a stored password. */
 internal class LoginEncryptedBackupTask(
@@ -76,12 +74,12 @@ internal class LoginEncryptedBackupTask(
     }
 
     override fun getBackupType(): Constants.BackupType = Constants.BackupType.ENCRYPTED
+    override fun isAutomatic(): Boolean = automatic
 
     override fun doBackup(): Boolean {
         val plaintext = synchronized(entries) { DatabaseHelper.entriesToString(entries).toByteArray(StandardCharsets.UTF_8) }
         try {
-            val ciphertext = lease.key.encrypt(plaintext)
-            return StorageAccessHelper.saveFile(applicationContext, uri, ciphertext, BooleanSupplier { canWrite() })
+            return writePayload { lease.key.encrypt(plaintext) }
         } finally {
             plaintext.fill(0)
         }
