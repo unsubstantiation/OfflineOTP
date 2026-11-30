@@ -26,7 +26,9 @@ fun EntryCounterDialog(
     dismissLabel: String,
     isValid: (String) -> Boolean,
     onSubmit: (String) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    busy: Boolean = false,
+    error: String? = null
 ) {
     var value by remember(inputKey) { mutableStateOf(initialCounter) }
     fun dismiss() { value = ""; onDismiss() }
@@ -38,15 +40,18 @@ fun EntryCounterDialog(
             Column {
                 OutlinedTextField(
                     value = value,
+                    enabled = !busy,
                     onValueChange = { if (it.length <= 20) value = it },
                     label = { Text(text = inputLabel) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
                 )
+                SharedStatusMessage(error)
+                if (busy) Text(text = "Saving…")
             }
         },
         confirmButton = {
-            ForestTextAction(text = confirmLabel, enabled = valid, onClick = {
+            ForestTextAction(text = confirmLabel, enabled = !busy && valid, onClick = {
                 val submitted = value
                 value = ""
                 onSubmit(submitted)

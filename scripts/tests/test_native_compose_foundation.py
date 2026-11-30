@@ -472,7 +472,7 @@ class NativeComposeFoundationTest(unittest.TestCase):
         picker = (ROOT / 'ios/App/Sources/NativeFilePicker.swift').read_text(encoding='utf-8')
         self.assertIn('cleanupPendingExport()', picker)
 
-        self.assertIn('secret: current.secretBase32 ?? ""', host)
+        self.assertIn('EntryMutationCodec().setCounter(document: document, counter: request.counter)', host)
         self.assertIn('VaultStore.vaultFilename', host)
         self.assertIn('VaultStore.settingsFilename', host)
         self.assertNotIn('"vault.enc"', host)
@@ -647,7 +647,9 @@ class NativeComposeFoundationTest(unittest.TestCase):
         host = (ROOT / 'ios/App/Sources/ComposeVaultHost.swift').read_text(encoding='utf-8')
         self.assertIn('toolGroups: settingsSurfaces.toolGroups(state: settingsSnapshot()', host)
         self.assertIn('_ = surfaceAction(action)', host)
-        self.assertIn('if draft["dontShowAgain"] == "true" {\n                store.setUsedTokensDialogShown(true)\n            }', host)
+        self.assertIn('if request.rememberNotice { store.setUsedTokensDialogShown(true) }', host)
+        controller = (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableVaultController.kt').read_text()
+        self.assertIn('draft["dontShowAgain"] == "true"', controller)
 
         desktop_main = (ROOT / 'desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt').read_text(encoding='utf-8')
         self.assertIn('HideableDialog(', desktop_main)
@@ -666,7 +668,7 @@ class NativeComposeFoundationTest(unittest.TestCase):
 
         host = (ROOT / 'ios/App/Sources/ComposeVaultHost.swift').read_text(encoding='utf-8')
         self.assertIn('else if store.category == .passwords {\n                openPasswordCreator()\n            }', host)
-        self.assertIn('private func savePasswordCreate() -> String?', host)
+        self.assertIn('private func submitPasswordEntry() -> String?', host)
         self.assertIn('store.addPasswordEntry(', host)
 
         csv = (ROOT / 'ios/Sources/OfflineOTPKit/PasswordCsvExport.swift').read_text(encoding='utf-8')

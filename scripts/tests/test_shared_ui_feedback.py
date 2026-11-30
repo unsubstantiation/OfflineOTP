@@ -221,7 +221,7 @@ class SharedUiFeedbackTest(unittest.TestCase):
             self.assertIn(marker, form)
         shared = (FOUNDATION / "MultiChoiceSelectionDialog.kt").read_text()
         self.assertIn("allowEmpty: Boolean = false", shared)
-        self.assertIn("enabled = allowEmpty || selected.isNotEmpty()", shared)
+        self.assertIn("enabled = !busy && (allowEmpty || selected.isNotEmpty())", shared)
         adapter = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/AndroidPreferencesPort.kt").read_text()
         policy = adapter.split("fun Settings.applyScreenPrivacy", 1)[1].split("enum class AppearancePreference", 1)[0]
         for key in ("enable_screenshot", "hide_in_app_switcher", "relock_screen_off"):

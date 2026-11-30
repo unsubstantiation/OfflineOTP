@@ -145,9 +145,9 @@ class BrowserPasswordExportTest(unittest.TestCase):
 
     def test_ios_edits_in_place_and_exports_one_entry(self):
         details = read(IOS_APP / "ComposeVaultHost.swift")
-        self.assertIn("private func savePasswordEdit() -> String?", details)
-        self.assertIn("store.update(at: index, with: replacement)", details)
-        self.assertIn("SharedPasswordEntryAdapter.edit(entry, draft: draft,", details)
+        self.assertIn("private func submitPasswordEntry() -> String?", details)
+        self.assertIn("store.update(at: Int(request.entryIndex), with: replacement)", details)
+        self.assertIn("SharedPasswordEntryAdapter.edit(entry, draft: fields,", details)
         codec = (ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/PasswordEntryCodec.kt").read_text()
         self.assertIn('"password" -> if (password.isNotEmpty()) values[i] = password', codec)
         view = details

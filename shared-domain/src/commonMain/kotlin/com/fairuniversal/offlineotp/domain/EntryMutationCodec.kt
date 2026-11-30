@@ -52,6 +52,20 @@ class EntryMutationCodec {
         fields["thumbnail"] = EntryText(resolvedName)
         null
     }
+    /** Patch only the OTP parameter; preserve the original secret, usage, artwork and extensions. */
+    fun setPin(document: String, pin: String): EntryMutationResult = change(document) { record, fields ->
+        if (record.parameters.kind != EntryRecordKind.MOTP || pin.length > EntryMetadata.MAX_TAG_CHARS)
+            return@change EntryMutationFailure.INVALID_DOCUMENT
+        if (pin.isEmpty()) fields.remove("pin") else fields["pin"] = EntryText(pin)
+        null
+    }
+    fun setCounter(document: String, counter: Long): EntryMutationResult = change(document) { record, fields ->
+        if (record.parameters.kind != EntryRecordKind.HOTP) return@change EntryMutationFailure.NOT_HOTP
+        if (counter < 0 || counter >= Long.MAX_VALUE) return@change EntryMutationFailure.COUNTER_EXHAUSTED
+        fields["counter"] = EntryNumber(counter.toString())
+        null
+    }
+
     fun setDetailsVisible(document: String, visible: Boolean): EntryMutationResult = change(document) { _, fields ->
         if (visible) fields["details_visible"] = EntryBoolean(true) else fields.remove("details_visible")
         null

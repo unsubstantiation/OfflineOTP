@@ -16,6 +16,8 @@ object PortableInputBounds {
     const val MAX_EMAIL_CREDENTIAL_CHARS: Int = 16 * 1024
     const val MAX_EMAIL_BYTES: Int = 128 * 1024
     const val MAX_EMAIL_IDENTITIES: Int = 16
+    // Existing imported accounts can have more identities than the settings editor can add.
+    const val MAX_EMAIL_PASSWORD_IDENTITIES: Int = 128
 
     const val EMAIL_EDIT_WARNING: String =
         "Warning: You should only make edits if you know what you are doing and that it will work. " +

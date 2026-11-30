@@ -8,7 +8,7 @@ import platform.Foundation.*
 /** Runs synchronously on the host's backup worker, never the main-thread snapshot owner.
  * Keep the original provider URL: coordination may supply a different accessible URL to the accessor.
  */
-private class IosBackupDirectoryCoordinator(private val url: NSURL) : BackupDirectoryCoordinator {
+internal class IosBackupDirectoryCoordinator(private val url: NSURL) : BackupDirectoryCoordinator {
     // Inherit the common port's @Throws contract; do not redeclare a native override filter.
     override fun coordinate(accessor: (ManagedBackupDirectory) -> Unit): Boolean = memScoped {
         require(url.scheme == "file")

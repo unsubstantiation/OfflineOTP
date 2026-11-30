@@ -62,7 +62,9 @@ fun SharedCardLayoutDialog(
     thumbnailSizeDp: Int? = null,
     focusSearchOnStart: Boolean? = null,
     minimizeOnCopy: Boolean? = null,
-    onSaveSelection: ((PortableCardDisplaySelection) -> Unit)? = null
+    onSaveSelection: ((PortableCardDisplaySelection) -> Unit)? = null,
+    busy: Boolean = false,
+    error: String? = null
 ) {
     var selected by remember(inputKey) { mutableStateOf(current) }
     var hideIssuerChecked by remember(inputKey) { mutableStateOf(hideIssuer == true) }
@@ -357,11 +359,12 @@ fun SharedCardLayoutDialog(
                         Text(text = "Minimize window after copying")
                     }
                 }
-                if (failed) SharedStatusMessage("Could not save the layout. The current layout has not changed.")
+                if (failed) SharedStatusMessage(error ?: "Could not save the layout. The current layout has not changed.")
+                if (busy) Text(text = "Saving…")
             }
         },
         confirmButton = {
-            ForestTextAction(text = "Save", onClick = {
+            ForestTextAction(text = "Save", enabled = !busy, onClick = {
                 when {
                     onSaveSelection != null -> onSaveSelection(
                         PortableCardDisplaySelection(

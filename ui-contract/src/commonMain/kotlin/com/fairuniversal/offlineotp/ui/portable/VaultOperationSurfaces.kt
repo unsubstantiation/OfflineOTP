@@ -4,6 +4,10 @@ package com.fairuniversal.offlineotp.ui.portable
  * String/Compose text copies cannot be physically zeroized. No operation is authorized by rendering.
  */
 class VaultOperationSurfaces {
+    fun emailPasswords(identityCount: String): PortableSurfaceState = form(
+        "emailPasswordEdit", "Change email passwords / tokens", "",
+        listOf(info("identityCount", "Identities", identityCount)), "Save")
+
     fun linkImport(link: String, collecting: Boolean, imageReady: Boolean, imageFailed: Boolean,
                    cameraSupported: Boolean, migrationNotice: String?): PortableSurfaceState = form(
         "uriImport", "Import otpauth:// link", "One link or QR payload", listOf(
@@ -46,6 +50,18 @@ class VaultOperationSurfaces {
     private fun info(key: String, title: String, value: String = "") =
         PortableRow(key, title, value = value, kind = PortableRow.KIND_INFO)
 
+    fun passwordCreate(draft: Map<String, String>, catalog: List<String>): PortableSurfaceState =
+        PortableSurfaceState("passwordCreate", "Add password", listOf(PortableSection("Website login", listOf(
+            PortableRow("issuer", "Title / Issuer", value = draft["issuer"].orEmpty(), kind = PortableRow.KIND_TEXT),
+            PortableRow("url", "URL", value = draft["url"].orEmpty(), kind = PortableRow.KIND_TEXT),
+            PortableRow("username", "Username", value = draft["username"].orEmpty(), kind = PortableRow.KIND_TEXT),
+            secret("password", "Password", draft),
+            PortableRow("note", "Note", value = draft["note"].orEmpty(), kind = PortableRow.KIND_TEXT),
+            PortableRow("tags", "Tags", value = draft["tags"].orEmpty(), kind = PortableRow.KIND_TEXT),
+            PortableRow("thumbnail", "Artwork", value = draft["thumbnail"].orEmpty(), kind = PortableRow.KIND_TEXT),
+            info("thumbnailCatalog", "Catalog", catalog.joinToString(","))
+        ))), confirmLabel = "Add")
+
     fun passwordChange(draft: Map<String, String>): PortableSurfaceState = form(
         "passwordChange", "Change vault password", "The new password is never used as a backup password",
         listOf(secret("current", "Current password", draft), secret("next", "New password", draft),
@@ -63,7 +79,7 @@ class VaultOperationSurfaces {
         "fairEmailImport", "Import FairEmail backup", "",
         listOf(secret("password", "Backup password (optional)", draft)) + preview(draft, "Accounts"), "Import")
 
-    fun pin(entryIndex: Int, draft: Map<String, String>): PortableSurfaceState = form(
+    fun pin(entryIndex: Long, draft: Map<String, String>): PortableSurfaceState = form(
         "pinEdit", "Enter mOTP PIN", "", listOf(
             PortableRow("entryId", "Entry", value = entryIndex.toString(), kind = PortableRow.KIND_INFO),
             secret("pin", "PIN", draft)))

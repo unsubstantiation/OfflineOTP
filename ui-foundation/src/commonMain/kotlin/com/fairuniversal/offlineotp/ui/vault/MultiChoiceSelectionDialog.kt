@@ -37,7 +37,9 @@ fun MultiChoiceSelectionDialog(
     onConfirm: (Set<Int>) -> Unit,
     onDismiss: () -> Unit,
     initialSelected: Set<Int> = emptySet(),
-    allowEmpty: Boolean = false
+    allowEmpty: Boolean = false,
+    busy: Boolean = false,
+    error: String? = null
 ) {
     var selected by remember(inputKey) {
         mutableStateOf(initialSelected.filter { it in items.indices }.toSet())
@@ -51,6 +53,8 @@ fun MultiChoiceSelectionDialog(
                     Text(text = message, style = ForestType.body, color = ForestPalette.textSecondary)
                     Spacer(Modifier.height(8.dp))
                 }
+                SharedStatusMessage(error)
+                if (busy) Text(text = "Saving…")
                 items.forEachIndexed { index, label ->
                     val checked = index in selected
                     val toggle = {
@@ -59,11 +63,11 @@ fun MultiChoiceSelectionDialog(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable(onClick = toggle)
+                            .clickable(enabled = !busy, onClick = toggle)
                             .padding(vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Checkbox(checked = checked, onCheckedChange = { toggle() })
+                        Checkbox(enabled = !busy, checked = checked, onCheckedChange = { toggle() })
                         Spacer(Modifier.width(8.dp))
                         Text(text = label, style = ForestType.body, color = ForestPalette.textPrimary)
                     }
@@ -73,7 +77,7 @@ fun MultiChoiceSelectionDialog(
         confirmButton = {
             ForestTextAction(
                 text = confirmLabel,
-                enabled = allowEmpty || selected.isNotEmpty(),
+                enabled = !busy && (allowEmpty || selected.isNotEmpty()),
                 onClick = { onConfirm(selected) }
             )
         },
