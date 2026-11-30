@@ -82,7 +82,7 @@ class SharedAutomaticBackupTest(unittest.TestCase):
         self.assertIn('val encryptionKey: SecretKey? = VaultSession.getKey()', worker)
         self.assertIn('VaultSession.isCurrent(generation) && VaultSession.getKey() != null', worker)
         receiver = read(APP + 'Receivers/EncryptedBackupBroadcastReceiver.kt')
-        self.assertLess(receiver.index('VaultSession.getKey() == null'), receiver.index('enqueueUniqueWork('))
+        self.assertLess(receiver.index('override fun unlocked() = com.fairuniversal.offlineotp.Utilities.VaultSession.getKey() != null'), receiver.index('enqueueUniqueWork('))
         settings = read(APP + 'Utilities/Settings.kt')
         block = settings.split('open fun setBackupPassword(value:', 1)[1].split('open fun tryAcquireBroadcastBackupSlot()', 1)[0]
         self.assertIn('AutomaticBackupCredentialCodec.seal(key, plain)', block)

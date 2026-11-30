@@ -44,7 +44,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          ./gradlew --no-daemon :desktop-compose:packageDesktop -PmacIconFile="$PWD/build/offlineotp.icns"
+          ./gradlew --no-daemon --init-script gradle/ci-maven-mirror.init.gradle :desktop-compose:packageDesktop -PmacIconFile="$PWD/build/offlineotp.icns"
           APP=desktop-compose/build/release/OfflineOTP.app
           test -d "$APP"
           test -x "$APP/Contents/MacOS/OfflineOTP"

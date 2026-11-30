@@ -38,7 +38,7 @@ jobs:
       - name: Build Windows app image
         shell: pwsh
         run: |
-          .\gradlew.bat --no-daemon :desktop-compose:packageDesktop
+          .\gradlew.bat --no-daemon --init-script gradle/ci-maven-mirror.init.gradle :desktop-compose:packageDesktop
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           if (-not (Test-Path 'desktop-compose/build/release/OfflineOTP/OfflineOTP.exe' -PathType Leaf)) {
             throw 'jpackage did not produce the Windows launcher'

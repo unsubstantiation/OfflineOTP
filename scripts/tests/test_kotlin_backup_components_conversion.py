@@ -36,16 +36,14 @@ class BackupBroadcastReceiverGuardTest(unittest.TestCase):
 
     def test_gate_order_and_failure_notifications(self):
         """enabled → canSaveBackup → slot → password → encryption, each with its own message."""
-        positions = [
-            ordered_index(self.text, "if (!settings.isEncryptedBackupBroadcastEnabled())"),
-            ordered_index(self.text, "if (!canSaveBackup(context))"),
-            ordered_index(self.text, "if (!settings.tryAcquireBroadcastBackupSlot()) return"),
-            ordered_index(self.text, "password == null || password.isEmpty()"),
-            ordered_index(self.text, "if (settings.getEncryption() != Constants.EncryptionType.KEYSTORE)"),
-        ]
-        self.assertTrue(all(position >= 0 for position in positions),
-                        f"one of the receiver gates is missing: {positions}")
-        self.assertEqual(positions, sorted(positions), "the receiver gate order changed")
+        common = (ROOT / 'shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/PendingAutomaticBackup.kt').read_text()
+        positions = [common.index(call) for call in ['if (!port.enabled())', 'if (!port.locationAvailable())',
+                    'if (!port.unlocked()', 'if (!port.acquireSlot())', 'if (!port.passwordAvailable())',
+                    'if (!port.supportedEncryption())', 'port.enqueueUnique()']]
+        self.assertEqual(positions, sorted(positions))
+        self.assertIn('PendingBackupTrigger().receive(', self.text)
+        self.assertIn('override fun acquireSlot() = settings.tryAcquireBroadcastBackupSlot()', self.text)
+        self.assertIn('override fun passwordAvailable() = settings.getBackupPasswordEnc().isNotEmpty()', self.text)
 
         for message in ("backup_receiver_encrypted_disabled", "backup_receiver_no_location_set",
                         "backup_receiver_no_password_set", "backup_receiver_custom_encryption_failed"):
@@ -60,11 +58,9 @@ class BackupBroadcastReceiverGuardTest(unittest.TestCase):
         self.assertIn("ExistingWorkPolicy.KEEP", self.text)
         self.assertIn("OneTimeWorkRequest.Builder(EncryptedBackupWorker::class.java)", self.text)
 
-    def test_base_receiver_stays_abstract_with_protected_helper(self):
-        """The abstract base's canSaveBackup helper stays protected."""
-        base = RECEIVER_BASE.read_text(encoding="utf-8")
-        self.assertIn("abstract class BackupBroadcastReceiver : BroadcastReceiver()", base)
-        self.assertIn("protected fun canSaveBackup(context: Context): Boolean", base)
+    def test_redundant_native_receiver_base_is_deleted(self):
+        self.assertFalse(RECEIVER_BASE.exists())
+        self.assertIn('EncryptedBackupBroadcastReceiver : BroadcastReceiver()', self.text)
 
 
 class EncryptedBackupWorkerGuardTest(unittest.TestCase):

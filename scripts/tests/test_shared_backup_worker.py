@@ -52,6 +52,46 @@ class SharedBackupWorkerTest(unittest.TestCase):
         self.assertIn('import platform.darwin.dispatch_queue_attr_make_with_qos_class', dispatch)
         self.assertIn('dispatch_queue_attr_make_with_qos_class(null, QOS_CLASS_UTILITY, 0)', dispatch)
 
+    def test_android_launchers_delegate_claim_and_completion_orchestration(self):
+        common = (DOMAIN / 'PendingAutomaticBackup.kt').read_text()
+        self.assertIn('class PendingBackupLauncher(', common)
+        self.assertIn('if (success) port.complete()', common)
+        self.assertIn('finally { port.release() }', common)
+        for relative in ['Utilities/EntryPersistence.kt', 'Tasks/EncryptedBackupWorker.kt']:
+            adapter = (ROOT / 'app/src/main/kotlin/com/fairuniversal/offlineotp' / relative).read_text()
+            self.assertIn('PendingBackupLauncher(', adapter)
+            self.assertIn('PendingBackupLaunchPort', adapter)
+            self.assertIn('override fun claim() = PendingAutomaticBackup.claim(context, marker.token)', adapter)
+            self.assertNotIn('if (success) PendingAutomaticBackup.complete(', adapter)
+            self.assertNotIn('if (result.success) PendingAutomaticBackup.complete(', adapter)
+
+    def test_android_task_lifetime_bookkeeping_is_common(self):
+        root = ROOT / 'app/src/main/kotlin/com/fairuniversal/offlineotp'
+        for relative in ['Utilities/EntryPersistence.kt', 'Tasks/LoginEncryptedBackupTask.kt']:
+            text = (root / relative).read_text()
+            self.assertIn('BackupTaskCompletion(backupTaskMutex(), onFinished)', text)
+            self.assertIn('completion.started()', text)
+            self.assertIn('completion.cancelled()', text)
+            self.assertIn('completion.finish(false)', text)
+            self.assertNotIn('AtomicBoolean', text)
+
+    def test_provider_integration_probe_is_test_only_and_in_selected_device_class(self):
+        tests = ROOT / 'app/src/androidTest'
+        manifest = (tests / 'AndroidManifest.xml').read_text()
+        provider = (tests / 'kotlin/com/fairuniversal/offlineotp/BackupProbeProvider.kt').read_text()
+        device = (tests / 'kotlin/com/fairuniversal/offlineotp/AutomaticBackupDeviceTest.kt').read_text()
+        self.assertIn('BackupProbeProvider', manifest)
+        self.assertIn('getCacheDir()', provider)
+        self.assertNotIn('BackupProbeProvider', (ROOT / 'app/src/main/AndroidManifest.xml').read_text())
+        self.assertIn('automaticProviderReadbackFailuresAndCancellationCannotReportSuccess', device)
+        self.assertIn('GenericBackupTask(isolated, uri)', device)
+        self.assertIn('tests.getSharedPreferences("provider-probe-" + name, mode)', device)
+        self.assertIn('payload.all { it == 0.toByte() }', device)
+        for mode in ['deny-read', 'corrupt-read', 'cancel', 'manual']:
+            self.assertIn('"' + mode + '"', device)
+        workflow = (ROOT / '.github/workflows/android.yml').read_text()
+        self.assertIn('com.fairuniversal.offlineotp.AutomaticBackupDeviceTest', workflow)
+
     def test_worker_admission_and_cleanup_are_common(self):
         worker = (DOMAIN / 'AutomaticBackupWorker.kt').read_text()
         self.assertLess(worker.index('if (admission.active())'), worker.index('val bytes = payload.materialize()'))

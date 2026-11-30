@@ -205,6 +205,45 @@ class AutomaticBackupDeviceTest {
         }
     }
 
+    /** Real Binder/descriptor I/O, not a fake ContentResolver. No user vault or preferences. */
+    @Test fun automaticProviderReadbackFailuresAndCancellationCannotReportSuccess() {
+        val instrumentation = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation()
+        val target = instrumentation.targetContext
+        val tests = instrumentation.context
+        // Use app resources with test-APK preferences/cache: retention must never see a user's folder.
+        val isolated = object : android.content.ContextWrapper(target) {
+            override fun getApplicationContext(): Context = this
+            override fun getSharedPreferences(name: String, mode: Int) = tests.getSharedPreferences("provider-probe-" + name, mode)
+            override fun getCacheDir() = tests.getCacheDir()
+        }
+        val uri = android.net.Uri.parse("content://${tests.getPackageName()}.backup-probe/document/probe-automatic")
+        val resolver = target.getContentResolver()
+        fun command(name: String) = requireNotNull(resolver.call(uri, name, null, null))
+        try {
+            for (mode in listOf("success", "deny-read", "corrupt-read", "cancel", "manual")) {
+                command("reset")
+                if (mode == "deny-read" || mode == "corrupt-read") command(mode)
+                if (mode == "manual") command("deny-read")
+                val payload = byteArrayOf(7, 8, 9)
+                val task = object : com.fairuniversal.offlineotp.Tasks.GenericBackupTask(isolated, uri) {
+                    override fun getBackupType() = Constants.BackupType.ENCRYPTED
+                    override fun isAutomatic() = mode != "manual"
+                    override fun canWrite(): Boolean = mode != "cancel" || command("stats").getInt("writes", 0) == 0
+                    override fun doBackup() = writePayload { payload }
+                    fun runProbe() = doInBackground()
+                }
+                try {
+                    val result = task.runProbe()
+                    assertEquals("unexpected provider result for $mode", mode == "success" || mode == "manual", result.success)
+                    assertTrue("worker retained ciphertext for $mode", payload.all { it == 0.toByte() })
+                    val stats = command("stats")
+                    assertEquals(1, stats.getInt("writes", 0))
+                    assertEquals(if (mode == "cancel" || mode == "manual") 0 else 1, stats.getInt("reads", 0))
+                } finally { task.cancel() }
+            }
+        } finally { command("reset") }
+    }
+
     private companion object {
         const val PASSWORD = "correct horse battery staple"
         const val NEW_PASSWORD = "a different strong passphrase"

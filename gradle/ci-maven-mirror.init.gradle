@@ -1,0 +1,30 @@
+// CI-only Maven Central routing. Pass explicitly with --init-script so this also works
+// with custom GRADLE_USER_HOME values and container/Windows runners. No TLS/verification bypass.
+import org.gradle.api.artifacts.repositories.MavenArtifactRepository
+
+def centralMirror = 'https://maven-central.storage-download.googleapis.com/maven2/'
+def routeCentral = { repositories ->
+    repositories.all { repository ->
+        if (repository instanceof MavenArtifactRepository) {
+            def source = repository.url
+            if (source.scheme == 'https' &&
+                source.host in ['repo.maven.apache.org', 'repo1.maven.org'] &&
+                source.path in ['/maven2', '/maven2/']) {
+                repository.setUrl(centralMirror)
+            }
+        }
+    }
+}
+
+// Install listeners before settings/plugin resolution and before project buildscript classpaths
+// resolve. A project's own allprojects {} block is too late for its buildscript dependencies.
+gradle.beforeSettings { settings ->
+    routeCentral(settings.pluginManagement.repositories)
+    routeCentral(settings.dependencyResolutionManagement.repositories)
+}
+gradle.projectsLoaded { loaded ->
+    loaded.rootProject.allprojects { project ->
+        routeCentral(project.buildscript.repositories)
+        routeCentral(project.repositories)
+    }
+}

@@ -115,7 +115,6 @@ import com.fairuniversal.offlineotp.Activities.BaseActivity
 import com.fairuniversal.offlineotp.Activities.PanicResponderActivity
 import com.fairuniversal.offlineotp.Activities.SecureCaptureActivity
 import com.fairuniversal.offlineotp.Utilities.AboutFlavorLinks
-import com.fairuniversal.offlineotp.Receivers.BackupBroadcastReceiver
 import com.fairuniversal.offlineotp.Receivers.EncryptedBackupBroadcastReceiver
 import com.fairuniversal.offlineotp.Tasks.EncryptedBackupWorker
 import com.fairuniversal.offlineotp.Utilities.BackupAgent
@@ -5015,15 +5014,10 @@ fun main() {
             expect(field.get(null) == value, { "$name changed: ${field.get(null)}" })
         }
 
-        // The receiver stays extendable, its base class stays abstract and the helper stays protected.
         expect(!Modifier.isFinal(EncryptedBackupBroadcastReceiver::class.java.modifiers),
                 { "the receiver must stay extendable" })
-        expect(Modifier.isAbstract(BackupBroadcastReceiver::class.java.modifiers),
-                { "the receiver base class must stay abstract" })
-        val helper = BackupBroadcastReceiver::class.java.getDeclaredMethod("canSaveBackup", Context::class.java)
-        expect(Modifier.isProtected(helper.modifiers) && !Modifier.isStatic(helper.modifiers),
-                { "canSaveBackup must stay a protected instance method" })
-        expect(helper.returnType == Boolean::class.javaPrimitiveType, { "canSaveBackup must keep returning a boolean" })
+        expect(EncryptedBackupBroadcastReceiver::class.java.superclass == android.content.BroadcastReceiver::class.java,
+                { "the receiver should bind the common trigger directly" })
 
         // The worker keeps its WorkManager constructor and its result type.
         val worker = EncryptedBackupWorker::class.java

@@ -81,6 +81,11 @@ class AndroidTestSuiteStructureTest(unittest.TestCase):
                 # Historical renderer fixtures, deliberately excluded from shipping app sources.
                 self.assertNotIn("@Test", text)
                 continue
+            if path.name == "BackupProbeProvider.kt":
+                self.assertNotIn("@Test", text)
+                self.assertIn("class BackupProbeProvider : ContentProvider()", text)
+                self.assertFalse((ROOT / 'app/src/main/kotlin/com/fairuniversal/offlineotp/BackupProbeProvider.kt').exists())
+                continue
             if path.name.endswith("Support.kt"):
                 # Shared fixtures, not a test class: these files must not be discovered as tests.
                 self.assertNotIn("@Test", text, f"{path.name} is support code but declares a test")

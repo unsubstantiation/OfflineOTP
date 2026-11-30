@@ -89,7 +89,7 @@ class LoginBackupWiringTest(unittest.TestCase):
 
     def test_broadcasts_cannot_create_a_snapshot_without_a_pending_change(self):
         receiver = source("Receivers/EncryptedBackupBroadcastReceiver.kt")
-        self.assertLess(receiver.index("PendingAutomaticBackup.read(context) == null"),
+        self.assertLess(receiver.index("PendingAutomaticBackup.read(context) != null"),
                         receiver.index("enqueueUniqueWork("))
         worker = source("Tasks/EncryptedBackupWorker.kt")
         self.assertIn("PendingAutomaticBackup.read(context) ?: return Result.success()", worker)

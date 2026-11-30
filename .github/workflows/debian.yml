@@ -41,37 +41,6 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Configure Maven Central mirror to avoid HTTP 429 rate limits
-        shell: bash
-        run: |
-          set -euo pipefail
-          update-ca-certificates
-          mkdir -p ~/.gradle/init.d
-          H1="repo.maven"
-          H2="apache.org/maven2"
-          M1="maven-central.storage-download"
-          M2="googleapis.com/maven2/"
-          cat << EOF > ~/.gradle/init.d/maven-mirror.gradle
-          allprojects {
-            buildscript {
-              repositories {
-                all { ArtifactRepository repo ->
-                  if (repo instanceof MavenArtifactRepository && repo.url.toString().startsWith("https://${H1}.${H2}")) {
-                    repo.url = uri("https://${M1}.${M2}")
-                  }
-                }
-              }
-            }
-            repositories {
-              all { ArtifactRepository repo ->
-                if (repo instanceof MavenArtifactRepository && repo.url.toString().startsWith("https://${H1}.${H2}")) {
-                  repo.url = uri("https://${M1}.${M2}")
-                }
-              }
-            }
-          }
-          EOF
-
       - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
         with:
           cmdline-tools-version: '15859902'
@@ -81,7 +50,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          ./gradlew --no-daemon :desktop-compose:packageDesktop
+          ./gradlew --no-daemon --init-script gradle/ci-maven-mirror.init.gradle :desktop-compose:packageDesktop
           test -x desktop-compose/build/release/OfflineOTP/bin/OfflineOTP
           cmp desktop/src/main/resources/offlineotp.png desktop-compose/build/release/OfflineOTP/lib/OfflineOTP.png
 

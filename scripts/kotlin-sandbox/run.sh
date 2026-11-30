@@ -201,7 +201,6 @@ APP_SOURCES=(
     "$ROOT/ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/EmailChoiceField.kt"
     "$KOTLIN_APP/Dialogs/PasswordEntryDialog.kt"
     "$KOTLIN_APP/Dialogs/TagsDialog.kt"
-    "$KOTLIN_APP/Receivers/BackupBroadcastReceiver.kt"
     "$KOTLIN_APP/Receivers/EncryptedBackupBroadcastReceiver.kt"
     "$KOTLIN_APP/Tasks/AuthenticationTask.kt"
     "$KOTLIN_APP/Tasks/BackupTaskResult.kt"
