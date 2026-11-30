@@ -6,39 +6,41 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.window.ComposeUIViewController
+import com.fairuniversal.offlineotp.ui.portable.PortableNewVaultRestoreController
+import com.fairuniversal.offlineotp.ui.portable.PortableNewVaultRestorePort
 import com.fairuniversal.offlineotp.ui.theme.ForestTheme
 import platform.UIKit.UIViewController
 
-interface NewVaultRestoreActions {
-    /** Null means the full restore completed; otherwise show a safe explanatory message. */
-    fun restore(backupPassword: String, newPassword: String, confirmation: String): String?
-    fun restoreSelected(backupPassword: String, newPassword: String, confirmation: String, format: String, andOtpVariant: String): String?
-    fun dismiss()
+interface NewVaultRestoreActions : PortableNewVaultRestorePort {
+    fun dismiss(message: String?)
 }
 
 class NewVaultRestorePresentation(private val backupName: String) {
-    private var active by mutableStateOf(true)
-    private var error by mutableStateOf<String?>(null)
-    fun close() { active = false; error = null }
+    private val controller = PortableNewVaultRestoreController()
+    private var revision by mutableStateOf(0)
+    fun close() { controller.close(); revision++ }
+
+    private fun submit(actions: NewVaultRestoreActions, password: String, newPassword: String, confirmation: String,
+                       format: String, variant: String) {
+        val completion = controller.submit(actions, password, newPassword, confirmation, format, variant)
+        revision++
+        if (completion.accepted && completion.closeSurface) actions.dismiss(completion.message)
+    }
 
     fun viewController(actions: NewVaultRestoreActions): UIViewController = ComposeUIViewController {
         ForestTheme {
-            if (active) NewVaultRestoreDialog(
-                backupName = backupName, busy = false, error = error,
-                onChooseBackup = {}, allowChooseBackup = false,
-                onRestore = { backupPassword, newPassword, confirmation ->
-                    if (active) try {
-                        val failure = actions.restore(backupPassword, newPassword, confirmation)
-                        if (failure == null) { close(); actions.dismiss() } else error = failure
-                    } catch (_: Exception) { error = "The backup could not be restored." }
-                },
-                onRestoreSelected = { password, newPassword, confirmation, format, variant ->
-                    if (active) try {
-                        val failure = actions.restoreSelected(password, newPassword, confirmation, format, variant)
-                        if (failure == null) { close(); actions.dismiss() } else error = failure
-                    } catch (_: Exception) { error = "The backup could not be restored." }
-                },
-                onDismiss = { if (active) { close(); actions.dismiss() } })
+            revision.let {
+                if (controller.active) NewVaultRestoreDialog(
+                    backupName = backupName, busy = controller.busy, error = controller.error,
+                    onChooseBackup = {}, allowChooseBackup = false,
+                    onRestore = { password, newPassword, confirmation ->
+                        submit(actions, password, newPassword, confirmation, "vault-copy", "encrypted")
+                    },
+                    onRestoreSelected = { password, newPassword, confirmation, format, variant ->
+                        submit(actions, password, newPassword, confirmation, format, variant)
+                    },
+                    onDismiss = { if (!controller.busy) { close(); actions.dismiss(null) } })
+            }
         }
     }
 }

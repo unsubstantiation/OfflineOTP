@@ -46,7 +46,7 @@ final class VaultComposeViewController: UIViewController {
     }
 }
 
-final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceActions {
+final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceActions, PortablePayloadImportPort {
     let store: VaultStore
     let presentation = PortableVaultPresentation()
     let onExport: (Data, String) -> Void
@@ -64,7 +64,6 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
     private var surfaceNavigation: PortableSurfaceNavigation { controller.navigation }
     private let preferenceSurfaces = VaultPreferenceSurfaces()
     private let operationSurfaces = VaultOperationSurfaces()
-    private let linScpSurfaces = VaultLinScpSurfaces()
     private let settingsSurfaces = VaultSettingsSurfaces()
     private var surfaceKey: String { surfaceNavigation.key }
     private var draft: [String: String] {
@@ -73,8 +72,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
     }
     private var pendingImport = Data()
     private var lastImported = Data()
-    private var pendingQrImagePayload: String?
-    private var qrImageFailed = false
+    private let payloadImport = PortablePayloadImportController()
     private let hardwareReader = HardwareOathReader()
     private let hardwareWriter = HardwareOathWriter()
     private var hardwareCopyIndex: Int?
@@ -97,8 +95,6 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
     private var openedGeneration: Int?
     private var emailSecretsVisible = false
     private var linScpCandidates: [Entry] = []
-    private var linScpSelected: Set<Int> = []
-    private var linScpEpoch: Int?
     private var linScpPendingData = Data()
     private var linScpMasterKeyData = Data()
     private var editorIndex: Int?
@@ -604,14 +600,12 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         }
         if cleanup.cancelMigrationImport {
             store.cancelMigrationImport()
-            pendingQrImagePayload = nil
-            qrImageFailed = false
+            payloadImport.cancel()
         }
         if cleanup.clearLinScpImport {
             linScpPendingData = Data()
             linScpMasterKeyData = Data()
             linScpCandidates = []
-            linScpSelected = []
         }
         if cleanup.clearPendingImport {
             pendingImport = Data()
@@ -866,15 +860,10 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             return copySelectSurface(at: position)
         }
         if key == "linScpImport" {
-            return linScpSurfaces.importScreen(candidates: linScpCandidates.enumerated().map {
-                PortableInterchangeCandidate(index: Int32($0.offset), kind: $0.element.kind?.rawValue ?? "", label: $0.element.label)
-            }, selected: linScpSelected.map { String($0) }, keySelected: !linScpMasterKeyData.isEmpty,
-               password: draft["linScpPassword"] ?? "", message: store.message ?? "")
+            return controller.linScpImportSurface(keySelected: !linScpMasterKeyData.isEmpty)
         }
         if key == "linScpExport" {
-            return linScpSurfaces.exportScreen(candidates: store.entries.enumerated().map {
-                PortableInterchangeCandidate(index: Int32($0.offset), kind: $0.element.kind?.rawValue ?? "", label: $0.element.label)
-            }, selected: linScpSelected.map { String($0) }, draft: draft)
+            return controller.linScpExportSurface()
         }
         if key.hasPrefix("passwordEdit:") {
             let position = Int(String(key.dropFirst("passwordEdit:".count))) ?? -1
@@ -1036,9 +1025,8 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         case "fairEmailImport":
             return operationSurfaces.fairEmailImport(draft: draft)
         case "uriImport":
-            return operationSurfaces.linkImport(link: draft["uri"] ?? "",
-                collecting: store.openMigrationImport != nil, imageReady: pendingQrImagePayload != nil,
-                imageFailed: qrImageFailed, cameraSupported: true, migrationNotice: store.openMigrationImport?.message)
+            return payloadImport.surface(link: draft["uri"] ?? "", collecting: store.openMigrationImport != nil,
+                cameraSupported: true, migrationNotice: store.openMigrationImport?.message)
         case "prefsExportConfirm":
             return surface(key: key, title: "Export preferences", sections: [],
                 confirmLabel: "Choose destination", dismissLabel: "Cancel")
@@ -1073,24 +1061,8 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         case "tagEdit":
             return controller.tagsSurface(entryTags: store.entries.map { $0.tags })
         case "qr", "qrFromEdit": return qrSurface(key: key)
-        case "fairEmailExportSelect":
-            let rows = store.entries.enumerated().compactMap { idx, entry -> PortableRow? in
-                guard entry.kind == .email else { return nil }
-                let label = [entry.issuer, entry.label].filter { !$0.isEmpty }.joined(separator: " — ")
-                return row("choice:\(idx)", label.isEmpty ? "Email account" : label, kind: "toggle", checked: true)
-            }
-            return surface(key: key, title: "Export FairEmail backup",
-                sections: [PortableSection(title: "Select the email accounts to export.", rows: rows)],
-                confirmLabel: "Export", dismissLabel: "Cancel")
-        case "thunderbirdExportSelect":
-            let rows = store.entries.enumerated().compactMap { idx, entry -> PortableRow? in
-                guard SharedEmailEntryAdapter.thunderbirdExportable(entry) else { return nil }
-                let label = [entry.issuer, entry.label].filter { !$0.isEmpty }.joined(separator: " — ")
-                return row("choice:\(idx)", label.isEmpty ? "Credential" : label, kind: "toggle", checked: true)
-            }
-            return surface(key: key, title: "Export Thunderbird CSV",
-                sections: [PortableSection(title: "Select the email credentials to export.", rows: rows)],
-                confirmLabel: "Export", dismissLabel: "Cancel")
+        case "fairEmailExportSelect", "thunderbirdExportSelect":
+            return controller.emailExportSurface()
         case "thunderbirdConfirm":
             return operationSurfaces.thunderbirdImport(previewCount: draft["previewCount"])
         case "passwordExport":
@@ -1501,9 +1473,6 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         }
         guard change.accepted else { return }
         if change.invalidatesRestorePreview { store.cancelPendingRestore() }
-        if change.replacesSelection {
-            linScpSelected = Set(change.selectedIndices.compactMap { Int($0) })
-        }
         refresh()
     }
 
@@ -1670,46 +1639,11 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         case "fairEmailImport":
             return submitFileImport()
         case "linScpImport":
-            guard let epoch = linScpEpoch, store.isUnlocked, store.generation == epoch,
-                  !linScpSelected.isEmpty,
-                  linScpSelected.allSatisfy({ linScpCandidates.indices.contains($0) }) else {
-                return "The selection changed. Close and reopen the import."
-            }
-            let chosen = linScpCandidates.enumerated()
-                .filter { linScpSelected.contains($0.offset) }.map(\.element)
-            guard let plan = store.importLinScpSelection(chosen) else {
-                return store.message ?? "The LinSCP selection could not be imported."
-            }
-            linScpCandidates = []; linScpSelected = []; linScpPendingData = Data(); linScpMasterKeyData = Data()
-            message(BackupWording.restoreSummary(plan, replace: false))
-            closeSurface()
-            return nil
+            return submitLinScpImport()
         case "linScpExport":
             return exportLinScpSelection()
-        case "fairEmailExportSelect":
-            let indices = (draft["selectedIndices"] ?? "").split(separator: ",").compactMap { Int($0) }
-            guard !indices.isEmpty, indices.allSatisfy({ store.entries.indices.contains($0) }) else {
-                return "Select at least one email account to export."
-            }
-            let chosen = indices.map { store.entries[$0] }
-            guard let backup = store.exportFairEmailBackup(selected: chosen) else {
-                return store.message ?? "The FairEmail backup could not be written."
-            }
-            onExport(backup.data, backup.name)
-            closeSurface()
-            return nil
-        case "thunderbirdExportSelect":
-            let indices = (draft["selectedIndices"] ?? "").split(separator: ",").compactMap { Int($0) }
-            guard !indices.isEmpty, indices.allSatisfy({ store.entries.indices.contains($0) }) else {
-                return "Select at least one credential to export."
-            }
-            let chosen = indices.map { store.entries[$0] }
-            guard let backup = store.exportThunderbirdBackup(selected: chosen) else {
-                return store.message ?? "The Thunderbird CSV could not be written."
-            }
-            onExport(backup.data, backup.name)
-            closeSurface()
-            return nil
+        case "fairEmailExportSelect", "thunderbirdExportSelect":
+            return submitEmailExport()
         case "backupExportDialog":
             guard let request = controller.beginBackupExport(sessionGeneration: Int64(store.generation),
                     authorized: active && foreground && store.isUnlocked) else {
@@ -1727,24 +1661,10 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             }
             return completion.message
         case "uriImport":
-            let raw = (draft["uri"] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            let raw = draft["uri"] ?? ""
             let allowAdditional = draft["allowAdditional"] == "true"
             draft["uri"] = ""
-            if raw.lowercased().hasPrefix("otpauth-migration:") {
-                return applyImportedPayload(raw, allowAdditional: allowAdditional, closeWhenAdded: true)
-            }
-            let outcome = store.importUri(raw, allowDuplicateIssuer: allowAdditional)
-            if case .duplicateIssuer = outcome {
-                pendingQrImagePayload = raw
-                qrImageFailed = false
-                return "An account for this issuer already exists. Allow additional accounts above to add another."
-            }
-            guard outcome.didAdd else {
-                return store.message ?? "That link could not be imported."
-            }
-            message("Entry imported.")
-            closeSurface()
-            return nil
+            return publishPayloadCompletion(payloadImport.submit(port: self, text: raw, allowAdditional: allowAdditional))
         case "restore":
             return submitRestore()
         case "cardLayout", "searchIncludes", "usedTokensNotice":
@@ -1869,31 +1789,83 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         return completion.message
     }
 
+    private func readLinScpImport() -> String? {
+        guard let request = controller.beginLinScpRead(hasFile: !linScpPendingData.isEmpty, keyByteCount: Int64(linScpMasterKeyData.count),
+            sessionGeneration: Int64(store.generation), authorized: active && foreground && store.isUnlocked) else {
+            linScpCandidates = []
+            return controller.submitError.isEmpty ? nil : controller.submitError
+        }
+        linScpCandidates = []
+        presentation.updateSurface(state: controller.linScpImportSurface(keySelected: !linScpMasterKeyData.isEmpty))
+        var candidates: [Entry] = []
+        var decoded = false
+        if let password = request.takePassword(), active && foreground && store.isUnlocked && request.authority == Int64(store.generation) {
+            let typedPassword = password.isEmpty ? nil : password
+            let masterKey: Data? = SharedLinScp.needsSessionMasterKey(linScpPendingData)
+                ? (!linScpMasterKeyData.isEmpty ? linScpMasterKeyData : typedPassword.map { Data($0.utf8) }) : nil
+            do {
+                candidates = try SharedLinScp.importData(linScpPendingData, password: typedPassword, masterKeyData: masterKey)
+                decoded = true
+            } catch { /* Common controller publishes a sanitized decode error. */ }
+        }
+        let completion = controller.completeLinScpRead(request: request, candidates: candidates.enumerated().map {
+            PortableInterchangeCandidate(index: Int32($0.offset), kind: $0.element.kind?.rawValue ?? "", label: $0.element.label)
+        }, decoded: decoded, sessionGeneration: Int64(store.generation), authorized: active && foreground && store.isUnlocked)
+        guard completion.accepted else { return nil }
+        if completion.message.isEmpty { linScpCandidates = candidates }
+        return completion.message.isEmpty ? nil : completion.message
+    }
+
+    private func submitLinScpImport() -> String? {
+        guard let request = controller.beginLinScpImport(candidateCount: Int64(linScpCandidates.count),
+            sessionGeneration: Int64(store.generation), authorized: active && foreground && store.isUnlocked) else {
+            return controller.submitError.isEmpty ? nil : controller.submitError
+        }
+        presentation.updateSurface(state: controller.linScpImportSurface(keySelected: !linScpMasterKeyData.isEmpty))
+        let indices = request.indices.compactMap { Int($0) }
+        var plan: RestorePlan?
+        if active && foreground && store.isUnlocked && request.authority == Int64(store.generation) &&
+            indices.count == request.indices.count && indices.allSatisfy({ linScpCandidates.indices.contains($0) }) {
+            plan = store.importLinScpSelection(indices.map { linScpCandidates[$0] })
+        }
+        let completion = controller.completeLinScpImport(request: request, saved: plan != nil, addedCount: Int64(plan?.added ?? -1),
+            safeError: store.message, sessionGeneration: Int64(store.generation), authorized: active && foreground && store.isUnlocked)
+        guard completion.accepted else { return nil }
+        if completion.closeSurface {
+            linScpCandidates = []
+            linScpPendingData = Data()
+            linScpMasterKeyData = Data()
+            closeSurface()
+            message(completion.message)
+            return nil
+        }
+        return completion.message
+    }
+
     private func exportLinScpSelection() -> String? {
-        guard let epoch = linScpEpoch, store.isUnlocked, store.generation == epoch,
-              !linScpSelected.isEmpty,
-              linScpSelected.allSatisfy({ store.entries.indices.contains($0) }) else {
-            return "The selection changed. Close and reopen the export."
+        let eligible = store.entries.indices.filter { store.entries[$0].kind == .sshKey || store.entries[$0].kind == .password }.map(String.init)
+        guard let request = controller.beginLinScpExport(currentRevision: Int64(store.persistedRevision), eligibleIndices: eligible,
+            sessionGeneration: Int64(store.generation), authorized: active && foreground && store.isUnlocked) else {
+            return controller.submitError.isEmpty ? nil : controller.submitError
         }
-        let chosen = linScpSelected.sorted().map { store.entries[$0] }
-        guard chosen.allSatisfy({ candidate in store.entries.contains { $0.compact() == candidate.compact() } }) else {
-            return "The selection changed. Close and reopen the export."
+        presentation.updateSurface(state: controller.linScpExportSurface())
+        let indices = request.indices.compactMap { Int($0) }
+        var result: VaultStore.ExportedBackup?
+        if let password = request.takePassword(), active && foreground && store.isUnlocked &&
+            request.authority == Int64(store.generation) && request.revision == Int64(store.persistedRevision) &&
+            indices.count == request.indices.count && indices.allSatisfy({ store.entries.indices.contains($0) && eligible.contains(String($0)) }) {
+            result = store.exportLinScpVault(password: password, selected: indices.map { store.entries[$0] }, plainText: request.plainText)
         }
-        let plain = draft["linScpPlain"] == "true"
-        if !plain && (draft["linScpExportPassword"] ?? "").isEmpty {
-            return "Enter an export password first."
+        let completion = controller.completeLinScpExport(request: request, generated: result != nil, safeError: store.message,
+            currentRevision: Int64(store.persistedRevision), sessionGeneration: Int64(store.generation),
+            authorized: active && foreground && store.isUnlocked)
+        guard completion.accepted else { return nil }
+        if completion.closeSurface, let result {
+            onExport(result.data, result.name)
+            closeSurface()
+            return nil
         }
-        if !plain && draft["linScpExportPassword"] != draft["linScpExportConfirm"] {
-            return "The export passwords do not match."
-        }
-        guard let result = store.exportLinScpVault(
-            password: draft["linScpExportPassword"] ?? "", selected: chosen, plainText: plain) else {
-            return store.message ?? "The LinSCP vault could not be written."
-        }
-        onExport(result.data, result.name)
-        linScpSelected = []
-        closeSurface()
-        return nil
+        return completion.message
     }
 
     private func submitPasswordEntry() -> String? {
@@ -2081,6 +2053,50 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         return completion.message
     }
 
+    private func emailExportIndices(operation: String) -> [Int] {
+        store.entries.indices.filter { index in
+            operation == "fairEmailExportSelect" ? store.entries[index].kind == .email
+                : SharedEmailEntryAdapter.thunderbirdExportable(store.entries[index])
+        }
+    }
+
+    private func openEmailExport(operation: String) {
+        closeSurface()
+        let choices = emailExportIndices(operation: operation).map { index in
+            PortableEmailExportChoice(entryIndex: Int64(index), issuer: store.entries[index].issuer, label: store.entries[index].label)
+        }
+        controller.openEmailExport(operation: operation, choices: choices, revision: Int64(store.persistedRevision), generation: Int64(store.generation))
+        presentation.updateSurface(state: controller.emailExportSurface())
+    }
+
+    private func submitEmailExport() -> String? {
+        let eligible = emailExportIndices(operation: surfaceKey).map(String.init)
+        guard let request = controller.beginEmailExport(currentRevision: Int64(store.persistedRevision), eligibleIndices: eligible,
+                sessionGeneration: Int64(store.generation), authorized: active && foreground && store.isUnlocked) else {
+            return controller.submitError.isEmpty ? nil : controller.submitError
+        }
+        presentation.updateSurface(state: controller.emailExportSurface())
+        let indices = request.indices.compactMap { Int($0) }
+        var backup: VaultStore.ExportedBackup?
+        if active && foreground && store.isUnlocked && Int64(store.generation) == request.authority &&
+                Int64(store.persistedRevision) == request.revision && indices.count == request.indices.count &&
+                indices.allSatisfy({ store.entries.indices.contains($0) }) {
+            let selected = indices.map { store.entries[$0] }
+            backup = request.operation == "fairEmailExportSelect" ? store.exportFairEmailBackup(selected: selected)
+                : store.exportThunderbirdBackup(selected: selected)
+        }
+        let completion = controller.completeEmailExport(request: request, generated: backup != nil, safeError: store.message,
+            currentRevision: Int64(store.persistedRevision), sessionGeneration: Int64(store.generation),
+            authorized: active && foreground && store.isUnlocked)
+        guard completion.accepted else { return nil }
+        if completion.closeSurface, let backup {
+            onExport(backup.data, backup.name)
+            closeSurface()
+            return nil
+        }
+        return completion.message
+    }
+
     private func previewRestore() -> String? {
         guard let request = controller.beginRestorePreview(hasFile: !pendingImport.isEmpty,
                 sessionGeneration: Int64(store.generation), authorized: active && foreground && store.isUnlocked) else {
@@ -2151,7 +2167,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         let entryMatches = entry != nil && entry?.compact() == openedFields && openedGeneration == store.generation
         guard let request = controller.beginEntry(editing: editorIndex != nil, entryIndex: Int64(index),
                 entryMatches: entryMatches, revealed: entry.map { store.isRevealed($0) } ?? false,
-                existingKind: entry?.kind.rawValue, defaultKind: editorKind.rawValue,
+                existingKind: entry?.kind?.rawValue, defaultKind: editorKind.rawValue,
                 sessionGeneration: Int64(store.generation), authorized: active && foreground && store.isUnlocked) else {
             return controller.submitError.isEmpty ? nil : controller.submitError
         }
@@ -2188,14 +2204,8 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         let parts = key.split(separator: ":", maxSplits: 1).map(String.init)
         guard let command = parts.first else { return nil }
         let index = parts.count > 1 ? Int(parts[1]) : (editorIndex ?? passwordEditIndex)
-        if command == "linScpSelect", let index {
-            if linScpSelected.contains(index) { linScpSelected.remove(index) }
-            else { linScpSelected.insert(index) }
-            return nil
-        }
         if command == "linScpExportSelect", let index {
-            if linScpSelected.contains(index) { linScpSelected.remove(index) }
-            else { linScpSelected.insert(index) }
+            _ = controller.toggleLinScpExport(index: Int64(index))
             return nil
         }
         if command == "copyPasswordChoice", parts.count > 1 {
@@ -2491,8 +2501,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             openEmailEditor(index: nil)
             return nil
         case "switchToUriImport":
-            pendingQrImagePayload = nil
-            qrImageFailed = false
+            payloadImport.cancel()
             openSurface("uriImport")
             return nil
         case "type":
@@ -2527,56 +2536,31 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             return nil
 
         case "linScpImport":
-            linScpEpoch = store.generation
-            linScpCandidates = []; linScpSelected = []; linScpMasterKeyData = Data(); draft = [:]
             closeSurface(); onImport("linScp"); return nil
         case "linScpExport":
             guard store.entries.contains(where: { $0.kind == .sshKey || $0.kind == .password }) else {
                 return "There are no SSH keys or password entries in this vault."
             }
-            linScpEpoch = store.generation
-            linScpSelected = []; draft = [:]
-            openSurface("linScpExport", keepDraft: true)
+            closeSurface()
+            controller.openLinScpExport(candidates: store.entries.enumerated().map {
+                PortableInterchangeCandidate(index: Int32($0.offset), kind: $0.element.kind?.rawValue ?? "", label: $0.element.label)
+            }, revision: Int64(store.persistedRevision), generation: Int64(store.generation))
+            presentation.updateSurface(state: controller.linScpExportSurface())
             return nil
         case "linScpKey":
+            guard controller.acceptsLinScpSource(sessionGeneration: Int64(store.generation), authorized: active && foreground && store.isUnlocked) else { return nil }
             onImport("linScpKey")
             return nil
         case "linScpClearKey":
+            guard controller.invalidateLinScpRead() else { return nil }
             linScpMasterKeyData = Data()
+            linScpCandidates = []
             return nil
         case "linScpRead":
-            guard let epoch = linScpEpoch, store.isUnlocked, store.generation == epoch else {
-                return "The vault changed. Close and reopen the import."
-            }
-            do {
-                let typedPassword = draft["linScpPassword"].flatMap({ $0.isEmpty ? nil : $0 })
-                guard linScpMasterKeyData.count <= 4096 else {
-                    return "The selected key file is too large."
-                }
-                let masterKey: Data? = {
-                    guard SharedLinScp.needsSessionMasterKey(linScpPendingData) else { return nil }
-                    if !linScpMasterKeyData.isEmpty { return linScpMasterKeyData }
-                    if let typedPassword { return Data(typedPassword.utf8) }
-                    return nil
-                }()
-                let candidates = try SharedLinScp.importData(
-                    linScpPendingData,
-                    password: typedPassword,
-                    masterKeyData: masterKey
-                )
-                guard !candidates.isEmpty else {
-                    return "No keys or sessions were found in this LinSCP file."
-                }
-                linScpCandidates = candidates
-                linScpSelected = []
-                draft["linScpPassword"] = ""
-                openSurface("linScpImport", keepDraft: true)
-                return nil
-            } catch {
-                return "Could not read the file. Check the format and password."
-            }
+            return readLinScpImport()
         case "linScpPlain":
-            draft["linScpPlain"] = draft["linScpPlain"] == "true" ? "false" : "true"
+            _ = controller.change(field: "linScpPlain", value: draft["linScpPlain"] == "true" ? "false" : "true",
+                active: active && foreground && store.isUnlocked, hardwareBusy: hardwareBusy)
             return nil
         case "restorePreview":
             return previewRestore()
@@ -2596,26 +2580,19 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             onImport("qrCamera")
             return nil
         case "qrImageFromTools":
-            pendingQrImagePayload = nil
-            qrImageFailed = false
+            payloadImport.cancel()
             openSurface("uriImport")
             onImport("qrImage")
             return nil
         case "qrImage":
-            pendingQrImagePayload = nil
-            qrImageFailed = false
+            payloadImport.cancel()
             onImport("qrImage")
             return nil
         case "qrImageDiscard":
-            pendingQrImagePayload = nil
-            qrImageFailed = false
+            payloadImport.cancel()
             return nil
         case "qrImageImport":
-            guard let payload = pendingQrImagePayload else {
-                return "Choose a QR image first."
-            }
-            let allowAdditional = draft["allowAdditional"] == "true"
-            return applyImportedPayload(payload, allowAdditional: allowAdditional, closeWhenAdded: true)
+            return publishPayloadCompletion(payloadImport.submitImage(port: self, allowAdditional: draft["allowAdditional"] == "true"))
         case "backupImport", "csvImport", "importPasswordsCsv", "prefsImport",
              "fairEmailImport", "thunderbirdImport":
             // File selection stays native; the shared compose form asks for credentials.
@@ -2631,26 +2608,10 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             onImport(kind)
             return nil
         case "fairEmailExport":
-            if store.entries.contains(where: { $0.kind == .email }) {
-                draft = [:]
-                openSurface("fairEmailExportSelect", keepDraft: true)
-                return nil
-            }
-            guard let backup = store.exportFairEmailBackup() else {
-                return store.message ?? "The FairEmail backup could not be written."
-            }
-            onExport(backup.data, backup.name)
+            openEmailExport(operation: "fairEmailExportSelect")
             return nil
         case "thunderbirdExport":
-            if store.entries.contains(where: { SharedEmailEntryAdapter.thunderbirdExportable($0) }) {
-                draft = [:]
-                openSurface("thunderbirdExportSelect", keepDraft: true)
-                return nil
-            }
-            guard let backup = store.exportThunderbirdBackup() else {
-                return store.message ?? "The Thunderbird CSV could not be written."
-            }
-            onExport(backup.data, backup.name)
+            openEmailExport(operation: "thunderbirdExportSelect")
             return nil
         case "migrateVaultSnapshot":
             guard surfaceKey == "backupExportDialog" else { return "Open the backup form first." }
@@ -2796,78 +2757,62 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         }
     }
 
-    /// Receives a decoded QR image payload from `QrImageReader` without displaying the secret URI.
-    func importedQrImagePayload(_ payload: String?) {
-        guard active, store.isUnlocked else { return }
-        if let payload, !payload.isEmpty {
-            pendingQrImagePayload = payload
-            qrImageFailed = false
-        } else {
-            pendingQrImagePayload = nil
-            qrImageFailed = true
+    /// Native parser/persistence capabilities. Common code owns outcomes and migration confirmation sequencing.
+    func payloadContext() -> PortablePayloadImportContext {
+        PortablePayloadImportContext(generation: Int64(store.generation), permitted: active && foreground && store.isUnlocked)
+    }
+
+    func executePayload(request: PortablePayloadImportRequest) -> PortablePayloadImportReply {
+        guard active, foreground, store.isUnlocked, request.generation == Int64(store.generation), let text = request.takePayload() else {
+            return PortablePayloadImportReply(status: "failed", safeMessage: nil)
         }
-        if surfaceKey != "uriImport" {
-            openSurface("uriImport", keepDraft: true)
-        } else {
-            refresh()
+        presentation.updateSurface(state: surfaceState("uriImport"))
+        switch store.importPayload(text, allowDuplicateIssuer: request.allowAdditional) {
+        case .added: return PortablePayloadImportReply(status: "added", safeMessage: nil)
+        case .duplicateIssuer: return PortablePayloadImportReply(status: "duplicate-issuer", safeMessage: nil)
+        case .migration(let step):
+            return PortablePayloadImportReply(status: step.entries == nil ? "migration-progress" : "migration-ready", safeMessage: step.message)
+        case .duplicateEntry, .rejected:
+            return PortablePayloadImportReply(status: "failed", safeMessage: store.message)
         }
     }
 
-    private func applyImportedPayload(_ text: String, allowAdditional: Bool, closeWhenAdded: Bool) -> String? {
-        switch store.importPayload(text, allowDuplicateIssuer: allowAdditional) {
-        case .added:
-            pendingQrImagePayload = nil
-            message("Scanned code imported. Review the new entry before copying a code.")
-            if closeWhenAdded { closeSurface() }
+    func confirmPayloadMigration(generation: Int64) -> PortablePayloadImportReply {
+        guard active, foreground, store.isUnlocked, generation == Int64(store.generation) else {
+            return PortablePayloadImportReply(status: "failed", safeMessage: nil)
+        }
+        let result = store.confirmPendingMigrationImport()
+        switch result {
+        case .imported: return PortablePayloadImportReply(status: "migration-imported", safeMessage: result.message)
+        case .saveFailed, .locked: return PortablePayloadImportReply(status: "failed", safeMessage: result.message)
+        }
+    }
+
+    func cancelPayloadMigration() { store.cancelMigrationImport() }
+
+    private func publishPayloadCompletion(_ result: PortablePayloadImportCompletion) -> String? {
+        guard result.accepted else { return result.message.isEmpty ? nil : result.message }
+        if result.closeSurface {
+            closeSurface()
+            message(result.message)
             return nil
-        case .duplicateIssuer:
-            pendingQrImagePayload = text
-            qrImageFailed = false
-            return "An account for this issuer already exists. Enable the checkbox to add another."
-        case .migration(let step):
-            pendingQrImagePayload = nil
-            if let entries = step.entries {
-                let result = store.confirmMigrationImport(entries)
-                switch result {
-                case .imported:
-                    message(result.message)
-                    if closeWhenAdded { closeSurface() }
-                    return nil
-                case .saveFailed, .locked:
-                    return result.message
-                }
-            }
-            return step.message
-        case .duplicateEntry, .rejected:
-            pendingQrImagePayload = nil
-            return store.message ?? "That QR code did not contain a supported link."
         }
+        return result.message.isEmpty ? nil : result.message
     }
 
-    /// A scanned otpauth payload is parsed by the native format layer, then offered as a draft.
+    /// Receives decoded image data without exposing secret links in display state.
+    func importedQrImagePayload(_ payload: String?) {
+        guard active, foreground, store.isUnlocked else { return }
+        if surfaceKey != "uriImport" { openSurface("uriImport", keepDraft: true) }
+        payloadImport.imageDecoded(payload: payload)
+        refresh()
+    }
+
     func importUriPayload(_ text: String) {
-        guard active, store.isUnlocked, !text.isEmpty else { return }
-        switch store.importPayload(text) {
-        case .added:
-            message("Scanned code imported. Review the new entry before copying a code.")
-            if surfaceKey == "uriImport" { closeSurface() }
-        case .duplicateIssuer:
-            pendingQrImagePayload = text
-            qrImageFailed = false
-            openSurface("uriImport", keepDraft: true)
-            message("An account for this issuer already exists. Enable the checkbox to add another.")
-        case .migration(let step):
-            if let entries = step.entries {
-                let result = store.confirmMigrationImport(entries)
-                message(result.message)
-                if case .imported = result, surfaceKey == "uriImport" {
-                    closeSurface()
-                }
-            } else {
-                message(step.message ?? "Migration code scanned. Scan the remaining codes.")
-            }
-        case .duplicateEntry, .rejected:
-            message(store.message ?? "That QR code did not contain a supported link.")
+        guard active, foreground, store.isUnlocked, !text.isEmpty else { return }
+        if surfaceKey != "uriImport" { openSurface("uriImport", keepDraft: true) }
+        if let notice = publishPayloadCompletion(payloadImport.submit(port: self, text: text, allowAdditional: false)) {
+            message(notice)
         }
         refresh()
     }
@@ -2882,10 +2827,12 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
     func imported(data: Data, kind: String) {
         guard active, store.isUnlocked, !data.isEmpty else { return }
         if kind == "linScpKey" {
-            guard linScpEpoch == store.generation else { return }
+            guard controller.acceptsLinScpSource(sessionGeneration: Int64(store.generation), authorized: active && foreground && store.isUnlocked),
+                controller.invalidateLinScpRead() else { return }
             noteActivity()
+            linScpCandidates = []
             linScpMasterKeyData = data
-            openSurface("linScpImport", keepDraft: true)
+            refresh()
             return
         }
         guard data != lastImported else { return }
@@ -2927,13 +2874,12 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             return
         }
         if kind == "linScp" {
+            closeSurface()
             linScpPendingData = data
             linScpMasterKeyData = Data()
-            linScpEpoch = store.generation
             linScpCandidates = []
-            linScpSelected = []
-            draft = [:]
-            openSurface("linScpImport", keepDraft: true)
+            controller.openLinScpImport(generation: Int64(store.generation))
+            presentation.updateSurface(state: controller.linScpImportSurface(keySelected: false))
             return
         }
         draft = ["password": ""]
@@ -3045,12 +2991,10 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         timer?.invalidate()
         pendingImport = Data()
         lastImported = Data()
-        pendingQrImagePayload = nil
-        qrImageFailed = false
+        payloadImport.cancel()
         linScpPendingData = Data()
         linScpMasterKeyData = Data()
         linScpCandidates = []
-        linScpSelected = []
         presentation.close()
     }
 

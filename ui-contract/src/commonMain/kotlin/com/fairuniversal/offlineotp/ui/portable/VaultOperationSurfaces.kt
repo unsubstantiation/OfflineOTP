@@ -4,6 +4,19 @@ package com.fairuniversal.offlineotp.ui.portable
  * String/Compose text copies cannot be physically zeroized. No operation is authorized by rendering.
  */
 class VaultOperationSurfaces {
+    fun emailExport(operation: String, choices: List<PortableEmailExportChoice>, selected: String?): PortableSurfaceState {
+        val fairEmail = operation == "fairEmailExportSelect"
+        val selection = selected?.split(',')?.mapNotNull { it.trim().toLongOrNull() }?.toSet()
+        return PortableSurfaceState(operation, if (fairEmail) "Export FairEmail backup" else "Export Thunderbird CSV",
+            listOf(PortableSection(if (fairEmail) "Select the email accounts to export." else "Select the email credentials to export.",
+                choices.map { choice ->
+                    val label = listOf(choice.issuer, choice.label).filter { it.isNotEmpty() }.joinToString(" — ")
+                    PortableRow("choice:${choice.entryIndex}", label.ifEmpty { if (fairEmail) "Email account" else "Credential" },
+                        kind = "toggle", checked = selection?.contains(choice.entryIndex) ?: true)
+                })), confirmLabel = "Export", dismissLabel = "Cancel",
+            message = if (choices.isEmpty()) "There are no eligible credentials to export." else "")
+    }
+
     fun emailAccount(draft: Map<String, String>, editing: Boolean, catalog: List<String>): PortableSurfaceState {
         fun row(key: String, title: String, fallback: String = "", kind: String = PortableRow.KIND_TEXT) =
             PortableRow(key, title, value = draft[key] ?: fallback, kind = kind)

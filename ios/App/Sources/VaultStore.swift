@@ -259,11 +259,9 @@ public final class VaultStore: ObservableObject {
     @Published public private(set) var generation = 0
 
     /// The export being collected, if one is open.
-    deinit { migration?.cancel(); migrationConfirmation?.cancel() }
+    deinit { migrationImport?.cancel() }
 
-    private var migration: MigrationAccountCollector?
-    private var migrationConfirmation: InterchangeWorkflow?
-    private var pendingMigrationEntries: [Entry]?
+    private var migrationImport: MigrationImportWorkflow?
 
     /// `directory` is injectable so the app tests can use a temporary folder instead of Documents,
     /// and `biometrics` so tests can drive quick unlock without external hardware.
@@ -360,11 +358,10 @@ public final class VaultStore: ObservableObject {
                                 newPassword: String, confirmation: String, format: String? = nil, andOtpVariant: String = "encrypted") -> Bool {
         message = nil
         guard !hasVault, !isUnlocked else { message = "A vault already exists here."; return false }
-        guard newPassword.count >= InputPolicy.minVaultPasswordChars,
-              newPassword.count <= InputPolicy.maxVaultPasswordChars else {
-            message = "Use a new vault password between 6 and 1024 characters."; return false
+        if let error = PortableNewVaultRestoreInput.shared.validationError(backupPassword: backupPassword,
+                newPassword: newPassword, confirmation: confirmation, format: format ?? "offlineotp", variant: andOtpVariant) {
+            message = error; return false
         }
-        guard newPassword == confirmation else { message = "The new vault passwords do not match."; return false }
         let expected = beginUnlockAuthority()
         let workflow = RestoreWorkflow()
         let ticket = workflow.start(authority: expected, firstRun: true)
@@ -381,7 +378,10 @@ public final class VaultStore: ObservableObject {
             try vault.create(password: newPassword, entries: restored)
             _ = workflow.installed(ticket: ticket, success: true)
             let unlocked = try vault.open(password: newPassword)
-            guard adoptUnlocked(unlocked, expected: expected) else { return false }
+            guard adoptUnlocked(unlocked, expected: expected) else {
+                hasVault = vault.isInitialized
+                message = PortableNewVaultRestoreInput.shared.recoveryMessage(); return false
+            }
             hasVault = true
             return true
         } catch VaultCryptoError.authenticationFailed {
@@ -391,6 +391,9 @@ public final class VaultStore: ObservableObject {
         } catch {
             message = BackupWording.unreadableBackup
         }
+        // Existing/pending bytes forbid retrying first-run creation after uncertain persistence.
+        hasVault = vault.isInitialized
+        if hasVault { message = PortableNewVaultRestoreInput.shared.recoveryMessage() }
         return false
     }
 
@@ -460,6 +463,9 @@ public final class VaultStore: ObservableObject {
     public func clearMessage() {
         message = nil
     }
+
+    /// Common presentation completion text; may include recovery guidance after uncertain creation.
+    public func reportFirstRunRestoreResult(_ text: String) { message = text }
 
     /// Safe first-run file-picker feedback; does not expose or retain the selected document.
     public func reportRestoreSelectionFailure(_ text: String) {
@@ -2037,95 +2043,51 @@ public final class VaultStore: ObservableObject {
             cancelMigrationImport()
             return MigrationImportStep(received: 0, expected: 0, entries: nil, message: nil)
         }
-        migrationConfirmation?.cancel(); migrationConfirmation = nil; pendingMigrationEntries = nil
-        let collector = migration ?? MigrationAccountCollector(generation: Int64(generation))
-        let reply = collector.add(input: text, currentGeneration: Int64(generation), sessionReady: isUnlocked)
-        if let error = reply.error {
-            message = MigrationPresentation.shared.error(error: error)
-            return step(message: message)
-        }
-        guard let status = reply.status else { return step(message: MigrationPresentation.shared.invalid) }
-        switch status {
-        case .added:
-            migration = collector
-            let notice = MigrationPresentation.shared.progress(received: collector.received,
-                                                   expected: collector.expected)
+        let workflow = migrationImport ?? MigrationImportWorkflow(generation: Int64(generation))
+        migrationImport = workflow
+        let status = workflow.add(input: text, currentGeneration: Int64(generation), sessionReady: isUnlocked,
+            now: EntryUsage.nowMillis(now))
+        if status.ready {
+            guard let json = workflow.previewDocument(), let entries = try? entryDocuments.decode(json) else {
+                cancelMigrationImport()
+                message = MigrationPresentation.shared.invalid
+                return MigrationImportStep(received: 0, expected: 0, entries: nil, message: message)
+            }
             message = nil
-            return MigrationImportStep(received: Int(collector.received),
-                                       expected: Int(collector.expected), entries: nil,
-                                       message: notice)
-        case .complete:
-            // The counts have to be read before the accounts are taken: taking them closes the
-            // collector, which empties it.
-            let received = Int(collector.received)
-            let expected = Int(collector.expected)
-            migration = collector
-            let result = collector.takeDocument(currentGeneration: Int64(generation), sessionReady: isUnlocked,
-                now: EntryUsage.nowMillis(now))
-            migration = nil
-            guard result.error == nil, let json = result.json else {
-                message = MigrationPresentation.shared.invalid
-                return step(message: MigrationPresentation.shared.invalid)
-            }
-            do {
-                let entries = try SharedEntryDocumentAdapter().decode(json).map {
-                    try SharedEntryMutationAdapter.setThumbnail($0, name: "")
-                }
-                let confirmation = InterchangeWorkflow(generation: Int64(generation))
-                guard confirmation.preview(count: Int32(entries.count)) else { return step(message: MigrationPresentation.shared.invalid) }
-                migrationConfirmation?.cancel()
-                migrationConfirmation = confirmation
-                pendingMigrationEntries = entries
-                message = nil
-                return MigrationImportStep(received: received, expected: expected,
-                                           entries: entries, message: nil)
-            } catch {
-                message = MigrationPresentation.shared.invalid
-                return step(message: MigrationPresentation.shared.invalid)
-            }
-        case .duplicate, .differentExport, .tooMany, .stale:
-            // A duplicate or a foreign code leaves the export open; the other two end it.
-            if status == .tooMany || status == .stale {
-                migration = nil
-            } else {
-                migration = collector
-            }
-            let notice = MigrationPresentation.shared.message(status: status)
-            message = notice.isEmpty ? nil : notice
-            return step(message: notice.isEmpty ? nil : notice)
-        default:
-            collector.cancel(); migration = nil
-            return step(message: MigrationPresentation.shared.invalid)
+            return MigrationImportStep(received: Int(status.received), expected: Int(status.expected), entries: entries, message: nil)
         }
+        message = status.message
+        return MigrationImportStep(received: Int(status.received), expected: Int(status.expected), entries: nil, message: status.message)
     }
 
-    /// The export as it stands, for a sheet that was dismissed and reopened.
     public var openMigrationImport: MigrationImportStep? {
-        guard let migration, migration.isOpen, migration.received > 0 else { return nil }
-        return MigrationImportStep(received: Int(migration.received), expected: Int(migration.expected),
-                                   entries: nil, message: MigrationPresentation.shared.progress(
-                                    received: migration.received, expected: migration.expected))
+        guard let workflow = migrationImport, workflow.collecting else { return nil }
+        return MigrationImportStep(received: Int(workflow.received), expected: Int(workflow.expected), entries: nil,
+            message: MigrationPresentation.shared.progress(received: workflow.received, expected: workflow.expected))
     }
 
-    /// Discards an export in progress; nothing was written, so nothing has to be undone.
     public func cancelMigrationImport() {
-        migrationConfirmation?.cancel(); migrationConfirmation = nil; pendingMigrationEntries = nil
-        migration?.cancel()
-        migration = nil
+        migrationImport?.cancel()
+        migrationImport = nil
     }
 
-    /// Writes the confirmed accounts as one change, the way Android's `importEntries` does: an entry
-    /// the vault already holds is skipped rather than duplicated, the rest are stamped as imported,
-    /// and the whole batch is committed once or not at all.
-    public func confirmMigrationImport(_ entries: [Entry], now: Date = Date())
-        -> MigrationImportResult {
+    /// Synchronous capability for the shared payload controller; the stored ticket remains one-use.
+    public func confirmPendingMigrationImport() -> MigrationImportResult {
+        commitMigrationImport(expectedDocument: nil, now: Date())
+    }
+
+    /// Explicit native previews use the same common one-use document identity admission.
+    public func confirmMigrationImport(_ entries: [Entry], now: Date = Date()) -> MigrationImportResult {
+        guard let json = try? entryDocuments.encode(entries) else { cancelMigrationImport(); return .saveFailed }
+        return commitMigrationImport(expectedDocument: json, now: now)
+    }
+
+    private func commitMigrationImport(expectedDocument: String?, now: Date) -> MigrationImportResult {
         guard isUnlocked, !key.isEmpty else { cancelMigrationImport(); return .locked }
-        guard let pending = pendingMigrationEntries, pending == entries,
-              migrationConfirmation?.consume(currentGeneration: Int64(generation), sessionReady: isUnlocked) == true else {
-            cancelMigrationImport(); return .saveFailed
-        }
-        pendingMigrationEntries = nil; migrationConfirmation = nil
-        let entries = pending
+        guard let workflow = migrationImport else { return .saveFailed }
+        let result = workflow.consume(expectedDocument: expectedDocument, currentGeneration: Int64(generation), sessionReady: isUnlocked)
+        migrationImport = nil
+        guard result.error == nil, let json = result.json, let entries = try? entryDocuments.decode(json) else { return .saveFailed }
         let stamp = EntryUsage.nowMillis(now)
         var proposed = self.entries
         var distinct = Set(proposed)
@@ -2155,11 +2117,6 @@ public final class VaultStore: ObservableObject {
         // Android shows the tab of the first imported account.
         if let first = accepted.first { category = SharedEntryListAdapter.category(first) }
         return .imported(added: accepted.count, skipped: skipped)
-    }
-
-    private func step(message: String?) -> MigrationImportStep {
-        MigrationImportStep(received: Int(migration?.received ?? 0), expected: Int(migration?.expected ?? 0),
-                            entries: nil, message: message)
     }
 
     /// The one place an imported account is put into the vault, so a link and a QR code share the

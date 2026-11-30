@@ -9,9 +9,9 @@ class PortableSurfaceNavigationTest(unittest.TestCase):
     def test_operation_form_definitions_and_tag_projection_are_deleted_from_swift(self):
         host = (ROOT / 'ios/App/Sources/ComposeVaultHost.swift').read_text()
         for method in ['fairEmailImport(draft:',
-                       'linkImport(link:',
                        'thunderbirdImport(previewCount:', 'storage(directory:']:
             self.assertIn('operationSurfaces.' + method, host)
+        self.assertIn('payloadImport.surface(link:', host)
         for title in ['Change vault password', 'Enable quick unlock', 'Restore encrypted backup',
                       'Import FairEmail backup', 'Enter mOTP PIN', 'Set HOTP counter',
                       'Back up or export vault', 'Tags', 'Import otpauth:// link', 'Choose artwork',
@@ -65,10 +65,12 @@ class PortableSurfaceNavigationTest(unittest.TestCase):
         for marker in ('controller.beginEntry(', 'request.takeFields()', 'SharedEntryDraftAdapter.submit(',
                        'controller.completeEntry(', 'guard completion.accepted',
                        'entry?.compact() == openedFields && openedGeneration == store.generation',
-                       'entry.map { store.isRevealed($0) } ?? false'):
+                       'entry.map { store.isRevealed($0) } ?? false',
+                       'existingKind: entry?.kind?.rawValue'):
             self.assertIn(marker, block)
         for retired in ('draft[', 'changingType', 'resolvedSecret', 'let privateKey:', 'Only OTP types', 'Entry saved.'):
             self.assertNotIn(retired, block)
+        self.assertNotIn('existingKind: entry?.kind.rawValue', block)
         self.assertNotIn('private func saveEditor()', host)
         adapter = (ROOT / 'ios/App/Sources/SharedEntryDraftAdapter.swift').read_text()
         self.assertIn('EntryDraftCodec().submit(', adapter)
@@ -191,7 +193,7 @@ class PortableSurfaceNavigationTest(unittest.TestCase):
         change = host.split('    func change(key:', 1)[1].split('    func action(key:', 1)[0]
         self.assertIn('controller.change(field: key, value: value, active: active, hardwareBusy: hardwareBusy)', change)
         self.assertIn('change.invalidateCredentialWork', change)
-        self.assertIn('change.replacesSelection', change)
+        self.assertNotIn('change.replacesSelection', change)
         self.assertNotIn('surfaceKey ==', change)
         self.assertNotIn('value.split', change)
         self.assertNotIn('draft[key] = value', change)

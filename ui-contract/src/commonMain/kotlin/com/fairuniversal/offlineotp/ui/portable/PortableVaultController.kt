@@ -8,6 +8,9 @@ class PortableVaultController {
     val navigation = PortableSurfaceNavigation()
     private var draft: Map<String, String> = emptyMap()
     private var pending: PortableSubmitRequest? = null
+    private var linScpImportCandidates: List<PortableInterchangeCandidate>? = null
+    private var linScpExport: PortableLinScpExportSnapshot? = null
+    private var emailExport: PortableEmailExportSnapshot? = null
     var submitError: String = ""
         private set
     val submitting: Boolean get() = pending != null
@@ -255,8 +258,8 @@ class PortableVaultController {
 
     /** Rendering snapshots are decorated by the same submit owner, not platform-local flags. */
     fun withSubmissionState(state: PortableSurfaceState): PortableSurfaceState {
-        if (state.key !in PREFERENCE_OPERATIONS && state.key !in FILE_IMPORT_OPERATIONS &&
-            state.key != "restore" && state.key != "passwordChange" && state.key != "editor" && state.key != "emailEditor" && state.key != "emailSettingsEdit" && state.key != "emailEdit" && state.key != "emailPasswordEdit" && state.key != "passwordCreate" && !state.key.startsWith("passwordEdit:")) return state
+        if (state.key !in PREFERENCE_OPERATIONS && state.key !in FILE_IMPORT_OPERATIONS && state.key !in EMAIL_EXPORT_OPERATIONS &&
+            state.key != "linScpImport" && state.key != "linScpExport" && state.key != "restore" && state.key != "passwordChange" && state.key != "editor" && state.key != "emailEditor" && state.key != "emailSettingsEdit" && state.key != "emailEdit" && state.key != "emailPasswordEdit" && state.key != "passwordCreate" && !state.key.startsWith("passwordEdit:")) return state
         return state.copy(busy = submitting && navigation.key == state.key,
             message = if (navigation.key == state.key && submitError.isNotEmpty()) submitError else state.message)
     }
@@ -413,6 +416,194 @@ class PortableVaultController {
         val message = if (request.operation == "pinEdit") "PIN updated." else "Counter updated."
         close()
         return PortableSubmitCompletion(true, true, message)
+    }
+
+    fun openLinScpImport(generation: Long) {
+        open("linScpImport", generation, false)
+    }
+
+    fun linScpImportSurface(keySelected: Boolean): PortableSurfaceState = withSubmissionState(VaultLinScpSurfaces().importScreen(
+        linScpImportCandidates.orEmpty(), draft["selectedIndices"].orEmpty().split(','), keySelected,
+        draft["linScpPassword"].orEmpty(), ""))
+
+    fun acceptsLinScpSource(sessionGeneration: Long, authorized: Boolean): Boolean = authorized && !submitting &&
+        navigation.key == "linScpImport" && navigation.generation == sessionGeneration
+
+    fun invalidateLinScpRead(): Boolean {
+        if (navigation.key != "linScpImport" || submitting) return false
+        linScpImportCandidates = null
+        draft = draft - "selectedIndices"
+        submitError = ""
+        return true
+    }
+
+    fun beginLinScpRead(hasFile: Boolean, keyByteCount: Long, sessionGeneration: Long,
+                        authorized: Boolean): PortableLinScpReadRequest? {
+        if (submitting) return null
+        val password = draft["linScpPassword"].orEmpty()
+        draft = draft - setOf("linScpPassword", "selectedIndices")
+        linScpImportCandidates = null
+        submitError = ""
+        if (!acceptsLinScpSource(sessionGeneration, authorized) || !hasFile) {
+            submitError = "The vault or file changed. Close and reopen the import."
+            return null
+        }
+        if (keyByteCount !in 0..4096 || password.length > PortableInputBounds.MAX_TEXT_CHARS) {
+            submitError = "The selected key or password is too large."
+            return null
+        }
+        return PortableLinScpReadRequest(password, sessionGeneration).also { pending = it }
+    }
+
+    fun completeLinScpRead(request: PortableLinScpReadRequest, candidates: List<PortableInterchangeCandidate>,
+                           decoded: Boolean, sessionGeneration: Long, authorized: Boolean): PortableSubmitCompletion {
+        if (!acceptCompletion(request, sessionGeneration, authorized)) return PortableSubmitCompletion(false, false, "")
+        if (!decoded || candidates.isEmpty() || candidates.withIndex().any { (index, candidate) ->
+                candidate.index != index || candidate.kind !in setOf("SSH_KEY", "PASSWORD") }) {
+            linScpImportCandidates = null
+            submitError = if (decoded && candidates.isEmpty()) "No keys or sessions were found in this LinSCP file."
+                else "Could not read the file. Check the format and password."
+            return PortableSubmitCompletion(true, false, submitError)
+        }
+        linScpImportCandidates = candidates.toList()
+        return PortableSubmitCompletion(true, false, "")
+    }
+
+    fun beginLinScpImport(candidateCount: Long, sessionGeneration: Long, authorized: Boolean): PortableLinScpImportRequest? {
+        if (submitting) return null
+        submitError = ""
+        val candidates = linScpImportCandidates
+        val indices = draft["selectedIndices"].orEmpty().split(',').map { it.toIntOrNull() }
+        if (!acceptsLinScpSource(sessionGeneration, authorized) || candidates == null || candidateCount != candidates.size.toLong() ||
+            indices.any { it == null || it !in candidates.indices } || indices.distinct().size != indices.size) {
+            submitError = "Read the file and select at least one valid key or session to import."
+            return null
+        }
+        return PortableLinScpImportRequest(indices.map { it.toString() }, sessionGeneration).also { pending = it }
+    }
+
+    fun completeLinScpImport(request: PortableLinScpImportRequest, saved: Boolean, addedCount: Long, safeError: String?,
+                             sessionGeneration: Long, authorized: Boolean): PortableSubmitCompletion {
+        if (!acceptCompletion(request, sessionGeneration, authorized)) return PortableSubmitCompletion(false, false, "")
+        if (!saved || addedCount < 0) {
+            submitError = safeError?.takeIf { it.isNotBlank() } ?: "The LinSCP selection could not be imported."
+            return PortableSubmitCompletion(true, false, submitError)
+        }
+        val summary = if (addedCount == 0L) "The backup had no entries the vault does not already hold."
+            else "Merged $addedCount new ${if (addedCount == 1L) "entry" else "entries"} into the vault"
+        close()
+        return PortableSubmitCompletion(true, true, summary)
+    }
+
+    fun openLinScpExport(candidates: List<PortableInterchangeCandidate>, revision: Long, generation: Long) {
+        require(candidates.all { it.index >= 0 } && candidates.map { it.index }.distinct().size == candidates.size)
+        open("linScpExport", generation, false)
+        linScpExport = PortableLinScpExportSnapshot(candidates.filter { it.kind == "SSH_KEY" || it.kind == "PASSWORD" }, revision)
+    }
+
+    fun linScpExportSurface(): PortableSurfaceState = withSubmissionState(VaultLinScpSurfaces().exportScreen(
+        linScpExport?.candidates.orEmpty(), draft["selectedIndices"].orEmpty().split(','), draft))
+
+    fun toggleLinScpExport(index: Long): Boolean {
+        if (submitting || navigation.key != "linScpExport" || linScpExport?.candidates?.any { it.index.toLong() == index } != true) return false
+        val selected = draft["selectedIndices"].orEmpty().split(',').filter { it.isNotEmpty() }.toMutableSet()
+        if (!selected.remove(index.toString())) selected.add(index.toString())
+        draft = draft + ("selectedIndices" to selected.joinToString(","))
+        submitError = ""
+        return true
+    }
+
+    fun beginLinScpExport(currentRevision: Long, eligibleIndices: List<String>, sessionGeneration: Long,
+                          authorized: Boolean): PortableLinScpExportRequest? {
+        if (submitting) return null
+        submitError = ""
+        val password = draft["linScpExportPassword"].orEmpty()
+        val confirmation = draft["linScpExportConfirm"].orEmpty()
+        draft = draft - setOf("linScpExportPassword", "linScpExportConfirm")
+        val snapshot = linScpExport
+        if (!authorized || snapshot == null || navigation.key != "linScpExport" || navigation.generation != sessionGeneration ||
+            snapshot.revision != currentRevision) {
+            submitError = "The selection changed. Close and reopen the export."
+            return null
+        }
+        val indices = draft["selectedIndices"].orEmpty().split(',').map { it.toIntOrNull() }
+        if (indices.any { it == null || snapshot.candidates.none { candidate -> candidate.index == it } || it.toString() !in eligibleIndices } ||
+            indices.distinct().size != indices.size) {
+            submitError = "Select at least one valid key or session to export."
+            return null
+        }
+        val plain = draft["linScpPlain"] == "true"
+        if (!plain && (password.isEmpty() || password.length > PortableInputBounds.MAX_TEXT_CHARS || password != confirmation)) {
+            submitError = if (password != confirmation) "The export passwords do not match." else "Enter an export password within the supported length."
+            return null
+        }
+        return PortableLinScpExportRequest(indices.map { it.toString() }, currentRevision, sessionGeneration, plain,
+            if (plain) "" else password).also { pending = it }
+    }
+
+    fun completeLinScpExport(request: PortableLinScpExportRequest, generated: Boolean, safeError: String?, currentRevision: Long,
+                             sessionGeneration: Long, authorized: Boolean): PortableSubmitCompletion {
+        if (!acceptCompletion(request, sessionGeneration, authorized)) return PortableSubmitCompletion(false, false, "")
+        if (currentRevision != request.revision || !generated) {
+            submitError = if (currentRevision != request.revision) "The selection changed. Close and reopen the export."
+                else safeError?.takeIf { it.isNotBlank() } ?: "The LinSCP vault could not be written."
+            return PortableSubmitCompletion(true, false, submitError)
+        }
+        close()
+        return PortableSubmitCompletion(true, true, "")
+    }
+
+    fun openEmailExport(operation: String, choices: List<PortableEmailExportChoice>, revision: Long, generation: Long) {
+        require(operation in EMAIL_EXPORT_OPERATIONS)
+        require(choices.all { it.entryIndex >= 0 } && choices.map { it.entryIndex }.distinct().size == choices.size)
+        open(operation, generation, false)
+        emailExport = PortableEmailExportSnapshot(operation, choices.toList(), revision)
+        draft = mapOf("selectedIndices" to choices.joinToString(",") { it.entryIndex.toString() })
+    }
+
+    fun emailExportSurface(): PortableSurfaceState {
+        val snapshot = emailExport
+        val operation = snapshot?.operation ?: navigation.key
+        return withSubmissionState(VaultOperationSurfaces().emailExport(operation, snapshot?.choices.orEmpty(), draft["selectedIndices"]))
+    }
+
+    fun beginEmailExport(currentRevision: Long, eligibleIndices: List<String>, sessionGeneration: Long,
+                         authorized: Boolean): PortableEmailExportRequest? {
+        if (submitting) return null
+        submitError = ""
+        val snapshot = emailExport
+        if (!authorized || snapshot == null || navigation.key != snapshot.operation || navigation.generation != sessionGeneration ||
+            currentRevision != snapshot.revision) {
+            submitError = "The vault or selection changed. Close and reopen the export."
+            return null
+        }
+        val raw = draft["selectedIndices"].orEmpty()
+        val indices = if (raw.isBlank()) emptyList() else raw.split(',').map { it.trim().toLongOrNull() }
+        val allowed = snapshot.choices.map { it.entryIndex }.toSet()
+        val eligible = eligibleIndices.mapNotNull { it.toLongOrNull() }.toSet()
+        if (indices.isEmpty() || indices.any { it == null || it !in allowed || it !in eligible } || indices.distinct().size != indices.size) {
+            submitError = if (snapshot.operation == "fairEmailExportSelect") "Select at least one valid email account to export."
+                else "Select at least one valid credential to export."
+            return null
+        }
+        return PortableEmailExportRequest(snapshot.operation, indices.map { it.toString() }, currentRevision,
+            sessionGeneration).also { pending = it }
+    }
+
+    fun completeEmailExport(request: PortableEmailExportRequest, generated: Boolean, safeError: String?, currentRevision: Long,
+                            sessionGeneration: Long, authorized: Boolean): PortableSubmitCompletion {
+        if (!acceptCompletion(request, sessionGeneration, authorized)) return PortableSubmitCompletion(false, false, "")
+        if (currentRevision != request.revision) {
+            submitError = "The vault or selection changed. Close and reopen the export."
+            return PortableSubmitCompletion(true, false, submitError)
+        }
+        if (!generated) {
+            submitError = safeError ?: if (request.operation == "fairEmailExportSelect") "The FairEmail backup could not be written."
+                else "The Thunderbird CSV could not be written."
+            return PortableSubmitCompletion(true, false, submitError)
+        }
+        close()
+        return PortableSubmitCompletion(true, true, "")
     }
 
     fun restoreSurface(): PortableSurfaceState = withSubmissionState(VaultOperationSurfaces().restore(draft))
@@ -818,29 +1009,39 @@ class PortableVaultController {
     /** Native cleanup effects must execute before publishing a transition. */
     fun open(key: String, generation: Long, keepDraft: Boolean) {
         resetSubmission()
+        emailExport = null
+        linScpExport = null
+        linScpImportCandidates = null
         if (!keepDraft) draft = emptyMap()
         navigation.open(key, generation)
     }
 
     fun close() {
         resetSubmission()
+        emailExport = null
+        linScpExport = null
+        linScpImportCandidates = null
         draft = emptyMap()
         navigation.close()
     }
 
     fun change(field: String, value: String, active: Boolean, hardwareBusy: Boolean): PortableFormChange {
         val surface = navigation.key
-        if (!active || (pending?.surface == surface)) return PortableFormChange(false, false, false, emptyList())
+        if (!active || (pending?.surface == surface)) return PortableFormChange(false, false)
+        if ((surface == "linScpExport" && field == "linScpSelectedIndices") ||
+            (surface == "linScpImport" && field == "linScpImportSelected")) {
+            draft = draft + ("selectedIndices" to value)
+            submitError = ""
+            return PortableFormChange(true, false)
+        }
         // Changing backup mode cancels credential work even when no new value is published.
         val invalidate = surface == "automaticBackup" && field == "automaticVaultCopy"
         if (invalidate) clearBackupCredentials()
         if (surface == "hardwareSeedCopy" && hardwareBusy) {
-            return PortableFormChange(false, invalidate, false, emptyList())
+            return PortableFormChange(false, invalidate)
         }
         val accepted = surface in EDITABLE || surface.startsWith("passwordEdit:")
-        val selection = accepted && field in SELECTION_FIELDS
-        val indices = if (selection) value.split(',').mapNotNull { it.toLongOrNull() }.distinct() else emptyList()
-        if (accepted && !selection) {
+        if (accepted) {
             submitError = ""
             if (surface == "emailSettingsEdit" && field == "addedCount") {
                 value.toIntOrNull()?.takeIf { it in 0..PortableInputBounds.MAX_EMAIL_IDENTITIES }?.let { count ->
@@ -851,10 +1052,12 @@ class PortableVaultController {
                     }
                 }
             }
+            if (surface == "linScpImport" && field == "linScpPassword") invalidateLinScpRead()
             if (surface == "restore" && field in setOf("restoreFormat", "andOtpVariant", "password")) draft = draft - "previewCount"
+            if (surface == "linScpExport" && field == "linScpPlain") draft = draft - setOf("linScpExportPassword", "linScpExportConfirm")
             draft = draft + (field to value)
         }
-        return PortableFormChange(accepted, invalidate, selection, indices.map { it.toString() },
+        return PortableFormChange(accepted, invalidate,
             accepted && surface == "restore" && field in setOf("restoreFormat", "andOtpVariant", "password"))
     }
 
@@ -863,9 +1066,9 @@ class PortableVaultController {
             "publicKey", "privateKey", "sshHost", "sshPort", "sshUsername", "sshPassword", "clearHiddenLabel", "clearPin", "clearSshPassword")
         val EMAIL_ACCOUNT_FIELDS = setOf("name", "address", "inProto", "inHost", "inPort", "inEnc", "inAuth", "inUser", "inPass",
             "outHost", "outPort", "outEnc", "outAuth", "outUser", "outPass")
+        val EMAIL_EXPORT_OPERATIONS = setOf("fairEmailExportSelect", "thunderbirdExportSelect")
         val FILE_IMPORT_OPERATIONS = setOf("fairEmailImport", "thunderbirdConfirm", "passwordImportChoice")
         val PREFERENCE_OPERATIONS = setOf("cardLayout", "searchIncludes", "prefsExportConfirm", "prefsConfirm", "usedTokensNotice")
-        val SELECTION_FIELDS = setOf("linScpSelectedIndices", "linScpImportSelected")
         val EDITABLE = setOf(
             "editor", "emailEditor", "emailEdit", "passwordCreate", "emailPasswordEdit", "emailSettingsEdit",
             "backups", "backupExportDialog", "biometricEnable", "restore", "hardwareOath", "hardwareSeedCopy",
@@ -880,8 +1083,6 @@ class PortableVaultController {
 class PortableFormChange(
     val accepted: Boolean,
     val invalidateCredentialWork: Boolean,
-    val replacesSelection: Boolean,
-    val selectedIndices: List<String>,
     val invalidatesRestorePreview: Boolean = false
 )
 
@@ -996,3 +1197,25 @@ class PortableEntryRequest internal constructor(val creating: Boolean, val entry
     fun takeFields(): Map<String, String>? = fields.also { fields = null }
     internal override fun discard() { fields = null }
 }
+
+class PortableEmailExportChoice(val entryIndex: Long, val issuer: String, val label: String) {
+    override fun toString() = "PortableEmailExportChoice(redacted)"
+}
+private class PortableEmailExportSnapshot(val operation: String, val choices: List<PortableEmailExportChoice>, val revision: Long)
+class PortableEmailExportRequest internal constructor(val operation: String, val indices: List<String>, val revision: Long,
+    val authority: Long) : PortableSubmitRequest(operation, authority)
+
+private class PortableLinScpExportSnapshot(val candidates: List<PortableInterchangeCandidate>, val revision: Long)
+class PortableLinScpExportRequest internal constructor(val indices: List<String>, val revision: Long,
+    val authority: Long, val plainText: Boolean, password: String) : PortableSubmitRequest("linScpExport", authority) {
+    private var password: String? = password
+    fun takePassword(): String? = password.also { password = null }
+    internal override fun discard() { password = null }
+}
+
+class PortableLinScpReadRequest internal constructor(password: String, val authority: Long) : PortableSubmitRequest("linScpImport", authority) {
+    private var password: String? = password
+    fun takePassword(): String? = password.also { password = null }
+    internal override fun discard() { password = null }
+}
+class PortableLinScpImportRequest internal constructor(val indices: List<String>, val authority: Long) : PortableSubmitRequest("linScpImport", authority)

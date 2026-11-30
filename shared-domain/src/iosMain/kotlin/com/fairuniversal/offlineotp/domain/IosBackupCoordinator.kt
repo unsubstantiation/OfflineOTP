@@ -22,18 +22,25 @@ internal class IosBackupDirectoryCoordinator(private val url: NSURL) : BackupDir
         private set
     internal var errorCode: Long? = null
         private set
+    internal var underlyingErrorDomain: IosBackupCoordinationErrorDomain? = null
+        private set
+    internal var underlyingErrorCode: Long? = null
+        private set
     internal var accessorInvocations = 0
         private set
 
     // Inherit the common port's @Throws contract; do not redeclare a native override filter.
     override fun coordinate(accessor: (ManagedBackupDirectory) -> Unit): Boolean = memScoped {
         stage = IosBackupCoordinationStage.NOT_STARTED
-        errorDomain = null; errorCode = null; accessorInvocations = 0
+        errorDomain = null; errorCode = null
+        underlyingErrorDomain = null; underlyingErrorCode = null; accessorInvocations = 0
         require(url.scheme == "file")
         val error = alloc<ObjCObjectVar<NSError?>>(); error.value = null
         var accessorFailed = false
         stage = IosBackupCoordinationStage.WAITING_FOR_ACCESSOR
-        NSFileCoordinator(filePresenter = null).coordinateWritingItemAtURL(url, options = NSFileCoordinatorWritingForMerging,
+        // This accessor adds/removes directory children; it does not merge versions of a document.
+        // Request ordinary exclusive writing coordination, not the special file-content merging intent.
+        NSFileCoordinator(filePresenter = null).coordinateWritingItemAtURL(url, options = 0uL,
             error = error.ptr) { coordinated ->
             accessorInvocations++
             if (accessorInvocations != 1) {
@@ -57,16 +64,21 @@ internal class IosBackupDirectoryCoordinator(private val url: NSURL) : BackupDir
             }
         }
         error.value?.let { failure ->
-            errorDomain = when (failure.domain) {
-                NSCocoaErrorDomain -> IosBackupCoordinationErrorDomain.COCOA
-                NSPOSIXErrorDomain -> IosBackupCoordinationErrorDomain.POSIX
-                else -> IosBackupCoordinationErrorDomain.OTHER
-            }
+            errorDomain = domain(failure)
             errorCode = failure.code
+            // Inspect only the standard underlying NSError, never stringify or expose the userInfo map.
+            val underlying = failure.userInfo[NSUnderlyingErrorKey] as? NSError
+            underlyingErrorDomain = underlying?.let { domain(it) }
+            underlyingErrorCode = underlying?.code
             stage = IosBackupCoordinationStage.FOUNDATION_ERROR
         }
         if (error.value == null && accessorInvocations == 0) stage = IosBackupCoordinationStage.MISSING_ACCESSOR
         error.value == null && !accessorFailed && accessorInvocations == 1
+    }
+    private fun domain(error: NSError): IosBackupCoordinationErrorDomain = when (error.domain) {
+        NSCocoaErrorDomain -> IosBackupCoordinationErrorDomain.COCOA
+        NSPOSIXErrorDomain -> IosBackupCoordinationErrorDomain.POSIX
+        else -> IosBackupCoordinationErrorDomain.OTHER
     }
     override fun toString() = "IosBackupDirectoryCoordinator(redacted)"
 }

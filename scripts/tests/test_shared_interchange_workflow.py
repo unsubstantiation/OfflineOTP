@@ -61,7 +61,7 @@ class SharedInterchangeWorkflowTest(unittest.TestCase):
         store = read(IOS + 'VaultStore.swift')
         self.assertIn('InterchangeAdapter = SharedInterchangeAdapter()', store)
         for marker in ['interchange.otp(trimmed)', 'interchange.otpUri(entries[index])',
-                       'MigrationAccountCollector(generation: Int64(generation))', 'collector.takeDocument(',
+                       'MigrationImportWorkflow(generation: Int64(generation))', 'workflow.previewDocument()',
                        'SharedPasswordEntryAdapter.importFile(filename: filename, data: data,',
                        'SharedEmailEntryAdapter.importThunderbird(data)']:
             self.assertIn(marker, store)
@@ -102,9 +102,11 @@ class SharedInterchangeWorkflowTest(unittest.TestCase):
             self.assertIn('workflow.cancel()', source)
         self.assertIn('MigrationBatchPolicy(generation)', read(CORE + 'GoogleAuthenticatorMigration.kt'))
         store = read(IOS + 'VaultStore.swift')
-        self.assertIn('pending == entries', store)
-        self.assertIn('migrationConfirmation?.consume(currentGeneration:', store)
-        self.assertIn('let entries = pending', store)
+        self.assertIn('workflow.consume(expectedDocument: expectedDocument, currentGeneration:', store)
+        workflow = read(DOMAIN + 'MigrationImportWorkflow.kt')
+        self.assertIn('expectedModels != pendingModels', workflow)
+        self.assertIn('confirmation?.consume(currentGeneration, sessionReady)', workflow)
+        self.assertIn('finally { clearPreview() }', workflow)
         for name in ['Password', 'Archive', 'Email', 'Thunderbird', 'Preferences', 'Encrypted']:
             source = read('desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/control/Desktop' + name + 'Export.kt')
             self.assertIn('InterchangeWorkflow(generation)', source)
@@ -135,12 +137,22 @@ class SharedProvisioningRecordOwnershipTest(unittest.TestCase):
         for retired in ('MigrationAccount', 'MigrationPayload', 'MigrationBatchAuthority', 'SharedMigrationBatchAuthority'):
             self.assertNotIn(retired, adapter)
         store = read(IOS + 'VaultStore.swift')
-        for required in ('MigrationAccountCollector?', 'collector.add(input: text', 'collector.takeDocument(', 'migration?.cancel()'):
+        for required in ('MigrationImportWorkflow?', 'workflow.add(input: text', 'workflow.previewDocument()', 'migrationImport?.cancel()'):
             self.assertIn(required, store)
         self.assertNotIn('takeAccounts(', store)
         collector = read(DOMAIN + 'MigrationAccountCollector.kt')
         for required in ('parts.keys.sorted()', 'seed.fill(0)', 'finally { cancel() }', 'accounts.forEach { it.destroy() }'):
             self.assertIn(required, collector)
+
+    def test_migration_workflow_replaces_native_collection_and_preview_ownership(self):
+        store = read(IOS + 'VaultStore.swift')
+        for retired in ('private var migration: MigrationAccountCollector?', 'migrationConfirmation', 'pendingMigrationEntries', 'switch status {'):
+            self.assertNotIn(retired, store)
+        workflow = read(DOMAIN + 'MigrationImportWorkflow.kt')
+        for required in ('MigrationAccountCollector(generation)', 'current.takeDocument(', 'private var pending: EntryDocument?',
+                         'setThumbnail(', 'prepared?.destroy()', 'pending?.destroy()', 'currentGeneration != generation'):
+            self.assertIn(required, workflow)
+        self.assertTrue((ROOT / 'shared-domain/src/commonTest/kotlin/com/fairuniversal/offlineotp/domain/MigrationImportWorkflowTest.kt').exists())
 
 
 class SharedSshRetirementTest(unittest.TestCase):
