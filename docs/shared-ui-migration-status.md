@@ -1738,3 +1738,34 @@ Routing guards require the explicit init argument at every workflow Gradle invoc
 and early, narrowly scoped HTTPS repository interception. The sandbox cannot fetch
 Gradle/Maven from these hosts, so hosted dependency resolution is not locally proven.
 A fresh hosted build must verify mirror availability; no CI-green result is claimed.
+
+### Backup integration validation mode and dispatch permission blocker
+
+Added `backup-only` to the existing Android workflow. True runs an unsigned focused
+matrix (F-Droid/API 28 and Play/API 36), compiling the real APK/test APK and running
+all five `AutomaticBackupDeviceTest` methods, including provider readback/cancellation.
+Both the full validation job and signing preflight are excluded in this mode, even on
+master. Default full validation/release behavior is unchanged. A dedicated results
+checker suite requires every backup method, rejects missing/skipped/failed reports,
+and leaves the full-suite default intact. No application behavior changed in this slice.
+
+Local evidence: **911 Python checks OK (3 skipped)**; boundaries and whitespace pass.
+The extra skip reflects the absent Kotlin toolchain in this sandbox, not a native pass.
+Commit `87cef29` was pushed on `arena/dc5c2b81-offlineotp`. Attempts to dispatch both
+Android backup-only and Kotlin Native validation returned HTTP 403, "Resource not
+accessible by integration". No new hosted validation run was started by these attempts.
+
+To obtain the missing evidence using a GitHub account permitted to run Actions:
+1. Actions -> Android build -> Run workflow -> branch `arena/dc5c2b81-offlineotp`
+   -> enable `backup-only`. Require both matrix jobs and all five tests per job to pass;
+   inspect uploaded backup-validation reports, not merely successful APK compilation.
+2. Actions -> Kotlin Native iOS validation -> Run workflow -> the same branch.
+   This builds/tests Kotlin frameworks and simulator tests, not the Swift app. Require
+   the Apple coordination tests to execute and pass; Cocoa 512 is not waived or fixed
+   by a passing Android or Linux result.
+3. Diagnose and fix any SDK/manifest/native/provider failures these runs expose before
+   declaring automatic backups complete. External/cloud-provider retention still needs
+   provider-specific evidence beyond the disposable local Android test provider.
+
+No Swift/Xcode build was initiated. Step 1 remains blocked on executed integration
+results and the unresolved Apple coordination verification, not on a source-test pass.
