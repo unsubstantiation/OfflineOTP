@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Fail closed if selected Compose instrumentation tests were absent, skipped or unsuccessful."""
+import argparse
 from pathlib import Path
 import sys
 import xml.etree.ElementTree as ET
@@ -62,7 +63,16 @@ EXPECTED = {
 }
 
 
-def check(directory: Path) -> list[str]:
+def expected_cases(suite: str = "all") -> set[tuple[str, str]]:
+    if suite == "all":
+        return EXPECTED
+    if suite == "backups":
+        return {case for case in EXPECTED if case[0] == PACKAGE + "AutomaticBackupDeviceTest"}
+    raise ValueError("Unknown device suite")
+
+
+def check(directory: Path, suite: str = "all") -> list[str]:
+    expected = expected_cases(suite)
     errors = []
     passed = set()
     files = sorted(directory.rglob("*.xml")) if directory.is_dir() else []
@@ -78,18 +88,20 @@ def check(directory: Path) -> list[str]:
             identity = (case.get("classname", ""), case.get("name", ""))
             if any(case.find(tag) is not None for tag in ("failure", "error", "skipped")):
                 errors.append(f"Instrumentation case did not pass: {identity[0]}.{identity[1]}")
-            elif identity in EXPECTED:
+            elif identity in expected:
                 passed.add(identity)
-    for classname, method in sorted(EXPECTED - passed):
+    for classname, method in sorted(expected - passed):
         errors.append(f"Missing passing device test: {classname}.{method}")
     return errors
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2:
-        sys.exit("Usage: check_compose_device_results.py <instrumentation-results-directory>")
-    errors = check(Path(sys.argv[1]))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("directory", type=Path)
+    parser.add_argument("--suite", choices=("all", "backups"), default="all")
+    args = parser.parse_args()
+    errors = check(args.directory, args.suite)
     if errors:
         print("\n".join(errors), file=sys.stderr)
         sys.exit(1)
-    print(f"All {len(EXPECTED)} selected migration/Compose/artwork device tests executed successfully.")
+    print(f"All {len(expected_cases(args.suite))} selected {args.suite} device tests executed successfully.")

@@ -70,3 +70,41 @@ class ComposeDeviceValidationTest(unittest.TestCase):
         self.assertIn("check_compose_device_results.py", job)
         self.assertIn("if: always()", job)
         self.assertNotIn("outputs/apk", job)
+
+class BackupOnlyValidationTest(unittest.TestCase):
+    def test_backup_subset_still_requires_every_backup_method(self):
+        expected = results.expected_cases('backups')
+        self.assertTrue(expected)
+        self.assertEqual(expected, {case for case in results.EXPECTED if case[0].endswith('.AutomaticBackupDeviceTest')})
+        self.assertIn((results.PACKAGE + 'AutomaticBackupDeviceTest', 'automaticProviderReadbackFailuresAndCancellationCannotReportSuccess'), expected)
+        with tempfile.TemporaryDirectory() as directory:
+            root = ET.Element('testsuite')
+            for classname, method in sorted(expected):
+                ET.SubElement(root, 'testcase', classname=classname, name=method)
+            report = Path(directory) / 'TEST-backup.xml'
+            ET.ElementTree(root).write(report)
+            self.assertEqual([], results.check(Path(directory), 'backups'))
+            self.assertTrue(results.check(Path(directory)))  # Full suite is never implicitly weakened.
+            ET.SubElement(root[0], 'skipped')
+            ET.ElementTree(root).write(report)
+            self.assertTrue(results.check(Path(directory), 'backups'))
+        with self.assertRaises(ValueError):
+            results.expected_cases('typo')
+
+    def test_backup_job_is_unsigned_and_uses_both_platform_extremes(self):
+        text = (ROOT / '.github/workflows/android.yml').read_text()
+        job = text.split('  backup-validation:', 1)[1].split('  signing-preflight:', 1)[0]
+        self.assertIn("github.event_name == 'workflow_dispatch' && inputs.backup-only", job)
+        self.assertIn('flavor: Fdroid', job)
+        self.assertIn('api: 28', job)
+        self.assertIn('flavor: Play', job)
+        self.assertIn('api: 36', job)
+        self.assertIn('RunnerArguments.class=com.fairuniversal.offlineotp.AutomaticBackupDeviceTest ', job)
+        self.assertIn('--suite backups', job)
+        self.assertNotIn('secrets.', job)
+        self.assertNotIn('Release', job)
+        self.assertIn("if: github.ref == 'refs/heads/master' && !inputs.backup-only", text)
+
+
+if __name__ == "__main__":
+    unittest.main()
