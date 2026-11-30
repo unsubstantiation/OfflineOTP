@@ -57,7 +57,7 @@ class SharedRestoreWorkflowTest(unittest.TestCase):
         self.assertIn('sessionAuthority.lockByUser()', store)
         self.assertIn('private func didBeginSession() {\n        cancelPendingRestore()', store)
         host = source('ios/App/Sources/ComposeVaultHost.swift')
-        self.assertIn('if surfaceKey == "restore" { store.cancelPendingRestore() }', host)
+        self.assertIn('if cleanup.cancelRestore { store.cancelPendingRestore() }', host)
         self.assertIn('draft["password"] = "" // Confirmation consumes', host)
 
     def test_jvm_merge_is_a_native_identity_adapter_over_the_shared_policy(self):

@@ -20,8 +20,8 @@ private class IosBackupCredentialRecord(directory: String) : BackupCredentialRec
         }
     }
     // Inherit the common port's @Throws contract; do not redeclare a native override filter.
-    override fun exists(): Boolean = file.exists()
-    override fun hasPending(): Boolean = file.hasPending()
+    override fun exists(): PersistenceFlag = file.exists()
+    override fun hasPending(): PersistenceFlag = file.hasPending()
     override fun read(): ByteArray {
         check(checkKind())
         val bytes = file.read()
@@ -54,7 +54,7 @@ class IosAutomaticBackupCredentials {
     @Throws(Exception::class)
     fun open(key: ByteArray, encrypted: ByteArray): ByteArray = codec.open(key, encrypted)
     @Throws(Exception::class)
-    fun exists(directory: String): Boolean = IosBackupCredentialRecord(directory).exists()
+    fun exists(directory: String): Boolean = IosBackupCredentialRecord(directory).exists().value
     @Throws(Exception::class)
     fun save(directory: String, key: ByteArray, document: String) = service.save(IosBackupCredentialRecord(directory), key, document)
     @Throws(Exception::class)

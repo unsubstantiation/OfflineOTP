@@ -6,10 +6,8 @@ import OfflineOTPPresentation
 private final class PersistenceStoreBridge: NSObject, PersistenceByteStore {
     let store: AtomicByteStore
     init(_ store: AtomicByteStore) { self.store = store }
-    // These host queries are nonthrowing (FileByteStore fails closed on native errors).
-    // A throwing Bool implementation cannot be represented as an Objective-C method.
-    func exists() -> Bool { store.exists() }
-    func hasPending() -> Bool { store.hasPending() }
+    func exists() throws -> PersistenceFlag { PersistenceFlag(value: store.exists()) }
+    func hasPending() throws -> PersistenceFlag { PersistenceFlag(value: store.hasPending()) }
     func read() throws -> KotlinByteArray {
         let data = try store.read()
         guard data.count <= 16 * 1024 * 1024 else { throw FileByteStoreError.tooLarge }
@@ -61,8 +59,8 @@ struct SharedPersistenceAdapter: PersistenceAdapter {
 struct FileByteStore: AtomicByteStore {
     let url: URL
     private var engine: IosAtomicFileStore { IosAtomicFileStore(path: url.path) }
-    func exists() -> Bool { (try? engine.exists()) ?? true }
-    func hasPending() -> Bool { (try? engine.hasPending()) ?? true }
+    func exists() -> Bool { (try? engine.exists().value) ?? true }
+    func hasPending() -> Bool { (try? engine.hasPending().value) ?? true }
     func read() throws -> Data {
         let bytes = try engine.read()
         defer { for index in 0..<bytes.size { bytes.set(index: index, value: 0) } }

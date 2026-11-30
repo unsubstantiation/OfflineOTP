@@ -15,8 +15,8 @@ class VerifiedSettingsStore(private val file: PersistenceByteStore, private val 
         private set
     init {
         try {
-            if (file.hasPending()) blocked = true
-            if (file.exists()) {
+            if (file.hasPending().value) blocked = true
+            if (file.exists().value) {
                 val bytes = file.read()
                 try { require(bytes.size <= VaultPersistenceExecutor.MAX_BYTES); values = codec.decode(bytes).toMap() }
                 finally { bytes.fill(0) }
@@ -34,7 +34,7 @@ class VerifiedSettingsStore(private val file: PersistenceByteStore, private val 
     }
     private fun publish(next: Map<String, Any>) {
         check(!blocked)
-        val pending = try { file.hasPending() } catch (failure: Exception) { blocked = true; throw failure }
+        val pending = try { file.hasPending().value } catch (failure: Exception) { blocked = true; throw failure }
         if (pending) { blocked = true; error("Settings recovery required") }
         val bytes = codec.encode(next)
         try {

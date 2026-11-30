@@ -178,7 +178,7 @@ class IosAppTest(unittest.TestCase):
         self.assertIn('draft.removeValue(forKey: "automaticPassword")', helper)
         self.assertIn('draft.removeValue(forKey: "automaticConfirmation")', helper)
         self.assertNotIn("automaticRecipientKeys = []", helper)
-        self.assertIn('if surfaceKey == "automaticBackup" && key != surfaceKey { clearAutomaticBackupDraftSecrets() }', host)
+        self.assertIn('if cleanup.clearBackupSecrets { clearAutomaticBackupDraftSecrets() }', host)
         configure = host.split("private func configureAutomaticBackups")[1].split("func selectedAutomaticBackupFolder")[0]
         self.assertNotIn('draft["automaticOpenPgp"]', configure)
 
@@ -708,11 +708,11 @@ class IosAppTest(unittest.TestCase):
         # Only an import asks; adding or editing an entry never does — the rule on the phone too.
         self.assertIn("allowDuplicateIssuer", store)
         self.assertNotIn("duplicateIssuer", (SOURCES / "ComposeVaultHost.swift").read_text(
-            encoding="utf-8").split("private func editorSurface", 1)[1].split("private func deleteSurface", 1)[0])
+            encoding="utf-8").split("private func editorSurface", 1)[1].split("private func qrSurface", 1)[0])
 
     def test_qr_camera_scan_and_image_import_are_available_on_ios(self):
         host = (SOURCES / "ComposeVaultHost.swift").read_text(encoding="utf-8")
-        self.assertIn('row("qrCamera", "Scan an otpauth:// QR code…")', host)
+        self.assertIn('PortableRow("qrCamera", "Scan an otpauth:// QR code…")', (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultSettingsSurfaces.kt').read_text())
         self.assertIn('func importUriPayload(_ text: String)', host)
         self.assertIn("store.importPayload(text)", host)
         root = (SOURCES / "AppRootViewController.swift").read_text(encoding="utf-8")
@@ -841,7 +841,7 @@ class IosAppTest(unittest.TestCase):
         self.assertIn("store.canUnlockWithBiometrics", unlock)
         self.assertIn("Unlock with \\(store.biometryTitle)", unlock)
         host = sources["ComposeVaultHost.swift"]
-        self.assertIn("store.biometricUnlockEnabled ? \"Disable quick unlock\"", host)
+        self.assertIn('if (state.biometricEnabled) "Disable quick unlock"', (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultSettingsSurfaces.kt').read_text())
         self.assertIn("store.enableBiometricUnlock(password: password)", host)
         self.assertIn("store.disableBiometricUnlock()", host)
 

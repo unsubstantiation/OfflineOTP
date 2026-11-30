@@ -24,13 +24,14 @@ class SwiftBridgeCompileContractsTest(unittest.TestCase):
         source = (SOURCES / 'SharedPasswordEntryAdapter.swift').read_text()
         self.assertIn('exportCsv(document: try SharedEntryDocumentAdapter().encode(entries),', source)
 
-    def test_swift_bool_witnesses_are_nonthrowing_but_port_keeps_throws(self):
+    def test_throwing_storage_queries_use_objc_representable_object_results(self):
         source = (SOURCES / 'SharedPersistenceAdapter.swift').read_text()
         for name in ['exists', 'hasPending']:
-            self.assertIn(f'func {name}() -> Bool {{ store.{name}() }}', source)
+            self.assertIn(f'func {name}() throws -> PersistenceFlag {{ PersistenceFlag(value: store.{name}()) }}', source)
             self.assertNotIn(f'func {name}() throws -> Bool', source)
+            self.assertIn(f'(try? engine.{name}().value) ?? true', source)
         self.assertIn('func read() throws -> KotlinByteArray', source)
         self.assertIn('func writeAtomic(bytes: KotlinByteArray) throws', source)
         port = (ROOT / 'shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/VaultPersistenceExecutor.kt').read_text()
-        self.assertIn('@Throws(Exception::class) fun exists(): Boolean', port)
-        self.assertIn('@Throws(Exception::class) fun hasPending(): Boolean', port)
+        self.assertIn('@Throws(Exception::class) fun exists(): PersistenceFlag', port)
+        self.assertIn('@Throws(Exception::class) fun hasPending(): PersistenceFlag', port)

@@ -9,8 +9,9 @@ class VaultPersistenceExecutorTest {
     private class Store(var bytes: ByteArray? = null) : PersistenceByteStore {
         var before = false; var after = false; var corrupt = false; var pending = false
         var reads = 0; var writes = 0; var onRead: (() -> Unit)? = null
-        override fun exists() = bytes != null
-        override fun hasPending() = pending
+        var failExists = false; var failPending = false
+        override fun exists(): PersistenceFlag { check(!failExists); return PersistenceFlag(bytes != null) }
+        override fun hasPending(): PersistenceFlag { check(!failPending); return PersistenceFlag(pending) }
         override fun read(): ByteArray { reads++; onRead?.invoke(); return checkNotNull(bytes).copyOf() }
         override fun writeAtomic(bytes: ByteArray) {
             writes++; check(!before)
@@ -18,6 +19,23 @@ class VaultPersistenceExecutorTest {
             check(!after)
         }
     }
+    @Test fun objectValuedQueriesKeepFalseDistinctFromFailureAndFailClosed() {
+        val engine = VaultPersistenceExecutor(crypto)
+        val live = Store(); val backup = Store()
+        assertFalse(live.exists().value)
+        assertFalse(live.hasPending().value)
+        assertTrue(engine.canInitialize(live, backup))
+        live.failExists = true
+        assertFails { live.exists() }
+        assertFalse(engine.canInitialize(live, backup))
+        live.failExists = false; backup.failPending = true
+        assertFails { backup.hasPending() }
+        assertFalse(engine.canInitialize(live, backup))
+        assertFalse(commit(engine, live, backup, init = true).saved)
+        assertEquals(0, live.writes)
+        assertEquals(0, backup.writes)
+    }
+
     private fun sealed(key: ByteArray = this.key) = crypto.sealRandom("[]".encodeToByteArray(), key)
     private fun commit(engine: VaultPersistenceExecutor, live: Store, backup: Store, candidate: ByteArray = sealed(),
         expected: ByteArray? = live.bytes?.copyOf(), keep: Boolean = false, init: Boolean = false,

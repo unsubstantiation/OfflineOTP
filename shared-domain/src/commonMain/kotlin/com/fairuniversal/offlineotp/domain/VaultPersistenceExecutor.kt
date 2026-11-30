@@ -1,12 +1,18 @@
 package com.fairuniversal.offlineotp.domain
 
+/** Object-valued query result so throwing storage ports can be implemented through Objective-C.
+ * Swift cannot witness an NSError-bearing protocol method returning a primitive Boolean.
+ * Errors still throw; false is never substituted for an unsuccessful query.
+ */
+class PersistenceFlag(val value: Boolean)
+
 /** An operation-scoped storage port. Reads return fresh, bounded caller-owned ciphertext buffers.
  * Writes must atomically replace, or throw; an exception MAY mean the replacement already happened.
  * The owner must serialize access to a vault/backup pair across a whole executor operation.
  */
 interface PersistenceByteStore {
-    @Throws(Exception::class) fun exists(): Boolean
-    @Throws(Exception::class) fun hasPending(): Boolean = false
+    @Throws(Exception::class) fun exists(): PersistenceFlag
+    @Throws(Exception::class) fun hasPending(): PersistenceFlag = PersistenceFlag(false)
     @Throws(Exception::class) fun read(): ByteArray
     @Throws(Exception::class) fun writeAtomic(bytes: ByteArray)
 }
@@ -24,7 +30,7 @@ class VaultPersistenceExecutor(private val crypto: VaultCryptoEngine) {
     var recoveryRequired: Boolean = false
         private set
     fun canInitialize(vault: PersistenceByteStore, backup: PersistenceByteStore): Boolean = try {
-        !recoveryRequired && !vault.exists() && !backup.exists() && !vault.hasPending() && !backup.hasPending()
+        !recoveryRequired && !vault.exists().value && !backup.exists().value && !vault.hasPending().value && !backup.hasPending().value
     } catch (_: Exception) { false }
 
     fun commit(vault: PersistenceByteStore, backup: PersistenceByteStore, candidate: ByteArray, key: ByteArray,
@@ -34,13 +40,13 @@ class VaultPersistenceExecutor(private val crypto: VaultCryptoEngine) {
         if (EntryModelCodec().decode(document).models == null) return failure(PersistenceExecutionFailure.INVALID_INPUT)
         var current: ByteArray? = null
         try {
-            if (vault.hasPending() || backup.hasPending()) { recoveryRequired = true; return failure(PersistenceExecutionFailure.RECOVERY_REQUIRED) }
+            if (vault.hasPending().value || backup.hasPending().value) { recoveryRequired = true; return failure(PersistenceExecutionFailure.RECOVERY_REQUIRED) }
             // Verify the exact proposed document, not merely an authentic but different ciphertext.
             authenticate(candidate, key, document)
             if (initialize) {
                 if (!canInitialize(vault, backup)) return failure(PersistenceExecutionFailure.ALREADY_EXISTS)
             } else {
-                if (!vault.exists()) return failure(PersistenceExecutionFailure.MISSING)
+                if (!vault.exists().value) return failure(PersistenceExecutionFailure.MISSING)
                 current = read(vault)
                 if (expectedCurrent == null || !current.contentEquals(expectedCurrent)) return failure(PersistenceExecutionFailure.CONFLICT)
                 authenticate(current, previousKey ?: key, null)
@@ -51,7 +57,7 @@ class VaultPersistenceExecutor(private val crypto: VaultCryptoEngine) {
                 catch (_: Exception) { recoveryRequired = true; return failure(PersistenceExecutionFailure.BACKUP_FAILED) }
             }
             if (initialize) {
-                if (vault.exists() || backup.exists() || vault.hasPending() || backup.hasPending()) return failure(PersistenceExecutionFailure.CONFLICT)
+                if (vault.exists().value || backup.exists().value || vault.hasPending().value || backup.hasPending().value) return failure(PersistenceExecutionFailure.CONFLICT)
             } else {
                 val latest = read(vault)
                 try { if (!latest.contentEquals(current)) return failure(PersistenceExecutionFailure.CONFLICT) }
@@ -66,7 +72,7 @@ class VaultPersistenceExecutor(private val crypto: VaultCryptoEngine) {
         if (recoveryRequired) return failure(PersistenceExecutionFailure.RECOVERY_REQUIRED)
         var bytes: ByteArray? = null
         return try {
-            if (vault.hasPending() || backup.hasPending()) { recoveryRequired = true; return failure(PersistenceExecutionFailure.RECOVERY_REQUIRED) }
+            if (vault.hasPending().value || backup.hasPending().value) { recoveryRequired = true; return failure(PersistenceExecutionFailure.RECOVERY_REQUIRED) }
             bytes = read(vault); authenticate(bytes, key, null)
             try { writeChecked(backup, bytes); success() }
             catch (_: Exception) { recoveryRequired = true; failure(PersistenceExecutionFailure.BACKUP_FAILED) }
@@ -80,7 +86,7 @@ class VaultPersistenceExecutor(private val crypto: VaultCryptoEngine) {
     fun restore(vault: PersistenceByteStore, backup: PersistenceByteStore, key: ByteArray): PersistenceExecutionResult {
         var bytes: ByteArray? = null
         return try {
-            if (vault.hasPending() || backup.hasPending()) { recoveryRequired = true; return failure(PersistenceExecutionFailure.RECOVERY_REQUIRED) }
+            if (vault.hasPending().value || backup.hasPending().value) { recoveryRequired = true; return failure(PersistenceExecutionFailure.RECOVERY_REQUIRED) }
             bytes = read(backup); authenticate(bytes, key, null)
             promote(vault, bytes).also { if (it.saved) recoveryRequired = false }
         } catch (_: AuthenticationFailure) { failure(PersistenceExecutionFailure.AUTHENTICATION_FAILED) }

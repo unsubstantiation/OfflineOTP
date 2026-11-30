@@ -12,6 +12,25 @@ final class SharedPersistenceAdapterTests: XCTestCase {
         XCTAssertThrowsError(try file.read())
     }
 
+    func testObjectValuedNativeQueriesPreserveFalseAndThrowOnInspectionFailure() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let missing = IosAtomicFileStore(path: directory.appendingPathComponent("missing").path)
+        XCTAssertFalse(try missing.exists().value)
+        XCTAssertFalse(try missing.hasPending().value)
+        let regularFile = directory.appendingPathComponent("not-a-directory")
+        try Data([1]).write(to: regularFile)
+        let invalid = IosAtomicFileStore(path: regularFile.appendingPathComponent("vault").path)
+        XCTAssertThrowsError(try invalid.exists())
+        XCTAssertThrowsError(try invalid.hasPending())
+        let vault = FileByteStore(url: regularFile.appendingPathComponent("vault"))
+        XCTAssertTrue(vault.exists())
+        XCTAssertTrue(vault.hasPending())
+        XCTAssertFalse(SharedPersistenceAdapter().canInitialize(
+            vault: vault, backup: FileByteStore(url: directory.appendingPathComponent("backup"))))
+    }
+
     func testProductionBlocksInitializationWhenRollbackOrPendingExists() throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)

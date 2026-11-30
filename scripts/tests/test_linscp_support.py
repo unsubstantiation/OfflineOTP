@@ -106,8 +106,13 @@ class LinScpSupportTest(unittest.TestCase):
         self.assertIn('decryptToken', (ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/LinScpTransport.kt").read_text())
 
         ios_backup_view = (IOS / "App/Sources/ComposeVaultHost.swift").read_text(encoding="utf-8")
-        self.assertIn('title: "Import LinSCP Key/Sessions"', ios_backup_view)
-        self.assertIn('title: "Export LinSCP Key/Sessions"', ios_backup_view)
+        screens = (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultLinScpSurfaces.kt').read_text()
+        self.assertIn('"linScpImport", "Import LinSCP Key/Sessions"', screens)
+        self.assertIn('"linScpExport", "Export LinSCP Key/Sessions"', screens)
+        self.assertIn('linScpSurfaces.importScreen(', ios_backup_view)
+        self.assertIn('linScpSurfaces.exportScreen(', ios_backup_view)
+        self.assertNotIn('func linScpImportSurface()', ios_backup_view)
+        self.assertNotIn('func linScpExportSurface()', ios_backup_view)
 
     def test_plain_export_is_explicit_and_both_imports_show_a_selection(self):
         form = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/LinScpExportDialog.kt").read_text()
@@ -122,7 +127,8 @@ class LinScpSupportTest(unittest.TestCase):
         self.assertIn("store.importLinScpSelection(chosen)", ios)
         self.assertIn("masterKeyData: masterKey", ios)
         self.assertIn('case "linScpKey":', ios)
-        self.assertIn("Warning: Exported secrets will be accessible by software on your device.", ios)
+        self.assertIn("Warning: Exported secrets will be accessible by software on your device.",
+                      (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultLinScpSurfaces.kt').read_text())
         main = (APP / "kotlin/com/fairuniversal/offlineotp/Activities/MainActivity.kt").read_text()
         self.assertIn("composeVaultView?.clearLinScpImport()", main)
         self.assertIn("view.showLinScpImport(request, labels, dispose)", main)
