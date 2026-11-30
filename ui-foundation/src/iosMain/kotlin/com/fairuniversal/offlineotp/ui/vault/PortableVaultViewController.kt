@@ -507,6 +507,7 @@ private fun RenderSharedSurface(
                 busy = dialog.busy,
                 count = count,
                 failed = dialog.message.isNotEmpty(),
+                errorText = dialog.message.ifEmpty { null },
                 onDecodeSelected = { password, format, variant ->
                     surfaceActions.change("restoreFormat", format)
                     surfaceActions.change("andOtpVariant", variant)
@@ -723,6 +724,7 @@ private fun RenderSharedSurface(
             val orderedIdentities = identityGroups.entries.sortedBy { it.key }.map { it.value.toList() }
             SharedEmailEditDialog(
                 inputKey = dialogKey,
+                busy = dialog.busy,
                 initial = PortableEmailEditDraft(
                     issuer = rowValue("issuer"),
                     label = rowValue("label"),
@@ -819,6 +821,7 @@ private fun RenderSharedSurface(
             }
             SharedEmailSettingsDialog(
                 inputKey = dialogKey,
+                busy = dialog.busy,
                 initial = PortableEmailSettingsDraft(
                     protocol = rowValue("protocol").toIntOrNull() ?: 0,
                     incoming = PortableEmailConnectionDraft(
@@ -876,6 +879,7 @@ private fun RenderSharedSurface(
             )
         }
         "emailEditor" -> SharedEmailAccountDialog(
+            busy = dialog.busy,
             inputKey = dialogKey,
             initial = PortableEmailAccountDraft(
                 name = rowValue("name"),
@@ -971,6 +975,7 @@ private fun RenderSharedSurface(
         )
         "editor" -> {
             SharedManualEntryDialog(
+                busy = dialog.busy,
                 inputKey = dialogKey,
                 initial = PortableEntryDraft(
                     kind = rowValue("type").ifEmpty { "TOTP" },

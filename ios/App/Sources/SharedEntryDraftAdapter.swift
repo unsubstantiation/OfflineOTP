@@ -16,6 +16,21 @@ enum SharedEntryDraftAdapter {
             tags: tags, thumbnail: ThumbnailCatalog.resolveName(account.address), now: now))
     }
 
+    static func submit(existing: Entry?, kind: String, fields: [String: String], tags: [String], thumbnail: String,
+                       now: Int64 = EntryUsage.nowMillis()) throws -> Entry {
+        let resolved: String
+        if kind == "SSH_KEY" {
+            resolved = ThumbnailCatalog.resolveName((fields["issuer"] ?? "").isEmpty ? (fields["label"] ?? "") : (fields["issuer"] ?? ""))
+        } else {
+            resolved = ThumbnailCatalog.names.contains(thumbnail) ? thumbnail : ThumbnailCatalog.resolveName(fields["issuer"] ?? "")
+        }
+        return try entry(EntryDraftCodec().submit(existingDocument: existing.map { try SharedEntryDocumentAdapter().encode([$0]) },
+            kind: kind, fields: fields, tags: tags, thumbnail: resolved,
+            existingDefaultThumbnail: existing.map { ThumbnailCatalog.resolveName($0.issuer) } ?? "",
+            validThumbnailOverride: ThumbnailCatalog.names.contains(thumbnail) ? thumbnail : nil,
+            preserveCustomThumbnail: existing.map { ThumbnailCatalog.names.contains($0.thumbnail) } ?? false, now: now))
+    }
+
     static func create(kind: EntryKind, issuer: String, label: String, hiddenLabel: String = "", secret: String = "",
                        digits: String = "6", timing: String = "30", algorithm: OtpHashAlgorithm = .sha1,
                        pin: String = "", tags: [String] = [], publicKey: String = "", privateKey: String = "",

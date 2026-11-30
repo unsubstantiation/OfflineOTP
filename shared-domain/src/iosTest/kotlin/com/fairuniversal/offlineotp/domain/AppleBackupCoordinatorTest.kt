@@ -21,9 +21,10 @@ class AppleBackupCoordinatorTest {
             var stage = "accessor-not-called"
             var executionFailure: BackupExecutionFailure? = null
             var accessorCalled = false
+            val nativeCoordinator = IosBackupDirectoryCoordinator(url)
             val coordinator = object : BackupDirectoryCoordinator {
                 override fun coordinate(accessor: (ManagedBackupDirectory) -> Unit): Boolean =
-                    IosBackupDirectoryCoordinator(url).coordinate { native ->
+                    nativeCoordinator.coordinate { native ->
                         accessorCalled = true
                         accessor(object : ManagedBackupDirectory {
                             override fun writeNew(name: String, bytes: ByteArray) {
@@ -57,7 +58,9 @@ class AppleBackupCoordinatorTest {
             }
             assertTrue(coordinated && accessorCalled && saved,
                 "Coordinated local write must succeed: coordinated=$coordinated, accessorCalled=$accessorCalled, " +
-                    "stage=$stage, failure=$executionFailure")
+                    "stage=$stage, failure=$executionFailure, nativeStage=${nativeCoordinator.stage}, " +
+                    "nativeInvocations=${nativeCoordinator.accessorInvocations}, " +
+                    "errorDomain=${nativeCoordinator.errorDomain}, errorCode=${nativeCoordinator.errorCode}")
             val directory = IosManagedBackupDirectory(root)
             val names = directory.regularNames()
             assertEquals(1, names.size, "Coordinated write must create one managed file")

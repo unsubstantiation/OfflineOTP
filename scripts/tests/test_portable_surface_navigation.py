@@ -8,8 +8,7 @@ ROOT = Path(__file__).resolve().parents[2]
 class PortableSurfaceNavigationTest(unittest.TestCase):
     def test_operation_form_definitions_and_tag_projection_are_deleted_from_swift(self):
         host = (ROOT / 'ios/App/Sources/ComposeVaultHost.swift').read_text()
-        for method in ['passwordChange(draft:', 'restore(draft:',
-                       'fairEmailImport(draft:',
+        for method in ['fairEmailImport(draft:',
                        'linkImport(link:',
                        'thunderbirdImport(previewCount:', 'storage(directory:']:
             self.assertIn('operationSurfaces.' + method, host)
@@ -47,7 +46,7 @@ class PortableSurfaceNavigationTest(unittest.TestCase):
 
     def test_password_create_and_edit_share_controller_lifecycle_and_no_native_submit_fallback(self):
         host = (ROOT / 'ios/App/Sources/ComposeVaultHost.swift').read_text()
-        submit = host.split('private func submitPasswordEntry()', 1)[1].split('private func saveEmailFullEditor()', 1)[0]
+        submit = host.split('private func submitPasswordEntry()', 1)[1].split('private func submitEmailEdit()', 1)[0]
         for marker in ['controller.beginPasswordEntry(', 'request.takeFields()', 'controller.completePasswordEntry(',
                        'SharedPasswordEntryAdapter.edit(entry, draft: fields,', 'store.addPasswordEntry(', 'guard completion.accepted']:
             self.assertIn(marker, submit)
@@ -59,6 +58,23 @@ class PortableSurfaceNavigationTest(unittest.TestCase):
         picker = (ROOT / 'ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedPasswordEntryDialog.kt').read_text()
         self.assertIn('enabled = !busy && !pickingThumbnail', picker)
         self.assertIn('if (busy) Text(text = "Saving…")', picker)
+
+    def test_general_editor_uses_common_submit_and_domain_blank_field_rules(self):
+        host = (ROOT / 'ios/App/Sources/ComposeVaultHost.swift').read_text()
+        block = host.split('private func submitEntry()', 1)[1].split('private func surfaceAction(', 1)[0]
+        for marker in ('controller.beginEntry(', 'request.takeFields()', 'SharedEntryDraftAdapter.submit(',
+                       'controller.completeEntry(', 'guard completion.accepted',
+                       'entry?.compact() == openedFields && openedGeneration == store.generation',
+                       'entry.map { store.isRevealed($0) } ?? false'):
+            self.assertIn(marker, block)
+        for retired in ('draft[', 'changingType', 'resolvedSecret', 'let privateKey:', 'Only OTP types', 'Entry saved.'):
+            self.assertNotIn(retired, block)
+        self.assertNotIn('private func saveEditor()', host)
+        adapter = (ROOT / 'ios/App/Sources/SharedEntryDraftAdapter.swift').read_text()
+        self.assertIn('EntryDraftCodec().submit(', adapter)
+        domain = (ROOT / 'shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/EntryDraftCodec.kt').read_text()
+        self.assertIn('finally { old?.destroy() }', domain)
+        self.assertIn('clearSshPassword', domain)
 
     def test_pin_and_counter_submission_use_common_patches_not_native_record_rebuilds(self):
         host = (ROOT / 'ios/App/Sources/ComposeVaultHost.swift').read_text()

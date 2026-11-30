@@ -164,6 +164,15 @@ class SharedAutomaticBackupTest(unittest.TestCase):
                        'NSFileCoordinatorWritingForMerging', 'error.value == null && !accessorFailed',
                        'val coordinatedUrl = checkNotNull(coordinated)', 'val path = checkNotNull(coordinatedUrl.path)', 'NSDate()', 'NSUUID()']:
             self.assertIn(marker, native)
+        for diagnostic in ['NSCocoaErrorDomain', 'NSPOSIXErrorDomain', 'errorCode = failure.code',
+                           'IosBackupCoordinationStage.INVALID_URL', 'IosBackupCoordinationStage.MISSING_ACCESSOR',
+                           'accessorInvocations == 1']:
+            self.assertIn(diagnostic, native)
+        self.assertNotIn('localizedDescription', native)
+        self.assertNotIn('failure.userInfo', native)
+        test = read('shared-domain/src/iosTest/kotlin/com/fairuniversal/offlineotp/domain/AppleBackupCoordinatorTest.kt')
+        self.assertIn('nativeStage=${nativeCoordinator.stage}', test)
+        self.assertIn('errorCode=${nativeCoordinator.errorCode}', test)
         common = read(DOMAIN + 'BackupCoordination.kt')
         self.assertIn('invocations == 1', common)
         self.assertIn('finally { accepting = false }', common)

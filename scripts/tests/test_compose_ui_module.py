@@ -376,7 +376,7 @@ class FrameLayerBoundaryTest(unittest.TestCase):
     def test_projection_tests_live_with_the_frame_layer(self):
         names = {path.name for path in kotlin_files(MODEL_TEST)}
         self.assertEqual(
-            {"EntryDragTargetTest.kt", "TokenDisplayTest.kt", "PortableCodeFormatTest.kt", "PortableSurfaceNavigationTest.kt", "VaultPreferenceSurfacesTest.kt", "VaultOperationSurfacesTest.kt", "VaultPreferenceSubmissionTest.kt", "VaultFileImportSubmissionTest.kt", "VaultOtpFieldSubmissionTest.kt", "VaultPasswordSubmissionTest.kt", "VaultEmailPasswordsSubmissionTest.kt", "VaultProjectionTest.kt", "VaultFilterTest.kt",
+            {"EntryDragTargetTest.kt", "TokenDisplayTest.kt", "PortableCodeFormatTest.kt", "PortableSurfaceNavigationTest.kt", "VaultPreferenceSurfacesTest.kt", "VaultOperationSurfacesTest.kt", "VaultPreferenceSubmissionTest.kt", "VaultFileImportSubmissionTest.kt", "VaultOtpFieldSubmissionTest.kt", "VaultPasswordSubmissionTest.kt", "VaultEmailPasswordsSubmissionTest.kt", "VaultEmailEditSubmissionTest.kt", "VaultEmailSettingsSubmissionTest.kt", "VaultEmailAccountSubmissionTest.kt", "VaultEntrySubmissionTest.kt", "VaultRekeySubmissionTest.kt", "VaultRestoreSubmissionTest.kt", "VaultProjectionTest.kt", "VaultFilterTest.kt",
              "VaultCardsTest.kt", "VaultPresenterTest.kt", "VaultDialogsTest.kt", "VaultFrameHostTest.kt", "VaultClockTest.kt", "VaultAppearanceTest.kt", "ManualEntryInputTest.kt", "EmailEntryInputTest.kt", "EmailEditInputTest.kt", "EmailPasswordInputTest.kt", "EmailSettingsInputTest.kt", "PasswordEntryInputTest.kt", "VaultToolsTest.kt", "PortablePresentationTest.kt", "VaultRenderContractTest.kt"}, names
         )
         # A host that paints one row at a time (the Swing table) asks for a single card; the same
@@ -632,7 +632,7 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertIn('previousToken = content.previousToken', renderer)
         host = (ROOT / "ios/App/Sources/ComposeVaultHost.swift").read_text()
         self.assertIn("guard store.recordUse(at: index), store.isUnlocked else", host)
-        self.assertIn("store.entries[index].compact() == openedFields", host)
+        self.assertIn("entry?.compact() == openedFields && openedGeneration == store.generation", host)
         self.assertIn("store.isRevealed(store.entries[index])", host)
         self.assertNotIn('Button("Copy code")', host)
 
@@ -651,7 +651,7 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertIn('let kind = EntryKind(rawValue: draft["type"] ?? "")', host)
         self.assertIn('row("label", "Account"', host)
         self.assertIn('row("hiddenLabel", "Password"', host)
-        self.assertIn("SharedEntryDraftAdapter.preservingMetadata(of: store.entries[index], in: built)", host)
+        self.assertIn("SharedEntryDraftAdapter.preservingMetadata(of: entry, in: built)", host)
         self.assertIn('draft["tags"] = entry?.tags.joined(separator: ", ")', host)
         self.assertIn('controller.tagsSurface(entryTags: store.entries.map { $0.tags })', host)
         shared = (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultOperationSurfaces.kt').read_text()

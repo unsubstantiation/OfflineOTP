@@ -11,6 +11,58 @@ class EntryEditingTest {
     private val drafts = EntryDraftCodec()
     private fun create(kind: String, fields: Map<String, String>) = drafts.create(kind,
         mapOf("label" to "test", "secret" to "JBSWY3DPEHPK3PXP") + fields, emptyList(), "Default", true, 42)
+    private fun submit(source: String?, kind: String, fields: Map<String, String>) = drafts.submit(source, kind,
+        mapOf("label" to "edited") + fields, listOf("one"), "Default", "Default", null, true, 99)
+
+    @Test fun editorSubmissionRetainsBlankSecretsAndHonorsExplicitClears() {
+        val source = create("MOTP", mapOf("secret" to "1234abcd", "pin" to "1234", "hiddenLabel" to "hidden")).json!!
+        val retained = submit(source, "MOTP", emptyMap()).json!!
+        fun text(json: String, name: String): String? {
+            val document = EntryDocumentCodec().decode(json).document!!
+            return try { (document.entries.single().field(name) as? EntryText)?.value } finally { document.destroy() }
+        }
+        assertEquals(text(source, "secret"), text(retained, "secret"))
+        assertEquals("1234", text(retained, "pin"))
+        assertEquals("hidden", text(retained, "hidden_label"))
+        val cleared = submit(source, "MOTP", mapOf("clearPin" to "true", "clearHiddenLabel" to "true")).json!!
+        assertNull(text(cleared, "pin"))
+        assertNull(text(cleared, "hidden_label"))
+        val note = create("NOTE", mapOf("secret" to "private note")).json!!
+        assertEquals(text(note, "secret"), text(submit(note, "NOTE", emptyMap()).json!!, "secret"))
+        val ssh = create("SSH_KEY", mapOf("publicKey" to "public", "privateKey" to "private", "sshHost" to "example.test",
+            "sshPassword" to "ssh-secret")).json!!
+        val edited = submit(ssh, "SSH_KEY", mapOf("publicKey" to "public", "sshHost" to "example.test")).json!!
+        assertEquals(text(ssh, "secret"), text(edited, "secret"))
+        assertEquals("ssh-secret", text(edited, "ssh_password"))
+        assertNull(text(submit(ssh, "SSH_KEY", mapOf("publicKey" to "public", "sshHost" to "example.test", "clearSshPassword" to "true")).json!!, "ssh_password"))
+    }
+
+    @Test fun editorSubmissionRejectsUnsupportedTypeChangesAndRequiresNewOtpSecret() {
+        val source = create("TOTP", emptyMap()).json!!
+        assertNull(submit(source, "NOTE", mapOf("secret" to "note")).json)
+        assertNull(submit(source, "HOTP", emptyMap()).json)
+        val changed = submit(source, "HOTP", mapOf("secret" to "JBSWY3DPEHPK3PXP", "counter" to "9007199254740993")).json!!
+        val parsed = EntryDocumentCodec().decode(changed).document!!
+        try { assertEquals("9007199254740993", parsed.entries.single().field("counter")?.json()) }
+        finally { parsed.destroy() }
+        assertNull(submit("[]", "TOTP", emptyMap()).json)
+        assertNull(submit("invalid", "TOTP", emptyMap()).json)
+    }
+
+    @Test fun editorSubmissionPreservesOpaqueMetadataAndExactUsage() {
+        val source = """[{"type":"TOTP","label":"old","secret":"JBSWY3DPEHPK3PXP","thumbnail":"Custom","last_used":9007199254740993,"used_frequency":7,"future":{"n":9007199254740995},"details_visible":true}]"""
+        val edited = submit(source, "TOTP", emptyMap()).json!!
+        val parsed = EntryDocumentCodec().decode(edited).document!!
+        try {
+            val record = parsed.entries.single()
+            assertEquals("9007199254740993", record.field("last_used")?.json())
+            assertEquals("7", record.field("used_frequency")?.json())
+            assertEquals("{\"n\":9007199254740995}", record.field("future")?.json())
+            assertEquals("\"Custom\"", record.field("thumbnail")?.json())
+            assertEquals("true", record.field("details_visible")?.json())
+        } finally { parsed.destroy() }
+    }
+
     @Test fun pinAndCounterPatchesPreserveEveryUnrelatedField() {
         val codec = EntryMutationCodec()
         fun fields(json: String): Map<String, String> {

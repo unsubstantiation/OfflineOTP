@@ -58,7 +58,15 @@ class SharedRestoreWorkflowTest(unittest.TestCase):
         self.assertIn('private func didBeginSession() {\n        cancelPendingRestore()', store)
         host = source('ios/App/Sources/ComposeVaultHost.swift')
         self.assertIn('if cleanup.cancelRestore { store.cancelPendingRestore() }', host)
-        self.assertIn('draft["password"] = "" // Confirmation consumes', host)
+        for marker in ('controller.beginRestorePreview(', 'request.takePassword()', 'controller.completeRestorePreview(',
+                       'controller.beginRestore(', 'store.hasRestorePreview(', 'controller.completeRestore(',
+                       'completion.clearFile', 'change.invalidatesRestorePreview'):
+            self.assertIn(marker, host)
+        confirmation_host = host.split('private func submitRestore()', 1)[1].split('private func submitRekey()', 1)[0]
+        self.assertNotIn('password:', confirmation_host)
+        self.assertNotIn('password: String', confirmation)
+        self.assertNotIn('source compatibility', confirmation)
+        self.assertIn('controller.restoreSurface()', host)
 
     def test_jvm_merge_is_a_native_identity_adapter_over_the_shared_policy(self):
         merge = source('core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/VaultRestoreMerge.kt')

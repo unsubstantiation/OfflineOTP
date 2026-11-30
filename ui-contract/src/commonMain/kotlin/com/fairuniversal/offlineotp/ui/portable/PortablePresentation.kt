@@ -861,6 +861,9 @@ data class PortableEmailEditDraft(
     val account: List<PortableEmailField> = emptyList(),
     val identities: List<List<PortableEmailField>> = emptyList()
 ) {
+    fun tagValues(): List<String> = tags.split('\n', '\r', '\u000B', '\u000C', '\u0085', '\u2028', '\u2029')
+        .map { it.trim() }
+
     fun withoutSecrets(): PortableEmailEditDraft = copy(
         account = account.map { if (it.name == "password") it.copy(value = "") else it },
         identities = identities.map { fields ->
@@ -947,6 +950,8 @@ data class PortableEmailSettingsDraft(
         primaryIdentityIndex = null,
         addedIdentities = emptyList()
     )
+
+    val protocolMode: Int get() = protocol
 
     fun withoutSecrets(): PortableEmailSettingsDraft =
         copy(addedIdentities = addedIdentities.map { it.withoutSecret() })

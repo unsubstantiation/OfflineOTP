@@ -119,8 +119,13 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         self.onImport = onImport
         self.onOpenLink = onOpenLink
         super.init()
-        sessionChanges = store.$generation.dropFirst().sink { [weak self] _ in
-            self?.suspendSensitiveOperations()
+        sessionChanges = store.$generation.dropFirst().sink { [weak self] generation in
+            guard let self else { return }
+            if self.controller.preservesExecutingRekey(nextGeneration: Int64(generation)) {
+                self.revokeNativeCapabilities()
+            } else {
+                self.suspendSensitiveOperations()
+            }
         }
         backupChanges = store.$persistedRevision.dropFirst().map { [weak store] _ in store?.generation }
             .receive(on: DispatchQueue.main).sink { [weak self] generation in
@@ -165,17 +170,21 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
 
     @objc private func suspendSensitiveOperations() {
         closeSurface()
-        presentation.clearFrame()
-        cardIdentities = [:]; displayedEntries = [:]
-        nativeRequestID = UUID()
-        hardwareWriter.cancel(); hardwareCopyIndex = nil; hardwareCopyFields = nil; hardwareFido.cancel(); hardwareReader.cancel(); hardwareBusy = false; hardwareAccounts = []; hardwareCode = nil; hardwareCodeExpiry = nil
+        revokeNativeCapabilities()
         draft["hardwareSeedConsent"] = "false"
         draft.removeValue(forKey: "hardwareSeedPassword")
         draft.removeValue(forKey: "hardwareFidoPIN")
         draft.removeValue(forKey: "hardwarePassword"); draft["hardwareCounterConsent"] = "false"
         controller.clearBackupCredentials()
-        automaticBackup.disable(); automaticFolder = nil
         refresh()
+    }
+
+    private func revokeNativeCapabilities() {
+        presentation.clearFrame()
+        cardIdentities = [:]; displayedEntries = [:]
+        nativeRequestID = UUID()
+        hardwareWriter.cancel(); hardwareCopyIndex = nil; hardwareCopyFields = nil; hardwareFido.cancel(); hardwareReader.cancel(); hardwareBusy = false; hardwareAccounts = []; hardwareCode = nil; hardwareCodeExpiry = nil
+        automaticBackup.disable(); automaticFolder = nil
     }
 
     // MARK: - Frame
@@ -875,7 +884,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             return operationSurfaces.passwordCreate(draft: draft, catalog: ThumbnailCatalog.names)
         }
         if key == "emailEditor" {
-            return emailEditorSurface()
+            return controller.emailAccountSurface(editing: editorIndex != nil, catalog: ThumbnailCatalog.names)
         }
         if key == "emailEdit" {
             return emailEditSurface()
@@ -884,7 +893,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             return controller.emailPasswordSurface()
         }
         if key == "emailSettingsEdit" {
-            return emailSettingsEditSurface()
+            return controller.emailSettingsSurface()
         }
         if key == "passwordImportChoice" {
             return preferenceSurfaces.passwordImportChoice(previewCount: draft["previewCount"])
@@ -1019,7 +1028,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             return controller.autoLockSurface(currentSeconds: Int64(store.inactivityLockSeconds),
                 currentRelock: store.relockOnBackground)
         case "passwordChange":
-            return operationSurfaces.passwordChange(draft: draft)
+            return controller.rekeySurface()
         case "about":
             return preferenceSurfaces.about(
                 version: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "",
@@ -1051,7 +1060,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         case "backupExportDialog":
             return controller.backupExportSurface()
         case "restore":
-            return operationSurfaces.restore(draft: draft)
+            return controller.restoreSurface()
         case "biometricEnable":
             return controller.biometricSurface()
         case "delete":
@@ -1183,134 +1192,13 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             message: controller.submitError)
     }
 
-    private func emailEncryptionLabel(_ raw: String?) -> String {
-        switch Int(raw ?? "0") ?? 0 {
-        case 0: return "SSL"
-        case 1: return "STARTTLS"
-        case 2: return "None"
-        default: return "SSL"
-        }
-    }
-
-    private func emailEditorSurface() -> PortableSurfaceState {
-        let editing = editorIndex != nil
-        let inProto = (Int(draft["inProto"] ?? "0") ?? 0) == 1 ? "POP3" : "IMAP"
-        let passHint = editing ? " (blank keeps stored)" : ""
-        let sections = [
-            PortableSection(title: "Account", rows: [
-                row("name", "Display name", value: draft["name"] ?? "", kind: "text"),
-                row("address", "Email address", value: draft["address"] ?? "", kind: "text"),
-                row("tags", "Tags (comma separated)", value: draft["tags"] ?? "", kind: "text"),
-                row("thumbnail", "Artwork", value: draft["thumbnail"] ?? "", kind: "text"),
-                row("thumbnailCatalog", "Catalog", value: ThumbnailCatalog.names.joined(separator: ","), kind: "info")]),
-            PortableSection(title: "Incoming server", rows: [
-                row("emailCycleProto", "Protocol", value: inProto, kind: "action"),
-                row("inProtoNum", "Incoming protocol code", value: draft["inProto"] ?? "0", kind: "info"),
-                row("inHost", "Server host", value: draft["inHost"] ?? "", kind: "text"),
-                row("inPort", "Port", value: draft["inPort"] ?? "993", kind: "text"),
-                row("emailCycleInEnc", "Security", value: emailEncryptionLabel(draft["inEnc"]), kind: "action"),
-                row("inEncNum", "Incoming security code", value: draft["inEnc"] ?? "0", kind: "info"),
-                row("inAuth", "Authentication type", value: draft["inAuth"] ?? "1", kind: "text"),
-                row("inUser", "User name", value: draft["inUser"] ?? "", kind: "text"),
-                row("inPass", "Password\(passHint)", value: draft["inPass"] ?? "", kind: "secure")]),
-            PortableSection(title: "Outgoing SMTP server", rows: [
-                row("outHost", "Server host", value: draft["outHost"] ?? "", kind: "text"),
-                row("outPort", "Port", value: draft["outPort"] ?? "465", kind: "text"),
-                row("emailCycleOutEnc", "Security", value: emailEncryptionLabel(draft["outEnc"]), kind: "action"),
-                row("outEncNum", "Outgoing security code", value: draft["outEnc"] ?? "0", kind: "info"),
-                row("outAuth", "Authentication type", value: draft["outAuth"] ?? "1", kind: "text"),
-                row("outUser", "User name", value: draft["outUser"] ?? "", kind: "text"),
-                row("outPass", "Password\(passHint)", value: draft["outPass"] ?? "", kind: "secure")])
-        ]
-        return surface(
-            key: "emailEditor",
-            title: editing ? "Edit email account" : "Add email account",
-            sections: sections,
-            confirmLabel: "Save",
-            dismissLabel: "Cancel",
-            message: store.message ?? "")
-    }
-
     private func emailEditSurface() -> PortableSurfaceState {
         guard let index = editorIndex, store.entries.indices.contains(index),
-              let initial = try? SharedEmailEntryAdapter.editInput(store.entries[index]) else {
+              let portable = try? SharedEmailEntryAdapter.portableEditInput(store.entries[index]) else {
             return surface(key: "emailEdit", title: "Edit email entry", sections: [],
-                           confirmLabel: "Save", dismissLabel: "Cancel",
-                           message: "The email entry changed. Close and reopen the editor.")
+                confirmLabel: "Save", dismissLabel: "Cancel", message: "The email entry changed. Close and reopen the editor.")
         }
-        let metaRows: [PortableRow] = [
-            row("issuer", "Issuer", value: draft["issuer"] ?? initial.issuer, kind: "text"),
-            row("label", "Account", value: draft["label"] ?? initial.label, kind: "text"),
-            row("hiddenLabel", "Password", value: draft["hiddenLabel"] ?? initial.hiddenLabel, kind: "text"),
-            row("tags", "Tags", value: draft["tags"] ?? initial.tags, kind: "text"),
-            row("thumbnail", "Artwork", value: draft["thumbnail"] ?? initial.thumbnail, kind: "text"),
-            row("thumbnailCatalog", "Catalog", value: ThumbnailCatalog.names.joined(separator: ","), kind: "info")
-        ]
-        let accountRows: [PortableRow] = initial.account.enumerated().map { fIdx, field in
-            row("acct:\(fIdx):\(field.kind.rawValue):\(field.name)", field.name,
-                value: draft["acctVal:\(fIdx)"] ?? field.value, kind: "text")
-        }
-        var sections: [PortableSection] = [
-            PortableSection(title: "Entry", rows: metaRows),
-            PortableSection(title: "Incoming account", rows: accountRows)
-        ]
-        for (idIdx, fields) in initial.identities.enumerated() {
-            let idRows: [PortableRow] = fields.enumerated().map { fIdx, field in
-                row("id:\(idIdx):\(fIdx):\(field.kind.rawValue):\(field.name)", field.name,
-                    value: draft["idVal:\(idIdx):\(fIdx)"] ?? field.value, kind: "text")
-            }
-            sections.append(PortableSection(title: "SMTP identity #\(idIdx + 1)", rows: idRows))
-        }
-        return surface(
-            key: "emailEdit",
-            title: "Edit email entry",
-            sections: sections,
-            confirmLabel: "Save",
-            dismissLabel: "Cancel",
-            message: draft["surfaceError"] ?? "")
-    }
-
-    private func emailSettingsEditSurface() -> PortableSurfaceState {
-        let count = Int(draft["identityCount"] ?? "1") ?? 1
-        let addedCount = max(0, min(EmailSettingsInput.maxIdentities, Int(draft["addedCount"] ?? "0") ?? 0))
-        var rows: [PortableRow] = [
-            row("accountName", "Account display name", value: draft["accountName"] ?? "", kind: "text"),
-            row("protocol", "Protocol", value: draft["protocol"] ?? "0", kind: "info"),
-            row("inHost", "Incoming server", value: draft["inHost"] ?? "", kind: "text"),
-            row("inPort", "Incoming port", value: draft["inPort"] ?? "", kind: "text"),
-            row("inEnc", "Incoming encryption", value: draft["inEnc"] ?? "0", kind: "info"),
-            row("inUser", "Incoming username", value: draft["inUser"] ?? "", kind: "text"),
-            row("inAuth", "Incoming auth", value: draft["inAuth"] ?? "0", kind: "text"),
-            row("identityCount", "Identities", value: String(count), kind: "info"),
-            row("removableIndices", "Removable", value: draft["removableIndices"] ?? "", kind: "info"),
-            row("primaryIndex", "Primary", value: draft["primaryIndex"] ?? "", kind: "info"),
-            row("addedCount", "Added", value: String(addedCount), kind: "info")
-        ]
-        for idx in 0..<max(1, count) {
-            rows.append(row("outName:\(idx)", "Sender name", value: draft["outName:\(idx)"] ?? "", kind: "text"))
-            rows.append(row("outAddr:\(idx)", "Sender email", value: draft["outAddr:\(idx)"] ?? "", kind: "text"))
-            rows.append(row("outHost:\(idx)", "Outgoing server", value: draft["outHost:\(idx)"] ?? "", kind: "text"))
-            rows.append(row("outPort:\(idx)", "Outgoing port", value: draft["outPort:\(idx)"] ?? "", kind: "text"))
-            rows.append(row("outEnc:\(idx)", "Outgoing encryption", value: draft["outEnc:\(idx)"] ?? "0", kind: "info"))
-            rows.append(row("outUser:\(idx)", "Outgoing username", value: draft["outUser:\(idx)"] ?? "", kind: "text"))
-            rows.append(row("outAuth:\(idx)", "Outgoing auth", value: draft["outAuth:\(idx)"] ?? "0", kind: "text"))
-        }
-        for addedIdx in 0..<addedCount {
-            rows.append(row("addName:\(addedIdx)", "Added sender name", value: draft["addName:\(addedIdx)"] ?? "", kind: "text"))
-            rows.append(row("addAddr:\(addedIdx)", "Added sender email", value: draft["addAddr:\(addedIdx)"] ?? "", kind: "text"))
-            rows.append(row("addHost:\(addedIdx)", "Added outgoing server", value: draft["addHost:\(addedIdx)"] ?? "", kind: "text"))
-            rows.append(row("addPort:\(addedIdx)", "Added outgoing port", value: draft["addPort:\(addedIdx)"] ?? "587", kind: "text"))
-            rows.append(row("addEnc:\(addedIdx)", "Added outgoing encryption", value: draft["addEnc:\(addedIdx)"] ?? "1", kind: "info"))
-            rows.append(row("addUser:\(addedIdx)", "Added outgoing username", value: draft["addUser:\(addedIdx)"] ?? "", kind: "text"))
-            rows.append(row("addAuth:\(addedIdx)", "Added outgoing auth", value: draft["addAuth:\(addedIdx)"] ?? "1", kind: "text"))
-        }
-        return surface(
-            key: "emailSettingsEdit",
-            title: "Edit email settings",
-            sections: [PortableSection(title: "", rows: rows)],
-            confirmLabel: "Save",
-            dismissLabel: "Cancel",
-            message: draft["surfaceError"] ?? "")
+        return controller.emailEditSurface(initial: portable, catalog: ThumbnailCatalog.names)
     }
 
     private func settingsSnapshot() -> VaultSettingsSnapshot {
@@ -1368,7 +1256,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         }
         return surface(key: "editor", title: editorIndex == nil ? "Add entry" : "Edit entry",
             sections: [PortableSection(title: "", rows: rows)], confirmLabel: "Save",
-            dismissLabel: "Cancel", message: store.message ?? "")
+            dismissLabel: "Cancel", message: controller.submitError)
     }
 
     private func qrSurface(key: String = "qr") -> PortableSurfaceState {
@@ -1612,6 +1500,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             nativeRequestID = UUID()
         }
         guard change.accepted else { return }
+        if change.invalidatesRestorePreview { store.cancelPendingRestore() }
         if change.replacesSelection {
             linScpSelected = Set(change.selectedIndices.compactMap { Int($0) })
         }
@@ -1658,12 +1547,12 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
 
     private func confirmSurface() -> String? {
         switch surfaceKey {
-        case "editor": return saveEditor()
+        case "editor": return submitEntry()
         case "passwordCreate": return submitPasswordEntry()
-        case "emailEditor": return saveEmailEditor()
-        case "emailEdit": return saveEmailFullEditor()
+        case "emailEditor": return submitEmailAccount()
+        case "emailEdit": return submitEmailEdit()
         case "emailPasswordEdit": return submitEmailPasswords()
-        case "emailSettingsEdit": return saveEmailSettingsEditor()
+        case "emailSettingsEdit": return submitEmailSettings()
         case "delete":
             let selectedIndex = editorIndex ?? -1
             let entryMatches = store.entries.indices.contains(selectedIndex)
@@ -1773,15 +1662,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             }
             return completion.message
         case "passwordChange":
-            guard store.changePassword(currentPassword: draft["current"] ?? "",
-                                       newPassword: draft["next"] ?? "",
-                                       confirmation: draft["confirmation"] ?? "") else {
-                return store.message ?? "The password could not be changed."
-            }
-            if store.hasAutomaticBackupConfiguration { automaticBackup.reportRestoreFailure() }
-            message("Vault password changed. Reconfigure remembered backups and re-enroll hardware unlock if enabled.")
-            closeSurface()
-            return nil
+            return submitRekey()
         case "prefsExportConfirm", "prefsConfirm":
             return submitPreferences()
         case let key where key.hasPrefix("passwordEdit:"):
@@ -1865,16 +1746,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             closeSurface()
             return nil
         case "restore":
-            let replace = draft["replace"] == "true"
-            guard let plan = store.restore(encrypted: pendingImport,
-                                           password: draft["password"] ?? "", replace: replace,
-                                           format: draft["restoreFormat"] ?? "vault-copy", andOtpVariant: draft["andOtpVariant"] ?? "encrypted") else {
-                return store.message ?? "The backup could not be read."
-            }
-            pendingImport = Data()
-            message(BackupWording.restoreSummary(plan, replace: replace))
-            closeSurface()
-            return nil
+            return submitRestore()
         case "cardLayout", "searchIncludes", "usedTokensNotice":
             return submitPreferences()
         case "passwordImportChoice":
@@ -2065,51 +1937,37 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         return completion.message
     }
 
-    private func saveEmailFullEditor() -> String? {
-        guard let index = editorIndex, store.isUnlocked,
-              openedGeneration.map({ store.generation == $0 }) != false,
-              store.entries.indices.contains(index),
-              store.entries[index].compact() == openedFields,
-              store.isRevealed(store.entries[index]),
-              var input = try? SharedEmailEntryAdapter.editInput(store.entries[index]) else {
-            return "The email entry or session changed. Close and reopen the editor."
+    private func submitEmailEdit() -> String? {
+        let index = editorIndex ?? -1
+        let entry = store.entries.indices.contains(index) ? store.entries[index] : nil
+        let entryMatches = entry != nil && entry?.compact() == openedFields && openedGeneration == store.generation
+        let initial = entry.flatMap { try? SharedEmailEntryAdapter.portableEditInput($0) }
+        guard let request = controller.beginEmailEdit(entryIndex: Int64(index), entryMatches: entryMatches,
+                revealed: entry.map { store.isRevealed($0) } ?? false, initial: initial,
+                sessionGeneration: Int64(store.generation), authorized: active && foreground && store.isUnlocked) else {
+            return controller.submitError.isEmpty ? nil : controller.submitError
         }
-        input.issuer = draft["issuer"] ?? input.issuer
-        input.label = draft["label"] ?? input.label
-        input.hiddenLabel = draft["hiddenLabel"] ?? input.hiddenLabel
-        input.tags = draft["tags"] ?? input.tags
-        input.thumbnail = draft["thumbnail"] ?? input.thumbnail
-        for fIdx in input.account.indices {
-            if let updatedVal = draft["acctVal:\(fIdx)"] {
-                input.account = SharedEmailEntryAdapter.updated(input.account, index: fIdx, value: updatedVal)
-            }
-        }
-        for idIdx in input.identities.indices {
-            for fIdx in input.identities[idIdx].indices {
-                if let updatedVal = draft["idVal:\(idIdx):\(fIdx)"] {
-                    input.identities[idIdx] = SharedEmailEntryAdapter.updated(
-                        input.identities[idIdx],
-                        index: fIdx,
-                        value: updatedVal
-                    )
-                }
-            }
-        }
+        presentation.updateSurface(state: surfaceState(surfaceKey))
+        var safeError: String?
+        let outcome: String
         do {
-            let replacement = try SharedEmailEntryAdapter.edit(store.entries[index], input: input)
-            guard store.update(at: index, with: replacement) else {
-                let err = store.message ?? "Could not save email entry. Original retained."
-                draft["surfaceError"] = err
-                return err
-            }
-            message("Email entry updated.")
+            guard let entry, let input = request.takeInput() else { throw EntryError.invalidParameters }
+            let replacement = try SharedEmailEntryAdapter.edit(entry, portable: input)
+            let saved = store.update(at: Int(request.entryIndex), with: replacement)
+            if !saved { safeError = store.message }
+            outcome = saved ? "saved" : "failed"
+        } catch {
+            outcome = "invalid"
+        }
+        let completion = controller.completeEmailEdit(request: request, outcome: outcome, safeError: safeError,
+            sessionGeneration: Int64(store.generation), authorized: active && foreground && store.isUnlocked)
+        guard completion.accepted else { return nil }
+        if completion.closeSurface {
+            message(completion.message)
             closeSurface()
             return nil
-        } catch {
-            let err = "Invalid email entry. Check field values and JSON structure."
-            draft["surfaceError"] = err
-            return err
         }
+        return completion.message
     }
 
     private func submitEmailPasswords() -> String? {
@@ -2146,238 +2004,184 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         return completion.message
     }
 
-    private func saveEmailSettingsEditor() -> String? {
-        let clearAddedPasswords = {
-            for key in self.draft.keys where key.hasPrefix("addPass:") {
-                self.draft[key] = ""
-            }
+    private func submitEmailSettings() -> String? {
+        let index = editorIndex ?? -1
+        let entry = store.entries.indices.contains(index) ? store.entries[index] : nil
+        let entryMatches = entry != nil && entry?.compact() == openedFields && openedGeneration == store.generation
+        let initial = entry.flatMap { try? SharedEmailEntryAdapter.portableSettingsInput($0) }
+        guard let request = controller.beginEmailSettings(entryIndex: Int64(index), entryMatches: entryMatches,
+                revealed: entry.map { store.isRevealed($0) } ?? false, initial: initial,
+                sessionGeneration: Int64(store.generation), authorized: active && foreground && store.isUnlocked) else {
+            return controller.submitError.isEmpty ? nil : controller.submitError
         }
-        guard let index = editorIndex, store.isUnlocked,
-              openedGeneration.map({ store.generation == $0 }) != false,
-              store.entries.indices.contains(index),
-              store.entries[index].compact() == openedFields,
-              store.isRevealed(store.entries[index]),
-              var input = try? SharedEmailEntryAdapter.settingsInput(store.entries[index]) else {
-            clearAddedPasswords()
-            return "The email entry or session changed. Close and reopen the editor."
-        }
-        input.accountName = draft["accountName"] ?? input.accountName
-        input.protocolMode = Int(draft["protocol"] ?? String(input.protocolMode)) ?? input.protocolMode
-        input.incoming = EmailConnectionInput(
-            host: draft["inHost"] ?? input.incoming.host,
-            port: draft["inPort"] ?? input.incoming.port,
-            encryption: Int(draft["inEnc"] ?? String(input.incoming.encryption)) ?? input.incoming.encryption,
-            username: draft["inUser"] ?? input.incoming.username,
-            authentication: draft["inAuth"] ?? input.incoming.authentication
-        )
-        for idx in input.outgoing.indices {
-            let prev = input.outgoing[idx]
-            input.outgoing[idx] = EmailConnectionInput(
-                host: draft["outHost:\(idx)"] ?? prev.host,
-                port: draft["outPort:\(idx)"] ?? prev.port,
-                encryption: Int(draft["outEnc:\(idx)"] ?? String(prev.encryption)) ?? prev.encryption,
-                username: draft["outUser:\(idx)"] ?? prev.username,
-                authentication: draft["outAuth:\(idx)"] ?? prev.authentication
-            )
-        }
-        if var senders = input.identities {
-            for idx in senders.indices {
-                senders[idx] = EmailIdentityInput(
-                    name: draft["outName:\(idx)"] ?? senders[idx].name,
-                    address: draft["outAddr:\(idx)"] ?? senders[idx].address
-                )
-            }
-            input.identities = senders
-        }
-        input.removedIdentities = Set(
-            (draft["removedIndices"] ?? "")
-                .split(separator: ",")
-                .compactMap { Int($0.trimmingCharacters(in: .whitespaces)) }
-        )
-        let rawPrimary = (draft["primaryIndex"] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-        input.primaryIdentityIndex = rawPrimary.isEmpty ? nil : Int(rawPrimary)
-        let addedCount = max(0, min(EmailSettingsInput.maxIdentities, Int(draft["addedCount"] ?? "0") ?? 0))
-        input.addedIdentities = (0..<addedCount).map { addedIdx in
-            AddedEmailIdentityInput(
-                identity: EmailIdentityInput(
-                    name: draft["addName:\(addedIdx)"] ?? "",
-                    address: draft["addAddr:\(addedIdx)"] ?? ""
-                ),
-                connection: EmailConnectionInput(
-                    host: draft["addHost:\(addedIdx)"] ?? "",
-                    port: draft["addPort:\(addedIdx)"] ?? "587",
-                    encryption: Int(draft["addEnc:\(addedIdx)"] ?? "1") ?? 1,
-                    username: draft["addUser:\(addedIdx)"] ?? "",
-                    authentication: draft["addAuth:\(addedIdx)"] ?? "1"
-                ),
-                password: draft["addPass:\(addedIdx)"] ?? ""
-            )
-        }
-        clearAddedPasswords()
+        presentation.updateSurface(state: surfaceState(surfaceKey))
+        var safeError: String?
+        let outcome: String
         do {
-            let replacement = try SharedEmailEntryAdapter.settings(store.entries[index], input: input)
-            guard store.update(at: index, with: replacement) else {
-                let err = store.message ?? "Could not save email settings. Original retained."
-                draft["surfaceError"] = err
-                return err
-            }
-            message("Email settings updated.")
+            guard let entry, let input = request.takeInput() else { throw EntryError.invalidParameters }
+            let replacement = try SharedEmailEntryAdapter.settings(entry, portable: input)
+            let saved = store.update(at: Int(request.entryIndex), with: replacement)
+            if !saved { safeError = store.message }
+            outcome = saved ? "saved" : "failed"
+        } catch {
+            outcome = "invalid"
+        }
+        let completion = controller.completeEmailSettings(request: request, outcome: outcome, safeError: safeError,
+            sessionGeneration: Int64(store.generation), authorized: active && foreground && store.isUnlocked)
+        guard completion.accepted else { return nil }
+        if completion.closeSurface {
+            message(completion.message)
             closeSurface()
             return nil
-        } catch {
-            let err = "Could not save email settings. Check server, port and sender fields; original retained."
-            draft["surfaceError"] = err
-            return err
         }
+        return completion.message
     }
 
-    private func saveEmailEditor() -> String? {
-        guard let inPort = Int(draft["inPort"]?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""),
-              (1...65535).contains(inPort),
-              let outPort = Int(draft["outPort"]?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""),
-              (1...65535).contains(outPort) else {
-            return "Server ports must be between 1 and 65535."
+    private func submitEmailAccount() -> String? {
+        let index = editorIndex ?? -1
+        let entry = store.entries.indices.contains(index) ? store.entries[index] : nil
+        let entryMatches = entry != nil && entry?.compact() == openedFields && openedGeneration == store.generation
+        guard let request = controller.beginEmailAccount(editing: editorIndex != nil, entryIndex: Int64(index),
+                entryMatches: entryMatches, revealed: entry.map { store.isRevealed($0) } ?? false,
+                sessionGeneration: Int64(store.generation), authorized: active && foreground && store.isUnlocked) else {
+            return controller.submitError.isEmpty ? nil : controller.submitError
         }
-        guard Int((draft["inAuth"] ?? "1").trimmingCharacters(in: .whitespacesAndNewlines)) != nil,
-              Int((draft["outAuth"] ?? "1").trimmingCharacters(in: .whitespacesAndNewlines)) != nil else {
-            return "Authentication types must be numeric FairEmail IDs."
-        }
-        let tags = (draft["tags"] ?? "").split(whereSeparator: { $0 == "," || $0.isNewline }).map(String.init)
+        presentation.updateSurface(state: surfaceState(surfaceKey))
+        var safeError: String?
+        let outcome: String
         do {
-            if let index = editorIndex {
-                guard store.entries.indices.contains(index) else {
-                    return "The email entry changed. Close and reopen the editor."
-                }
-                let account = try SharedEmailEntryAdapter.manualAccount(existing: store.entries[index], draft: draft)
-                guard openedFields == nil || store.entries[index].compact() == openedFields else {
-                    return "The email account changed. Close and reopen the editor."
-                }
-                var built = try SharedEntryDraftAdapter.email(account: account, tags: tags)
-                built = try SharedEntryDraftAdapter.preservingMetadata(of: store.entries[index], in: built)
-                let chosenThumbnail = (draft["thumbnail"] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-                if !chosenThumbnail.isEmpty {
-                    built = try SharedEntryMutationAdapter.setThumbnail(built, name: chosenThumbnail)
-                }
-                guard store.update(at: index, with: built) else {
-                    return store.message ?? "The email account could not be saved."
-                }
+            guard let fields = request.takeFields() else { throw EntryError.invalidParameters }
+            let saved: Bool
+            if request.creating {
+                let account = try SharedEmailEntryAdapter.manualAccount(draft: fields)
+                saved = store.addEmailAccount(account, tags: request.tags, thumbnail: request.thumbnail)
             } else {
-                let account = try SharedEmailEntryAdapter.manualAccount(draft: draft)
-                let chosenThumbnail = (draft["thumbnail"] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-                guard store.addEmailAccount(account, tags: tags, thumbnail: chosenThumbnail) else {
-                    return store.message ?? "The email account could not be saved."
+                guard let entry else { throw EntryError.invalidParameters }
+                let account = try SharedEmailEntryAdapter.manualAccount(existing: entry, draft: fields)
+                var built = try SharedEntryDraftAdapter.email(account: account, tags: request.tags)
+                built = try SharedEntryDraftAdapter.preservingMetadata(of: entry, in: built)
+                if !request.thumbnail.isEmpty {
+                    built = try SharedEntryMutationAdapter.setThumbnail(built, name: request.thumbnail)
                 }
+                saved = store.update(at: Int(request.entryIndex), with: built)
             }
-            draft["inPass"] = ""
-            draft["outPass"] = ""
-            message("Email account saved.")
+            if !saved { safeError = store.message }
+            outcome = saved ? "saved" : "failed"
+        } catch {
+            outcome = "invalid"
+        }
+        let completion = controller.completeEmailAccount(request: request, outcome: outcome, safeError: safeError,
+            sessionGeneration: Int64(store.generation), authorized: active && foreground && store.isUnlocked)
+        guard completion.accepted else { return nil }
+        if completion.closeSurface {
+            message(completion.message)
             closeSurface()
             return nil
-        } catch {
-            return "Check the email address, host names, and credential fields."
         }
+        return completion.message
     }
 
-    private func saveEditor() -> String? {
-        let kind = EntryKind(rawValue: draft["type"] ?? "") ?? editorKind
-        do {
-            let existing = editorIndex.flatMap { store.entries.indices.contains($0) ? store.entries[$0] : nil }
-            let otpKinds: Set<EntryKind> = [.totp, .hotp, .steam, .motp]
-            let changingType = existing != nil && existing?.kind != kind
-            if changingType {
-                guard let oldKind = existing?.kind, otpKinds.contains(oldKind), otpKinds.contains(kind) else {
-                    return "Only OTP types can be changed."
-                }
-                guard !(draft["secret"] ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-                    return "Re-enter the secret when changing OTP type."
-                }
-            }
-            let timing = kind == .hotp ? (draft["counter"] ?? "0") : (draft["period"] ?? "30")
-            let algorithm = OtpHashAlgorithm(rawValue: draft["algorithm"] ?? "SHA1") ?? .sha1
-            let hiddenLabel: String = {
-                if kind == .note || kind == .sshKey || draft["clearHiddenLabel"] == "true" { return "" }
-                let typed = draft["hiddenLabel"] ?? ""
-                if let existing, typed.isEmpty { return existing.hiddenLabel }
-                return typed
-            }()
-            let pin: String = {
-                if kind != .motp || draft["clearPin"] == "true" { return "" }
-                let typed = draft["pin"] ?? ""
-                if let existing, !changingType, typed.isEmpty { return existing.pin }
-                return typed
-            }()
-            let resolvedSecret: String = {
-                let typed = draft["secret"] ?? ""
-                if let existing, !changingType, typed.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                    switch kind {
-                    case .note: return existing.noteText ?? ""
-                    case .motp: return existing.rawSecretText ?? ""
-                    case .sshKey: return ""
-                    default: return existing.secretBase32 ?? ""
-                    }
-                }
-                return typed
-            }()
-            let privateKey: String = {
-                let typed = draft["privateKey"] ?? ""
-                if let existing, kind == .sshKey, typed.isEmpty {
-                    return (try? existing.sshKeys().privateKey) ?? ""
-                }
-                return typed
-            }()
-            let sshPassword: String = {
-                if draft["clearSshPassword"] == "true" { return "" }
-                let typed = draft["sshPassword"] ?? ""
-                if let existing, kind == .sshKey, typed.isEmpty {
-                    return existing.sshPassword ?? ""
-                }
-                return typed
-            }()
-            let chosenThumbnail = (draft["thumbnail"] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-            var built = try SharedEntryDraftAdapter.create(
-                kind: kind,
-                issuer: draft["issuer"] ?? "",
-                label: draft["label"] ?? "",
-                hiddenLabel: hiddenLabel,
-                secret: resolvedSecret,
-                digits: draft["digits"] ?? "6",
-                timing: timing,
-                algorithm: kind == .steam ? .sha1 : algorithm,
-                pin: pin,
-                tags: (draft["tags"] ?? "").split(whereSeparator: { $0 == "," || $0.isNewline }).map(String.init),
-                publicKey: draft["publicKey"] ?? "",
-                privateKey: privateKey,
-                sshHost: draft["sshHost"] ?? "",
-                sshPortText: draft["sshPort"] ?? "",
-                sshUsername: draft["sshUsername"] ?? "",
-                sshPassword: sshPassword,
-                thumbnailName: chosenThumbnail.isEmpty ? nil : chosenThumbnail,
-                newEntry: editorIndex == nil)
-            if let index = editorIndex, store.entries.indices.contains(index) {
-                guard openedFields == nil || store.entries[index].compact() == openedFields else {
-                    return "The entry changed. Close and reopen the editor."
-                }
-                let explicitOverride: String? = (!chosenThumbnail.isEmpty && chosenThumbnail != store.entries[index].thumbnail)
-                    ? chosenThumbnail : nil
-                built = try SharedEntryDraftAdapter.preservingMetadata(
-                    of: store.entries[index],
-                    in: built,
-                    overrideThumbnail: explicitOverride
-                )
-                guard store.update(at: index, with: built) else {
-                    return store.message ?? "The entry could not be saved."
-                }
-            } else {
-                guard store.add(built) else { return store.message ?? "The entry could not be saved." }
-            }
-            message("Entry saved.")
+    private func previewRestore() -> String? {
+        guard let request = controller.beginRestorePreview(hasFile: !pendingImport.isEmpty,
+                sessionGeneration: Int64(store.generation), authorized: active && foreground && store.isUnlocked) else {
+            if !controller.submitting { store.cancelPendingRestore() }
+            return controller.submitError.isEmpty ? nil : controller.submitError
+        }
+        store.cancelPendingRestore()
+        presentation.updateSurface(state: controller.restoreSurface())
+        let count = request.takePassword().flatMap { password in
+            store.previewEncryptedBackupCount(encrypted: pendingImport, password: password,
+                format: request.format, andOtpVariant: request.variant)
+        }
+        let completion = controller.completeRestorePreview(request: request, count: Int64(count ?? -1), safeError: store.message,
+            sessionGeneration: Int64(store.generation), authorized: active && foreground && store.isUnlocked)
+        guard completion.accepted else { store.cancelPendingRestore(); return nil }
+        return completion.message.isEmpty ? nil : completion.message
+    }
+
+    private func submitRestore() -> String? {
+        guard let request = controller.beginRestore(hasFile: !pendingImport.isEmpty,
+                previewReady: store.hasRestorePreview(encrypted: pendingImport),
+                sessionGeneration: Int64(store.generation), authorized: active && foreground && store.isUnlocked) else {
+            if !controller.submitting { store.cancelPendingRestore() }
+            return controller.submitError.isEmpty ? nil : controller.submitError
+        }
+        presentation.updateSurface(state: controller.restoreSurface())
+        let plan = store.restore(encrypted: pendingImport, replace: request.replace, format: request.format, andOtpVariant: request.variant)
+        let completion = controller.completeRestore(request: request, saved: plan != nil, addedCount: Int64(plan?.added ?? -1),
+            resultCount: Int64(plan?.entries.count ?? -1), safeError: store.message,
+            sessionGeneration: Int64(store.generation), authorized: active && foreground && store.isUnlocked)
+        guard completion.accepted else { return nil }
+        if completion.discardPreview { store.cancelPendingRestore() }
+        if completion.clearFile { pendingImport = Data() }
+        if completion.closeSurface {
+            message(completion.message)
             closeSurface()
             return nil
+        }
+        return completion.message
+    }
+
+    private func submitRekey() -> String? {
+        guard let request = controller.beginRekey(sessionGeneration: Int64(store.generation),
+                authorized: active && foreground && store.isUnlocked) else {
+            return controller.submitError.isEmpty ? nil : controller.submitError
+        }
+        presentation.updateSurface(state: controller.rekeySurface())
+        guard let credentials = request.takeCredentials() else { return nil }
+        let saved = store.changePassword(currentPassword: credentials.current, newPassword: credentials.next,
+            confirmation: credentials.next)
+        let outcome = saved ? "saved" : (store.isUnlocked ? "failed" : "uncertain")
+        let completion = controller.completeRekey(request: request, outcome: outcome, safeError: store.message,
+            sessionGeneration: Int64(store.generation), authorized: active && foreground && store.isUnlocked)
+        guard completion.accepted else { return nil }
+        if completion.invalidateRememberedBackups && store.hasAutomaticBackupConfiguration { automaticBackup.reportRestoreFailure() }
+        if completion.closeSurface {
+            // The capability retains recovery guidance in store.message across the lock transition.
+            message(completion.message)
+            closeSurface()
+            return nil
+        }
+        return completion.message
+    }
+
+    private func submitEntry() -> String? {
+        let index = editorIndex ?? -1
+        let entry = store.entries.indices.contains(index) ? store.entries[index] : nil
+        let entryMatches = entry != nil && entry?.compact() == openedFields && openedGeneration == store.generation
+        guard let request = controller.beginEntry(editing: editorIndex != nil, entryIndex: Int64(index),
+                entryMatches: entryMatches, revealed: entry.map { store.isRevealed($0) } ?? false,
+                existingKind: entry?.kind.rawValue, defaultKind: editorKind.rawValue,
+                sessionGeneration: Int64(store.generation), authorized: active && foreground && store.isUnlocked) else {
+            return controller.submitError.isEmpty ? nil : controller.submitError
+        }
+        presentation.updateSurface(state: surfaceState(surfaceKey))
+        var safeError: String?
+        var saved = false
+        do {
+            guard let fields = request.takeFields() else { throw EntryError.invalidParameters }
+            let built = try SharedEntryDraftAdapter.submit(existing: entry, kind: request.kind, fields: fields,
+                tags: request.tags, thumbnail: request.thumbnail)
+            if request.creating {
+                saved = store.add(built)
+            } else {
+                saved = store.update(at: Int(request.entryIndex), with: built)
+            }
+            if !saved { safeError = store.message }
         } catch let error as EntryDraftError {
-            return error.message
+            safeError = error.message
         } catch {
-            return "The entry could not be saved."
+            safeError = nil
         }
+        let completion = controller.completeEntry(request: request, saved: saved, safeError: safeError,
+            sessionGeneration: Int64(store.generation), authorized: active && foreground && store.isUnlocked)
+        guard completion.accepted else { return nil }
+        if completion.closeSurface {
+            message(completion.message)
+            closeSurface()
+            return nil
+        }
+        return completion.message
     }
 
     private func surfaceAction(_ key: String) -> String? {
@@ -2775,14 +2579,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             draft["linScpPlain"] = draft["linScpPlain"] == "true" ? "false" : "true"
             return nil
         case "restorePreview":
-            guard let count = store.previewEncryptedBackupCount(
-                encrypted: pendingImport, password: draft["password"] ?? "",
-                format: draft["restoreFormat"] ?? "vault-copy", andOtpVariant: draft["andOtpVariant"] ?? "encrypted") else {
-                return store.message ?? "The backup could not be read."
-            }
-            draft["previewCount"] = String(count)
-            draft["password"] = "" // Confirmation consumes the staged payload, not another decryption.
-            return nil
+            return previewRestore()
         case "fairEmailPreview":
             guard let count = store.previewFairEmailBackupCount(
                 data: pendingImport,

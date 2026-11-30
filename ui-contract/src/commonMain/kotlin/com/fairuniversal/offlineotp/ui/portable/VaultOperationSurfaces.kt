@@ -4,6 +4,63 @@ package com.fairuniversal.offlineotp.ui.portable
  * String/Compose text copies cannot be physically zeroized. No operation is authorized by rendering.
  */
 class VaultOperationSurfaces {
+    fun emailAccount(draft: Map<String, String>, editing: Boolean, catalog: List<String>): PortableSurfaceState {
+        fun row(key: String, title: String, fallback: String = "", kind: String = PortableRow.KIND_TEXT) =
+            PortableRow(key, title, value = draft[key] ?: fallback, kind = kind)
+        fun encryption(raw: String?) = when (raw?.toIntOrNull()) { 1 -> "STARTTLS"; 2 -> "None"; else -> "SSL" }
+        val hint = if (editing) " (blank keeps stored)" else ""
+        return PortableSurfaceState("emailEditor", if (editing) "Edit email account" else "Add email account", listOf(
+            PortableSection("Account", listOf(row("name", "Display name"), row("address", "Email address"),
+                row("tags", "Tags (comma separated)"), row("thumbnail", "Artwork"), info("thumbnailCatalog", "Catalog", catalog.joinToString(",")))),
+            PortableSection("Incoming server", listOf(
+                PortableRow("emailCycleProto", "Protocol", value = if (draft["inProto"] == "1") "POP3" else "IMAP", kind = "action"),
+                info("inProtoNum", "Incoming protocol code", draft["inProto"] ?: "0"), row("inHost", "Server host"), row("inPort", "Port", "993"),
+                PortableRow("emailCycleInEnc", "Security", value = encryption(draft["inEnc"]), kind = "action"),
+                info("inEncNum", "Incoming security code", draft["inEnc"] ?: "0"), row("inAuth", "Authentication type", "1"),
+                row("inUser", "User name"), row("inPass", "Password$hint", kind = "secure"))),
+            PortableSection("Outgoing SMTP server", listOf(row("outHost", "Server host"), row("outPort", "Port", "465"),
+                PortableRow("emailCycleOutEnc", "Security", value = encryption(draft["outEnc"]), kind = "action"),
+                info("outEncNum", "Outgoing security code", draft["outEnc"] ?: "0"), row("outAuth", "Authentication type", "1"),
+                row("outUser", "User name"), row("outPass", "Password$hint", kind = "secure")))
+        ), confirmLabel = "Save", dismissLabel = "Cancel")
+    }
+
+    fun emailSettings(draft: Map<String, String>): PortableSurfaceState {
+        val count = (draft["identityCount"]?.toIntOrNull() ?: 1).coerceIn(1, PortableInputBounds.MAX_EMAIL_PASSWORD_IDENTITIES)
+        val added = (draft["addedCount"]?.toIntOrNull() ?: 0).coerceIn(0, PortableInputBounds.MAX_EMAIL_IDENTITIES)
+        fun row(key: String, title: String, fallback: String = "", info: Boolean = false) =
+            PortableRow(key, title, value = draft[key] ?: fallback, kind = if (info) PortableRow.KIND_INFO else PortableRow.KIND_TEXT)
+        val rows = mutableListOf(row("accountName", "Account display name"), row("protocol", "Protocol", "0", true),
+            row("inHost", "Incoming server"), row("inPort", "Incoming port"), row("inEnc", "Incoming encryption", "0", true),
+            row("inUser", "Incoming username"), row("inAuth", "Incoming auth", "0"),
+            info("identityCount", "Identities", count.toString()), row("removableIndices", "Removable", info = true),
+            row("primaryIndex", "Primary", info = true), info("addedCount", "Added", added.toString()))
+        for (i in 0 until count) rows += listOf(row("outName:$i", "Sender name"), row("outAddr:$i", "Sender email"),
+            row("outHost:$i", "Outgoing server"), row("outPort:$i", "Outgoing port"),
+            row("outEnc:$i", "Outgoing encryption", "0", true), row("outUser:$i", "Outgoing username"), row("outAuth:$i", "Outgoing auth", "0"))
+        for (i in 0 until added) rows += listOf(row("addName:$i", "Added sender name"), row("addAddr:$i", "Added sender email"),
+            row("addHost:$i", "Added outgoing server"), row("addPort:$i", "Added outgoing port", "587"),
+            row("addEnc:$i", "Added outgoing encryption", "1", true), row("addUser:$i", "Added outgoing username"), row("addAuth:$i", "Added outgoing auth", "1"))
+        return form("emailSettingsEdit", "Edit email settings", "", rows, "Save")
+    }
+
+    fun emailEdit(initial: PortableEmailEditDraft, draft: Map<String, String>, catalog: List<String>): PortableSurfaceState {
+        val metadata = listOf("issuer" to ("Issuer" to initial.issuer), "label" to ("Account" to initial.label),
+            "hiddenLabel" to ("Password" to initial.hiddenLabel), "tags" to ("Tags" to initial.tags),
+            "thumbnail" to ("Artwork" to initial.thumbnail)).map { (key, field) ->
+            PortableRow(key, field.first, value = draft[key] ?: field.second, kind = PortableRow.KIND_TEXT)
+        } + info("thumbnailCatalog", "Catalog", catalog.joinToString(","))
+        fun rows(fields: List<PortableEmailField>, rowPrefix: String, valuePrefix: String) = fields.mapIndexed { i, field ->
+            PortableRow("$rowPrefix$i:${field.kind}:${field.name}", field.name,
+                value = draft["$valuePrefix$i"] ?: field.value, kind = PortableRow.KIND_TEXT)
+        }
+        return PortableSurfaceState("emailEdit", "Edit email entry", listOf(
+            PortableSection("Entry", metadata), PortableSection("Incoming account", rows(initial.account, "acct:", "acctVal:"))
+        ) + initial.identities.mapIndexed { i, fields ->
+            PortableSection("SMTP identity #${i + 1}", rows(fields, "id:$i:", "idVal:$i:"))
+        }, confirmLabel = "Save", dismissLabel = "Cancel")
+    }
+
     fun emailPasswords(identityCount: String): PortableSurfaceState = form(
         "emailPasswordEdit", "Change email passwords / tokens", "",
         listOf(info("identityCount", "Identities", identityCount)), "Save")
