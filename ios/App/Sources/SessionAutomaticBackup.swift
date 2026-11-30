@@ -20,17 +20,17 @@ final class SessionAutomaticBackup {
     }
     private final class Work {
         private let lock = NSLock()
-        private var cancelled = false
         private var input: Input?
-        private let delivery = InterchangeWorkflow(generation: 0)
-        init(_ input: Input) { self.input = input; _ = delivery.preview(count: 1) }
+        private let delivery = AutomaticBackupHandoff()
+        init(_ input: Input) { self.input = input }
         func take() -> Input? {
             lock.lock(); defer { lock.unlock() }
-            guard !cancelled, delivery.consume(currentGeneration: 0, sessionReady: true) else { return nil }
+            guard delivery.take() else { return nil }
             let value = input; input = nil; return value
         }
-        func cancel() { lock.lock(); cancelled = true; delivery.cancel(); input = nil; lock.unlock() }
-        func active() -> Bool { lock.lock(); defer { lock.unlock() }; return !cancelled && delivery.current(currentGeneration: 0, sessionReady: true) }
+        func cancel() { lock.lock(); delivery.cancel(); input = nil; lock.unlock() }
+        func finish() -> Bool { lock.lock(); defer { lock.unlock() }; return delivery.finish() }
+        func active() -> Bool { lock.lock(); defer { lock.unlock() }; return delivery.active() }
     }
     private static let worker = DispatchQueue(label: "OfflineOTP.automatic-backup", qos: .utility)
     private let enqueue: (@escaping () -> Void) -> Void
@@ -38,8 +38,7 @@ final class SessionAutomaticBackup {
     private let schedule: (TimeInterval, @escaping () -> Void) -> (() -> Void)
     private var cancelTimer: (() -> Void)?
     private var timerEpoch = UUID()
-    private let automation = AutomaticBackupSchedule()
-    private var pendingChange: Bool { automation.pendingChange }
+    private let runtime = AutomaticBackupRuntime()
     private var generation: () -> Int = { 0 }
     private var admitted: () -> Bool = { false }
     init(enqueue: ((@escaping () -> Void) -> Void)? = nil,
@@ -65,28 +64,32 @@ final class SessionAutomaticBackup {
     }
     /// Coalesce successful saves without overlapping snapshots or extending the first-change delay.
     func vaultChanged() {
-        guard enabled else { return }
-        let delay = automation.changed(currentGeneration: Int64(generation()), ready: admitted())
-        guard automation.enabled else { disable(); return }
-        if delay >= 0 {
-            scheduleNext(TimeInterval(delay) / 1000)
-            message = "Vault saved. Automatic backup scheduled shortly."; changed?()
+        apply(runtime.changed(generation: Int64(generation()), ready: admitted()))
+    }
+
+    private func apply(_ effect: AutomaticBackupRuntimeEffect) {
+        switch effect.kind {
+        case .schedule:
+            scheduleNext(TimeInterval(effect.delayMillis) / 1000)
+            changed?()
+        case .stop:
+            releaseResources()
+        default: break
         }
     }
     private var password = ""
     var vaultCopy: Bool { vaultSnapshot != nil }
     private var vaultSnapshot: (() -> Data?)?
     private var directory: URL?
-    private var interval: TimeInterval = 900
     private var retention = 10
     private var snapshot: (() -> String?)?
     private var changed: (() -> Void)?
     private var work: Work?
-    private(set) var enabled = false
-    private(set) var busy = false
-    private(set) var failed = false
-    func dismissNotice() { failed = false; changed?() }
-    private(set) var message = "Disabled. Enable for this unlocked session."
+    var enabled: Bool { runtime.enabled }
+    var busy: Bool { runtime.busy }
+    var failed: Bool { runtime.failed }
+    func dismissNotice() { runtime.dismissNotice(); changed?() }
+    var message: String { runtime.message }
 
     @discardableResult
     func configure(directory: URL, password: String, confirmation: String, minutes: Int, keep: Int,
@@ -114,30 +117,30 @@ final class SessionAutomaticBackup {
             disable()
             self.scope = scope
             self.directory = managed; self.password = password
-            interval = TimeInterval(minutes * 60); retention = keep
+            retention = keep
             self.vaultSnapshot = vaultSnapshot
             self.snapshot = snapshot; self.changed = changed; self.generation = generation; self.admitted = admitted
-            _ = automation.enable(generation: Int64(generation()), minutes: Int32(minutes)); enabled = true
+            guard runtime.enable(generation: Int64(generation()), minutes: Int32(minutes)) else { releaseResources(); return false }
             runNow()
             return true
         } catch { return false }
     }
 
-    func disable() {
-        stopTimer(); automation.disable(); admitted = { false }; generation = { 0 }
+    func disable() { apply(runtime.disable()) }
+
+    private func releaseResources() {
+        stopTimer(); admitted = { false }; generation = { 0 }
         work?.cancel(); work = nil
         vaultSnapshot = nil
         password = ""; directory = nil; snapshot = nil; scope = nil
-        enabled = false; busy = false; failed = false
-        message = "Disabled. Existing backups were kept."
         let notify = changed; changed = nil; notify?()
     }
 
     func runNow() {
         guard enabled, !busy, let directory = directory, let scope = scope else { return }
-        guard admitted() else { disable(); return }
-        let ticket = automation.begin(currentGeneration: Int64(generation()), ready: admitted())
-        guard ticket != 0 else { return }
+        let effect = runtime.begin(generation: Int64(generation()), ready: admitted())
+        guard effect.kind == .start else { apply(effect); return }
+        let ticket = effect.ticket
         stopTimer()
         let bytes: Data?
         let document: String
@@ -149,8 +152,8 @@ final class SessionAutomaticBackup {
             document = serialized; bytes = nil
         }
         let keep = retention
-        let task = Work(Input(document: document, password: password, vaultBytes: bytes, scope: scope)); work = task; busy = true
-        message = "Writing automatic backup…"; changed?()
+        let task = Work(Input(document: document, password: password, vaultBytes: bytes, scope: scope)); work = task
+        changed?()
         let seal = self.seal
         enqueue { [weak self] in
             guard let input = task.take() else { return }
@@ -169,32 +172,15 @@ final class SessionAutomaticBackup {
             } catch { /* No raw paths, passwords or crypto diagnostics in presentation. */ }
             let succeeded = success
             DispatchQueue.main.async { [weak self] in
-                guard let self = self, self.work === task, task.active() else { return }
-                self.work = nil; self.busy = false
-                let delay = self.automation.complete(ticket: ticket, currentGeneration: Int64(self.generation()), ready: self.admitted(), success: succeeded)
-                guard succeeded else { self.fail(); return }
-                guard delay >= 0 else { self.disable(); return }
-                self.message = self.pendingChange ? "Automatic backup saved. New changes pending; another backup is scheduled shortly."
-                    : "Automatic backup saved. Next periodic backup in \(Int(self.interval / 60)) minutes."
-                self.scheduleNext(TimeInterval(delay) / 1000)
-                self.changed?()
+                guard let self = self, self.work === task, task.finish() else { return }
+                self.work = nil
+                self.apply(self.runtime.complete(ticket: ticket, generation: Int64(self.generation()), ready: self.admitted(), success: succeeded))
             }
         }
     }
 
-    func reportRestoreFailure() {
-        let notify = changed
-        disable(); failed = true
-        message = "Saved automatic-backup configuration could not be opened or resumed. After a vault key/password change, re-enter its password and destination, or forget the saved configuration."
-        notify?()
-    }
-    private func fail() {
-        let notify = changed
-        disable()
-        failed = true
-        message = "Automatic backup failed and was disabled. Existing backups were kept; check the destination before re-enabling."
-        notify?()
-    }
+    func reportRestoreFailure() { apply(runtime.restoreFailed()) }
+    private func fail() { apply(runtime.fail()) }
 
     static func prune(_ directory: URL, keep: Int, fileExtension: String = "aes") throws {
         try SharedAutomaticBackup.prune(directory, keep: keep, fileExtension: fileExtension)

@@ -8,6 +8,9 @@ class PortableVaultController {
     val navigation = PortableSurfaceNavigation()
     private var draft: Map<String, String> = emptyMap()
     private var pending: PortableSubmitRequest? = null
+    private var filePreviewPassword: String? = null
+    private var filePreviewReady = false
+    private var fileSource: String? = null
     private var linScpImportCandidates: List<PortableInterchangeCandidate>? = null
     private var linScpExport: PortableLinScpExportSnapshot? = null
     private var emailExport: PortableEmailExportSnapshot? = null
@@ -16,6 +19,10 @@ class PortableVaultController {
     val submitting: Boolean get() = pending != null
 
     private fun resetSubmission() {
+        if (pending is PortableFilePreviewRequest) {
+            filePreviewPassword = null
+            filePreviewReady = false
+        }
         pending?.discard()
         pending = null
         submitError = ""
@@ -259,7 +266,7 @@ class PortableVaultController {
     /** Rendering snapshots are decorated by the same submit owner, not platform-local flags. */
     fun withSubmissionState(state: PortableSurfaceState): PortableSurfaceState {
         if (state.key !in PREFERENCE_OPERATIONS && state.key !in FILE_IMPORT_OPERATIONS && state.key !in EMAIL_EXPORT_OPERATIONS &&
-            state.key != "linScpImport" && state.key != "linScpExport" && state.key != "restore" && state.key != "passwordChange" && state.key != "editor" && state.key != "emailEditor" && state.key != "emailSettingsEdit" && state.key != "emailEdit" && state.key != "emailPasswordEdit" && state.key != "passwordCreate" && !state.key.startsWith("passwordEdit:")) return state
+            state.key != "automaticBackup" && state.key != "linScpImport" && state.key != "linScpExport" && state.key != "restore" && state.key != "passwordChange" && state.key != "editor" && state.key != "emailEditor" && state.key != "emailSettingsEdit" && state.key != "emailEdit" && state.key != "emailPasswordEdit" && state.key != "passwordCreate" && !state.key.startsWith("passwordEdit:")) return state
         return state.copy(busy = submitting && navigation.key == state.key,
             message = if (navigation.key == state.key && submitError.isNotEmpty()) submitError else state.message)
     }
@@ -324,21 +331,128 @@ class PortableVaultController {
             operation == "cardLayout" || operation == "prefsConfirm", operation == "prefsConfirm", operation == "prefsExportConfirm")
     }
 
-    fun beginFileImport(sessionGeneration: Long, authorized: Boolean, hasData: Boolean): PortableFileImportRequest? {
+    fun automaticBackupSurface(state: PortableAutomaticBackupState): PortableSurfaceState =
+        withSubmissionState(PortableAutomaticBackupSurfaces().settings(state, draft))
+
+    fun automaticBackupActionAllowed(action: String, state: PortableAutomaticBackupState, sessionGeneration: Long,
+                                     authorized: Boolean): Boolean = !submitting && authorized && navigation.key == "automaticBackup" &&
+        navigation.generation == sessionGeneration && when (action) {
+            "chooseFolder" -> !state.enabled
+            "run" -> state.enabled && !state.workerBusy
+            else -> false
+        }
+
+    fun beginAutomaticBackup(action: String, state: PortableAutomaticBackupState, sessionGeneration: Long,
+                             authorized: Boolean): PortableAutomaticBackupRequest? {
+        if (submitting) return null
+        submitError = ""
+        val password = draft["automaticPassword"].orEmpty()
+        val confirmation = draft["automaticConfirmation"].orEmpty()
+        clearBackupCredentials()
+        if (!authorized || navigation.key != "automaticBackup" || navigation.generation != sessionGeneration || action !in setOf("enable", "disable")) {
+            submitError = "Reopen automatic backup settings."
+            return null
+        }
+        if (action == "disable") return PortableAutomaticBackupRequest(action, true, 15, 10, "", sessionGeneration).also { pending = it }
+        if (state.enabled || state.workerBusy) {
+            submitError = "Automatic backups are already enabled or busy."
+            return null
+        }
+        val minutes = (draft["automaticMinutes"] ?: state.minutes.toString()).toLongOrNull()
+        val keep = (draft["automaticKeep"] ?: state.keep.toString()).toLongOrNull()
+        val copy = draft["automaticVaultCopy"]?.let { it == "true" } ?: state.vaultCopy
+        if (minutes == null || minutes !in 1..1440 || keep == null || keep !in 1..100) {
+            submitError = "Choose an interval from 1–1440 minutes and retention from 1–100 files."
+            return null
+        }
+        if (!copy && (password.length !in 1..PortableInputBounds.MAX_TEXT_CHARS || password != confirmation)) {
+            submitError = "Enter matching backup passwords within the supported length."
+            return null
+        }
+        return PortableAutomaticBackupRequest(action, copy, minutes, keep, if (copy) "" else password, sessionGeneration).also { pending = it }
+    }
+
+    fun completeAutomaticBackup(request: PortableAutomaticBackupRequest, succeeded: Boolean, enabled: Boolean,
+                                sessionGeneration: Long, authorized: Boolean): PortableSubmitCompletion {
+        if (!acceptCompletion(request, sessionGeneration, authorized)) return PortableSubmitCompletion(false, false, "")
+        if (!succeeded || enabled != (request.action == "enable") || (request.action == "enable" && !request.consumed)) {
+            submitError = if (request.action == "disable") "Could not remove saved configuration. It may resume on a later unlock."
+                else "Could not enable or remember backups. Check destination permissions, matching passwords, interval and retention."
+            return PortableSubmitCompletion(true, false, submitError)
+        }
+        if (request.action == "disable") draft = draft - setOf("automaticMinutes", "automaticKeep", "automaticVaultCopy")
+        return PortableSubmitCompletion(true, false, "")
+    }
+
+    fun bindFileImportSource(source: String, previewCount: Long = -1) {
+        resetSubmission()
+        fileSource = source
+        filePreviewPassword = null
+        filePreviewReady = navigation.key == "thunderbirdConfirm" && previewCount in 1..Int.MAX_VALUE.toLong()
+        draft = draft - "previewCount"
+        if (filePreviewReady) draft = draft + ("previewCount" to previewCount.toString())
+    }
+
+    fun beginFilePreview(source: String, hasData: Boolean, sessionGeneration: Long, authorized: Boolean): PortableFilePreviewRequest? {
+        if (submitting) return null
+        submitError = ""
+        filePreviewPassword = null
+        filePreviewReady = false
+        val password = draft["password"].orEmpty()
+        draft = draft - setOf("password", "previewCount")
+        if (!authorized || !hasData || source.isEmpty() || source != fileSource || navigation.generation != sessionGeneration ||
+            navigation.key !in setOf("fairEmailImport", "passwordImportChoice") || password.length > PortableInputBounds.MAX_TEXT_CHARS) {
+            submitError = "Select and read this file again before importing."
+            return null
+        }
+        filePreviewPassword = if (navigation.key == "fairEmailImport") password else null
+        return PortableFilePreviewRequest(navigation.key, source, draft["passwordImportMode"] == "archive",
+            filePreviewPassword, sessionGeneration).also { pending = it }
+    }
+
+    fun completeFilePreview(request: PortableFilePreviewRequest, count: Long, safeError: String?, source: String,
+                            sessionGeneration: Long, authorized: Boolean): PortableSubmitCompletion {
+        if (pending !== request) return PortableSubmitCompletion(false, false, "")
+        if (!acceptCompletion(request, sessionGeneration, authorized)) {
+            filePreviewPassword = null
+            filePreviewReady = false
+            return PortableSubmitCompletion(false, false, "")
+        }
+        if (source != request.source || source != fileSource || count !in 1..Int.MAX_VALUE.toLong() ||
+            (request.operation == "fairEmailImport" && !request.consumed)) {
+            filePreviewPassword = null
+            filePreviewReady = false
+            submitError = safeError?.takeIf { it.isNotBlank() } ?: "The file could not be read. Select it and read it again."
+            return PortableSubmitCompletion(true, false, submitError)
+        }
+        filePreviewReady = true
+        draft = draft + ("previewCount" to count.toString())
+        return PortableSubmitCompletion(true, false, "")
+    }
+
+    fun beginFileImport(sessionGeneration: Long, authorized: Boolean, hasData: Boolean, source: String): PortableFileImportRequest? {
         if (submitting) return null
         submitError = ""
         val operation = navigation.key
         if (!authorized || operation !in FILE_IMPORT_OPERATIONS || navigation.generation != sessionGeneration) {
+            filePreviewPassword = null
+            filePreviewReady = false
+            draft = draft - "previewCount"
             submitError = "The vault is locked or backgrounded. Close and try again."
             return null
         }
-        if (!hasData) {
-            submitError = fileImportError(operation)
+        if (!hasData || source.isEmpty() || source != fileSource || !filePreviewReady) {
+            filePreviewPassword = null
+            filePreviewReady = false
+            draft = draft - "previewCount"
+            submitError = "Read this file again before importing."
             return null
         }
-        val password = if (operation == "fairEmailImport") draft["password"]?.takeIf { it.isNotEmpty() } else null
-        if (operation == "fairEmailImport") draft = draft - "password"
-        return PortableFileImportRequest(operation, draft["passwordImportMode"] == "archive", password,
+        val password = filePreviewPassword?.takeIf { it.isNotEmpty() }
+        filePreviewPassword = null
+        filePreviewReady = false
+        draft = if (operation == "thunderbirdConfirm") draft - "password" else draft - setOf("password", "previewCount")
+        return PortableFileImportRequest(operation, draft["passwordImportMode"] == "archive", password, source,
             sessionGeneration).also { pending = it }
     }
 
@@ -346,8 +460,8 @@ class PortableVaultController {
                            sessionGeneration: Long, authorized: Boolean): PortableSubmitCompletion {
         if (!acceptCompletion(request, sessionGeneration, authorized)) return PortableSubmitCompletion(false, false, "")
         if (!saved || addedCount < 0) {
-            if (request.operation == "fairEmailImport") draft = draft - "previewCount"
-            submitError = safeError ?: fileImportError(request.operation)
+            if (request.operation == "thunderbirdConfirm") filePreviewReady = true else draft = draft - "previewCount"
+            submitError = safeError?.takeIf { it.isNotBlank() } ?: fileImportError(request.operation)
             return PortableSubmitCompletion(true, false, submitError)
         }
         val summary = if (addedCount == 0L) "The backup had no entries the vault does not already hold."
@@ -999,6 +1113,8 @@ class PortableVaultController {
 
     fun replaceDraft(values: Map<String, String>) {
         resetSubmission()
+        filePreviewPassword = null
+        filePreviewReady = false
         draft = values.toMap()
     }
 
@@ -1009,6 +1125,9 @@ class PortableVaultController {
     /** Native cleanup effects must execute before publishing a transition. */
     fun open(key: String, generation: Long, keepDraft: Boolean) {
         resetSubmission()
+        filePreviewPassword = null
+        filePreviewReady = false
+        fileSource = null
         emailExport = null
         linScpExport = null
         linScpImportCandidates = null
@@ -1018,6 +1137,9 @@ class PortableVaultController {
 
     fun close() {
         resetSubmission()
+        filePreviewPassword = null
+        filePreviewReady = false
+        fileSource = null
         emailExport = null
         linScpExport = null
         linScpImportCandidates = null
@@ -1051,6 +1173,11 @@ class PortableVaultController {
                         !addedField || key.substringAfter(':', "").toIntOrNull()?.let { it in 0 until count } == true
                     }
                 }
+            }
+            if ((surface == "fairEmailImport" && field == "password") || (surface == "passwordImportChoice" && field == "passwordImportMode")) {
+                filePreviewPassword = null
+                filePreviewReady = false
+                draft = draft - "previewCount"
             }
             if (surface == "linScpImport" && field == "linScpPassword") invalidateLinScpRead()
             if (surface == "restore" && field in setOf("restoreFormat", "andOtpVariant", "password")) draft = draft - "previewCount"
@@ -1131,7 +1258,7 @@ class PortablePreferenceCompletion(val accepted: Boolean, val closeSurface: Bool
     val refreshDisplay: Boolean, val clearImport: Boolean, val offerExport: Boolean)
 
 class PortableFileImportRequest internal constructor(val operation: String, val archive: Boolean,
-    password: String?, generation: Long) : PortableSubmitRequest(operation, generation) {
+    password: String?, val source: String, val authority: Long) : PortableSubmitRequest(operation, authority) {
     private var password: String? = password
     val filename: String get() = "passwords.csv"
     fun takePassword(): String? = password.also { password = null }
@@ -1219,3 +1346,21 @@ class PortableLinScpReadRequest internal constructor(password: String, val autho
     internal override fun discard() { password = null }
 }
 class PortableLinScpImportRequest internal constructor(val indices: List<String>, val authority: Long) : PortableSubmitRequest("linScpImport", authority)
+
+class PortableFilePreviewRequest internal constructor(val operation: String, val source: String, val archive: Boolean,
+    password: String?, val authority: Long) : PortableSubmitRequest(operation, authority) {
+    private var password: String? = password
+    internal var consumed = false
+        private set
+    fun takePassword(): String? = password.also { password = null; consumed = true }
+    internal override fun discard() { password = null }
+}
+
+class PortableAutomaticBackupRequest internal constructor(val action: String, val vaultCopy: Boolean, val minutes: Long,
+    val keep: Long, password: String, val authority: Long) : PortableSubmitRequest("automaticBackup", authority) {
+    private var password: String? = password
+    internal var consumed = false
+        private set
+    fun takePassword(): String? = password.also { password = null; if (it != null) consumed = true }
+    internal override fun discard() { password = null }
+}

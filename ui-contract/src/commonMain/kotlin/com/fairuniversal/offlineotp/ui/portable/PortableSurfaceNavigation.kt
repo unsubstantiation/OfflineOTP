@@ -20,8 +20,8 @@ class PortableSurfaceNavigation {
         generation = 0
     }
 
-    /** Preserve current transition semantics: reopening the same form retains scoped work.
-     * Import buffers are cleared on dismissal, not while stepping through an import flow.
+    /** Preview/read/confirm stays within its operation surface. Reopening that surface preserves
+     * scoped buffers; replacing it with another operation cancels and releases them.
      */
     fun cleanup(nextKey: String, dismissing: Boolean): PortableSurfaceCleanup {
         val leaving = dismissing || key != nextKey
@@ -29,9 +29,9 @@ class PortableSurfaceNavigation {
             cancelRestore = key == "restore" && leaving,
             clearBackupSecrets = key == "automaticBackup" && leaving,
             cancelHardware = key in HARDWARE && leaving,
-            cancelMigrationImport = dismissing && key == "uriImport",
-            clearLinScpImport = dismissing && key == "linScpImport",
-            clearPendingImport = dismissing && key in IMPORTS
+            cancelMigrationImport = leaving && key == "uriImport",
+            clearLinScpImport = leaving && key == "linScpImport",
+            clearPendingImport = leaving && key in IMPORTS
         )
     }
 

@@ -1,5 +1,6 @@
 """Chunk-8 production delegation ratchet; source checks are not native execution evidence."""
 from pathlib import Path
+import plistlib
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -42,7 +43,10 @@ class SharedAutomaticBackupTest(unittest.TestCase):
         self.assertIn('configuration.canonical(text)', jvm)
         self.assertNotIn('fun integer(', jvm)
         swift = read(IOS + 'AutomaticBackupCredentialStore.swift')
-        self.assertEqual(1, swift.count('AutomaticBackupConfigurationCodec().canonical(text: text)'))
+        self.assertIn('AutomaticBackupConfigurationCodec().decode(text: document)', swift)
+        self.assertIn('AutomaticBackupConfigurationCodec().create(folder:', swift)
+        for retired in ['Codable', 'JSONEncoder', 'JSONDecoder', 'let version:', 'let mode:']:
+            self.assertNotIn(retired, swift)
         self.assertIn('engine.save(directory:', swift)
         self.assertIn('engine.load(directory:', swift)
         shared = read(DOMAIN + 'AutomaticBackupConfigurationCodec.kt')
@@ -53,12 +57,22 @@ class SharedAutomaticBackupTest(unittest.TestCase):
         self.assertIn('root["recipientKeys"] == null && !signing', shared)
 
     def test_native_controllers_delegate_timer_decisions_and_scoped_retention(self):
-        for path in [DESKTOP + 'control/DesktopAutomaticBackup.kt', IOS + 'SessionAutomaticBackup.swift']:
+        for path in [DESKTOP + 'control/DesktopAutomaticBackup.kt']:
             text = read(path)
             for required in ['AutomaticBackupSchedule()', 'automation.enable(', 'automation.changed(',
                              'automation.begin(', 'automation.complete(', 'automation.disable()',
                              'InterchangeWorkflow(']:
                 self.assertIn(required, text)
+        native = read(IOS + 'SessionAutomaticBackup.swift')
+        for required in ('AutomaticBackupRuntime()', 'runtime.enable(', 'runtime.changed(', 'runtime.begin(',
+                         'runtime.complete(', 'runtime.disable()', 'AutomaticBackupHandoff('):
+            self.assertIn(required, native)
+        for retired in ('private(set) var enabled', 'private(set) var busy', 'self.message =', 'self.automation.complete'):
+            self.assertNotIn(retired, native)
+        runtime = read(DOMAIN + 'AutomaticBackupRuntime.kt')
+        self.assertIn('ticket != activeTicket', runtime)
+        self.assertIn('generation != this.generation', runtime)
+        self.assertIn('AutomaticBackupSchedule()', runtime)
         self.assertIn('AutomaticBackupRetention().managedPlan(', read(DOMAIN + 'AutomaticBackupExecutor.kt'))
         self.assertIn('AutomaticBackupRetention().providerPlan(', read(CORE + 'BackupRetention.kt'))
         self.assertIn('file.isDirectory()', read(APP + 'Utilities/AutomaticBackupPruner.kt'))
@@ -81,6 +95,22 @@ class SharedAutomaticBackupTest(unittest.TestCase):
         self.assertIn('AutomaticBackupCredentialCodec.open(vaultKey, encrypted)', reader)
         self.assertIn('val vaultKey = VaultSession.getKey() ?: return ""', reader)
         self.assertIn('return admitted(', reader)
+
+    def test_detached_handoff_uses_common_authority_under_native_lock(self):
+        native = read(IOS + 'SessionAutomaticBackup.swift')
+        work = native.split('    private final class Work {', 1)[1].split('    private static let worker', 1)[0]
+        self.assertIn('private let delivery = AutomaticBackupHandoff()', work)
+        self.assertNotIn('cancelled', work)
+        self.assertNotIn('InterchangeWorkflow', work)
+        for required in ['guard delivery.take()', 'delivery.cancel(); input = nil',
+                         'return delivery.active()', 'return delivery.finish()']:
+            self.assertIn(required, work)
+        self.assertEqual(work.count('lock.lock()'), 4)
+        self.assertEqual(work.count('lock.unlock()'), 4)
+        self.assertIn('self.work === task, task.finish()', native)
+        self.assertIn('active: { task.active() }', native)
+        self.assertIn('let value = input; input = nil; return value', work)
+        self.assertIn('withExtendedLifetime(input.scope)', native)
 
     def test_native_ownership_crypto_and_failure_visibility_are_retained(self):
         desktop = read(DESKTOP + 'control/DesktopAutomaticBackup.kt')
@@ -153,6 +183,20 @@ class SharedAutomaticBackupTest(unittest.TestCase):
         # assertFails returns Throwable; memScoped must not infer that as the test return type.
         self.assertIn('fun resolvingARealBookmarkAndInvalidBookmarkNeverSilentlyFallsBack(): Unit = memScoped {', source)
         self.assertIn('finally { bytes.fill(0) }', source)
+
+    def test_foundation_test_binary_has_explicit_bundle_identity(self):
+        info = ROOT / 'shared-domain/src/iosTest/resources/TestExecutableInfo.plist'
+        identity = plistlib.loads(info.read_bytes())['CFBundleIdentifier']
+        self.assertEqual('com.fairuniversal.offlineotp.domain.tests', identity)
+        gradle = read('shared-domain/build.gradle')
+        simulator = gradle.split("    targets.named('iosSimulatorArm64') {", 1)[1].split('    sourceSets {', 1)[0]
+        self.assertIn('binaries.withType(org.jetbrains.kotlin.gradle.plugin.mpp.TestExecutable)', simulator)
+        self.assertIn("linkerOpts '-sectcreate', '__TEXT', '__info_plist', testInfo.absolutePath", simulator)
+        self.assertIn('linkTaskProvider.configure { inputs.file(testInfo) }', simulator)
+        tests = read('shared-domain/src/iosTest/kotlin/com/fairuniversal/offlineotp/domain/AppleBackupCoordinatorTest.kt')
+        self.assertIn('NSBundle.mainBundle.bundleIdentifier', tests)
+        self.assertIn(identity, tests)
+        self.assertEqual(2, tests.count('        requireTestBundleIdentity()'))
 
     def test_provider_coordination_is_native_and_errors_cannot_report_success(self):
         for file in ['SessionAutomaticBackup.swift', 'SharedAutomaticBackup.swift']:

@@ -10,7 +10,13 @@ class AppleBackupCoordinatorTest {
     private class Admission(var allowed: Boolean = true) : BackupWorkAdmission {
         override fun active() = allowed
     }
+    private fun requireTestBundleIdentity() {
+        assertEquals("com.fairuniversal.offlineotp.domain.tests", NSBundle.mainBundle.bundleIdentifier,
+            "Foundation coordination tests require the test executable's embedded bundle identity")
+    }
+
     @Test fun realLocalDirectoryCoordinationWritesVerifiesAndPrunes() {
+        requireTestBundleIdentity()
         val root = NSTemporaryDirectory() + "offlineotp-coordination-" + NSUUID().UUIDString
         check(NSFileManager.defaultManager.createDirectoryAtPath(root, true, null, null))
         try {
@@ -81,6 +87,7 @@ class AppleBackupCoordinatorTest {
     }
 
     @Test fun accessorExceptionFailsClosedAndCoordinatorCanBeReused() {
+        requireTestBundleIdentity()
         val root = NSTemporaryDirectory() + "offlineotp-coordination-failure-" + NSUUID().UUIDString
         check(NSFileManager.defaultManager.createDirectoryAtPath(root, true, null, null))
         try {

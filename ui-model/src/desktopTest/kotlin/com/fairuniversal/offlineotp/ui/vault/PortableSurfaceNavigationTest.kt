@@ -626,18 +626,21 @@ class PortableSurfaceNavigationTest {
         }
     }
 
-    @Test fun importBuffersSurviveFlowTransitionsButNotDismissal() {
+    @Test fun importBuffersSurviveSameOperationButNotReplacementOrDismissal() {
         val navigation = PortableSurfaceNavigation()
         for (key in listOf("restore", "fairEmailImport", "passwordImportChoice", "thunderbirdConfirm", "prefsConfirm")) {
             navigation.open(key, 1)
-            assertFalse(navigation.cleanup("next", false).clearPendingImport)
+            assertFalse(navigation.cleanup(key, false).clearPendingImport)
+            assertTrue(navigation.cleanup("next", false).clearPendingImport)
             assertTrue(navigation.cleanup("", true).clearPendingImport)
         }
         navigation.open("uriImport", 1)
-        assertFalse(navigation.cleanup("next", false).cancelMigrationImport)
+        assertFalse(navigation.cleanup("uriImport", false).cancelMigrationImport)
+        assertTrue(navigation.cleanup("next", false).cancelMigrationImport)
         assertTrue(navigation.cleanup("", true).cancelMigrationImport)
         navigation.open("linScpImport", 1)
-        assertFalse(navigation.cleanup("next", false).clearLinScpImport)
+        assertFalse(navigation.cleanup("linScpImport", false).clearLinScpImport)
+        assertTrue(navigation.cleanup("next", false).clearLinScpImport)
         assertTrue(navigation.cleanup("", true).clearLinScpImport)
     }
 
