@@ -1,4 +1,4 @@
-@file:OptIn(kotlinx.cinterop.ExperimentalForeignApi::class)
+@file:OptIn(kotlinx.cinterop.ExperimentalForeignApi::class, kotlinx.cinterop.BetaInteropApi::class)
 
 package com.fairuniversal.offlineotp.domain
 
@@ -14,6 +14,26 @@ class AppleBackupCoordinatorTest {
     private fun requireTestBundleIdentity() {
         assertEquals("com.fairuniversal.offlineotp.domain.tests", NSBundle.mainBundle.bundleIdentifier,
             "Foundation coordination tests require the test executable's embedded bundle identity")
+    }
+
+    /** A bare simctl-spawned executable may inherit a host TMPDIR. Direct POSIX IO can
+     * succeed there while the simulator's coordination service cannot access the same URL.
+     * These simulator integration fixtures must live under its explicit user home. Never
+     * silently fall back to the host temporary directory if the simulator home is missing.
+     */
+    private fun simulatorFixture(): String {
+        val home = NSProcessInfo.processInfo.environment["CFFIXED_USER_HOME"] as? String
+        check(!home.isNullOrBlank() && home.startsWith('/') && '\u0000' !in home) {
+            "Coordination integration tests require a simulator user home"
+        }
+        val canonicalHome = checkNotNull(NSURL.fileURLWithPath(home, isDirectory = true)
+            .URLByResolvingSymlinksInPath?.path).trimEnd('/')
+        check(canonicalHome.isNotEmpty() && NSFileManager.defaultManager.fileExistsAtPath(canonicalHome)) {
+            "Simulator user home must exist"
+        }
+        val root = "$canonicalHome/Library/Caches/offlineotp-coordination-${NSUUID().UUIDString}"
+        check(NSFileManager.defaultManager.createDirectoryAtPath(root, true, null, null))
+        return root
     }
 
     /** Failure-only isolation probes in this disposable test directory. They never replace the
@@ -45,19 +65,22 @@ class AppleBackupCoordinatorTest {
             val simulatorHome = environment["CFFIXED_USER_HOME"] as? String
             val temporary = NSTemporaryDirectory()
             val homeMatchesTemp = simulatorHome?.let { temporary.startsWith(it.trimEnd('/') + "/") }
+            val canonicalHome = simulatorHome?.let { NSURL.fileURLWithPath(it, isDirectory = true)
+                .URLByResolvingSymlinksInPath?.path?.trimEnd('/') }
+            val rootUnderHome = canonicalHome?.let { root.startsWith("$it/") }
             val directoryProbe = probe(directory)
             val canonicalProbe = probe(canonical)
             val fileProbe = if (created) probe(NSURL.fileURLWithPath(probePath)) else "not-created"
             "directDirectory=[$directoryProbe], canonicalDirectory=[$canonicalProbe], " +
                 "directFile=[$fileProbe], canonicalPathChanged=${canonical.path != directory.path}, " +
-                "simulatorHomePresent=${simulatorHome != null}, tempUnderSimulatorHome=$homeMatchesTemp"
+                "simulatorHomePresent=${simulatorHome != null}, tempUnderSimulatorHome=$homeMatchesTemp, " +
+                "fixtureUnderSimulatorHome=$rootUnderHome"
         } finally { if (created) NSFileManager.defaultManager.removeItemAtPath(probePath, null) }
     } } catch (_: Exception) { "diagnostic-probe-failed" }
 
     @Test fun realLocalDirectoryCoordinationWritesVerifiesAndPrunes() {
         requireTestBundleIdentity()
-        val root = NSTemporaryDirectory() + "offlineotp-coordination-" + NSUUID().UUIDString
-        check(NSFileManager.defaultManager.createDirectoryAtPath(root, true, null, null))
+        val root = simulatorFixture()
         try {
             val url = NSURL.fileURLWithPath(root, isDirectory = true)
             val service = IosCoordinatedAutomaticBackup()
@@ -129,8 +152,7 @@ class AppleBackupCoordinatorTest {
 
     @Test fun accessorExceptionFailsClosedAndCoordinatorCanBeReused() {
         requireTestBundleIdentity()
-        val root = NSTemporaryDirectory() + "offlineotp-coordination-failure-" + NSUUID().UUIDString
-        check(NSFileManager.defaultManager.createDirectoryAtPath(root, true, null, null))
+        val root = simulatorFixture()
         try {
             val coordinator = IosBackupDirectoryCoordinator(NSURL.fileURLWithPath(root, isDirectory = true))
             assertFalse(coordinator.coordinate { throw IllegalStateException("accessor failure") })

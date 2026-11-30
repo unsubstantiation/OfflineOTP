@@ -12,5 +12,5 @@ class AppleTestInteropOptInsTest(unittest.TestCase):
             source = path.read_text()
             if 'NSFileManager' in source:
                 with self.subTest(file=path.name):
-                    self.assertIn('@file:OptIn(kotlinx.cinterop.ExperimentalForeignApi::class)',
-                                  source.split('package ', 1)[0])
+                    self.assertRegex(source.split('package ', 1)[0],
+                                     r'@file:OptIn\([^)]*kotlinx\.cinterop\.ExperimentalForeignApi::class[^)]*\)')

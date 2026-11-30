@@ -1892,3 +1892,86 @@ Apple probe compilation/execution is not available on Linux and is NOT claimed. 
 Kotlin Native validation run is required to distinguish URL/directory-specific failure
 from broader Foundation/test-process coordination failure. Cocoa 512 remains open;
 no speculative production coordination change or Swift/Xcode build was made.
+
+### Apple coordination fixture placement after isolation results
+
+The next supplied simulator log executed 278 tests, with the same two failures. Direct
+Foundation coordination failed for directory, canonical directory and regular file,
+all with zero invocations/Cocoa 512; canonicalPathChanged=false. Crucially it reported
+simulatorHomePresent=true and tempUnderSimulatorHome=false. That is consistent with
+an inherited host temporary directory accessible to the test executable but not to the
+simulator coordination service; it is evidence for a fixture-location hypothesis, not
+proof of the full root cause.
+
+Both coordination fixtures now use a fresh UUID directory under canonicalized
+CFFIXED_USER_HOME/Library/Caches, requiring the simulator home to exist and refusing a
+host-TMPDIR fallback. Cleanup remains scoped to the fresh test directory. Production
+coordination, original provider URLs and both success/exception-containment assertions
+are unchanged. Failure probes now also report fixtureUnderSimulatorHome as a boolean,
+never the directory or environment value. Added the requested BetaInteropApi opt-in
+and made the interop source guard accept multiple explicit opt-ins.
+
+Validation: **917 Python checks OK (3 skipped)**, shared boundaries and whitespace pass.
+This Linux sandbox cannot compile/run the Apple test; Cocoa 512 is NOT declared fixed.
+A new Kotlin Native simulator run must demonstrate both accessors and all downstream
+write/readback/retention assertions passing. No Swift/Xcode build was initiated.
+
+### Chunk 2 — common create/rekey transaction owner
+
+Added `PasswordVaultTransaction`, with operation-scoped capability methods beneath common
+sequencing. Wired Android/desktop PasswordVault create and changePassword to it and
+removed their duplicated orchestration. Common owns password validation, create-exists
+precedence, current-password authentication before backup, backup before credential
+preparation, promotion before settings publication, failure classification and exactly-once
+finish/ownership transfer. The JVM adapter retains model/key conversion and operation
+capabilities; its preparation validates entries without writing. Existing synchronized
+vault locking, staged settings and authenticated self-contained promotion remain in use.
+No fallback implementation, automatic rollback or file deletion was introduced.
+
+The result intentionally preserves current API semantics: a promotion/publication error
+can mean the file changed, and is not evidence of a safe rollback. Existing vault and
+backup bytes must be retained. This slice does not add cross-platform recovery quarantine
+or replace native writeEncrypted, settings storage, mutation or session ownership.
+
+Tests exercise create/rekey order, failure at each boundary, authentication mapping,
+backup refusal, invalid password/Unicode, existing-create precedence, no publication
+after failed promotion and cleanup/transfer. **270/270 common/JCA/JVM**, **446/446
+core/app**, **918 Python checks OK (2 skipped)**, boundaries and whitespace pass.
+The full sandbox run outlived the combined shell-call time limit after core tests
+completed; its original process subsequently completed with **all sandbox checks passed**
+(no duplicate run was started).
+Logs: `/tmp/transaction-{domain,core,python,sandbox}.log`.
+
+Chunk 2 remains incomplete: common create/rekey/settings and mutation transaction
+capabilities must replace the remaining Apple VaultStore workflows, with key/session
+admission and persistence recovery behavior covered end-to-end. No Swift/Xcode build
+was run, and no Apple integration success is claimed.
+
+### Chunk 2 — common verified-save pipeline
+
+Added `VaultSaveExecutor` and adopted it in PasswordVault's production writeEncrypted
+path, used by create/rekey and ordinary saves. Deleted the native save sequencing in
+favor of common input validation, candidate preparation, exact authenticated-document
+comparison, atomic promotion and exact ciphertext readback. Native capabilities retain
+model encoding, header-aware crypto execution and byte-store IO. Existing container
+headers are still authenticated before reuse and are never silently migrated.
+
+Previously the candidate was merely decrypted before writing and the engine relied on
+the storage adapter's acknowledgement. Common now rejects a validly authenticated but
+different document and independently requires readback before publication. It clears all
+owned plaintext/candidate/authenticated/readback buffers on success or failure, and
+native header-preservation reads are cleared too. Errors carry fixed stage labels only;
+uncertain promotion/readback outcomes never authorize rollback or deletion. This is not
+a substitute for pending session-admission and recovery-quarantine ownership work.
+
+Added common boundary-failure, mismatched-document, malformed-input, readback corruption
+and buffer-cleanup tests. Production create/rekey tests inject successful write returns
+with corrupt readback, asserting failure, no settings publication, preserved uncertain
+output and recoverable old rollback bytes. Results: **275/275 common/JCA/JVM**,
+**448/448 core/app**, all sandbox checks, **918 Python checks OK (2 skipped)**, boundaries
+and whitespace pass. Logs: `/tmp/save-{domain,core,sandbox,python}.log`.
+
+Still no Apple execution of these new owners and no Swift/Xcode build. Remaining chunk-2
+work includes Apple caller replacement/deletion, model mutation/session ownership,
+settings capabilities and explicit recovery quarantine. Cocoa 512 fixture correction
+remains pending simulator execution.

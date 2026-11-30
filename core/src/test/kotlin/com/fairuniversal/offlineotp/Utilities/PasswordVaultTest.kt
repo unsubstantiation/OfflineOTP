@@ -376,6 +376,32 @@ class PasswordVaultTest {
         assertTrue(PasswordVault(file, InMemoryByteStore(), InMemorySettings()).open("replacement-password") is PasswordVault.Open.Unlocked)
     }
 
+    @Test fun corruptedPromotionReadbackCannotPublishCreateSettings() {
+        val file = InMemoryByteStore()
+        val settings = InMemorySettings()
+        file.afterWrite = { file.bytes = byteArrayOf(1, 2, 3) }
+        val vault = PasswordVault(file, InMemoryByteStore(), settings)
+        val result = vault.create(password) as VaultWriteResult.Rejected
+        assertEquals(VaultWriteError.IO_FAILURE, result.error)
+        assertTrue(settings.strings.isEmpty())
+        assertTrue(settings.ints.isEmpty())
+        assertTrue(file.exists()) // Uncertain output is preserved, not silently deleted.
+    }
+
+    @Test fun corruptedRekeyReadbackPreservesRollbackAndOldSettings() {
+        val file = InMemoryByteStore(); val backup = InMemoryByteStore(); val settings = InMemorySettings()
+        val vault = PasswordVault(file, backup, settings)
+        assertEquals(VaultWriteResult.Saved, vault.create(password))
+        val prior = file.read(); val strings = HashMap(settings.strings); val ints = HashMap(settings.ints)
+        file.afterWrite = { file.bytes = byteArrayOf(1, 2, 3) }
+        val result = vault.changePassword(password, "replacement-password") as PasswordVault.ReKey.Failed
+        assertEquals(VaultWriteError.IO_FAILURE, result.error)
+        assertTrue(prior.contentEquals(backup.read()))
+        assertEquals(strings, settings.strings)
+        assertEquals(ints, settings.ints)
+        assertTrue(PasswordVault(backup, InMemoryByteStore(), InMemorySettings()).open(password) is PasswordVault.Open.Unlocked)
+    }
+
     private class InMemoryByteStore : AtomicByteStore {
         var bytes: ByteArray? = null
         var failWrites = false

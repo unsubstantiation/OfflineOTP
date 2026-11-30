@@ -19,17 +19,27 @@ class SharedPersistenceWorkflowTest(unittest.TestCase):
         source = text('core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/PasswordVault.kt')
         create = source.split('fun create(password: String, initialEntries:', 1)[1].split('fun open(', 1)[0]
         rekey = source.split('fun changePassword(', 1)[1].split('private fun provisionCredentials', 1)[0]
-        for block in [create, rekey]:
-            self.assertIn('CredentialSettings()', block)
-            self.assertLess(block.index('writeEncrypted('), block.index('candidateSettings.publish(settings)'))
+        self.assertIn('PasswordVaultTransaction().create(', create)
+        self.assertIn('PasswordVaultTransaction().rekey(', rekey)
+        self.assertIn('CredentialSettings()', rekey)
+        self.assertIn('override fun promote()', rekey)
+        self.assertIn('override fun publish()', rekey)
+        self.assertLess(rekey.index('writeEncrypted('), rekey.index('candidateSettings).publish(settings)'))
         self.assertNotIn('restoreBackup()', rekey)
         self.assertNotIn('rollbackSettings', rekey)
-        self.assertIn('PersistenceWorkflow(true, false)', rekey)
-        self.assertIn('check(workflow.backedUp())', rekey)
-        self.assertIn('check(workflow.promoted())', rekey)
+        self.assertNotIn('PersistenceWorkflow(true, false)', rekey)
+        common = text('shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/PasswordVaultTransaction.kt')
+        self.assertLess(common.index('port.authenticate()'), common.index('port.backup()'))
+        self.assertLess(common.index('port.backup()'), common.index('port.prepare()'))
+        self.assertLess(common.index('port.promote()'), common.index('port.publish()'))
+        self.assertIn('finally { port.finish(saved) }', common)
         encrypted = source.split('private fun writeEncrypted', 1)[1]
-        self.assertLess(encrypted.index('VaultContainer.openWithKey(key, ciphertext)'), encrypted.index('vaultFile.writeAtomic(ciphertext)'))
-        self.assertIn('PersistenceWorkflow(false, false)', encrypted)
+        self.assertIn('VaultSaveExecutor().save(document,', encrypted)
+        save = text('shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/VaultSaveExecutor.kt')
+        self.assertLess(save.index('port.open(candidate)'), save.index('port.writeAtomic(candidate)'))
+        self.assertLess(save.index('port.writeAtomic(candidate)'), save.index('port.read()'))
+        self.assertIn('check(authenticated.contentEquals(plain))', save)
+        self.assertIn('check(readback.contentEquals(candidate))', save)
 
     def test_android_journal_retains_native_locks_and_uses_shared_commit_recovery_policy(self):
         source = text('app/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/DatabaseHelper.kt')
