@@ -36,6 +36,29 @@ class FirstRunBackupRestoreTest(unittest.TestCase):
         self.assertIn("NewVaultRestoreDialog(", (ROOT / "desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt").read_text())
         self.assertIn("NewVaultRestoreDialog(", (ROOT / "ui-foundation/src/iosMain/kotlin/com/fairuniversal/offlineotp/ui/unlock/NewVaultRestoreViewController.kt").read_text())
 
+    def test_first_run_submit_uses_common_controller_and_one_use_capability(self):
+        bridge = (ROOT / 'ui-foundation/src/iosMain/kotlin/com/fairuniversal/offlineotp/ui/unlock/NewVaultRestoreViewController.kt').read_text()
+        self.assertIn('PortableNewVaultRestoreController()', bridge)
+        self.assertIn('controller.submit(actions,', bridge)
+        self.assertIn('busy = controller.busy', bridge)
+        self.assertIn('actions.dismiss(completion.message)', bridge)
+        self.assertNotIn('actions.restore(', bridge)
+        self.assertNotIn('actions.restoreSelected(', bridge)
+        host = (ROOT / 'ios/App/Sources/ComposeUnlockHost.swift').read_text().split('final class RestoreCoordinator:', 1)[1]
+        for marker in ('func execute(request: PortableNewVaultRestoreRequest)', 'request.takeCredentials()',
+                       'Int64(store.generation) == request.generation', 'format: request.format',
+                       'data = Data()', 'store.reportFirstRunRestoreResult(message)', 'UIScene.didEnterBackgroundNotification',
+                       'UIApplication.shared.applicationState != .background'):
+            self.assertIn(marker, host)
+        self.assertNotIn('func restoreSelected(', host)
+        self.assertNotIn('func restore(backupPassword:', host)
+        store = (ROOT / 'ios/App/Sources/VaultStore.swift').read_text()
+        restore = store.split('public func restoreNewVault(', 1)[1].split('private func create(', 1)[0]
+        self.assertIn('PortableNewVaultRestoreInput.shared.validationError(', restore)
+        self.assertNotIn('newPassword.count', restore)
+        self.assertIn('hasVault = vault.isInitialized', restore)
+        self.assertIn('PortableNewVaultRestoreInput.shared.recoveryMessage()', restore)
+
 
 if __name__ == "__main__":
     unittest.main()

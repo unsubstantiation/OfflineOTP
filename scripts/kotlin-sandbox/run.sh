@@ -45,6 +45,7 @@ CORE_SOURCES=(
     "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/IosPreferencesCodec.kt"
     "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/SshEntryCodec.kt"
     "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/MigrationAccountCollector.kt"
+    "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/MigrationImportWorkflow.kt"
     "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/MigrationPresentation.kt"
     "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/ProvisioningEntryCodec.kt"
     "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/ThunderbirdEntryCodec.kt"

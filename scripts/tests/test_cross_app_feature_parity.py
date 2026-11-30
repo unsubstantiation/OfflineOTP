@@ -97,7 +97,7 @@ class CrossAppFeatureParityTest(unittest.TestCase):
         # Text otpauth:// URI import
         self.assertIn("otpUriInput", android_dialog)
         self.assertIn("fun importQrPayload(", desktop_coord)
-        self.assertIn("store.importUri(", ios_backup)
+        self.assertIn("store.importPayload(text, allowDuplicateIssuer: request.allowAdditional)", ios_backup)
 
         # Multi-tag filtering (OR / AND / SINGLE + Untagged) & Tag editing
         self.assertIn('PortableChip(label: "Untagged"', ios_backup)

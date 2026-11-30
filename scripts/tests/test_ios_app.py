@@ -719,7 +719,7 @@ class IosAppTest(unittest.TestCase):
         host = (SOURCES / "ComposeVaultHost.swift").read_text(encoding="utf-8")
         self.assertIn('PortableRow("qrCamera", "Scan an otpauth:// QR code…")', (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultSettingsSurfaces.kt').read_text())
         self.assertIn('func importUriPayload(_ text: String)', host)
-        self.assertIn("store.importPayload(text)", host)
+        self.assertIn("store.importPayload(text, allowDuplicateIssuer: request.allowAdditional)", host)
         root = (SOURCES / "AppRootViewController.swift").read_text(encoding="utf-8")
         self.assertIn('if kind == "qrCamera" { self.scanQr() }', root)
         self.assertIn("QrCaptureViewController(", root)
@@ -759,7 +759,7 @@ class IosAppTest(unittest.TestCase):
                          "Invalid Google Authenticator export. No accounts from this code were imported."):
             self.assertIn(sentence, wording)
         store = (SOURCES / "VaultStore.swift").read_text()
-        self.assertIn("MigrationAccountCollector(generation:", store)
+        self.assertIn("MigrationImportWorkflow(generation:", store)
         self.assertIn("MigrationPresentation.shared.progress(", store)
 
     def test_an_identical_account_is_decided_the_way_entry_equals_decides_it(self):

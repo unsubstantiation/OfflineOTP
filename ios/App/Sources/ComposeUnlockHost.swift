@@ -275,7 +275,7 @@ final class AboutComposeViewController: UIViewController {
 /// Native vault/store adapter for the shared first-run restore dialog.
 final class RestoreCoordinator: NSObject, NewVaultRestoreActions {
     let store: VaultStore
-    let data: Data
+    private var data: Data
     let presentation = NewVaultRestorePresentation(backupName: "Selected encrypted backup")
     var onDismiss: (() -> Void)?
     private var active = true
@@ -283,27 +283,35 @@ final class RestoreCoordinator: NSObject, NewVaultRestoreActions {
     init(store: VaultStore, data: Data) {
         self.store = store
         self.data = data
+        super.init()
+        NotificationCenter.default.addObserver(self, selector: #selector(backgrounded),
+            name: UIScene.didEnterBackgroundNotification, object: nil)
+    }
+    deinit { NotificationCenter.default.removeObserver(self) }
+    @objc private func backgrounded() { dismiss(message: nil) }
+
+    func context() -> PortableNewVaultRestoreContext {
+        PortableNewVaultRestoreContext(generation: Int64(store.generation), hasVault: store.hasVault,
+            unlocked: store.isUnlocked, hasFile: !data.isEmpty, permitted: active && UIApplication.shared.applicationState != .background)
     }
 
-    func restore(backupPassword: String, newPassword: String, confirmation: String) -> String? {
-        guard active, !store.hasVault, !store.isUnlocked else { return "A vault already exists here." }
-        return store.restoreNewVault(encrypted: data, backupPassword: backupPassword,
-                                     newPassword: newPassword, confirmation: confirmation)
-            ? nil : (store.message ?? "The backup could not be restored.")
+    func execute(request: PortableNewVaultRestoreRequest) -> PortableNewVaultRestoreResult {
+        guard active, UIApplication.shared.applicationState != .background, !store.hasVault, !store.isUnlocked, !data.isEmpty,
+              Int64(store.generation) == request.generation, let credentials = request.takeCredentials() else {
+            return PortableNewVaultRestoreResult(saved: false, recoveryRequired: false, safeError: "Open the backup again before restoring.")
+        }
+        let saved = store.restoreNewVault(encrypted: data, backupPassword: credentials.backupPassword,
+            newPassword: credentials.vaultPassword, confirmation: credentials.vaultPassword,
+            format: request.format, andOtpVariant: request.variant)
+        return PortableNewVaultRestoreResult(saved: saved, recoveryRequired: !saved && store.hasVault, safeError: store.message)
     }
 
-    func restoreSelected(backupPassword: String, newPassword: String, confirmation: String, format: String, andOtpVariant: String) -> String? {
-        guard active, !store.hasVault, !store.isUnlocked else { return "A vault already exists here." }
-        return store.restoreNewVault(encrypted: data, backupPassword: backupPassword,
-            newPassword: newPassword, confirmation: confirmation, format: format, andOtpVariant: andOtpVariant)
-            ? nil : (store.message ?? "The backup could not be restored.")
-    }
-
-    func dismiss() {
+    func dismiss(message: String?) {
+        if let message { store.reportFirstRunRestoreResult(message) }
         close()
         onDismiss?()
     }
-    func close() { active = false; presentation.close() }
+    func close() { active = false; data = Data(); presentation.close() }
 }
 
 final class RestoreComposeViewController: UIViewController {

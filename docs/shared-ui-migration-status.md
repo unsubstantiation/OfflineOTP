@@ -1037,3 +1037,174 @@ protection was introduced. The production failure remains undiagnosed; the next
 Apple simulator run must supply nativeStage/errorDomain/errorCode. All 888 Python
 checks, architecture boundaries and whitespace checks pass locally. No Swift
 build or native simulator execution ran in this Linux workspace.
+
+### Remaining-submit follow-up: first-run restore
+
+First-run restore now uses a toolkit-free common controller for selected-format
+and password validation, one-use typed credentials, duplicate blocking, synchronous
+capability orchestration, completion and cleanup. The iOS composition binds to
+that controller instead of implementing its own submit/error decisions. The two
+native restore callback methods were deleted; one typed port rechecks the active
+owner, foreground state, selected file and generation before mutation. Dismissal
+and backgrounding close the presentation and release the selected file.
+
+The direct store capability uses the same common input validation. Existing common
+RestoreWorkflow, decode/merge policy, exclusive creation and authentication still
+own the storage operation. Success requires both creation and unlocked adoption
+with the expected two authority transitions (begin-unlock, then key adoption).
+Ordinary failures permit explicit retries only against current capability state.
+If creation leaves an existing/pending vault or adoption fails after writing, the
+store marks that location initialized and common completion closes with recovery
+instructions rather than offering another first-run creation. Common completion
+text is preserved on the native store when dismissing, including recovery guidance.
+
+Nine portable tests cover format/password bounds, no-execution admission refusal,
+one-use redaction, duplicates, success authority, uncertain creation, explicit
+retry, stale/cancelled results, exception sanitization and unavailable post-execution
+state. All 134 portable Kotlin tests pass (JVM 11, -Werror), all 889 Python checks
+pass, and architecture boundary/whitespace checks pass. No Swift build ran. Compose/
+Kotlin Native compilation and native first-run integration remain unverified.
+The handoff is explicitly synchronous; moving it off-thread requires a separate
+review of mutation authority, source identity and cancellation. Immutable-string
+cleanup releases references, not physical contents.
+
+Step 1 remains incomplete: migration and multi-code collection, remaining URI/QR/
+file-import and interchange/export orchestration, automatic-backup configuration
+and hardware workflows remain. Android/desktop adoption and broader screen/
+navigation ownership are also unfinished. The native coordinated-backup failure
+still needs the previously added Foundation stage/error-code evidence; it is not
+fixed or reclassified by this first-run restore work.
+
+### Email selection exports follow-up
+
+FairEmail and Thunderbird export selection forms, initial selection, validation, pending
+requests, errors, cancellation and result-delivery admission now live in the portable
+controller. The selection snapshot binds to the opening persisted revision and session;
+changed lists cannot silently export different accounts at reused indices. Native code
+supplies eligible records and generates the existing formats, then hands bytes to the
+export presenter only after common completion accepts the result. Superseded Swift
+selection rendering and draft parsing were removed, without a fallback path.
+
+Validation: 139 portable Kotlin tests passed (five new export lifecycle tests); 890 Python
+checks completed successfully (three skipped), shared boundary checks and diff whitespace checks passed.
+These are JVM/source checks, not Apple integration evidence; no Swift/Xcode build was run.
+Migration/multi-code import, remaining import/interchange including LinSCP, automatic
+backup and hardware workflow ownership remain unfinished parts of step 1.
+
+### LinSCP export submission follow-up
+
+LinSCP export now uses a common operation-scoped candidate/revision snapshot, raw selection
+admission, password validation, one-use redacted password request, pending state, failure/retry
+and cancellation/result admission. Switching plain/encrypted mode releases hidden password
+drafts. The Compose selection callback now updates common state rather than a Swift selection
+set; malformed selections are rejected instead of silently compacted. Native code retains
+record lookup and the existing codec capability, rechecks revision/session/eligibility before
+execution, and delivers bytes only after accepted common completion. The prior Swift export
+validation and direct ungated file handoff were deleted, without a compatibility path.
+
+Validation: 145 portable Kotlin tests passed, including six LinSCP export lifecycle tests;
+890 Python checks completed successfully (two skipped); shared boundary and diff checks passed.
+No Swift/Xcode builds were run. These are not Apple integration results. LinSCP import/read/key
+orchestration remains native and unfinished, as do migration/multi-code imports, remaining
+URI/QR/file orchestration, automatic backups and hardware workflow adoption.
+
+### LinSCP read/import submission follow-up
+
+Common Kotlin now owns LinSCP read/import admission, password/key-size validation, one-use
+redacted read credentials, decoded-candidate projection and selection, busy/error/retry state,
+and cancellation/completion admission. Password or selected-key changes invalidate the decoded
+selection; a reread starts with no selection. Empty, malformed, duplicate, out-of-range and
+candidate-count-mismatched selections fail closed. The native host retains file/key buffers,
+codec calls (including format detection and binary master-key adaptation), record lookup and
+persistence capabilities, and publishes candidates/results only after common acceptance.
+Successful import clears native source/key/candidate buffers explicitly before dismissal;
+background/dismissal cleanup remains in force. Superseded Swift epoch/selection storage,
+read/import form validation and native summary construction were removed. The obsolete
+selection-to-native effect fields were deleted rather than retained as compatibility APIs.
+
+Validation: 152 portable Kotlin tests passed, including seven new read/import lifecycle tests;
+891 Python checks completed successfully (three skipped); shared boundary and whitespace checks
+passed. No Swift/Xcode builds were run; JVM/source checks are not native integration evidence.
+This does not complete step 1: migration/multi-code collection, URI/QR/file orchestration,
+automatic backups, hardware workflows, and broader all-platform adoption remain unfinished.
+
+### Link/camera/QR-image payload submission follow-up
+
+A toolkit-free common payload controller now sequences pasted links, camera scans and QR-image
+imports through one synchronous capability port. It owns private image/retry payload references,
+one-use redacted request handoff, duplicate-issuer consent/retry, busy/error presentation,
+migration progress versus ready-to-confirm decisions, fresh-authority confirmation and terminal
+publication/dismissal. Native capability calls recheck foreground/unlocked/generation admission
+immediately before parsing/mutation. Incomplete migration parts never reach confirmation;
+failed confirmation cancels its stored ticket. Cancellation and stale results cannot publish
+success or initiate a late migration confirmation. Camera progress now opens the common import
+surface, keeping the existing dismissal/background collection cleanup reachable.
+
+Deleted the duplicated Swift pasted/camera/image outcome trees and native private image/retry
+state. Swift now maps capability outcomes and publishes only accepted common completion effects.
+The existing shared domain migration collector is still reached through VaultStore; native
+entry adaptation, pending migration storage, commit capability, and format parsing remain there.
+This is not completion of migration collection's remaining native orchestration or file-picker
+orchestration, nor of automatic backups/hardware/all-platform adoption.
+
+Validation: 160 portable Kotlin tests passed (eight new payload lifecycle tests), 892 Python
+checks completed successfully (two skipped), shared boundary and whitespace checks passed.
+No Swift/Xcode builds were run. These are JVM/source checks, not native integration evidence.
+
+### Migration collection and preview ownership follow-up
+
+`MigrationImportWorkflow` now owns collection creation/status handling, ordered completion,
+common preview preparation (including the existing blank-artwork behavior), the pending
+entry document and its generation-bound one-use confirmation. Duplicate/foreign/malformed
+codes preserve an incomplete batch; stale/locked/cancelled operations release it. Any rejected
+confirmation, including a premature confirmation with no pending document, destroys retained
+collection/preview material. Explicit preview identity checks use the shared ordered account
+identity semantics; caller-supplied metadata is never persisted in place of the owned preview.
+
+Deleted Swift's collector/status switch, pending migration entry list, confirmation ticket and
+preview mutation loop. VaultStore is now an adapter for status/preview projection and the
+existing atomic merge/commit capability. It still performs native record adaptation and the
+persistence-side merge/stamping loop; this does not claim that remaining native mutation work
+or all-platform adoption is complete. Automatic backups, hardware and remaining file-import
+orchestration also remain unfinished parts of step 1.
+
+Validation: all 157 shared-domain common JVM tests passed (seven new workflow tests); 893 Python
+checks completed successfully (two skipped); shared-boundary and whitespace checks passed.
+The common Kotlin sources/tests compiled with warnings treated as errors. The JVM run uses
+kotlin-test's default asserter (the local JUnit shim's non-null message overload is incompatible
+with kotlin-test-junit's nullable assertion messages). No Swift/Xcode builds were run and no
+Apple integration result is implied. The earlier 160 portable presentation tests preceded
+this domain-only follow-up.
+
+### Apple coordination failure follow-up (reported native run: 172 tests, one failure)
+
+The supplied Kotlin/Native simulator run reached `FOUNDATION_ERROR` with Cocoa code 512 and
+zero accessor invocations. This rules out the backup executor/readback/prune code as the stage
+of this failure; it does not identify the underlying Foundation cause. Changed the directory
+access intent from `NSFileCoordinatorWritingForMerging` to ordinary writing options (`0uL`):
+backup creation/pruning changes directory children and does not merge document versions.
+Coordination remains mandatory with the provider-supplied URL and exactly-one-accessor checks;
+no direct filesystem fallback or test skip was introduced.
+
+Added path-free diagnostics for the standard underlying NSError's domain/category and numeric
+code (never its description, paths, arbitrary userInfo, or bytes). Expanded the Apple regression
+test to assert completed-stage/single-accessor success and added exception containment/reuse
+and non-file URL rejection coverage. These native tests have NOT been run here: this workspace
+is Linux and cannot execute Foundation/simulator tests. The intent change is a candidate fix,
+not a verified resolution of error 512. Rerun `:shared-domain:iosSimulatorArm64Test` on the Apple
+runner; if it still fails, the assertion now includes the underlying domain/code.
+
+Local validation: 893 Python checks completed successfully (three skipped), shared boundary
+checks and `git diff --check` passed. No Swift/Xcode builds were run. The AGP commonTest host-test
+warning and compiler thread-count warning in the supplied log are not the failing assertion.
+
+### Reported Swift compile diagnostic: optional entry kind
+
+Read the existing iOS build run 46363707748 check annotations (no build launched). The actual
+compiler error omitted from the pasted command tail was `ComposeVaultHost.swift:2154:38:
+value of optional type 'EntryKind?' must be unwrapped`. Fixed the general editor's capability
+argument from `entry?.kind.rawValue` to `entry?.kind?.rawValue`. This preserves nil for the common
+controller's existing missing-kind rejection, rather than coercing unknown kinds or force
+unwrapping them. Added a source regression assertion. Local validation: 893 Python checks
+completed successfully (three skipped), boundaries and whitespace checks passed. No Swift
+compiler/Xcode build was run; native compilation still requires the Apple CI rerun.

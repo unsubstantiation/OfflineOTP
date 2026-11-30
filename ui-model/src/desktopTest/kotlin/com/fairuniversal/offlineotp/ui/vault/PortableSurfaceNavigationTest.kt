@@ -541,7 +541,7 @@ class PortableSurfaceNavigationTest {
         assertTrue(controller.draftSnapshot().isEmpty())
     }
 
-    @Test fun backupModeChangesDropOnlyCredentialsAndSelectionsAreNotDraftValues() {
+    @Test fun backupModeChangesDropOnlyCredentialsAndSelectionsRemainCommonDraftValues() {
         val controller = PortableVaultController()
         controller.open("automaticBackup", 1, false)
         controller.replaceDraft(mapOf("automaticPassword" to "secret", "automaticConfirmation" to "secret", "minutes" to "15"))
@@ -549,7 +549,7 @@ class PortableSurfaceNavigationTest {
         assertEquals(mapOf("minutes" to "15", "automaticVaultCopy" to "true"), controller.draftSnapshot())
         controller.open("linScpImport", 1, false)
         controller.change("linScpImportSelected", "1,2", true, false)
-        assertTrue(controller.draftSnapshot().isEmpty())
+        assertEquals("1,2", controller.draftSnapshot()["selectedIndices"])
     }
 
     @Test fun controllerRejectsInactiveReadOnlyAndBusyChanges() {
@@ -576,20 +576,15 @@ class PortableSurfaceNavigationTest {
         assertFalse(controller.change("automaticVaultCopy", "false", true, false).invalidateCredentialWork)
     }
 
-    @Test fun controllerRoutesSelectionWithoutRetainingDraftSecretsOrLosingWideIndices() {
+    @Test fun controllerRetainsRawSelectionForWholeInputValidationWithoutLosingWideIndices() {
         val controller = PortableVaultController()
-        controller.navigation.open("linScpImport", 1)
-        val selection = controller.change("linScpImportSelected", "1,1,invalid,4294967296,-2,", true, false)
-        assertTrue(selection.accepted)
-        assertTrue(selection.replacesSelection)
-        assertEquals(listOf("1", "4294967296", "-2"), selection.selectedIndices)
-        val cleared = controller.change("linScpSelectedIndices", "", true, false)
-        assertTrue(cleared.replacesSelection)
-        assertTrue(cleared.selectedIndices.isEmpty())
-        val password = controller.change("password", "sensitive", true, false)
-        assertFalse(password.replacesSelection)
-        assertTrue(password.selectedIndices.isEmpty())
-        controller.navigation.open("passwordEdit:stable-id", 2)
+        controller.openLinScpImport(1)
+        val raw = "1,1,invalid,4294967296,-2,"
+        assertTrue(controller.change("linScpImportSelected", raw, true, false).accepted)
+        assertEquals(raw, controller.draftSnapshot()["selectedIndices"])
+        assertTrue(controller.change("linScpImportSelected", "", true, false).accepted)
+        assertEquals("", controller.draftSnapshot()["selectedIndices"])
+        controller.open("passwordEdit:stable-id", 2, false)
         assertTrue(controller.change("password", "", true, false).accepted)
     }
 

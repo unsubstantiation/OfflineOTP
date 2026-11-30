@@ -161,7 +161,7 @@ class SharedAutomaticBackupTest(unittest.TestCase):
             self.assertNotIn('coordinationError', swift)
         native = read('shared-domain/src/iosMain/kotlin/com/fairuniversal/offlineotp/domain/IosBackupCoordinator.kt')
         for marker in ['NSFileCoordinator(filePresenter = null)', 'coordinateWritingItemAtURL(',
-                       'NSFileCoordinatorWritingForMerging', 'error.value == null && !accessorFailed',
+                       'options = 0uL', 'error.value == null && !accessorFailed',
                        'val coordinatedUrl = checkNotNull(coordinated)', 'val path = checkNotNull(coordinatedUrl.path)', 'NSDate()', 'NSUUID()']:
             self.assertIn(marker, native)
         for diagnostic in ['NSCocoaErrorDomain', 'NSPOSIXErrorDomain', 'errorCode = failure.code',
@@ -169,10 +169,17 @@ class SharedAutomaticBackupTest(unittest.TestCase):
                            'accessorInvocations == 1']:
             self.assertIn(diagnostic, native)
         self.assertNotIn('localizedDescription', native)
-        self.assertNotIn('failure.userInfo', native)
+        self.assertNotIn('NSFileCoordinatorWritingForMerging', native)
+        self.assertIn('failure.userInfo[NSUnderlyingErrorKey] as? NSError', native)
+        self.assertIn('underlyingErrorCode = underlying?.code', native)
+        self.assertNotIn('userInfo.toString()', native)
+        self.assertNotIn('userInfo.entries', native)
         test = read('shared-domain/src/iosTest/kotlin/com/fairuniversal/offlineotp/domain/AppleBackupCoordinatorTest.kt')
         self.assertIn('nativeStage=${nativeCoordinator.stage}', test)
         self.assertIn('errorCode=${nativeCoordinator.errorCode}', test)
+        self.assertIn('underlyingCode=${nativeCoordinator.underlyingErrorCode}', test)
+        self.assertIn('fun accessorExceptionFailsClosedAndCoordinatorCanBeReused()', test)
+        self.assertIn('fun nonFileUrlIsRejectedWithoutInvokingAccessor()', test)
         common = read(DOMAIN + 'BackupCoordination.kt')
         self.assertIn('invocations == 1', common)
         self.assertIn('finally { accepting = false }', common)

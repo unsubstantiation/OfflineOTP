@@ -60,7 +60,12 @@ class AppleBackupCoordinatorTest {
                 "Coordinated local write must succeed: coordinated=$coordinated, accessorCalled=$accessorCalled, " +
                     "stage=$stage, failure=$executionFailure, nativeStage=${nativeCoordinator.stage}, " +
                     "nativeInvocations=${nativeCoordinator.accessorInvocations}, " +
-                    "errorDomain=${nativeCoordinator.errorDomain}, errorCode=${nativeCoordinator.errorCode}")
+                    "errorDomain=${nativeCoordinator.errorDomain}, errorCode=${nativeCoordinator.errorCode}, " +
+                    "underlyingDomain=${nativeCoordinator.underlyingErrorDomain}, underlyingCode=${nativeCoordinator.underlyingErrorCode}")
+            assertEquals(1, nativeCoordinator.accessorInvocations)
+            assertEquals(IosBackupCoordinationStage.COMPLETED, nativeCoordinator.stage)
+            assertNull(nativeCoordinator.errorDomain)
+            assertNull(nativeCoordinator.underlyingErrorDomain)
             val directory = IosManagedBackupDirectory(root)
             val names = directory.regularNames()
             assertEquals(1, names.size, "Coordinated write must create one managed file")
@@ -74,4 +79,35 @@ class AppleBackupCoordinatorTest {
             assertEquals(1, directory.regularNames().size, "Coordinated prune must enforce retention")
         } finally { NSFileManager.defaultManager.removeItemAtPath(root, null) }
     }
+
+    @Test fun accessorExceptionFailsClosedAndCoordinatorCanBeReused() {
+        val root = NSTemporaryDirectory() + "offlineotp-coordination-failure-" + NSUUID().UUIDString
+        check(NSFileManager.defaultManager.createDirectoryAtPath(root, true, null, null))
+        try {
+            val coordinator = IosBackupDirectoryCoordinator(NSURL.fileURLWithPath(root, isDirectory = true))
+            assertFalse(coordinator.coordinate { throw IllegalStateException("accessor failure") })
+            assertEquals(1, coordinator.accessorInvocations,
+                "Foundation must reach the accessor before this test exercises exception containment")
+            assertEquals(IosBackupCoordinationStage.ACCESSOR_FAILED, coordinator.stage)
+            assertNull(coordinator.errorDomain)
+            var calls = 0
+            assertTrue(coordinator.coordinate { calls++ })
+            assertEquals(1, calls)
+            assertEquals(1, coordinator.accessorInvocations)
+            assertEquals(IosBackupCoordinationStage.COMPLETED, coordinator.stage)
+            assertNull(coordinator.errorDomain)
+            assertNull(coordinator.errorCode)
+            assertNull(coordinator.underlyingErrorDomain)
+            assertNull(coordinator.underlyingErrorCode)
+        } finally { NSFileManager.defaultManager.removeItemAtPath(root, null) }
+    }
+
+    @Test fun nonFileUrlIsRejectedWithoutInvokingAccessor() {
+        val coordinator = IosBackupDirectoryCoordinator(checkNotNull(NSURL.URLWithString("https://example.invalid/backup")))
+        var calls = 0
+        assertFailsWith<IllegalArgumentException> { coordinator.coordinate { calls++ } }
+        assertEquals(0, calls)
+        assertEquals(0, coordinator.accessorInvocations)
+    }
+
 }

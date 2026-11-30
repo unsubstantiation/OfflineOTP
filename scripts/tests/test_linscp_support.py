@@ -109,10 +109,28 @@ class LinScpSupportTest(unittest.TestCase):
         screens = (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultLinScpSurfaces.kt').read_text()
         self.assertIn('"linScpImport", "Import LinSCP Key/Sessions"', screens)
         self.assertIn('"linScpExport", "Export LinSCP Key/Sessions"', screens)
-        self.assertIn('linScpSurfaces.importScreen(', ios_backup_view)
-        self.assertIn('linScpSurfaces.exportScreen(', ios_backup_view)
+        self.assertIn('controller.linScpImportSurface(', ios_backup_view)
+        self.assertIn('controller.linScpExportSurface()', ios_backup_view)
         self.assertNotIn('func linScpImportSurface()', ios_backup_view)
         self.assertNotIn('func linScpExportSurface()', ios_backup_view)
+
+    def test_ios_linscp_import_is_common_admitted_and_native_buffers_are_cleared(self):
+        ios = (IOS / "App/Sources/ComposeVaultHost.swift").read_text()
+        common = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableVaultController.kt").read_text()
+        for retired in ("linScpEpoch", "linScpSelected", "linScpSurfaces.importScreen"):
+            self.assertNotIn(retired, ios)
+        read = ios.split("    private func readLinScpImport()", 1)[1].split("    private func submitLinScpImport()", 1)[0]
+        for token in ("controller.beginLinScpRead(", "request.takePassword()", "controller.completeLinScpRead(", "guard completion.accepted"):
+            self.assertIn(token, read)
+        submit = ios.split("    private func submitLinScpImport()", 1)[1].split("    private func exportLinScpSelection()", 1)[0]
+        self.assertIn("controller.beginLinScpImport(", submit)
+        self.assertIn("controller.completeLinScpImport(", submit)
+        self.assertLess(submit.index("guard completion.accepted"), submit.index("message(completion.message)"))
+        for token in ("linScpCandidates = []", "linScpPendingData = Data()", "linScpMasterKeyData = Data()"):
+            self.assertIn(token, submit)
+        self.assertNotIn('draft[', submit)
+        self.assertIn("class PortableLinScpReadRequest", common)
+        self.assertIn("linScpImportCandidates = null", common)
 
     def test_plain_export_is_explicit_and_both_imports_show_a_selection(self):
         form = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/LinScpExportDialog.kt").read_text()
@@ -122,9 +140,14 @@ class LinScpSupportTest(unittest.TestCase):
         self.assertNotIn("rememberSaveable", form)
         ios = (IOS / "App/Sources/ComposeVaultHost.swift").read_text()
         self.assertIn('draft["linScpPlain"] == "true"', ios)
-        self.assertIn("store.generation == epoch", ios)
-        self.assertIn("$0.compact() == candidate.compact()", ios)
-        self.assertIn("store.importLinScpSelection(chosen)", ios)
+        self.assertIn("request.authority == Int64(store.generation)", ios)
+        self.assertIn("request.revision == Int64(store.persistedRevision)", ios)
+        self.assertIn("controller.beginLinScpExport(", ios)
+        self.assertIn("controller.completeLinScpExport(", ios)
+        submission = ios.split("    private func exportLinScpSelection()", 1)[1].split("    private func submitPasswordEntry()", 1)[0]
+        self.assertLess(submission.index("guard completion.accepted"), submission.index("onExport("))
+        self.assertNotIn('draft[', submission)
+        self.assertIn("store.importLinScpSelection(indices.map { linScpCandidates[$0] })", ios)
         self.assertIn("masterKeyData: masterKey", ios)
         self.assertIn('case "linScpKey":', ios)
         self.assertIn("Warning: Exported secrets will be accessible by software on your device.",
