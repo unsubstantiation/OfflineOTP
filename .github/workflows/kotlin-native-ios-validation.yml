@@ -11,6 +11,7 @@ on:
       - '**/*.gradle'
       - 'gradle/**'
       - 'scripts/ios/select-test-simulator.py'
+      - 'scripts/ios/summarize-coordination-log.py'
       - '.github/workflows/kotlin-native-ios-validation.yml'
 
 permissions:
@@ -76,6 +77,23 @@ jobs:
           set -euo pipefail
           ./gradlew --no-daemon --init-script gradle/ci-maven-mirror.init.gradle --stacktrace :shared-domain:iosSimulatorArm64Test --device "$IOS_TEST_DEVICE" \
             2>&1 | tee reports/kotlin-native-ios/simulator-tests.log
+
+      - name: Summarize simulator coordination service diagnostics
+        if: failure() && env.IOS_TEST_DEVICE != ''
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Raw unified logs may include filesystem URLs. Never upload or echo them.
+          raw=$(mktemp)
+          trap 'rm -f "$raw"' EXIT
+          if xcrun simctl spawn "$IOS_TEST_DEVICE" log show --last 5m --style ndjson \
+            --predicate 'process == "filecoordinationd" OR subsystem CONTAINS[c] "filecoordination"' > "$raw" 2>/dev/null; then
+            python3 scripts/ios/summarize-coordination-log.py < "$raw" \
+              > reports/kotlin-native-ios/coordination-service-counts.json
+          else
+            printf '%s\n' '{"collectionUnavailable":true}' > reports/kotlin-native-ios/coordination-service-counts.json
+          fi
 
       - name: Summarize Kotlin test failures
         if: failure()
