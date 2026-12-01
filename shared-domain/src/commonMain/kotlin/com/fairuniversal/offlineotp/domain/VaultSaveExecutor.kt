@@ -8,16 +8,26 @@ interface VaultSavePort {
     @Throws(Exception::class) fun writeAtomic(candidate: ByteArray)
     @Throws(Exception::class) fun read(): ByteArray
 }
-enum class VaultSaveStage { INPUT, PREPARING, VERIFYING, PROMOTING, READBACK, COMPLETE }
+/** Serialized owner-local mutation admission. Reopening means constructing a fresh owner and
+ * authenticating persisted state, not clearing this flag. Reads remain available for recovery. */
+class VaultMutationAdmission {
+    var blocked: Boolean = false
+        private set
+    fun quarantine() { blocked = true }
+    fun requireWritable() { check(!blocked) { "Vault recovery required" } }
+    override fun toString() = "VaultMutationAdmission(redacted)"
+}
+enum class VaultSaveStage { RECOVERY_REQUIRED, INPUT, PREPARING, VERIFYING, PROMOTING, READBACK, COMPLETE }
 class VaultSaveException(val stage: VaultSaveStage) : Exception("Vault save failed")
 
 /** Shared verified-save transaction. No write occurs before exact candidate authentication; a
  * promotion/readback exception may mean persistence changed, so never delete or auto-roll back.
  * Caller holds the mutation lease and publishes live state only after successful return.
  */
-class VaultSaveExecutor {
+class VaultSaveExecutor(private val admission: VaultMutationAdmission = VaultMutationAdmission()) {
     @Throws(Exception::class)
     fun save(document: String, port: VaultSavePort) {
+        if (admission.blocked) throw VaultSaveException(VaultSaveStage.RECOVERY_REQUIRED)
         var stage = VaultSaveStage.INPUT
         var plain: ByteArray? = null
         var candidate: ByteArray? = null
@@ -39,7 +49,10 @@ class VaultSaveExecutor {
             stage = VaultSaveStage.READBACK
             readback = port.read()
             check(readback.contentEquals(candidate))
-        } catch (_: Exception) { throw VaultSaveException(stage) }
+        } catch (_: Exception) {
+            if (stage == VaultSaveStage.PROMOTING || stage == VaultSaveStage.READBACK) admission.quarantine()
+            throw VaultSaveException(stage)
+        }
         finally { plain?.fill(0); candidate?.fill(0); authenticated?.fill(0); readback?.fill(0) }
     }
     override fun toString() = "VaultSaveExecutor(redacted)"

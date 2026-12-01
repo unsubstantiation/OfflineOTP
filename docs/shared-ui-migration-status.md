@@ -1975,3 +1975,136 @@ Still no Apple execution of these new owners and no Swift/Xcode build. Remaining
 work includes Apple caller replacement/deletion, model mutation/session ownership,
 settings capabilities and explicit recovery quarantine. Cocoa 512 fixture correction
 remains pending simulator execution.
+
+### Step 2 — common mutation quarantine across save/create/rekey
+
+Added `VaultMutationAdmission` and injected one persistent admission instance into the
+Android/desktop PasswordVault's common save and transaction owners. Common save now
+quarantines after failed promotion/readback; create/rekey quarantines after uncertain
+promotion or settings publication. Subsequent create/rekey/save cannot run crypto,
+backup, promotion or publication effects through those owners. Pre-promotion failures
+remain retryable. The gate is terminal for that owner, not a flag cleared by a successful
+read or reauthentication; opening a fresh owner and authenticating disk state is required.
+No automatic rollback/deletion or temporary compatibility implementation was added.
+
+PasswordVault exposes recoveryRequired and its legacy backup/restore and explicit
+migration entry points respect an existing quarantine. Their independent native IO
+failure paths have not yet been migrated to this new common ownership and are not
+claimed to originate quarantine. Shared transaction errors retain current IO_FAILURE
+API mapping; migration uses the existing RecoveryRequired result. Apple admission
+adoption and platform error presentation remain unfinished.
+
+New common tests cover save/readback uncertainty, retry rejection with no capabilities
+called, cross-owner quarantine after publication failure, and retryable pre-promotion
+failure. A production rekey/publication-failure test now attempts rekey, save, backup,
+restore and migration on the same owner, proving unchanged promoted/rollback bytes and
+successful authentication through a freshly reopened owner.
+
+Validation: **278/278 common/JCA/JVM**, **448/448 core/app**, all sandbox checks,
+**918 Python checks OK (2 skipped)**; boundaries and whitespace pass. Logs:
+`/tmp/quarantine-{domain,core,sandbox,python}.log`. No Apple compilation/device execution
+or Swift/Xcode builds. Step 2 is not complete: Apple VaultStore replacement, common
+mutation/session ownership, settings and remaining backup/restore/migration ownership
+are still pending, as is provider integration evidence for step 1.
+
+### Step 2 — common explicit container-conversion transaction
+
+Moved the existing user-requested legacy-to-self-contained-container conversion sequencing
+from JVM PasswordVault into common `VaultContainerConversion`. This is preservation of
+an existing explicit feature, not a transitional fallback or automatic migration. The
+production JVM adapter provides authenticated crypto and file capabilities; common owns
+cancellation before reads/preparation, backup verification before promotion, exact promoted
+readback, buffer cleanup and shared mutation quarantine. An already authenticated container
+is a no-op. Ordinary open/save still never silently converts formats or publishes settings.
+
+Uncertain backup/promotion/readback errors now quarantine the shared owner, preserving both
+files. Retrying after such a failure requires reopening/authenticating persisted state;
+tests no longer bless blind same-owner retries after uncertain writes. Cancellation after
+a verified backup leaves it intact without quarantining the owner. The original encrypted
+source, candidate and verification-read buffers are cleared after use. External filesystem
+serialization assumptions are unchanged; this is not protection against arbitrary concurrent
+out-of-process file replacement.
+
+Tests cover ordering, no-op/cancellation, corrupt backup/promotion readback, quarantine,
+no rollback, persistent-buffer preservation and temporary-buffer cleanup. Updated production
+conversion failure/reopen tests and source wiring guards. **283/283 common/JCA/JVM**,
+**448/448 core/app**, all sandbox checks, **919 Python checks OK (2 skipped)**; shared
+boundaries and whitespace pass. Logs: `/tmp/conversion-{domain,core,sandbox,python}.log`.
+
+Still pending: Apple production adoption/deletion, shared mutation/session and settings
+ownership, and the separate backup/restore byte-copy paths. No Swift/Xcode builds or Apple
+integration validation were performed. Step 2 remains open.
+
+### Step 2 — common verified ciphertext preservation copies
+
+Moved PasswordVault.backup/restoreBackup raw-copy sequencing into common VaultByteCopy.
+The JVM provides read/write capabilities; common enforces bounded input, exact destination
+readback, temporary buffer cleanup and shared quarantine after uncertain destination IO.
+Removed the two duplicate native try/write/catch paths. Existing synchronized entry points
+and directionality remain unchanged. A source-read/input failure cannot mutate or quarantine;
+a destination failure cannot authorize retries, automatic rollback or cleanup deletion.
+
+These existing no-key byte-copy APIs do NOT authenticate GCM or document content and do NOT
+grant unlock/session authority. Their common owner deliberately makes no such claim. The
+rekey path authenticates current state before invoking its rollback-preservation capability;
+raw explicit restore still requires authentication before any subsequent unlock. Replacing
+that no-key restore surface with authenticated recovery remains unfinished security work.
+
+Tests cover exact copies, bounded-invalid/read failures, destination write/readback errors,
+corrupt readback, owned-buffer cleanup, persistent-buffer preservation and quarantined retry
+rejection. Added a production backup corruption test proving unchanged vault bytes and that
+successful authentication does not clear quarantine. Results: **286/286 common/JCA/JVM**,
+**449/449 core/app**, all sandbox checks, **920 Python checks OK (2 skipped)**; boundaries
+and whitespace pass. Logs: `/tmp/copy-{domain,core,sandbox,python}.log`.
+
+Step 2 remains open: Apple production adoption/deletion, common model mutation/session and
+settings ownership, authenticated recovery surface replacement and end-to-end platform
+validation. No Swift/Xcode builds or Apple execution evidence were produced.
+
+### Step 2 — remove unauthenticated rollback restore
+
+Repository caller audit found no production callers of the no-key PasswordVault.restoreBackup
+surface (only tests). Deleted that signature without a fallback or compatibility wrapper and
+replaced it with restoreBackup(key). Common VaultAuthenticatedRestore authenticates the exact
+rollback ciphertext and validates strict UTF-8 plus the complete portable entry document before
+any vault write. It then uses the common verified-copy pipeline for exact promoted readback,
+buffer cleanup and uncertain-write quarantine. JVM capability supplies key-based decryption only.
+Backup remains a no-key ciphertext preservation operation, not an unlock authority.
+
+Wrong keys and authenticated malformed documents leave the current vault untouched without
+quarantining (no persistent effect began). Quarantined owners cannot use restore to bypass the
+reopen requirement. Native callers still own session/key admission; restoration does not activate
+a session or publish credentials, and it does not automatically undo settings changes after rekey.
+
+Added common tests for authenticate-before-write, complete validation, source/plaintext cleanup,
+failed authentication and no reads through blocked admission; production tests prove wrong-key
+and malformed-document rejection with unchanged vault bytes. Results: **288/288 common/JCA/JVM**,
+**450/450 core/app**, all sandbox checks, **920 Python checks OK (2 skipped)**, boundaries and
+whitespace pass. Logs: `/tmp/recovery-{domain,core,sandbox,python}.log`.
+
+This closes the no-key JVM restore surface noted above, not step 2 overall. Apple production
+adoption/deletion, model mutation/session ownership, settings transaction ownership and platform
+integration evidence remain pending. No Swift/Xcode builds were run.
+
+### Step 2 — common authenticated full-vault snapshot admission
+
+Replaced JVM PasswordVault.snapshot's native read/check/open/return sequence with common
+VaultSnapshotExecutor. Common validates self-contained framing before authentication,
+then requires strict UTF-8 and complete entry-document validity before transferring the
+original ciphertext buffer. The JVM capability reads and decrypts only. No fallback to
+sidecar settings, conversion, re-encryption or unlock/session activation is performed.
+Plaintext is always cleared, and failed ciphertext is now cleared rather than merely
+released. Successful callers own the byte-identical snapshot and must clear it after use.
+Reads remain possible during quarantine for explicit export/recovery; this does not
+clear the mutation gate or authorize a new session.
+
+New tests cover byte-identity/ownership transfer, rejected legacy/malformed framing before
+crypto, malformed authenticated documents, invalid UTF-8, authentication failure, cleanup
+and redacted errors. Production/core existing snapshot and protocol vectors pass through
+this owner. **292/292 common/JCA/JVM**, **450/450 core/app**, all sandbox checks,
+**921 Python checks OK (2 skipped)**, boundaries and whitespace pass. Logs:
+`/tmp/snapshot-{domain,core,sandbox,python}.log`.
+
+Step 2 is still incomplete: Apple adoption/deletion of its vault workflows, common model
+mutation/session and settings ownership, and cross-platform integration evidence remain.
+No Swift/Xcode builds or Apple execution were performed in this slice.

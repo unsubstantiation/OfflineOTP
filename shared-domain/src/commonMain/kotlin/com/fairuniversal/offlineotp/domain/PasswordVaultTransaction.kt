@@ -25,7 +25,7 @@ class PasswordVaultTransactionResult internal constructor(val failure: Persisten
  * Sidecar settings are published only after a verified self-contained file is promoted. A failed
  * promotion/publication does not imply no mutation: preserve vault and rollback files for recovery.
  */
-class PasswordVaultTransaction {
+class PasswordVaultTransaction(private val admission: VaultMutationAdmission = VaultMutationAdmission()) {
     fun create(password: String, port: PasswordVaultTransactionPort): PasswordVaultTransactionResult =
         execute(password, port, false)
     fun rekey(password: String, port: PasswordVaultTransactionPort): PasswordVaultTransactionResult =
@@ -35,6 +35,7 @@ class PasswordVaultTransaction {
         var saved = false
         var mutating = false
         try {
+            if (admission.blocked) return failed(PersistenceWriteFailure.IO_FAILURE)
             // Preserve create's existing ALREADY_EXISTS precedence without deriving credentials.
             if (!rekey && !port.canInitialize().value) return failed(PersistenceWriteFailure.ALREADY_EXISTS)
             if (!validPassword(password)) return failed(PersistenceWriteFailure.INVALID_INPUT)
@@ -50,10 +51,15 @@ class PasswordVaultTransaction {
             saved = true
             return PasswordVaultTransactionResult(null)
         } catch (error: PasswordVaultTransactionException) {
+            if (mutating) admission.quarantine()
             return failed(if (mutating) PersistenceWriteFailure.IO_FAILURE else error.failure)
         } catch (_: IllegalArgumentException) {
+            if (mutating) admission.quarantine()
             return failed(if (mutating) PersistenceWriteFailure.IO_FAILURE else PersistenceWriteFailure.INVALID_INPUT)
-        } catch (_: Exception) { return failed(PersistenceWriteFailure.IO_FAILURE) }
+        } catch (_: Exception) {
+            if (mutating) admission.quarantine()
+            return failed(PersistenceWriteFailure.IO_FAILURE)
+        }
         finally { port.finish(saved) }
     }
     private fun validPassword(password: String): Boolean {

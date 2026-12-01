@@ -42,9 +42,41 @@ class SharedVaultOpenTest(unittest.TestCase):
         source = (ROOT / 'core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/PasswordVault.kt').read_text()
         create = source.split('fun create(password: String, initialEntries:', 1)[1].split('/**', 1)[0]
         rekey = source.split('fun changePassword(', 1)[1].split('/**', 1)[0]
-        self.assertIn('PasswordVaultTransaction().create(', create)
-        self.assertIn('PasswordVaultTransaction().rekey(', rekey)
+        self.assertIn('transactions.create(', create)
+        self.assertIn('transactions.rekey(', rekey)
         self.assertNotIn('writeEncrypted(', create)
         self.assertNotIn('writeEncrypted(', rekey)
         self.assertNotIn('PersistenceWorkflow', rekey)
         self.assertIn('override fun finish(transfer: Boolean)', source)
+
+    def test_explicit_conversion_uses_common_verified_transaction(self):
+        source = (ROOT / 'core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/PasswordVault.kt').read_text()
+        conversion = source.split('fun migrateToContainer(', 1)[1].split('/** Copies the current', 1)[0]
+        self.assertIn('VaultContainerConversion(mutationAdmission).convert(', conversion)
+        self.assertNotIn('PersistenceWorkflow', conversion)
+        common = (ROOT / 'shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/VaultContainerConversion.kt').read_text()
+        self.assertLess(common.index('port.readBackup()'), common.index('port.promote(candidate)'))
+        self.assertIn('check(rollback.contentEquals(original))', common)
+        self.assertIn('check(promoted.contentEquals(candidate))', common)
+        self.assertIn('admission.quarantine()', common)
+
+    def test_raw_copy_paths_use_common_readback_and_quarantine_owner(self):
+        source = (ROOT / 'core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/PasswordVault.kt').read_text()
+        self.assertIn('fun backup(): Boolean = copyBytes(vaultFile, backupFile)', source)
+        self.assertNotIn('fun restoreBackup():', source)
+        self.assertIn('fun restoreBackup(key: SecretKey): Boolean', source)
+        self.assertIn('VaultAuthenticatedRestore(mutationAdmission).restore(', source)
+        self.assertIn('VaultByteCopy(mutationAdmission).copy(', source)
+        owner = (ROOT / 'shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/VaultByteCopy.kt').read_text()
+        self.assertIn('check(readback.contentEquals(source))', owner)
+        self.assertIn('if (mutating) admission.quarantine()', owner)
+
+    def test_full_copy_export_uses_common_authenticated_snapshot_owner(self):
+        source = (ROOT / 'core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/PasswordVault.kt').read_text()
+        snapshot = source.split('fun snapshot(key: SecretKey)', 1)[1].split('/** Explicit, atomic migration', 1)[0]
+        self.assertIn('VaultSnapshotExecutor().snapshot(', snapshot)
+        self.assertNotIn('return bytes', snapshot)
+        owner = (ROOT / 'shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/VaultSnapshotExecutor.kt').read_text()
+        self.assertLess(owner.index('vaultHeader(bytes, bytes.size)'), owner.index('port.authenticate(bytes)'))
+        self.assertLess(owner.index('EntryDocumentCodec().decode(document)'), owner.index('transferred = true'))
+        self.assertIn('if (!transferred) source?.fill(0)', owner)

@@ -72,6 +72,28 @@ class PasswordVaultTransactionTest {
         assertEquals(listOf("authenticate", "backup", "finish"), port.events)
         assertEquals(false, port.transfer)
     }
+    @Test fun publicationFailureBlocksCreateRekeyAndSaveAcrossSharedOwners() {
+        val admission = VaultMutationAdmission()
+        val failed = Port().apply { failAt = "publish" }
+        assertFalse(PasswordVaultTransaction(admission).rekey("password", failed).saved)
+        assertTrue(admission.blocked)
+        for (rekey in listOf(false, true)) {
+            val retry = Port()
+            val owner = PasswordVaultTransaction(admission)
+            assertFalse((if (rekey) owner.rekey("password", retry) else owner.create("password", retry)).saved)
+            assertEquals(listOf("finish"), retry.events)
+            assertEquals(false, retry.transfer)
+        }
+        val untouched = object : VaultSavePort {
+            override fun seal(plaintext: ByteArray): ByteArray = error("must not prepare")
+            override fun open(candidate: ByteArray): ByteArray = error("must not authenticate")
+            override fun writeAtomic(candidate: ByteArray) = error("must not write")
+            override fun read(): ByteArray = error("must not read")
+        }
+        assertEquals(VaultSaveStage.RECOVERY_REQUIRED,
+            assertFailsWith<VaultSaveException> { VaultSaveExecutor(admission).save("[]", untouched) }.stage)
+    }
+
     @Test fun typedAuthenticationFailureSurvivesButPostPromotionFailureIsUncertainIo() {
         for (after in listOf(false, true)) {
             val events = mutableListOf<String>()
