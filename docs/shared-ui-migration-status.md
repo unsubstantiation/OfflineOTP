@@ -2209,3 +2209,22 @@ New tests verify category extraction, malformed/empty inputs, redaction and work
 cleanup. Native log collection still requires a hosted Apple run. No Swift/Xcode builds,
 coordination fallback, test skip or production workaround was introduced. Cocoa 512
 remains an unresolved integration blocker.
+
+### PR 190 validation blocked by hosted runner acquisition
+
+Checked PR 190's Kotlin Native run 46621881759 at head 24d21bf. Its check is reported
+as failed, but the job API reports cancelled with an empty steps array. Annotations say
+"The job was not acquired by Runner of type hosted even after multiple attempts" and
+identify macOS arm64 capacity constraints. Thus no compilation, simulator tests or new
+coordination-service diagnostics ran; this result is NOT a new Cocoa 512 reproduction.
+All three CodeQL analyses and the aggregate CodeQL check passed.
+
+Both failed-only and full gh run rerun attempts were rejected with "cannot be rerun; its
+workflow file may be broken". This generic CLI message is not proof of a YAML defect;
+the run annotation establishes that runner acquisition failed. Retaining the same Apple
+Silicon runner, Kotlin-only validation and strict provider assertions; no architecture
+switch, test skip or coordination workaround is justified by a capacity failure.
+
+A follow-up PR synchronization requests the unchanged validation again. It must obtain
+a runner and execute tests before service-level diagnostics or Apple compilation evidence
+can be evaluated. No native success, Cocoa 512 resolution or Swift/Xcode build is claimed.
