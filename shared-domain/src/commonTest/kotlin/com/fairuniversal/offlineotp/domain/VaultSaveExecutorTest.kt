@@ -51,6 +51,25 @@ class VaultSaveExecutorTest {
         assertEquals(listOf("seal", "open", "write", "read"), port.events)
         assertTrue(port.buffers.all { bytes -> bytes.all { it == 0.toByte() } })
     }
+    @Test fun ambiguousSaveQuarantinesEveryOwnerSharingAdmission() {
+        val admission = VaultMutationAdmission()
+        val port = Port().apply { failAt = "read" }
+        assertFailsWith<VaultSaveException> { VaultSaveExecutor(admission).save("[]", port) }
+        assertTrue(admission.blocked)
+        val retry = Port()
+        assertEquals(VaultSaveStage.RECOVERY_REQUIRED,
+            assertFailsWith<VaultSaveException> { VaultSaveExecutor(admission).save("[]", retry) }.stage)
+        assertTrue(retry.events.isEmpty())
+        assertEquals("VaultMutationAdmission(redacted)", admission.toString())
+    }
+    @Test fun prePromotionFailureDoesNotQuarantineOrAuthorizeAnyWrite() {
+        val admission = VaultMutationAdmission()
+        val port = Port().apply { wrongDocument = true }
+        assertFailsWith<VaultSaveException> { VaultSaveExecutor(admission).save("[]", port) }
+        assertFalse(admission.blocked)
+        assertFalse("write" in port.events)
+        VaultSaveExecutor(admission).save("[]", Port())
+    }
     @Test fun malformedDocumentDoesNotReachCryptoOrStorage() {
         for (document in listOf("{}", "[null]", "\uD800")) {
             val port = Port()

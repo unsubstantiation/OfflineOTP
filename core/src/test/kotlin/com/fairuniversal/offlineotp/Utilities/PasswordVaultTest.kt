@@ -191,7 +191,7 @@ class PasswordVaultTest {
         assertTrue(backupFile.bytes!!.contentEquals(vaultFile.bytes!!))
 
         vaultFile.bytes = ByteArray(0)
-        assertTrue(vault.restoreBackup())
+        assertTrue(vault.restoreBackup(key))
         val restored = vault.open(password) as PasswordVault.Open.Unlocked
         assertEquals(1, restored.entries.size)
         assertEquals("Issuer", restored.entries[0].getIssuer())
@@ -316,11 +316,15 @@ class PasswordVaultTest {
         backup.failWrites = true
         assertEquals(VaultWriteError.BACKUP_FAILED, (vault.migrateToContainer(password) as VaultWriteResult.Rejected).error)
         assertTrue(prior.contentEquals(file.bytes!!))
+        assertTrue(vault.recoveryRequired)
+        val promotionAttempt = PasswordVault(file, backup, settings)
         backup.failWrites = false; file.failWrites = true
-        assertTrue(vault.migrateToContainer(password) is VaultWriteResult.Rejected)
+        assertTrue(promotionAttempt.migrateToContainer(password) is VaultWriteResult.Rejected)
         assertTrue(prior.contentEquals(file.bytes!!)); assertTrue(prior.contentEquals(backup.bytes!!))
+        assertTrue(promotionAttempt.recoveryRequired)
         file.failWrites = false
-        assertEquals(VaultWriteResult.Saved, vault.migrateToContainer(password))
+        val reopened = PasswordVault(file, backup, settings)
+        assertEquals(VaultWriteResult.Saved, reopened.migrateToContainer(password))
         assertTrue(prior.contentEquals(backup.bytes!!))
         val recovered = PasswordVault(file, InMemoryByteStore(), InMemorySettings())
         assertTrue(recovered.open(password) is PasswordVault.Open.Unlocked)
@@ -372,6 +376,15 @@ class PasswordVaultTest {
         assertEquals(VaultWriteResult.Saved, vault.create(password))
         val prior = file.read(); settings.failWrites = true
         assertTrue(vault.changePassword(password, "replacement-password") is PasswordVault.ReKey.Failed)
+        assertTrue(vault.recoveryRequired)
+        val promoted = file.read()
+        settings.failWrites = false
+        assertTrue(vault.changePassword("replacement-password", "another-password") is PasswordVault.ReKey.Failed)
+        assertTrue(vault.save(javax.crypto.spec.SecretKeySpec(ByteArray(32), "AES"), arrayListOf()) is VaultWriteResult.Rejected)
+        assertFalse(vault.backup())
+        assertFalse(vault.restoreBackup(javax.crypto.spec.SecretKeySpec(ByteArray(32), "AES")))
+        assertTrue(vault.migrateToContainer("replacement-password") is VaultWriteResult.RecoveryRequired)
+        assertTrue(promoted.contentEquals(file.read()))
         assertTrue(prior.contentEquals(backup.read()))
         assertTrue(PasswordVault(file, InMemoryByteStore(), InMemorySettings()).open("replacement-password") is PasswordVault.Open.Unlocked)
     }
@@ -400,6 +413,38 @@ class PasswordVaultTest {
         assertEquals(strings, settings.strings)
         assertEquals(ints, settings.ints)
         assertTrue(PasswordVault(backup, InMemoryByteStore(), InMemorySettings()).open(password) is PasswordVault.Open.Unlocked)
+    }
+
+    @Test fun backupReadbackCorruptionQuarantinesWithoutChangingVault() {
+        val file = InMemoryByteStore(); val backup = InMemoryByteStore(); val settings = InMemorySettings()
+        val vault = PasswordVault(file, backup, settings)
+        assertEquals(VaultWriteResult.Saved, vault.create(password))
+        val prior = file.read()
+        backup.afterWrite = { backup.bytes = byteArrayOf(1) }
+        assertFalse(vault.backup())
+        assertTrue(vault.recoveryRequired)
+        backup.afterWrite = null
+        assertFalse(vault.backup())
+        assertFalse(vault.restoreBackup(javax.crypto.spec.SecretKeySpec(ByteArray(32), "AES")))
+        assertTrue(prior.contentEquals(file.read()))
+        assertTrue(vault.open(password) is PasswordVault.Open.Unlocked)
+        assertTrue(vault.recoveryRequired) // Authentication does not clear mutation uncertainty.
+    }
+
+    @Test fun recoveryRejectsWrongKeyAndAuthenticatedMalformedDocumentWithoutMutation() {
+        val file = InMemoryByteStore(); val backup = InMemoryByteStore()
+        val vault = PasswordVault(file, backup, InMemorySettings())
+        assertEquals(VaultWriteResult.Saved, vault.create(password))
+        val unlocked = vault.open(password) as PasswordVault.Open.Unlocked
+        assertTrue(vault.backup())
+        val prior = file.read()
+        assertFalse(vault.restoreBackup(javax.crypto.spec.SecretKeySpec(ByteArray(32), "AES")))
+        assertTrue(prior.contentEquals(file.read()))
+        assertFalse(vault.recoveryRequired)
+        backup.bytes = CryptoPrimitives.encrypt(unlocked.key, "{}".toByteArray(StandardCharsets.UTF_8))
+        assertFalse(vault.restoreBackup(unlocked.key))
+        assertTrue(prior.contentEquals(file.read()))
+        assertFalse(vault.recoveryRequired)
     }
 
     private class InMemoryByteStore : AtomicByteStore {

@@ -19,8 +19,8 @@ class SharedPersistenceWorkflowTest(unittest.TestCase):
         source = text('core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/PasswordVault.kt')
         create = source.split('fun create(password: String, initialEntries:', 1)[1].split('fun open(', 1)[0]
         rekey = source.split('fun changePassword(', 1)[1].split('private fun provisionCredentials', 1)[0]
-        self.assertIn('PasswordVaultTransaction().create(', create)
-        self.assertIn('PasswordVaultTransaction().rekey(', rekey)
+        self.assertIn('transactions.create(', create)
+        self.assertIn('transactions.rekey(', rekey)
         self.assertIn('CredentialSettings()', rekey)
         self.assertIn('override fun promote()', rekey)
         self.assertIn('override fun publish()', rekey)
@@ -34,7 +34,7 @@ class SharedPersistenceWorkflowTest(unittest.TestCase):
         self.assertLess(common.index('port.promote()'), common.index('port.publish()'))
         self.assertIn('finally { port.finish(saved) }', common)
         encrypted = source.split('private fun writeEncrypted', 1)[1]
-        self.assertIn('VaultSaveExecutor().save(document,', encrypted)
+        self.assertIn('saveExecutor.save(document,', encrypted)
         save = text('shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/VaultSaveExecutor.kt')
         self.assertLess(save.index('port.open(candidate)'), save.index('port.writeAtomic(candidate)'))
         self.assertLess(save.index('port.writeAtomic(candidate)'), save.index('port.read()'))

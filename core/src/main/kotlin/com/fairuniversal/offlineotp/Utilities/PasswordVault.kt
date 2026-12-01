@@ -41,6 +41,11 @@ class PasswordVault(
     private val backupFile: AtomicByteStore,
     private val settings: KeyValueSettings
 ) {
+    private val mutationAdmission = com.fairuniversal.offlineotp.domain.VaultMutationAdmission()
+    private val saveExecutor = com.fairuniversal.offlineotp.domain.VaultSaveExecutor(mutationAdmission)
+    private val transactions = PasswordVaultTransaction(mutationAdmission)
+    val recoveryRequired: Boolean get() = synchronized(this) { mutationAdmission.blocked }
+
     /** Outcome of [open]: unlocked entries plus the session key, or a typed failure. */
     sealed class Open {
         class Unlocked(val entries: ArrayList<Entry>, val key: SecretKey) : Open()
@@ -71,7 +76,7 @@ class PasswordVault(
     /** Provisions a new vault directly from a fully decoded restore; never creates a partial empty vault. */
     @Synchronized
     fun create(password: String, initialEntries: ArrayList<Entry>): VaultWriteResult {
-        val result = PasswordVaultTransaction().create(password,
+        val result = transactions.create(password,
             CredentialTransaction(password, initialEntries, null))
         return result.failure?.let { VaultWriteResult.Rejected(it) } ?: VaultWriteResult.Saved
     }
@@ -151,12 +156,12 @@ class PasswordVault(
      * Legacy files must first be explicitly migrated with a verified recovery password.
      */
     @Synchronized
-    fun snapshot(key: SecretKey): ByteArray {
-        val bytes = vaultFile.read()
-        require(VaultContainer.isContainer(bytes)) { "Migrate the legacy vault before copying it as a portable backup" }
-        VaultContainer.openWithKey(key, bytes).fill(0)
-        return bytes
-    }
+    fun snapshot(key: SecretKey): ByteArray =
+        com.fairuniversal.offlineotp.domain.VaultSnapshotExecutor().snapshot(
+            object : com.fairuniversal.offlineotp.domain.VaultSnapshotPort {
+                override fun read(): ByteArray = vaultFile.read()
+                override fun authenticate(ciphertext: ByteArray): ByteArray = VaultContainer.openWithKey(key, ciphertext)
+            })
 
     /** Explicit, atomic migration: keep the original bytes in .bck before promoting the container.
      * Opening or saving a legacy vault never silently migrates it.
@@ -164,57 +169,64 @@ class PasswordVault(
     @Synchronized
     @JvmOverloads
     fun migrateToContainer(password: String, permitted: () -> Boolean = { true }): VaultWriteResult {
-        if (!permitted()) return VaultWriteResult.Rejected(VaultWriteError.CANCELED)
-        val opened = when (val result = open(password)) {
-            is Open.Unlocked -> result
-            is Open.Failed -> return VaultWriteResult.Rejected(when (result.error) {
-                VaultReadError.AUTHENTICATION_FAILED -> VaultWriteError.AUTHENTICATION_FAILED
-                VaultReadError.IO_FAILURE -> VaultWriteError.IO_FAILURE
-                else -> VaultWriteError.CORRUPT
-            })
-        }
+        if (mutationAdmission.blocked) return VaultWriteResult.RecoveryRequired(VaultCommitState.UNKNOWN)
+        var opened: Open.Unlocked? = null
         try {
-            val prior = vaultFile.read()
-            if (VaultContainer.isContainer(prior)) return VaultWriteResult.Saved
-            val header = VaultContainer.fromSettings(settings)
-            val plaintext = CryptoPrimitives.decrypt(opened.key, prior)
-            val migrated = try { VaultContainer.seal(opened.key, header, plaintext) } finally { plaintext.fill(0) }
-            // Authenticate a complete container before any persistent mutation.
-            VaultContainer.open(password, migrated).fill(0)
-            val workflow = com.fairuniversal.offlineotp.domain.PersistenceWorkflow(true, false)
-            if (!workflow.verified(permitted())) return VaultWriteResult.Rejected(VaultWriteError.CANCELED)
-            try { backupFile.writeAtomic(prior) } catch (_: Exception) { return VaultWriteResult.Rejected(VaultWriteError.BACKUP_FAILED) }
-            check(workflow.backedUp())
-            if (!workflow.beginPromotion(permitted())) return VaultWriteResult.Rejected(VaultWriteError.CANCELED)
-            vaultFile.writeAtomic(migrated)
-            check(workflow.promoted())
-            return VaultWriteResult.Saved
-        } catch (_: IllegalArgumentException) { return VaultWriteResult.Rejected(VaultWriteError.INVALID_INPUT) }
-        catch (_: Exception) { return VaultWriteResult.Rejected(VaultWriteError.IO_FAILURE) }
-        finally { opened.entries.forEach { it.destroy() } }
+            val failure = com.fairuniversal.offlineotp.domain.VaultContainerConversion(mutationAdmission).convert(
+                object : com.fairuniversal.offlineotp.domain.VaultContainerConversionPort {
+                    override fun read(): ByteArray = vaultFile.read()
+                    override fun prepare(source: ByteArray): ByteArray? {
+                        val authenticated = when (val result = open(password)) {
+                            is Open.Unlocked -> result.also { opened = it }
+                            is Open.Failed -> throw PasswordVaultTransactionException(when (result.error) {
+                                VaultReadError.AUTHENTICATION_FAILED -> VaultWriteError.AUTHENTICATION_FAILED
+                                VaultReadError.IO_FAILURE -> VaultWriteError.IO_FAILURE
+                                else -> VaultWriteError.CORRUPT
+                            })
+                        }
+                        if (VaultContainer.isContainer(source)) {
+                            VaultContainer.openWithKey(authenticated.key, source).fill(0)
+                            return null
+                        }
+                        val header = VaultContainer.fromSettings(settings)
+                        val plaintext = CryptoPrimitives.decrypt(authenticated.key, source)
+                        val migrated = try { VaultContainer.seal(authenticated.key, header, plaintext) }
+                            finally { plaintext.fill(0) }
+                        try { VaultContainer.open(password, migrated).fill(0); return migrated }
+                        catch (error: Exception) { migrated.fill(0); throw error }
+                    }
+                    override fun writeBackup(source: ByteArray) { backupFile.writeAtomic(source) }
+                    override fun readBackup(): ByteArray = backupFile.read()
+                    override fun promote(candidate: ByteArray) { vaultFile.writeAtomic(candidate) }
+                }, permitted)
+            return failure?.let { VaultWriteResult.Rejected(it) } ?: VaultWriteResult.Saved
+        } finally { opened?.entries?.forEach { it.destroy() } }
     }
 
-    /** Copies the current vault bytes to the backup store through its own atomic promotion. */
+    /** Preserves exact ciphertext, without authenticating it or granting session authority. */
     @Synchronized
-    fun backup(): Boolean = try {
-        backupFile.writeAtomic(vaultFile.read())
-        true
-    } catch (error: RuntimeException) {
-        false
-    } catch (error: IOException) {
-        false
-    }
+    fun backup(): Boolean = copyBytes(vaultFile, backupFile)
 
-    /** Promotes the backup bytes back over the vault. */
+    /** Authenticate the exact rollback document before any persistent recovery mutation. */
     @Synchronized
-    fun restoreBackup(): Boolean = try {
-        vaultFile.writeAtomic(backupFile.read())
-        true
-    } catch (error: RuntimeException) {
-        false
-    } catch (error: IOException) {
-        false
-    }
+    fun restoreBackup(key: SecretKey): Boolean =
+        com.fairuniversal.offlineotp.domain.VaultAuthenticatedRestore(mutationAdmission).restore(
+            object : com.fairuniversal.offlineotp.domain.VaultRecoveryPort {
+                override fun readSource(): ByteArray = backupFile.read()
+                override fun authenticate(ciphertext: ByteArray): ByteArray =
+                    if (VaultContainer.isContainer(ciphertext)) VaultContainer.openWithKey(key, ciphertext)
+                    else CryptoPrimitives.decrypt(key, ciphertext)
+                override fun writeDestination(bytes: ByteArray) { vaultFile.writeAtomic(bytes) }
+                override fun readDestination(): ByteArray = vaultFile.read()
+            })
+
+    private fun copyBytes(source: AtomicByteStore, destination: AtomicByteStore): Boolean =
+        com.fairuniversal.offlineotp.domain.VaultByteCopy(mutationAdmission).copy(
+            object : com.fairuniversal.offlineotp.domain.VaultByteCopyPort {
+                override fun readSource(): ByteArray = source.read()
+                override fun writeDestination(bytes: ByteArray) { destination.writeAtomic(bytes) }
+                override fun readDestination(): ByteArray = destination.read()
+            })
 
     /**
      * Verifies [currentPassword], provisions fresh Argon2id credentials for [newPassword], and
@@ -226,7 +238,7 @@ class PasswordVault(
     @Synchronized
     fun changePassword(currentPassword: String, newPassword: String): ReKey {
         val capability = CredentialTransaction(newPassword, null, currentPassword)
-        val result = PasswordVaultTransaction().rekey(newPassword, capability)
+        val result = transactions.rekey(newPassword, capability)
         return result.failure?.let { ReKey.Failed(it) } ?: checkNotNull(capability.changed)
     }
 
@@ -339,7 +351,7 @@ class PasswordVault(
         val document = VaultJson.entriesToString(entries)
         var header = newHeader
         try {
-            com.fairuniversal.offlineotp.domain.VaultSaveExecutor().save(document,
+            saveExecutor.save(document,
                 object : com.fairuniversal.offlineotp.domain.VaultSavePort {
                     override fun seal(plaintext: ByteArray): ByteArray {
                         val prior = if (newHeader == null && vaultFile.exists()) vaultFile.read() else null
