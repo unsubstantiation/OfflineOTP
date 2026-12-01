@@ -2108,3 +2108,104 @@ this owner. **292/292 common/JCA/JVM**, **450/450 core/app**, all sandbox checks
 Step 2 is still incomplete: Apple adoption/deletion of its vault workflows, common model
 mutation/session and settings ownership, and cross-platform integration evidence remain.
 No Swift/Xcode builds or Apple execution were performed in this slice.
+
+### Step 1 of completion checklist — Apple entry-publication ownership slice
+
+Added common EntryPublicationPolicy and wired production VaultStore.commit to its plan.
+Deleted Swift's account-match/positional-replacement reveal-state decision loop. Common
+uses validated portable model identity to decide whether a persisted candidate inherits
+an existing account's presentation state, a displaced same-position account's state, or
+new/default state. It preserves first-match duplicate semantics and uses indexed account
+lookups rather than repeated full-list scans. Plan output contains only previous indices.
+
+The Apple caller validates the complete plan before any write, retains existing persistence
+error handling, then projects visibility/reveal timestamps only after vault.save succeeds.
+No new native business-policy adapter/fallback was introduced. Native Entry dictionaries
+and Date values remain projection capabilities; common owns inheritance decisions. Existing
+Swift VaultStore.save/commit persistence/session sequencing remains unfinished and is not
+claimed replaced by this policy slice. JSON strings used for validation are immutable and
+cannot be physically wiped; they are operation-local, not stored by the policy.
+
+Tests cover reorder, replacement, insertion/removal, retained accounts elsewhere, metadata/
+unknown-field edits, duplicates, malformed documents and redaction. Wiring guards enforce
+plan-before-save and publication-after-success with old Swift policy removed. Validation:
+**298/298 common/JCA/JVM**, all sandbox checks, **922 Python checks OK (2 skipped)**,
+boundaries and whitespace pass. Logs: `/tmp/publication-{domain,sandbox,python}.log`.
+Apple ABI compilation/execution remains pending; no Swift/Xcode builds were initiated.
+
+The full shared vault/session-engine item is NOT complete: remaining Apple vault workflows,
+common persist-before-publish orchestration and generation admission, settings transaction
+ownership, quarantine error presentation and actual cross-platform integration evidence
+still need implementation/verification. Step-2 here refers to the historical vault-engine
+chunk; this slice follows the latest checklist's item 1.
+
+### Apple common one-shot save/publication admission
+
+Added common EntryCommitAdmission and wired VaultStore.save and commit to capture session
+generation and persisted revision before persistence. Native inline unlock/key gates are
+now inputs to a common operation ticket. Completion is consuming: stale generation,
+changed revision, revoked permission, cancellation and replay cannot publish entries or
+increment revision. Exhausted revisions fail closed before write rather than overflowing.
+A defer cancels every unfinished ticket, including preparation/persistence failures.
+
+This is publication admission, NOT rollback: an already completed native write cannot be
+undone by rejection. The host must still serialize the entire operation with session
+changes. The Kotlin owner retains no key, document, native projection or callbacks; Swift
+remains responsible for capability invocation and projection, and that remaining save
+orchestration has not been replaced in full. No transitional fallback was added.
+
+Tests cover exactly-once completion, stale session/revision, revocation, cancel and boundary
+values; source guards enforce pre-write admission and completion-before-publication in both
+production Apple paths. Validation: **302/302 common/JCA/JVM**, all sandbox checks,
+**923 Python checks OK (2 skipped)**, boundaries and whitespace pass. Logs:
+`/tmp/commit-{domain,sandbox,python}.log`. No Apple ABI/compiler/runtime verification is
+claimed, and no Swift/Xcode builds were run. Full shared vault/session ownership remains
+unfinished; these tickets do not themselves provide threading or session serialization.
+
+### Common Apple commit execution, not only admission checks
+
+Added EntryCommitExecutor and operation-scoped EntryCommitPort beside the common ticket.
+The executor owns pre-write authority recheck, persistence invocation, explicit failure/
+recovery classification, post-write consuming admission and final cancellation on every
+exit. Revoked/stale preflight cannot call persistence; stale post-write cannot publish.
+Exceptions cannot become success. Neither preflight nor completion supplies threading;
+the host must still serialize operation and final projection with session changes.
+
+Wired production VaultStore save/commit through this executor and removed their duplicated
+native save/error/admission blocks. A single native capability converts current state and
+native VaultWriteError into common values. UI messages/projection remain native; the port
+has no independent workflow policy or fallback. Capability closures are operation-scoped
+and not retained by Kotlin after execute returns. This does not yet remove the deeper
+Swift PasswordVault engine; its replacement and native ABI verification remain pending.
+
+Added executable tests for preflight rejection, no replay write, post-write stale rejection,
+recovery-versus-generic failure, throwing state/persistence capabilities and consumption on
+every exit. Updated production wiring guards. **305/305 common/JCA/JVM**, all sandbox
+checks, **923 Python checks OK (2 skipped)**, boundaries and whitespace pass. Logs:
+`/tmp/commit-executor-{domain,sandbox,python}.log`. No Swift/Xcode builds or Apple ABI/runtime
+validation were run. Full vault/session item 1 remains unfinished.
+
+### Cocoa 512 persists inside simulator home — fixture hypothesis rejected
+
+The supplied latest log executed 307 tests, 2 failed. The failed coordination tests now
+report fixtureUnderSimulatorHome=true, canonicalPathChanged=false; original directory,
+canonical directory and existing regular file all fail before accessors with Cocoa 512.
+Moving fixtures under simulator home did NOT resolve the blocker. Bundle identity and
+fixture location are not established root causes. Compilation/link succeeded for that
+run, but its commit is not identified in the pasted log, so it does not validate current
+uncommitted Apple caller changes.
+
+Added failure-only simulator unified-log collection to Kotlin Native validation, filtered
+to filecoordinationd/filecoordination events. A sanitizer emits fixed numeric category
+counts (connection, permission, registration, missing-item), never raw messages, paths,
+identifiers or arbitrary log fields. Raw logs go to a temporary file outside artifacts
+and are removed via trap; unavailable collection yields a fixed availability flag.
+The original test exit status/assertions remain unchanged. Empty diagnostic counts are
+not success evidence. This may help distinguish service/registration/permission failures
+but does not prove the bare test-process context is the cause or fix production behavior.
+
+Validation: **926 Python checks OK (3 skipped)**, boundaries and whitespace pass.
+New tests verify category extraction, malformed/empty inputs, redaction and workflow
+cleanup. Native log collection still requires a hosted Apple run. No Swift/Xcode builds,
+coordination fallback, test skip or production workaround was introduced. Cocoa 512
+remains an unresolved integration blocker.

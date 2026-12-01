@@ -1154,46 +1154,59 @@ public final class VaultStore: ObservableObject {
     /// in-memory list, so the next attempt can still succeed.
     @discardableResult
     public func save() -> Bool {
-        guard isUnlocked, !key.isEmpty else { return false }
-        do {
-            try vault.save(key: key, entries: entries)
-            persistedRevision += 1
-            return true
-        } catch VaultWriteError.recoveryRequired {
+        guard let admission = EntryCommitAdmission.companion.begin(generation: Int64(generation),
+            revision: Int64(persistedRevision), permitted: isUnlocked && !key.isEmpty) else { return false }
+        defer { admission.cancel() }
+        guard persistForPublication(entries, admission: admission) else { return false }
+        persistedRevision += 1
+        return true
+    }
+
+    /// Capability conversion only: common owns preflight/write/result-admission sequencing.
+    private func persistForPublication(_ proposed: [Entry], admission: EntryCommitAdmission) -> Bool {
+        let port = AppleEntryCommitPort(state: {
+            EntryCommitState(generation: Int64(self.generation), revision: Int64(self.persistedRevision),
+                permitted: self.isUnlocked && !self.key.isEmpty)
+        }, persist: {
+            do { try self.vault.save(key: self.key, entries: proposed); return .saved }
+            catch VaultWriteError.recoveryRequired { return .recoveryRequired }
+            catch { return .failed }
+        })
+        let result = EntryCommitExecutor().execute(admission: admission, port: port)
+        if result == .saved { return true }
+        if result == .recoveryRequired {
             message = "The storage outcome is uncertain. Writes are blocked. Preserve the vault and backup files, restart, and unlock the saved vault before making further changes."
-            return false
-        } catch {
+        } else if result == .failed {
             message = "The vault could not be saved. Your entries are still open here."
-            return false
         }
+        return false
     }
 
     /// Writes `proposed` and only then publishes it, so a failed write never leaves the screen
     /// showing a change the file does not have.
     @discardableResult
     private func commit(_ proposed: [Entry]) -> Bool {
-        guard isUnlocked, !key.isEmpty else { return false }
-        do {
-            try vault.save(key: key, entries: proposed)
-        } catch VaultWriteError.recoveryRequired {
-            message = "The storage outcome is uncertain. Writes are blocked. Preserve the vault and backup files, restart, and unlock the saved vault before making further changes."
-            return false
-        } catch {
-            message = "The vault could not be saved. Your entries are still open here."
+        guard let admission = EntryCommitAdmission.companion.begin(generation: Int64(generation),
+            revision: Int64(persistedRevision), permitted: isUnlocked && !key.isEmpty) else { return false }
+        defer { admission.cancel() }
+        let documents = SharedEntryDocumentAdapter()
+        guard let currentDocument = try? documents.encode(entries),
+              let proposedDocument = try? documents.encode(proposed),
+              let previousIndices = EntryPublicationPolicy().previousIndices(
+                currentDocument: currentDocument, proposedDocument: proposedDocument) else {
+            message = "The edited entries could not be prepared."
             return false
         }
+        guard persistForPublication(proposed, admission: admission) else { return false }
         message = nil
         var visibility: [Entry: Bool] = [:]
         var nextRevealedDates: [Entry: Date] = [:]
         for (index, entry) in proposed.enumerated() {
-            if entries.contains(entry) {
-                visibility[entry] = isRevealed(entry)
-                if let openedAt = revealedAtDates[entry] { nextRevealedDates[entry] = openedAt }
-            } else if proposed.count == entries.count, entries.indices.contains(index), !proposed.contains(entries[index]) {
-                let previous = entries[index]
-                visibility[entry] = isRevealed(previous)
-                if let openedAt = revealedAtDates[previous] { nextRevealedDates[entry] = openedAt }
-            }
+            let previousIndex = Int(previousIndices[index].intValue)
+            guard previousIndex >= 0 else { continue }
+            let previous = entries[previousIndex]
+            visibility[entry] = isRevealed(previous)
+            if let openedAt = revealedAtDates[previous] { nextRevealedDates[entry] = openedAt }
         }
         sessionVisibility = visibility
         revealedAtDates = nextRevealedDates
@@ -2202,4 +2215,17 @@ public final class VaultStore: ObservableObject {
     }
 
     public var folderPath: String { directory.path }
+}
+
+/// Native value/error conversion for the common synchronous commit owner. No retained vault state.
+private final class AppleEntryCommitPort: NSObject, EntryCommitPort {
+    private let stateValue: () -> EntryCommitState
+    private let persistValue: () -> EntryPersistenceDecision
+    init(state: @escaping () -> EntryCommitState, persist: @escaping () -> EntryPersistenceDecision) {
+        self.stateValue = state
+        self.persistValue = persist
+        super.init()
+    }
+    func state() throws -> EntryCommitState { stateValue() }
+    func persist() throws -> EntryPersistenceDecision { persistValue() }
 }
