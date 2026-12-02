@@ -5,6 +5,7 @@ public protocol PersistenceAdapter {
     func openPassword(password: String, vault: AtomicByteStore, settings: KeyValueSettings) throws -> VaultPasswordOpened
     func openWithKey(key: [UInt8], vault: AtomicByteStore) throws -> String
     func snapshot(key: [UInt8], vault: AtomicByteStore) throws -> Data
+    func convertToContainer(password: String, vault: AtomicByteStore, backup: AtomicByteStore, settings: KeyValueSettings) throws
     func save(document: String, key: [UInt8], vault: AtomicByteStore, backup: AtomicByteStore) throws
     func create(password: String, document: String, vault: AtomicByteStore, backup: AtomicByteStore, settings: KeyValueSettings) throws
     func rekey(currentPassword: String, newPassword: String, vault: AtomicByteStore, backup: AtomicByteStore, settings: KeyValueSettings) throws -> VaultPasswordOpened

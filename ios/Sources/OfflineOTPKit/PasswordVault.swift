@@ -189,16 +189,7 @@ public final class PasswordVault {
     /// Never performed by open/save. Keep original bytes in .bck before atomic promotion.
     public func migrateToContainer(password: String) throws {
         storageLock.lock(); defer { storageLock.unlock() }
-        let opened = try open(password: password)
-        let prior = try vaultFile.read()
-        if VaultContainer.isContainer(prior) { return }
-        let descriptor = try VaultContainer.fromSettings(settings, crypto: crypto)
-        var plaintext = try crypto.open(prior, key: opened.key)
-        defer { plaintext.resetBytes(in: 0..<plaintext.count) }
-        let migrated = try VaultContainer.seal(crypto: crypto, key: opened.key, header: descriptor, plaintext: plaintext)
-        guard let document = String(data: plaintext, encoding: .utf8) else { throw VaultWriteError.invalidInput }
-        try persistence.commit(vault: vaultFile, backup: backupFile, candidate: migrated, key: opened.key,
-            document: document, expectedCurrent: prior, previousKey: opened.key, keepBackup: true, initialize: false, publication: nil)
+        try persistence.convertToContainer(password: password, vault: vaultFile, backup: backupFile, settings: settings)
     }
 
 }

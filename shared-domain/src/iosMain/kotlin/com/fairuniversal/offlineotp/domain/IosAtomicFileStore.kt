@@ -103,6 +103,9 @@ class IosVaultPersistence {
     fun rekey(currentPassword: String, newPassword: String, vault: PersistenceByteStore, backup: PersistenceByteStore,
         strings: Map<String, String>, integers: Map<String, Long>, publication: VaultCredentialPublication): VaultPasswordOperationResult =
         operations.rekey(currentPassword, newPassword, vault, backup, strings, integers, publication)
+    fun convertToContainer(password: String, vault: PersistenceByteStore, backup: PersistenceByteStore,
+        strings: Map<String, String>, integers: Map<String, Long>): VaultPasswordOperationResult =
+        operations.convertToContainer(password, vault, backup, strings, integers)
     fun save(document: String, key: ByteArray, vault: PersistenceByteStore, backup: PersistenceByteStore): PersistenceExecutionResult =
         operations.save(document, key, vault, backup)
     val recoveryRequired: Boolean get() = executor.recoveryRequired

@@ -106,6 +106,13 @@ struct SharedPersistenceAdapter: PersistenceAdapter {
         defer { result.destroy() }
         try checked(result)
     }
+    func convertToContainer(password: String, vault: AtomicByteStore, backup: AtomicByteStore, settings: KeyValueSettings) throws {
+        let (strings, integers) = credentialSettings(settings)
+        let result = engine.convertToContainer(password: password, vault: PersistenceStoreBridge(vault),
+            backup: PersistenceStoreBridge(backup), strings: strings, integers: integers)
+        defer { result.destroy() }
+        try checked(result)
+    }
     func rekey(currentPassword: String, newPassword: String, vault: AtomicByteStore, backup: AtomicByteStore, settings: KeyValueSettings) throws -> VaultPasswordOpened {
         let (strings, integers) = credentialSettings(settings)
         return try opened(engine.rekey(currentPassword: currentPassword, newPassword: newPassword,

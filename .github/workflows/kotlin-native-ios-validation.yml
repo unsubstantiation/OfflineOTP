@@ -87,13 +87,16 @@ jobs:
           # Raw unified logs may include filesystem URLs. Never upload or echo them.
           raw=$(mktemp)
           trap 'rm -f "$raw"' EXIT
-          if xcrun simctl spawn "$IOS_TEST_DEVICE" log show --last 5m --style ndjson \
+          if xcrun simctl spawn "$IOS_TEST_DEVICE" log show --info --debug --last 10m --style ndjson \
             --predicate 'process == "filecoordinationd" OR subsystem CONTAINS[c] "filecoordination"' > "$raw" 2>/dev/null; then
             python3 scripts/ios/summarize-coordination-log.py < "$raw" \
               > reports/kotlin-native-ios/coordination-service-counts.json
           else
             printf '%s\n' '{"collectionUnavailable":true}' > reports/kotlin-native-ios/coordination-service-counts.json
           fi
+          # Only the fixed-schema numeric summary is public; never print the raw log.
+          cat reports/kotlin-native-ios/coordination-service-counts.json
+
 
       - name: Summarize Kotlin test failures
         if: failure()

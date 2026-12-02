@@ -21,15 +21,19 @@ import java.util.UUID
  * Existence deliberately checks only [target]: android.util.AtomicFile also reports a sibling
  * `.bak` from its own crash recovery, but this store never writes one — promotion plus the
  * post-write verification replaces that mechanism. A crash can only leave unique `.new-<uuid>`
- * staging files, which the constructor sweeps and which [delete] also removes.
+ * staging files. [hasPending] exposes these without deleting them on construction; only
+ * explicit [delete] removes them.
  */
 class NioAtomicFileStore(private val target: File) : AtomicByteStore {
 
-    init {
-        sweepStagingFiles()
-    }
-
     override fun exists(): Boolean = target.exists()
+
+    override fun hasPending(): Boolean {
+        val parent = target.absoluteFile.parentFile ?: throw IOException("Missing vault directory")
+        if (!parent.exists()) return false
+        val children = parent.listFiles() ?: throw IOException("Cannot inspect vault directory")
+        return children.any { it.name.startsWith(target.name + STAGING_SUFFIX) }
+    }
 
     @Throws(IOException::class)
     override fun read(): ByteArray {
@@ -64,7 +68,7 @@ class NioAtomicFileStore(private val target: File) : AtomicByteStore {
                 throw IOException("Atomic write verification failed for ${target.name}")
             }
         } catch (error: Exception) {
-            staging.delete()
+            // Preserve recoverable staged bytes; common admission blocks ordinary overwrites.
             throw error
         }
     }

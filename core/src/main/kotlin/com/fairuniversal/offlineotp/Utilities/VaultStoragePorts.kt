@@ -17,6 +17,9 @@ interface AtomicByteStore {
     /** True when a promoted target (or a still-recoverable staging file) exists. */
     fun exists(): Boolean
 
+    /** Recoverable staging/journal state must prevent ordinary replacement. */
+    fun hasPending(): Boolean = false
+
     /**
      * Reads the whole target, bounded by [BoundedInputReader.MAX_DOCUMENT_BYTES]. Throws
      * [IOException] for an I/O failure or an oversized document.

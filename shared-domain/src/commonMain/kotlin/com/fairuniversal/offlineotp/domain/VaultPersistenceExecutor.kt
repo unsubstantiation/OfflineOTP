@@ -31,9 +31,11 @@ class PersistenceExecutionResult internal constructor(val failure: PersistenceEx
  * acknowledgment: quarantine this instance and retain both files for explicit authenticated recovery.
  * Self-contained container headers permit restart recovery without publishing stale KDF settings.
  */
-class VaultPersistenceExecutor(private val crypto: VaultCryptoEngine) {
-    var recoveryRequired: Boolean = false
-        private set
+class VaultPersistenceExecutor(private val crypto: VaultCryptoEngine,
+    private val admission: VaultMutationAdmission = VaultMutationAdmission()) {
+    var recoveryRequired: Boolean
+        get() = admission.blocked
+        private set(value) { if (value) admission.quarantine() else admission.recovered() }
     /** Called only after verified promotion by the transaction caller. Publication failure is
      * uncertain: preserve both files and refuse further ordinary commits/backup operations. */
     private fun publishSettings(publication: VaultSettingsPublication): PersistenceExecutionResult {

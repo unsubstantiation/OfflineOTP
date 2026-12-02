@@ -36,4 +36,8 @@ class CoordinationLogSummaryTest(unittest.TestCase):
         self.assertIn('trap \'rm -f "$raw"\' EXIT', block)
         self.assertIn('python3 scripts/ios/summarize-coordination-log.py < "$raw"', block)
         self.assertNotIn('cat "$raw"', block)
+        self.assertIn('log show --info --debug --last 10m --style ndjson', block)
+        self.assertIn('cat reports/kotlin-native-ios/coordination-service-counts.json', block)
+        self.assertLess(block.index('python3 scripts/ios/summarize-coordination-log.py'),
+                        block.index('cat reports/kotlin-native-ios/coordination-service-counts.json'))
         self.assertNotIn('continue-on-error', workflow)

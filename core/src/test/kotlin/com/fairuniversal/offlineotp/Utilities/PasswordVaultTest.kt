@@ -447,15 +447,97 @@ class PasswordVaultTest {
         assertFalse(vault.recoveryRequired)
     }
 
+    @Test fun commonFileOpenAndSnapshotDoNotConsultBrokenContainerSidecars() {
+        val file = InMemoryByteStore(); val backup = InMemoryByteStore()
+        val original = PasswordVault(file, backup, InMemorySettings())
+        assertEquals(VaultWriteResult.Saved, original.create(password))
+        val inaccessible = object : KeyValueSettings {
+            override fun getString(key: String, default: String): String = error("Sidecar unavailable")
+            override fun getInt(key: String, default: Int): Int = error("Sidecar unavailable")
+            override fun putString(key: String, value: String) { error("Unexpected write") }
+            override fun putInt(key: String, value: Int) { error("Unexpected write") }
+            override fun remove(key: String) { error("Unexpected removal") }
+        }
+        val vault = PasswordVault(file, backup, inaccessible)
+        val opened = vault.open(password) as PasswordVault.Open.Unlocked
+        val prior = file.read()
+        assertTrue(prior.contentEquals(vault.snapshot(opened.key)))
+        assertTrue(vault.openWithKey(opened.key) is PasswordVault.Open.Unlocked)
+        assertEquals(VaultReadError.AUTHENTICATION_FAILED, (vault.open("wrong") as PasswordVault.Open.Failed).error)
+        assertEquals(VaultReadError.MISSING,
+            (PasswordVault(InMemoryByteStore(), backup, inaccessible).open(password) as PasswordVault.Open.Failed).error)
+        file.bytes = CryptoPrimitives.encrypt(opened.key, "[]".toByteArray())
+        assertEquals(VaultReadError.IO_FAILURE, (vault.open(password) as PasswordVault.Open.Failed).error)
+        assertTrue(vault.openWithKey(opened.key) is PasswordVault.Open.Unlocked)
+        file.bytes = CryptoPrimitives.encrypt(opened.key, "not JSON".toByteArray())
+        assertEquals(VaultReadError.CORRUPT, (vault.openWithKey(opened.key) as PasswordVault.Open.Failed).error)
+        assertTrue(backup.bytes == null)
+    }
+
+    @Test fun pendingFilesBlockAllMutationRoutesAndVerifiedRecoveryClearsSharedQuarantine() {
+        val file = InMemoryByteStore(); val backup = InMemoryByteStore(); val settings = InMemorySettings()
+        val vault = PasswordVault(file, backup, settings)
+        backup.pending = true
+        assertTrue(vault.create(password) is VaultWriteResult.Rejected)
+        assertTrue(file.bytes == null)
+        backup.pending = false
+        assertEquals(VaultWriteResult.Saved, vault.create(password))
+        val opened = vault.open(password) as PasswordVault.Open.Unlocked
+        assertTrue(vault.backup())
+        val prior = file.read(); val rollback = backup.read()
+        file.pending = true
+        assertTrue(vault.save(opened.key, opened.entries) is VaultWriteResult.Rejected)
+        assertTrue(vault.recoveryRequired)
+        assertTrue(vault.changePassword(password, "replacement-password") is PasswordVault.ReKey.Failed)
+        assertFalse(vault.backup())
+        assertTrue(vault.migrateToContainer(password) is VaultWriteResult.RecoveryRequired)
+        assertFalse(vault.restoreBackup(opened.key))
+        assertTrue(prior.contentEquals(file.read())); assertTrue(rollback.contentEquals(backup.read()))
+        file.pending = false // Test models explicit external resolution of staged state, never automatic deletion.
+        assertFalse(vault.restoreBackup(javax.crypto.spec.SecretKeySpec(ByteArray(32), "AES")))
+        assertTrue(vault.recoveryRequired)
+        assertTrue(vault.restoreBackup(opened.key))
+        assertFalse(vault.recoveryRequired)
+        assertEquals(VaultWriteResult.Saved, vault.save(opened.key, opened.entries))
+        // Raw copy and conversion must not bypass pending state before another writer sees it.
+        val saved = file.read()
+        backup.pending = true
+        assertFalse(vault.backup()); assertTrue(vault.recoveryRequired)
+        assertTrue(saved.contentEquals(file.read()))
+    }
+
+    @Test fun saveAuthenticatesCurrentBytesAndDetectsConflictsBeforePromotion() {
+        val file = InMemoryByteStore(); val backup = InMemoryByteStore()
+        val vault = PasswordVault(file, backup, InMemorySettings())
+        assertEquals(VaultWriteResult.Saved, vault.create(password))
+        val opened = vault.open(password) as PasswordVault.Open.Unlocked
+        val prior = file.read()
+        assertTrue(vault.save(javax.crypto.spec.SecretKeySpec(ByteArray(32), "AES"), arrayListOf()) is VaultWriteResult.Rejected)
+        assertTrue(prior.contentEquals(file.read()))
+        val replacement = CryptoPrimitives.encrypt(opened.key, "[]".toByteArray())
+        var reads = 0
+        file.onRead = { if (++reads == 2) file.bytes = replacement.copyOf() }
+        assertTrue(vault.save(opened.key, arrayListOf()) is VaultWriteResult.Rejected)
+        file.onRead = null
+        assertTrue(replacement.contentEquals(file.read()))
+        assertFalse(vault.recoveryRequired)
+        assertTrue(backup.bytes == null)
+    }
+
     private class InMemoryByteStore : AtomicByteStore {
         var bytes: ByteArray? = null
         var failWrites = false
+        var pending = false
+        var onRead: (() -> Unit)? = null
+        override fun hasPending() = pending
         var afterWrite: (() -> Unit)? = null
 
         override fun exists(): Boolean = bytes != null
 
-        override fun read(): ByteArray =
-            bytes?.clone() ?: throw IOException("no such in-memory file")
+        override fun read(): ByteArray {
+            onRead?.invoke()
+            return bytes?.clone() ?: throw IOException("no such in-memory file")
+        }
 
         override fun writeAtomic(data: ByteArray) {
             if (failWrites) throw IOException("injected write failure")

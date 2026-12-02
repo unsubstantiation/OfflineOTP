@@ -1,8 +1,11 @@
 package com.fairuniversal.offlineotp.domain
 
+class VaultContainerConversionException(val failure: PersistenceWriteFailure) : Exception("Vault conversion failed")
+
 /** Borrowed source; returned candidate is fresh, authenticated and owned by the caller.
  * Null means the authenticated source is already a self-contained container. */
 interface VaultContainerConversionPort {
+    @Throws(Exception::class) fun hasPending(): PersistenceFlag = PersistenceFlag(false)
     @Throws(Exception::class) fun read(): ByteArray
     @Throws(Exception::class) fun prepare(source: ByteArray): ByteArray?
     @Throws(Exception::class) fun writeBackup(source: ByteArray)
@@ -21,6 +24,7 @@ class VaultContainerConversion(private val admission: VaultMutationAdmission) {
         var mutating = false
         var backingUp = false
         try {
+            if (port.hasPending().value) { admission.quarantine(); return PersistenceWriteFailure.IO_FAILURE }
             if (!permitted()) return PersistenceWriteFailure.CANCELED
             original = port.read()
             require(original.size in 28..VaultPersistenceExecutor.MAX_BYTES)
@@ -40,7 +44,7 @@ class VaultContainerConversion(private val admission: VaultMutationAdmission) {
             val promoted = port.read()
             try { check(promoted.contentEquals(candidate)) } finally { promoted.fill(0) }
             return null
-        } catch (error: PasswordVaultTransactionException) {
+        } catch (error: VaultContainerConversionException) {
             if (mutating) admission.quarantine()
             return if (backingUp) PersistenceWriteFailure.BACKUP_FAILED
                 else if (mutating) PersistenceWriteFailure.IO_FAILURE else error.failure

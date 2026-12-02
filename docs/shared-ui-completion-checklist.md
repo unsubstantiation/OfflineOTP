@@ -1,4 +1,7 @@
-# Shared UI completion checklist — refreshed chunk 1
+# Shared UI completion checklist — historical starting audit
+
+For the current remaining-work sequence see the [active plan](shared-ui-completion-plan.md).
+The matrix below describes its reviewed base; implementation follow-ups supersede parts of it.
 
 Reviewed revision: `150d72fb950b8ad139908bf7600df92de198eef1` (`master` base).
 Working branch: `arena/8c769fd4-offlineotp`. Review date: 2026-11-20.

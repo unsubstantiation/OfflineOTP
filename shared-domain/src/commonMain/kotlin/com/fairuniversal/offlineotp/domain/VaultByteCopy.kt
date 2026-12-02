@@ -4,6 +4,7 @@ package com.fairuniversal.offlineotp.domain
  * Caller serializes the full copy with vault mutation. Returned reads are fresh owned buffers.
  */
 interface VaultByteCopyPort {
+    @Throws(Exception::class) fun hasPending(): PersistenceFlag = PersistenceFlag(false)
     @Throws(Exception::class) fun readSource(): ByteArray
     @Throws(Exception::class) fun writeDestination(bytes: ByteArray)
     @Throws(Exception::class) fun readDestination(): ByteArray
@@ -20,6 +21,7 @@ class VaultByteCopy(private val admission: VaultMutationAdmission) {
         var readback: ByteArray? = null
         var mutating = false
         return try {
+            if (port.hasPending().value) { admission.quarantine(); return false }
             source = port.readSource()
             require(source.size in 28..VaultPersistenceExecutor.MAX_BYTES)
             mutating = true
