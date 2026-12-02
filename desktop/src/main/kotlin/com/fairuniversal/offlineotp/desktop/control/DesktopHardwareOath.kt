@@ -2,7 +2,6 @@ package com.fairuniversal.offlineotp.desktop.control
 
 import com.fairuniversal.offlineotp.Utilities.HardwareOathClient
 import com.fairuniversal.offlineotp.Utilities.InputPolicy
-import com.fairuniversal.offlineotp.Utilities.HardwareOathRenamePolicy
 import com.yubico.yubikit.oath.OathType
 import java.util.concurrent.Executor
 
@@ -66,8 +65,9 @@ class DesktopHardwareOath(private val state: DesktopVaultState, private val work
     /** The common form requires explicit confirmation and fresh password entry. */
     fun rename(request: Request, pin: CharArray, index: Int, issuer: String, name: String, active: () -> Boolean): Boolean {
         val account = request.accounts?.items?.getOrNull(index)
-        if (rename == null || account == null || HardwareOathRenamePolicy.names(account.credential.oathType == OathType.HOTP,
-                account.credential.period, issuer, name) == null) {
+        if (rename == null || account == null || com.fairuniversal.offlineotp.domain.OathRenamePolicy().names(
+                account.credential.oathType == OathType.HOTP, account.credential.period.toLong(),
+                issuer, name) == null) {
             pin.fill(' ')
             if (current(request) && !request.busy) { request.message = "Cannot rename: read the key again and use an unambiguous account/issuer fitting the 64-byte hardware ID limit, including its period prefix."; changed() }
             return false

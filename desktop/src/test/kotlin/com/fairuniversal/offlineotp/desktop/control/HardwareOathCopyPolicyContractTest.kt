@@ -12,8 +12,8 @@ class HardwareOathCopyPolicyContractTest {
         val rows = root.getJSONArray("vectors")
         for (i in 0 until rows.length()) {
             val row = rows.getJSONObject(i)
-            val names = com.fairuniversal.offlineotp.Utilities.HardwareOathRenamePolicy.names(row.getBoolean("counterBased"),
-                row.getInt("period"), row.getString("issuer"), row.getString("account"))
+            val names = com.fairuniversal.offlineotp.domain.OathRenamePolicy().names(row.getBoolean("counterBased"),
+                row.getInt("period").toLong(), row.getString("issuer"), row.getString("account"))
             val expected = row.opt("identifier") as? String
             assertEquals(row.getString("name"), expected, names?.identifier)
         }

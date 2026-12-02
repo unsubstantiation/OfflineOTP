@@ -264,9 +264,9 @@ class HardwareKeyActivity : BaseActivity() {
                 val ownsPrompt = composeDialog === view
                 dismissComposeDialog(view)
                 if (!ownsPrompt || revision != listRevision || !sessionReady()) pin.fill('\u0000')
-                else if (com.fairuniversal.offlineotp.Utilities.HardwareOathRenamePolicy.names(
+                else if (com.fairuniversal.offlineotp.domain.OathRenamePolicy().names(
                         account.credential.oathType == com.yubico.yubikit.oath.OathType.HOTP,
-                        account.credential.period, issuer, name) == null) {
+                        account.credential.period.toLong(), issuer, name) == null) {
                     pin.fill('\u0000'); showHardwareStatus(R.string.hardware_rename_invalid)
                 } else {
                     renderAccounts(HardwareOathClient.Accounts(deviceId, emptyList()))

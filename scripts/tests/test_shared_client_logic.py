@@ -103,6 +103,21 @@ class SharedClientLogicTest(unittest.TestCase):
             self.assertNotIn("containsAll(", joined(root),
                              "the tag selection rule belongs to EntryTagFilter.matches")
 
+    def test_hardware_oath_naming_has_one_implementation(self):
+        # The rename rule (period prefix, colon rules, 64-byte YKOATH id) and the copy admission
+        # live in shared-domain; the JVM clients call them instead of keeping their own copy.
+        client = text(CORE / "Utilities/HardwareOathClient.kt")
+        self.assertIn("OathCopyPolicy().names(", client)
+        self.assertIn("OathRenamePolicy().names(", client)
+        self.assertIn("OathRenamePolicy().names(", text(DESKTOP / "control/DesktopHardwareOath.kt"))
+        self.assertIn("OathRenamePolicy().names(",
+                      text(APP / "Activities/HardwareKeyActivity.kt"))
+        self.assertFalse((CORE / "Utilities/HardwareOathRenamePolicy.kt").exists(),
+                         "the JVM rename rule belongs to shared-domain OathRenamePolicy")
+        for root in (CORE, DESKTOP, APP):
+            self.assertNotIn("^[0-9]+/", joined(root),
+                             "the period-prefix rule belongs to OathRenamePolicy")
+
     def test_both_clients_use_the_shared_category_mapping(self):
         self.assertIn("EntryListPresentation.categoryOf(", text(APP / "Activities/MainActivity.kt"))
         self.assertIn("categoryOf(entry) == selected", text(CORE / "View/EntryListPresentation.kt"))

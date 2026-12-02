@@ -3600,3 +3600,22 @@ a selection it never changed.
 Validation: 371 ui-model frame tests, 474 desktop tests passed (2 skipped), 947 Python checks
 (2 skipped), Compose typecheck + 3 headless tests, boundaries and whitespace clean. No Swift/Xcode or
 Android runtime builds; chunk 2 gates stay open.
+
+### Chunk 5 slice — one hardware OATH naming rule for every client
+
+The JVM clients kept their own copy of the YKOATH naming rule: `Utilities/HardwareOathRenamePolicy`
+plus a second, slightly different implementation inside `HardwareOathClient.names(entry)` used by the
+explicit copy path. Apple already used the shared `domain.OathRenamePolicy` and `OathCopyPolicy`, so
+the same 64-byte identifier, period-prefix and colon rules existed twice with different validation.
+
+The JVM objects are gone. `HardwareOathClient.canCopy`/`copyToKey` ask `OathCopyPolicy`, the rename
+paths in `HardwareOathClient`, the desktop OATH browser and the Android activity ask
+`OathRenamePolicy`, and the golden rename vectors that used to pin the JVM copy now pin the shared
+rule. The shared implementation is a little stricter (it rejects lone surrogates and supplementary
+format characters that the JVM copy accepted as text); the golden vectors still match, so no
+identifier the clients produced before changes.
+
+Validation: 474 desktop tests passed (2 skipped, including the golden hardware-OATH rename and copy
+contracts), 947 Python checks plus a new guard that the JVM clients keep no naming copy, boundaries
+and whitespace clean. Android and Apple were not built or run here, so chunk 5 keeps its runtime
+gates: this is source-level unification only.

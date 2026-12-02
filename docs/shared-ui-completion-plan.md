@@ -204,3 +204,8 @@ Chunk 6 removed the host's redundant re-application of an unchanged filter: muta
 for a re-render, and only real selection changes call applyFilter (371 ui-model, 474 desktop, 947
 Python). Remaining chunk 6 work: the host's remaining presentation state and the action ledger.
 Chunk 2 gates remain open.
+
+Chunk 5 began: hardware OATH naming and copy admission now have a single implementation in
+shared-domain, used by the JVM clients as well as Apple, with the golden vectors pinning the shared
+rule (474 desktop, 948 Python). Remaining: hardware unlock/enrollment/removal state machines and the
+device evidence that no local build can supply. Chunk 2 gates remain open.

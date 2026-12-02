@@ -160,7 +160,6 @@ CORE_SOURCES=(
     "$KOTLIN_CORE/Utilities/GoogleAuthenticatorMigration.kt"
     "$KOTLIN_CORE/Utilities/HardwareFidoClient.kt"
     "$KOTLIN_CORE/Utilities/HardwareOathClient.kt"
-    "$KOTLIN_CORE/Utilities/HardwareOathRenamePolicy.kt"
     "$KOTLIN_CORE/Utilities/HardwareUnlockEnvelope.kt"
     "$KOTLIN_CORE/Utilities/AutomaticBackupCredentialCodec.kt"
     "$KOTLIN_CORE/Utilities/InputPolicy.kt"
