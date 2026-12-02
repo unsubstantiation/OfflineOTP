@@ -90,7 +90,7 @@ class VaultProjection(
         val cards = ArrayList<VaultCardState>(presentation.size())
         for (index in 0 until presentation.size()) {
             val entry = presentation.get(index)
-            cards.add(card(entry, nowSeconds, entry.getListId() in revealedIds, appearance))
+            cards.add(card(entry, nowSeconds, entry.getListId() in revealedIds, appearance, index, presentation.size()))
         }
         val all = entries.getEntries()
         val empty = emptyMessages(all.size, filter, strings)
@@ -127,9 +127,16 @@ class VaultProjection(
      * recompute only when the step changed) before asking for the card. A token failure must not
      * take the whole list down with it, hence the `runCatching`.
      */
-    private fun card(entry: Entry, nowSeconds: Long, revealed: Boolean, appearance: VaultAppearance): VaultCardState {
+    private fun card(entry: Entry, nowSeconds: Long, revealed: Boolean, appearance: VaultAppearance,
+        index: Int, count: Int): VaultCardState {
         if (VaultCards.hasCode(entry)) runCatching { entry.updateOTPAt(nowSeconds, false) }
-        return VaultCards.of(entry, nowSeconds * 1000L, revealed, appearance)
+        // The shared reorder rule decides whether a row may move, so the frame answers the
+        // question once instead of every host re-deriving it from its own presentation.
+        val canMove = presentation.canDrag()
+        return VaultCards.of(entry, nowSeconds * 1000L, revealed, appearance).copy(
+            canMoveUp = canMove && index > 0,
+            canMoveDown = canMove && index < count - 1
+        )
     }
 
     /** Tag chips: one per tag in use, in the shared tag order, plus the untagged pseudo chip. */

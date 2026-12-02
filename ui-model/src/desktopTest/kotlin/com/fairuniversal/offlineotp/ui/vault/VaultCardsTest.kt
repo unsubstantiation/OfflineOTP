@@ -1,6 +1,8 @@
 package com.fairuniversal.offlineotp.ui.vault
 
 import com.fairuniversal.offlineotp.Database.Entry
+import com.fairuniversal.offlineotp.Database.EntryList
+import com.fairuniversal.offlineotp.View.EntryListPresentation
 import com.fairuniversal.offlineotp.Utilities.TokenCalculator
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -128,6 +130,39 @@ class VaultCardsTest {
         assertEquals(5, late.remainingSeconds)
         // A host that wants a different warning window says so, rather than re-deriving the rule.
         assertFalse(VaultCards.of(totp(), nowMillis = 25_000L, appearance = VaultAppearance(expiringSeconds = 2)).expiring)
+    }
+
+    @Test
+    fun revealedCopyAndPasswordEditRulesAreSharedValuesNotHostCopies() {
+        // A revealed note copies its body, and an SSH row copies its key material; the host used to
+        // re-derive both from a live-entry map before it could draw the same command menu.
+        assertTrue(VaultCards.of(note(revealed = true), 0L, revealed = true).copyable)
+        assertTrue(VaultCards.of(Entry.sshKey("public", "private", "", "Key", arrayListOf()), 0L,
+            revealed = true).copyable)
+        // The structured password editor is offered only for a revealed row the shared editor
+        // understands.
+        val password = Entry.passwordFields("alice", "site",
+            listOf("url" to "site", "username" to "alice", "password" to "secret"))
+        assertTrue(VaultCards.of(password, 0L, revealed = true).canEditPassword)
+        assertFalse(VaultCards.of(password, 0L, revealed = false).canEditPassword)
+    }
+
+    @Test
+    fun aFrameOffersMovesOnlyWhereTheSharedReorderRuleAllowsThem() {
+        val list = EntryList().apply { addEntry(totp()); addEntry(hotp()) }
+        val presentation = EntryListPresentation(list)
+        val projection = VaultProjection(list, presentation)
+        val unfiltered = projection.refresh(
+            VaultFilter(combination = VaultFilterCombination.SEARCH_AND_TAGS), 1_000L)
+        assertFalse(unfiltered.cards.first().canMoveUp)
+        assertTrue(unfiltered.cards.first().canMoveDown)
+        assertTrue(unfiltered.cards.last().canMoveUp)
+        assertFalse(unfiltered.cards.last().canMoveDown)
+        // A search ends the manual view, so no row claims a move affordance in that frame.
+        val searched = projection.refresh(
+            VaultFilter(query = "a", combination = VaultFilterCombination.SEARCH_AND_TAGS), 1_000L)
+        assertEquals(2, searched.cards.size)
+        assertTrue(searched.cards.none { it.canMoveUp || it.canMoveDown })
     }
 
     @Test

@@ -189,3 +189,8 @@ filter API, the presenter is the only owner, and the desktop tests drive a real 
 (474 desktop, 369 ui-model). The dead `installRestored` whole-list API is gone too. Remaining
 in chunk 3: native unlock workflows and EntryList/Entry model ownership. Chunk 2 gates remain
 open.
+
+Chunk 6 moved the host's per-card decisions onto the shared frame: copy and password-edit rules
+live in VaultCards, move affordances in VaultProjection, and the Compose host renders
+presenter.frame(now) without rebuilding cards (371 ui-model, 474 desktop). Remaining: the host's
+remaining presentation state and the action ledger audit. Chunk 2 gates remain open.

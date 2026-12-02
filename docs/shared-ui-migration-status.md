@@ -3547,3 +3547,21 @@ the loaded entries.
 Validation: 474 desktop tests passed (2 skipped), 369 ui-model frame tests, 947 Python checks
 (2 skipped with the toolchain on PATH), Compose typecheck + 3 headless tests, boundaries and
 whitespace clean. No Swift/Xcode or Android runtime builds; chunk 2 gates stay open.
+
+### Chunk 6 slice — card decisions are frame values, not host code
+
+The Compose host still rebuilt every card before drawing it: it looked each id up in a fresh
+`vault.snapshot()`, re-derived whether a revealed password row may open the structured editor, and
+re-decided whether a row may move from `vault.presentation.canDrag()` and its own index bounds. Those
+are presentation decisions the shared layer already knows how to make.
+
+They are now values on the shared frame: `VaultCards.of` sets `canEditPassword` and the note/SSH/
+token copy rule, and `VaultProjection` sets `canMoveUp`/`canMoveDown` from the shared reorder rule
+and the row position. The host's frame block is now just `presenter.frame(now)`; it keeps artwork
+and platform wiring and no longer maps cards by hand or touches the live entry list per frame.
+
+Validation: 371 ui-model frame tests (including two new tests pinning the shared copy/edit rules
+and the frame's move affordances), 474 desktop tests passed (2 skipped), 947 Python checks
+(2 skipped — compose guards now assert the shared values instead of the deleted host copy),
+Compose typecheck and 3 headless tests, boundaries and whitespace clean. No Swift/Xcode or Android
+runtime builds; chunk 2 gates stay open.

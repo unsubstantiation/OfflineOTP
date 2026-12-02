@@ -79,7 +79,6 @@ import com.fairuniversal.offlineotp.ui.vault.EntryCopyDialog
 import com.fairuniversal.offlineotp.ui.vault.EntryConfirmationDialog
 import com.fairuniversal.offlineotp.ui.vault.HideableDialog
 import com.fairuniversal.offlineotp.ui.vault.VaultEntryKind
-import com.fairuniversal.offlineotp.ui.vault.PasswordEntryInput
 import com.fairuniversal.offlineotp.ui.vault.EmailSettingsDialog
 import com.fairuniversal.offlineotp.ui.vault.EmailPasswordDialog
 import com.fairuniversal.offlineotp.ui.vault.PasswordEntryDialog
@@ -129,10 +128,11 @@ import java.awt.event.AWTEventListener
 /**
  * Compose Desktop entry point: the shared `:ui` screen over the existing portable vault.
  *
- * This is the default desktop host; the Swing UI has been removed. It deliberately
- * derives rows through [VaultProjection] and adds host capability flags; widgets come from `:ui`,
- * and unlocking/saving go through the same [VaultController] and
- * [DesktopVaultState] shared engine, preserving the existing vault format.
+ * This is the default desktop host; the Swing UI has been removed. It renders the frame the shared
+ * [VaultPresenter] builds and adds only artwork and platform wiring; every card decision (code,
+ * copy, password edit, move affordances) is a value on that frame. Widgets come from `:ui`, and
+ * unlocking/saving go through the same [VaultController] and [DesktopVaultState] shared engine,
+ * preserving the existing vault format.
  *
  * Capability differences and outstanding parity work are recorded in
  * docs/cross-platform-parity-audit-2026-11-20.md. Camera capture uses an optional local FFmpeg
@@ -785,20 +785,9 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
     val artwork = remember(vault) {
         VaultArtwork { name -> IssuerIcons.artwork(name)?.toComposeImageBitmap() }
     }
-    val state = remember(now, revision, presenter) {
-        val frame = presenter.frame(now)
-        val liveEntries = vault.snapshot().associateBy { it.getListId() }
-        frame.copy(cards = frame.cards.mapIndexed { index, card ->
-            card.copy(canEditPassword = card.revealed && liveEntries[card.id]?.let {
-                PasswordEntryInput.supports(it) || PasswordEntryInput.supportsAny(it)
-            } == true, canMoveUp = vault.presentation.canDrag() && index > 0,
-                canMoveDown = vault.presentation.canDrag() && index < frame.cards.lastIndex,
-                copyable = card.detailsVisible && (card.copyable || card.kind == VaultEntryKind.NOTES ||
-                    (card.kind == VaultEntryKind.SSH_KEYS && liveEntries[card.id]?.getSshKeys()?.let {
-                        it.publicKey.isNotBlank() || it.privateKey.isNotBlank()
-                    } == true)))
-        })
-    }
+    // The frame is the shared presenter's: cards, move affordances, copy and password-edit rules
+    // all come from the shared projection, so the host only adds artwork.
+    val state = remember(now, revision, presenter) { presenter.frame(now) }
     // Bind exact row instances even when a newly generated frame is structurally equal to the last.
     val copyFrame = copier.bind(state.cards)
     val moveFrame = mover.bind(state.cards)
