@@ -3,6 +3,8 @@ package com.fairuniversal.offlineotp.desktop.control
 import com.fairuniversal.offlineotp.Database.Entry
 import com.fairuniversal.offlineotp.Utilities.HardwareOathClient
 import com.fairuniversal.offlineotp.Utilities.InputPolicy
+import com.fairuniversal.offlineotp.Utilities.JvmOperationLock
+import com.fairuniversal.offlineotp.domain.OperationHandoff
 import java.util.concurrent.Executor
 
 /** Explicit seed-export authority. A worker receives a detached entry, never a live vault entry. */
@@ -17,15 +19,13 @@ class DesktopHardwareCopy(private val state: DesktopVaultState, private val work
         var status = Status.SELECT
             internal set
     }
-    private class Work(private var entry: Entry?, private var pin: CharArray?) {
+    /** One copy: the native cancel token plus the shared one-shot entry/PIN handoff. */
+    private class Work(entry: Entry, pin: CharArray) {
         val token = HardwareKeyManager.CancelToken()
-        @Synchronized fun take(): Pair<Entry, CharArray>? {
-            val value = entry ?: return null
-            val password = pin ?: return null
-            entry = null; pin = null
-            return value to password
-        }
-        @Synchronized fun cancel() { token.cancel(); entry?.destroy(); entry = null; pin?.fill(' '); pin = null }
+        val handoff = OperationHandoff<Pair<Entry, CharArray>, HardwareKeyManager.Result<Unit>>(
+            entry to pin, JvmOperationLock(),
+            wipe = { (source, password) -> source.destroy(); password.fill(' ') })
+        fun cancel() { token.cancel(); handoff.cancel() }
     }
     var pending: Request? = null
         private set
@@ -62,7 +62,7 @@ class DesktopHardwareCopy(private val state: DesktopVaultState, private val work
         val task = Work(detached, pin); work = task; request.status = Status.WRITING; changed()
         try {
             worker.execute {
-                val input = task.take() ?: return@execute
+                val input = task.handoff.take() ?: return@execute
                 val result = try {
                     if (task.token.isCanceled() || state.isLocked) HardwareKeyManager.Result.Canceled
                     else copy(input.second, input.first, task.token)

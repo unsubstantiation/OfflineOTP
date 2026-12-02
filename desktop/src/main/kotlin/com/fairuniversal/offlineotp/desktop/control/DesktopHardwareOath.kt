@@ -3,6 +3,8 @@ package com.fairuniversal.offlineotp.desktop.control
 import com.fairuniversal.offlineotp.Utilities.HardwareOathClient
 import com.fairuniversal.offlineotp.Utilities.InputPolicy
 import com.yubico.yubikit.oath.OathType
+import com.fairuniversal.offlineotp.Utilities.JvmOperationLock
+import com.fairuniversal.offlineotp.domain.OperationHandoff
 import java.util.concurrent.Executor
 
 /** UI-thread OATH browser. No seed import, key enrollment or vault mutation. */
@@ -25,16 +27,12 @@ class DesktopHardwareOath(private val state: DesktopVaultState, private val work
     data class Row(val label: String, val counter: Boolean, val code: String?) {
         override fun toString() = "HardwareOathRow(redacted)"
     }
-    private class Work(private var pin: CharArray?) {
+    /** One OATH command: the native cancel token plus the shared one-shot PIN/result handoff. */
+    private class Work(pin: CharArray) {
         val token = HardwareKeyManager.CancelToken()
-        private var result: HardwareKeyManager.Result<*>? = null
-        @Synchronized fun offer(value: HardwareKeyManager.Result<*>): Boolean {
-            if (token.isCanceled()) return false
-            result = value; return true
-        }
-        @Synchronized fun takeResult() = result.also { result = null }
-        @Synchronized fun take(): CharArray? = pin.also { pin = null }
-        @Synchronized fun cancel() { token.cancel(); pin?.fill(' '); pin = null; result = null }
+        val handoff = OperationHandoff<CharArray, HardwareKeyManager.Result<*>>(
+            pin, JvmOperationLock(), wipe = { it.fill(' ') })
+        fun cancel() { token.cancel(); handoff.cancel() }
     }
     var pending: Request? = null
         private set
@@ -88,7 +86,7 @@ class DesktopHardwareOath(private val state: DesktopVaultState, private val work
         val task = Work(pin); work = task; request.busy = true; request.shown = null; request.message = null; changed()
         try {
             worker.execute {
-                val password = task.take()
+                val password = task.handoff.take()
                 if (task.token.isCanceled() || state.isLocked) { password?.fill(' '); return@execute }
                 val result = try {
                     if (account == null) list(password, task.token)
@@ -108,10 +106,10 @@ class DesktopHardwareOath(private val state: DesktopVaultState, private val work
                     }
                 } catch (_: Exception) { HardwareKeyManager.Result.Failed }
                 finally { password?.fill(' ') }
-                if (!task.offer(result)) return@execute
+                if (!task.handoff.offer(result)) return@execute
                 try { dispatch(Runnable {
                     if (current(request) && work === task && active() && current(request)) {
-                        val delivered = task.takeResult() ?: return@Runnable
+                        val delivered = task.handoff.takeResult() ?: return@Runnable
                         work = null; request.busy = false
                         when (delivered) {
                             is HardwareKeyManager.Result.Ok<*> -> {

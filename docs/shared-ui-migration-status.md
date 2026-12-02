@@ -3728,3 +3728,45 @@ provider readback, the desktop/Apple sessions are adapters, Android retry state 
 owner, and the automatic-backup name is spelled only by the shared rule), boundaries and whitespace
 clean. No device, emulator, desktop session or simulator ran any of this: the platform halves are
 source- and type-checked only.
+
+### Rebased branch, chunk 5b — the hardware handoff is one rule instead of five copies
+
+Chunk 5b starts from the observation that the hardware controllers "drive their own busy/result/
+reconnect transitions". Reading them, the transitions themselves are host UI (a busy flag, a
+progress dialog, a lock-first order), and moving those into common Kotlin would only rename them.
+What *was* duplicated, in five places and with a secret in each, is the handoff across the worker
+boundary:
+
+`DesktopUnlockOperation` had an `Attempt`, `DesktopHardwareEnrollment`, `DesktopHardwareCopy` and
+`DesktopHardwareOath` each had a `Work`, and `DesktopHardwareUnlock` had an `Input`. Every one of them
+re-implemented the same four rules — the worker takes the input once, the result is offered once, a
+cancellation wipes what the host still holds, and the result is taken once — plus the cleanup that
+each rule implies on every abandonment path (`fill(' ')`, `key.destroy()`, `entry.destroy()`). The
+copies had already drifted: the unlock `Attempt` released a refused result through `discard`, while
+the OATH `Work` simply returned false and let the caller walk away from it.
+
+`domain/OperationHandoff` now owns those four rules, with the host supplying only what to wipe and
+what to release, and `domain/OperationLock` (implemented by `:core`'s `JvmOperationLock`) keeping the
+common code free of any platform lock type — the same shape `AutomaticBackupMutex` already uses. A
+refused offer is released *here* rather than by the caller, because the caller is exactly the code
+that got it wrong before, and cleanup never runs under the handoff's lock, since a discard may close
+a vault. `DesktopHardwareRemoval` is untouched: it stores no secret and its object is already only an
+admission prompt.
+
+**Still open, and not claimed.** The Android activities (`HardwareKeyActivity`, 510 lines, and
+`HardwareUnlockActivity`) still drive their own `deviceBusy` flag, progress dialog, session-generation
+checks and `CommandState` cancellation; the Apple readers still use their own callbacks. Those need
+the busy/dialog envelope as well as the handoff, and Android cannot be compiled here, so they are the
+next 5b slice rather than part of this one. The non-hardware desktop operations (`DesktopFileImport`,
+`DesktopEncryptedRestore`, `DesktopEmailExport`, `DesktopArchiveExport`, `DesktopDetachedSave`,
+`DesktopPasswordChange`) still carry their own `take`/`offer` shapes with generation predicates and
+are a follow-up with the same treatment.
+
+Validation: 443 core tests (10 new handoff tests: take once, offer/deliver once, a duplicate offer is
+released, cancellation wipes the untaken input and releases the offered result, a delivered result is
+never released by a later cancel, cancellation is idempotent, a taken input is not wiped twice, a
+host-supplied lock is released on every path, redacted printing), 476 desktop tests passed (2
+skipped) with the five controllers rewired and their behaviour unchanged, 955 Python checks (a new
+guard: every desktop hardware operation uses the shared handoff and declares no private
+`take`/`offer`/`takeResult`), sandbox app checks, boundaries and whitespace clean. No key was touched:
+the handoff is exercised with fake inputs, and hardware evidence remains open in chunk 2.

@@ -1,6 +1,8 @@
 package com.fairuniversal.offlineotp.desktop.control
 
 import com.fairuniversal.offlineotp.Utilities.InputPolicy
+import com.fairuniversal.offlineotp.Utilities.JvmOperationLock
+import com.fairuniversal.offlineotp.domain.OperationHandoff
 import java.util.concurrent.Executor
 import javax.crypto.SecretKey
 
@@ -9,10 +11,14 @@ class DesktopHardwareUnlock(worker: Executor, dispatch: (Runnable) -> Unit,
     private val recover: (CharArray?, HardwareKeyManager.CancelToken) -> HardwareKeyManager.Result<SecretKey>,
     private val open: (SecretKey) -> VaultController.Session,
     onBusy: (Boolean) -> Unit, onResult: (VaultController.Session) -> Unit) : AutoCloseable {
-    private class Input(private var pin: CharArray?) {
+    /** One hardware unlock: the native cancel token plus the shared one-shot PIN handoff. */
+    private class Input(pin: CharArray) {
         val token = HardwareKeyManager.CancelToken()
-        @Synchronized fun take() = pin.also { pin = null }
-        @Synchronized fun close() { token.cancel(); pin?.fill(' '); pin = null }
+        // The PIN is the only stored value; the vault key it recovers is delivered by the ordinary
+        // unlock owner below, so this handoff has no result of its own.
+        val handoff = OperationHandoff<CharArray, Unit>(pin, JvmOperationLock(), wipe = { it.fill(' ') })
+        fun take() = handoff.take()
+        fun close() { token.cancel(); handoff.cancel() }
     }
     @Volatile private var input: Input? = null
     private var closed = false

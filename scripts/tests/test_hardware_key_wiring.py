@@ -141,6 +141,42 @@ class HardwareKeyWiringTest(unittest.TestCase):
         reset = database[database.index("fun wipeDatabase("):]
         self.assertLess(reset.index("HardwareUnlockStore.clearAfterReset"), reset.index("FileHelper.delete"))
 
+    def test_every_desktop_hardware_operation_uses_the_shared_handoff(self):
+        """One input, one result, one cancellation: five controllers used to implement it privately.
+
+        Each copy had to wipe a PIN, a vault key or a detached entry on every abandonment path and to
+        refuse a result the screen can no longer adopt. A miss there leaves a secret alive, so the
+        rules now live in `OperationHandoff` and the controllers only say what to wipe.
+        """
+        shared = (ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/OperationHandoff.kt").read_text(encoding="utf-8")
+        for rule in ("fun take(): I?", "fun offer(value: R): Boolean", "fun takeResult(): R?",
+                     "fun cancel()", "interface OperationLock"):
+            self.assertIn(rule, shared)
+        # A refused offer releases the value here, not in the host, or a late worker leaks it.
+        self.assertIn("if (!accepted) discard(value)", shared)
+        control = ROOT / "desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/control"
+        controllers = ("DesktopHardwareUnlock.kt", "DesktopHardwareEnrollment.kt", "DesktopHardwareCopy.kt",
+                       "DesktopHardwareOath.kt", "DesktopHardwareRemoval.kt", "DesktopUnlockOperation.kt")
+        for name in controllers:
+            text = (control / name).read_text(encoding="utf-8")
+            # The removal prompt stores no secret at all, so it has nothing to hand off.
+            if name == "DesktopHardwareRemoval.kt":
+                continue
+            self.assertIn("OperationHandoff", text, name)
+            self.assertNotIn("@Synchronized fun take", text, name)
+            self.assertNotIn("@Synchronized fun offer", text, name)
+            self.assertNotIn("@Synchronized fun takeResult", text, name)
+        # Both JVM clients share one lock adapter; the Apple clients will supply a Mutex adapter.
+        lock = core_source("Utilities/JvmOperationLock.kt")
+        self.assertIn("class JvmOperationLock : OperationLock", lock)
+        self.assertIn("ReentrantLock", lock)
+        # The Android activities still drive their own busy/dialog envelope and the Swift readers
+        # their own callbacks: this slice covers the desktop, and the remaining hosts are recorded
+        # as open rather than claimed.
+        android = source("Activities/HardwareKeyActivity.kt")
+        self.assertIn("deviceBusy = true", android)
+        self.assertNotIn("OperationHandoff", android)
+
     def test_documentation_names_limits_and_password_fallback(self):
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         for text in ("alternative", "not a mandatory second factor", "Nitrokey Pro", "physical-key", "remain pending"):
