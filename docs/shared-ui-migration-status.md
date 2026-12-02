@@ -3565,3 +3565,21 @@ and the frame's move affordances), 474 desktop tests passed (2 skipped), 947 Pyt
 (2 skipped — compose guards now assert the shared values instead of the deleted host copy),
 Compose typecheck and 3 headless tests, boundaries and whitespace clean. No Swift/Xcode or Android
 runtime builds; chunk 2 gates stay open.
+
+### Chunk 6 slice — invalidate instead of re-filtering every frame
+
+The previous slice had the presenter re-apply its selection on every frame, which fixed the stale
+list but also re-ran the search and tag filter once a second on an idle vault. The projection now
+remembers the selection it last applied: `DesktopVaultState.refreshProjection()` only bumps the
+revision and calls `VaultProjection.invalidate()`, and the next `snapshot` re-applies that remembered
+selection exactly once. A vault mutation therefore still refreshes the rows for every host, while a
+quiet frame costs no filter work.
+
+`VaultPresenter.frame` no longer re-applies anything; it remains the only selection owner and the
+preset entry point (`applyFilter`) still drives an immediate refresh. The frame test was rewritten to
+pin the new rule: a matching entry added after the filter appears once the frame follows an
+invalidation, and a later frame with nothing invalidated keeps the same rows.
+
+Validation: 371 ui-model frame tests, 474 desktop tests passed (2 skipped), 947 Python checks with
+the toolchain on PATH (2 skipped), Compose typecheck + 3 headless tests, boundaries and whitespace
+clean. No Swift/Xcode or Android runtime builds; chunk 2 gates stay open.

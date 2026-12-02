@@ -408,11 +408,13 @@ class DesktopVaultState(key: SecretKey, private val entries: EntryList = EntryLi
 
     /**
      * Invalidates the shared presentation after a mutation, without destroying entries. The
-     * presenter owns the selection and re-applies it when it builds the next frame, so this vault
-     * deliberately keeps no filter of its own.
+     * presenter owns the selection; the projection re-applies the last selection the presenter
+     * applied when the next frame is built, so this vault keeps no filter of its own and no frame
+     * re-filters unless something changed.
      */
     fun refreshProjection() {
         changed()
+        filteredProjection.invalidate()
     }
 
     /**

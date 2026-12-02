@@ -82,9 +82,16 @@ class SharedClientLogicTest(unittest.TestCase):
         self.assertIn("val projection: VaultProjection get() = filteredProjection",
                       text(DESKTOP / "control/DesktopVaultState.kt"))
         self.assertNotIn("applyFilter(", text(DESKTOP / "control/DesktopVaultState.kt"))
-        self.assertIn("projection.applyFilter(filter)",
-                      text(ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/"
-                                  "ui/vault/VaultPresenter.kt"))
+        # The presenter applies a selection when it changes; a vault mutation invalidates the
+        # rows and the projection re-applies that same last selection once, on the next frame.
+        presenter = text(ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/"
+                                    "ui/vault/VaultPresenter.kt")
+        projection = text(ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/"
+                                   "ui/vault/VaultProjection.kt")
+        self.assertIn("projection.applyFilter(next)", presenter)
+        self.assertNotIn("projection.applyFilter(filter)", presenter)
+        self.assertIn("fun invalidate()", projection)
+        self.assertIn("appliedFilter?.let { applyFilter(it) }", projection)
         self.assertNotIn("EntryTagFilter", text(DESKTOP / "control/DesktopVaultState.kt"))
         # The desktop combination is a value the host passes to the shared presenter.
         self.assertIn("VaultFilterCombination.SEARCH_AND_TAGS",

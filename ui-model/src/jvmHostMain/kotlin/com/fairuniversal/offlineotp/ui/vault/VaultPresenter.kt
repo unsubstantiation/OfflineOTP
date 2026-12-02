@@ -250,12 +250,12 @@ class VaultPresenter(
     }
 
     /** One frame at [nowMillis]: the selection applied, revealed content only for revealed ids.
-     * The presenter is the single filter owner, so it re-applies its current selection to the
-     * shared projection first; entries mutated since the last frame cannot leave stale rows. */
+     * The presenter is the single filter owner. A vault mutation invalidates the projection, which
+     * then re-applies this presenter's last selection once, so a frame never shows rows from a
+     * filter nobody selected and a quiet frame costs no re-filter. */
     fun frame(nowMillis: Long): VaultUiState {
         if (locked) return VaultUiState()
         expireRevealedIfNeeded(nowMillis)
-        projection.applyFilter(filter)
         return projection.snapshot(filter, nowMillis, revealed, appearance, strings)
     }
 

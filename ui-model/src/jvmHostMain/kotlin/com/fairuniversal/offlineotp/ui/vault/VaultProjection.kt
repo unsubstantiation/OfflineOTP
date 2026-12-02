@@ -26,6 +26,19 @@ class VaultProjection(
     private val presentation: EntryListPresentation
 ) {
 
+    /** The last selection a host applied, so an invalidated frame can rebuild its rows. */
+    private var appliedFilter: VaultFilter? = null
+    private var dirty = false
+
+    /**
+     * Marks the rows stale after the vault changed, without knowing the selection. The next
+     * [snapshot] re-applies [appliedFilter] once, so a mutation refreshes the list and a frame that
+     * follows no mutation costs nothing.
+     */
+    fun invalidate() {
+        dirty = true
+    }
+
     /**
      * Points the shared presentation at [filter]: tab, order, search and tag selection, in the one
      * order that is correct (`setCategory`/`setSortMode`, then the search, then the tag refresh —
@@ -36,6 +49,8 @@ class VaultProjection(
      * keeps that path and calls [snapshot] only, so this never overrides a revision check.
      */
     fun applyFilter(filter: VaultFilter): VaultProjection {
+        appliedFilter = filter
+        dirty = false
         presentation.setCategory(filter.category)
         presentation.setSortMode(filter.sortMode)
         presentation.setSearch(filter.query, filter.searchIncludes)
@@ -86,6 +101,13 @@ class VaultProjection(
         appearance: VaultAppearance = VaultAppearance(),
         strings: VaultStrings = VaultStrings.English
     ): VaultUiState {
+        // A mutation invalidates the rows; the frame that follows rebuilds them with the selection
+        // this projection last applied, so every host gets fresh rows without re-filtering on every
+        // clock tick.
+        if (dirty) {
+            dirty = false
+            appliedFilter?.let { applyFilter(it) }
+        }
         val nowSeconds = nowMillis / 1000L
         val cards = ArrayList<VaultCardState>(presentation.size())
         for (index in 0 until presentation.size()) {

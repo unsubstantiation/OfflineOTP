@@ -194,3 +194,8 @@ Chunk 6 moved the host's per-card decisions onto the shared frame: copy and pass
 live in VaultCards, move affordances in VaultProjection, and the Compose host renders
 presenter.frame(now) without rebuilding cards (371 ui-model, 474 desktop). Remaining: the host's
 remaining presentation state and the action ledger audit. Chunk 2 gates remain open.
+
+Chunk 6 corrected the refresh path: the vault invalidates and the projection re-applies its last
+selection once, so mutations refresh rows and idle frames do no filter work (371 ui-model, 474
+desktop, 947 Python). Remaining chunk 6 work: the host's remaining presentation state and the action
+ledger. Chunk 2 gates remain open.
