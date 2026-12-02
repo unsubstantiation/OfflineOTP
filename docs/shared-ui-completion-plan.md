@@ -432,3 +432,8 @@ and quarantines shared admission, consistent with other commits. 364 expanded co
 regressions pass. Implementation c80d2a4 was published, but Android workflow dispatch returned
 403 (Actions integration permission), and no run is recorded. Device gates remain blocked;
 do not begin claiming platform completion from these local results.
+
+Post-backup journal rekey now checks pending state before live reread and before publication,
+preventing AtomicFile reads from silently removing staging evidence. Common live/backup pending
+regressions pass, and a required real-sidecar instrumentation case type-checks. Counts remain
+364 common/JCA, 453 JVM, 947 Python (2 skipped); no new platform runtime certification.

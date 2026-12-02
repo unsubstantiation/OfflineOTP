@@ -626,7 +626,7 @@ class VaultPersistenceExecutorTest {
                 return try { VaultKeySealResult(nonce, sealed.copyOfRange(12, sealed.size)) } finally { sealed.fill(0) }
             }
         }
-        for (mode in listOf("before", "after", "corrupt", "read")) {
+        for (mode in listOf("before", "after", "corrupt", "read", "pending-live", "pending-backup")) {
             val gate = VaultMutationAdmission()
             val owner = VaultPersistenceExecutor(crypto, gate)
             val transactions = JournalTransactionExecutor(gate)
@@ -635,6 +635,11 @@ class VaultPersistenceExecutorTest {
             val backup = Store().also {
                 it.before = mode == "before"; it.after = mode == "after"; it.corrupt = mode == "corrupt"
                 if (mode == "read") it.onRead = { error("ambiguous backup read") }
+                if (mode == "pending-live") it.onRead = { live.pending = true }
+                if (mode == "pending-backup") {
+                    val target = it
+                    it.onRead = { target.pending = true }
+                }
             }
             var journalCalls = 0
             val journal = object : JournalTransactionPort {
@@ -650,7 +655,8 @@ class VaultPersistenceExecutorTest {
             }
             fun rekey() = owner.changeKeyWithJournal(false, null, opaque, opaque, null, live, backup,
                 transactions, journal, "12345678-1234-1234-1234-123456789abc")
-            assertEquals(PersistenceExecutionFailure.BACKUP_FAILED, rekey().failure)
+            assertEquals(if (mode.startsWith("pending-")) PersistenceExecutionFailure.RECOVERY_REQUIRED
+                else PersistenceExecutionFailure.BACKUP_FAILED, rekey().failure)
             assertTrue(gate.blocked)
             assertTrue(transactions.blocked)
             assertContentEquals(original, live.bytes)

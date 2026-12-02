@@ -3205,3 +3205,24 @@ retries, blocked save/rekey/initialize, and shared transaction admission. Expand
 suite: 364/364; core/app JVM: 453/453 plus separate consumer; Python: 947 OK (2 skipped);
 boundaries/whitespace pass. Logs /tmp/backup-quarantine-* are ephemeral. Device evidence and
 Apple Cocoa 512 remain unresolved; chunk 2 is still open.
+
+### Journal rekey post-backup pending-state boundary
+
+Journal-backed create/rekey now rechecks pending state after verified backup, before the final
+live-file read, and again before journal publication. This matches existing verified commits'
+late admission checks. Checking before live reread matters for Android: AtomicFile.openRead
+may discard `.new` evidence. Pending state must quarantine rather than be silently normalized
+by a read. Added live/backup pending-after-readback modes to the shared uncertainty regression;
+both return RECOVERY_REQUIRED, preserve live bytes, avoid metadata/journal calls and revoke
+subsequent writes on the shared gate.
+
+Added required Android device case
+rekeyRejectsAtomicStagingDiscoveredAfterBackupBeforeReadingLiveAgain. It creates a real `.new`
+sidecar after verified backup readback and requires the sidecar to survive rejection without
+publication or live-byte replacement. It uses an AndroidKeyStore key and real AtomicFile when
+executed. This is injected interruption evidence, not a killed-process test.
+
+Validation: 364/364 expanded common/JCA, 453/453 core/app JVM plus separate consumer, 947 Python
+OK (2 skipped), all 32 instrumentation sources stub-type-check, boundary/whitespace pass. Logs
+/tmp/journal-pending-* are ephemeral. No emulator/device execution or workflow dispatch was
+performed; prior Actions 403 remains unresolved. Chunk 2 and Apple Cocoa 512 gates remain open.

@@ -49,9 +49,10 @@ class AndroidVaultTransactionDeviceTest {
     }
 
     private class Store(val file: File) : PersistenceByteStore {
+        var afterRead: (() -> Unit)? = null
         override fun exists() = PersistenceFlag(file.exists() || File(file.path + ".bak").exists())
         override fun hasPending() = PersistenceFlag(File(file.path + ".new").exists() || File(file.path + ".bak").exists())
-        override fun read() = AtomicFile(file).openRead().use { it.readBytes() }
+        override fun read() = AtomicFile(file).openRead().use { it.readBytes() }.also { afterRead?.invoke() }
         override fun writeAtomic(bytes: ByteArray) {
             val atomic = AtomicFile(file)
             val output = atomic.startWrite()
@@ -106,6 +107,39 @@ class AndroidVaultTransactionDeviceTest {
         assertEquals("[ ]", VaultOpenExecutor().openWithKey(live, key).document)
         assertTrue(fresh.saveWithKey("[]", key, live, backup).saved)
         assertTrue(gate.blocked) // old operations stay revoked
+    }
+
+    @Test
+    fun rekeyRejectsAtomicStagingDiscoveredAfterBackupBeforeReadingLiveAgain() = isolated { root, _, key ->
+        val live = Store(File(root, "vault")); val backup = Store(File(root, "backup"))
+        val sealed = key.seal("[]".toByteArray(), byteArrayOf())
+        val original = try { sealed.nonceBytes() + sealed.ciphertextBytes() } finally { sealed.destroy() }
+        live.writeAtomic(original)
+        val sidecar = File(live.file.path + ".new")
+        backup.afterRead = { sidecar.writeBytes(byteArrayOf(9)) }
+        var journalCalls = 0
+        val journal = object : JournalTransactionPort {
+            fun unexpected(): Nothing { journalCalls++; error("Pending staging must block publication") }
+            override fun journalExists(): Boolean = unexpected()
+            override fun readJournal(): ByteArray = unexpected()
+            override fun writeJournal(bytes: ByteArray): Unit = unexpected()
+            override fun committedId(): String = unexpected()
+            override fun commitMetadata(transactionId: String): PersistenceCommit = unexpected()
+            override fun writeVault(ciphertext: ByteArray): Unit = unexpected()
+            override fun readVault(): ByteArray = unexpected()
+            override fun deleteJournal(): Unit = unexpected()
+        }
+        val gate = VaultMutationAdmission()
+        val owner = VaultPersistenceExecutor(VaultCryptoEngine(JvmVaultCryptoPrimitives), gate)
+        val result = owner.changeKeyWithJournal(false, null, key, key, null, live, backup,
+            JournalTransactionExecutor(gate), journal, UUID.randomUUID().toString())
+        assertEquals(PersistenceExecutionFailure.RECOVERY_REQUIRED, result.failure)
+        assertTrue(gate.blocked)
+        assertEquals(0, journalCalls)
+        // Read the live file directly: AtomicFile.openRead could discard the .new evidence.
+        assertArrayEquals(original, live.file.readBytes())
+        assertTrue(sidecar.exists())
+        original.fill(0)
     }
 
     @Test

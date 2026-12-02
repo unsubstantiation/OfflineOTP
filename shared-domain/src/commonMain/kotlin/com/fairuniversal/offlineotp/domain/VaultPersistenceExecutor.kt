@@ -271,11 +271,15 @@ class VaultPersistenceExecutor(private val crypto: VaultCryptoEngine,
                     return JournalKeyChangeResult(PersistenceExecutionFailure.BACKUP_FAILED)
                 }
             }
+            pendingFailure(vault, backup)?.let { return JournalKeyChangeResult(it) }
             if (!initialize) {
                 val actual = read(vault)
                 try { if (!actual.contentEquals(prior)) return JournalKeyChangeResult(PersistenceExecutionFailure.CONFLICT) }
                 finally { actual.fill(0) }
             }
+            // Backup/readback capabilities may expose interrupted staging after the first check.
+            // Never publish settings while either store now reports an unresolved atomic write.
+            pendingFailure(vault, backup)?.let { return JournalKeyChangeResult(it) }
             return when (transactions.publish(journal, transactionId, candidate)) {
                 JournalTransactionResult.SAVED -> JournalKeyChangeResult(null)
                 JournalTransactionResult.CANCELED -> JournalKeyChangeResult(PersistenceExecutionFailure.CANCELED)
