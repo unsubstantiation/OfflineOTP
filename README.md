@@ -136,8 +136,9 @@ GitHub Actions builds platform artifacts, not releases. Android/Windows/Debian h
 push and manual triggers; macOS, iOS and the separate desktop validation workflow are
 manual, and the Kotlin/Native iOS validation workflow also runs on pull requests.
 Android signed release APKs require configured signing and the permitted branch;
-missing credentials do not produce a replacement debug release. The manual Android device gate runs 59 selected assertions across the
-F-Droid (API 28) and Play (API 36) flavors; it is not the full device suite.
+missing credentials do not produce a replacement debug release. The manual Android
+device gate runs 59 selected test cases across the F-Droid (API 28) and Play (API 36)
+flavors; it is not the full device suite.
 
 Artifacts include separate Android APKs, Windows x64 ZIP, Debian x64 archive and
 checksums, macOS ARM64 ZIP and `OfflineOTP-ios-unsigned.ipa`. The iOS workflow runs
