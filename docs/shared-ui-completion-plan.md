@@ -437,3 +437,9 @@ Post-backup journal rekey now checks pending state before live reread and before
 preventing AtomicFile reads from silently removing staging evidence. Common live/backup pending
 regressions pass, and a required real-sidecar instrumentation case type-checks. Counts remain
 364 common/JCA, 453 JVM, 947 Python (2 skipped); no new platform runtime certification.
+
+Journal-specific sidecars now block before AtomicFile reads as well as before/after journal
+staging verification, preventing incidental normalization of interrupted evidence. Common
+regressions pass (365 expanded common/JCA); required Android `.new`/`.bak` preservation case
+stub-compiles. This intentionally blocks uncertain journals rather than inventing automatic
+repair. Actual device and restart evidence is still required before chunk 2 closes.

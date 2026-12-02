@@ -137,6 +137,7 @@ object DatabaseHelper {
     private fun journalPort(context: Context) = object : com.fairuniversal.offlineotp.domain.JournalRecoveryPort {
         private val pending = file(context, PENDING_FILE)
         private val database = file(context, Constants.FILENAME_DATABASE)
+        override fun journalHasPendingWrite() = File(pending.path + ".new").exists() || File(pending.path + ".bak").exists()
         override fun journalExists() = FileHelper.exists(pending) || File(pending.path + ".new").exists()
         override fun readJournal() = FileHelper.readFileToBytes(pending)
         override fun committedId() = AppPreferences.getDefaultSharedPreferences(context)

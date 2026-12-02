@@ -3,6 +3,8 @@ package com.fairuniversal.offlineotp.domain
 /** Serialized by the caller across the entire recovery. Reads return owned buffers.
  * Marker equality authorizes journal publication, never authentication or session activation. */
 interface JournalRecoveryPort {
+    /** Sidecar-free stores return false; atomic stores must report unfinished staging/rollback. */
+    fun journalHasPendingWrite(): Boolean = false
     fun journalExists(): Boolean
     /** Must bound allocation before reading untrusted files. */
     fun readJournal(): ByteArray
@@ -23,6 +25,7 @@ object JournalRecoveryExecutor {
         var payload: ByteArray? = null
         var readback: ByteArray? = null
         return try {
+            if (port.journalHasPendingWrite()) return false
             if (!port.journalExists()) return expectedId == null
             val bytes = port.readJournal().also { journal = it }
             if (bytes.size !in (36 + 28)..MAX_JOURNAL_BYTES) return false
@@ -87,12 +90,14 @@ class JournalTransactionExecutor(private val admission: VaultMutationAdmission) 
         var staged: ByteArray? = null
         var committed = false
         try {
-            if (port.journalExists()) return uncertain(false)
+            if (port.journalHasPendingWrite() || port.journalExists()) return uncertain(false)
             val bytes = (prefix + candidate).also { staged = it }
             port.writeJournal(bytes)
+            if (port.journalHasPendingWrite()) return uncertain(false)
             val actual = port.readJournal()
             try { if (!bytes.contentEquals(actual)) return uncertain(false) }
             finally { actual.fill(0) }
+            if (port.journalHasPendingWrite()) return uncertain(false)
             val decision = try { port.commitMetadata(id) } catch (_: Exception) { PersistenceCommit.UNKNOWN }
             val matches = id == port.committedId()
             if (decision == PersistenceCommit.CANCELED && !matches) {

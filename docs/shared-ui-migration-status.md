@@ -3226,3 +3226,25 @@ Validation: 364/364 expanded common/JCA, 453/453 core/app JVM plus separate cons
 OK (2 skipped), all 32 instrumentation sources stub-type-check, boundary/whitespace pass. Logs
 /tmp/journal-pending-* are ephemeral. No emulator/device execution or workflow dispatch was
 performed; prior Actions 403 remains unresolved. Chunk 2 and Apple Cocoa 512 gates remain open.
+
+### Interrupted journal sidecars must precede AtomicFile reads
+
+JournalRecoveryPort now exposes pending-write detection (false for sidecar-free capabilities).
+Android reports journal `.new` and `.bak` sidecars. Common startup recovery refuses before
+reading such a journal; publication refuses/quarantines before staging, after staging and
+after readback if interrupted journal IO is reported. AtomicFile.openRead is therefore not
+allowed to discard or restore sidecar evidence as an incidental part of journal parsing.
+This is a fail-closed gate, not a sidecar repair algorithm or authenticated recovery. A valid
+marker does not override unfinished journal staging; explicit diagnosis/reset remains required.
+
+Common regression covers absent/present live journals with sidecars and pending state exposed
+after staging, asserting no reads or metadata callbacks beyond the safe boundary and shared
+quarantine. Required Android case interruptedJournalSidecarsAreRetainedWithoutAtomicReadNormalization
+preserves exact live journal and `.new`/`.bak` bytes under a matching marker, without allowing
+an AtomicFile read or promotion. Instrumentation ports implement the same pending capability.
+
+Validation: 365/365 expanded common/JCA, 453/453 JVM plus separate-module API consumer, 947
+Python OK (2 skipped), all 32 instrumentation sources stub-type-check, boundaries/whitespace
+pass. Logs /tmp/journal-sidecar-* are ephemeral. Android instrumentation is NOT executed;
+workflow dispatch permission, killed-process recovery and Apple Cocoa 512 remain open gates.
+No Swift/Xcode builds or additional workflow dispatches were initiated.

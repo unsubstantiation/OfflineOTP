@@ -5,14 +5,17 @@ import kotlin.test.*
 class JournalRecoveryExecutorTest {
     private val id = "12345678-1234-1234-1234-123456789abc"
     private inner class Port : JournalTransactionPort {
+        var pendingOnStage = false
         var decision = PersistenceCommit.COMMITTED
         var callback: (() -> Unit)? = null
-        override fun writeJournal(bytes: ByteArray) { call("stage"); this.bytes = bytes.copyOf(); present = true }
+        override fun writeJournal(bytes: ByteArray) { call("stage"); this.bytes = bytes.copyOf(); present = true; if (pendingOnStage) pendingWrite = true }
         override fun commitMetadata(transactionId: String): PersistenceCommit {
             call("commit"); callback?.invoke()
             if (decision == PersistenceCommit.COMMITTED) marker = transactionId
             return decision
         }
+        var pendingWrite = false
+        override fun journalHasPendingWrite() = pendingWrite
         var present = true
         var marker = id
         var bytes = id.encodeToByteArray() + ByteArray(28) { 7 }
@@ -146,6 +149,26 @@ class JournalRecoveryExecutorTest {
         assertEquals(JournalTransactionResult.INVALID_INPUT,
             JournalTransactionExecutor(VaultMutationAdmission()).publish(invalid, "invalid", ByteArray(28)))
         assertTrue(invalid.calls.isEmpty())
+    }
+
+    @Test fun interruptedJournalWriteBlocksBeforeAnyReadOrMetadataCallback() {
+        val staged = Port().also { it.present = false; it.pendingOnStage = true }
+        val stagedGate = VaultMutationAdmission()
+        assertEquals(JournalTransactionResult.RECOVERY_UNKNOWN,
+            JournalTransactionExecutor(stagedGate).publish(staged, id, ByteArray(28)))
+        assertTrue(stagedGate.blocked)
+        assertEquals(listOf("exists", "stage"), staged.calls)
+        for (present in listOf(false, true)) {
+            val p = Port().also { it.present = present; it.pendingWrite = true }
+            assertFalse(JournalRecoveryExecutor.recover(p, null, false))
+            assertTrue(p.calls.isEmpty())
+            val gate = VaultMutationAdmission()
+            assertEquals(JournalTransactionResult.RECOVERY_UNKNOWN,
+                JournalTransactionExecutor(gate).publish(p, id, ByteArray(28)))
+            assertTrue(gate.blocked)
+            assertTrue(p.calls.isEmpty())
+            assertTrue(p.pendingWrite)
+        }
     }
 
 }

@@ -70,6 +70,7 @@ class AndroidVaultTransactionDeviceTest {
         var failPromotion = true
         var callbacks = 0
         val journal = object : JournalTransactionPort {
+            override fun journalHasPendingWrite() = staged.hasPending().value
             override fun journalExists() = staged.exists().value || staged.hasPending().value
             override fun readJournal() = staged.read()
             override fun writeJournal(bytes: ByteArray) = staged.writeAtomic(bytes)
@@ -151,6 +152,7 @@ class AndroidVaultTransactionDeviceTest {
         val candidate = try { sealed.nonceBytes() + sealed.ciphertextBytes() } finally { sealed.destroy() }
         staged.writeAtomic(UUID.randomUUID().toString().toByteArray() + candidate)
         val journal = object : JournalRecoveryPort {
+            override fun journalHasPendingWrite() = staged.hasPending().value
             override fun journalExists() = staged.exists().value
             override fun readJournal() = staged.read()
             override fun committedId() = prefs.getString("marker", "") ?: ""
@@ -162,6 +164,33 @@ class AndroidVaultTransactionDeviceTest {
         assertArrayEquals(prior, live.read())
         assertFalse(staged.exists().value)
         candidate.fill(0)
+    }
+
+    @Test
+    fun interruptedJournalSidecarsAreRetainedWithoutAtomicReadNormalization() = isolated { root, prefs, _ ->
+        val staged = Store(File(root, "journal"))
+        val id = UUID.randomUUID().toString()
+        val original = id.toByteArray() + ByteArray(28) { 7 }
+        staged.writeAtomic(original)
+        check(prefs.edit().putString("marker", id).commit())
+        val journal = object : JournalRecoveryPort {
+            override fun journalHasPendingWrite() = staged.hasPending().value
+            override fun journalExists() = staged.exists().value
+            override fun readJournal(): ByteArray = error("Atomic read would normalize pending evidence")
+            override fun committedId() = prefs.getString("marker", "") ?: ""
+            override fun writeVault(ciphertext: ByteArray): Unit = error("Unresolved journal promoted")
+            override fun readVault(): ByteArray = error("Unexpected vault read")
+            override fun deleteJournal(): Unit = error("Pending journal deleted")
+        }
+        for (suffix in listOf(".new", ".bak")) {
+            val sidecar = File(staged.file.path + suffix)
+            val evidence = byteArrayOf(9, 8, 7)
+            sidecar.writeBytes(evidence)
+            assertFalse(JournalRecoveryExecutor.recover(journal, null, false))
+            assertArrayEquals(original, staged.file.readBytes())
+            assertArrayEquals(evidence, sidecar.readBytes())
+            check(sidecar.delete())
+        }
     }
 
     @Test
