@@ -157,23 +157,15 @@ object DatabaseHelper {
         synchronized(DatabaseFileLock) {
             if (!recoverPendingDatabase(context)) return unavailable(VaultReadError.RECOVERY_REQUIRED)
             val database = file(context, Constants.FILENAME_DATABASE)
-            if (!FileHelper.exists(database)) return unavailable(VaultReadError.MISSING)
-            if (key == null) return unavailable(VaultReadError.MISSING_KEY)
-            var plain: ByteArray? = null
-            try {
-                val bytes = FileHelper.readFileToBytes(database)
-                plain = if (VaultContainer.isContainer(bytes)) VaultContainer.openWithKey(key, bytes)
-                    else EncryptionHelper.decrypt(key, bytes)
-                return VaultReadResult.Loaded(stringToEntries(String(plain, StandardCharsets.UTF_8)))
-            } catch (error: BadPaddingException) {
-                return unavailable(VaultReadError.AUTHENTICATION_FAILED)
-            } catch (error: IOException) {
-                return unavailable(VaultReadError.IO_FAILURE)
-            } catch (error: Exception) {
-                return unavailable(VaultReadError.CORRUPT)
-            } finally {
-                if (plain != null) Arrays.fill(plain, 0.toByte())
+            val store = object : com.fairuniversal.offlineotp.domain.PersistenceByteStore {
+                override fun exists() = com.fairuniversal.offlineotp.domain.PersistenceFlag(FileHelper.exists(database))
+                override fun read() = FileHelper.readFileToBytes(database)
+                override fun writeAtomic(bytes: ByteArray) { FileHelper.writeBytesToFile(database, bytes) }
             }
+            val opened = com.fairuniversal.offlineotp.domain.VaultOpenExecutor().openWithKey(store, key?.let(::JvmVaultKeyDecryption))
+            opened.failure?.let { return unavailable(it) }
+            return try { VaultReadResult.Loaded(stringToEntries(checkNotNull(opened.document))) }
+                catch (_: Exception) { unavailable(VaultReadError.CORRUPT) }
         }
     }
 

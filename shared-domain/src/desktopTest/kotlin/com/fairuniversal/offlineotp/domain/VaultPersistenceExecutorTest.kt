@@ -9,10 +9,11 @@ class VaultPersistenceExecutorTest {
     private class Store(var bytes: ByteArray? = null) : PersistenceByteStore {
         var before = false; var after = false; var corrupt = false; var pending = false
         var reads = 0; var writes = 0; var onRead: (() -> Unit)? = null
+        val ownedReads = mutableListOf<ByteArray>()
         var failExists = false; var failPending = false
         override fun exists(): PersistenceFlag { check(!failExists); return PersistenceFlag(bytes != null) }
         override fun hasPending(): PersistenceFlag { check(!failPending); return PersistenceFlag(pending) }
-        override fun read(): ByteArray { reads++; onRead?.invoke(); return checkNotNull(bytes).copyOf() }
+        override fun read(): ByteArray { reads++; onRead?.invoke(); return checkNotNull(bytes).copyOf().also { ownedReads.add(it) } }
         override fun writeAtomic(bytes: ByteArray) {
             writes++; check(!before)
             this.bytes = bytes.copyOf().also { if (corrupt) it[it.lastIndex]++ }
@@ -392,5 +393,59 @@ class VaultPersistenceExecutorTest {
             }
         }
         sessionKey.fill(0)
+    }
+    @Test fun cancellableConversionUsesVerifiedCommitAndPreservesBackupAtEveryBoundary() {
+        val originalOwner = operations(VaultPersistenceExecutor(crypto)); val original = Store()
+        var storedStrings = emptyMap<String, String>(); var storedIntegers = emptyMap<String, Long>()
+        originalOwner.create("password", "[]", original, Store(), object : VaultCredentialPublication {
+            override fun publish(strings: Map<String, String>, integers: Map<String, Int>) {
+                storedStrings = strings.toMap(); storedIntegers = integers.mapValues { it.value.toLong() }
+            }
+        })
+        val opened = originalOwner.openPassword("password", original, emptyMap(), emptyMap())
+        val raw = assertNotNull(opened.keyBytes()); opened.destroy()
+        val legacy = crypto.sealRandom("[]".encodeToByteArray(), raw)
+        val settings = object : VaultCredentialSettingsSource {
+            override fun strings() = storedStrings
+            override fun integers() = storedIntegers
+        }
+        for (cancelAt in 1..3) {
+            val executor = VaultPersistenceExecutor(crypto); val owner = operations(executor)
+            val live = Store(legacy.copyOf()); val backup = Store(); var checks = 0
+            val result = owner.convertToContainerAdmitted("password", live, backup, settings) { ++checks < cancelAt }
+            assertEquals(PersistenceExecutionFailure.CANCELED, result.failure)
+            assertEquals(cancelAt, checks); assertEquals(0, live.writes)
+            assertContentEquals(legacy, live.bytes)
+            if (cancelAt == 3) assertContentEquals(legacy, backup.bytes) else assertNull(backup.bytes)
+            if (cancelAt == 1) assertEquals(0, live.reads)
+            assertNull(result.keyBytes()); assertNull(result.document); assertFalse(executor.recoveryRequired)
+            assertTrue((live.ownedReads + backup.ownedReads).all { bytes -> bytes.all { it == 0.toByte() } })
+            // Cancellation leaves admission reusable and does not discard an already verified backup.
+            val retry = owner.convertToContainerAdmitted("password", live, backup, settings) { true }
+            assertNull(retry.failure); assertNull(retry.readFailure)
+            assertContentEquals(legacy, backup.bytes)
+            assertTrue(VaultProtocol().isVault(assertNotNull(live.bytes)))
+        }
+        // A concurrent replacement after verified backup must never be overwritten.
+        val executor = VaultPersistenceExecutor(crypto); val owner = operations(executor)
+        val live = Store(legacy.copyOf()); val backup = Store(); var checks = 0
+        val changed = crypto.sealRandom("[]".encodeToByteArray(), raw)
+        val conflict = owner.convertToContainerAdmitted("password", live, backup, settings) {
+            if (++checks == 3) live.bytes = changed.copyOf()
+            true
+        }
+        assertEquals(PersistenceExecutionFailure.CONFLICT, conflict.failure)
+        assertContentEquals(changed, live.bytes); assertContentEquals(legacy, backup.bytes)
+        assertEquals(0, live.writes); assertFalse(executor.recoveryRequired)
+        // Pending state appearing at the final boundary quarantines without promotion.
+        live.bytes = legacy.copyOf(); checks = 0
+        val pending = owner.convertToContainerAdmitted("password", live, backup, settings) {
+            if (++checks == 3) backup.pending = true
+            true
+        }
+        assertEquals(PersistenceExecutionFailure.RECOVERY_REQUIRED, pending.failure)
+        assertTrue(executor.recoveryRequired); assertEquals(0, live.writes)
+        assertContentEquals(legacy, live.bytes); assertContentEquals(legacy, backup.bytes)
+        raw.fill(0)
     }
 }

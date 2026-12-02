@@ -21,7 +21,7 @@ interface PersistenceByteStore {
 interface VaultSettingsPublication {
     @Throws(Exception::class) fun publish()
 }
-enum class PersistenceExecutionFailure { INVALID_INPUT, MISSING, CONFLICT, BACKUP_FAILED, IO_FAILURE, AUTHENTICATION_FAILED, RECOVERY_REQUIRED, ALREADY_EXISTS }
+enum class PersistenceExecutionFailure { CANCELED, INVALID_INPUT, MISSING, CONFLICT, BACKUP_FAILED, IO_FAILURE, AUTHENTICATION_FAILED, RECOVERY_REQUIRED, ALREADY_EXISTS }
 class PersistenceExecutionResult internal constructor(val failure: PersistenceExecutionFailure?) {
     val saved: Boolean get() = failure == null
     override fun toString() = "PersistenceExecutionResult(redacted)"
@@ -50,6 +50,24 @@ class VaultPersistenceExecutor(private val crypto: VaultCryptoEngine,
     fun commit(vault: PersistenceByteStore, backup: PersistenceByteStore, candidate: ByteArray, key: ByteArray,
         document: String, expectedCurrent: ByteArray?, previousKey: ByteArray?, keepBackup: Boolean, initialize: Boolean,
         publication: VaultSettingsPublication? = null): PersistenceExecutionResult {
+        return commitAdmitted(vault, backup, candidate, key, document, expectedCurrent, previousKey,
+            keepBackup, initialize, publication) { true }
+    }
+
+    internal fun pendingFailure(vault: PersistenceByteStore, backup: PersistenceByteStore): PersistenceExecutionFailure? {
+        if (recoveryRequired) return PersistenceExecutionFailure.RECOVERY_REQUIRED
+        if (vault.hasPending().value || backup.hasPending().value) {
+            recoveryRequired = true
+            return PersistenceExecutionFailure.RECOVERY_REQUIRED
+        }
+        return null
+    }
+
+    /** Cancellation is checked before any backup and after verified backup, never during promotion.
+     * Caller serialization is required; a permission predicate is not a filesystem lock. */
+    internal fun commitAdmitted(vault: PersistenceByteStore, backup: PersistenceByteStore, candidate: ByteArray, key: ByteArray,
+        document: String, expectedCurrent: ByteArray?, previousKey: ByteArray?, keepBackup: Boolean, initialize: Boolean,
+        publication: VaultSettingsPublication?, permitted: () -> Boolean): PersistenceExecutionResult {
         if (recoveryRequired) return failure(PersistenceExecutionFailure.RECOVERY_REQUIRED)
         if (candidate.size !in 29..MAX_BYTES || (initialize && (keepBackup || expectedCurrent != null))) return failure(PersistenceExecutionFailure.INVALID_INPUT)
         if (EntryModelCodec().decode(document).models == null) return failure(PersistenceExecutionFailure.INVALID_INPUT)
@@ -66,11 +84,14 @@ class VaultPersistenceExecutor(private val crypto: VaultCryptoEngine,
                 if (expectedCurrent == null || !current.contentEquals(expectedCurrent)) return failure(PersistenceExecutionFailure.CONFLICT)
                 authenticate(current, previousKey ?: key, null)
             }
+            if (!permitted()) return failure(PersistenceExecutionFailure.CANCELED)
             if (keepBackup) {
                 val prior = current ?: return failure(PersistenceExecutionFailure.MISSING)
                 try { writeChecked(backup, prior) }
                 catch (_: Exception) { recoveryRequired = true; return failure(PersistenceExecutionFailure.BACKUP_FAILED) }
             }
+            if (!permitted()) return failure(PersistenceExecutionFailure.CANCELED)
+            pendingFailure(vault, backup)?.let { return failure(it) }
             if (initialize) {
                 if (vault.exists().value || backup.exists().value || vault.hasPending().value || backup.hasPending().value) return failure(PersistenceExecutionFailure.CONFLICT)
             } else {

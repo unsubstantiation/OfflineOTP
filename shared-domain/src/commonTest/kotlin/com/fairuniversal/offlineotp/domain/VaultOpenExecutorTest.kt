@@ -76,4 +76,62 @@ class VaultOpenExecutorTest {
         assertNull(result.document)
         assertFalse(result.toString().contains("private"))
     }
+    @Test fun opaqueKeyOpeningOwnsRoutingValidationAndBufferLifetime() {
+        val borrowed = ByteArray(30) { 7 }
+        var present = true; var reads = 0; var failRead = false
+        val store = object : PersistenceByteStore {
+            override fun exists() = PersistenceFlag(present)
+            override fun read(): ByteArray { reads++; check(!failRead); return borrowed.copyOf() }
+            override fun writeAtomic(bytes: ByteArray) { error("Read-only operation") }
+        }
+        var calls = 0; var sizeQueries = 0; var plaintext = "[]".encodeToByteArray()
+        val temporaries = mutableListOf<ByteArray>()
+        val key = object : VaultKeyDecryption {
+            override fun portableKeySize(): Int { sizeQueries++; return 16 }
+            override fun open(nonce: ByteArray, ciphertext: ByteArray, aad: ByteArray): ByteArray {
+                calls++; assertEquals(12, nonce.size); assertEquals(18, ciphertext.size); assertTrue(aad.isEmpty())
+                temporaries.addAll(listOf(nonce, ciphertext, aad))
+                return plaintext.copyOf().also { temporaries.add(it) }
+            }
+        }
+        val executor = VaultOpenExecutor()
+        present = false
+        assertEquals(PersistenceReadFailure.MISSING, executor.openWithKey(store, null).failure)
+        present = true
+        assertEquals(PersistenceReadFailure.MISSING_KEY, executor.openWithKey(store, null).failure)
+        assertEquals(0, reads)
+        assertEquals("[]", executor.openWithKey(store, key).document)
+        assertEquals(0, sizeQueries); assertEquals(1, calls)
+        assertTrue(temporaries.all { bytes -> bytes.all { it == 0.toByte() } })
+        assertTrue(borrowed.all { it == 7.toByte() })
+        plaintext = byteArrayOf(0xc3.toByte(), 0x28)
+        assertEquals(PersistenceReadFailure.CORRUPT, executor.openWithKey(store, key).failure)
+        failRead = true
+        assertEquals(PersistenceReadFailure.IO_FAILURE, executor.openWithKey(store, key).failure)
+    }
+
+    @Test fun portableHeaderNeverFallsBackToRawAndRequiresMatchingKeyLayout() {
+        val header = assertNotNull(VaultProtocol().makeVaultHeader("pbkdf2", ByteArray(16), 0, 1, 0).header).bytes()
+        var bytes = header + ByteArray(30)
+        var calls = 0; var size = 16
+        val store = object : PersistenceByteStore {
+            override fun exists() = PersistenceFlag(true)
+            override fun read() = bytes.copyOf()
+            override fun writeAtomic(bytes: ByteArray) { error("No write") }
+        }
+        val key = object : VaultKeyDecryption {
+            override fun portableKeySize() = size
+            override fun open(nonce: ByteArray, ciphertext: ByteArray, aad: ByteArray): ByteArray {
+                calls++; assertContentEquals(header, aad); return "[]".encodeToByteArray()
+            }
+        }
+        val executor = VaultOpenExecutor()
+        assertEquals("[]", executor.openWithKey(store, key).document)
+        size = -1 // Device-only key cannot claim a portable password-key layout.
+        assertEquals(PersistenceReadFailure.AUTHENTICATION_FAILED, executor.openWithKey(store, key).failure)
+        bytes[8] = 127 // Unsupported version must not attempt decryption under a raw fallback.
+        assertEquals(PersistenceReadFailure.CORRUPT, executor.openWithKey(store, key).failure)
+        assertEquals(1, calls)
+    }
+
 }

@@ -2,7 +2,6 @@ package com.fairuniversal.offlineotp.Utilities
 
 import com.fairuniversal.offlineotp.Database.Entry
 import com.fairuniversal.offlineotp.Database.VaultJson
-import com.fairuniversal.offlineotp.domain.VaultContainerConversionException
 import com.fairuniversal.offlineotp.domain.PersistenceFlag
 
 import java.io.IOException
@@ -167,38 +166,8 @@ class PasswordVault(
     @JvmOverloads
     fun migrateToContainer(password: String, permitted: () -> Boolean = { true }): VaultWriteResult {
         if (mutationAdmission.blocked) return VaultWriteResult.RecoveryRequired(VaultCommitState.UNKNOWN)
-        var opened: Open.Unlocked? = null
-        try {
-            val failure = com.fairuniversal.offlineotp.domain.VaultContainerConversion(mutationAdmission).convert(
-                object : com.fairuniversal.offlineotp.domain.VaultContainerConversionPort {
-                    override fun hasPending() = PersistenceFlag(vaultFile.hasPending() || backupFile.hasPending())
-                    override fun read(): ByteArray = vaultFile.read()
-                    override fun prepare(source: ByteArray): ByteArray? {
-                        val authenticated = when (val result = open(password)) {
-                            is Open.Unlocked -> result.also { opened = it }
-                            is Open.Failed -> throw VaultContainerConversionException(when (result.error) {
-                                VaultReadError.AUTHENTICATION_FAILED -> VaultWriteError.AUTHENTICATION_FAILED
-                                VaultReadError.IO_FAILURE -> VaultWriteError.IO_FAILURE
-                                else -> VaultWriteError.CORRUPT
-                            })
-                        }
-                        if (VaultContainer.isContainer(source)) {
-                            VaultContainer.openWithKey(authenticated.key, source).fill(0)
-                            return null
-                        }
-                        val header = VaultContainer.fromSettings(settings)
-                        val plaintext = CryptoPrimitives.decrypt(authenticated.key, source)
-                        val migrated = try { VaultContainer.seal(authenticated.key, header, plaintext) }
-                            finally { plaintext.fill(0) }
-                        try { VaultContainer.open(password, migrated).fill(0); return migrated }
-                        catch (error: Exception) { migrated.fill(0); throw error }
-                    }
-                    override fun writeBackup(source: ByteArray) { backupFile.writeAtomic(source) }
-                    override fun readBackup(): ByteArray = backupFile.read()
-                    override fun promote(candidate: ByteArray) { vaultFile.writeAtomic(candidate) }
-                }, permitted)
-            return failure?.let { VaultWriteResult.Rejected(it) } ?: VaultWriteResult.Saved
-        } finally { opened?.entries?.forEach { it.destroy() } }
+        val result = operations.convertToContainerAdmitted(password, vaultStore, backupStore, credentialSettings, permitted)
+        return try { writeResult(result) } finally { result.destroy() }
     }
 
     /** Preserves exact ciphertext, without authenticating it or granting session authority. */
@@ -255,6 +224,7 @@ class PasswordVault(
     }
     private fun executionResult(failure: com.fairuniversal.offlineotp.domain.PersistenceExecutionFailure?): VaultWriteResult =
         if (failure == null) VaultWriteResult.Saved else VaultWriteResult.Rejected(when (failure) {
+            com.fairuniversal.offlineotp.domain.PersistenceExecutionFailure.CANCELED -> VaultWriteError.CANCELED
             com.fairuniversal.offlineotp.domain.PersistenceExecutionFailure.INVALID_INPUT -> VaultWriteError.INVALID_INPUT
             com.fairuniversal.offlineotp.domain.PersistenceExecutionFailure.MISSING -> VaultWriteError.MISSING
             com.fairuniversal.offlineotp.domain.PersistenceExecutionFailure.ALREADY_EXISTS -> VaultWriteError.ALREADY_EXISTS
