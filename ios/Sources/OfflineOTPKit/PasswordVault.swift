@@ -121,34 +121,15 @@ public final class PasswordVault {
     /// Creates a new vault containing a complete, already-decoded restore in one encrypted write.
     public func create(password: String, entries: [Entry]) throws {
         storageLock.lock(); defer { storageLock.unlock() }
-        guard persistence.canInitialize(vault: vaultFile, backup: backupFile) else {
-            throw VaultWriteError.alreadyExists
-        }
-        guard !password.isEmpty, password.utf16.count <= InputPolicy.maxTextChars else {
-            throw VaultWriteError.invalidInput
-        }
-        let candidateSettings = CredentialSettings()
-        let key = try provisionCredentials(password: password, target: candidateSettings)
-        try writeEncrypted(key: key, entries: entries, newHeader: VaultContainer.fromSettings(candidateSettings, crypto: crypto), initialize: true,
-            publication: { try candidateSettings.publish(to: self.settings) })
+        let document: String
+        do { document = try documents.encode(entries) } catch { throw VaultWriteError.invalidInput }
+        try persistence.create(password: password, document: document, vault: vaultFile, backup: backupFile, settings: settings)
     }
 
     /// Verifies the password against the stored verifier, then decrypts the vault.
     public func open(password: String) throws -> Unlocked {
         storageLock.lock(); defer { storageLock.unlock() }
-        guard vaultFile.exists() else { throw VaultOpenError.missing }
-        guard !password.isEmpty else { throw VaultOpenError.authenticationFailed }
-        let bytes: Data
-        do { bytes = try vaultFile.read() } catch { throw VaultOpenError.ioFailure }
-        var strings: [String: String] = [:]
-        var integers: [String: Int] = [:]
-        for key in [VaultSettingsKeys.authSalt, VaultSettingsKeys.authCredentials, VaultSettingsKeys.authKdf] {
-            strings[key] = settings.string(key)
-        }
-        for key in [VaultSettingsKeys.authMemoryKiB, VaultSettingsKeys.authIterations, VaultSettingsKeys.authParallelism] {
-            integers[key] = settings.integer(key)
-        }
-        let opened = try crypto.openPassword(password: password, bytes: bytes, strings: strings, integers: integers)
+        let opened = try persistence.openPassword(password: password, vault: vaultFile, settings: settings)
         var plaintext = opened.plaintext
         defer { plaintext.resetBytes(in: 0..<plaintext.count) }
         do {
@@ -161,14 +142,17 @@ public final class PasswordVault {
     /// verification is possible, so the GCM tag alone decides.
     public func openWithKey(_ key: [UInt8]) throws -> Unlocked {
         storageLock.lock(); defer { storageLock.unlock() }
-        guard vaultFile.exists() else { throw VaultOpenError.missing }
-        return try decrypt(key: key)
+        let document = try persistence.openWithKey(key: key, vault: vaultFile)
+        do { return Unlocked(entries: try documents.decode(document), key: key) }
+        catch { throw VaultOpenError.corrupt }
     }
 
     /// Serializes, encrypts and promotes the whole vault atomically.
     public func save(key: [UInt8], entries: [Entry]) throws {
         storageLock.lock(); defer { storageLock.unlock() }
-        try writeEncrypted(key: key, entries: entries)
+        let document: String
+        do { document = try documents.encode(entries) } catch { throw VaultWriteError.invalidInput }
+        try persistence.save(document: document, key: key, vault: vaultFile, backup: backupFile)
     }
 
     /// Authenticated rollback operations. No unauthenticated byte-copy restore.
@@ -188,35 +172,18 @@ public final class PasswordVault {
     /// Ambiguous promotion never triggers an automatic overwrite with the rollback copy.
     public func changePassword(currentPassword: String, newPassword: String) throws -> Unlocked {
         storageLock.lock(); defer { storageLock.unlock() }
-        guard !newPassword.isEmpty, newPassword.utf16.count <= InputPolicy.maxTextChars else {
-            throw VaultWriteError.invalidInput
-        }
-        let unlocked = try open(password: currentPassword)
-        do {
-            let candidateSettings = CredentialSettings()
-            let newKey = try provisionCredentials(password: newPassword, target: candidateSettings)
-            do {
-                try writeEncrypted(key: newKey, entries: unlocked.entries, newHeader: VaultContainer.fromSettings(candidateSettings, crypto: crypto), keepBackup: true, previousKey: unlocked.key,
-                    publication: { try candidateSettings.publish(to: self.settings) })
-                return Unlocked(entries: unlocked.entries, key: newKey)
-            } catch {
-                throw error
-            }
-        } catch let err as VaultWriteError {
-            throw err
-        } catch {
-            throw VaultWriteError.ioFailure
-        }
+        let opened = try persistence.rekey(currentPassword: currentPassword, newPassword: newPassword,
+            vault: vaultFile, backup: backupFile, settings: settings)
+        var plaintext = opened.plaintext
+        defer { plaintext.resetBytes(in: 0..<plaintext.count) }
+        guard let document = String(data: plaintext, encoding: .utf8) else { throw VaultOpenError.corrupt }
+        return Unlocked(entries: try documents.decode(document), key: opened.key)
     }
 
     /// A full backup of the exact authenticated file, not a re-encrypted entry export.
     public func snapshot(key: [UInt8]) throws -> Data {
         storageLock.lock(); defer { storageLock.unlock() }
-        let bytes = try vaultFile.read()
-        guard VaultContainer.isContainer(bytes) else { throw VaultWriteError.invalidInput }
-        var plaintext = try VaultContainer.openWithKey(crypto: crypto, key, data: bytes)
-        defer { plaintext.resetBytes(in: 0..<plaintext.count) }
-        return bytes
+        return try persistence.snapshot(key: key, vault: vaultFile)
     }
 
     /// Never performed by open/save. Keep original bytes in .bck before atomic promotion.
@@ -232,64 +199,6 @@ public final class PasswordVault {
         guard let document = String(data: plaintext, encoding: .utf8) else { throw VaultWriteError.invalidInput }
         try persistence.commit(vault: vaultFile, backup: backupFile, candidate: migrated, key: opened.key,
             document: document, expectedCurrent: prior, previousKey: opened.key, keepBackup: true, initialize: false, publication: nil)
-    }
-
-    // MARK: - Internals
-
-    private func provisionCredentials(password: String, target: KeyValueSettings) throws -> [UInt8] {
-        let provision = try crypto.provisionCredentials(password: password)
-        try target.publish(strings: provision.strings, integers: provision.integers)
-        return provision.key
-    }
-
-    private func decrypt(key: [UInt8], bytes: Data? = nil) throws -> Unlocked {
-        let sealed: Data
-        do {
-            if let bytes { sealed = bytes } else { sealed = try vaultFile.read() }
-        } catch {
-            throw VaultOpenError.ioFailure
-        }
-        var plain: Data
-        do {
-            if VaultContainer.isContainer(sealed) { plain = try VaultContainer.openWithKey(crypto: crypto, key, data: sealed) }
-            else { plain = try crypto.open(sealed, key: key) }
-        } catch VaultCryptoError.authenticationFailed {
-            throw VaultOpenError.authenticationFailed
-        } catch let error as VaultOpenError {
-            throw error
-        } catch {
-            throw VaultOpenError.ioFailure
-        }
-        defer { plain.resetBytes(in: 0..<plain.count) }
-        do {
-            guard let text = String(data: plain, encoding: .utf8) else { throw VaultOpenError.corrupt }
-            return Unlocked(entries: try documents.decode(text), key: key)
-        } catch {
-            throw VaultOpenError.corrupt
-        }
-    }
-
-    private func writeEncrypted(key: [UInt8], entries: [Entry], newHeader: VaultContainer.Header? = nil,
-                                initialize: Bool = false, keepBackup: Bool = false, previousKey: [UInt8]? = nil,
-                                publication: (() throws -> Void)? = nil) throws {
-        let text: String
-        do { text = try documents.encode(entries) } catch { throw VaultWriteError.invalidInput }
-        var plain = Data(text.utf8)
-        defer { plain.resetBytes(in: 0..<plain.count) }
-        guard plain.count <= InputPolicy.maxDocumentBytes - 68 else { throw VaultWriteError.invalidInput }
-        do {
-            let prior = vaultFile.exists() ? try vaultFile.read() : nil
-            var descriptor = newHeader
-            if descriptor == nil, let prior, VaultContainer.isContainer(prior) {
-                descriptor = try VaultContainer.header(prior, protocolPolicy: protocolPolicy)
-            }
-            let ciphertext: Data
-            if let descriptor { ciphertext = try VaultContainer.seal(crypto: crypto, key: key, header: descriptor, plaintext: plain) }
-            else { ciphertext = try crypto.sealWithRandomNonce(plain, key: key) }
-            try persistence.commit(vault: vaultFile, backup: backupFile, candidate: ciphertext, key: key, document: text,
-                expectedCurrent: prior, previousKey: previousKey, keepBackup: keepBackup, initialize: initialize, publication: publication)
-        } catch let error as VaultWriteError { throw error }
-        catch { throw VaultWriteError.ioFailure }
     }
 
 }
@@ -311,21 +220,4 @@ public enum VaultWriteError: Error, Equatable {
 public enum FileByteStoreError: Error, Equatable {
     case tooLarge
     case verificationFailed
-}
-
-/// Only the self-contained promoted vault authorizes publishing these compatibility settings.
-private final class CredentialSettings: KeyValueSettings {
-    private var strings: [String: String] = [:]
-    private var ints: [String: Int] = [:]
-    func string(_ key: String) -> String? { strings[key] }
-    func integer(_ key: String) -> Int? { ints[key] }
-    func setString(_ key: String, _ value: String) { strings[key] = value }
-    func setInteger(_ key: String, _ value: Int) { ints[key] = value }
-    func publish(strings: [String: String], integers: [String: Int]) throws {
-        self.strings.merge(strings) { _, new in new }
-        self.ints.merge(integers) { _, new in new }
-    }
-    func publish(to target: KeyValueSettings) throws {
-        try target.publish(strings: strings, integers: ints)
-    }
 }

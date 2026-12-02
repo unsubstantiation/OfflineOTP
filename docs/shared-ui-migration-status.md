@@ -3,6 +3,14 @@
 This is the current status summary. Dated audits and earlier per-chunk test counts
 are historical snapshots, not competing descriptions of the shipping architecture.
 
+## Current ownership checklist
+
+Use the [refreshed chunk-1 checklist](shared-ui-completion-checklist.md), reviewed at
+`150d72fb950b8ad139908bf7600df92de198eef1`, for current caller/owner/deletion targets
+and chunks 2–7. Credential, container and backup crypto moves below are implemented;
+end-to-end vault/session/UI ownership remains incomplete. The verification table below
+contains recorded historical evidence, not a new CI query or release pass at that revision.
+
 ## Verification
 
 | Area | Recorded evidence |
@@ -26,18 +34,24 @@ CodeQL default setup remains unchanged; no replacement workflow or skipped metad
 - `ui-foundation` owns shared Compose rendering and Apple Compose bridges.
 - `ui-model/jvmHostMain` and `ui/jvmHostMain` adapt JVM engine values and host services.
 - Android and desktop retain native session, storage, lifecycle and capability adapters.
-- iOS still uses substantial Swift production logic. Five leaf implementations and
-  the live token-generation path have moved to Kotlin. Argon2id/BLAKE2b are now
-  common Kotlin and used by JVM callers, but iOS vault KDF callers remain Swift.
-  Live draft assembly, edit-metadata preservation and entry usage/HOTP/import-stamp
-  decisions also use shared Kotlin. Live list filtering, stable ordering, categories
-  and tag counts now use shared Kotlin, with temporary Foundation text primitives. Swift entry/material values and the engine/host
-  cutover are not complete.
+- iOS still uses substantial Swift production orchestration. Common Kotlin now owns
+  password provisioning/verification, credential metadata/defaults, header construction,
+  password byte-opening, container crypto, backup password/pre063 decryption and fresh
+  backup writing. Swift protocol parsers/default adapters and deterministic backup writer
+  APIs were deleted. `VaultStore` still constructs Swift `PasswordVault`: file/model/
+  lifecycle and candidate/transaction orchestration have not fully moved.
+- Credential settings publication is now a required throwing batch invoked inside the
+  common verified-promotion commit; publication failure quarantines that owner. Ordinary
+  settings setters/removal still use error-swallowing adapters and require separate review.
+- Entry draft/metadata/mutation/list policies and shared rendering exist; authoritative
+  native entry collections, session adoption and outer backup/hardware/UI effect dispatch
+  still prevent complete shared ownership. Kotlin/Native/Apple bridge evidence for the
+  cumulative implementation remains pending.
 
 ## Outstanding iOS work
 
 See the [cutover inventory](ios-kotlin-cutover.md): models/crypto/storage, `VaultStore`,
-automatic-backup orchestration, large vault/unlock coordinators, native lifecycle,
+residual automatic-backup decisions, large vault/unlock coordinators, native lifecycle,
 pickers/camera and package retirement. The sole approved Swift exception is a
 minimal bridge to the official YubiKit SDK, not the current hardware orchestration.
 
@@ -2700,3 +2714,135 @@ Kotlin/Native compilation, bridge ABI and runtime validation remain pending.
 Remaining work includes native outer backup dispatch/UTF-8/model projection and vault
 file/model/lifecycle orchestration. This closes the historical native key/decrypt sequence,
 not full chunk-2 completion.
+
+
+### Refreshed chunk 1 — source ownership checklist at 150d72fb
+
+Added `shared-ui-completion-checklist.md` as the current work ledger. Source-reviewed
+Apple vault/backup/shared adapter call chains, Android EntryPersistence/DatabaseHelper,
+core PasswordVault/desktop state, hardware command hosts and settings publication.
+Separated completed crypto/credential/protocol deletions from remaining transaction,
+state, lifecycle, dispatch and model ownership. Each work row names common targets,
+production callers, deletion targets and behavior/failure gates; UI action families
+include an explicit identifier-level inventory gate for the presentation cutover.
+Marked the old baseline historical and corrected this page's stale source summary.
+Documentation only: no new platform execution, CI status query or native build claimed.
+Refresh validation: **938 Python checks OK (3 skipped)**, boundaries, four-document local
+link-target checks and whitespace passed; no application code changed.
+
+### Chunk 2 — common Apple create/rekey transactions and normal-save preparation
+
+Added VaultPasswordOperations, composed from existing common provisioning/password-open/
+container/protocol owners and the same VaultPersistenceExecutor instance used for all
+IosVaultPersistence commit/backup/restore calls. Common owns initialize admission, password
+validation, old-password authentication, credential staging, candidate preparation,
+expected-current capture, authenticated backup/promotion and post-readback settings
+publication. Only successful rekey returns a destroyable new-key result; create exports no
+key. Failure releases temporary credential/key/plaintext/candidate buffers. Publication or
+ambiguous durable-write failures preserve files and block subsequent ordinary operations
+through the shared executor's quarantine. A changed expected-current file rejects without
+publication or an automatic rollback overwrite. Normal save preserves legacy/container
+format and delegates verification/promotion to that same executor.
+
+Apple PasswordVault now encodes input entries and delegates create/save, or delegates rekey
+and converts the returned common document/key into native models. Deleted CredentialSettings,
+its native provisioning helper, create/rekey phase sequencing and writeEncrypted. Removed
+the now-unused Swift provisioning DTO/provider method/adapter. The new settings bridge only
+executes one required throwing batch; native callbacks cannot sequence transaction phases.
+File/model conversion and platform synchronization remain native and are not completion
+claims. This is not full convergence with Android DatabaseHelper or JVM phase-port owners.
+
+Tests: operation-owned create/rekey/save, wrong password, exact rollback preservation,
+publication-after-readback, invalid input, changed expected-current conflict, backup failure,
+ambiguous promotion, shared quarantine across operations, no key transfer on failure,
+independent key copies/destruction, legacy-save format preservation and real Argon2/JCA
+create/rekey plus published-settings authentication. Added an unexecuted Apple Kotlin
+whole-create/corrupt-plist/quarantine bridge test. Updated source guards require common
+production calls and deletion of native staging/candidate construction, not old call order.
+
+Validation: **352/352 common/JCA/JVM**, **939 Python checks OK (2 skipped)**, all sandbox
+checks, boundaries and whitespace pass. Logs: `/tmp/vault-operations-{domain,python,sandbox}.log`.
+No Swift/Xcode builds were run; Apple Kotlin/Native compilation, exported bridge ABI and
+runtime verification remain pending. Chunk 2 remains incomplete: native key-open/file/model,
+snapshot/conversion orchestration and Android/core contract convergence remain tracked in
+the refreshed completion checklist. No whole-vault/UI completion is claimed.
+
+### Chunk 2 — common password/key file opening and exact snapshots
+
+Extended VaultPasswordOperations with file-backed password open, key open and snapshots.
+Password/key reads and authenticated document validation now run through VaultOpenExecutor;
+password key transfer happens only after a complete valid UTF-8 entry document succeeds.
+Missing, read failure, corruption and authentication failure remain distinguishable.
+Container opening ignores irrelevant sidecars, including out-of-Int-range parameter values;
+legacy parameters are checked only on their actual route. Reads never write or repair files.
+
+Snapshot uses VaultSnapshotExecutor rather than duplicating its framing/document policy:
+only a self-contained authenticated valid-document container can escape, as its original
+bytes, with copying/destruction semantics. Legacy files, wrong keys, malformed documents
+and read errors yield no ciphertext output. Snapshot error projection maps unavailable/
+corrupt snapshots to the native invalid-input category and retains authentication/IO
+categories. This tightens the former native snapshot's auth-only check by adopting the
+existing common complete-document gate.
+
+Wired all three operations through IosVaultPersistence/SharedPersistenceAdapter. Deleted
+Swift PasswordVault's file-read/password-open orchestration, decrypt helper and snapshot
+read/authenticate sequence. Removed the unused Swift byte-password-open provider method
+and bridge. Swift still converts common document strings to platform entry projections,
+and hosts still serialize the full operation; immutable native/key/document copies are
+not claimed physically wipeable. The byte-password-open common owner remains a composition
+component for vault-copy restore/rekey, not a native fallback path.
+
+Tests cover container/legacy key opening, no writes, missing/read failures, wrong keys,
+malformed authenticated documents, exact snapshot identity, independent output copies,
+repeated destruction, legacy snapshot rejection and no output on failure. Password-file
+tests verify ignored damaged sidecars and no key/document publication after malformed
+authenticated plaintext. Added an unexecuted Apple key-open/snapshot bridge test.
+Validation: **356/356 common/JCA/JVM**, **940 Python checks OK (2 skipped)**, all sandbox,
+boundaries and whitespace pass. Logs: `/tmp/key-open-snapshot-{domain,python,sandbox}.log`.
+No Swift/Xcode builds ran; Apple Kotlin/Native/ABI/runtime evidence remains pending.
+Explicit conversion, Android/core contract convergence and native model/lifecycle removal
+remain; chunk 2 is still not complete.
+
+### Apple compile follow-up — VERSION enum/importer collision
+
+User-supplied Release arm64 compiler output establishes a Swift compile failure in
+SharedVaultProtocolAdapter at `case .version`: the imported member resolves to the inherited
+Objective-C `version()` function, not the intended Kotlin enum entry. Source review found
+the same spelling in SharedVaultCrypto's backup-error mapping. This is executed compiler
+evidence of a source/import boundary failure, not a runner-capacity or coordination issue;
+the supplied excerpt does not establish the run's commit or a subsequent successful build.
+
+Added `unsupportedVersion` Boolean projections to ProtocolHeaderResult and
+BackupPasswordOpenResult. Both Swift adapters now test that unambiguous common projection
+before their remaining error cases. No guessed importer-mangled enum name, `version()` call,
+string-based enum mapping, Kotlin enum rename or parser/wire-policy change was introduced.
+Common tests verify the projection against every failure and success, plus an actual
+unsupported backup header; source guards forbid the ambiguous Swift case at both sites.
+
+Validation: **358/358 common/JCA/JVM**, **941 Python checks OK (2 skipped)**, boundaries
+and whitespace pass. Logs: `/tmp/version-projection-{domain,python}.log`. No Swift/Xcode
+build or new native run was initiated. CI must rebuild the Kotlin framework with the new
+result projections and recompile the app before this fix can be called Apple-verified.
+
+### Coordination follow-up — supplied 350-test simulator execution
+
+The user supplied a completed Kotlin/Native simulator run: 350 tests executed, two failed
+(348 passed). Test compilation and linking completed. Both failures are in
+AppleBackupCoordinatorTest: realLocalDirectoryCoordinationWritesVerifiesAndPrunes and
+accessorExceptionFailsClosedAndCoordinatorCanBeReused. Foundation returns Cocoa 512 before
+any accessor invocation; direct/canonical directory and direct-file probes all have zero
+callbacks. The fixture is under simulator home and canonicalization changes no path.
+Relocation/canonicalization therefore are not demonstrated remedies. The second test did
+not reach its injected accessor exception, so this is not evidence that exception
+containment itself failed. Other passing tests are evidence only for the revision tested,
+not for the current uncommitted operation/export changes or Swift application compilation.
+
+GitHub metadata inspected during follow-up: Kotlin Native run 46792460299, head 14732e6,
+failed at simulator tests; its nonexpired artifact is kotlin-native-ios-validation
+(artifact 15564991684). Artifact download failed with EOF at GitHub's redirected blob
+storage endpoint in this environment. Consequently coordination-service-counts.json could
+not be inspected and no service root cause or source fix is claimed. Obtain that sanitized
+artifact to distinguish service connection/permission/registration/missing-item evidence;
+zero counters would still not establish service health. No test bypass, uncoordinated IO
+fallback, simulator relocation or speculative coordinator change was made. No new native
+or Swift/Xcode build was initiated by this investigation.

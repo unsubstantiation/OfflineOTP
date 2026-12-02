@@ -1,0 +1,190 @@
+package com.fairuniversal.offlineotp.domain
+
+interface VaultCredentialPublication {
+    @Throws(Exception::class)
+    fun publish(strings: Map<String, String>, integers: Map<String, Int>)
+}
+class VaultPasswordOperationResult internal constructor(
+    val failure: PersistenceExecutionFailure?, val readFailure: PersistenceReadFailure?,
+    val document: String?, private var key: ByteArray?
+) {
+    fun keyBytes(): ByteArray? = key?.copyOf()
+    fun destroy() { key?.fill(0); key = null }
+    override fun toString() = "VaultPasswordOperationResult(redacted)"
+}
+
+class VaultSnapshotResult internal constructor(private var output: ByteArray?, val failure: PersistenceReadFailure?) {
+    fun bytes(): ByteArray? = output?.copyOf()
+    fun destroy() { output?.fill(0); output = null }
+    override fun toString() = "VaultSnapshotResult(redacted)"
+}
+
+/** Whole credential-changing operations. Caller serializes the store pair for the entire call.
+ * The same persistence executor must serve saves/recovery, so publication quarantine is not lost.
+ * Native code supplies files/settings only; it cannot sequence prepare/promotion/publication.
+ */
+class VaultPasswordOperations(private val crypto: VaultCryptoEngine,
+    passwords: VaultPasswordCredentials, private val persistence: VaultPersistenceExecutor) {
+    private val provisioning = VaultPasswordProvisioning(passwords, crypto::random)
+    private val opener = VaultPasswordOpen(passwords, crypto)
+    private val protocol = VaultProtocol()
+
+    fun openPassword(password: String, vault: PersistenceByteStore, strings: Map<String, String>,
+        integers: Map<String, Long>): VaultPasswordOperationResult {
+        var key: ByteArray? = null
+        try {
+            val opened = VaultOpenExecutor().open(object : VaultOpenPort {
+                override fun exists(): PersistenceFlag {
+                    val present = storage { vault.exists() }
+                    if (present.value && password.isEmpty()) throw VaultOpenException(PersistenceReadFailure.AUTHENTICATION_FAILED)
+                    return present
+                }
+                override fun read(): ByteArray = storage { vault.read() }
+                override fun decrypt(ciphertext: ByteArray): ByteArray {
+                    val parameters = mutableMapOf<String, Int>()
+                    if (!protocol.isVault(ciphertext)) for ((name, value) in integers) {
+                        if (value !in Int.MIN_VALUE.toLong()..Int.MAX_VALUE.toLong()) throw VaultOpenException(PersistenceReadFailure.CORRUPT)
+                        parameters[name] = value.toInt()
+                    }
+                    val authenticated = opener.open(password, ciphertext, strings, parameters)
+                    return try {
+                        authenticated.failure?.let { throw VaultOpenException(it) }
+                        key = authenticated.keyBytes() ?: throw VaultOpenException(PersistenceReadFailure.CORRUPT)
+                        authenticated.plaintextBytes() ?: throw VaultOpenException(PersistenceReadFailure.CORRUPT)
+                    } finally { authenticated.destroy() }
+                }
+            })
+            opened.failure?.let { return readFailed(it) }
+            val transferred = key; key = null
+            return VaultPasswordOperationResult(null, null, opened.document, transferred)
+        } finally { key?.fill(0) }
+    }
+
+    fun openWithKey(key: ByteArray, vault: PersistenceByteStore): VaultOpenResult = VaultOpenExecutor().open(object : VaultOpenPort {
+        override fun exists(): PersistenceFlag = storage { vault.exists() }
+        override fun read(): ByteArray = storage { vault.read() }
+        override fun decrypt(ciphertext: ByteArray): ByteArray = decryptBytes(ciphertext, key)
+    })
+
+    fun snapshot(key: ByteArray, vault: PersistenceByteStore): VaultSnapshotResult {
+        var failure = PersistenceReadFailure.CORRUPT
+        return try {
+            val bytes = VaultSnapshotExecutor().snapshot(object : VaultSnapshotPort {
+                override fun read(): ByteArray = try { vault.read() }
+                    catch (_: Exception) { failure = PersistenceReadFailure.IO_FAILURE; throw VaultOpenException(failure) }
+                override fun authenticate(ciphertext: ByteArray): ByteArray = try { decryptBytes(ciphertext, key) }
+                    catch (error: VaultOpenException) { failure = error.failure; throw error }
+            })
+            VaultSnapshotResult(bytes, null)
+        } catch (_: Exception) { VaultSnapshotResult(null, failure) }
+    }
+
+    private fun decryptBytes(bytes: ByteArray, key: ByteArray): ByteArray {
+        if (!protocol.isVault(bytes)) return try { crypto.open(bytes, key, byteArrayOf()) }
+            catch (_: Exception) { throw VaultOpenException(PersistenceReadFailure.AUTHENTICATION_FAILED) }
+        val opened = VaultContainerCrypto(crypto).open(bytes, key)
+        return try {
+            if (opened.failure != null) throw VaultOpenException(if (opened.failure == VaultContainerCryptoFailure.FORMAT)
+                PersistenceReadFailure.CORRUPT else PersistenceReadFailure.AUTHENTICATION_FAILED)
+            opened.bytes() ?: throw VaultOpenException(PersistenceReadFailure.CORRUPT)
+        } finally { opened.destroy() }
+    }
+    private inline fun <T> storage(block: () -> T): T = try { block() }
+        catch (_: Exception) { throw VaultOpenException(PersistenceReadFailure.IO_FAILURE) }
+
+    fun create(password: String, document: String, vault: PersistenceByteStore, backup: PersistenceByteStore,
+        publication: VaultCredentialPublication): VaultPasswordOperationResult {
+        if (persistence.recoveryRequired) return failed(PersistenceExecutionFailure.RECOVERY_REQUIRED)
+        if (!persistence.canInitialize(vault, backup)) return failed(PersistenceExecutionFailure.ALREADY_EXISTS)
+        if (!validPassword(password) || EntryModelCodec().decode(document).models == null)
+            return failed(PersistenceExecutionFailure.INVALID_INPUT)
+        return write(password, document, vault, backup, null, null, publication)
+    }
+
+    fun rekey(currentPassword: String, newPassword: String, vault: PersistenceByteStore, backup: PersistenceByteStore,
+        strings: Map<String, String>, integers: Map<String, Long>, publication: VaultCredentialPublication): VaultPasswordOperationResult {
+        if (persistence.recoveryRequired) return failed(PersistenceExecutionFailure.RECOVERY_REQUIRED)
+        if (!validPassword(newPassword)) return failed(PersistenceExecutionFailure.INVALID_INPUT)
+        var prior: ByteArray? = null
+        var oldKey: ByteArray? = null
+        var plain: ByteArray? = null
+        try {
+            if (!vault.exists().value) return readFailed(PersistenceReadFailure.MISSING)
+            prior = vault.read()
+            if (prior.size !in 28..VaultPersistenceExecutor.MAX_BYTES) return readFailed(PersistenceReadFailure.CORRUPT)
+            val parameters = mutableMapOf<String, Int>()
+            if (!protocol.isVault(prior)) for ((key, value) in integers) {
+                if (value !in Int.MIN_VALUE.toLong()..Int.MAX_VALUE.toLong()) return readFailed(PersistenceReadFailure.CORRUPT)
+                parameters[key] = value.toInt()
+            }
+            val opened = opener.open(currentPassword, prior, strings, parameters)
+            try {
+                opened.failure?.let { return readFailed(it) }
+                oldKey = opened.keyBytes() ?: return readFailed(PersistenceReadFailure.CORRUPT)
+                plain = opened.plaintextBytes() ?: return readFailed(PersistenceReadFailure.CORRUPT)
+            } finally { opened.destroy() }
+            val document = try { plain.decodeToString(throwOnInvalidSequence = true) }
+                catch (_: Exception) { return readFailed(PersistenceReadFailure.CORRUPT) }
+            if (EntryModelCodec().decode(document).models == null) return readFailed(PersistenceReadFailure.CORRUPT)
+            return write(newPassword, document, vault, backup, prior, oldKey, publication)
+        } catch (_: Exception) { return readFailed(PersistenceReadFailure.IO_FAILURE) }
+        finally { prior?.fill(0); oldKey?.fill(0); plain?.fill(0) }
+    }
+
+    /** Normal save preserves the current wire format. Explicit conversion is a separate operation. */
+    fun save(document: String, key: ByteArray, vault: PersistenceByteStore, backup: PersistenceByteStore): PersistenceExecutionResult {
+        fun failed(value: PersistenceExecutionFailure) = PersistenceExecutionResult(value)
+        if (persistence.recoveryRequired) return failed(PersistenceExecutionFailure.RECOVERY_REQUIRED)
+        if (EntryModelCodec().decode(document).models == null) return failed(PersistenceExecutionFailure.INVALID_INPUT)
+        var prior: ByteArray? = null
+        var plain: ByteArray? = null
+        var candidate: ByteArray? = null
+        return try {
+            if (!vault.exists().value) return failed(PersistenceExecutionFailure.MISSING)
+            prior = vault.read()
+            if (prior.size !in 29..VaultPersistenceExecutor.MAX_BYTES) return failed(PersistenceExecutionFailure.INVALID_INPUT)
+            plain = document.encodeToByteArray(throwOnInvalidSequence = true)
+            if (plain.size > VaultProtocol.MAX_PLAINTEXT_BYTES) return failed(PersistenceExecutionFailure.INVALID_INPUT)
+            candidate = if (protocol.isVault(prior)) {
+                val header = protocol.vaultHeader(prior, prior.size).header ?: return failed(PersistenceExecutionFailure.INVALID_INPUT)
+                val sealed = VaultContainerCrypto(crypto).seal(plain, key, header.bytes())
+                try { sealed.bytes() ?: return failed(PersistenceExecutionFailure.INVALID_INPUT) } finally { sealed.destroy() }
+            } else crypto.sealRandom(plain, key)
+            persistence.commit(vault, backup, candidate, key, document, prior, null, false, false)
+        } catch (_: Exception) { failed(PersistenceExecutionFailure.IO_FAILURE) }
+        finally { prior?.fill(0); plain?.fill(0); candidate?.fill(0) }
+    }
+
+    private fun write(password: String, document: String, vault: PersistenceByteStore, backup: PersistenceByteStore,
+        prior: ByteArray?, oldKey: ByteArray?, publication: VaultCredentialPublication): VaultPasswordOperationResult {
+        var provision: VaultPasswordProvision? = null
+        var key: ByteArray? = null
+        var plain: ByteArray? = null
+        var candidate: ByteArray? = null
+        try {
+            plain = document.encodeToByteArray(throwOnInvalidSequence = true)
+            if (plain.size > VaultProtocol.MAX_PLAINTEXT_BYTES) return failed(PersistenceExecutionFailure.INVALID_INPUT)
+            val staged = provisioning.provision(password); provision = staged
+            key = staged.keyBytes()
+            val header = VaultPasswordSettings().descriptor(staged.strings, staged.integers)
+            val sealed = VaultContainerCrypto(crypto).seal(plain, key, header)
+            try { candidate = sealed.bytes() ?: return failed(PersistenceExecutionFailure.IO_FAILURE) }
+            finally { sealed.destroy(); header.fill(0) }
+            val result = persistence.commit(vault, backup, candidate, key, document, prior, oldKey,
+                keepBackup = prior != null, initialize = prior == null,
+                publication = object : VaultSettingsPublication {
+                    override fun publish() = publication.publish(staged.strings, staged.integers)
+                })
+            if (!result.saved) return failed(if (persistence.recoveryRequired) PersistenceExecutionFailure.RECOVERY_REQUIRED else checkNotNull(result.failure))
+            val transferred = if (prior != null) key else null
+            if (prior != null) key = null
+            return VaultPasswordOperationResult(null, null, if (prior != null) document else null, transferred)
+        } catch (_: IllegalArgumentException) { return failed(PersistenceExecutionFailure.INVALID_INPUT) }
+        catch (_: Exception) { return failed(PersistenceExecutionFailure.IO_FAILURE) }
+        finally { provision?.destroy(); key?.fill(0); plain?.fill(0); candidate?.fill(0) }
+    }
+    private fun validPassword(value: String): Boolean = value.length in 1..1024 &&
+        try { value.encodeToByteArray(throwOnInvalidSequence = true).fill(0); true } catch (_: Exception) { false }
+    private fun failed(value: PersistenceExecutionFailure) = VaultPasswordOperationResult(value, null, null, null)
+    private fun readFailed(value: PersistenceReadFailure) = VaultPasswordOperationResult(null, value, null, null)
+}

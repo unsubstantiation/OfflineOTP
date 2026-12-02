@@ -34,9 +34,9 @@ struct SharedVaultProtocolAdapter: VaultProtocolAdapter {
         let prefix = bytes(Data(source.prefix(30)))
         let result = policy.backupHeader(prefix: prefix, totalBytes: try count(source))
         guard let header = result.header else {
+            if result.unsupportedVersion { throw EncryptedBackupError.unsupportedVersion }
             switch result.failure {
             case .size: throw EncryptedBackupError.truncated
-            case .version: throw EncryptedBackupError.unsupportedVersion
             case .parameters:
                 if !policy.isBackup(prefix: prefix) { throw EncryptedBackupError.unsupportedIterations }
                 throw EncryptedBackupError.invalidParameters

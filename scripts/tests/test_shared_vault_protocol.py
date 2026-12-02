@@ -68,6 +68,17 @@ class SharedVaultProtocolTest(unittest.TestCase):
         for error in ['.truncated', '.unsupportedVersion', '.unsupportedIterations', '.invalidParameters']:
             self.assertIn('throw EncryptedBackupError' + error, adapter)
 
+    def test_swift_version_errors_use_unambiguous_common_projection(self):
+        for file in ['ios/App/Sources/SharedVaultProtocolAdapter.swift', 'ios/App/Sources/SharedVaultCrypto.swift']:
+            adapter = source(file)
+            self.assertIn('if result.unsupportedVersion { throw EncryptedBackupError.unsupportedVersion }', adapter)
+            self.assertNotRegex(adapter, r'case\s+\.version\b')
+            self.assertNotIn('.version()', adapter)
+        protocol = source('shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/VaultProtocol.kt')
+        backup = source('shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/BackupPasswordOpen.kt')
+        self.assertIn('val unsupportedVersion: Boolean get() = failure == ProtocolFailure.VERSION', protocol)
+        self.assertIn('val unsupportedVersion: Boolean get() = failure == BackupPasswordOpenFailure.VERSION', backup)
+
     def test_shared_policy_has_no_crypto_or_secret_api_and_redacts_descriptors(self):
         policy = source('shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/VaultProtocol.kt')
         for forbidden in ['import java.', 'import platform.', 'SecretKey', 'fun derive', 'fun encrypt', 'fun decrypt', 'password:']:
