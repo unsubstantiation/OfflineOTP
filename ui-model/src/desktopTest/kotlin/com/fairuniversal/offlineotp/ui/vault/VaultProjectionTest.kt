@@ -358,4 +358,77 @@ class VaultProjectionTest {
         assertEquals("New password", custom.addEntryTitle(EntryListPresentation.Category.PASSWORDS))
         assertEquals("New email", custom.addEntryTitle(EntryListPresentation.Category.EMAILS))
     }
+
+    @Test
+    fun aConcealedRowKeepsIdentityAndPlacementAndLosesEveryValue() {
+        val tagged = totp(tags = listOf("work")).apply { setThumbnailName("github"); setDetailsVisible(false) }
+        val hidden = hotp().apply { setDetailsVisible(false) }
+        val state = projectionOf(tagged, hidden).snapshot(
+            VaultFilter(), nowMillis = 5_000L, concealed = { !it.areDetailsVisible() }
+        )
+        val card = state.cards.single { it.id == tagged.getListId() }
+        assertFalse(card.detailsVisible)
+        assertNull(card.token)
+        assertNull(card.previousToken)
+        assertNull(card.counter)
+        assertNull(card.remainingSeconds)
+        assertNull(card.progress)
+        assertNull(card.customPeriodSeconds)
+        assertNull(card.revealedContent)
+        assertNull(card.detailLabel)
+        assertFalse(card.revealed)
+        assertFalse(card.expiring)
+        assertFalse(card.copyable)
+        assertFalse(card.canCopyAccount)
+        assertFalse(card.canCopyPassword)
+        assertFalse(card.canEditPassword)
+        assertEquals(emptyList<String>(), card.tags)
+        assertEquals("", card.thumbnailName)
+        // Identity the list still needs: the kind and the stable id.
+        assertEquals(VaultEntryKind.OTP, card.kind)
+        assertEquals(tagged.getListId(), card.id)
+    }
+
+    @Test
+    fun aConcealedRowDoesNotBecomeVisibleJustBecauseTheHostRevealedIt() {
+        val entry = totp().apply { setDetailsVisible(false) }
+        val state = projectionOf(entry).snapshot(
+            VaultFilter(), nowMillis = 5_000L,
+            revealedIds = setOf(entry.getListId()), concealed = { !it.areDetailsVisible() }
+        )
+        val card = state.cards.single()
+        assertFalse(card.revealed)
+        assertNull(card.token)
+        assertNull(card.revealedContent)
+    }
+
+    @Test
+    fun aVisibleRowKeepsItsValuesWhenAnotherRowIsConcealed() {
+        val open = totp().apply { setDetailsVisible(true) }
+        val closed = totp(label = "bob").apply { setDetailsVisible(false) }
+        val state = projectionOf(open, closed).snapshot(
+            VaultFilter(), nowMillis = 5_000L,
+            revealedIds = setOf(open.getListId(), closed.getListId()),
+            concealed = { !it.areDetailsVisible() }
+        )
+        val shown = state.cards.single { it.id == open.getListId() }
+        assertTrue(shown.detailsVisible)
+        assertTrue(shown.revealed)
+        assertNotNull(shown.token)
+        assertTrue(state.cards.single { it.id == closed.getListId() }.token == null)
+    }
+
+    @Test
+    fun theDetailLabelRuleCoversHiddenLabelsAndSshSummaries() {
+        val plain = totp()
+        assertEquals("", VaultCards.detailLabel(plain))
+        plain.setHiddenLabel("alice@example.com")
+        assertEquals("alice@example.com", VaultCards.detailLabel(plain))
+        val key = ManualEntryInput(
+            type = Entry.OTPType.SSH_KEY, label = "Server", secret = "private key",
+            publicKey = "public key",
+            sshHost = "host.example.com", sshPort = "2222", sshUser = "deploy"
+        ).build()
+        assertTrue(VaultCards.detailLabel(key).contains("host.example.com"))
+    }
 }

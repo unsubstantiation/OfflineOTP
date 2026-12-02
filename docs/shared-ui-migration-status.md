@@ -3649,3 +3649,28 @@ adoption), 474 desktop tests passed (2 skipped), 948 Python checks, sandbox chec
 + 3 headless tests, boundaries and whitespace clean. Android, Apple and hardware were not built or run
 here: the Android host still constructs its own projection until chunk 6a, and chunk 2 gates stay
 open.
+
+### Rebased branch, chunk 6a — the Android frame is projected once, and concealment is a shared rule
+
+`AndroidVaultController.composeFrame` built a new `VaultProjection(entries, presentation)` on every
+frame and then re-derived, in the host, what a concealed row may keep: it copied each card to blank
+the code, tags, artwork, counter, timings and copy affordances. The shared frame already built the
+row; the concealment rules had no owner, so the Android copy was their only statement.
+
+The projection is now a session field (`private val projection = VaultProjection(entries,
+presentation)`) and `snapshot` takes a `concealed` policy, which Android supplies as
+`{ !it.areDetailsVisible() }`. A concealed row keeps its identity, kind and placement and loses
+every protected or identifying value inside `VaultProjection`, once, for both hosts. The single
+per-host value left — the auxiliary line under a revealed row's title — is a shared rule as well
+(`VaultCards.detailLabel`).
+
+Still open in chunk 6: Android keeps deriving its `VaultFilter` per frame from the presentation
+selection plus preference toggles, still dispatches card commands itself, and keeps its async,
+revision-checked search publication instead of a session-scoped `VaultPresenter`. The desktop
+installer of a reveal change and the iOS host are unchanged by this slice.
+
+Validation: 382 ui-model frame tests (4 new: concealment drops every value, a revealed-but-concealed
+row stays hidden, a visible row beside a concealed one is untouched, the detail-label rule), 474
+desktop tests passed (2 skipped), 948 Python checks, sandbox app checks, Compose typecheck + 3
+headless tests, boundaries and whitespace clean. Android was not built or run on a device here:
+source-level and type-checked only.

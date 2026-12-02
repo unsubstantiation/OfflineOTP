@@ -613,7 +613,11 @@ class ComposeUiWiringTest(unittest.TestCase):
 
     def test_android_frame_bridge_keeps_async_publication_and_live_identity_checks(self):
         controller = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/View/AndroidVaultController.kt").read_text()
-        self.assertIn("VaultProjection(entries, presentation).snapshot(", controller)
+        # One projection per unlocked session, and the concealment policy is the shared one: the
+        # frame is read, never rebuilt per call, and Android applies no filter of its own here.
+        self.assertIn("private val projection = VaultProjection(entries, presentation)", controller)
+        self.assertIn("concealed = { !it.areDetailsVisible() }", controller)
+        self.assertNotIn("VaultProjection(entries, presentation).snapshot(", controller)
         self.assertNotIn(".applyFilter(", controller)
         self.assertIn("presentation.selection()", controller)
         self.assertIn("VaultFilterCombination.SEARCH_OVERRIDES_TAGS", controller)
@@ -746,7 +750,10 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertIn("strings.customPeriod(it)", widgets)
         self.assertIn("Text(text = customPeriodLabel", shared_widgets)
         controller = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/View/AndroidVaultController.kt").read_text()
-        self.assertIn("customPeriodSeconds = null", controller)
+        self.assertIn("concealed = { !it.areDetailsVisible() }", controller)
+        # The masking itself lives in the shared frame, so no host copies cards to hide a period.
+        self.assertIn("customPeriodSeconds = null", (MODEL_MAIN / "vault/VaultProjection.kt").read_text())
+        self.assertNotIn("customPeriodSeconds = null", controller)
 
     def test_legacy_card_renderer_is_test_only(self):
         app = ROOT / "app/src/main/kotlin"

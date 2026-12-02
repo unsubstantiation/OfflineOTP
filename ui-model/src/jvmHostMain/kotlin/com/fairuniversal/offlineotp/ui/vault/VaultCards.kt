@@ -97,6 +97,15 @@ object VaultCards {
     }
 
     /**
+     * The auxiliary line a revealed row may print under its title: the entry's own hidden label, or
+     * for an SSH key the connection summary. Empty when the row has neither, so a card shows nothing
+     * rather than an empty strip.
+     */
+    fun detailLabel(entry: Entry): String = entry.getHiddenLabel().ifEmpty {
+        if (entry.isSshKey()) runCatching { entry.getSshConnection()?.summary().orEmpty() }.getOrDefault("") else ""
+    }
+
+    /**
      * The one non-code line a revealed card may print. Only public-facing metadata is used: a note
      * body, the account's mail address, the public half of an SSH key, or a password entry's site.
      * A password entry's stored columns are named, never valued, so an unrecognized export cannot

@@ -94,12 +94,19 @@ class VaultProjection(
      * [revealedIds] holds the stable ids whose protected content is on screen; the frame contains
      * that content only for those ids. The caller must clear the set when the session locks.
      */
+    /**
+     * [concealed] names the rows whose stored details are hidden. A concealed row keeps its identity
+     * and placement and loses every protected or identifying value (code, tags, artwork, counter,
+     * timings, copy and reveal affordances), so a host never re-implements that masking. It defaults
+     * to "nothing is concealed" for a host that already folds visibility into [revealedIds].
+     */
     fun snapshot(
         filter: VaultFilter,
         nowMillis: Long,
         revealedIds: Set<Long> = emptySet(),
         appearance: VaultAppearance = VaultAppearance(),
-        strings: VaultStrings = VaultStrings.English
+        strings: VaultStrings = VaultStrings.English,
+        concealed: (Entry) -> Boolean = { false }
     ): VaultUiState {
         // A mutation invalidates the rows; the frame that follows rebuilds them with the selection
         // this projection last applied, so every host gets fresh rows without re-filtering on every
@@ -112,7 +119,10 @@ class VaultProjection(
         val cards = ArrayList<VaultCardState>(presentation.size())
         for (index in 0 until presentation.size()) {
             val entry = presentation.get(index)
-            cards.add(card(entry, nowSeconds, entry.getListId() in revealedIds, appearance, index, presentation.size()))
+            cards.add(
+                card(entry, nowSeconds, entry.getListId() in revealedIds, appearance, index,
+                    presentation.size(), concealed(entry))
+            )
         }
         val all = entries.getEntries()
         val empty = emptyMessages(all.size, filter, strings)
@@ -150,14 +160,37 @@ class VaultProjection(
      * take the whole list down with it, hence the `runCatching`.
      */
     private fun card(entry: Entry, nowSeconds: Long, revealed: Boolean, appearance: VaultAppearance,
-        index: Int, count: Int): VaultCardState {
+        index: Int, count: Int, concealed: Boolean): VaultCardState {
         if (VaultCards.hasCode(entry)) runCatching { entry.updateOTPAt(nowSeconds, false) }
         // The shared reorder rule decides whether a row may move, so the frame answers the
         // question once instead of every host re-deriving it from its own presentation.
         val canMove = presentation.canDrag()
-        return VaultCards.of(entry, nowSeconds * 1000L, revealed, appearance).copy(
+        val placed = VaultCards.of(entry, nowSeconds * 1000L, revealed && !concealed, appearance).copy(
             canMoveUp = canMove && index > 0,
             canMoveDown = canMove && index < count - 1
+        )
+        if (!concealed) return placed
+        // Concealment is decided here, once, instead of by each host copying cards afterwards: the
+        // row keeps identity, kind and placement and drops every value the vault would not show.
+        return placed.copy(
+            detailsVisible = false,
+            token = null,
+            previousToken = null,
+            tags = emptyList(),
+            thumbnailName = "",
+            counter = null,
+            remainingSeconds = null,
+            progress = null,
+            customPeriodSeconds = null,
+            expiring = false,
+            revealed = false,
+            revealedContent = null,
+            detailLabel = null,
+            pinRequired = false,
+            copyable = false,
+            canCopyAccount = false,
+            canCopyPassword = false,
+            canEditPassword = false
         )
     }
 
