@@ -426,3 +426,9 @@ required Android results manifest. It type-checks but has not run on-device. Exp
 regression (all common tests plus JCA persistence/backup concurrency) now passes 363/363 on
 JVM. Actual selected Android device-job execution and killed-process restart evidence remain
 next release gates; source/type-check results do not close them or resolve Apple Cocoa 512.
+
+Audit follow-up: journal-backed rekey backup uncertainty now reuses checked persistence IO
+and quarantines shared admission, consistent with other commits. 364 expanded common/JCA
+regressions pass. Implementation c80d2a4 was published, but Android workflow dispatch returned
+403 (Actions integration permission), and no run is recorded. Device gates remain blocked;
+do not begin claiming platform completion from these local results.

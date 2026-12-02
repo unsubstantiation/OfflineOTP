@@ -548,9 +548,9 @@ class VaultPersistenceExecutorTest {
             override fun readVault() = live.read()
             override fun deleteJournal() { pending = null }
         }
-        val gate = VaultMutationAdmission()
-        val owner = VaultPersistenceExecutor(crypto, gate)
-        val transactions = JournalTransactionExecutor(gate)
+        var gate = VaultMutationAdmission()
+        var owner = VaultPersistenceExecutor(crypto, gate)
+        var transactions = JournalTransactionExecutor(gate)
         fun change(init: Boolean, previous: VaultKeyDecryption? = old, next: VaultKeyEncryption = new,
             header: ByteArray? = null) = owner.changeKeyWithJournal(init, "[ ]", previous, next, header,
                 live, backup, transactions, journal, id)
@@ -567,6 +567,14 @@ class VaultPersistenceExecutorTest {
         assertEquals(PersistenceExecutionFailure.BACKUP_FAILED, change(false).failure)
         assertEquals(1, callbacks)
         assertContentEquals(prior, live.bytes)
+        assertTrue(gate.blocked)
+        assertEquals(PersistenceExecutionFailure.RECOVERY_REQUIRED, change(false).failure)
+        assertEquals(PersistenceExecutionFailure.RECOVERY_REQUIRED, owner.saveWithKey("[]", old, live, backup).failure)
+        // Simulated reconstructed owner, only after independently authenticating the live vault.
+        assertEquals("[ ]", VaultOpenExecutor().openWithKey(live, old).document)
+        gate = VaultMutationAdmission()
+        owner = VaultPersistenceExecutor(crypto, gate)
+        transactions = JournalTransactionExecutor(gate)
         backup.corrupt = false
         backup.onRead = { live.bytes = sealed() }
         assertEquals(PersistenceExecutionFailure.CONFLICT, change(false).failure)
@@ -605,6 +613,57 @@ class VaultPersistenceExecutorTest {
             assertFails { executor.snapshotWithKey(store, opaque) }
             assertTrue(store.ownedReads.all { b -> b.all { it == 0.toByte() } })
             assertEquals(0, store.writes)
+        }
+    }
+
+    @Test fun journalRekeyBackupUncertaintyRevokesAllWritersWithoutMetadataSideEffects() {
+        val opaque = object : VaultKeyEncryption {
+            override fun portableKeySize() = key.size
+            override fun open(nonce: ByteArray, ciphertext: ByteArray, aad: ByteArray) = crypto.open(nonce + ciphertext, key, aad)
+            override fun seal(plaintext: ByteArray, aad: ByteArray): VaultKeySealResult {
+                val nonce = crypto.random(12)
+                val sealed = crypto.seal(plaintext, key, nonce, aad)
+                return try { VaultKeySealResult(nonce, sealed.copyOfRange(12, sealed.size)) } finally { sealed.fill(0) }
+            }
+        }
+        for (mode in listOf("before", "after", "corrupt", "read")) {
+            val gate = VaultMutationAdmission()
+            val owner = VaultPersistenceExecutor(crypto, gate)
+            val transactions = JournalTransactionExecutor(gate)
+            val original = sealed()
+            val live = Store(original.copyOf())
+            val backup = Store().also {
+                it.before = mode == "before"; it.after = mode == "after"; it.corrupt = mode == "corrupt"
+                if (mode == "read") it.onRead = { error("ambiguous backup read") }
+            }
+            var journalCalls = 0
+            val journal = object : JournalTransactionPort {
+                fun unexpected(): Nothing { journalCalls++; error("Metadata/journal side effect") }
+                override fun journalExists(): Boolean = unexpected()
+                override fun readJournal(): ByteArray = unexpected()
+                override fun committedId(): String = unexpected()
+                override fun writeVault(ciphertext: ByteArray): Unit = unexpected()
+                override fun readVault(): ByteArray = unexpected()
+                override fun deleteJournal(): Unit = unexpected()
+                override fun writeJournal(bytes: ByteArray): Unit = unexpected()
+                override fun commitMetadata(transactionId: String): PersistenceCommit = unexpected()
+            }
+            fun rekey() = owner.changeKeyWithJournal(false, null, opaque, opaque, null, live, backup,
+                transactions, journal, "12345678-1234-1234-1234-123456789abc")
+            assertEquals(PersistenceExecutionFailure.BACKUP_FAILED, rekey().failure)
+            assertTrue(gate.blocked)
+            assertTrue(transactions.blocked)
+            assertContentEquals(original, live.bytes)
+            assertEquals(0, live.writes)
+            val reads = live.reads
+            val backupWrites = backup.writes
+            assertEquals(PersistenceExecutionFailure.RECOVERY_REQUIRED, rekey().failure)
+            assertEquals(PersistenceExecutionFailure.RECOVERY_REQUIRED, owner.saveWithKey("[]", opaque, live, backup).failure)
+            assertFalse(owner.canInitialize(live, backup))
+            assertEquals(reads, live.reads)
+            assertEquals(backupWrites, backup.writes)
+            assertEquals(0, journalCalls)
+            assertTrue(live.ownedReads.all { b -> b.all { it == 0.toByte() } })
         }
     }
 

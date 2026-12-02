@@ -265,12 +265,11 @@ class VaultPersistenceExecutor(private val crypto: VaultCryptoEngine,
                 val actual = read(vault)
                 try { if (!actual.contentEquals(prior)) return JournalKeyChangeResult(PersistenceExecutionFailure.CONFLICT) }
                 finally { actual.fill(0) }
-                try {
-                    backup.writeAtomic(checkNotNull(prior))
-                    val saved = read(backup)
-                    try { if (!saved.contentEquals(prior)) return JournalKeyChangeResult(PersistenceExecutionFailure.BACKUP_FAILED) }
-                    finally { saved.fill(0) }
-                } catch (_: Exception) { return JournalKeyChangeResult(PersistenceExecutionFailure.BACKUP_FAILED) }
+                try { writeChecked(backup, checkNotNull(prior)) }
+                catch (_: Exception) {
+                    recoveryRequired = true
+                    return JournalKeyChangeResult(PersistenceExecutionFailure.BACKUP_FAILED)
+                }
             }
             if (!initialize) {
                 val actual = read(vault)

@@ -3183,3 +3183,25 @@ persistence, automatic-backup credential and backup-session concurrency suites: 
 /tmp/listener-instrumentation.log, /tmp/listener-domain.log, /tmp/listener-python.log (ephemeral).
 Actual API 28/Fdroid and API 36/Play device execution, killed-process restart and Apple Cocoa 512
 coordination remain open. No Swift/Xcode build was initiated; chunk 2 is not certified complete.
+
+### Post-publication audit: journal-rekey backup uncertainty
+
+Published implementation c80d2a4 on arena/5e99a915-offlineotp. Attempt to dispatch android.yml
+for that branch failed with GitHub HTTP 403 Resource not accessible by integration; no Android
+workflow run is recorded. Do not interpret local suites as provider evidence or retry dispatch
+without resolving the Actions permission. No Swift/Xcode workflow was requested.
+
+Further audit found journal-backed create/rekey used a separate backup-write/readback block
+that returned BACKUP_FAILED without quarantining shared admission on uncertainty, unlike
+commitWithKeys. It now reuses existing writeChecked and quarantines on any backup exception or
+readback mismatch. The live vault remains authoritative and unchanged; no journal/settings
+publication runs, but subsequent ordinary save/rekey/init admission is revoked for this owner.
+No automatic retry clears the gate. The previous success-path test now explicitly authenticates
+live bytes before simulating owner reconstruction after a deliberately failed backup.
+
+New regression exercises backup failures before/after replacement, corrupt readback and read
+exceptions. It verifies unchanged live bytes, zero journal/settings calls, no IO on blocked
+retries, blocked save/rekey/initialize, and shared transaction admission. Expanded common/JCA
+suite: 364/364; core/app JVM: 453/453 plus separate consumer; Python: 947 OK (2 skipped);
+boundaries/whitespace pass. Logs /tmp/backup-quarantine-* are ephemeral. Device evidence and
+Apple Cocoa 512 remain unresolved; chunk 2 is still open.
