@@ -6,11 +6,13 @@ are historical snapshots, not competing descriptions of the shipping architectur
 ## Current ownership checklist
 
 Use the [active completion plan](shared-ui-completion-plan.md), reviewed against
-`e096d120fc8461d34871005f00b1a0e1342f5034`, for the remaining chunks and current
+`2cbb3574febdcaceefb9c6b9d76a8d44ae3119b7`, for the remaining chunks and current
 starting point. The [older checklist](shared-ui-completion-checklist.md) and its
-follow-ups retain detailed historical caller/deletion evidence. Apple create/rekey/save,
-file password/key opening and snapshots now delegate to common operations; explicit
-conversion, Android/JVM convergence and end-to-end session/UI ownership remain incomplete.
+follow-ups retain detailed historical caller/deletion evidence. Apple operations including
+explicit conversion, and JVM create/rekey/save/open/snapshot/recovery, now delegate to
+common owners. Cancellable JVM conversion, Android live database/Keystore adoption and
+end-to-end session/model/UI ownership remain incomplete. The retired PasswordVaultTransaction
+API is deleted; do not plan another migration to it.
 No new platform certification is implied by this source-review refresh.
 
 ## Verification
@@ -2904,3 +2906,30 @@ This is an observability change, not a claimed runtime fix. The summary is diagn
 zero counts do not prove service health. No test skip, fallback IO, production coordinator
 change or new Swift/Xcode/native build was introduced by this follow-up. The service cause
 remains unresolved pending collected evidence.
+
+### Current chunk 2 — cancellable JVM conversion convergence
+
+Core JVM conversion now delegates to VaultPasswordOperations and its verified admitted
+commit. Deleted native conversion preparation and the separate VaultContainerConversion
+phase owner/port. Cancellation before read, before backup and after verified backup is
+preserved, now combined with expected-current conflict detection, candidate/current
+authentication, pending checks and shared quarantine. Apple's existing conversion bridge
+signature is unchanged. The active plan's follow-up supersedes its reviewed-base next step.
+
+453 core/app sandbox-JVM tests, 347 common/JCA/JVM tests (five retired port tests replaced
+by one parameterized real-crypto operation test) and 942 Python checks (2 skipped) pass;
+boundaries and whitespace pass. Android live database/Keystore convergence is next and
+remains unfinished. No new Apple/Swift build or runtime evidence; Cocoa 512 remains open.
+
+### Current chunk 2 — Android live read cutover
+
+DatabaseHelper.readVault now uses common VaultOpenExecutor file/key opening under the existing
+journal recovery and lock. Common owns format selection/framing, authentication, strict UTF-8
+and document validation; Android supplies opaque SecretKey-backed primitive execution and
+native Entry projection. Device-only raw reads do not export the key or query portable size.
+VaultPasswordOperations reuses the same framing helper for its key-open/snapshot routes.
+
+453 core/app sandbox-JVM, 349 common/JCA/JVM and 943 Python checks (2 skipped) pass, plus
+boundaries/whitespace. A real AndroidKeyStore/AtomicFile regression test was added but not
+compiled/executed; no real Android provider IO claim is made. Android save/create/rekey,
+journal/metadata recovery convergence and native execution gates remain outstanding.

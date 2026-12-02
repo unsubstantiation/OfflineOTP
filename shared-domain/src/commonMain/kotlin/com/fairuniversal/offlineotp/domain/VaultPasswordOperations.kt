@@ -96,16 +96,14 @@ class VaultPasswordOperations(private val crypto: VaultCryptoEngine,
         } catch (_: Exception) { VaultSnapshotResult(null, failure) }
     }
 
-    private fun decryptBytes(bytes: ByteArray, key: ByteArray): ByteArray {
-        if (!protocol.isVault(bytes)) return try { crypto.open(bytes, key, byteArrayOf()) }
-            catch (_: Exception) { throw VaultOpenException(PersistenceReadFailure.AUTHENTICATION_FAILED) }
-        val opened = VaultContainerCrypto(crypto).open(bytes, key)
-        return try {
-            if (opened.failure != null) throw VaultOpenException(if (opened.failure == VaultContainerCryptoFailure.FORMAT)
-                PersistenceReadFailure.CORRUPT else PersistenceReadFailure.AUTHENTICATION_FAILED)
-            opened.bytes() ?: throw VaultOpenException(PersistenceReadFailure.CORRUPT)
-        } finally { opened.destroy() }
-    }
+    private fun decryptBytes(bytes: ByteArray, key: ByteArray): ByteArray = VaultOpenExecutor().decryptWithKey(bytes,
+        object : VaultKeyDecryption {
+            override fun portableKeySize() = key.size
+            override fun open(nonce: ByteArray, ciphertext: ByteArray, aad: ByteArray): ByteArray {
+                val sealed = nonce + ciphertext
+                return try { crypto.open(sealed, key, aad) } finally { sealed.fill(0) }
+            }
+        })
     private inline fun <T> storage(block: () -> T): T = try { block() }
         catch (_: Exception) { throw VaultOpenException(PersistenceReadFailure.IO_FAILURE) }
 
@@ -163,6 +161,15 @@ class VaultPasswordOperations(private val crypto: VaultCryptoEngine,
      * Uses the same verified executor/quarantine as save and rekey, not the JVM phase-port promoter. */
     fun convertToContainer(password: String, vault: PersistenceByteStore, backup: PersistenceByteStore,
         strings: Map<String, String>, integers: Map<String, Long>): VaultPasswordOperationResult {
+        return convertToContainerAdmitted(password, vault, backup, object : VaultCredentialSettingsSource {
+            override fun strings() = strings
+            override fun integers() = integers
+        }) { true }
+    }
+
+    /** Whole explicit conversion, including cancellation, with deferred legacy sidecar access. */
+    fun convertToContainerAdmitted(password: String, vault: PersistenceByteStore, backup: PersistenceByteStore,
+        settings: VaultCredentialSettingsSource, permitted: () -> Boolean): VaultPasswordOperationResult {
         if (persistence.recoveryRequired) return failed(PersistenceExecutionFailure.RECOVERY_REQUIRED)
         var source: ByteArray? = null
         var key: ByteArray? = null
@@ -170,12 +177,16 @@ class VaultPasswordOperations(private val crypto: VaultCryptoEngine,
         var candidate: ByteArray? = null
         var header: ByteArray? = null
         try {
+            persistence.pendingFailure(vault, backup)?.let { return failed(it) }
+            if (!permitted()) return failed(PersistenceExecutionFailure.CANCELED)
             if (!vault.exists().value) return readFailed(PersistenceReadFailure.MISSING)
             source = vault.read()
             if (source.size !in 29..VaultPersistenceExecutor.MAX_BYTES) return readFailed(PersistenceReadFailure.CORRUPT)
             val parameters = mutableMapOf<String, Int>()
             val container = protocol.isVault(source)
-            if (!container) for ((name, value) in integers) {
+            val strings = if (container) emptyMap() else settings.strings()
+            val integers = if (container) emptyMap() else settings.integers()
+            for ((name, value) in integers) {
                 if (value !in Int.MIN_VALUE.toLong()..Int.MAX_VALUE.toLong()) return readFailed(PersistenceReadFailure.CORRUPT)
                 parameters[name] = value.toInt()
             }
@@ -194,8 +205,8 @@ class VaultPasswordOperations(private val crypto: VaultCryptoEngine,
             val sealed = VaultContainerCrypto(crypto).seal(plain, key, header)
             try { candidate = sealed.bytes() ?: return failed(PersistenceExecutionFailure.INVALID_INPUT) }
             finally { sealed.destroy() }
-            val result = persistence.commit(vault, backup, candidate, key, document, source, key,
-                keepBackup = true, initialize = false)
+            val result = persistence.commitAdmitted(vault, backup, candidate, key, document, source, key,
+                keepBackup = true, initialize = false, publication = null, permitted = permitted)
             return VaultPasswordOperationResult(result.failure, null, null, null)
         } catch (_: IllegalArgumentException) { return failed(PersistenceExecutionFailure.INVALID_INPUT) }
         catch (_: Exception) { return readFailed(PersistenceReadFailure.IO_FAILURE) }

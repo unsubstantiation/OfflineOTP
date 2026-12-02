@@ -1,7 +1,7 @@
 # Shared UI completion — active plan
 
-Reviewed base: `e096d120fc8461d34871005f00b1a0e1342f5034`.
-Branch: `arena/f7c1d1e2-offlineotp`. Review date: 2026-11-20.
+Reviewed base: `2cbb3574febdcaceefb9c6b9d76a8d44ae3119b7`.
+Branch: `arena/c8c86f81-offlineotp`. Review date: 2026-11-20.
 
 This plan supersedes the starting-state interpretation of the older
 [ownership checklist](shared-ui-completion-checklist.md). Its follow-ups and
@@ -25,7 +25,7 @@ Each chunk must deliver **common ownership → production wiring → native/dupl
 | Chunk | Deliverable and production anchors | Exit gate |
 | --- | --- | --- |
 | 1 — Rebaseline ownership (this change) | Identify merged work, residual owners, deletion targets and evidence gaps against the reviewed base | Current plan, source anchors and ordered gates; no repeated crypto migration or false completion claims |
-| 2 — Finish vault engine | Extend/reconcile `VaultPasswordOperations`, `VaultContainerConversion`, `PasswordVaultTransaction` and verified persistence. Replace `PasswordVault.swift:migrateToContainer`; converge `core/.../Utilities/PasswordVault.kt` and Android `DatabaseHelper`/`EntryPersistence` live routes | Real Android Keystore and password modes, JVM and Apple use the required safety contract; conversion interruption, conflicts, pending files, authenticated rollback, readback/publication failure and quarantine tested. Delete residual preparation/promotion policy, not capability IO |
+| 2 — Finish vault engine | Reconcile cancellable JVM conversion with `VaultPasswordOperations`/verified persistence; adopt the contract on Android `DatabaseHelper`/`EntryPersistence` live routes, including non-exportable Keystore keys and metadata publication; remove unused overlapping recovery surfaces | Cancellation before/after verified backup, expected-current conflict, pending files, authenticated rollback, publication/readback failure and shared quarantine tested on production routes. Delete JVM conversion preparation/promote policy and Android journal/transaction decisions only after common ownership preserves their guarantees |
 | 3 — Authoritative model, mutation and session | Move `VaultStore` mutation/adoption, `DesktopVaultState` and Android controller state into common owners using existing `SessionAuthority` and `EntryCommitExecutor` | Persist-before-publish; failures leave state unchanged; lock/rekey/background/close reject delayed results; counters, tags, metadata and imports preserved. Delete native mutable transactions, revision/adoption decisions and key lifetime ownership |
 | 4 — Backup/import/restore workflows | Complete shared route/preview/merge/replace/export ownership over existing codecs and crypto; reconcile automatic-backup session/runtime/worker integrations | Explicit format never falls back; plain/current/legacy/pre063/container/LinSCP parity; malformed UTF-8, duplicates, cancellation, stale jobs, grant loss and pending markers tested. Exact vault copy stays distinct from password export. Delete native route/eligibility/restore orchestration |
 | 5 — Hardware workflows | Common enrollment/unlock/OATH state machine; platform adapters execute official SDK/transport calls only | Wrong PIN, disconnect, timeout, cancel, duplicate callback, lock/rekey interleavings and real hardware evidence. Delete native retry/adoption/coordinator logic, retaining minimal SDK bridge |
@@ -42,13 +42,19 @@ Repository-relative anchors, reviewed at the base above:
 - `shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/VaultPasswordOperations.kt`
   owns create/rekey/save/file password-open/key-open/exact authenticated snapshots using
   existing common engines and the verified persistence executor. Do not build another engine.
-- `ios/Sources/OfflineOTPKit/PasswordVault.swift` now delegates those operations to
-  `persistence`; it still projects native entries and serializes documents. Its
-  `migrateToContainer` still opens, reads, constructs settings/header, decrypts, seals and
-  commits in Swift. This is the first bounded implementation target for chunk 2.
-- `core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/PasswordVault.kt` still uses
-  `PasswordVaultTransaction` and its phase port. Sharing a phase policy is not convergence
-  with the full byte-operation contract.
+- `ios/Sources/OfflineOTPKit/PasswordVault.swift` delegates create/rekey/save/open/snapshot
+  and explicit conversion to common persistence operations. Native Entry projection,
+  serialization and caller locking remain. Do not redo the deleted Swift conversion workflow.
+- `core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/PasswordVault.kt` delegates
+  create/rekey/save/open/snapshot/recovery to common operations/executor. The retired
+  `PasswordVaultTransaction` phase API is deleted, not an owner to extend.
+  `migrateToContainer` still prepares/decrypts/seals a candidate and promotes through the
+  distinct cancellable `VaultContainerConversion` port. This is the next bounded code slice.
+  Preserve its three cancellation boundaries, exact backup and shared admission while
+  converging on expected-current/verified persistence; do not weaken either contract.
+- `desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/storage/NioAtomicFileStore.kt`
+  preserves/reports interrupted staging. Pending-state recovery UX and provider execution
+  evidence are not established by this IO capability change.
 - `app/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/DatabaseHelper.kt` still exposes
   `readVault`, `saveVault` and `changeVaultEncryptionWithContainer`; the real Android route
   needs explicit adoption/evidence, not inference from Apple or desktop tests.
@@ -60,30 +66,43 @@ Repository-relative anchors, reviewed at the base above:
 
 ## Evidence and outstanding blockers
 
-Historical handoff: 358 common/JCA/JVM tests passed; 941 Python checks OK (2 skipped).
-Those counts are not runs against this documentation refresh. The unambiguous common
-`unsupportedVersion` projections replaced both problematic Swift `.version` lookups;
-framework export and application compilation still require revision-specific evidence.
+Historical handoff: **453 core/app sandbox-JVM**, **351 common/JCA/JVM**, **6 real
+NIO filesystem tests**, **942 Python checks OK (2 skipped)**. These are implementation-time
+results, not fresh execution against this audit. Eight retired phase-owner tests were
+removed, not skipped. Sandbox/stub results do not establish live Android Keystore parity.
 
-The user-supplied prior simulator execution ran 350 tests, with two Foundation coordination
-failures before any accessor (Cocoa 512). Direct directory, canonical directory and file
-probes failed even under simulator home. Neither relocation nor canonicalization is a
-proven remedy. Exception containment was not reached. This remains an open runtime gate,
-not permission to skip tests or use uncoordinated IO. The sanitized coordination-service
-artifact was not obtained in the preceding investigation; cause remains unestablished.
+The latest supplied simulator log ran **354 tests, with two failures** in Foundation
+coordination before any accessor (Cocoa 512). Direct/canonical directory and file probes
+failed under simulator home. The excerpt has no commit ID; it does not verify this base.
+Do not repeat relocation/canonicalization as a proven fix, skip tests or substitute
+uncoordinated IO. CI now prints sanitized service counters and collects info/debug events;
+that is observability, not a root-cause fix. Zero counters do not prove service health.
 
-Do not initiate Swift/Xcode builds under the standing instruction. Kotlin/Native SDK and
-simulator verification is allowed where available. Constraints do not waive Apple release
-evidence. Record exact commit, command, platform, outcome and artifact for future checks.
+No new CI statuses were fetched in this refresh. Apple framework exports, app compilation,
+runtime/provider and hardware evidence must be commit-specific. Do not initiate Swift/Xcode
+builds under the standing instruction; Kotlin/Native SDK/simulator checks are allowed where
+available. Constraints do not waive release evidence. Record commit, command, platform,
+outcome and artifacts. The sole intended final Swift exception remains the minimal official
+YubiKit SDK bridge, not native model/session/hardware orchestration.
 
 ## Chunk 1 acceptance
 
 - [x] Review current base and distinguish merged implementation from remaining work.
 - [x] Name production owners, deletion targets and security/failure gates.
 - [x] Include Android live routes, JVM convergence and all UI action families.
-- [x] Select explicit conversion as the next bounded implementation task.
+- [x] Select cancellable JVM conversion convergence as the next bounded implementation task.
 - [x] Preserve unresolved native evidence and no-Swift-build constraint.
 - [ ] Full shared UI completion — not claimed.
+
+### Current chunk-1 validation
+
+Source audit and documentation refresh only: **15 documentation tests**, shared boundary
+checks and `git diff --check` passed. Historical implementation follow-ups below retain their
+original scope and counts; the current audit above supersedes their next-work statements
+where implementation has since landed. No new JVM/Android/Apple runtime tests, CI queries
+or Swift/Xcode builds ran. No new runtime/platform completion claim.
+
+## Historical implementation follow-ups
 
 ## Chunk 2 progress — explicit Apple conversion
 
@@ -187,3 +206,70 @@ contract, complete Android live DatabaseHelper/Keystore adoption and settings pu
 capabilities, retire any now-unused recovery surfaces, and obtain platform-specific evidence.
 Native model/session ownership remains chunk 3. No Apple framework/runtime or Swift/Xcode
 build was initiated; the Cocoa 512 runtime gate remains unresolved.
+
+## Active chunk 2 follow-up — cancellable JVM conversion converged
+
+This supersedes the audit's next-slice instruction: JVM `migrateToContainer` now delegates
+whole conversion to `VaultPasswordOperations.convertToContainerAdmitted`. Native Entry
+projection, duplicate read/decrypt/header/seal and direct promotion preparation were deleted.
+The separate `VaultContainerConversion` phase port/owner/exception and five retired port-only
+tests were removed, along with sandbox registration. Apple's existing map-based conversion
+entry point retains its signature and delegates to the same common implementation.
+
+The verified executor now has an internal admitted-commit path. Common conversion checks
+permission before reading; the executor checks again before backup and after verified
+backup, before promotion. Cancellation retains exact rollback bytes, performs no promotion
+and does not quarantine. Persistent side effects are never declared undone by cancellation.
+The executor authenticates the exact candidate and current bytes, compares expected-current
+before backup and rechecks after backup, then verifies promotion. Pending state is checked
+before conversion and again before promotion. Uncertain backup/promotion still shares
+quarantine with all other operations. Legacy settings are loaded only for legacy files;
+already-container input is authenticated/document-validated before no-write success.
+
+Validation: **453/453 core/app sandbox-JVM tests**, **347/347 common/JCA/JVM tests**,
+**942 Python checks OK (2 skipped)**, shared boundaries and whitespace pass. Common count
+changed from 351 by deleting five retired port tests and adding one parameterized real-crypto
+operation test. Tests cover all three cancellation boundaries, exact backup retention,
+no-read initial cancellation, zeroed owned read buffers, successful retry after cancellation,
+conflict after backup, pending state appearing before promotion, plus existing wrong-password,
+no-op, malformed document and backup/promotion failure coverage. Source guards enforce
+production delegation and deletion; they are not native ABI evidence. Logs:
+`/tmp/conversion-cutover-jvm.log`, `/tmp/conversion-cutover-domain-final.log`,
+`/tmp/conversion-cutover-python.log` (ephemeral).
+
+**Next implementation slice:** Android's real DatabaseHelper/EntryPersistence route, including
+non-exportable Keystore capability support and metadata/journal publication/recovery. Do not
+route device keys through `SecretKey.encoded` or infer Android adoption from JVM tests.
+Retire unused overlapping recovery APIs after caller audit. Chunk 2 remains incomplete.
+No new Apple framework/runtime or Swift/Xcode build ran; Cocoa 512 remains unresolved.
+
+### Active chunk 2 follow-up — Android live read with opaque keys
+
+`DatabaseHelper.readVault` now delegates its file-open transaction to
+`VaultOpenExecutor.openWithKey`. DatabaseFileLock and existing journal recovery still surround
+the call. Deleted native read/decrypt format routing, replacement-character UTF-8 decoding
+and plaintext lifetime handling; common now selects legacy/container, validates the header,
+splits nonce/ciphertext/AAD, authenticates, strictly decodes UTF-8 and validates the document.
+Native Entry projection occurs only after common success.
+
+The new `VaultKeyDecryption` capability retains an opaque platform key handle. Common code
+never requests raw key bytes; legacy/device-only opening never even queries portable key size.
+The JVM adapter executes AES-GCM on the existing SecretKey. For a portable container only,
+it reports exportable key size (or -1 for non-exportable), preserving descriptor/key-layout
+validation. `VaultPasswordOperations` uses this same common framing/authentication helper for
+its byte-key read/snapshot routes; this is not a second parser or fallback engine.
+
+Validation: **453/453 core/app sandbox-JVM**, **349/349 common/JCA/JVM**,
+**943 Python checks OK (2 skipped)**, boundaries and whitespace pass. Two added common tests
+exercise opaque-key routing, missing/missing-key precedence, no raw-key size query, ownership
+and buffer wiping, invalid UTF-8, IO failure, portable key-layout mismatch and unsupported
+header rejection without fallback. Added AndroidVaultReadDeviceTest uses a disposable files
+directory and real non-exportable AndroidKeyStore key to exercise DatabaseHelper and AtomicFile;
+its source exists but **was not compiled or executed** here. Sandbox AtomicFile intentionally
+throws: these local results are type/wiring and common/JCA evidence, not Android provider IO.
+Logs: `/tmp/android-read-{jvm,domain,python}.log` (ephemeral).
+
+Next: common ownership of Android live save/create/rekey/journal/metadata publication and
+recovery decisions, preserving all security modes and non-exportable key handles. Android
+conversion/snapshot and provider evidence remain to audit/cut over; chunk 2 is still partial.
+No new Apple framework/runtime, Android device or Swift/Xcode build was initiated.

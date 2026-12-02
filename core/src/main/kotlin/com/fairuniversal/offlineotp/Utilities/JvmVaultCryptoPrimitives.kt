@@ -25,3 +25,13 @@ internal object JvmVaultCryptoPrimitives : VaultCryptoPrimitives {
     }
     override fun random(count: Int): ByteArray = CryptoPrimitives.generateRandom(count)
 }
+
+/** Retains the platform key handle. Raw/device vault reads never call getEncoded. */
+internal class JvmVaultKeyDecryption(private val key: javax.crypto.SecretKey) : com.fairuniversal.offlineotp.domain.VaultKeyDecryption {
+    override fun portableKeySize(): Int {
+        val raw = key.encoded ?: return -1
+        return try { raw.size } finally { raw.fill(0) }
+    }
+    override fun open(nonce: ByteArray, ciphertext: ByteArray, aad: ByteArray): ByteArray =
+        CryptoPrimitives.decryptWithAad(key, nonce, ciphertext, aad)
+}
