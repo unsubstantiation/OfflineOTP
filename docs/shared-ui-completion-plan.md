@@ -183,3 +183,9 @@ Chunk 3 fixed the two-filter-owner drift: the Compose presenter re-applies its s
 frame, so mutations cannot leave stale rows (369 ui-model tests, 474 desktop with 2 skips).
 Remaining: migrate desktop selection tests off the state's legacy filter APIs, then native
 unlock workflows and EntryList/Entry model ownership. Chunk 2 gates remain open.
+
+Chunk 3 finished the selection boundary: the desktop vault stores no filter and exposes no
+filter API, the presenter is the only owner, and the desktop tests drive a real presenter
+(474 desktop, 369 ui-model). The dead `installRestored` whole-list API is gone too. Remaining
+in chunk 3: native unlock workflows and EntryList/Entry model ownership. Chunk 2 gates remain
+open.

@@ -3522,3 +3522,28 @@ Validation: 369 ui-model frame tests passed (including a new frame test that a s
 projection plus a new matching entry is still filtered correctly), 474 desktop tests passed
 (2 skipped), 947 Python checks (2 skipped), Compose typecheck + 3 headless tests, boundaries
 and whitespace clean. No Swift/Xcode or Android runtime builds; chunk 2 gates stay open.
+
+### Chunk 3 slice — the vault keeps no selection at all
+
+The desktop vault still stored its own `VaultFilter` and exposed `applySearch`, `applyCategory`,
+`applyTagFilter`, `applySortMode`, `currentFilter` and `activeTagFilter`, which production had
+stopped calling: only tests did. That dead API was the last way to make the vault disagree with
+the shared presenter about what the list shows, and its `refreshProjection()` re-applied the
+stale copy after every mutation.
+
+Those APIs, the stored filter and the mutation-time filter application are gone. The vault now
+publishes its projection and invalidates it after a mutation (`changed()` only); the presenter
+owns the selection and applies it when it builds each frame. `installRestored` — the last
+whole-list installation API, superseded by the validated `commitRestored` — was deleted with it.
+
+The desktop tests moved to the presenter instead of keeping a second owner: a test-only
+`VaultUiTestSupport` builds a `VaultPresenter` over the vault's projection, drives it through
+its `VaultFilter`, and `rows()` renders a frame before asserting. Two tests were rewritten
+because their old expectation was the removed ownership: the selection test now asserts the
+presenter's filter and that a locked presenter builds no frame, and the saved-order test
+asserts a presenter created with the saved order (which is how the Compose host starts) orders
+the loaded entries.
+
+Validation: 474 desktop tests passed (2 skipped), 369 ui-model frame tests, 947 Python checks
+(2 skipped with the toolchain on PATH), Compose typecheck + 3 headless tests, boundaries and
+whitespace clean. No Swift/Xcode or Android runtime builds; chunk 2 gates stay open.

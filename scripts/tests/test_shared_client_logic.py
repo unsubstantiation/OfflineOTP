@@ -77,10 +77,19 @@ class SharedClientLogicTest(unittest.TestCase):
         # projection, which is the one place the selection is applied.
         self.assertIn("EntryTagFilter.matches(", text(ROOT / "ui-model/src/jvmHostMain/kotlin/"
                          "com/fairuniversal/offlineotp/ui/vault/VaultProjection.kt"))
-        self.assertIn("filteredProjection.applyFilter(", text(DESKTOP / "control/DesktopVaultState.kt"))
-        self.assertNotIn("EntryTagFilter", text(DESKTOP / "control/DesktopVaultState.kt"))
-        self.assertIn("VaultFilterCombination.SEARCH_AND_TAGS",
+        # The vault keeps no selection of its own: it publishes the shared projection and the
+        # presenter applies one VaultFilter to it, so there is a single filter owner.
+        self.assertIn("val projection: VaultProjection get() = filteredProjection",
                       text(DESKTOP / "control/DesktopVaultState.kt"))
+        self.assertNotIn("applyFilter(", text(DESKTOP / "control/DesktopVaultState.kt"))
+        self.assertIn("projection.applyFilter(filter)",
+                      text(ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/"
+                                  "ui/vault/VaultPresenter.kt"))
+        self.assertNotIn("EntryTagFilter", text(DESKTOP / "control/DesktopVaultState.kt"))
+        # The desktop combination is a value the host passes to the shared presenter.
+        self.assertIn("VaultFilterCombination.SEARCH_AND_TAGS",
+                      text(ROOT / "desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/"
+                                  "desktop/compose/ComposeMain.kt"))
         self.assertIn("EntryTagFilter.sortedNames(", text(APP / "View/TagsAdapter.kt"))
         # A hand-written AND/OR predicate in a shell is exactly the copy that drifted before.
         for root in (APP, DESKTOP):

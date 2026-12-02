@@ -9,6 +9,8 @@ import com.fairuniversal.offlineotp.Utilities.PasswordVault
 import com.fairuniversal.offlineotp.Utilities.TokenCalculator
 import com.fairuniversal.offlineotp.desktop.storage.DesktopSettings
 import com.fairuniversal.offlineotp.desktop.storage.NioAtomicFileStore
+import com.fairuniversal.offlineotp.ui.vault.VaultFilter
+import com.fairuniversal.offlineotp.ui.vault.VaultFilterCombination
 
 import java.io.File
 import java.nio.file.Files
@@ -70,15 +72,20 @@ class SortPreferenceTest {
     }
 
     @Test
-    fun theStateAppliesTheSavedOrderOnLoad() {
+    fun theSavedOrderIsAppliedToTheProjectionOnLoad() {
         val key = javax.crypto.KeyGenerator.getInstance("AES").generateKey()
         val state = DesktopVaultState(key)
-        state.applySortMode(Constants.SortMode.ISSUER)
         val beta = entry("Beta", "b")
         val alpha = entry("Alpha", "a")
         state.load(arrayListOf(beta, alpha))
-        // load() rebuilds the projection from the state's filter, which keeps the chosen order.
+        // The Compose host builds its presenter with the saved order, so the rows follow it.
+        val host = state.host(VaultFilter(
+            sortMode = Constants.SortMode.ISSUER,
+            combination = VaultFilterCombination.SEARCH_AND_TAGS
+        ))
+        host.frame(0L)
         assertEquals("Alpha", state.presentation.get(0).getIssuer())
         assertEquals("Beta", state.presentation.get(1).getIssuer())
+        state.lock()
     }
 }

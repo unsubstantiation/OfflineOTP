@@ -140,15 +140,15 @@ class EntryEditorAndBackupTest {
         val restored = VaultJson.stringToEntries(EncryptedBackupCodec.open(password, backup))
         assertTrue(restored.all { it.getTags() == listOf("work", "東京,team") })
         assertArrayEquals(csv, restored.first { it.isPasswordArchive() }.exportPasswordArchive())
-        state.applyTagFilter(listOf("work"), false)
-        assertEquals(5, state.presentation.size())
+        state.ui().tags(listOf("work"), false)
+        assertEquals(5, state.ui().rows().size())
         assertFalse(editor.setTags(items[0], listOf("x".repeat(129))))
         assertEquals(listOf("work", "東京,team"), items[0].getTags())
         assertTrue(BlockedVaultDirectory.block(dir))
         try {
             assertFalse(editor.setTags(items[0], listOf("must roll back")))
             assertEquals(listOf("work", "東京,team"), items[0].getTags())
-            assertEquals(5, state.presentation.size())
+            assertEquals(5, state.ui().rows().size())
         } finally { assertTrue(BlockedVaultDirectory.restore(dir)) }
         assertEquals(listOf("work", "東京,team"),
             (controller.openVault(password) as VaultController.Session.Loaded).entries[0].getTags())
@@ -719,14 +719,14 @@ class EntryEditorAndBackupTest {
             val second = entry("Alpha", "bob")
             assertTrue(editor.add(first))
             assertTrue(editor.add(second))
-            state.applySortMode(Constants.SortMode.ISSUER)
+            state.ui().sort(Constants.SortMode.ISSUER)
             assertTrue(BlockedVaultDirectory.block(dir))
             try {
                 assertFalse(editor.remove(second))
                 assertEquals(2, state.snapshot().size)
                 assertEquals("Alpha", second.getIssuer())
             } finally { assertTrue(BlockedVaultDirectory.restore(dir)) }
-            state.applySearch("alice")
+            state.ui().search("alice")
             assertTrue(editor.remove(second))
             assertFalse(editor.remove(second))
             val reopened = controller.openVault(password) as VaultController.Session.Loaded
@@ -833,8 +833,8 @@ class EntryEditorAndBackupTest {
             // Android sets last-used for an imported entry so a "last used" list leads with it.
             assertTrue(imported.getLastUsed() >= before)
             assertTrue(imported.getLastUsed() <= System.currentTimeMillis())
-            state.applySortMode(Constants.SortMode.LAST_USED)
-            assertEquals("one", state.presentation.get(0).getLabel())
+            state.ui().sort(Constants.SortMode.LAST_USED)
+            assertEquals("one", state.ui().rows().get(0).getLabel())
         } finally {
             state.snapshot().forEach { it.destroy() }
             dir.deleteRecursively()
@@ -850,20 +850,20 @@ class EntryEditorAndBackupTest {
             val alpha = entry("Alpha", "bob")
             assertTrue(editor.add(zeta))
             assertTrue(editor.add(alpha))
-            state.applyCategory(com.fairuniversal.offlineotp.View.EntryListPresentation.Category.OTP)
+            state.ui().category(com.fairuniversal.offlineotp.View.EntryListPresentation.Category.OTP)
             assertEquals(listOf("charlie", "bob"),
-                (0 until state.presentation.size()).map { state.presentation.get(it).getLabel() })
+                (0 until state.ui().rows().size()).map { state.ui().rows().get(it).getLabel() })
 
             assertTrue(editor.move(0, 1))
             assertEquals(listOf("bob", "charlie"),
-                (0 until state.presentation.size()).map { state.presentation.get(it).getLabel() })
+                (0 until state.ui().rows().size()).map { state.ui().rows().get(it).getLabel() })
 
             // The swap reached the vault, so it survives an unlock.
             val reopened = controller.openVault(password) as VaultController.Session.Loaded
             assertEquals(listOf("bob", "charlie"), reopened.entries.map { it.getLabel() })
 
             // A sorted view refuses the move and writes nothing.
-            state.applySortMode(Constants.SortMode.ISSUER)
+            state.ui().sort(Constants.SortMode.ISSUER)
             assertFalse(editor.move(0, 1))
             val stillSorted = controller.openVault(password) as VaultController.Session.Loaded
             assertEquals(listOf("bob", "charlie"), stillSorted.entries.map { it.getLabel() })
