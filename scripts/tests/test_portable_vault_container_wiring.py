@@ -13,9 +13,14 @@ class PortableVaultContainerWiringTest(unittest.TestCase):
     def test_android_stages_header_with_ciphertext_before_committing_metadata(self):
         db = source("app/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/DatabaseHelper.kt")
         body = db.split("fun changeVaultEncryptionWithContainer", 1)[1]
-        self.assertLess(body.index("encryptedEntries(entries, newKey, header)"), body.index("commit.commit(id)"))
-        self.assertLess(body.index("FileHelper.writeBytesToFile(file(context, PENDING_FILE), staged)"), body.index("commit.commit(id)"))
-        self.assertIn("header == null && VaultContainer.isContainer", body)
+        self.assertIn("persistence.changeKeyWithJournal(", body)
+        self.assertIn("commit.commit(transactionId).portable()", body)
+        common = source("shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/JournalRecoveryExecutor.kt")
+        self.assertLess(common.index("port.writeJournal(bytes)"), common.index("port.commitMetadata(id)"))
+        self.assertLess(common.index("bytes.contentEquals(actual)"), common.index("port.commitMetadata(id)"))
+        owner = source("shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/VaultPersistenceExecutor.kt")
+        self.assertIn("VaultProtocol().isVault(prior) && descriptor == null", owner)
+        self.assertLess(owner.index("authenticate(candidate, newKey, document)"), owner.index("transactions.publish(journal"))
         self.assertIn("VaultContainer.openWithKey(key, bytes)", db)
         intro = source("app/src/main/kotlin/com/fairuniversal/offlineotp/Tasks/FinishIntroTask.kt")
         self.assertIn("encryptionType != Constants.EncryptionType.PASSWORD", intro)

@@ -1162,16 +1162,18 @@ private class ScannerResources(private val config: Configuration) : Resources() 
  * would fail loudly.
  */
 private fun <T> withPoisonedTransaction(block: () -> T): T {
-    val poison = DatabaseHelper::class.java.getDeclaredField("transactionPoisoned")
+    val poison = DatabaseHelper::class.java.getDeclaredField("saveAdmission")
     poison.isAccessible = true
     // The flag is restored, not cleared: a nested block (a settings fixture inside a component
     // check) must not un-poison the block around it.
-    val previous = poison.getBoolean(null)
-    poison.setBoolean(null, true)
+    val admission = poison.get(null) as com.fairuniversal.offlineotp.domain.VaultMutationAdmission
+    val blocked = admission.javaClass.getDeclaredField("blocked").apply { isAccessible = true }
+    val previous = blocked.getBoolean(admission)
+    admission.quarantine()
     try {
         return block()
     } finally {
-        poison.setBoolean(null, previous)
+        blocked.setBoolean(admission, previous)
     }
 }
 
@@ -2245,8 +2247,6 @@ fun main() {
                 "static boolean changeEncryption(Context,SecretKey,SecretKey,boolean,SettingsCommit)",
                 "static VaultWriteResult changeVaultEncryption(Context,SecretKey,SecretKey,boolean,VaultSettingsCommit)",
                 "static boolean canInitialize(Context)",
-                "static boolean backupDatabase(Context)",
-                "static boolean restoreDatabaseBackup(Context)",
                 "static void wipeDatabase(Context)",
                 "static String entriesToString(ArrayList)",
                 "static ArrayList stringToEntries(String)")) {
@@ -2401,14 +2401,17 @@ fun main() {
         // flag is set directly. Every entry point below must then return before touching storage:
         // reaching FileHelper would fail with UnsupportedOperationException, so a dropped guard
         // cannot pass silently.
-        val poison = DatabaseHelper::class.java.getDeclaredField("transactionPoisoned")
+        val poison = DatabaseHelper::class.java.getDeclaredField("saveAdmission")
         expect(Modifier.isPrivate(poison.modifiers) && Modifier.isStatic(poison.modifiers) &&
-                poison.type == BOOLEAN_TYPE, { "poison flag shape changed" })
+                poison.type == com.fairuniversal.offlineotp.domain.VaultMutationAdmission::class.java,
+                { "shared admission shape changed" })
         poison.isAccessible = true
         val context = Context()
         val key = SecretKeySpec(ByteArray(32), "AES")
         val commits = AtomicInteger()
-        poison.setBoolean(null, true)
+        val originalAdmission = poison.get(null)
+        val admission = originalAdmission as com.fairuniversal.offlineotp.domain.VaultMutationAdmission
+        admission.quarantine()
         try {
             expect(!DatabaseHelper.recoverPendingDatabase(context), { "recovery ran while poisoned" })
             val read = DatabaseHelper.readVault(context, key)
@@ -2430,9 +2433,10 @@ fun main() {
                     { "legacy change while poisoned" })
             expect(commits.get() == 0, { "a metadata commit ran while poisoned" })
             expect(!DatabaseHelper.canInitialize(context), { "initialization allowed while poisoned" })
-            expect(!DatabaseHelper.restoreDatabaseBackup(context), { "restore ran while poisoned" })
         } finally {
-            poison.setBoolean(null, false)
+            // Restore the same gate after the synthetic test; production never clears quarantine.
+            val blockedField = admission.javaClass.getDeclaredField("blocked").apply { isAccessible = true }
+            blockedField.setBoolean(admission, false)
             VaultSession.lock(SessionLockReason.RESET) // leave no failed session behind for later checks
         }
     }
@@ -2440,14 +2444,15 @@ fun main() {
     check("live metadata callbacks defer Settings startup recovery and migration") {
         // The real callback/promotion sequence is an Android test. Here the guard is set directly
         // to check that reentrant Settings construction and repository reads stay out of storage.
-        val active = DatabaseHelper::class.java.getDeclaredField("metadataCommitInProgress")
-        active.isAccessible = true
-        val previous = active.getBoolean(null)
+        val ownerField = DatabaseHelper::class.java.getDeclaredField("journalTransactions").apply { isAccessible = true }
+        val owner = ownerField.get(null)
+        val active = owner.javaClass.getDeclaredField("active").apply { isAccessible = true }
+        val previous = active.getBoolean(owner)
         val context = SettingsContext()
         PreferenceManager.reset()
         val store = PreferenceManager.getDefaultSharedPreferences(context)
         store.edit().putString("perf_theme_mode", "manual").commit()
-        active.setBoolean(null, true)
+        active.setBoolean(owner, true)
         try {
             expect(!DatabaseHelper.recoverPendingDatabase(context), { "live journal treated as abandoned" })
             Settings(context)
@@ -2456,7 +2461,7 @@ fun main() {
                     VaultReadResult.Unavailable(VaultReadError.RECOVERY_REQUIRED), { "read during commit" })
             expect(!DatabaseHelper.canInitialize(context), { "nested initialization during commit" })
         } finally {
-            active.setBoolean(null, previous)
+            active.setBoolean(owner, previous)
             PreferenceManager.reset()
         }
     }
@@ -5184,10 +5189,10 @@ fun main() {
             // A configured "accounts" response reaches the wipe of the database and the keys. The
             // wipe itself needs the file transaction (FileHelper over AtomicFile), which refuses to
             // run here, so the check can only see that the wipe was reached: its first file
-            // operation fails with UnsupportedOperationException, and nothing is deleted.
+            // operation fails inside the common reset and is reported as an incomplete-reset IOException.
             store.edit().putStringSet(settingsKey(R.string.settings_key_panic), setOf("accounts")).commit()
             work.reset()
-            expectThrows(UnsupportedOperationException::class.java) { activity.create() }
+            expectThrows(java.io.IOException::class.java) { activity.create() }
             expect(work.cancelled == listOf(EncryptedBackupBroadcastReceiver.UNIQUE_WORK_NAME),
                     { "the pending encrypted backup was not cancelled: ${work.cancelled}" })
             val state = VaultSession.snapshot()
@@ -7635,7 +7640,7 @@ fun main() {
                 val envelope = HardwareUnlockEnvelope.seal(byteArrayOf(1), ByteArray(32), prf, raw)
                 expect(HardwareUnlockStore.save(fixture.context, VaultSession.generation(), key, envelope, prf) { true },
                     { "setup enrollment failed" })
-                try { DatabaseHelper.wipeDatabase(fixture.context) } catch (_: UnsupportedOperationException) { }
+                try { DatabaseHelper.wipeDatabase(fixture.context) } catch (_: java.io.IOException) { }
                 expect(HardwareUnlockStore.read(fixture.context) == null, { "reset left the shortcut in preferences" })
             }
         } finally {

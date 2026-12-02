@@ -59,7 +59,7 @@ class PersistenceWorkflow(private val requiresBackup: Boolean, private val metad
 }
 
 object PersistenceRecoveryPolicy {
-    /** IDs are opaque equality tokens; decoding/bounding the journal remains native. */
+    /** IDs are opaque equality tokens; the recovery executor validates journal framing. */
     fun journal(present: Boolean, valid: Boolean, markerMatches: Boolean,
                 livePromotion: Boolean, expectedMatches: Boolean, blocked: Boolean): JournalAction = when {
         blocked -> JournalAction.BLOCK

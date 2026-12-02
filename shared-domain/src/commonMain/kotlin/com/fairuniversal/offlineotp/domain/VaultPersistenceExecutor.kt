@@ -200,9 +200,103 @@ class VaultPersistenceExecutor(private val crypto: VaultCryptoEngine,
         catch (_: Exception) { return failure(PersistenceExecutionFailure.IO_FAILURE) }
         finally { prior?.fill(0); plain?.fill(0); header?.fill(0); nonce?.fill(0); ciphertext?.fill(0); candidate?.fill(0) }
     }
+    /** Metadata-backed Android create/rekey. Caller holds the whole-operation lock.
+     * Existing documents are authenticated and retained exactly, without native model round trips. */
+    fun changeKeyWithJournal(initialize: Boolean, initialDocument: String?, oldKey: VaultKeyDecryption?,
+        newKey: VaultKeyEncryption?, descriptor: ByteArray?, vault: PersistenceByteStore,
+        backup: PersistenceByteStore, transactions: JournalTransactionExecutor,
+        journal: JournalTransactionPort, transactionId: String): JournalKeyChangeResult {
+        if (recoveryRequired || transactions.blocked) return JournalKeyChangeResult(PersistenceExecutionFailure.RECOVERY_REQUIRED)
+        if (newKey == null) return JournalKeyChangeResult(PersistenceExecutionFailure.INVALID_INPUT)
+        var prior: ByteArray? = null
+        var plain: ByteArray? = null
+        var candidate: ByteArray? = null
+        var nonce: ByteArray? = null
+        var ciphertext: ByteArray? = null
+        val header = descriptor?.copyOf() ?: byteArrayOf()
+        try {
+            pendingFailure(vault, backup)?.let { return JournalKeyChangeResult(it) }
+            val document: String
+            if (initialize) {
+                if (!canInitialize(vault, backup)) return JournalKeyChangeResult(PersistenceExecutionFailure.ALREADY_EXISTS)
+                document = initialDocument ?: "[]"
+            } else {
+                if (!vault.exists().value) return JournalKeyChangeResult(PersistenceExecutionFailure.MISSING)
+                if (oldKey == null) return JournalKeyChangeResult(PersistenceExecutionFailure.AUTHENTICATION_FAILED,
+                    readFailure = PersistenceReadFailure.MISSING_KEY)
+                prior = read(vault)
+                val snapshot = checkNotNull(prior)
+                val opened = VaultOpenExecutor().openWithKey(object : PersistenceByteStore {
+                    override fun exists() = PersistenceFlag(true)
+                    override fun read() = snapshot.copyOf()
+                    override fun writeAtomic(bytes: ByteArray) = error("Read-only snapshot")
+                }, oldKey)
+                opened.failure?.let {
+                    return JournalKeyChangeResult(PersistenceExecutionFailure.AUTHENTICATION_FAILED, readFailure = it)
+                }
+                document = checkNotNull(opened.document)
+                if (VaultProtocol().isVault(prior) && descriptor == null)
+                    return JournalKeyChangeResult(PersistenceExecutionFailure.INVALID_INPUT)
+            }
+            val parsed = EntryDocumentCodec().decode(document).document
+                ?: return JournalKeyChangeResult(PersistenceExecutionFailure.INVALID_INPUT)
+            parsed.destroy()
+            if (descriptor != null) {
+                val metadata = VaultProtocol().vaultDescriptor(header).header
+                    ?: return JournalKeyChangeResult(PersistenceExecutionFailure.INVALID_INPUT)
+                if (newKey.portableKeySize() != metadata.keyBytes)
+                    return JournalKeyChangeResult(PersistenceExecutionFailure.INVALID_INPUT)
+            }
+            plain = document.encodeToByteArray(throwOnInvalidSequence = true)
+            if (plain.size > VaultProtocol.MAX_PLAINTEXT_BYTES)
+                return JournalKeyChangeResult(PersistenceExecutionFailure.INVALID_INPUT)
+            val sealed = newKey.seal(plain, header)
+            try { nonce = sealed.nonceBytes(); ciphertext = sealed.ciphertextBytes() }
+            finally { sealed.destroy() }
+            if (nonce.size != 12 || ciphertext.size != plain.size + 16)
+                return JournalKeyChangeResult(PersistenceExecutionFailure.INVALID_INPUT)
+            candidate = header + nonce + ciphertext
+            authenticate(candidate, newKey, document)
+            // Conflict and pending checks precede backup and settings side effects.
+            pendingFailure(vault, backup)?.let { return JournalKeyChangeResult(it) }
+            if (initialize) {
+                if (!canInitialize(vault, backup)) return JournalKeyChangeResult(PersistenceExecutionFailure.ALREADY_EXISTS)
+            } else {
+                val actual = read(vault)
+                try { if (!actual.contentEquals(prior)) return JournalKeyChangeResult(PersistenceExecutionFailure.CONFLICT) }
+                finally { actual.fill(0) }
+                try {
+                    backup.writeAtomic(checkNotNull(prior))
+                    val saved = read(backup)
+                    try { if (!saved.contentEquals(prior)) return JournalKeyChangeResult(PersistenceExecutionFailure.BACKUP_FAILED) }
+                    finally { saved.fill(0) }
+                } catch (_: Exception) { return JournalKeyChangeResult(PersistenceExecutionFailure.BACKUP_FAILED) }
+            }
+            if (!initialize) {
+                val actual = read(vault)
+                try { if (!actual.contentEquals(prior)) return JournalKeyChangeResult(PersistenceExecutionFailure.CONFLICT) }
+                finally { actual.fill(0) }
+            }
+            return when (transactions.publish(journal, transactionId, candidate)) {
+                JournalTransactionResult.SAVED -> JournalKeyChangeResult(null)
+                JournalTransactionResult.CANCELED -> JournalKeyChangeResult(PersistenceExecutionFailure.CANCELED)
+                JournalTransactionResult.INVALID_INPUT -> JournalKeyChangeResult(PersistenceExecutionFailure.INVALID_INPUT)
+                JournalTransactionResult.RECOVERY_UNKNOWN -> JournalKeyChangeResult(PersistenceExecutionFailure.RECOVERY_REQUIRED)
+                JournalTransactionResult.RECOVERY_COMMITTED -> JournalKeyChangeResult(PersistenceExecutionFailure.RECOVERY_REQUIRED, true)
+            }
+        } catch (_: VaultOpenException) { return JournalKeyChangeResult(PersistenceExecutionFailure.AUTHENTICATION_FAILED) }
+        catch (_: AuthenticationFailure) { return JournalKeyChangeResult(PersistenceExecutionFailure.AUTHENTICATION_FAILED) }
+        catch (_: IllegalArgumentException) { return JournalKeyChangeResult(PersistenceExecutionFailure.INVALID_INPUT) }
+        catch (_: Exception) { return JournalKeyChangeResult(PersistenceExecutionFailure.IO_FAILURE) }
+        finally { prior?.fill(0); plain?.fill(0); candidate?.fill(0); nonce?.fill(0); ciphertext?.fill(0); header.fill(0) }
+    }
     private fun success() = PersistenceExecutionResult(null)
     private fun failure(error: PersistenceExecutionFailure) = PersistenceExecutionResult(error)
     private class AuthenticationFailure : Exception()
     override fun toString() = "VaultPersistenceExecutor(redacted)"
     companion object { const val MAX_BYTES = 16 * 1024 * 1024 }
 }
+
+/** Distinguishes acknowledged metadata with unfinished vault promotion. Never carries secrets. */
+class JournalKeyChangeResult internal constructor(val failure: PersistenceExecutionFailure?, val metadataCommitted: Boolean = false,
+    val readFailure: PersistenceReadFailure? = null)

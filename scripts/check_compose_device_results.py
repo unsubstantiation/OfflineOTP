@@ -8,6 +8,11 @@ import xml.etree.ElementTree as ET
 PACKAGE = "com.fairuniversal.offlineotp."
 # Explicit release manifest: source regression tests require every @Test in these classes.
 EXPECTED = {
+    (PACKAGE + "AuthenticationFlowDeviceTest", "synchronousPreferenceListenerCannotRecoverOrInitializeDuringMetadataCommit"),
+    (PACKAGE + "AndroidVaultReadDeviceTest", "commonReadUsesNonExportableKeyAndRejectsMalformedAuthenticatedDocuments"),
+    (PACKAGE + "AndroidVaultTransactionDeviceTest", "committedPromotionFailureRecoversWithFreshOwnersAndProviderKey"),
+    (PACKAGE + "AndroidVaultTransactionDeviceTest", "uncommittedJournalDiscardsWithoutReplacingLiveVault"),
+    (PACKAGE + "AndroidVaultTransactionDeviceTest", "resetVerifiesAtomicSidecarsBeforeAllowingFreshOwners"),
     (PACKAGE + "ComposeVaultDeviceTest", "frameReplacementUsesCurrentActionsAndClearIsTerminal"),
     (PACKAGE + "ComposeVaultDeviceTest", "disablingThumbnailsSkipsTheHostArtworkLoader"),
     (PACKAGE + "ComposeVaultDeviceTest", "concealedFramesHaveNoProtectedTextOrArtworkRequests"),

@@ -28,9 +28,28 @@ class SharedPersistenceWorkflowTest(unittest.TestCase):
         self.assertIn('JvmVaultKeyEncryption(key)', save)
         for forbidden in ['encryptedEntries(', 'VaultContainer.header', 'PersistenceWorkflow(', 'FileHelper.writeBytesToFile']:
             self.assertNotIn(forbidden, save)
-        self.assertIn('transactionPoisoned || saveAdmission.blocked', source)
-        backup = source.split('fun backupDatabase(', 1)[1].split('fun restoreDatabaseBackup', 1)[0]
-        self.assertIn('if (!recoverPendingDatabase(context)) return false', backup)
+        self.assertIn('journalTransactions.blocked', source)
+        self.assertNotIn('fun backupDatabase(', source)
+        self.assertNotIn('fun restoreDatabaseBackup(', source)
+        self.assertIn('VaultSnapshotExecutor().snapshotWithKey(', source)
+
+    def test_android_conversion_uses_common_owner_and_shared_quarantine(self):
+        source = text('app/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/DatabaseHelper.kt')
+        body = source.split('fun migrateToContainer(', 1)[1].split('private fun writeEntries', 1)[0]
+        self.assertIn('operations.convertWithSessionKey(', body)
+        self.assertIn('VaultPasswordCredentials(JvmVaultPasswordDerivation), persistence)', body)
+        for retired in ['key.encoded', 'VaultContainer.seal(', 'PersistenceWorkflow(', 'FileHelper.writeBytesToFile', 'deriveVaultCredentials(']:
+            self.assertNotIn(retired, body)
+
+    def test_android_reset_only_reopens_after_common_verified_deletion(self):
+        source = text('app/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/DatabaseHelper.kt')
+        reset = source.split('fun wipeDatabase(', 1)[1].split('fun entriesToString', 1)[0]
+        self.assertIn('VaultResetExecutor(saveAdmission)', reset)
+        self.assertLess(reset.index('if (!complete) throw'), reset.index('saveAdmission ='))
+        self.assertIn('check(PendingAutomaticBackup.clear(context))', reset)
+        self.assertIn('File(path.path + ".new").exists()', reset)
+        recovery = source.split('fun portableRecoveryKey(', 1)[1].split('fun isPortableVault', 1)[0]
+        self.assertLess(recovery.index('recoverPendingDatabase(context)'), recovery.index('FileHelper.readFileToBytes'))
 
     def test_shared_policy_has_no_secret_or_filesystem_ownership(self):
         policy = text('shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/PersistenceWorkflow.kt')
@@ -57,16 +76,25 @@ class SharedPersistenceWorkflowTest(unittest.TestCase):
 
     def test_android_journal_retains_native_locks_and_uses_shared_commit_recovery_policy(self):
         source = text('app/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/DatabaseHelper.kt')
-        self.assertIn('PersistenceRecoveryPolicy.journal(', source)
-        self.assertIn('JournalAction.BLOCK', source)
-        self.assertIn('JournalAction.PROMOTE', source)
+        self.assertIn('JournalRecoveryExecutor.recover(', source)
+        recovery = source.split('private fun recoverPendingDatabaseLocked', 1)[1].split('@JvmStatic', 1)[0]
+        self.assertNotIn('JournalAction.', recovery)
+        self.assertNotIn('copyOfRange', recovery)
+        common = text('shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/JournalRecoveryExecutor.kt')
+        self.assertIn('PersistenceRecoveryPolicy.journal(', common)
+        self.assertIn('candidate.contentEquals(actual)', common)
+        self.assertIn('!port.journalExists()', common)
         transaction = source.split('fun changeVaultEncryptionWithContainer(', 1)[1].split('fun canInitialize', 1)[0]
-        for marker in ['synchronized(DatabaseFileLock)', 'PersistenceWorkflow(!initialize, true)', 'check(workflow.staged())', 'workflow.metadataCommitted(decision.portable(), id == marker)', 'workflow.promotionFailed()', 'transactionPoisoned = true']:
-            self.assertIn(marker, transaction)
-        self.assertLess(transaction.index('FileHelper.writeBytesToFile(file(context, PENDING_FILE), staged)'), transaction.index('commit.commit(id)'))
-        self.assertLess(transaction.index('workflow.metadataCommitted('), transaction.index('recoverPendingDatabaseLocked(context, id)'))
-        self.assertIn('metadataCommitInProgress = true', transaction)
-        self.assertIn('PersistenceRecoveryPolicy.canInitialize(', source)
+        self.assertIn('synchronized(DatabaseFileLock)', transaction)
+        self.assertIn('persistence.changeKeyWithJournal(', transaction)
+        self.assertNotIn('encryptedEntries(', source)
+        self.assertNotIn('backupDatabase(context)', transaction)
+        for retired in ['workflow.metadataCommitted(', 'metadataCommitInProgress', 'transactionPoisoned', 'System.arraycopy']:
+            self.assertNotIn(retired, source)
+        self.assertIn('JournalTransactionExecutor(saveAdmission)', source)
+        self.assertIn('admission.quarantine()', common)
+        self.assertIn('private var active = false', common)
+        self.assertIn('persistence.canInitialize(', source)
 
     def test_apple_production_injects_shared_policy_without_runtime_oracle_fallback(self):
         store = text('ios/App/Sources/VaultStore.swift')

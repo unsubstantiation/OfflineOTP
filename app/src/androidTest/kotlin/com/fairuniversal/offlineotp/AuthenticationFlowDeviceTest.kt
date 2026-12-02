@@ -68,6 +68,48 @@ class AuthenticationFlowDeviceTest {
         assertTrue(native.consumeDerived(generation) is com.fairuniversal.offlineotp.Utilities.SessionHandoff.Unavailable)
     }
 
+    @Test
+    fun synchronousPreferenceListenerCannotRecoverOrInitializeDuringMetadataCommit() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val key = installPasswordVault(context, PASSWORD)
+        val preferences = com.fairuniversal.offlineotp.Utilities.AppPreferences.getDefaultSharedPreferences(context)
+        val callbacks = java.util.concurrent.atomic.AtomicInteger()
+        var result: VaultWriteResult? = null
+        val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, changed ->
+            if (changed == DatabaseHelper.TRANSACTION_ID) {
+                callbacks.incrementAndGet()
+                assertTrue("listener recovered a live transaction", !DatabaseHelper.recoverPendingDatabase(context))
+                assertTrue("listener initialized during publication", !DatabaseHelper.canInitialize(context))
+                assertEquals(com.fairuniversal.offlineotp.Utilities.VaultReadResult.Unavailable(
+                    com.fairuniversal.offlineotp.Utilities.VaultReadError.RECOVERY_REQUIRED),
+                    DatabaseHelper.readVault(context, key))
+                // Settings startup must also defer recovery/migration during this callback.
+                Settings(context)
+            }
+        }
+        try {
+            InstrumentationRegistry.getInstrumentation().runOnMainSync {
+                preferences.registerOnSharedPreferenceChangeListener(listener)
+                try {
+                    result = DatabaseHelper.changeVaultEncryption(context, key, key, false) { id ->
+                        VaultCommitDecision.fromCommit(preferences.edit()
+                            .putString(DatabaseHelper.TRANSACTION_ID, id).commit())
+                    }
+                } finally { preferences.unregisterOnSharedPreferenceChangeListener(listener) }
+            }
+            assertEquals("real preference listener was not invoked", 1, callbacks.get())
+            assertEquals(VaultWriteResult.Saved, result)
+            assertTrue(DatabaseHelper.recoverPendingDatabase(context))
+            val loaded = DatabaseHelper.readVault(context, key)
+            assertTrue(loaded is com.fairuniversal.offlineotp.Utilities.VaultReadResult.Loaded)
+            (loaded as com.fairuniversal.offlineotp.Utilities.VaultReadResult.Loaded).close()
+            assertTrue(!java.io.File(context.getFilesDir(), DatabaseHelper.PENDING_FILE).exists())
+        } finally {
+            preferences.unregisterOnSharedPreferenceChangeListener(listener)
+            cleanUp(context)
+        }
+    }
+
     @Test fun canceledMetadataTransactionKeepsRecoverableVaultAndDiscardsOnlyUncommittedJournal() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val key = installPasswordVault(context, PASSWORD)

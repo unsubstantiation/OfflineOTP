@@ -60,7 +60,8 @@ internal object HardwareUnlockStore {
     fun clearOnVaultChange(editor: SharedPreferences.Editor) { editor.remove(KEY) }
 
     fun clearAfterReset(context: Context) {
-        try { AppPreferences.getDefaultSharedPreferences(context).edit().remove(KEY).commit() }
-        catch (_: RuntimeException) { }
+        val prefs = AppPreferences.getDefaultSharedPreferences(context)
+        check(prefs.edit().remove(KEY).commit()) { "Hardware shortcut reset not acknowledged" }
+        check(!prefs.contains(KEY)) { "Hardware shortcut survived reset" }
     }
 }
