@@ -302,6 +302,22 @@ class VaultPresenterTest {
 
     private val secret = "JBSWY3DPEHPK3PXP"
 
+    @Test
+    fun everyFrameReappliesTheSelectionSoAMutationCannotShowStaleRows() {
+        val list = EntryList().apply { addEntry(totp("GitHub", "alice")); addEntry(totp("GitLab", "bob")) }
+        val projection = VaultProjection(list, EntryListPresentation(list))
+        val presenter = VaultPresenter(projection, VaultFilter(combination = VaultFilterCombination.SEARCH_AND_TAGS))
+        presenter.applyFilter(presenter.filter.withQuery("alice"))
+        assertEquals(1, presenter.frame(1_000L).cards.size)
+        // A mutation's legacy refresh points the shared projection at an unfiltered selection.
+        projection.applyFilter(VaultFilter())
+        list.addEntry(totp("GitHub", "alice2"))
+        val frame = presenter.frame(2_000L)
+        assertEquals(2, frame.cards.size) // Both matching alice entries, neither bob nor an unfiltered list.
+        assertTrue(frame.cards.all { "alice" in it.label })
+        presenter.lock()
+    }
+
     private fun totp(issuer: String, label: String, tags: List<String> = emptyList()) =
         Entry(
             Entry.OTPType.TOTP, secret, 30, 6, issuer, label,

@@ -178,3 +178,8 @@ Chunk 3 removed the last public handle on the mutable vault list: callers use th
 shared projection and a hasIssuer query (474 desktop tests passed, 2 skipped). Remaining:
 native unlock workflows and the private Entry/EntryList model ownership. Chunk 2 gates remain
 open.
+
+Chunk 3 fixed the two-filter-owner drift: the Compose presenter re-applies its selection every
+frame, so mutations cannot leave stale rows (369 ui-model tests, 474 desktop with 2 skips).
+Remaining: migrate desktop selection tests off the state's legacy filter APIs, then native
+unlock workflows and EntryList/Entry model ownership. Chunk 2 gates remain open.

@@ -249,10 +249,13 @@ class VaultPresenter(
         }
     }
 
-    /** One frame at [nowMillis]: the selection applied, revealed content only for revealed ids. */
+    /** One frame at [nowMillis]: the selection applied, revealed content only for revealed ids.
+     * The presenter is the single filter owner, so it re-applies its current selection to the
+     * shared projection first; entries mutated since the last frame cannot leave stale rows. */
     fun frame(nowMillis: Long): VaultUiState {
         if (locked) return VaultUiState()
         expireRevealedIfNeeded(nowMillis)
+        projection.applyFilter(filter)
         return projection.snapshot(filter, nowMillis, revealed, appearance, strings)
     }
 

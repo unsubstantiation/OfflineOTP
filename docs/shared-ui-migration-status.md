@@ -3503,3 +3503,22 @@ open.
 
 Remaining authoritative work: native unlock/session workflows and the Entry/EntryList model
 itself, which desktop state still stores privately and session-load paths still fill.
+
+### Chunk 3 slice — the presenter is the single filter owner per frame
+
+DesktopVaultState still applies its legacy selection when a mutation refreshes the shared
+projection, and the Compose presenter previously applied its search/tags only on explicit
+filter changes. A mutation could therefore leave the rendered list on the state's stale
+selection until the user touched a filter. VaultPresenter.frame now re-applies its current
+selection before building the frame, so the rendered rows always follow the presenter's
+filter even after a mutation switched the shared projection underneath it.
+
+The state-side filter APIs remain (they are what the desktop tests and legacy headless callers
+use, and the mutation refresh still needs to repopulate rows); deleting them together with a
+migration of those tests to the presenter is the remaining cleanup for this boundary, and is
+called out rather than pretended to be done.
+
+Validation: 369 ui-model frame tests passed (including a new frame test that a stale shared
+projection plus a new matching entry is still filtered correctly), 474 desktop tests passed
+(2 skipped), 947 Python checks (2 skipped), Compose typecheck + 3 headless tests, boundaries
+and whitespace clean. No Swift/Xcode or Android runtime builds; chunk 2 gates stay open.

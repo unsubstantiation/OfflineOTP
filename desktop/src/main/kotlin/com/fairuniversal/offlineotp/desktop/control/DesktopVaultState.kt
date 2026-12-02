@@ -471,7 +471,9 @@ class DesktopVaultState(key: SecretKey, private val entries: EntryList = EntryLi
         refreshProjection()
     }
 
-    /** Reapply the whole selection after a mutation or tab change, without destroying entries. */
+    /** Reapply the selection after a mutation or tab change, without destroying entries. The
+     * presenter re-applies its own selection when it builds a frame, so the rendered list never
+     * stays on this legacy filter after a mutation. */
     fun refreshProjection() {
         changed()
         filteredProjection.applyFilter(filter)
