@@ -35,7 +35,7 @@ internal class AppleVaultCryptoPrimitives : VaultCryptoPrimitives {
 
 /** Explicit instance, no global provider registry or fallback. Swift callers own and clear outputs. */
 class IosVaultCrypto {
-    private val engine = VaultCryptoEngine(AppleVaultCryptoPrimitives())
+    internal val engine = VaultCryptoEngine(AppleVaultCryptoPrimitives())
     private val backupWriter = EncryptedBackupWriter(VaultBackupEncryption(engine))
     fun sealFreshBackup(password: String, document: String): BackupWriteResult = backupWriter.sealResult(password, document)
     private val backupOpen = BackupPasswordOpen(engine)
@@ -45,7 +45,7 @@ class IosVaultCrypto {
     fun openContainer(bytes: ByteArray, key: ByteArray): VaultContainerCryptoResult = containers.open(bytes, key)
     fun sealContainer(plaintext: ByteArray, key: ByteArray, header: ByteArray): VaultContainerCryptoResult =
         containers.seal(plaintext, key, header)
-    private val passwords = VaultPasswordCredentials(object : VaultPasswordDerivation {
+    internal val passwords = VaultPasswordCredentials(object : VaultPasswordDerivation {
         override fun argon2id(password: String, salt: ByteArray, memoryKiB: Int, iterations: Int,
             parallelism: Int): ByteArray = engine.argon2id(password, salt, memoryKiB, iterations, parallelism, 64)
         override fun pbkdf2(password: String, salt: ByteArray, iterations: Int): ByteArray = engine.pbkdf2(password, salt, iterations)

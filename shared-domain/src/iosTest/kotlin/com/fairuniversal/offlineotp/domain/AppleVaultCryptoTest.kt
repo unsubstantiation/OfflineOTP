@@ -135,6 +135,25 @@ class AppleVaultCryptoTest {
         assertEquals(BackupPasswordOpenFailure.AUTHENTICATION, rejected.failure); assertNull(rejected.bytes())
         assertEquals(BackupPasswordOpenFailure.PARAMETERS, engine.openPre063Backup("password", ByteArray(28)).failure)
     }
+    @Test fun persistenceKeyOpenAndSnapshotValidateRealAppleContainer() {
+        val crypto = IosVaultCrypto(); val key = ByteArray(16)
+        val header = assertNotNull(VaultProtocol().makeVaultHeader("pbkdf2", ByteArray(16), 0, 1, 0).header).bytes()
+        val sealed = crypto.sealContainer("[]".encodeToByteArray(), key, header)
+        val bytes = assertNotNull(sealed.bytes()); sealed.destroy()
+        val store = object : PersistenceByteStore {
+            override fun exists() = PersistenceFlag(true)
+            override fun read() = bytes.copyOf()
+            override fun writeAtomic(bytes: ByteArray) { error("No read operation may write") }
+        }
+        val owner = IosVaultPersistence()
+        val opened = owner.openWithKey(key, store)
+        assertNull(opened.failure); assertEquals("[]", opened.document)
+        val snapshot = owner.snapshot(key, store)
+        try { assertNull(snapshot.failure); assertContentEquals(bytes, snapshot.bytes()) }
+        finally { snapshot.destroy() }
+        val rejected = owner.snapshot(ByteArray(16) { 1 }, store)
+        assertEquals(PersistenceReadFailure.AUTHENTICATION_FAILED, rejected.failure); assertNull(rejected.bytes())
+    }
     private fun hex(text: String) = text.chunked(2).map { it.toInt(16).toByte() }.toByteArray()
     @Test fun maintainedProviderMatchesNistGcmAndRejectsTampering() {
         val engine = IosVaultCrypto(); val key = ByteArray(16); val nonce = ByteArray(12)

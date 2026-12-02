@@ -91,7 +91,20 @@ class IosAtomicFileStore(private val path: String) : PersistenceByteStore {
 }
 
 class IosVaultPersistence {
-    private val executor = VaultPersistenceExecutor(VaultCryptoEngine(AppleVaultCryptoPrimitives()))
+    private val crypto = IosVaultCrypto()
+    private val executor = VaultPersistenceExecutor(crypto.engine)
+    private val operations = VaultPasswordOperations(crypto.engine, crypto.passwords, executor)
+    fun openPassword(password: String, vault: PersistenceByteStore, strings: Map<String, String>, integers: Map<String, Long>): VaultPasswordOperationResult =
+        operations.openPassword(password, vault, strings, integers)
+    fun openWithKey(key: ByteArray, vault: PersistenceByteStore): VaultOpenResult = operations.openWithKey(key, vault)
+    fun snapshot(key: ByteArray, vault: PersistenceByteStore): VaultSnapshotResult = operations.snapshot(key, vault)
+    fun create(password: String, document: String, vault: PersistenceByteStore, backup: PersistenceByteStore,
+        publication: VaultCredentialPublication): VaultPasswordOperationResult = operations.create(password, document, vault, backup, publication)
+    fun rekey(currentPassword: String, newPassword: String, vault: PersistenceByteStore, backup: PersistenceByteStore,
+        strings: Map<String, String>, integers: Map<String, Long>, publication: VaultCredentialPublication): VaultPasswordOperationResult =
+        operations.rekey(currentPassword, newPassword, vault, backup, strings, integers, publication)
+    fun save(document: String, key: ByteArray, vault: PersistenceByteStore, backup: PersistenceByteStore): PersistenceExecutionResult =
+        operations.save(document, key, vault, backup)
     val recoveryRequired: Boolean get() = executor.recoveryRequired
     fun canInitialize(vault: PersistenceByteStore, backup: PersistenceByteStore): Boolean = executor.canInitialize(vault, backup)
     fun commit(vault: PersistenceByteStore, backup: PersistenceByteStore, candidate: ByteArray, key: ByteArray, document: String,

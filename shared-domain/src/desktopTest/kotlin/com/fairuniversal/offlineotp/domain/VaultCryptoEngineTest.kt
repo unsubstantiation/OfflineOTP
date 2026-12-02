@@ -315,4 +315,34 @@ class VaultCryptoEngineTest {
         assertEquals(BackupPasswordOpenFailure.AUTHENTICATION, failed.failure); kotlin.test.assertNull(failed.bytes())
         assertEquals(1, calls); assertTrue(rawKey.all { it == 0.toByte() }); assertTrue(passwordBytes.all { it == 0.toByte() })
     }
+    @Test fun wholeCredentialOperationsUseRealArgonAndAuthenticatePublishedSettings() {
+        class Bytes : PersistenceByteStore {
+            var value: ByteArray? = null
+            override fun exists() = PersistenceFlag(value != null)
+            override fun read() = kotlin.test.assertNotNull(value).copyOf()
+            override fun writeAtomic(bytes: ByteArray) { value = bytes.copyOf() }
+        }
+        val passwords = VaultPasswordCredentials(object : VaultPasswordDerivation {
+            override fun argon2id(password: String, salt: ByteArray, memoryKiB: Int, iterations: Int, parallelism: Int) = engine.argon2id(password, salt, memoryKiB, iterations, parallelism, 64)
+            override fun pbkdf2(password: String, salt: ByteArray, iterations: Int) = engine.pbkdf2(password, salt, iterations)
+        })
+        val owner = VaultPasswordOperations(engine, passwords, VaultPersistenceExecutor(engine))
+        val vault = Bytes(); val backup = Bytes(); var capturedStrings = emptyMap<String, String>(); var capturedIntegers = emptyMap<String, Int>()
+        val captured = object : VaultCredentialPublication {
+            override fun publish(strings: Map<String, String>, integers: Map<String, Int>) { capturedStrings = strings; capturedIntegers = integers }
+        }
+        val created = owner.create("original", "[]", vault, backup, captured)
+        kotlin.test.assertNull(created.failure)
+        val verified = kotlin.test.assertNotNull(VaultStoredPasswordCredentials(passwords).authenticate("original", capturedStrings, capturedIntegers))
+        verified.destroy()
+        val before = kotlin.test.assertNotNull(vault.value).copyOf()
+        val changed = owner.rekey("original", "replacement", vault, backup, capturedStrings, capturedIntegers.mapValues { it.value.toLong() }, captured)
+        kotlin.test.assertNull(changed.failure); kotlin.test.assertNull(changed.readFailure)
+        assertContentEquals(before, backup.value)
+        val key = kotlin.test.assertNotNull(changed.keyBytes())
+        val opened = VaultContainerCrypto(engine).open(kotlin.test.assertNotNull(vault.value), key)
+        assertContentEquals("[]".encodeToByteArray(), opened.bytes()); opened.destroy(); key.fill(0); changed.destroy()
+        val updated = kotlin.test.assertNotNull(VaultStoredPasswordCredentials(passwords).authenticate("replacement", capturedStrings, capturedIntegers))
+        updated.destroy()
+    }
 }

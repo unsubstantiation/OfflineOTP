@@ -166,4 +166,181 @@ class VaultPersistenceExecutorTest {
         val tampered = candidate.copyOf().also { it[24]++ }
         assertFalse(commit(VaultPersistenceExecutor(crypto), Store(), Store(), tampered, init = true).saved)
     }
+    private fun operations(executor: VaultPersistenceExecutor): VaultPasswordOperations {
+        val passwords = VaultPasswordCredentials(object : VaultPasswordDerivation {
+            override fun argon2id(password: String, salt: ByteArray, memoryKiB: Int, iterations: Int, parallelism: Int): ByteArray {
+                val digest = crypto.sha256(password.encodeToByteArray() + salt)
+                return try { digest + digest } finally { digest.fill(0) }
+            }
+            override fun pbkdf2(password: String, salt: ByteArray, iterations: Int): ByteArray = error("Not used")
+        })
+        return VaultPasswordOperations(crypto, passwords, executor)
+    }
+    private class Publication(private val action: () -> Unit = {}) : VaultCredentialPublication {
+        var calls = 0
+        override fun publish(strings: Map<String, String>, integers: Map<String, Int>) {
+            calls++; assertEquals("argon2id", strings["auth_kdf"]); assertEquals(65536, integers["auth_memory_kib"])
+            action()
+        }
+    }
+    @Test fun wholeCreateAndRekeyPublishAfterReadbackAndTransferOnlySuccessfulKey() {
+        val executor = VaultPersistenceExecutor(crypto); val owner = operations(executor)
+        val live = Store(); val backup = Store()
+        val created = owner.create("old", "[]", live, backup, Publication { assertTrue(live.reads > 0); assertNotNull(live.bytes) })
+        assertNull(created.failure); assertNull(created.keyBytes())
+        val before = assertNotNull(live.bytes).copyOf()
+        val publication = Publication { assertContentEquals(before, backup.bytes); assertTrue(live.reads >= 4) }
+        val changed = owner.rekey("old", "new", live, backup, mapOf("auth_kdf" to "unknown"), mapOf("auth_iterations" to Long.MAX_VALUE), publication)
+        assertNull(changed.failure); assertNull(changed.readFailure); assertEquals("[]", changed.document)
+        val newKey = assertNotNull(changed.keyBytes())
+        val opened = VaultContainerCrypto(crypto).open(assertNotNull(live.bytes), newKey)
+        assertContentEquals("[]".encodeToByteArray(), opened.bytes()); opened.destroy(); newKey.fill(0)
+        assertTrue(assertNotNull(changed.keyBytes()).any { it != 0.toByte() })
+        changed.destroy(); changed.destroy(); assertNull(changed.keyBytes()); assertEquals(1, publication.calls)
+    }
+    @Test fun wholeRekeyWrongPasswordDoesNotPrepareBackupOrPublish() {
+        val owner = operations(VaultPersistenceExecutor(crypto)); val live = Store(); val backup = Store()
+        owner.create("old", "[]", live, backup, Publication())
+        val before = assertNotNull(live.bytes).copyOf(); val writes = live.writes; val pub = Publication()
+        val rejected = owner.rekey("wrong", "new", live, backup, emptyMap(), emptyMap(), pub)
+        assertEquals(PersistenceReadFailure.AUTHENTICATION_FAILED, rejected.readFailure)
+        assertNull(rejected.keyBytes()); assertEquals(0, pub.calls); assertEquals(0, backup.writes)
+        assertEquals(writes, live.writes); assertContentEquals(before, live.bytes)
+    }
+    @Test fun wholeOperationPublicationFailureQuarantinesSharedPersistenceAndPreservesBothFiles() {
+        val executor = VaultPersistenceExecutor(crypto); val owner = operations(executor); val live = Store(); val backup = Store()
+        owner.create("old", "[]", live, backup, Publication())
+        val before = assertNotNull(live.bytes).copyOf()
+        val failed = owner.rekey("old", "new", live, backup, emptyMap(), emptyMap(), Publication { error("settings acknowledgment lost") })
+        assertEquals(PersistenceExecutionFailure.RECOVERY_REQUIRED, failed.failure); assertNull(failed.keyBytes())
+        assertTrue(executor.recoveryRequired); assertContentEquals(before, backup.bytes); assertFalse(before.contentEquals(live.bytes))
+        val writes = live.writes
+        assertEquals(PersistenceExecutionFailure.RECOVERY_REQUIRED, owner.create("x", "[]", live, backup, Publication()).failure)
+        assertEquals(PersistenceExecutionFailure.RECOVERY_REQUIRED, owner.rekey("new", "other", live, backup, emptyMap(), emptyMap(), Publication()).failure)
+        assertEquals(writes, live.writes); assertFalse(executor.backup(live, backup, ByteArray(32)).saved)
+    }
+    @Test fun wholeRekeyBackupFailureAndAmbiguousPromotionNeverPublish() {
+        for (backupFailure in listOf(true, false)) {
+            val executor = VaultPersistenceExecutor(crypto); val owner = operations(executor); val live = Store(); val backup = Store()
+            owner.create("old", "[]", live, backup, Publication())
+            val before = assertNotNull(live.bytes).copyOf(); val pub = Publication()
+            if (backupFailure) backup.before = true else live.after = true
+            val result = owner.rekey("old", "new", live, backup, emptyMap(), emptyMap(), pub)
+            assertEquals(PersistenceExecutionFailure.RECOVERY_REQUIRED, result.failure); assertNull(result.keyBytes())
+            assertEquals(0, pub.calls); assertTrue(executor.recoveryRequired)
+            if (backupFailure) assertContentEquals(before, live.bytes) else assertContentEquals(before, backup.bytes)
+        }
+    }
+    @Test fun wholeOperationsRejectInvalidInputAndChangedExpectedCurrentWithoutPublication() {
+        val executor = VaultPersistenceExecutor(crypto); val owner = operations(executor); val live = Store(); val backup = Store(); val pub = Publication()
+        assertEquals(PersistenceExecutionFailure.INVALID_INPUT, owner.create("", "[]", live, backup, pub).failure)
+        assertEquals(PersistenceExecutionFailure.INVALID_INPUT, owner.create("old", "bad document", live, backup, pub).failure)
+        assertEquals(0, live.writes); assertEquals(0, pub.calls)
+        owner.create("old", "[]", live, backup, Publication())
+        assertEquals(PersistenceExecutionFailure.ALREADY_EXISTS, owner.create("", "bad", live, backup, pub).failure)
+        live.reads = 0
+        live.onRead = { if (live.reads == 2) live.bytes = assertNotNull(live.bytes).copyOf().also { it[it.lastIndex]++ } }
+        val result = owner.rekey("old", "new", live, backup, emptyMap(), emptyMap(), pub)
+        assertEquals(PersistenceExecutionFailure.CONFLICT, result.failure); assertNull(result.keyBytes())
+        assertEquals(0, pub.calls); assertEquals(0, backup.writes); assertFalse(executor.recoveryRequired)
+    }
+    @Test fun operationSavePreservesContainerHeaderAndSharesPromotionQuarantine() {
+        val executor = VaultPersistenceExecutor(crypto); val owner = operations(executor); val live = Store(); val backup = Store()
+        owner.create("old", "[]", live, backup, Publication())
+        val changed = owner.rekey("old", "new", live, backup, emptyMap(), emptyMap(), Publication())
+        val newKey = assertNotNull(changed.keyBytes()); changed.destroy()
+        val header = assertNotNull(live.bytes).copyOfRange(0, 40)
+        assertTrue(owner.save("[ ]", newKey, live, backup).saved)
+        assertContentEquals(header, assertNotNull(live.bytes).copyOfRange(0, 40))
+        val opened = VaultContainerCrypto(crypto).open(assertNotNull(live.bytes), newKey)
+        assertContentEquals("[ ]".encodeToByteArray(), opened.bytes()); opened.destroy()
+        val before = assertNotNull(live.bytes).copyOf()
+        assertEquals(PersistenceExecutionFailure.AUTHENTICATION_FAILED, owner.save("[]", ByteArray(32), live, backup).failure)
+        assertContentEquals(before, live.bytes)
+        live.after = true
+        assertFalse(owner.save("[]", newKey, live, backup).saved); assertTrue(executor.recoveryRequired)
+        assertEquals(PersistenceExecutionFailure.RECOVERY_REQUIRED, owner.save("[]", newKey, live, backup).failure)
+        assertEquals(PersistenceExecutionFailure.RECOVERY_REQUIRED, owner.rekey("new", "other", live, backup, emptyMap(), emptyMap(), Publication()).failure)
+        newKey.fill(0)
+    }
+    @Test fun operationSaveKeepsLegacyFormatAndRejectsConflictsWithoutWriting() {
+        val executor = VaultPersistenceExecutor(crypto); val owner = operations(executor)
+        val live = Store(crypto.sealRandom("[]".encodeToByteArray(), key)); val backup = Store()
+        assertTrue(owner.save("[ ]", key, live, backup).saved)
+        assertFalse(VaultProtocol().isVault(assertNotNull(live.bytes)))
+        assertContentEquals("[ ]".encodeToByteArray(), crypto.open(assertNotNull(live.bytes), key, byteArrayOf()))
+        live.reads = 0
+        live.onRead = { if (live.reads == 2) live.bytes = assertNotNull(live.bytes).copyOf().also { it[it.lastIndex]++ } }
+        val writes = live.writes
+        assertEquals(PersistenceExecutionFailure.CONFLICT, owner.save("[]", key, live, backup).failure)
+        assertEquals(writes, live.writes); assertEquals(0, backup.writes)
+    }
+    @Test fun keyOpenOwnsReadsAndValidationForBothFormatsWithoutChangingStorage() {
+        val owner = operations(VaultPersistenceExecutor(crypto))
+        val descriptor = assertNotNull(VaultProtocol().makeVaultHeader("pbkdf2", ByteArray(16), 0, 1, 0).header).bytes()
+        val sealed = VaultContainerCrypto(crypto).seal("[]".encodeToByteArray(), key, descriptor)
+        val container = assertNotNull(sealed.bytes()); sealed.destroy()
+        for (bytes in listOf(container, crypto.sealRandom("[]".encodeToByteArray(), key))) {
+            val store = Store(bytes); val before = bytes.copyOf()
+            val opened = owner.openWithKey(key, store)
+            assertNull(opened.failure); assertEquals("[]", opened.document)
+            val wrong = owner.openWithKey(replacementKey, store)
+            assertEquals(PersistenceReadFailure.AUTHENTICATION_FAILED, wrong.failure); assertNull(wrong.document)
+            assertEquals(0, store.writes); assertContentEquals(before, store.bytes)
+        }
+        assertEquals(PersistenceReadFailure.MISSING, owner.openWithKey(key, Store()).failure)
+        assertEquals(PersistenceReadFailure.IO_FAILURE, owner.openWithKey(key, Store(container).apply { onRead = { error("read failed") } }).failure)
+        assertEquals(PersistenceReadFailure.CORRUPT, owner.openWithKey(key, Store(crypto.sealRandom("not JSON".encodeToByteArray(), key))).failure)
+    }
+    @Test fun operationSnapshotReturnsExactAuthenticatedFileWithIndependentDestroyableCopies() {
+        val owner = operations(VaultPersistenceExecutor(crypto)); val live = Store(); val backup = Store()
+        owner.create("old", "[]", live, backup, Publication())
+        val changed = owner.rekey("old", "new", live, backup, emptyMap(), emptyMap(), Publication())
+        val newKey = assertNotNull(changed.keyBytes()); changed.destroy()
+        val before = assertNotNull(live.bytes).copyOf(); val writes = live.writes
+        val snapshot = owner.snapshot(newKey, live)
+        assertNull(snapshot.failure); assertContentEquals(before, snapshot.bytes())
+        val copy = assertNotNull(snapshot.bytes()); copy.fill(0); assertContentEquals(before, snapshot.bytes())
+        snapshot.destroy(); snapshot.destroy(); assertNull(snapshot.bytes())
+        assertEquals(writes, live.writes); assertContentEquals(before, live.bytes); newKey.fill(0)
+    }
+    @Test fun snapshotRejectsLegacyWrongKeyMalformedDocumentsAndIoWithoutCiphertextOutput() {
+        val owner = operations(VaultPersistenceExecutor(crypto))
+        val legacy = Store(crypto.sealRandom("[]".encodeToByteArray(), key))
+        val notPortable = owner.snapshot(key, legacy)
+        assertEquals(PersistenceReadFailure.CORRUPT, notPortable.failure); assertNull(notPortable.bytes())
+        val descriptor = assertNotNull(VaultProtocol().makeVaultHeader("pbkdf2", ByteArray(16), 0, 1, 0).header).bytes()
+        for (document in listOf("[]", "not JSON")) {
+            val sealed = VaultContainerCrypto(crypto).seal(document.encodeToByteArray(), key, descriptor)
+            val live = Store(assertNotNull(sealed.bytes())); sealed.destroy()
+            val wrong = owner.snapshot(replacementKey, live)
+            assertEquals(PersistenceReadFailure.AUTHENTICATION_FAILED, wrong.failure); assertNull(wrong.bytes())
+            if (document != "[]") {
+                val malformed = owner.snapshot(key, live)
+                assertEquals(PersistenceReadFailure.CORRUPT, malformed.failure); assertNull(malformed.bytes())
+            }
+            assertEquals(0, live.writes)
+        }
+        val io = owner.snapshot(key, Store().apply { onRead = { error("IO unavailable") } })
+        assertEquals(PersistenceReadFailure.IO_FAILURE, io.failure); assertNull(io.bytes())
+    }
+    @Test fun filePasswordOpenValidatesDocumentBeforeTransferringKeyAndIgnoresContainerSidecars() {
+        val owner = operations(VaultPersistenceExecutor(crypto)); val live = Store(); val backup = Store()
+        owner.create("password", "[]", live, backup, Publication())
+        val opened = owner.openPassword("password", live, mapOf("auth_kdf" to "unknown"), mapOf("auth_iterations" to Long.MAX_VALUE))
+        assertNull(opened.readFailure); assertEquals("[]", opened.document)
+        val newKey = assertNotNull(opened.keyBytes()); opened.destroy()
+        val wrong = owner.openPassword("wrong", live, emptyMap(), emptyMap())
+        assertEquals(PersistenceReadFailure.AUTHENTICATION_FAILED, wrong.readFailure); assertNull(wrong.keyBytes()); assertNull(wrong.document)
+        val descriptor = assertNotNull(live.bytes).copyOfRange(0, 40)
+        val malformed = VaultContainerCrypto(crypto).seal("not JSON".encodeToByteArray(), newKey, descriptor)
+        live.bytes = assertNotNull(malformed.bytes()); malformed.destroy()
+        val rejected = owner.openPassword("password", live, emptyMap(), emptyMap())
+        assertEquals(PersistenceReadFailure.CORRUPT, rejected.readFailure); assertNull(rejected.keyBytes()); assertNull(rejected.document)
+        newKey.fill(0)
+        assertEquals(PersistenceReadFailure.MISSING, owner.openPassword("password", Store(), emptyMap(), emptyMap()).readFailure)
+        live.onRead = { error("unreadable file") }
+        assertEquals(PersistenceReadFailure.IO_FAILURE, owner.openPassword("password", live, emptyMap(), emptyMap()).readFailure)
+        assertEquals(PersistenceReadFailure.AUTHENTICATION_FAILED, owner.openPassword("", live, emptyMap(), emptyMap()).readFailure)
+    }
 }

@@ -1,5 +1,9 @@
 # Shared UI completion baseline — chunk 1
 
+> Historical audit of `a7ed3455`, not the current ownership checklist. Use the
+> [refreshed completion checklist](shared-ui-completion-checklist.md) for the reviewed
+> `150d72fb` production chains, completed deletions and next acceptance gates.
+
 Audited base: `a7ed3455dc6339ce12410529dd8f320560b1f327`, branch
 `arena/49da2527-offlineotp`. Audit date: 2026-11-20 (session date).
 This is a source/caller audit and CI metadata snapshot, **not platform execution evidence**.

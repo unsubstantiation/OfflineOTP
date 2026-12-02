@@ -2,6 +2,8 @@ package com.fairuniversal.offlineotp.domain
 
 enum class BackupPasswordOpenFailure { PASSWORD, TOO_LARGE, TRUNCATED, VERSION, ITERATIONS, PARAMETERS, AUTHENTICATION }
 class BackupPasswordOpenResult internal constructor(private var output: ByteArray?, val failure: BackupPasswordOpenFailure?) {
+    /** VERSION's exported enum name can collide with NSObject.version in Swift. */
+    val unsupportedVersion: Boolean get() = failure == BackupPasswordOpenFailure.VERSION
     fun bytes(): ByteArray? = output?.copyOf()
     fun destroy() { output?.fill(0); output = null }
     override fun toString() = "BackupPasswordOpenResult(redacted)"

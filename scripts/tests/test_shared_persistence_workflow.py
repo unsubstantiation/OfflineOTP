@@ -64,9 +64,11 @@ class SharedPersistenceWorkflowTest(unittest.TestCase):
         self.assertNotIn('NativePersistenceAdapter', adapter)
         vault = text('ios/Sources/OfflineOTPKit/PasswordVault.swift')
         rekey = vault.split('public func changePassword(', 1)[1].split('public func snapshot', 1)[0]
-        self.assertLess(rekey.index('writeEncrypted('), rekey.index('publication: { try candidateSettings.publish(to: self.settings) }'))
+        self.assertIn('persistence.rekey(', rekey)
+        self.assertNotIn('writeEncrypted(', rekey)
         self.assertNotIn('restoreBackup()', rekey)
-        self.assertIn('keepBackup: true, previousKey: unlocked.key', rekey)
+        operations = text('shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/VaultPasswordOperations.kt')
+        self.assertIn('keepBackup = prior != null, initialize = prior == null', operations)
         executor = text('shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/VaultPersistenceExecutor.kt')
         self.assertIn('writeChecked(backup, prior)', executor)
         self.assertIn('recoveryRequired = true', executor)

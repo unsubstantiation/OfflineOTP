@@ -63,4 +63,24 @@ class ApplePropertyListSettingsTest {
         } finally { NSFileManager.defaultManager.removeItemAtPath(root, null) }
     }
 
+    @Test fun wholeCreatePropagatesNativeSettingsFailureAndBlocksOtherOperations() {
+        val root = NSTemporaryDirectory() + "offlineotp-whole-create-" + NSUUID().UUIDString
+        try {
+            val settingsFile = IosAtomicFileStore("$root/settings.plist")
+            val corrupt = byteArrayOf(1, 2, 3); settingsFile.writeAtomic(corrupt)
+            val settings = IosPropertyListSettings("$root/settings.plist")
+            val live = IosAtomicFileStore("$root/vault"); val backup = IosAtomicFileStore("$root/backup")
+            val owner = IosVaultPersistence()
+            val result = owner.create("synthetic-password", "[]", live, backup, object : VaultCredentialPublication {
+                override fun publish(strings: Map<String, String>, integers: Map<String, Int>) {
+                    val changes = mutableMapOf<String, Any>(); changes.putAll(strings); changes.putAll(integers)
+                    settings.merge(changes)
+                }
+            })
+            assertEquals(PersistenceExecutionFailure.RECOVERY_REQUIRED, result.failure)
+            assertNull(result.keyBytes()); assertTrue(owner.recoveryRequired)
+            assertTrue(live.exists().value); assertContentEquals(corrupt, settingsFile.read())
+            assertEquals(PersistenceExecutionFailure.RECOVERY_REQUIRED, owner.save("[]", ByteArray(32), live, backup).failure)
+        } finally { NSFileManager.defaultManager.removeItemAtPath(root, null) }
+    }
 }

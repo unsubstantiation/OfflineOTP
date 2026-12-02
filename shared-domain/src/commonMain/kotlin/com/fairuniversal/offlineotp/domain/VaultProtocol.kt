@@ -17,7 +17,10 @@ class ProtocolHeader internal constructor(
     fun bytes(): ByteArray = headerValue.copyOf()
     override fun toString() = "ProtocolHeader(redacted)"
 }
-class ProtocolHeaderResult internal constructor(val header: ProtocolHeader?, val failure: ProtocolFailure?)
+class ProtocolHeaderResult internal constructor(val header: ProtocolHeader?, val failure: ProtocolFailure?) {
+    /** Avoid NSObject.version's imported name at the Objective-C/Swift boundary. */
+    val unsupportedVersion: Boolean get() = failure == ProtocolFailure.VERSION
+}
 class ProtocolRouteResult internal constructor(val route: BackupRoute?, val failure: ProtocolFailure?)
 
 /** Central KDF resource ceiling. Historical PBKDF2 vault and backup ceilings intentionally differ. */

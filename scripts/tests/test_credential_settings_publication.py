@@ -11,12 +11,9 @@ class CredentialSettingsPublicationTest(unittest.TestCase):
         protocol, rest = source.split('extension KeyValueSettings', 1)
         self.assertIn('func publish(strings: [String: String], integers: [String: Int]) throws', protocol)
         self.assertNotIn('func publish(', rest.split('public enum VaultSettingsKeys', 1)[0])
-        self.assertEqual(2, source.count('publication: { try candidateSettings.publish(to: self.settings) }'))
-        self.assertNotIn('persistence.publishSettings', source)
-        stage = source.split('func publish(to target: KeyValueSettings)', 1)[1]
-        self.assertIn('try target.publish(strings: strings, integers: ints)', stage)
-        self.assertNotIn('target.setString', stage)
-        self.assertNotIn('target.setInteger', stage)
+        self.assertNotIn('CredentialSettings', source)
+        self.assertNotIn('candidateSettings', source)
+        self.assertNotIn('private func provisionCredentials(', source)
 
     def test_native_batch_calls_verified_kotlin_merge_and_propagates_errors(self):
         source = (ROOT / 'ios/App/Sources/SharedPropertyListSettings.swift').read_text()
@@ -38,27 +35,28 @@ class CredentialSettingsPublicationTest(unittest.TestCase):
         source = (ROOT / 'ios/Sources/OfflineOTPKit/PasswordVault.swift').read_text()
         self.assertNotIn('private func deriveSessionKey(', source)
         opened = source.split('public func open(password:', 1)[1].split('/// Unlocks with', 1)[0]
-        self.assertIn('crypto.openPassword(password: password, bytes: bytes, strings: strings, integers: integers)', opened)
+        self.assertIn('persistence.openPassword(password: password, vault: vaultFile, settings: settings)', opened)
         for deleted in ['isContainer', 'deriveKey', 'base64URLDecode', 'authenticateSettings', 'decrypt(key:']:
             self.assertNotIn(deleted, opened)
-        native = (ROOT / 'shared-domain/src/iosMain/kotlin/com/fairuniversal/offlineotp/domain/IosVaultCrypto.kt').read_text()
-        self.assertIn('VaultPasswordOpen(passwords, engine)', native)
-        self.assertIn('passwordOpen.open(password, bytes, strings, checked)', native)
-        bridge = (ROOT / 'ios/App/Sources/SharedVaultCrypto.swift').read_text()
-        self.assertIn('engine.openPassword(password: password, bytes: buffers[0], strings: strings, integers: numbers)', bridge)
+        operations = (ROOT / 'shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/VaultPasswordOperations.kt').read_text()
+        self.assertIn('val authenticated = opener.open(password, ciphertext, strings, parameters)', operations)
+        bridge = (ROOT / 'ios/App/Sources/SharedPersistenceAdapter.swift').read_text()
+        self.assertIn('engine.openPassword(password: password, vault: PersistenceStoreBridge(vault)', bridge)
+        self.assertNotIn('vaultFile.read()', opened)
 
-    def test_fresh_credentials_delegate_to_common_provisioning_without_native_policy(self):
+    def test_credential_operations_are_common_owned_not_native_phase_callbacks(self):
         source = (ROOT / 'ios/Sources/OfflineOTPKit/PasswordVault.swift').read_text()
-        stage = source.split('private func provisionCredentials(', 1)[1].split('private func decrypt(', 1)[0]
-        self.assertIn('crypto.provisionCredentials(password: password)', stage)
-        self.assertIn('try target.publish(strings: provision.strings, integers: provision.integers)', stage)
-        for deleted in ['randomBytes', 'argon2idCredentials', 'setString', 'setInteger', 'base64URLEncode']:
-            self.assertNotIn(deleted, stage)
-        bridge = (ROOT / 'ios/App/Sources/SharedVaultCrypto.swift').read_text()
-        self.assertIn('try engine.provisionCredentials(password: password)', bridge)
-        native = (ROOT / 'shared-domain/src/iosMain/kotlin/com/fairuniversal/offlineotp/domain/IosVaultCrypto.kt').read_text()
-        self.assertIn('VaultPasswordProvisioning(passwords, engine::random)', native)
-        self.assertIn('provisioning.provision(password)', native)
+        rekey = source.split('public func changePassword(', 1)[1].split('/// A full backup', 1)[0]
+        self.assertIn('persistence.rekey(', rekey)
+        for deleted in ['open(password:', 'writeEncrypted', 'provisionCredentials', 'publication:']:
+            self.assertNotIn(deleted, rekey)
+        common = (ROOT / 'shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/VaultPasswordOperations.kt').read_text()
+        for marker in ['provisioning.provision(password)', 'persistence.commit(', 'keepBackup = prior != null']:
+            self.assertIn(marker, common)
+        bridge = (ROOT / 'ios/App/Sources/SharedPersistenceAdapter.swift').read_text()
+        self.assertIn('engine.create(', bridge)
+        self.assertIn('engine.rekey(', bridge)
+        self.assertIn('try settings.publish(strings: strings, integers:', bridge)
 
     def test_container_password_open_keeps_derived_key_inside_common(self):
         source = (ROOT / 'ios/Sources/OfflineOTPKit/VaultContainer.swift').read_text()
@@ -129,3 +127,22 @@ class CredentialSettingsPublicationTest(unittest.TestCase):
         self.assertNotIn('var key', source)
         native = (ROOT / 'shared-domain/src/iosMain/kotlin/com/fairuniversal/offlineotp/domain/IosVaultCrypto.kt').read_text()
         self.assertIn('backupOpen.openPre063(password, bytes)', native)
+
+    def test_save_candidate_construction_is_not_native(self):
+        source = (ROOT / 'ios/Sources/OfflineOTPKit/PasswordVault.swift').read_text()
+        self.assertNotIn('func writeEncrypted(', source)
+        self.assertIn('persistence.save(document: document, key: key, vault: vaultFile, backup: backupFile)', source)
+        self.assertNotIn('struct VaultPasswordProvision', (ROOT / 'ios/Sources/OfflineOTPKit/VaultCrypto.swift').read_text())
+
+    def test_key_open_and_snapshot_use_common_operation_owners(self):
+        source = (ROOT / 'ios/Sources/OfflineOTPKit/PasswordVault.swift').read_text()
+        self.assertNotIn('private func decrypt(', source)
+        opened = source.split('public func openWithKey(', 1)[1].split('/// Serializes', 1)[0]
+        self.assertIn('persistence.openWithKey(key: key, vault: vaultFile)', opened)
+        snapshot = source.split('public func snapshot(', 1)[1].split('/// Never performed', 1)[0]
+        self.assertIn('persistence.snapshot(key: key, vault: vaultFile)', snapshot)
+        self.assertNotIn('vaultFile.read()', snapshot)
+        common = (ROOT / 'shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/VaultPasswordOperations.kt').read_text()
+        self.assertIn('VaultOpenExecutor().open(', common)
+        self.assertIn('VaultSnapshotExecutor().snapshot(', common)
+        self.assertIn('finally { opened.destroy() }', common)

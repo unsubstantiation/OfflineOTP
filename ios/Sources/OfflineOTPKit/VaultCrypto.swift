@@ -1,14 +1,5 @@
 import Foundation
 
-public struct VaultPasswordProvision {
-    public let key: [UInt8]
-    public let strings: [String: String]
-    public let integers: [String: Int]
-    public init(key: [UInt8], strings: [String: String], integers: [String: Int]) {
-        self.key = key; self.strings = strings; self.integers = integers
-    }
-}
-
 public struct VaultPasswordOpened {
     public let key: [UInt8]
     public let plaintext: Data
@@ -19,12 +10,10 @@ public protocol VaultCryptoProvider {
     func openPre063Backup(password: String, bytes: Data) throws -> Data
     func sealFreshBackup(password: String, document: String) throws -> Data
     func openBackupPassword(password: String, bytes: Data) throws -> Data
-    func openPassword(password: String, bytes: Data, strings: [String: String], integers: [String: Int]) throws -> VaultPasswordOpened
     func openContainer(_ bytes: Data, key: [UInt8]) throws -> Data
     func sealContainer(_ plaintext: Data, key: [UInt8], header: Data) throws -> Data
     func headerFromSettings(strings: [String: String], integers: [String: Int]) throws -> Data
     func openContainerPassword(password: String, bytes: Data) throws -> Data
-    func provisionCredentials(password: String) throws -> VaultPasswordProvision
 
     func argon2id(password: String, salt: [UInt8], memoryKiB: Int, iterations: Int, parallelism: Int, tagLength: Int) throws -> [UInt8]
     func argon2idCredentials(password: String, salt: [UInt8], memoryKiB: Int, iterations: Int, parallelism: Int) throws -> VaultCrypto.Credentials
@@ -81,9 +70,6 @@ public struct VaultCrypto {
     public func openBackupPassword(password: String, bytes: Data) throws -> Data {
         try provider.openBackupPassword(password: password, bytes: bytes)
     }
-    public func openPassword(password: String, bytes: Data, strings: [String: String], integers: [String: Int]) throws -> VaultPasswordOpened {
-        try provider.openPassword(password: password, bytes: bytes, strings: strings, integers: integers)
-    }
     public func openContainer(_ bytes: Data, key: [UInt8]) throws -> Data { try provider.openContainer(bytes, key: key) }
     public func sealContainer(_ plaintext: Data, key: [UInt8], header: Data) throws -> Data {
         try provider.sealContainer(plaintext, key: key, header: header)
@@ -93,9 +79,6 @@ public struct VaultCrypto {
     }
     public func openContainerPassword(password: String, bytes: Data) throws -> Data {
         try provider.openContainerPassword(password: password, bytes: bytes)
-    }
-    public func provisionCredentials(password: String) throws -> VaultPasswordProvision {
-        try provider.provisionCredentials(password: password)
     }
     public func argon2id(password: String, salt: [UInt8], memoryKiB: Int = VaultCrypto.argon2MemoryKiB, iterations: Int = VaultCrypto.argon2Iterations, parallelism: Int = VaultCrypto.argon2Parallelism, tagLength: Int = VaultCrypto.derivedKeyBytes) throws -> [UInt8] { try provider.argon2id(password: password, salt: salt, memoryKiB: memoryKiB, iterations: iterations, parallelism: parallelism, tagLength: tagLength) }
     public func argon2idCredentials(password: String, salt: [UInt8], memoryKiB: Int = VaultCrypto.argon2MemoryKiB, iterations: Int = VaultCrypto.argon2Iterations, parallelism: Int = VaultCrypto.argon2Parallelism) throws -> VaultCrypto.Credentials { try provider.argon2idCredentials(password: password, salt: salt, memoryKiB: memoryKiB, iterations: iterations, parallelism: parallelism) }
