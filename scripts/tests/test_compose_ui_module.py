@@ -547,7 +547,8 @@ class ComposeUiWiringTest(unittest.TestCase):
         text = (COMPOSE_HOST / "ComposeMain.kt").read_text(encoding="utf-8")
         self.assertIn("VaultScreen(", text)
         self.assertIn("UnlockScreen(", text)
-        self.assertIn("VaultProjection(", text)
+        # Rows come from the state's shared projection, not a host-built second one.
+        self.assertIn("projection = vault.projection,", text)
         # No toolkit-level layout, drawing or a second card implementation in the host: every
         # widget comes from :ui, so the two clients cannot drift apart again.
         for marker in ("Canvas(", "Column(", "Row(", "VaultEntryCard(", "material3."):

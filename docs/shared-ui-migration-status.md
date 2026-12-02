@@ -3486,3 +3486,20 @@ Swift/Xcode or Android runtime builds; chunk 2 gates stay open.
 
 Remaining authoritative work: native unlock/session workflows and the mutable EntryList/Entry
 model itself, including load/merge adoption helpers that still operate on native lists.
+
+### Chunk 3 slice — no caller receives the mutable vault list
+
+DesktopVaultState no longer exposes `entryList`. The Compose host renders through the state's
+own shared projection, and backup duplicate-issuer checks use a narrow `hasIssuer` query.
+Production code therefore cannot call list mutators (`addEntry`, `removeEntry`,
+`updateEntries`, `swapEntries`) on the live vault; every order/content change still goes
+through the proposal APIs that persist and admit before publishing. The private projection is
+read-only to callers, and filters are applied by the state as before.
+
+Validation: desktop gate 476 total (474 passed, 2 skipped), Compose host/seam typecheck and 3
+headless tests, 947 Python checks (2 skipped) with the projection/ownership guards updated,
+boundaries and whitespace clean. No Swift/Xcode or Android runtime builds; chunk 2 gates stay
+open.
+
+Remaining authoritative work: native unlock/session workflows and the Entry/EntryList model
+itself, which desktop state still stores privately and session-load paths still fill.

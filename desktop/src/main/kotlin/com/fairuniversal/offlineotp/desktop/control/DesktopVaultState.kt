@@ -41,8 +41,6 @@ class DesktopVaultState(key: SecretKey, private val entries: EntryList = EntryLi
     var key: SecretKey = key
         private set
 
-    val entryList: EntryList get() = entries
-
     val presentation: EntryListPresentation = EntryListPresentation(entries).apply {
         showReorderedEntries()
     }
@@ -50,7 +48,10 @@ class DesktopVaultState(key: SecretKey, private val entries: EntryList = EntryLi
     /** The desktop's selection: a search and a tag choice narrow together. */
     private var filter = VaultFilter(combination = VaultFilterCombination.SEARCH_AND_TAGS)
 
-    private val projection = VaultProjection(entries, presentation)
+    private val filteredProjection = VaultProjection(entries, presentation)
+
+    /** The live projection both the desktop and Compose read; mutations re-apply through it. */
+    val projection: VaultProjection get() = filteredProjection
 
     /** Replaces the session key after a password change without losing open UI state. */
     fun updateKey(newKey: SecretKey) {
@@ -74,6 +75,9 @@ class DesktopVaultState(key: SecretKey, private val entries: EntryList = EntryLi
         refreshProjection()
         runCatching { key.destroy() }
     }
+
+    /** Issuer lookup for duplicate policy; no caller receives the mutable live entry list. */
+    fun hasIssuer(issuer: String): Boolean = entries.hasIssuer(issuer)
 
     /** Returns the active tag filter tuple (`selectedTags`, `includeUntagged`, `functionality`). */
     fun activeTagFilter(): Triple<List<String>, Boolean, Constants.TagFunctionality> =
@@ -470,7 +474,7 @@ class DesktopVaultState(key: SecretKey, private val entries: EntryList = EntryLi
     /** Reapply the whole selection after a mutation or tab change, without destroying entries. */
     fun refreshProjection() {
         changed()
-        projection.applyFilter(filter)
+        filteredProjection.applyFilter(filter)
     }
 
     /**

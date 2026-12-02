@@ -173,3 +173,8 @@ EntryList/Entry model ownership. Chunk 2 gates remain open.
 Chunk 3 now installs restored vaults through a validated common whole-document commit with
 admission (374 common/JCA, 474 desktop with 2 skips). Remaining: native unlock workflows and
 EntryList/Entry model ownership. Chunk 2 gates remain open.
+
+Chunk 3 removed the last public handle on the mutable vault list: callers use the state's
+shared projection and a hasIssuer query (474 desktop tests passed, 2 skipped). Remaining:
+native unlock workflows and the private Entry/EntryList model ownership. Chunk 2 gates remain
+open.

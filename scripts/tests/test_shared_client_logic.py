@@ -77,7 +77,7 @@ class SharedClientLogicTest(unittest.TestCase):
         # projection, which is the one place the selection is applied.
         self.assertIn("EntryTagFilter.matches(", text(ROOT / "ui-model/src/jvmHostMain/kotlin/"
                          "com/fairuniversal/offlineotp/ui/vault/VaultProjection.kt"))
-        self.assertIn("projection.applyFilter(", text(DESKTOP / "control/DesktopVaultState.kt"))
+        self.assertIn("filteredProjection.applyFilter(", text(DESKTOP / "control/DesktopVaultState.kt"))
         self.assertNotIn("EntryTagFilter", text(DESKTOP / "control/DesktopVaultState.kt"))
         self.assertIn("VaultFilterCombination.SEARCH_AND_TAGS",
                       text(DESKTOP / "control/DesktopVaultState.kt"))

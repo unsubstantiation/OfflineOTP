@@ -588,7 +588,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
     val dialogs = remember(vault) { VaultDialogs { revision++ } }
     val presenter = remember(vault) {
         VaultPresenter(
-            projection = VaultProjection(vault.entryList, vault.presentation),
+            projection = vault.projection,
             initialFilter = initialFilter,
             appearance = VaultAppearance(cardLayout = controller.savedCardLayout()),
             addEntry = { entryActions.pending?.let { entryActions.dismiss(it) }; autoLock.pending?.let { autoLock.dismiss(it) }; copier.pending?.let { copier.dismiss(it) }; copyNotice = null; emailDetails.pending?.let { emailDetails.dismiss(it) }; editing.pending?.let { editing.dismiss(it) }; dialogs.pending?.let { dialogs.dismiss(it) }; creation.open(presenterHolder[0]?.filter?.category); revision++ },

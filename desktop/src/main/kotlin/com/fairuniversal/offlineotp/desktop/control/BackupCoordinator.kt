@@ -160,7 +160,7 @@ class BackupCoordinator(
 
     private fun importSingle(entry: Entry, policy: DuplicateIssuerPolicy): ImportResult {
         val issuer = entry.getIssuer().trim()
-        if (issuer.isNotEmpty() && state.entryList.hasIssuer(issuer) &&
+        if (issuer.isNotEmpty() && state.hasIssuer(issuer) &&
             !policy.allowDuplicateIssuer(issuer)) {
             entry.destroy()
             return ImportResult.DuplicateIssuerRejected(issuer)
@@ -229,7 +229,7 @@ class BackupCoordinator(
         for (entry in entries) {
             val issuer = entry.getIssuer().trim()
             val duplicateIssuer = issuer.isNotEmpty() && !policy.allowDuplicateIssuer(issuer) &&
-                (state.entryList.hasIssuer(issuer) || accepted.any { it.getIssuer().trim() == issuer })
+                (state.hasIssuer(issuer) || accepted.any { it.getIssuer().trim() == issuer })
             if (duplicateIssuer) {
                 entry.destroy()
                 continue
