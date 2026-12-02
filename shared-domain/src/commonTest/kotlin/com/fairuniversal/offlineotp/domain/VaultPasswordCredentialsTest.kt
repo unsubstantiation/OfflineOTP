@@ -47,6 +47,31 @@ class VaultPasswordCredentialsTest {
         }
     }
 
+    @Test fun descriptorDerivationValidatesBytesBeforeExecutingAndPreservesInput() {
+        for (kdf in listOf("argon2id", "pbkdf2")) {
+            val bytes = assertNotNull(VaultProtocol().makeVaultHeader(kdf, ByteArray(16) { 3 }, 32, 1, 1).header).bytes()
+            val before = bytes.copyOf()
+            val provider = Derivation().apply { raw = ByteArray(if (kdf == "argon2id") 64 else 32) { it.toByte() } }
+            val credentials = VaultPasswordCredentials(provider).deriveDescriptor("password", bytes)
+            try { assertEquals(if (kdf == "argon2id") 32 else 16, credentials.keyBytes().size) }
+            finally { credentials.destroy() }
+            assertEquals(1, provider.calls)
+            assertContentEquals(before, bytes)
+            assertTrue(provider.raw.all { it == 0.toByte() })
+        }
+    }
+    @Test fun malformedDescriptorNeverDerivesOrFallsBack() {
+        val valid = assertNotNull(VaultProtocol().makeVaultHeader("argon2id", ByteArray(16), 32, 1, 1).header).bytes()
+        val malformed = listOf(byteArrayOf(), valid.copyOf(39), valid.copyOf(41)) +
+            listOf(0, 8, 9, 10, 11, 12, 16, 20).map { index -> valid.copyOf().also { it[index] = 127 } }
+        val provider = Derivation()
+        for (bytes in malformed) {
+            assertNull(VaultProtocol().vaultDescriptor(bytes).header)
+            assertFailsWith<IllegalArgumentException> { VaultPasswordCredentials(provider).deriveDescriptor("password", bytes) }
+        }
+        assertEquals(0, provider.calls)
+    }
+
     @Test fun mismatchedVerifierNeverReturnsKeyOrRetriesDerivation() {
         for (verifier in listOf(ByteArray(32), ByteArray(31), ByteArray(33))) {
             val provider = Derivation()

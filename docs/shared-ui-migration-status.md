@@ -2228,3 +2228,475 @@ switch, test skip or coordination workaround is justified by a capacity failure.
 A follow-up PR synchronization requests the unchanged validation again. It must obtain
 a runner and execute tests before service-level diagnostics or Apple compilation evidence
 can be evaluated. No native success, Cocoa 512 resolution or Swift/Xcode build is claimed.
+
+
+### Completion-plan chunk 1 — audited baseline
+
+See [Shared UI completion baseline](shared-ui-completion-baseline.md) for the audit at
+base a7ed3455: concrete platform caller/owner/deletion matrix, critical settings-error
+and transaction-contract mismatches, test acceptance gates and CI metadata. In particular,
+Android's live DatabaseHelper route must not be conflated with common owners adopted by
+JVM PasswordVault, and Apple's nonthrowing settings bridge hides setter errors. No
+application behavior or Swift/Xcode build was changed/executed for this audit. Chunk 1
+is a baseline deliverable, not completion of the shared vault/session cutover.
+
+### Chunk 2 — observable Apple credential-settings publication
+
+Replaced credential publication through individual nonthrowing setters with a required
+throwing batch capability on KeyValueSettings (no default/fallback implementation).
+PropertyListSettings submits the complete batch in one IosPropertyListSettings.merge,
+which uses common VerifiedSettingsStore validation, atomic write and exact readback.
+The in-memory credential staging and test settings implementations satisfy the same
+required surface. Ordinary UI preference setters are unchanged and still need separate
+error-policy work; the credential path no longer uses their swallowed-error behavior.
+
+Added VaultSettingsPublication and common VaultPersistenceExecutor.publishSettings.
+The production SharedPersistenceAdapter invokes that owner with an operation-scoped
+native batch capability. Create/rekey call it only after writeEncrypted succeeds. A
+publication exception returns RECOVERY_REQUIRED, quarantines the existing common
+persistence owner, preserves promoted/rollback bytes and rejects subsequent commits,
+backups and publication attempts. Explicit authenticated restore retains its existing
+recovery semantics. The required Swift PersistenceAdapter method has no fallback;
+NSError/native error conversion is limited to capability wiring, not a new coordinator.
+
+This does not yet merge promotion and settings into a single common transaction owner:
+the deeper Swift PasswordVault create/rekey sequencing and staging remain deletion targets.
+The common publication method relies on the transaction caller's post-promotion order;
+it is not a cryptographic authorization token. Full contract convergence (audit B3)
+and removal of Swift vault business logic remain open.
+
+Validation: **316/316 common/JCA/JVM tests** (includes VaultPersistenceExecutorTest in
+addition to the earlier standalone selection), all sandbox checks, **928 Python checks
+OK (2 skipped)**, boundaries and whitespace pass. New executor tests verify publication
+failure, preserved bytes, quarantine and rejected retries; wiring guards verify required
+throwing batch interfaces, no individual setter loop and post-promotion call order.
+Added an Apple Kotlin/Native corrupted-settings publication test, **not executed or
+compiled here**. Apple protocol/bridge ABI execution remains pending; no Swift/Xcode
+build was initiated. Logs: `/tmp/settings-pub-{domain,sandbox,python}.log`.
+
+### Chunk 2 — combine promotion and credential publication under common ownership
+
+Moved settings publication inside VaultPersistenceExecutor.commit as an optional explicit
+capability for transactions that change credentials. Common invokes it only after its
+verified promotion returns saved; conflict, invalid candidate, backup failure and failed
+promotion/readback never call publication. Publication failure returns RECOVERY_REQUIRED
+and quarantines the same persistence owner while preserving both files. Removed the public
+standalone publication entry point from IosVaultPersistence and Swift PersistenceAdapter;
+there is no longer an externally callable publish-before-promotion path at that surface.
+
+Apple create/rekey now pass the required throwing batch as a capability into writeEncrypted
+and the combined commit, rather than sequencing a separate publication call afterward.
+Ordinary save and explicit conversion pass no publication because they do not change
+credentials. Removed the intermediate standalone native publication bridge method; the
+remaining adapter converts a synchronous optional closure to VaultSettingsPublication.
+Common retains current/previous key authentication, expected-current conflicts, pending
+checks and authenticated rollback verification. No weaker JVM executor was substituted.
+The callback is operation-scoped and is not stored by the common executor.
+
+Revised executable tests exercise publication only after exact promotion readback, no
+publication on failed initialization or corrupt promotion, callback failure preserving
+promoted/rollback bytes, quarantine and no retry effects. Updated the Apple Kotlin test
+to enter through real combined commit; Apple compile/runtime remains pending. Results:
+**316/316 common/JCA/JVM** (explicit persistence suite included), all sandbox checks,
+**928 Python checks OK (2 skipped)**, boundaries and whitespace pass. Logs:
+`/tmp/settings-transaction-{domain,sandbox,python}.log`.
+
+This supersedes the preceding slice's caller-order limitation for promotion/publication.
+It does not complete create/rekey ownership: password authentication, credential staging,
+candidate construction and native model orchestration still live in Swift PasswordVault
+and remain deletion targets. No Swift/Xcode builds were initiated.
+
+### Chunk 2 — Apple stored-password verification uses common credential policy
+
+Deleted Swift PasswordVault.deriveSessionKey's KDF switch, derivation branches and native
+verifier comparison. It now converts stored settings and calls the required
+VaultCryptoProvider.authenticateCredentials capability; SharedVaultCrypto forwards to
+IosVaultCrypto, which executes common VaultPasswordCredentials with Apple derivation
+capabilities. No default provider/fallback was added. Wrong verifiers return nil and map
+to authenticationFailed; invalid parameters/unknown algorithms/derivation errors map to
+corrupt. Existing settings defaults and file format selection remain unchanged.
+
+The Apple capability uses existing VaultCryptoEngine primitives and common Argon2id;
+shared credential policy owns algorithm selection, parameter bounds, output split,
+constant-time verifier comparison and credential destruction on rejection. Swift
+conversion destroys returned Kotlin credential handles and clears bridge byte arrays.
+Native projected credentials are still Swift values, not a claim of physically wipeable
+immutable copies. Settings decoding/default projection and provisioning remain native
+and are further cutover targets; no transitional second verifier was retained.
+
+Validation: **316/316 common/JCA/JVM tests** including existing password-policy vectors
+and the explicit persistence suite; **929 Python checks OK (2 skipped)**, boundaries and
+whitespace pass. New source guards enforce native switch/comparison deletion and actual
+common delegation. Added an Apple Kotlin test for the independent PBKDF2 verifier vector,
+wrong password, unknown KDF and invalid iterations: **not compiled/executed on Apple here**.
+This slice changes Apple capabilities, not JVM runtime behavior; no new sandbox pass or
+Apple ABI verification is claimed. No Swift/Xcode builds were run. Logs:
+`/tmp/apple-credentials-{domain,python}.log`.
+
+### Chunk 2 — fresh credential provisioning policy moves to common
+
+Added VaultPasswordProvisioning as the common fresh-password policy owner, with explicit
+entropy and VaultPasswordCredentials execution capabilities. It fixes the existing writer
+policy (16-byte salt, Argon2id 65536 KiB / 3 / 4), stages the exact padded URL-safe settings
+snapshot, and returns a destroyable key owner. It cannot publish settings or write a file.
+Owned entropy and verifier temporaries are cleared on success/failure; failed derivation
+returns no staged result. VaultPasswordCredentials continues to clear raw KDF output.
+
+Deleted Apple PasswordVault's native salt generation, KDF parameter selection, derivation,
+Base64 encoding and per-field credential-settings assembly. Its remaining provisioning
+helper delegates through the required VaultCryptoProvider capability and copies the common
+snapshot into the operation's in-memory settings target. SharedVaultCrypto converts map
+values and destroys the common key handle after copying; IosVaultCrypto wires the common
+owner to existing entropy/derivation capabilities. No default implementation or fallback
+was introduced. Existing create/rekey promotion-gated batch publication remains unchanged.
+The Swift key copy remains a native value, not a zeroization guarantee.
+
+Common tests verify the exact settings/encoding and parameters, entropy call count,
+independent key copies, repeated destruction, invalid entropy/password rejection and
+salt cleanup after derivation failure. Registered the new production source in the sandbox
+core list. Added an Apple Kotlin provision/authentication round-trip test (unexecuted).
+Validation: **319/319 common/JCA/JVM**, **930 Python checks OK (2 skipped)**, all sandbox
+checks, boundaries and whitespace pass. Logs: `/tmp/password-provision-{domain,python,sandbox}.log`.
+No Swift/Xcode builds were initiated; Apple Kotlin compilation/ABI/runtime remain pending.
+
+This is not full Apple vault cutover: settings decoding/default projection, native entry
+models and create/rekey/open/save orchestration remain deletion targets. The new owner is
+currently wired into Apple provisioning, not a claim that all platform provisioning
+callers have converged on it.
+
+### Chunk 2 — stored credential decoding and defaults move to common
+
+Added VaultStoredPasswordCredentials, wired through IosVaultCrypto.authenticateSettings.
+The common owner decodes salt/verifier, normalizes KDF names, applies missing-field defaults,
+and delegates once to VaultPasswordCredentials. Missing/empty/invalid metadata, unknown KDFs
+and invalid explicit parameters throw; only a valid record with a mismatched verifier returns
+null. URL-safe and standard Base64, omitted padding and partial padding retain the previous
+reader normalization. Decoded temporary arrays are cleared in finally blocks, including a
+failure while decoding the second field. Encoded immutable metadata strings are not claimed
+to be physically wiped. A bounded encoded input prevents unbounded decoder allocations.
+
+Deleted Swift deriveSessionKey's decoding, KDF normalization and parameter defaults. Native
+code now snapshots the six relevant optional settings without interpreting them, and maps
+shared null/error outcomes to authenticationFailed/corrupt. Replaced (rather than retained)
+the Swift authenticateCredentials provider surface with authenticateSettings; the adapter
+only checks integer representation, converts dictionaries, and copies/destroys the returned
+common credential handle. No fallback verification route was added.
+
+Added five common behavioral tests covering absent/blank KDF, defaults, explicit parameters,
+unpadded/URL-safe metadata, immutable input snapshots, malformed/missing metadata, invalid
+explicit iterations and wrong-verifier no-retry behavior. Updated source guards for common
+production wiring and native policy deletion; added an Apple Kotlin known-vector stored
+settings test, **not compiled/executed here**. Validation: **324/324 common/JCA/JVM**,
+**930 Python checks OK (2 skipped)**, all sandbox checks, boundaries and whitespace pass.
+Logs: `/tmp/stored-password-{domain,python,sandbox}.log`. No Swift/Xcode builds were run.
+
+This supersedes the preceding slice's remaining-default-projection gap for legacy password
+unlock. It is still not full vault-engine adoption: native settings snapshot acquisition,
+container/header operations, model conversion and vault lifecycle orchestration remain;
+other platforms have not all adopted the new stored-settings/provisioning owners. Apple
+compilation, exported bridge ABI and runtime verification remain pending.
+
+### Chunk 2 — self-contained container password derivation uses common policy
+
+Deleted VaultContainer.deriveKey's native KDF branch and credential-layout selection. The
+required VaultCryptoProvider.deriveContainerKey capability now forwards the exact header
+bytes to IosVaultCrypto, which uses VaultPasswordCredentials.deriveDescriptor and destroys
+the intermediate credential handle after copying the key. Swift's public password-input
+error mapping remains unchanged. Existing callers, including container open and password
+unlock, use this route without an alternative native derivation path.
+
+VaultProtocol.vaultDescriptor validates an exact isolated 40-byte descriptor using the
+same checkedVault policy as full-file parsing. This avoids inventing a container length
+or trusting a caller's unpacked KDF fields. Full-container size validation still belongs
+to the full-file parser before decryption; a descriptor alone is not proof of a valid
+file or successful authentication. Common derivation never consults sidecar settings.
+No format or resource-policy relaxation was introduced.
+
+Added two common tests covering both KDF layouts, borrowed input preservation, raw-output
+cleanup and malformed descriptor rejection before any provider call (magic/version/KDF/
+reserved byte/parameters/truncation/trailing bytes). Added an independent PBKDF2 vector
+Apple Kotlin bridge test, not compiled/executed here. New source guards enforce the common
+production call and deletion of native KDF selection. Validation: **326/326 common/JCA/JVM**,
+**931 Python checks OK (2 skipped)**, all sandbox checks, boundaries and whitespace pass.
+Logs: `/tmp/container-credentials-{domain,python,sandbox}.log`. No Swift/Xcode builds ran;
+Apple Kotlin/Native compilation, ABI and runtime verification remain pending.
+
+Remaining chunk-2 work includes native container framing/sealing/open orchestration,
+settings-to-header construction and vault lifecycle/model orchestration. This change
+removes one concrete native owner; it does not certify full vault-engine cutover.
+
+### Chunk 2 — settings-to-header construction moves to common
+
+Added VaultPasswordSettings as the common metadata decoder/default projector shared by
+stored credential authentication and settings-to-descriptor construction. The latter
+uses VaultProtocol.makeVaultHeader, requiring a 16-byte salt and valid descriptor policy;
+legacy verifier authentication retains its historical salt range. PBKDF2 descriptors
+continue to normalize unused Argon fields to zero. Missing fields retain existing reader
+defaults; explicit invalid values never silently select defaults. Header construction
+requires no verifier and is not password authentication. Decoded temporary salt is cleared.
+
+Deleted VaultContainer.fromSettings's native Base64 decoding, KDF normalization, defaults,
+validation and header construction. It now snapshots relevant optional settings and calls
+a required shared headerFromSettings capability through VaultCrypto/SharedVaultCrypto to
+IosVaultCrypto. Updated all three production call sites (create, rekey, explicit conversion)
+and their source guards. The superseded fromSettings overload/default native policy route
+was removed, not retained as a fallback. Stored authentication now reuses this metadata
+policy rather than carrying a second decoder/default implementation.
+
+Added five common tests: exact independent PBKDF2/Argon descriptor bytes, defaults and
+normalization, explicit parameters, invalid metadata/parameters, independent returned
+buffers, input preservation and verifier irrelevance. Added an Apple Kotlin bridge test
+for defaults/rejection (not compiled/executed here). Validation: **331/331 common/JCA/JVM**,
+**932 Python checks OK (2 skipped)**, all sandbox checks, boundaries and whitespace pass.
+Logs: `/tmp/settings-header-{domain,python,sandbox}.log`. No Swift/Xcode builds were run;
+Apple Kotlin/Native compilation, exported bridge ABI and runtime evidence remain pending.
+
+This closes the native settings-to-header policy gap identified in the preceding slice,
+not all chunk-2 work. Container framing/sealing/open orchestration and native vault
+lifecycle/model orchestration remain deletion targets; existing native protocol oracle
+implementations elsewhere were not changed or certified by this slice.
+
+### Chunk 2 — container framing and key-based crypto move to common
+
+Added VaultContainerCrypto, wired into IosVaultCrypto and the required VaultCryptoProvider
+openContainer/sealContainer capabilities. Common owns full-file/descriptor validation,
+key-layout checks, plaintext size bounds, nonce acquisition, header AAD, framing and exact
+ciphertext assembly. Open uses the full-file parser (not isolated-descriptor acceptance).
+Operation results expose stable format/key/input/crypto failure categories for native error
+projection and explicitly destroyable byte output; no failure returns plaintext. Borrowed
+inputs remain unchanged. Nonce, AAD and encrypted temporary buffers are cleared on the
+normal and exceptional paths; output copies remain the caller's destruction responsibility.
+
+Deleted Swift VaultContainer.openWithKey/seal's framing, KDF-dependent key checks, nonce
+generation and AAD/byte assembly. These now forward to the required shared capability.
+Removed their protocolPolicy arguments/defaults and updated production and test callers;
+there is no retained native crypto fallback. SharedVaultCrypto converts buffers, maps shared
+failures to the existing public errors, and destroys result handles after copying output.
+Password-based open still orchestrates descriptor parsing/key derivation/open calls in
+Swift, but those policy/crypto steps individually execute in common. Native header oracle
+and header property projections elsewhere were not deleted by this slice.
+
+Added three common tests for exact framing, output ownership/destruction, input preservation,
+bounds, wrong layouts, pre-provider rejection and exceptional cleanup. Added JCA-backed
+round-trip/authentication tests for both KDF key layouts: header-salt, nonce, ciphertext,
+tag and wrong-key tampering all reject without plaintext. Added an Apple Kotlin bridge
+round-trip/tamper test (unexecuted). Source guards enforce production wiring and native
+framing deletion. Validation: **335/335 common/JCA/JVM**, **933 Python checks OK (2 skipped)**,
+all sandbox checks, boundaries and whitespace pass. Logs:
+`/tmp/container-crypto-{domain,python,sandbox}.log`. No Swift/Xcode builds were run; Apple
+Kotlin/Native compilation, exported bridge ABI and runtime validation remain pending.
+
+Remaining chunk-2 work includes password-open/lifecycle orchestration, native entry/model
+handling and deletion of remaining native protocol oracle implementations. This is not
+full vault-engine cutover or evidence of all-platform adoption of the new container owner.
+
+### Chunk 2 — password unlock routing/authentication/decryption moves to common
+
+Added VaultPasswordOpen, wired through IosVaultCrypto.openPassword and the required
+VaultCryptoProvider.openPassword capability. Common now chooses authoritative container
+metadata versus legacy sidecar credentials, derives/authenticates credentials, decrypts,
+and returns a destroyable result with both key and plaintext only on success. Container
+parse/authentication failures never fall back to legacy settings. Intermediate credential
+handles and untransferred key/plaintext arrays are cleared. Returned plaintext is authenticated
+bytes, not yet a validated entry document or an activated session.
+
+Deleted PasswordVault.open's native container/legacy branch, derive/decrypt sequencing and
+entire deriveSessionKey helper. Swift retains the storage lock, file existence/read and
+public empty-password handling, snapshots optional settings, then converts authenticated
+plaintext to native models. Removed the now-unused Swift authenticateSettings provider
+surface/adapter instead of retaining a separate credential-check route. Hardware/key-based
+open and backup-container password helpers remain separate native orchestration targets.
+
+The bridge preserves wide native integer settings as Long until Kotlin selects the format:
+container opening ignores sidecars, even out-of-Int-range values; only the legacy route
+requires representable parameters. This prevents irrelevant damaged sidecars from blocking
+a valid self-contained container. Settings snapshot acquisition and native immutable key/
+plaintext copies remain host responsibilities, not physical-zeroization guarantees.
+
+Added JCA-backed production-owner tests for legacy golden-file opening, result destruction,
+independent output copies, unchanged borrowed ciphertext, wrong password, missing settings,
+container-sidecar independence, header tampering and no fallback after failure. Added an
+Apple Kotlin bridge test including Long.MAX_VALUE sidecar independence (unexecuted).
+Updated source guards enforce actual combined-owner wiring and native helper/branch removal.
+Validation: **337/337 common/JCA/JVM**, **933 Python checks OK (2 skipped)**, all sandbox
+checks, boundaries and whitespace pass. Logs: `/tmp/password-open-{domain,python,sandbox}.log`.
+No Swift/Xcode builds were run; Apple Kotlin/Native compilation, ABI and runtime validation
+remain pending. File/model/lifecycle orchestration and native protocol oracle deletion
+still prevent a full chunk-2 completion claim.
+
+### Chunk 2 — delete native protocol implementation and default paths
+
+Deleted NativeVaultProtocolAdapter outright, plus VaultContainer.nativeHeader /
+nativeCheckedHeader and EncryptedBackup.nativeParse. VaultProtocolAdapter is now only a
+required capability, with no default constructor path in PasswordVault, VaultContainer or
+EncryptedBackup. Explicit policy now also flows through openEntries to its delegated open.
+Updated all affected app/test callers to supply SharedVaultProtocolAdapter, including the
+existing kit test files that already run inside the app test target. No replacement Swift
+parser, compatibility oracle or default/fallback was added. Header property projections,
+format constants and legacy PBKDF2 backup writing are separate remaining native concerns.
+
+Reworked shared-adapter tests to compare headers and routes directly with the independent
+portable-vault-protocol corpus, not a second Swift implementation or a self-comparison.
+Removed the duplicate backup-writer oracle comparison; retained shared framing assertions,
+existing independent golden-byte tests and wrong-route/password/version/tag rejections.
+Strengthened backup corpus assertions for lanes and salt. Updated source guards forbid the
+deleted implementation/helper names and all VaultProtocolAdapter default parameters.
+
+Because existing tests now enter through the required shared bridge, preserved the public
+backup parser error taxonomy there: shared SIZE -> truncated (oversize is rejected by count),
+VERSION -> unsupportedVersion, legacy PARAMETERS -> unsupportedIterations, Argon PARAMETERS
+-> invalidParameters. This is error projection using common parse outcomes/isBackup, not a
+new native parser. Existing golden error-category tests now use the shared adapter explicitly.
+
+Validation: **337/337 common/JCA/JVM**, **934 Python checks OK (2 skipped)**, all sandbox
+checks, boundaries and whitespace pass. Source-reviewed argument labels/order and rescanned
+all affected qualified call sites for explicit policy. Logs:
+`/tmp/protocol-deletion-{domain,python,sandbox}.log`. These are not Swift compilation or
+Apple ABI/runtime evidence. No Swift/Xcode builds were run, per the user constraint.
+
+This closes the prior slice's native protocol-oracle deletion gap. Chunk 2 still is not
+complete: native file/model/lifecycle and password-backup orchestration remain, and the
+cumulative Apple capability changes still need Apple Kotlin/Native/export/runtime evidence.
+
+### Chunk 2 — plaintext-only password opening for vault-copy restore
+
+Added VaultPasswordOpen.openContainer, a container-only operation that validates the full
+file before deriving credentials, invokes the existing shared password-open owner with no
+sidecar settings, and destroys its key-bearing result before returning plaintext-only
+output. Non-container/truncated data is rejected rather than routed to legacy credentials.
+Wrong passwords/tampered authenticated components return no plaintext; callers explicitly
+destroy the returned byte owner. File validation retains precedence over empty-password
+validation for this explicit container API, matching the preceding header-first helper.
+
+IosVaultCrypto.openContainerPassword now exposes this plaintext-only result. Deleted
+VaultContainer.deriveKey and its native derive-then-open password sequencing; VaultContainer
+open now forwards one required capability. Removed the superseded deriveContainerKey
+capability from Swift and Kotlin's Apple facade, not retained as an alternative key-export
+route. Updated both backup restore routes and app/kit test callers; container password-open
+no longer accepts a separate protocol-policy argument. Error projection remains native;
+format/derivation failure maps to corrupt and wrong password to authenticationFailed.
+Other password-open callers that actually need a session key retain their separate shared
+key-bearing result. Backup container opening no longer copies the derived key into Swift.
+
+Added JCA-backed plaintext-only opening against both independent Argon2id and PBKDF2
+container vectors, wrong passwords, header-salt tampering, truncation, legacy-file rejection,
+input preservation and output-copy/destruction checks. Replaced the obsolete Apple direct
+key-export test with a plaintext-only independent-vector test (unexecuted). Updated source
+guards require the combined common route and forbid the removed native key derivation API.
+Validation: **338/338 common/JCA/JVM**, **934 Python checks OK (2 skipped)**, all sandbox
+checks, boundaries and whitespace pass. Logs: `/tmp/vault-copy-open-{domain,python,sandbox}.log`.
+No Swift/Xcode builds were run; Apple Kotlin/Native compilation, ABI and runtime evidence
+remain pending. Native file/model/lifecycle orchestration and non-vault-copy backup crypto
+orchestration remain; this is not a full chunk-2 completion claim.
+
+### Chunk 2 — ordinary encrypted-backup password decryption moves to common
+
+Added BackupPasswordOpen, wired through IosVaultCrypto and the required openBackupPassword
+capability. Common validates password/size/header policy, selects Argon2id versus historical
+PBKDF2 once, derives the key and authenticates/decrypts the body. Container and LinSCP inputs
+are explicitly rejected by this owner, not interpreted as legacy backup headers. Historical
+PBKDF2 read ceilings and backup-specific header/error categories remain distinct from vault
+credential policy. Failure returns no plaintext; key, salt and encrypted temporaries are
+cleared. Successful output uses an explicit destroyable/copying byte owner.
+
+Deleted EncryptedBackup.open's Swift KDF switch, parameter projection into derivation,
+key-lifetime loop and decrypt sequence. The remaining ordinary-backup branch makes one
+required shared call, converts authenticated bytes to UTF-8 and clears its native plaintext
+buffer. SharedVaultCrypto only converts inputs/results and projects errors to existing
+invalidPassword/tooLarge/truncated/unsupportedVersion/unsupportedIterations/invalidParameters
+or authenticationFailed categories. There is no native decrypt fallback. The outer
+container/LinSCP route dispatch, UTF-8/native-model conversion and backup writers remain
+separate orchestration/deletion targets; this slice does not claim their cutover.
+
+Added JCA-backed tests for the independent current Argon2id vector, legacy golden backup,
+wrong password, nonce/ciphertext/tag tampering, output copies/destruction, borrowed input
+preservation and malformed size/version/parameter/password rejection categories. Added an
+Apple Kotlin independent-vector/wrong-password bridge test (unexecuted). Source guards
+require production delegation and forbid native backup KDF/key orchestration in open.
+Validation: **340/340 common/JCA/JVM**, **935 Python checks OK (2 skipped)**, all sandbox
+checks, boundaries and whitespace pass. Logs: `/tmp/backup-password-{domain,python,sandbox}.log`.
+No Swift/Xcode builds were run. Apple Kotlin/Native compilation, exported bridge ABI and
+runtime evidence remain pending; native file/model/lifecycle orchestration still prevents
+full chunk-2 completion.
+
+### Chunk 2 — fresh backup writing adopts the existing common writer
+
+Wired Apple manual export's sealWithFreshParameters to the existing common
+EncryptedBackupWriter(VaultBackupEncryption(engine)), already used by shared automatic
+backup. Deleted Swift's fresh salt/nonce acquisition, default parameter selection and
+native deterministic-writer sequencing from that path. Removed its protocolPolicy argument
+and updated manual-export/test callers; there is no parallel fresh writer or fallback.
+The common owner controls current OOTP header construction, entropy, derivation, encryption,
+framing and temporary-buffer cleanup for both paths.
+
+Added typed common password/size validation failures and a nonthrowing sealResult output
+owner for the Apple boundary. Existing throwing seal remains the automatic-backup API, not
+a native compatibility implementation. Both enter the same writer algorithm. Invalid
+password/size project to existing public errors; capability failures project to crypto
+failure. Result outputs copy at the boundary and support explicit destruction. Mutable
+intermediates are cleared; immutable password/document strings retain existing limitations.
+
+Added checked-result tests for independent output copies, repeated destruction, pre-entropy
+password/size rejection and entropy/derivation/sealing failure categories with no output.
+Existing writer tests still cover exact framing/parameters, exceptional cleanup and the
+independent Argon2/AES-GCM vector. Added an Apple Kotlin fresh-write/read round-trip test
+(unexecuted). Validation: **341/341 common/JCA/JVM**, **936 Python checks OK (2 skipped)**,
+all sandbox checks, boundaries and whitespace pass. Logs:
+`/tmp/fresh-backup-{domain,python,sandbox}.log`. No Swift/Xcode builds were run; Apple
+Kotlin/Native compilation, exported bridge ABI and runtime evidence remain pending.
+
+Remaining native backup concerns include explicit deterministic/legacy writer helpers,
+outer route dispatch and UTF-8/model projection. Native vault file/model/lifecycle
+orchestration still prevents full chunk-2 completion; this slice does not certify cutover.
+
+### Chunk 2 — delete test-only deterministic Swift backup writers
+
+Source inspection confirmed EncryptedBackup.sealArgon2id and legacy seal were called only
+by tests after fresh export adoption. Deleted both production Swift APIs and their
+big-endian framing helper rather than creating shared compatibility APIs to support obsolete
+native tests. No production export feature was removed: current manual/automatic writing
+already uses EncryptedBackupWriter, and legacy backup reading remains supported.
+
+Moved deterministic golden-byte evidence into Kotlin/JCA: current Argon2id uses the real
+common writer with injected fixture entropy and compares the entire original golden file;
+legacy PBKDF2 verifies historical full-key derivation/framing in test code only. No legacy
+writer was added to common production. Swift golden-reader checks remain. The app policy
+writer/tamper test now exercises the actual shared fresh writer, not a deterministic native
+API. Updated stale source guards to require shared delegation and reject native KDF calls.
+
+Validation: **342/342 common/JCA/JVM**, including both full golden-file byte comparisons;
+**937 Python checks OK (2 skipped)**, all sandbox checks, boundaries and whitespace pass.
+Logs: `/tmp/writer-deletion-{domain,python,sandbox}.log`. No Swift/Xcode builds were run;
+Apple Kotlin/Native compilation, bridge ABI and runtime verification remain pending.
+
+Remaining native backup work includes outer route dispatch, pre063 SHA-256/decrypt sequencing
+and UTF-8/model projection; vault file/model/lifecycle orchestration also remains. This
+closes deterministic/legacy native-writer deletion, not full chunk-2 completion.
+
+### Chunk 2 — explicit pre-0.6.3 backup decryption moves to common
+
+Added BackupPasswordOpen.openPre063 and wired the required Apple openPre063Backup capability.
+Common validates password and explicit historical-route eligibility using VaultProtocol,
+encodes the password, hashes it with SHA-256 and authenticates/decrypts once. It clears the
+encoded password and key on success/failure; failure returns no plaintext. The existing
+ordinary-backup open method never invokes this historical route. Container/current-OOTP
+headers and too-short input cannot enter its crypto execution. Historical selection
+semantics remain explicit; there is no authentication-failure fallback.
+
+Deleted EncryptedBackup.openSelected's native pre063 password guard, hash, key-lifetime loop
+and primitive decrypt sequence. Its pre063 case now forwards one shared operation. Swift
+still dispatches the outer route and projects UTF-8/models; SharedVaultCrypto only converts
+buffers, maps stable failures and destroys result handles. No native fallback was retained.
+
+Added JCA-backed opening against the independent historical andOTP fixture, wrong password,
+nonce/ciphertext/tag tampering, input preservation, output copies/destruction and rejection
+by ordinary backup opening. Added provider probes proving modern/truncated inputs reject
+before hashing and password/key temporaries clear after primitive failure. Added an Apple
+Kotlin bridge round-trip/rejection test (unexecuted). Validation: **344/344 common/JCA/JVM**,
+**938 Python checks OK (2 skipped)**, all sandbox checks, boundaries and whitespace pass.
+Logs: `/tmp/pre063-{domain,python,sandbox}.log`. No Swift/Xcode builds were run; Apple
+Kotlin/Native compilation, bridge ABI and runtime validation remain pending.
+
+Remaining work includes native outer backup dispatch/UTF-8/model projection and vault
+file/model/lifecycle orchestration. This closes the historical native key/decrypt sequence,
+not full chunk-2 completion.

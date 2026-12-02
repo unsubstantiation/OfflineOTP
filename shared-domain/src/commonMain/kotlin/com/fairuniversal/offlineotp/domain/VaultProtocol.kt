@@ -47,6 +47,10 @@ class VaultProtocol {
         if (totalBytes !in OVERHEAD_BYTES + 1..MAX_DOCUMENT_BYTES || prefix.size < HEADER_BYTES) return bad(ProtocolFailure.SIZE)
         return checkedVault(prefix.copyOfRange(0, HEADER_BYTES))
     }
+    /** Validate an isolated descriptor without inventing a total container size. */
+    fun vaultDescriptor(bytes: ByteArray): ProtocolHeaderResult =
+        if (bytes.size != HEADER_BYTES) bad(ProtocolFailure.SIZE) else checkedVault(bytes.copyOf())
+
     fun makeVaultHeader(kdf: String, salt: ByteArray, memoryKiB: Int, iterations: Int, parallelism: Int): ProtocolHeaderResult {
         if (salt.size != 16) return bad(ProtocolFailure.PARAMETERS)
         val algorithm = when (kdf) { "argon2id" -> 1; "pbkdf2" -> 2; else -> return bad(ProtocolFailure.PARAMETERS) }

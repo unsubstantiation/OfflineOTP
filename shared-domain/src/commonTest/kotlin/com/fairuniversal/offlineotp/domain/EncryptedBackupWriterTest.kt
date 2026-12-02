@@ -23,6 +23,25 @@ class EncryptedBackupWriterTest {
             return (nonce + ByteArray(plain.size + if (fail == "shortCipher") 15 else 16) { 9 }).also { owned.add(it) }
         }
     }
+    @Test fun checkedResultOwnsOutputAndPreservesFailureCategoriesWithoutFallback() {
+        val crypto = Crypto()
+        val result = EncryptedBackupWriter(crypto).sealResult("secret", "[]")
+        assertNull(result.failure)
+        val bytes = assertNotNull(result.bytes()); bytes.fill(0)
+        assertEquals(60, assertNotNull(result.bytes()).size)
+        assertEquals(79, assertNotNull(result.bytes())[0].toInt())
+        result.destroy(); result.destroy(); assertNull(result.bytes())
+        assertTrue(crypto.owned.all { owned -> owned.all { it == 0.toByte() } })
+        val invalid = Crypto(); val writer = EncryptedBackupWriter(invalid)
+        assertEquals(BackupWriteFailure.PASSWORD, writer.sealResult("", "[]").failure)
+        assertEquals(BackupWriteFailure.PASSWORD, writer.sealResult("\uD800", "[]").failure)
+        assertEquals(BackupWriteFailure.SIZE, writer.sealResult("secret", "x".repeat(VaultProtocol.MAX_DOCUMENT_BYTES)).failure)
+        assertEquals(0, invalid.randomCalls)
+        for (failure in listOf("random1", "random2", "derive", "seal", "shortCipher")) {
+            val failed = EncryptedBackupWriter(Crypto().apply { fail = failure }).sealResult("secret", "[]")
+            assertEquals(BackupWriteFailure.CRYPTO, failed.failure); assertNull(failed.bytes())
+        }
+    }
     @Test fun framingAndParametersMatchCurrentExportProtocolAndOwnedBuffersAreCleared() {
         val crypto = Crypto()
         val result = EncryptedBackupWriter(crypto).seal("secret", "日本語")

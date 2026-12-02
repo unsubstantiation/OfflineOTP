@@ -78,7 +78,7 @@ final class GoldenVaultTests: XCTestCase {
                      "desktop-note-export.json.aes", "desktop-ssh-export.json.aes",
                      "desktop-privacy-export.json.aes"] {
             let text = try EncryptedBackup.open(crypto: SharedVaultCrypto.make(), documents: SharedEntryDocumentAdapter(), password: GoldenCorpus.password,
-                                                data: try GoldenCorpus.golden(name))
+                                                data: try GoldenCorpus.golden(name), protocolPolicy: SharedVaultProtocolAdapter())
             let once = try SharedEntryDocumentAdapter().encode(try SharedEntryDocumentAdapter().decode(text))
             let twice = try SharedEntryDocumentAdapter().encode(try SharedEntryDocumentAdapter().decode(once))
             XCTAssertEqual(once, twice, "\(name) does not round-trip stably")

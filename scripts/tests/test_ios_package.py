@@ -263,9 +263,11 @@ class IosPackageTest(unittest.TestCase):
         self.assertEqual(1_000_000, kotlin_const("Utilities/EncryptedBackupHeader.kt",
                                                  "MAX_ITERATIONS"))
         self.assertIn("maxReadIterations = 1_000_000", backup)
-        # Backup keys use the full 32-byte KDF output (Argon2id for new writes, PBKDF2 for legacy).
-        self.assertIn("crypto.argon2id(", backup)
-        self.assertIn("pbkdf2(password: password, salt: salt, iterations: iterations)", backup)
+        # Backup derivation is shared; Swift must not recreate deterministic writer KDF policy.
+        self.assertIn("crypto.sealFreshBackup(password: password, document: plain)", backup)
+        self.assertIn("crypto.openBackupPassword(password: password, bytes: data)", backup)
+        self.assertNotIn("crypto.argon2id(", backup)
+        self.assertNotIn("crypto.pbkdf2(", backup)
 
     def test_the_input_bounds_match_input_policy(self):
         policy = (SOURCES / "InputPolicy.swift").read_text(encoding="utf-8")

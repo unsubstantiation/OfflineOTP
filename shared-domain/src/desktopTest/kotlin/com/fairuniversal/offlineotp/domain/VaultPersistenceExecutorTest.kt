@@ -42,6 +42,51 @@ class VaultPersistenceExecutorTest {
         key: ByteArray = this.key, previous: ByteArray? = null, document: String = "[]") =
         engine.commit(live, backup, candidate, key, document, expected, previous, keep, init)
 
+    @Test fun settingsPublicationFailureQuarantinesWithoutTouchingPromotedOrRollbackBytes() {
+        val engine = VaultPersistenceExecutor(crypto)
+        val live = Store(sealed()); val backup = Store()
+        val prior = checkNotNull(live.bytes).copyOf()
+        val candidate = sealed()
+        var publications = 0
+        val publication = object : VaultSettingsPublication {
+            override fun publish() {
+                publications++
+                assertContentEquals(candidate, live.bytes)
+                assertContentEquals(prior, backup.bytes)
+                error("private path")
+            }
+        }
+        val failure = engine.commit(live, backup, candidate, key, "[]", prior, null, true, false, publication)
+        assertEquals(PersistenceExecutionFailure.RECOVERY_REQUIRED, failure.failure)
+        assertTrue(engine.recoveryRequired)
+        assertEquals(1, publications)
+        assertContentEquals(prior, backup.bytes)
+        assertContentEquals(candidate, live.bytes)
+        val writes = live.writes
+        assertFalse(engine.commit(live, backup, sealed(), key, "[]", candidate, null, true, false, publication).saved)
+        assertFalse(engine.backup(live, backup, key).saved)
+        assertEquals(1, publications)
+        assertEquals(writes, live.writes)
+        assertContentEquals(prior, backup.bytes)
+    }
+    @Test fun publicationRunsOnlyAfterExactPromotionReadbackAndNeverOnConflictOrFailure() {
+        for (failWrite in listOf(false, true)) {
+            val engine = VaultPersistenceExecutor(crypto)
+            val live = Store().apply { corrupt = failWrite }
+            val backup = Store()
+            val candidate = sealed()
+            var publications = 0
+            val publication = object : VaultSettingsPublication {
+                override fun publish() { publications++; assertContentEquals(candidate, live.bytes) }
+            }
+            val result = engine.commit(live, backup, candidate, key, "[]", null, null, false, true, publication)
+            assertEquals(!failWrite, result.saved)
+            assertEquals(if (failWrite) 0 else 1, publications)
+            assertFalse(engine.commit(live, backup, candidate, key, "[]", null, null, false, true, publication).saved)
+            assertEquals(if (failWrite) 0 else 1, publications)
+        }
+    }
+
     @Test fun initializationVerifiesExactCandidateAndRejectsExistingRecoveryArtifacts() {
         val engine = VaultPersistenceExecutor(crypto); val live = Store(); val backup = Store()
         assertFalse(commit(engine, live, backup, sealed(replacementKey), init = true).saved)

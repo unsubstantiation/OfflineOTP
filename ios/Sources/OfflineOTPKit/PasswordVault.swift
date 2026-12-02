@@ -20,6 +20,9 @@ public protocol KeyValueSettings: AnyObject {
     func integer(_ key: String) -> Int?
     func setInteger(_ key: String, _ value: Int)
 
+    /// Required whole-snapshot publication. Transaction-critical failures must propagate.
+    func publish(strings: [String: String], integers: [String: Int]) throws
+
     /// Deletes a value.
     ///
     /// Settings import/reset needs to distinguish an absent value from a stored default.
@@ -73,7 +76,7 @@ public final class PasswordVault {
     private let persistence: PersistenceAdapter
 
     public init(crypto: VaultCrypto, documents: EntryDocumentAdapter, vaultFile: AtomicByteStore, backupFile: AtomicByteStore, settings: KeyValueSettings,
-                protocolPolicy: VaultProtocolAdapter = NativeVaultProtocolAdapter(),
+                protocolPolicy: VaultProtocolAdapter,
                 persistence: PersistenceAdapter) {
         self.vaultFile = vaultFile
         self.backupFile = backupFile
@@ -126,8 +129,8 @@ public final class PasswordVault {
         }
         let candidateSettings = CredentialSettings()
         let key = try provisionCredentials(password: password, target: candidateSettings)
-        try writeEncrypted(key: key, entries: entries, newHeader: VaultContainer.fromSettings(candidateSettings, protocolPolicy: protocolPolicy), initialize: true)
-        candidateSettings.publish(to: settings)
+        try writeEncrypted(key: key, entries: entries, newHeader: VaultContainer.fromSettings(candidateSettings, crypto: crypto), initialize: true,
+            publication: { try candidateSettings.publish(to: self.settings) })
     }
 
     /// Verifies the password against the stored verifier, then decrypts the vault.
@@ -137,11 +140,21 @@ public final class PasswordVault {
         guard !password.isEmpty else { throw VaultOpenError.authenticationFailed }
         let bytes: Data
         do { bytes = try vaultFile.read() } catch { throw VaultOpenError.ioFailure }
-        let key: [UInt8]
-        if VaultContainer.isContainer(bytes) {
-            key = try VaultContainer.deriveKey(crypto: crypto, password: password, header: VaultContainer.header(bytes, protocolPolicy: protocolPolicy))
-        } else { key = try deriveSessionKey(password: password) }
-        return try decrypt(key: key, bytes: bytes)
+        var strings: [String: String] = [:]
+        var integers: [String: Int] = [:]
+        for key in [VaultSettingsKeys.authSalt, VaultSettingsKeys.authCredentials, VaultSettingsKeys.authKdf] {
+            strings[key] = settings.string(key)
+        }
+        for key in [VaultSettingsKeys.authMemoryKiB, VaultSettingsKeys.authIterations, VaultSettingsKeys.authParallelism] {
+            integers[key] = settings.integer(key)
+        }
+        let opened = try crypto.openPassword(password: password, bytes: bytes, strings: strings, integers: integers)
+        var plaintext = opened.plaintext
+        defer { plaintext.resetBytes(in: 0..<plaintext.count) }
+        do {
+            guard let text = String(data: plaintext, encoding: .utf8) else { throw VaultOpenError.corrupt }
+            return Unlocked(entries: try documents.decode(text), key: opened.key)
+        } catch { throw VaultOpenError.corrupt }
     }
 
     /// Unlocks with an already-derived key (the hardware-unlock counterpart): no password
@@ -183,8 +196,8 @@ public final class PasswordVault {
             let candidateSettings = CredentialSettings()
             let newKey = try provisionCredentials(password: newPassword, target: candidateSettings)
             do {
-                try writeEncrypted(key: newKey, entries: unlocked.entries, newHeader: VaultContainer.fromSettings(candidateSettings, protocolPolicy: protocolPolicy), keepBackup: true, previousKey: unlocked.key)
-                candidateSettings.publish(to: settings)
+                try writeEncrypted(key: newKey, entries: unlocked.entries, newHeader: VaultContainer.fromSettings(candidateSettings, crypto: crypto), keepBackup: true, previousKey: unlocked.key,
+                    publication: { try candidateSettings.publish(to: self.settings) })
                 return Unlocked(entries: unlocked.entries, key: newKey)
             } catch {
                 throw error
@@ -201,7 +214,7 @@ public final class PasswordVault {
         storageLock.lock(); defer { storageLock.unlock() }
         let bytes = try vaultFile.read()
         guard VaultContainer.isContainer(bytes) else { throw VaultWriteError.invalidInput }
-        var plaintext = try VaultContainer.openWithKey(crypto: crypto, key, data: bytes, protocolPolicy: protocolPolicy)
+        var plaintext = try VaultContainer.openWithKey(crypto: crypto, key, data: bytes)
         defer { plaintext.resetBytes(in: 0..<plaintext.count) }
         return bytes
     }
@@ -212,94 +225,21 @@ public final class PasswordVault {
         let opened = try open(password: password)
         let prior = try vaultFile.read()
         if VaultContainer.isContainer(prior) { return }
-        let descriptor = try VaultContainer.fromSettings(settings, protocolPolicy: protocolPolicy)
+        let descriptor = try VaultContainer.fromSettings(settings, crypto: crypto)
         var plaintext = try crypto.open(prior, key: opened.key)
         defer { plaintext.resetBytes(in: 0..<plaintext.count) }
-        let migrated = try VaultContainer.seal(crypto: crypto, key: opened.key, header: descriptor, plaintext: plaintext, protocolPolicy: protocolPolicy)
+        let migrated = try VaultContainer.seal(crypto: crypto, key: opened.key, header: descriptor, plaintext: plaintext)
         guard let document = String(data: plaintext, encoding: .utf8) else { throw VaultWriteError.invalidInput }
         try persistence.commit(vault: vaultFile, backup: backupFile, candidate: migrated, key: opened.key,
-            document: document, expectedCurrent: prior, previousKey: opened.key, keepBackup: true, initialize: false)
+            document: document, expectedCurrent: prior, previousKey: opened.key, keepBackup: true, initialize: false, publication: nil)
     }
 
     // MARK: - Internals
 
     private func provisionCredentials(password: String, target: KeyValueSettings) throws -> [UInt8] {
-        let salt = try crypto.randomBytes(VaultCrypto.argon2SaltBytes)
-        let memoryKiB = VaultCrypto.argon2MemoryKiB
-        let iterations = VaultCrypto.argon2Iterations
-        let parallelism = VaultCrypto.argon2Parallelism
-        let credentials = try crypto.argon2idCredentials(
-            password: password,
-            salt: salt,
-            memoryKiB: memoryKiB,
-            iterations: iterations,
-            parallelism: parallelism
-        )
-        target.setString(VaultSettingsKeys.authMethod, "password")
-        target.setString(VaultSettingsKeys.encryption, "password")
-        target.setString(VaultSettingsKeys.authKdf, VaultCrypto.kdfArgon2id)
-        target.setString(VaultSettingsKeys.authCredentials,
-                           VaultCrypto.base64URLEncode(credentials.verifier))
-        target.setString(VaultSettingsKeys.authSalt, VaultCrypto.base64URLEncode(salt))
-        target.setInteger(VaultSettingsKeys.authMemoryKiB, memoryKiB)
-        target.setInteger(VaultSettingsKeys.authIterations, iterations)
-        target.setInteger(VaultSettingsKeys.authParallelism, parallelism)
-        return credentials.key
-    }
-
-    private func deriveSessionKey(password: String) throws -> [UInt8] {
-        guard let saltText = settings.string(VaultSettingsKeys.authSalt),
-              let verifierText = settings.string(VaultSettingsKeys.authCredentials),
-              let salt = VaultCrypto.base64URLDecode(saltText),
-              let verifier = VaultCrypto.base64URLDecode(verifierText),
-              !salt.isEmpty, !verifier.isEmpty else {
-            throw VaultOpenError.corrupt
-        }
-        let rawKdf = settings.string(VaultSettingsKeys.authKdf)?
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-            .lowercased() ?? ""
-        let kdf = rawKdf.isEmpty ? VaultCrypto.kdfPbkdf2 : rawKdf
-
-        let credentials: VaultCrypto.Credentials
-        switch kdf {
-        case VaultCrypto.kdfArgon2id:
-            let memoryKiB = settings.integer(VaultSettingsKeys.authMemoryKiB)
-                ?? VaultCrypto.argon2MemoryKiB
-            let iterations = settings.integer(VaultSettingsKeys.authIterations)
-                ?? VaultCrypto.argon2Iterations
-            let parallelism = settings.integer(VaultSettingsKeys.authParallelism)
-                ?? VaultCrypto.argon2Parallelism
-            do {
-                credentials = try crypto.argon2idCredentials(
-                    password: password,
-                    salt: salt,
-                    memoryKiB: memoryKiB,
-                    iterations: iterations,
-                    parallelism: parallelism
-                )
-            } catch {
-                throw VaultOpenError.corrupt
-            }
-        case VaultCrypto.kdfPbkdf2:
-            let iterations = settings.integer(VaultSettingsKeys.authIterations)
-                ?? VaultCrypto.minAuthIterations
-            do {
-                credentials = try crypto.credentials(
-                    password: password,
-                    salt: salt,
-                    iterations: iterations
-                )
-            } catch {
-                throw VaultOpenError.corrupt
-            }
-        default:
-            throw VaultOpenError.corrupt
-        }
-
-        guard crypto.constantTimeEquals(verifier, credentials.verifier) else {
-            throw VaultOpenError.authenticationFailed
-        }
-        return credentials.key
+        let provision = try crypto.provisionCredentials(password: password)
+        try target.publish(strings: provision.strings, integers: provision.integers)
+        return provision.key
     }
 
     private func decrypt(key: [UInt8], bytes: Data? = nil) throws -> Unlocked {
@@ -311,7 +251,7 @@ public final class PasswordVault {
         }
         var plain: Data
         do {
-            if VaultContainer.isContainer(sealed) { plain = try VaultContainer.openWithKey(crypto: crypto, key, data: sealed, protocolPolicy: protocolPolicy) }
+            if VaultContainer.isContainer(sealed) { plain = try VaultContainer.openWithKey(crypto: crypto, key, data: sealed) }
             else { plain = try crypto.open(sealed, key: key) }
         } catch VaultCryptoError.authenticationFailed {
             throw VaultOpenError.authenticationFailed
@@ -330,7 +270,8 @@ public final class PasswordVault {
     }
 
     private func writeEncrypted(key: [UInt8], entries: [Entry], newHeader: VaultContainer.Header? = nil,
-                                initialize: Bool = false, keepBackup: Bool = false, previousKey: [UInt8]? = nil) throws {
+                                initialize: Bool = false, keepBackup: Bool = false, previousKey: [UInt8]? = nil,
+                                publication: (() throws -> Void)? = nil) throws {
         let text: String
         do { text = try documents.encode(entries) } catch { throw VaultWriteError.invalidInput }
         var plain = Data(text.utf8)
@@ -343,10 +284,10 @@ public final class PasswordVault {
                 descriptor = try VaultContainer.header(prior, protocolPolicy: protocolPolicy)
             }
             let ciphertext: Data
-            if let descriptor { ciphertext = try VaultContainer.seal(crypto: crypto, key: key, header: descriptor, plaintext: plain, protocolPolicy: protocolPolicy) }
+            if let descriptor { ciphertext = try VaultContainer.seal(crypto: crypto, key: key, header: descriptor, plaintext: plain) }
             else { ciphertext = try crypto.sealWithRandomNonce(plain, key: key) }
             try persistence.commit(vault: vaultFile, backup: backupFile, candidate: ciphertext, key: key, document: text,
-                expectedCurrent: prior, previousKey: previousKey, keepBackup: keepBackup, initialize: initialize)
+                expectedCurrent: prior, previousKey: previousKey, keepBackup: keepBackup, initialize: initialize, publication: publication)
         } catch let error as VaultWriteError { throw error }
         catch { throw VaultWriteError.ioFailure }
     }
@@ -380,8 +321,11 @@ private final class CredentialSettings: KeyValueSettings {
     func integer(_ key: String) -> Int? { ints[key] }
     func setString(_ key: String, _ value: String) { strings[key] = value }
     func setInteger(_ key: String, _ value: Int) { ints[key] = value }
-    func publish(to target: KeyValueSettings) {
-        for (key, value) in strings { target.setString(key, value) }
-        for (key, value) in ints { target.setInteger(key, value) }
+    func publish(strings: [String: String], integers: [String: Int]) throws {
+        self.strings.merge(strings) { _, new in new }
+        self.ints.merge(integers) { _, new in new }
+    }
+    func publish(to target: KeyValueSettings) throws {
+        try target.publish(strings: strings, integers: ints)
     }
 }

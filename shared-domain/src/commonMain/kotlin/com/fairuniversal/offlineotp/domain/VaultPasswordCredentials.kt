@@ -51,6 +51,13 @@ class VaultPasswordCredentials(private val derivation: VaultPasswordDerivation) 
         } finally { salt.fill(0) }
     }
 
+    /** Native callers pass the exact public header, never unpacked parameters or sidecar defaults. */
+    @Throws(Exception::class)
+    fun deriveDescriptor(password: String, bytes: ByteArray): VaultCredentials {
+        val header = requireNotNull(VaultProtocol().vaultDescriptor(bytes).header) { "Invalid vault descriptor" }
+        return deriveHeader(password, header)
+    }
+
     /** Null means a wrong verifier, not permission to try a different KDF or key. */
     @Throws(Exception::class)
     fun authenticate(password: String, kdf: String, salt: ByteArray, verifier: ByteArray,

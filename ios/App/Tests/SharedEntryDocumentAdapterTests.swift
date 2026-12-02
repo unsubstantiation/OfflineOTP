@@ -48,7 +48,7 @@ final class SharedEntryDocumentAdapterTests: XCTestCase {
         let adapter = SharedEntryDocumentAdapter()
         var entry = try XCTUnwrap(adapter.decode(source).first)
         XCTAssertNoThrow(try EncryptedBackup.openSelected(crypto: SharedVaultCrypto.make(), documents: adapter, password: "", data: Data(source.utf8),
-            format: "andotp", andOtpVariant: "plain"))
+            format: "andotp", andOtpVariant: "plain", protocolPolicy: SharedVaultProtocolAdapter()))
         let original = entry.validatedExtensionFields
         entry = try fixturePatch(entry, "label", .string("edited"))
         let edited = try XCTUnwrap(adapter.decode(adapter.encode([entry])).first)

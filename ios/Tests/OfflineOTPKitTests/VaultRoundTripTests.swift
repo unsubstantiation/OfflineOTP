@@ -13,7 +13,7 @@ final class VaultRoundTripTests: XCTestCase {
         let vaultStore = MemoryByteStore(data: nil)
         let backupStore = MemoryByteStore(data: nil)
         let settings = MemorySettings()
-        let vault = PasswordVault(crypto: SharedVaultCrypto.make(), documents: SharedEntryDocumentAdapter(), vaultFile: vaultStore, backupFile: backupStore, settings: settings, persistence: SharedPersistenceAdapter())
+        let vault = PasswordVault(crypto: SharedVaultCrypto.make(), documents: SharedEntryDocumentAdapter(), vaultFile: vaultStore, backupFile: backupStore, settings: settings, protocolPolicy: SharedVaultProtocolAdapter(), persistence: SharedPersistenceAdapter())
         try vault.create(password: "correct horse battery")
         return (vault, vaultStore, backupStore)
     }
@@ -46,7 +46,7 @@ final class VaultRoundTripTests: XCTestCase {
         let settings = MemorySettings()
         let vault = PasswordVault(crypto: SharedVaultCrypto.make(), documents: SharedEntryDocumentAdapter(), vaultFile: MemoryByteStore(data: nil),
                                   backupFile: MemoryByteStore(data: nil),
-                                  settings: settings, persistence: SharedPersistenceAdapter())
+                                  settings: settings, protocolPolicy: SharedVaultProtocolAdapter(), persistence: SharedPersistenceAdapter())
         try vault.create(password: "correct horse battery")
 
         XCTAssertEqual(settings.string(VaultSettingsKeys.authMethod), "password")
@@ -70,7 +70,7 @@ final class VaultRoundTripTests: XCTestCase {
         let store = MemoryByteStore(data: nil)
         let vault = PasswordVault(crypto: SharedVaultCrypto.make(), documents: SharedEntryDocumentAdapter(), vaultFile: store,
                                   backupFile: MemoryByteStore(data: nil),
-                                  settings: settings, persistence: SharedPersistenceAdapter())
+                                  settings: settings, protocolPolicy: SharedVaultProtocolAdapter(), persistence: SharedPersistenceAdapter())
         try vault.create(password: "correct horse battery")
         settings.setString(VaultSettingsKeys.authKdf, "scrypt")
         XCTAssertNoThrow(try vault.open(password: "correct horse battery"))
@@ -193,7 +193,7 @@ final class VaultRoundTripTests: XCTestCase {
     func testAnEmptyPasswordIsRefused() {
         let vault = PasswordVault(crypto: SharedVaultCrypto.make(), documents: SharedEntryDocumentAdapter(), vaultFile: MemoryByteStore(data: nil),
                                   backupFile: MemoryByteStore(data: nil),
-                                  settings: MemorySettings(), persistence: SharedPersistenceAdapter())
+                                  settings: MemorySettings(), protocolPolicy: SharedVaultProtocolAdapter(), persistence: SharedPersistenceAdapter())
         XCTAssertThrowsError(try vault.create(password: "")) { error in
             XCTAssertEqual(error as? VaultWriteError, .invalidInput)
         }
@@ -213,7 +213,7 @@ final class VaultRoundTripTests: XCTestCase {
         // failed authentication would make the user retype a password that was never the problem.
         let store = MemoryByteStore(data: Data([0, 1, 2, 3]))
         let vault = PasswordVault(crypto: SharedVaultCrypto.make(), documents: SharedEntryDocumentAdapter(), vaultFile: store, backupFile: MemoryByteStore(data: nil),
-                                  settings: MemorySettings(), persistence: SharedPersistenceAdapter())
+                                  settings: MemorySettings(), protocolPolicy: SharedVaultProtocolAdapter(), persistence: SharedPersistenceAdapter())
         XCTAssertThrowsError(try vault.open(password: "anything")) { error in
             XCTAssertEqual(error as? VaultOpenError, .corrupt)
         }
@@ -244,7 +244,7 @@ final class VaultRoundTripTests: XCTestCase {
         let first = PasswordVault(crypto: SharedVaultCrypto.make(), documents: SharedEntryDocumentAdapter(),
             vaultFile: FileByteStore(url: directory.appendingPathComponent("secrets.dat")),
             backupFile: FileByteStore(url: directory.appendingPathComponent("secrets.dat.bck")),
-            settings: PropertyListSettings(url: directory.appendingPathComponent("vault.plist")), persistence: SharedPersistenceAdapter())
+            settings: PropertyListSettings(url: directory.appendingPathComponent("vault.plist")), protocolPolicy: SharedVaultProtocolAdapter(), persistence: SharedPersistenceAdapter())
         try first.create(password: "correct horse battery")
         let unlocked = try first.open(password: "correct horse battery")
         try first.save(key: unlocked.key, entries: [try totpEntry()])
@@ -253,7 +253,7 @@ final class VaultRoundTripTests: XCTestCase {
         let second = PasswordVault(crypto: SharedVaultCrypto.make(), documents: SharedEntryDocumentAdapter(),
             vaultFile: FileByteStore(url: directory.appendingPathComponent("secrets.dat")),
             backupFile: FileByteStore(url: directory.appendingPathComponent("secrets.dat.bck")),
-            settings: PropertyListSettings(url: directory.appendingPathComponent("vault.plist")), persistence: SharedPersistenceAdapter())
+            settings: PropertyListSettings(url: directory.appendingPathComponent("vault.plist")), protocolPolicy: SharedVaultProtocolAdapter(), persistence: SharedPersistenceAdapter())
         let reopened = try second.open(password: "correct horse battery")
         XCTAssertEqual(reopened.entries.count, 1)
         // The stored seed still produces the expected code after a relaunch through real files.

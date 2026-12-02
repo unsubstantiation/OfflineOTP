@@ -22,7 +22,7 @@ final class PersistenceInterruptionTests: XCTestCase {
     func testFailedCreateNeverPublishesCredentials() {
         let file = Store(); file.failBefore = true
         let settings = MemorySettings()
-        let vault = PasswordVault(crypto: SharedVaultCrypto.make(), documents: SharedEntryDocumentAdapter(), vaultFile: file, backupFile: Store(), settings: settings, persistence: SharedPersistenceAdapter())
+        let vault = PasswordVault(crypto: SharedVaultCrypto.make(), documents: SharedEntryDocumentAdapter(), vaultFile: file, backupFile: Store(), settings: settings, protocolPolicy: SharedVaultProtocolAdapter(), persistence: SharedPersistenceAdapter())
         XCTAssertThrowsError(try vault.create(password: "original-password"))
         XCTAssertNil(settings.string(VaultSettingsKeys.authSalt))
         XCTAssertFalse(file.exists())
@@ -30,7 +30,7 @@ final class PersistenceInterruptionTests: XCTestCase {
 
     func testLegacyRekeyKeepsOriginalSettingsUntilPromotion() throws {
         let file = Store(), backup = Store(), settings = MemorySettings()
-        let vault = PasswordVault(crypto: SharedVaultCrypto.make(), documents: SharedEntryDocumentAdapter(), vaultFile: file, backupFile: backup, settings: settings, persistence: SharedPersistenceAdapter())
+        let vault = PasswordVault(crypto: SharedVaultCrypto.make(), documents: SharedEntryDocumentAdapter(), vaultFile: file, backupFile: backup, settings: settings, protocolPolicy: SharedVaultProtocolAdapter(), persistence: SharedPersistenceAdapter())
         try vault.create(password: "original-password")
         let opened = try vault.open(password: "original-password")
         file.bytes = try SharedVaultCrypto.make().sealWithRandomNonce(Data("[]".utf8), key: opened.key)
@@ -44,20 +44,20 @@ final class PersistenceInterruptionTests: XCTestCase {
 
     func testAcknowledgmentFailureAfterRekeyDoesNotOverwriteRecoverableCandidate() throws {
         let file = Store(), backup = Store(), settings = MemorySettings()
-        let vault = PasswordVault(crypto: SharedVaultCrypto.make(), documents: SharedEntryDocumentAdapter(), vaultFile: file, backupFile: backup, settings: settings, persistence: SharedPersistenceAdapter())
+        let vault = PasswordVault(crypto: SharedVaultCrypto.make(), documents: SharedEntryDocumentAdapter(), vaultFile: file, backupFile: backup, settings: settings, protocolPolicy: SharedVaultProtocolAdapter(), persistence: SharedPersistenceAdapter())
         try vault.create(password: "original-password")
         let prior = try file.read(), salt = settings.string(VaultSettingsKeys.authSalt)
         file.failAfter = true
         XCTAssertThrowsError(try vault.changePassword(currentPassword: "original-password", newPassword: "replacement-password"))
         XCTAssertEqual(try backup.read(), prior)
         XCTAssertEqual(settings.string(VaultSettingsKeys.authSalt), salt)
-        let recovered = PasswordVault(crypto: SharedVaultCrypto.make(), documents: SharedEntryDocumentAdapter(), vaultFile: file, backupFile: Store(), settings: MemorySettings(), persistence: SharedPersistenceAdapter())
+        let recovered = PasswordVault(crypto: SharedVaultCrypto.make(), documents: SharedEntryDocumentAdapter(), vaultFile: file, backupFile: Store(), settings: MemorySettings(), protocolPolicy: SharedVaultProtocolAdapter(), persistence: SharedPersistenceAdapter())
         XCTAssertNoThrow(try recovered.open(password: "replacement-password"))
     }
 
     func testMigrationBackupFailureNeverPromotes() throws {
         let file = Store(), backup = Store(), settings = MemorySettings()
-        let vault = PasswordVault(crypto: SharedVaultCrypto.make(), documents: SharedEntryDocumentAdapter(), vaultFile: file, backupFile: backup, settings: settings, persistence: SharedPersistenceAdapter())
+        let vault = PasswordVault(crypto: SharedVaultCrypto.make(), documents: SharedEntryDocumentAdapter(), vaultFile: file, backupFile: backup, settings: settings, protocolPolicy: SharedVaultProtocolAdapter(), persistence: SharedPersistenceAdapter())
         try vault.create(password: "original-password")
         let opened = try vault.open(password: "original-password")
         file.bytes = try SharedVaultCrypto.make().sealWithRandomNonce(Data("[]".utf8), key: opened.key)

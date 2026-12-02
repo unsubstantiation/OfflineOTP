@@ -24,8 +24,8 @@ final class SharedVaultProtocolAdapterTests: XCTestCase {
         let url = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "portable-vault-protocol", withExtension: "json"))
         return try JSONDecoder().decode(Corpus.self, from: Data(contentsOf: url))
     }
-    func testSharedAndStandalonePoliciesAgreeWithTheIndependentHeaderCorpus() throws {
-        let shared = SharedVaultProtocolAdapter(), native = NativeVaultProtocolAdapter()
+    func testSharedPolicyMatchesTheIndependentHeaderCorpus() throws {
+        let shared = SharedVaultProtocolAdapter()
         for row in try corpus().headers {
             let prefix = try hex(row.prefixHex)
             // A short bridge prefix is not a short file. Padding it would invent missing salt bytes.
@@ -35,13 +35,11 @@ final class SharedVaultProtocolAdapterTests: XCTestCase {
             if row.error != nil {
                 if row.family == "vault" {
                     XCTAssertThrowsError(try shared.vaultHeader(full), row.name)
-                    XCTAssertThrowsError(try try native.vaultHeader(full), row.name)
                 } else {
                     XCTAssertThrowsError(try shared.backupHeader(full), row.name)
-                    XCTAssertThrowsError(try native.backupHeader(full), row.name)
                 }
             } else if row.family == "vault" {
-                XCTAssertEqual(try shared.vaultHeader(full), try native.vaultHeader(full), row.name)
+                XCTAssertEqual(try shared.vaultHeader(full), Data(prefix.prefix(40)), row.name)
                 let header = try VaultContainer.header(full, protocolPolicy: shared)
                 XCTAssertEqual(header.memoryKiB, row.memory); XCTAssertEqual(header.iterations, row.iterations)
                 XCTAssertEqual(header.parallelism, row.lanes); XCTAssertEqual(Data(header.salt), try hex(XCTUnwrap(row.saltHex)))
@@ -49,8 +47,8 @@ final class SharedVaultProtocolAdapterTests: XCTestCase {
                     iterations: header.iterations, parallelism: header.parallelism), Data(full.prefix(40)))
             } else {
                 let header = try shared.backupHeader(full)
-                XCTAssertEqual(header, try native.backupHeader(full), row.name)
                 XCTAssertEqual(header.memoryKiB, row.memory); XCTAssertEqual(header.iterations, row.iterations)
+                XCTAssertEqual(header.parallelism, row.lanes); XCTAssertEqual(Data(header.salt), try hex(XCTUnwrap(row.saltHex)))
                 if header.kdf == .argon2id {
                     XCTAssertEqual(try shared.makeBackupHeader(salt: header.salt, memoryKiB: header.memoryKiB,
                         iterations: header.iterations, parallelism: header.parallelism), Data(full.prefix(30)))
@@ -65,21 +63,21 @@ final class SharedVaultProtocolAdapterTests: XCTestCase {
             let prefix = try hex(row.prefixHex)
             var full = Data(prefix.prefix(row.totalBytes))
             if full.count < row.totalBytes { full.append(Data(repeating: 0, count: row.totalBytes - full.count)) }
-            let policies: [VaultProtocolAdapter] = [SharedVaultProtocolAdapter(), NativeVaultProtocolAdapter()]
+            let policies: [VaultProtocolAdapter] = [SharedVaultProtocolAdapter()]
             for policy in policies {
                 if let route = row.route { XCTAssertEqual(try policy.route(full, format: row.format, variant: row.variant), names[route], row.name) }
                 else { XCTAssertThrowsError(try policy.route(full, format: row.format, variant: row.variant), row.name) }
             }
         }
     }
-    func testBackupWriterAndNativeOracleRemainByteIdenticalWithTheSharedPolicy() throws {
+    func testBackupWriterUsesSharedPolicyAndRejectsTampering() throws {
         let shared = SharedVaultProtocolAdapter()
-        let salt = Array(UInt8(0)...UInt8(15)), nonce = Array(UInt8(32)...UInt8(43))
         let password = "synthetic-shared-backup", plain = "[]"
-        let written = try EncryptedBackup.sealArgon2id(crypto: SharedVaultCrypto.make(), password: password, plain: plain, memoryKiB: 32,
-            iterations: 1, parallelism: 1, salt: salt, nonce: nonce, protocolPolicy: shared)
-        XCTAssertEqual(written, try EncryptedBackup.sealArgon2id(crypto: SharedVaultCrypto.make(), password: password, plain: plain, memoryKiB: 32,
-            iterations: 1, parallelism: 1, salt: salt, nonce: nonce))
+        let written = try EncryptedBackup.sealWithFreshParameters(crypto: SharedVaultCrypto.make(), password: password, plain: plain)
+        let header = try shared.backupHeader(written)
+        XCTAssertEqual(header.memoryKiB, 65536); XCTAssertEqual(header.iterations, 3); XCTAssertEqual(header.parallelism, 4)
+        XCTAssertEqual(Data(written.prefix(30)), try shared.makeBackupHeader(salt: header.salt, memoryKiB: 65536,
+            iterations: 3, parallelism: 4))
         XCTAssertEqual(try EncryptedBackup.openSelected(crypto: SharedVaultCrypto.make(), documents: SharedEntryDocumentAdapter(), password: password, data: written, format: "offlineotp", protocolPolicy: shared), plain)
         XCTAssertThrowsError(try EncryptedBackup.openSelected(crypto: SharedVaultCrypto.make(), documents: SharedEntryDocumentAdapter(), password: password, data: written, format: "andotp", protocolPolicy: shared))
         XCTAssertThrowsError(try EncryptedBackup.openSelected(crypto: SharedVaultCrypto.make(), documents: SharedEntryDocumentAdapter(), password: "wrong synthetic", data: written, format: "offlineotp", protocolPolicy: shared))
@@ -96,14 +94,14 @@ final class SharedVaultProtocolAdapterTests: XCTestCase {
         for row in try XCTUnwrap(root["vectors"] as? [[String: Any]]) {
             let full = try hex(XCTUnwrap(row["fileHex"] as? String)); let key = Array(try hex(XCTUnwrap(row["keyHex"] as? String)))
             let password = try XCTUnwrap(row["password"] as? String), plain = try XCTUnwrap(row["plaintext"] as? String)
-            XCTAssertEqual(try VaultContainer.open(crypto: SharedVaultCrypto.make(), password: password, data: full, protocolPolicy: shared), Data(plain.utf8))
+            XCTAssertEqual(try VaultContainer.open(crypto: SharedVaultCrypto.make(), password: password, data: full), Data(plain.utf8))
             let header = try VaultContainer.header(full, protocolPolicy: shared)
-            let sealed = try VaultContainer.seal(crypto: SharedVaultCrypto.make(), key: key, header: header, plaintext: Data(plain.utf8), protocolPolicy: shared)
+            let sealed = try VaultContainer.seal(crypto: SharedVaultCrypto.make(), key: key, header: header, plaintext: Data(plain.utf8))
             XCTAssertEqual(Data(sealed.prefix(40)), Data(full.prefix(40)))
             XCTAssertEqual(try EncryptedBackup.openSelected(crypto: SharedVaultCrypto.make(), documents: SharedEntryDocumentAdapter(), password: password, data: sealed, format: "vault-copy", protocolPolicy: shared), plain)
-            XCTAssertThrowsError(try VaultContainer.open(crypto: SharedVaultCrypto.make(), password: "wrong synthetic", data: full, protocolPolicy: shared))
+            XCTAssertThrowsError(try VaultContainer.open(crypto: SharedVaultCrypto.make(), password: "wrong synthetic", data: full))
             var tampered = full; tampered[24] ^= 1
-            XCTAssertThrowsError(try VaultContainer.openWithKey(crypto: SharedVaultCrypto.make(), key, data: tampered, protocolPolicy: shared))
+            XCTAssertThrowsError(try VaultContainer.openWithKey(crypto: SharedVaultCrypto.make(), key, data: tampered))
         }
     }
 }
