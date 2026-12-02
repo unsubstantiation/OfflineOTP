@@ -170,7 +170,15 @@ class VaultPasswordOperations(private val crypto: VaultCryptoEngine,
     /** Whole explicit conversion, including cancellation, with deferred legacy sidecar access. */
     fun convertToContainerAdmitted(password: String, vault: PersistenceByteStore, backup: PersistenceByteStore,
         settings: VaultCredentialSettingsSource, permitted: () -> Boolean): VaultPasswordOperationResult {
+        return convertWithSessionKey(password, vault, backup, settings, null, true, permitted)
+    }
+
+    /** Explicit password-mode conversion with optional opaque session-key corroboration. */
+    fun convertWithSessionKey(password: String, vault: PersistenceByteStore, backup: PersistenceByteStore,
+        settings: VaultCredentialSettingsSource, sessionKey: VaultKeyDecryption?, passwordMode: Boolean,
+        permitted: () -> Boolean): VaultPasswordOperationResult {
         if (persistence.recoveryRequired) return failed(PersistenceExecutionFailure.RECOVERY_REQUIRED)
+        if (!passwordMode || !validPassword(password)) return failed(PersistenceExecutionFailure.INVALID_INPUT)
         var source: ByteArray? = null
         var key: ByteArray? = null
         var plain: ByteArray? = null
@@ -199,6 +207,13 @@ class VaultPasswordOperations(private val crypto: VaultCryptoEngine,
             val document = try { plain.decodeToString(throwOnInvalidSequence = true) }
                 catch (_: Exception) { return readFailed(PersistenceReadFailure.CORRUPT) }
             if (EntryModelCodec().decode(document).models == null) return readFailed(PersistenceReadFailure.CORRUPT)
+            if (sessionKey != null) {
+                val corroborated = try { VaultOpenExecutor().decryptWithKey(source, sessionKey) }
+                    catch (_: Exception) { return readFailed(PersistenceReadFailure.AUTHENTICATION_FAILED) }
+                try {
+                    if (!corroborated.contentEquals(plain)) return readFailed(PersistenceReadFailure.AUTHENTICATION_FAILED)
+                } finally { corroborated.fill(0) }
+            }
             // An already portable file is still authenticated/validated, never silently accepted.
             if (container) return VaultPasswordOperationResult(null, null, null, null)
             header = VaultPasswordSettings().descriptor(strings, parameters)

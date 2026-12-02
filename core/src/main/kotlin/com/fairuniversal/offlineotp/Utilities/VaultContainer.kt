@@ -19,7 +19,7 @@ object VaultContainer {
     const val MAX_PLAINTEXT_BYTES = VaultProtocol.MAX_PLAINTEXT_BYTES
 
     class Header internal constructor(internal val descriptor: ProtocolHeader) {
-        internal val bytes: ByteArray get() = descriptor.bytes()
+        val bytes: ByteArray get() = descriptor.bytes()
         val salt: ByteArray get() = descriptor.salt()
         val kdf: String get() = if (descriptor.kdf == ProtocolKdf.ARGON2ID) Constants.KDF_ARGON2ID else Constants.KDF_PBKDF2
         val memoryKiB: Int get() = descriptor.memoryKiB
@@ -86,7 +86,7 @@ object VaultContainer {
 /** JVM execution capability shared by container and legacy-settings credential owners.
  * Common Kotlin owns algorithm policy, output validation, splitting and authentication.
  */
-internal object JvmVaultPasswordDerivation : com.fairuniversal.offlineotp.domain.VaultPasswordDerivation {
+public object JvmVaultPasswordDerivation : com.fairuniversal.offlineotp.domain.VaultPasswordDerivation {
     override fun argon2id(password: String, salt: ByteArray, memoryKiB: Int, iterations: Int,
         parallelism: Int): ByteArray = Argon2id.deriveFromPassword(password, salt, memoryKiB,
             iterations, parallelism, Constants.ARGON2_AUTH_HASH_LENGTH)

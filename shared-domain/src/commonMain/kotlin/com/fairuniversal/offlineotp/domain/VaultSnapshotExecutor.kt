@@ -12,6 +12,14 @@ interface VaultSnapshotPort {
  * Success transfers the original byte buffer to the caller, who must clear it after use.
  */
 class VaultSnapshotExecutor {
+    /** Opaque provider key; common framing, full-document validation and buffer ownership apply. */
+    @Throws(Exception::class)
+    fun snapshotWithKey(vault: PersistenceByteStore, key: VaultKeyDecryption): ByteArray =
+        snapshot(object : VaultSnapshotPort {
+            override fun read() = vault.read()
+            override fun authenticate(ciphertext: ByteArray) = VaultOpenExecutor().decryptWithKey(ciphertext, key)
+        })
+
     @Throws(Exception::class)
     fun snapshot(port: VaultSnapshotPort): ByteArray {
         var source: ByteArray? = null

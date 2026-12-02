@@ -13,7 +13,11 @@ import java.io.File
 import java.security.KeyStore
 import java.util.UUID
 import javax.crypto.KeyGenerator
-import org.junit.Assert.*
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertArrayEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -24,7 +28,7 @@ class AndroidVaultReadDeviceTest {
     fun commonReadUsesNonExportableKeyAndRejectsMalformedAuthenticatedDocuments() {
         synchronized(DatabaseHelper.DatabaseFileLock) {
             val target = InstrumentationRegistry.getInstrumentation().targetContext
-            val root = File(target.cacheDir, "common-read-${UUID.randomUUID()}")
+            val root = File(target.getCacheDir(), "common-read-${UUID.randomUUID()}")
             check(root.mkdirs())
             val context = object : ContextWrapper(target) {
                 override fun getFilesDir(): File = root

@@ -13,3 +13,8 @@ import javax.crypto.SecretKey
 fun readCapability(key: SecretKey): VaultKeyDecryption = JvmVaultKeyDecryption(key)
 fun writeCapability(key: SecretKey): VaultKeyEncryption = JvmVaultKeyEncryption(key)
 fun engine(): VaultCryptoEngine = VaultCryptoEngine(JvmVaultCryptoPrimitives)
+
+// Android passes an owned descriptor copy to the common journal-key-change operation.
+fun descriptor(header: com.fairuniversal.offlineotp.Utilities.VaultContainer.Header): ByteArray = header.bytes
+fun passwordProvider(): com.fairuniversal.offlineotp.domain.VaultPasswordDerivation =
+    com.fairuniversal.offlineotp.Utilities.JvmVaultPasswordDerivation

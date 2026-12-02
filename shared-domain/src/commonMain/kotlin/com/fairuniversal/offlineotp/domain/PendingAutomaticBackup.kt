@@ -45,7 +45,7 @@ class PendingBackupOwner(private val store: PendingBackupStore, private val clai
             store.write(PendingBackupMarker(current.token, null))
         }
     }
-    fun clear() { claims { inFlight.clear() }; store.write(null) }
+    fun clear(): Boolean { claims { inFlight.clear() }; return store.write(null) }
 }
 
 /** Triggered backups share workers with foreground sessions, but retain a durable retry marker

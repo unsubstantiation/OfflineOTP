@@ -6,13 +6,15 @@ are historical snapshots, not competing descriptions of the shipping architectur
 ## Current ownership checklist
 
 Use the [active completion plan](shared-ui-completion-plan.md), reviewed against
-`def166510bfe057d5d57d606ab083d438ea36819`, for the remaining chunks and current
+`c80a4caaf1996db2392f961148bd508790dff7be`, for the remaining chunks and current
 starting point. The [older checklist](shared-ui-completion-checklist.md) and its
 follow-ups retain detailed historical caller/deletion evidence. Apple operations including
 explicit conversion, and JVM create/rekey/save/open/snapshot/recovery, now delegate to
 common owners. Cancellable JVM conversion and Android live reads now also delegate to
-common owners. Android normal-save/create/rekey/journal recovery, remaining workflow adoption
-and end-to-end session/model/UI ownership remain incomplete. The retired PasswordVaultTransaction
+common owners. Android normal save now also uses the common verified opaque-key owner.
+Android create/rekey/journal-metadata recovery, remaining workflow adoption and end-to-end
+session/model/UI ownership remain incomplete. The next bounded slice is journal recovery
+execution, followed by the full metadata transaction/state cutover, not another save engine. The retired PasswordVaultTransaction
 API is deleted; do not plan another migration to it.
 No new platform certification is implied by this source-review refresh.
 
@@ -2971,3 +2973,278 @@ Validation: separate-module consumer passes, 453/453 core/app sandbox-JVM tests,
 checks OK (2 skipped), boundaries and whitespace pass. Logs: /tmp/vault-api-before.log,
 /tmp/vault-api-jvm.log, /tmp/vault-api-python.log (ephemeral). Full Android variant/CodeQL
 rerun remains required. No Swift/Xcode build was initiated.
+
+### Android journal recovery execution — current branch follow-up
+
+`JournalRecoveryExecutor` now owns UUID/framing/size validation, expected-live-ID and
+committed-marker policy, promote/discard ordering, exact promotion readback and verified
+journal removal. `DatabaseHelper.recoverPendingDatabaseLocked` delegates through primitive
+file/preferences capabilities under the existing whole-operation lock; its native recovery
+sequencing is deleted. Native metadata/reentrancy/quarantine flags still supply the blocked
+gate until the full transaction owner is moved. Android includes pending `.new` files in
+journal presence so interrupted staging cannot silently authorize a new operation.
+
+This is pre-key-selection metadata reconciliation, NOT ciphertext authentication or session
+activation. Marker equality alone never authenticates a vault. Returned journal, payload and
+readback buffers are wiped. IO/allocation bounding remains a required port contract; common
+also enforces the Android 16 MiB + framing allowance. UUIDs are validated in the canonical
+lowercase representation emitted by the current transaction writer.
+
+Evidence: five new common tests executed on JVM, covering ordering, marker/live-ID mismatch,
+absent/blocked recovery, malformed/truncated/oversized journals, port failures, mismatched
+promotion readback, retry and cleanup failure. Core/app sandbox suite: 453/453 plus separate
+module API consumer. Python: 945 OK (2 skipped). Source boundaries/whitespace pass. These
+are not AndroidKeyStore/AtomicFile execution or full Gradle variant evidence. No Swift/Xcode
+build was initiated. Full common create/rekey metadata transaction ownership remains next;
+native transaction flags and create/rekey preparation are intentionally not claimed complete.
+
+### Common metadata publication phase — current branch follow-up
+
+Android now delegates verified-candidate publication to `JournalTransactionExecutor`:
+UUID framing, journal write/readback before metadata, commit callback classification,
+marker acknowledgment, promotion through the recovery executor, and ambiguity quarantine.
+The owner shares `saveAdmission` with normal saves. Native `transactionPoisoned` and
+`metadataCommitInProgress` flags and the native publication sequence are deleted. A common
+active flag blocks reentrant recovery/writers while metadata listeners run. Reset creates a
+new transaction owner with the new admission gate after the existing destructive reset path.
+A canceled callback with no matching marker retains the journal for startup discard; unknown
+or contradictory acknowledgment never authorizes promotion. Publication/storage uncertainty
+quarantines the common admission, including ambiguous stage writes and committed promotion
+failures. COMMITTED recovery failures retain their distinct result for callers.
+
+This is the metadata-publication portion, not full create/rekey ownership: Android still
+loads/projects entries, preserves backup, checks downgrade and prepares/authenticates the
+candidate. Those decisions must move to existing common crypto/operation owners next. The
+common publication contract takes an already verified candidate; it is not a standalone
+public ciphertext-validation or session-authority API.
+
+Validation: all commonMain sources compile with JVM -Werror; nine focused recovery/transaction
+tests pass (including callback reentrancy, stage verification, cancellation/unknown markers,
+port failures and shared-admission quarantine). 453 sandbox JVM tests and separate consumer
+check pass. Full Android provider/Gradle and Apple runtime evidence remains outstanding.
+
+### Android create/rekey preparation — current branch follow-up
+
+`DatabaseHelper.changeVaultEncryptionWithContainer` now supplies the initial serialized
+document (initialize only), opaque old/new JVM key capabilities, copied descriptor bytes,
+stores, UUID and metadata callback to `VaultPersistenceExecutor.changeKeyWithJournal`.
+Native entry loading/detaching, backup sequencing, candidate encryption/authentication and
+portable-to-raw downgrade decisions are deleted from this path, along with encryptedEntries.
+Existing rekey documents are authenticated and preserved exactly instead of passing through
+a native Entry round trip. Common validates initial documents, initialize conflicts, headers
+and key sizes; verifies exact candidate plaintext; preserves/readbacks the prior ciphertext
+backup; checks the live snapshot before and after backup; then invokes the common journal
+publication owner. Missing-key and authenticated-read failure classifications remain available
+to Android's result adapter. Failed candidate verification never publishes settings.
+
+`VaultContainer.Header.bytes` is now a public owned copy so :app can pass framing to common
+without exposing an internal :core descriptor. The separate-module API fixture exercises this
+access as well as the opaque-key adapters; no friend-path workaround is used.
+
+Evidence: 53 focused JVM common/JCA tests pass (crypto, persistence and journal suites), with
+a new create/rekey regression covering initialization, old-key failure, authentic-but-wrong
+candidate, backup corruption, changed live bytes during backup, successful raw-to-container
+rekey, exact document preservation, downgrade rejection and buffer wiping. All commonMain
+sources compile with JVM -Werror. 453 sandbox core/app tests plus separate consumer pass;
+945 Python checks OK (2 skipped), boundaries and whitespace pass. Logs under /tmp/keychange-*
+are ephemeral. No Gradle Android variant, device/provider or Swift/Xcode builds ran.
+
+Chunk 2 is still incomplete: remaining Android conversion/snapshot/raw-backup/restore routes
+and destructive reset need ownership and quarantine audit; interrupted AtomicFile behavior,
+metadata listeners, AndroidKeyStore create/rekey, and restart recovery need device evidence.
+The previous Apple Cocoa 512 runtime coordination failure is not resolved by this work.
+
+### Android opaque snapshot and unused raw-copy deletion
+
+Android `vaultSnapshot` now delegates to `VaultSnapshotExecutor.snapshotWithKey` under the
+existing recovery gate/lock. The common owner requires a supported self-contained container,
+opaque-key authentication, strict UTF-8 and a complete valid entry document before transferring
+exact ciphertext to the caller. Failed snapshots clear owned buffers and never re-encrypt or
+activate a session. This strengthens the former Android path, which authenticated ciphertext
+but did not validate the plaintext document before exporting it.
+
+Repository caller audit found no production callers for `DatabaseHelper.backupDatabase` or
+`restoreDatabaseBackup`; both unused raw-copy APIs are deleted, not migrated or replaced.
+Common create/rekey already owns authenticated backup preservation. Destructive reset and
+explicit Android conversion remain separate audit/cutover tasks; deletion of an unused raw
+restore function does not establish an end-to-end shared restore workflow.
+
+Validation: 54 focused common/JCA JVM tests, including opaque snapshot success/legacy rejection,
+authentication failure, malformed documents, exact transfer and failed-buffer clearing; 453
+core/app JVM tests plus separate API consumer; 945 Python checks OK (2 skipped). The broader
+scripts/kotlin-sandbox/run.sh also passes all checks. Its first run exposed stale reflection
+fixtures for deleted native transaction flags; fixtures now target shared admission and active
+transaction state, with nested fixture-state restoration. No production compatibility flags
+were restored. Boundary and whitespace checks pass. No Android provider/device or Swift/Xcode
+builds ran. Logs /tmp/snapshot-* are ephemeral; runtime/release gates remain open.
+
+### Android explicit conversion — current branch follow-up
+
+`DatabaseHelper.migrateToContainer` now delegates to `VaultPasswordOperations.convertWithSessionKey`
+using its existing long-lived persistence executor/shared admission. Native conversion derivation,
+sealing, backup and promotion sequencing are deleted. Android supplies settings values, declared
+password-mode eligibility, the opaque current key, IO and cancellation capabilities; common
+owns validation, deferred legacy settings selection, password authentication, descriptor creation,
+exact document verification, rollback preservation, conflicts and promotion/quarantine.
+
+The existing common conversion owner was extended rather than replaced: it corroborates the
+supplied opaque session key against the exact password-authenticated plaintext, including the
+already-portable no-op case. Device-only mode is rejected; no key export is needed for session
+corroboration. Existing JVM callers retain the same common conversion behavior without a session
+key. Common still performs initial/pre-backup/post-backup admission checks via its verified
+commit path. Android's host-level preflight remains before recovery/key access.
+
+`JvmVaultPasswordDerivation` is now intentionally public for the :app -> :core capability
+boundary, exercised by the separately compiled consumer fixture. No visibility suppression,
+friend-path workaround or native conversion fallback was added.
+
+Evidence: 54 focused common/JCA tests pass, including wrong-session-key rejection for both
+legacy conversion and portable no-op, password-mode rejection, and existing cancellation,
+conflict/pending/backup/promotion failure coverage. 453 core/app JVM tests and separate-module
+consumer pass; 946 Python checks OK (2 skipped); all broader sandbox checks, boundaries and
+whitespace pass. Logs /tmp/conversion-* are ephemeral. No Android provider/device or
+Swift/Xcode builds ran. Destructive reset and gate-bypass audit, device/restart/metadata-listener
+interleavings, and Apple Cocoa 512 runtime diagnosis remain open; chunk 2 is not complete.
+
+### Verified destructive reset and recovery-gate audit
+
+Android destructive reset now uses common `VaultResetExecutor` under the existing session
+lock/reset and whole-operation file lock. The old admission is quarantined before any IO
+or callback and is never revived; fresh save/journal/reset owners are created only after
+verified success. Common owns shortcut invalidation order, vault/backup/journal deletion,
+per-file absence checks, pending-backup cleanup and final absence recheck. Android existence
+ports include live, `.bak` and `.new` paths. Failure throws an incomplete-reset IOException
+without recreating owners. Nested reset callbacks are rejected. Reset is also rejected during
+active metadata publication so an outer transaction cannot resume into freshly reset owners.
+
+Reset-specific hardware/biometric revocation now requires successful preference commit and
+absence readback, instead of swallowing failures. Biometric ciphertext revocation is mandatory;
+Keystore-key deletion remains defense in depth. PendingBackupOwner.clear now reports its
+store's Boolean acknowledgment; Android reset checks it and marker absence. Other existing
+callers may ignore this result, but destructive reset may not. No new Swift implementation
+or Swift/Xcode build is involved; Kotlin/Native export/runtime evidence remains outstanding.
+
+Gate audit: password-based portableRecoveryKey now reconciles pending recovery before key
+derivation; initialization uses the common executor's pending-aware canInitialize rather
+than native existence-only policy. Format probes remain advisory, not authentication/session
+or write authority. Explicit conversion/snapshot/save/rekey already enter via recovery gates.
+This audit is not proof of all host/session/adoption or provider interleavings.
+
+Evidence: 56 focused common/JCA tests pass, including reset callback exclusion, pre-callback
+quarantine, delete/existence failures, surviving sidecars, pending failure, retry and resurrection
+checks. 453 core/app JVM tests and separate API consumer pass. Broad sandbox checks passed
+after updating expected reset failure from platform-stub UnsupportedOperationException to
+common incomplete-reset IOException; that run preceded the final nested-reset guard addition.
+947 Python checks OK (2 skipped) before that final guard; boundary and whitespace checks pass.
+No Android provider/Gradle or Swift/Xcode builds ran. Device restart/reset/metadata-listener
+and Apple Cocoa 512 evidence remain blockers to chunk-2 completion.
+
+### Android transaction instrumentation and required CI selection
+
+Added `AndroidVaultTransactionDeviceTest` using unique cache files, private test preferences
+and unique AndroidKeyStore aliases. Tests cover common create with a non-exportable provider
+key; committed promotion failure retaining journal and shared quarantine; callback reentry
+exclusion; fresh-owner restart-style reconciliation followed by authenticated open/save;
+uncommitted journal discard preserving live bytes; and reset sidecar failure/retry. These
+exercise common owners with real Android capabilities when run, not every DatabaseHelper
+adapter. Fresh-owner reconstruction is NOT process-kill/service-restart evidence, and callback
+reentry is NOT a real preference-listener scheduling test. Those remain separate gates.
+
+The existing AndroidVaultReadDeviceTest was absent from the manual Compose/device CI filter.
+Both it and the new transaction class are now selected by the existing API 28/Fdroid and API
+36/Play device job, and all four methods are required by check_compose_device_results.py.
+Missing/skipped/failing reports cannot pass that gate. Automatic-backup-only selection is
+unchanged. No workflow was dispatched and no emulator/device run is claimed here.
+
+Local evidence: all 32 instrumentation source files type-check against sandbox stubs after
+using explicit JUnit imports and Context getter calls (also fixed in the older read test).
+This is not a Gradle APK build or provider pass. The broader Kotlin sandbox now passes with
+the final reset reentrancy guards included; 947 Python checks OK (2 skipped), boundaries and
+whitespace pass. Logs: /tmp/transaction-instrumentation-final.log,
+/tmp/transaction-sandbox.log, /tmp/transaction-python-final.log (ephemeral).
+Chunk 2 remains blocked on actual Android CI/provider/restart/listener evidence and the
+remaining cross-platform recovery gates; Apple Cocoa 512 is unresolved. No Swift/Xcode build.
+
+### Production preference-listener instrumentation and expanded common regression
+
+Added AuthenticationFlowDeviceTest.synchronousPreferenceListenerCannotRecoverOrInitializeDuringMetadataCommit.
+It uses the existing production password-vault fixture and DatabaseHelper path, registers a real
+SharedPreferences listener, and commits the transaction marker on Android's main thread so
+notification is synchronous. Assertions require exactly one listener invocation, blocked nested
+recovery/read/initialization and deferred Settings startup during publication, followed by Saved,
+clean journal and successful authenticated read. The listener is unregistered before cleanup.
+This is now a required case in the device XML results manifest, not an optional/skippable test.
+
+Local validation: all 32 instrumentation sources compile against sandbox stubs. This does not
+execute Android listener semantics; no emulator was started or workflow dispatched. Expanded
+-Werror JVM compilation includes all commonMain/commonTest sources and the desktop JCA crypto,
+persistence, automatic-backup credential and backup-session concurrency suites: **363/363 pass**.
+947 Python checks OK (2 skipped), boundaries and whitespace pass. Logs:
+/tmp/listener-instrumentation.log, /tmp/listener-domain.log, /tmp/listener-python.log (ephemeral).
+Actual API 28/Fdroid and API 36/Play device execution, killed-process restart and Apple Cocoa 512
+coordination remain open. No Swift/Xcode build was initiated; chunk 2 is not certified complete.
+
+### Post-publication audit: journal-rekey backup uncertainty
+
+Published implementation c80d2a4 on arena/5e99a915-offlineotp. Attempt to dispatch android.yml
+for that branch failed with GitHub HTTP 403 Resource not accessible by integration; no Android
+workflow run is recorded. Do not interpret local suites as provider evidence or retry dispatch
+without resolving the Actions permission. No Swift/Xcode workflow was requested.
+
+Further audit found journal-backed create/rekey used a separate backup-write/readback block
+that returned BACKUP_FAILED without quarantining shared admission on uncertainty, unlike
+commitWithKeys. It now reuses existing writeChecked and quarantines on any backup exception or
+readback mismatch. The live vault remains authoritative and unchanged; no journal/settings
+publication runs, but subsequent ordinary save/rekey/init admission is revoked for this owner.
+No automatic retry clears the gate. The previous success-path test now explicitly authenticates
+live bytes before simulating owner reconstruction after a deliberately failed backup.
+
+New regression exercises backup failures before/after replacement, corrupt readback and read
+exceptions. It verifies unchanged live bytes, zero journal/settings calls, no IO on blocked
+retries, blocked save/rekey/initialize, and shared transaction admission. Expanded common/JCA
+suite: 364/364; core/app JVM: 453/453 plus separate consumer; Python: 947 OK (2 skipped);
+boundaries/whitespace pass. Logs /tmp/backup-quarantine-* are ephemeral. Device evidence and
+Apple Cocoa 512 remain unresolved; chunk 2 is still open.
+
+### Journal rekey post-backup pending-state boundary
+
+Journal-backed create/rekey now rechecks pending state after verified backup, before the final
+live-file read, and again before journal publication. This matches existing verified commits'
+late admission checks. Checking before live reread matters for Android: AtomicFile.openRead
+may discard `.new` evidence. Pending state must quarantine rather than be silently normalized
+by a read. Added live/backup pending-after-readback modes to the shared uncertainty regression;
+both return RECOVERY_REQUIRED, preserve live bytes, avoid metadata/journal calls and revoke
+subsequent writes on the shared gate.
+
+Added required Android device case
+rekeyRejectsAtomicStagingDiscoveredAfterBackupBeforeReadingLiveAgain. It creates a real `.new`
+sidecar after verified backup readback and requires the sidecar to survive rejection without
+publication or live-byte replacement. It uses an AndroidKeyStore key and real AtomicFile when
+executed. This is injected interruption evidence, not a killed-process test.
+
+Validation: 364/364 expanded common/JCA, 453/453 core/app JVM plus separate consumer, 947 Python
+OK (2 skipped), all 32 instrumentation sources stub-type-check, boundary/whitespace pass. Logs
+/tmp/journal-pending-* are ephemeral. No emulator/device execution or workflow dispatch was
+performed; prior Actions 403 remains unresolved. Chunk 2 and Apple Cocoa 512 gates remain open.
+
+### Interrupted journal sidecars must precede AtomicFile reads
+
+JournalRecoveryPort now exposes pending-write detection (false for sidecar-free capabilities).
+Android reports journal `.new` and `.bak` sidecars. Common startup recovery refuses before
+reading such a journal; publication refuses/quarantines before staging, after staging and
+after readback if interrupted journal IO is reported. AtomicFile.openRead is therefore not
+allowed to discard or restore sidecar evidence as an incidental part of journal parsing.
+This is a fail-closed gate, not a sidecar repair algorithm or authenticated recovery. A valid
+marker does not override unfinished journal staging; explicit diagnosis/reset remains required.
+
+Common regression covers absent/present live journals with sidecars and pending state exposed
+after staging, asserting no reads or metadata callbacks beyond the safe boundary and shared
+quarantine. Required Android case interruptedJournalSidecarsAreRetainedWithoutAtomicReadNormalization
+preserves exact live journal and `.new`/`.bak` bytes under a matching marker, without allowing
+an AtomicFile read or promotion. Instrumentation ports implement the same pending capability.
+
+Validation: 365/365 expanded common/JCA, 453/453 JVM plus separate-module API consumer, 947
+Python OK (2 skipped), all 32 instrumentation sources stub-type-check, boundaries/whitespace
+pass. Logs /tmp/journal-sidecar-* are ephemeral. Android instrumentation is NOT executed;
+workflow dispatch permission, killed-process recovery and Apple Cocoa 512 remain open gates.
+No Swift/Xcode builds or additional workflow dispatches were initiated.

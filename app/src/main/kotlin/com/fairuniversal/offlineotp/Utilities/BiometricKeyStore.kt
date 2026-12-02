@@ -265,7 +265,14 @@ object BiometricKeyStore {
     private fun prefKeyEnabledPlaceholder(): String = "pref_biometric_enabled"
 
     fun clearAfterReset(context: Context) {
-        clear(context)
+        val prefs = AppPreferences.getDefaultSharedPreferences(context)
+        val editor = prefs.edit()
+        clearOnVaultChange(editor)
+        editor.remove(prefKeyEnabled(context))
+        check(editor.commit()) { "Biometric shortcut reset not acknowledged" }
+        check(!prefs.contains(PREF_ENCRYPTED_KEY)) { "Biometric shortcut survived reset" }
+        // Ciphertext revocation is the authority; key deletion is defense in depth.
+        deleteKeystoreKey()
     }
 
     /**
