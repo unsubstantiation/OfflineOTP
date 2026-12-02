@@ -21,6 +21,17 @@ class SharedPersistenceWorkflowTest(unittest.TestCase):
         self.assertIn('keepBackup = true, initialize = false', conversion)
         self.assertIn('EntryModelCodec().decode(document)', conversion)
 
+    def test_android_normal_save_uses_opaque_verified_owner_and_shared_gate(self):
+        source = text('app/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/DatabaseHelper.kt')
+        save = source.split('private fun writeEntries(', 1)[1].split('/** Legacy metadata callback', 1)[0]
+        self.assertIn('persistence.saveWithKey(', save)
+        self.assertIn('JvmVaultKeyEncryption(key)', save)
+        for forbidden in ['encryptedEntries(', 'VaultContainer.header', 'PersistenceWorkflow(', 'FileHelper.writeBytesToFile']:
+            self.assertNotIn(forbidden, save)
+        self.assertIn('transactionPoisoned || saveAdmission.blocked', source)
+        backup = source.split('fun backupDatabase(', 1)[1].split('fun restoreDatabaseBackup', 1)[0]
+        self.assertIn('if (!recoverPendingDatabase(context)) return false', backup)
+
     def test_shared_policy_has_no_secret_or_filesystem_ownership(self):
         policy = text('shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/PersistenceWorkflow.kt')
         for forbidden in ['import java.', 'import android.', 'import platform.', 'ByteArray', 'SecretKey', 'password:', 'callback', 'File(']:

@@ -49,6 +49,19 @@ object DatabaseHelper {
     // A failed preference commit leaves process memory ambiguous. Require restart.
     private var transactionPoisoned = false
 
+    private var saveAdmission = com.fairuniversal.offlineotp.domain.VaultMutationAdmission()
+    private var persistence = com.fairuniversal.offlineotp.domain.VaultPersistenceExecutor(
+        com.fairuniversal.offlineotp.domain.VaultCryptoEngine(JvmVaultCryptoPrimitives), saveAdmission)
+
+    private fun store(context: Context, name: String) = object : com.fairuniversal.offlineotp.domain.PersistenceByteStore {
+        private val target = file(context, name)
+        override fun exists() = com.fairuniversal.offlineotp.domain.PersistenceFlag(FileHelper.exists(target))
+        override fun hasPending() = com.fairuniversal.offlineotp.domain.PersistenceFlag(
+            FileHelper.exists(file(context, PENDING_FILE)) || File(target.path + ".new").exists() || File(target.path + ".bak").exists())
+        override fun read() = FileHelper.readFileToBytes(target)
+        override fun writeAtomic(bytes: ByteArray) { FileHelper.writeBytesToFile(target, bytes) }
+    }
+
     // DatabaseFileLock is reentrant. Settings construction (or a preference listener) inside a
     // metadata callback must not mistake the live journal for an abandoned startup transaction.
     // Accessed only under DatabaseFileLock; other threads already wait for the transaction.
@@ -124,7 +137,7 @@ object DatabaseHelper {
 
     /** Caller holds DatabaseFileLock. A live commit must promote its own journal, not just find no work. */
     private fun recoverPendingDatabaseLocked(context: Context, expectedId: String?): Boolean {
-        if (transactionPoisoned) return false
+        if (transactionPoisoned || saveAdmission.blocked) return false
         if (metadataCommitInProgress) return false
         val pending = file(context, PENDING_FILE)
         if (!FileHelper.exists(pending)) return expectedId == null
@@ -180,9 +193,10 @@ object DatabaseHelper {
     @JvmStatic
     fun saveVault(context: Context, entries: ArrayList<Entry>?, key: SecretKey?): VaultWriteResult {
         synchronized(DatabaseFileLock) {
-            val read = readVault(context, key)
-            if (read is VaultReadResult.Unavailable) return readFailure(read)
-            (read as VaultReadResult.Loaded).use { return writeEntries(context, entries, key) }
+            if (!recoverPendingDatabase(context)) return recoveryRequired(VaultCommitState.UNKNOWN)
+            if (key == null) return rejected(if (FileHelper.exists(file(context, Constants.FILENAME_DATABASE)))
+                VaultWriteError.MISSING_KEY else VaultWriteError.MISSING)
+            return writeEntries(context, entries, key)
         }
     }
 
@@ -301,26 +315,21 @@ object DatabaseHelper {
     }
 
     private fun writeEntries(context: Context, entries: ArrayList<Entry>?, key: SecretKey?): VaultWriteResult {
+        if (key == null) return rejected(VaultWriteError.MISSING_KEY)
         return try {
-            val previous = FileHelper.readFileToBytes(file(context, Constants.FILENAME_DATABASE))
-            val header = if (VaultContainer.isContainer(previous)) VaultContainer.header(previous) else null
-            val encrypted = encryptedEntries(entries, key, header)
-            (if (header != null) VaultContainer.openWithKey(requireNotNull(key), encrypted)
-                else EncryptionHelper.decrypt(requireNotNull(key), encrypted)).fill(0)
-            val workflow = com.fairuniversal.offlineotp.domain.PersistenceWorkflow(false, false)
-            check(workflow.verified(true)); check(workflow.beginPromotion(true))
-            try {
-                FileHelper.writeBytesToFile(file(context, Constants.FILENAME_DATABASE), encrypted)
-                check(workflow.promoted())
-            } catch (error: Exception) { workflow.promotionFailed(); throw error }
-            VaultWriteResult.Saved
-        } catch (error: IllegalArgumentException) {
-            rejected(VaultWriteError.INVALID_INPUT)
-        } catch (error: VaultException) {
-            rejected(VaultWriteError.INVALID_INPUT)
-        } catch (error: Exception) {
-            rejected(VaultWriteError.IO_FAILURE)
-        }
+            val result = persistence.saveWithKey(entriesToString(entries), JvmVaultKeyEncryption(key),
+                store(context, Constants.FILENAME_DATABASE), store(context, Constants.FILENAME_DATABASE_BACKUP))
+            when (result.failure) {
+                null -> VaultWriteResult.Saved
+                com.fairuniversal.offlineotp.domain.PersistenceExecutionFailure.RECOVERY_REQUIRED -> recoveryRequired(VaultCommitState.UNKNOWN)
+                com.fairuniversal.offlineotp.domain.PersistenceExecutionFailure.INVALID_INPUT -> rejected(VaultWriteError.INVALID_INPUT)
+                com.fairuniversal.offlineotp.domain.PersistenceExecutionFailure.AUTHENTICATION_FAILED -> rejected(VaultWriteError.AUTHENTICATION_FAILED)
+                com.fairuniversal.offlineotp.domain.PersistenceExecutionFailure.MISSING -> rejected(VaultWriteError.MISSING)
+                else -> rejected(VaultWriteError.IO_FAILURE)
+            }
+        } catch (_: VaultException) { rejected(VaultWriteError.INVALID_INPUT) }
+        catch (_: IllegalArgumentException) { rejected(VaultWriteError.INVALID_INPUT) }
+        catch (_: Exception) { rejected(VaultWriteError.IO_FAILURE) }
     }
 
     /** Legacy metadata callback: false means UNKNOWN, not guaranteed rollback. */
@@ -453,6 +462,7 @@ object DatabaseHelper {
     @JvmStatic
     fun backupDatabase(context: Context): Boolean {
         synchronized(DatabaseFileLock) {
+            if (!recoverPendingDatabase(context)) return false
             return try {
                 FileHelper.writeBytesToFile(file(context, Constants.FILENAME_DATABASE_BACKUP),
                     FileHelper.readFileToBytes(file(context, Constants.FILENAME_DATABASE)))
@@ -494,6 +504,9 @@ object DatabaseHelper {
             }
             try { PendingAutomaticBackup.clear(context) } catch (_: RuntimeException) { }
             transactionPoisoned = false
+            saveAdmission = com.fairuniversal.offlineotp.domain.VaultMutationAdmission()
+            persistence = com.fairuniversal.offlineotp.domain.VaultPersistenceExecutor(
+                com.fairuniversal.offlineotp.domain.VaultCryptoEngine(JvmVaultCryptoPrimitives), saveAdmission)
         }
     }
 

@@ -215,26 +215,20 @@ class VaultPasswordOperations(private val crypto: VaultCryptoEngine,
 
     /** Normal save preserves the current wire format. Explicit conversion is a separate operation. */
     fun save(document: String, key: ByteArray, vault: PersistenceByteStore, backup: PersistenceByteStore): PersistenceExecutionResult {
-        fun failed(value: PersistenceExecutionFailure) = PersistenceExecutionResult(value)
-        if (persistence.recoveryRequired) return failed(PersistenceExecutionFailure.RECOVERY_REQUIRED)
-        if (EntryModelCodec().decode(document).models == null) return failed(PersistenceExecutionFailure.INVALID_INPUT)
-        var prior: ByteArray? = null
-        var plain: ByteArray? = null
-        var candidate: ByteArray? = null
-        return try {
-            if (!vault.exists().value) return failed(PersistenceExecutionFailure.MISSING)
-            prior = vault.read()
-            if (prior.size !in 29..VaultPersistenceExecutor.MAX_BYTES) return failed(PersistenceExecutionFailure.INVALID_INPUT)
-            plain = document.encodeToByteArray(throwOnInvalidSequence = true)
-            if (plain.size > VaultProtocol.MAX_PLAINTEXT_BYTES) return failed(PersistenceExecutionFailure.INVALID_INPUT)
-            candidate = if (protocol.isVault(prior)) {
-                val header = protocol.vaultHeader(prior, prior.size).header ?: return failed(PersistenceExecutionFailure.INVALID_INPUT)
-                val sealed = VaultContainerCrypto(crypto).seal(plain, key, header.bytes())
-                try { sealed.bytes() ?: return failed(PersistenceExecutionFailure.INVALID_INPUT) } finally { sealed.destroy() }
-            } else crypto.sealRandom(plain, key)
-            persistence.commit(vault, backup, candidate, key, document, prior, null, false, false)
-        } catch (_: Exception) { failed(PersistenceExecutionFailure.IO_FAILURE) }
-        finally { prior?.fill(0); plain?.fill(0); candidate?.fill(0) }
+        return persistence.saveWithKey(document, object : VaultKeyEncryption {
+            override fun portableKeySize() = key.size
+            override fun open(nonce: ByteArray, ciphertext: ByteArray, aad: ByteArray): ByteArray {
+                val sealed = nonce + ciphertext
+                return try { crypto.open(sealed, key, aad) } finally { sealed.fill(0) }
+            }
+            override fun seal(plaintext: ByteArray, aad: ByteArray): VaultKeySealResult {
+                val nonce = crypto.random(12)
+                val sealed = try { crypto.seal(plaintext, key, nonce, aad) }
+                    catch (error: Exception) { nonce.fill(0); throw error }
+                return try { VaultKeySealResult(nonce, sealed.copyOfRange(12, sealed.size)) }
+                    finally { sealed.fill(0) }
+            }
+        }, vault, backup)
     }
 
     private fun write(password: String, document: String, vault: PersistenceByteStore, backup: PersistenceByteStore,

@@ -1,7 +1,7 @@
 # Shared UI completion — active plan
 
-Reviewed base: `2cbb3574febdcaceefb9c6b9d76a8d44ae3119b7`.
-Branch: `arena/c8c86f81-offlineotp`. Review date: 2026-11-20.
+Reviewed base: `def166510bfe057d5d57d606ab083d438ea36819`.
+Branch: `arena/ed1ba22b-offlineotp`. Review date: 2026-11-20.
 
 This plan supersedes the starting-state interpretation of the older
 [ownership checklist](shared-ui-completion-checklist.md). Its follow-ups and
@@ -25,7 +25,7 @@ Each chunk must deliver **common ownership → production wiring → native/dupl
 | Chunk | Deliverable and production anchors | Exit gate |
 | --- | --- | --- |
 | 1 — Rebaseline ownership (this change) | Identify merged work, residual owners, deletion targets and evidence gaps against the reviewed base | Current plan, source anchors and ordered gates; no repeated crypto migration or false completion claims |
-| 2 — Finish vault engine | Reconcile cancellable JVM conversion with `VaultPasswordOperations`/verified persistence; adopt the contract on Android `DatabaseHelper`/`EntryPersistence` live routes, including non-exportable Keystore keys and metadata publication; remove unused overlapping recovery surfaces | Cancellation before/after verified backup, expected-current conflict, pending files, authenticated rollback, publication/readback failure and shared quarantine tested on production routes. Delete JVM conversion preparation/promote policy and Android journal/transaction decisions only after common ownership preserves their guarantees |
+| 2 — Finish Android vault transactions and recovery | Extend the existing common operation/verified persistence owners with opaque-key encryption as well as decryption. Cut over Android `writeEntries`, `changeVaultEncryptionWithContainer`, pending-journal recovery, conversion/snapshot and backup paths. Retire overlapping unused APIs | Real password and non-exportable Keystore modes; exact-document verification, conflicts, pending files, cancellation, ambiguous metadata acknowledgment, callback reentrancy, authenticated recovery and shared quarantine. Delete native workflow decisions only after common contracts cover them; keep locks and primitive/provider IO capabilities |
 | 3 — Authoritative model, mutation and session | Move `VaultStore` mutation/adoption, `DesktopVaultState` and Android controller state into common owners using existing `SessionAuthority` and `EntryCommitExecutor` | Persist-before-publish; failures leave state unchanged; lock/rekey/background/close reject delayed results; counters, tags, metadata and imports preserved. Delete native mutable transactions, revision/adoption decisions and key lifetime ownership |
 | 4 — Backup/import/restore workflows | Complete shared route/preview/merge/replace/export ownership over existing codecs and crypto; reconcile automatic-backup session/runtime/worker integrations | Explicit format never falls back; plain/current/legacy/pre063/container/LinSCP parity; malformed UTF-8, duplicates, cancellation, stale jobs, grant loss and pending markers tested. Exact vault copy stays distinct from password export. Delete native route/eligibility/restore orchestration |
 | 5 — Hardware workflows | Common enrollment/unlock/OATH state machine; platform adapters execute official SDK/transport calls only | Wrong PIN, disconnect, timeout, cancel, duplicate callback, lock/rekey interleavings and real hardware evidence. Delete native retry/adoption/coordinator logic, retaining minimal SDK bridge |
@@ -48,16 +48,23 @@ Repository-relative anchors, reviewed at the base above:
 - `core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/PasswordVault.kt` delegates
   create/rekey/save/open/snapshot/recovery to common operations/executor. The retired
   `PasswordVaultTransaction` phase API is deleted, not an owner to extend.
-  `migrateToContainer` still prepares/decrypts/seals a candidate and promotes through the
-  distinct cancellable `VaultContainerConversion` port. This is the next bounded code slice.
-  Preserve its three cancellation boundaries, exact backup and shared admission while
-  converging on expected-current/verified persistence; do not weaken either contract.
+  Cancellable `migrateToContainer` now also delegates to `convertToContainerAdmitted`;
+  its separate conversion phase API is deleted. Do not recreate that owner.
 - `desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/storage/NioAtomicFileStore.kt`
   preserves/reports interrupted staging. Pending-state recovery UX and provider execution
   evidence are not established by this IO capability change.
-- `app/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/DatabaseHelper.kt` still exposes
-  `readVault`, `saveVault` and `changeVaultEncryptionWithContainer`; the real Android route
-  needs explicit adoption/evidence, not inference from Apple or desktop tests.
+- `app/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/DatabaseHelper.kt:readVault`
+  now calls `VaultOpenExecutor.openWithKey` under DatabaseFileLock and journal recovery.
+  Common framing/decryption/document validation is wired; native Entry projection remains.
+  `JvmVaultKeyDecryption` retains the key handle, without exporting device-only keys.
+- In that same Android file, `writeEntries` still selects headers, prepares/seals candidates
+  and sequences promotion; `changeVaultEncryptionWithContainer` sequences backup, staging,
+  metadata UUID publication and journal promotion. `recoverPendingDatabaseLocked` retains
+  recovery execution/decisions and native poisoned/reentrant-commit flags. These are the
+  active chunk-2 deletion targets, not already-completed read or JVM conversion workflows.
+- Android conversion, full-copy snapshot and raw backup still require common-workflow audit
+  and wiring. Ordinary byte-key persistence cannot simply replace these paths: Android
+  device keys may be non-exportable and metadata/journal recovery has distinct guarantees.
 - `ios/App/Sources/VaultStore.swift` still owns unlock adoption, session setup, lock,
   biometric flow and model operations. Shared leaf policies do not make it a capability-only host.
 - The older checklist's M1/S1, B1/B2, H1, P1 and D1 rows supply further caller/deletion
@@ -66,12 +73,14 @@ Repository-relative anchors, reviewed at the base above:
 
 ## Evidence and outstanding blockers
 
-Historical handoff: **453 core/app sandbox-JVM**, **351 common/JCA/JVM**, **6 real
-NIO filesystem tests**, **942 Python checks OK (2 skipped)**. These are implementation-time
-results, not fresh execution against this audit. Eight retired phase-owner tests were
-removed, not skipped. Sandbox/stub results do not establish live Android Keystore parity.
+Historical handoff: **453 core/app sandbox-JVM**, **349 common/JCA/JVM**, **943 Python
+checks OK (2 skipped)**; an earlier slice also ran six real NIO filesystem tests. These are
+implementation-time results, not fresh execution against this audit. Retired phase-owner
+tests were deleted, not skipped; common operation tests cover replacement behavior.
+AndroidVaultReadDeviceTest was added but not compiled/executed in the recorded local work.
+Sandbox AtomicFile intentionally throws: stub compilation is not live Android provider IO.
 
-The latest supplied simulator log ran **354 tests, with two failures** in Foundation
+The latest supplied simulator log ran **346 tests, with two failures** in Foundation
 coordination before any accessor (Cocoa 512). Direct/canonical directory and file probes
 failed under simulator home. The excerpt has no commit ID; it does not verify this base.
 Do not repeat relocation/canonicalization as a proven fix, skip tests or substitute
@@ -90,17 +99,31 @@ YubiKit SDK bridge, not native model/session/hardware orchestration.
 - [x] Review current base and distinguish merged implementation from remaining work.
 - [x] Name production owners, deletion targets and security/failure gates.
 - [x] Include Android live routes, JVM convergence and all UI action families.
-- [x] Select cancellable JVM conversion convergence as the next bounded implementation task.
+- [x] Select Android normal-save ownership as the next bounded implementation task.
 - [x] Preserve unresolved native evidence and no-Swift-build constraint.
 - [ ] Full shared UI completion — not claimed.
+
+### Next bounded implementation slice
+
+Move Android normal-save preparation/authentication/verified promotion into the existing
+common owner using an opaque encryption capability. Preserve format (no conversion during
+save), exact proposed-document verification, expected-current conflicts, pending checks and
+quarantine across **every** writer sharing the store. Wire `saveVault`/`writeEntries` and
+delete the superseded native body. Do not declare success on ciphertext authentication alone
+or route AndroidKeyStore keys through byte-key APIs. Design admission lifetime and its
+interaction with create/rekey/journal recovery before enabling the new write path.
+
+Failure tests must prove no publication on rejected/uncertain save, no bypass through
+backup/rekey/conversion after quarantine, and recovery handling. Then complete the remaining
+journal/metadata workflows in chunk 2. It is not enough to extract another leaf helper.
 
 ### Current chunk-1 validation
 
 Source audit and documentation refresh only: **15 documentation tests**, shared boundary
-checks and `git diff --check` passed. Historical implementation follow-ups below retain their
-original scope and counts; the current audit above supersedes their next-work statements
-where implementation has since landed. No new JVM/Android/Apple runtime tests, CI queries
-or Swift/Xcode builds ran. No new runtime/platform completion claim.
+checks and `git diff --check` passed. No new runtime tests, CI queries or Swift/Xcode builds
+ran. Historical implementation follow-ups below retain their original scope/counts; this
+audit supersedes their next-work statements where code has since landed. No current platform
+certification is implied.
 
 ## Historical implementation follow-ups
 
@@ -273,3 +296,46 @@ Next: common ownership of Android live save/create/rekey/journal/metadata public
 recovery decisions, preserving all security modes and non-exportable key handles. Android
 conversion/snapshot and provider evidence remain to audit/cut over; chunk 2 is still partial.
 No new Apple framework/runtime, Android device or Swift/Xcode build was initiated.
+
+## Current chunk 2 follow-up — Android normal save
+
+Android `saveVault` retains DatabaseFileLock and existing journal recovery, then delegates
+normal save through `writeEntries` to `VaultPersistenceExecutor.saveWithKey`. Deleted the
+native normal-save header selection, candidate assembly/authentication and promotion workflow.
+The redundant pre-save native entry load is removed; the common save authenticates current
+bytes itself before preparation, avoiding an AtomicFile read before pending-state admission.
+The no-key path retains missing versus missing-key classification.
+
+The existing verified executor, not a second write engine, now accepts opaque decryption
+capabilities internally. `VaultKeyEncryption` supplies provider-selected nonce/ciphertext
+through a destroyable result, supporting AndroidKeyStore randomized encryption. Common owns
+framing, current-format preservation, exact proposed-document authentication, expected-current
+comparison, final pending/conflict checks and verified promotion. Raw device-key saves do
+not query key size or export keys. `VaultPasswordOperations.save` delegates to the same owner
+through a byte-key capability, deleting its duplicate preparation body. Apple bridge method
+signatures remain unchanged; exported ABI/native execution still needs verification.
+
+A long-lived Android save admission/executor is checked alongside the existing transaction
+poison flag in journal-recovery admission. All gated operations (save, rekey/create,
+conversion, backup and restore) therefore refuse to bypass an uncertain save. Backup now
+also enters that recovery gate. Android store capabilities expose journal/AtomicFile staging
+state before common save reads. The existing destructive wipe recreates the save admission
+only after its deletion sequence; process restart also reconstructs in-memory ownership.
+This does **not** finish common authenticated Android recovery or its journal/metadata owner;
+the old poisoned/reentrant-metadata flags remain native until their workflow cutover.
+
+Validation: **453/453 core/app sandbox-JVM**, **350/350 common/JCA/JVM**,
+**944 Python checks OK (2 skipped)**, boundaries and whitespace pass. New parameterized
+real-JCA tests cover opaque raw/container saves, exact-document mismatch rejection even when
+the candidate authenticates, header/format retention, destroyed provider output buffers,
+no portable-size query for raw keys, pending rejection and ambiguous-write quarantine/retry
+blocking. Existing conflict/quarantine/recovery tests pass on the shared commit path.
+Source guards check Android delegation/deletion and cross-writer gating, not native IO.
+AndroidVaultReadDeviceTest now includes save/read with a non-exportable AndroidKeyStore key,
+but remains **uncompiled/unexecuted** here. Logs: `/tmp/android-save-jvm-final.log`,
+`/tmp/android-save-domain-final.log`, `/tmp/android-save-python-final.log` (ephemeral).
+
+Next: common Android create/rekey, journal framing and metadata-publication/recovery owner,
+including callback reentrancy and ambiguous acknowledgment; then remaining Android conversion,
+snapshot/backup adoption and provider evidence. Chunk 2 is still incomplete. No Android device,
+Apple framework/runtime or Swift/Xcode build was initiated; Cocoa 512 remains unresolved.

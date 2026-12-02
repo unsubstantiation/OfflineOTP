@@ -48,6 +48,17 @@ def java_path():
 
 
 class JvmTestSuiteStructureTest(unittest.TestCase):
+    def test_vault_capabilities_are_checked_from_a_separate_module(self):
+        harness = HARNESS.read_text()
+        self.assertIn('-module-name vault-api-consumer -cp "$OUT"', harness)
+        self.assertIn('jvm-module-tests/VaultCapabilitiesConsumer.kt', harness)
+        self.assertNotIn('-Xfriend-paths', harness)
+        fixture = (ROOT / 'scripts/jvm-module-tests/VaultCapabilitiesConsumer.kt').read_text()
+        adapter = (ROOT / 'core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/JvmVaultCryptoPrimitives.kt').read_text()
+        for kind, name in [('object', 'JvmVaultCryptoPrimitives'), ('class', 'JvmVaultKeyDecryption'), ('class', 'JvmVaultKeyEncryption')]:
+            self.assertIn(f'public {kind} {name}', adapter)
+            self.assertIn(name, fixture)
+
     def test_test_files_exist_and_declare_matching_packages(self):
         files = sorted(TEST_ROOT.rglob("*.kt"))
         self.assertTrue(files, "no JVM test sources found")

@@ -68,6 +68,13 @@ class VaultPersistenceExecutor(private val crypto: VaultCryptoEngine,
     internal fun commitAdmitted(vault: PersistenceByteStore, backup: PersistenceByteStore, candidate: ByteArray, key: ByteArray,
         document: String, expectedCurrent: ByteArray?, previousKey: ByteArray?, keepBackup: Boolean, initialize: Boolean,
         publication: VaultSettingsPublication?, permitted: () -> Boolean): PersistenceExecutionResult {
+        return commitWithKeys(vault, backup, candidate, decryption(key), document, expectedCurrent,
+            previousKey?.let { decryption(it) }, keepBackup, initialize, publication, permitted)
+    }
+
+    private fun commitWithKeys(vault: PersistenceByteStore, backup: PersistenceByteStore, candidate: ByteArray, key: VaultKeyDecryption,
+        document: String, expectedCurrent: ByteArray?, previousKey: VaultKeyDecryption?, keepBackup: Boolean, initialize: Boolean,
+        publication: VaultSettingsPublication?, permitted: () -> Boolean): PersistenceExecutionResult {
         if (recoveryRequired) return failure(PersistenceExecutionFailure.RECOVERY_REQUIRED)
         if (candidate.size !in 29..MAX_BYTES || (initialize && (keepBackup || expectedCurrent != null))) return failure(PersistenceExecutionFailure.INVALID_INPUT)
         if (EntryModelCodec().decode(document).models == null) return failure(PersistenceExecutionFailure.INVALID_INPUT)
@@ -143,23 +150,55 @@ class VaultPersistenceExecutor(private val crypto: VaultCryptoEngine,
         val readback = read(store)
         try { check(readback.contentEquals(bytes)) } finally { readback.fill(0) }
     }
-    private fun authenticate(bytes: ByteArray, key: ByteArray, document: String?) {
+    private fun decryption(key: ByteArray) = object : VaultKeyDecryption {
+        override fun portableKeySize() = key.size
+        override fun open(nonce: ByteArray, ciphertext: ByteArray, aad: ByteArray): ByteArray {
+            val sealed = nonce + ciphertext
+            return try { crypto.open(sealed, key, aad) } finally { sealed.fill(0) }
+        }
+    }
+    private fun authenticate(bytes: ByteArray, key: ByteArray, document: String?) = authenticate(bytes, decryption(key), document)
+    private fun authenticate(bytes: ByteArray, key: VaultKeyDecryption, document: String?) {
         var plaintext: ByteArray? = null
-        var sealed: ByteArray? = null
-        var aad: ByteArray? = null
         try {
-            val protocol = VaultProtocol()
-            if (protocol.isVault(bytes)) {
-                val header = protocol.vaultHeader(bytes, bytes.size).header ?: throw AuthenticationFailure()
-                require(key.size == header.keyBytes)
-                sealed = bytes.copyOfRange(header.encryptedOffset, bytes.size); aad = header.bytes()
-                plaintext = crypto.open(sealed, key, aad)
-            } else plaintext = crypto.open(bytes, key, byteArrayOf())
+            plaintext = VaultOpenExecutor().decryptWithKey(bytes, key)
             val text = plaintext.decodeToString(throwOnInvalidSequence = true)
             if (document != null && text != document) throw AuthenticationFailure()
             if (EntryModelCodec().decode(text).models == null) throw AuthenticationFailure()
         } catch (_: Exception) { throw AuthenticationFailure() }
-        finally { plaintext?.fill(0); sealed?.fill(0); aad?.fill(0) }
+        finally { plaintext?.fill(0) }
+    }
+
+    /** Normal save preserves the current format and never needs exportable key material. */
+    fun saveWithKey(document: String, key: VaultKeyEncryption, vault: PersistenceByteStore,
+        backup: PersistenceByteStore): PersistenceExecutionResult {
+        if (recoveryRequired) return failure(PersistenceExecutionFailure.RECOVERY_REQUIRED)
+        if (EntryModelCodec().decode(document).models == null) return failure(PersistenceExecutionFailure.INVALID_INPUT)
+        var prior: ByteArray? = null
+        var plain: ByteArray? = null
+        var header: ByteArray? = null
+        var nonce: ByteArray? = null
+        var ciphertext: ByteArray? = null
+        var candidate: ByteArray? = null
+        try {
+            pendingFailure(vault, backup)?.let { return failure(it) }
+            if (!vault.exists().value) return failure(PersistenceExecutionFailure.MISSING)
+            prior = read(vault)
+            authenticate(prior, key, null)
+            val protocol = VaultProtocol()
+            header = if (protocol.isVault(prior)) protocol.vaultHeader(prior, prior.size).header?.bytes()
+                ?: return failure(PersistenceExecutionFailure.INVALID_INPUT) else byteArrayOf()
+            plain = document.encodeToByteArray(throwOnInvalidSequence = true)
+            if (plain.size > VaultProtocol.MAX_PLAINTEXT_BYTES) return failure(PersistenceExecutionFailure.INVALID_INPUT)
+            val sealed = key.seal(plain, header)
+            try { nonce = sealed.nonceBytes(); ciphertext = sealed.ciphertextBytes() } finally { sealed.destroy() }
+            if (nonce.size != 12 || ciphertext.size != plain.size + 16) return failure(PersistenceExecutionFailure.INVALID_INPUT)
+            candidate = header + nonce + ciphertext
+            return commitWithKeys(vault, backup, candidate, key, document, prior, null, false, false, null) { true }
+        } catch (_: AuthenticationFailure) { return failure(PersistenceExecutionFailure.AUTHENTICATION_FAILED) }
+        catch (_: IllegalArgumentException) { return failure(PersistenceExecutionFailure.INVALID_INPUT) }
+        catch (_: Exception) { return failure(PersistenceExecutionFailure.IO_FAILURE) }
+        finally { prior?.fill(0); plain?.fill(0); header?.fill(0); nonce?.fill(0); ciphertext?.fill(0); candidate?.fill(0) }
     }
     private fun success() = PersistenceExecutionResult(null)
     private fun failure(error: PersistenceExecutionFailure) = PersistenceExecutionResult(error)
