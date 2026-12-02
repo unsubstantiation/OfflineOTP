@@ -42,7 +42,9 @@ class SharedRestoreWorkflowTest(unittest.TestCase):
         for marker in ['request.workflow.decoded(', 'request.workflow.confirm(', 'request.workflow.beginInstall(', 'state.key === request.authorityKey', 'request.workflow.cancel()']:
             self.assertIn(marker, restore)
         installer = source(base + 'BackupCoordinator.kt')
-        self.assertLess(installer.index('workflow.beginInstall('), installer.index('check(controller.save(state.key, merged))'))
+        # Installation is a common validated document commit after the workflow authorizes it.
+        self.assertLess(installer.index('workflow.beginInstall('), installer.index('state.commitRestored(merged'))
+        self.assertIn('controller.save(state.key, proposed)', installer)
         first = source('desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt')
         self.assertIn('workflow.beginInstall(ticket, 0, restoreActive.get() && !controller.isInitialized()', first)
 

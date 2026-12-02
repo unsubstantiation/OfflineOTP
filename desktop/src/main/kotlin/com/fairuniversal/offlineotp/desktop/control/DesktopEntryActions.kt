@@ -14,7 +14,7 @@ import com.fairuniversal.offlineotp.desktop.qr.QrCodeImage
  */
 class DesktopEntryActions(
     private val state: DesktopVaultState,
-    private val persist: () -> Boolean,
+    private val persist: (ArrayList<Entry>) -> Boolean,
     private val changed: () -> Unit
 ) {
     enum class Surface { QR, TAGS, THUMBNAIL, COUNTER, PASSWORD_DETAILS, ENTRY_DETAILS }

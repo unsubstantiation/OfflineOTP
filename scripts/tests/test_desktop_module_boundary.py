@@ -221,9 +221,9 @@ class DesktopModuleBoundaryTest(unittest.TestCase):
         self.assertIn("fun copyToken(entry: Entry)", editor)
         self.assertIn("fun advanceHotp(entry: Entry): Boolean", editor)
         self.assertIn("TokenCopyResult", editor)
-        # Usage metadata goes through the shared rule both clients use (see
-        # test_shared_client_logic.py); clipboard/AWT must not leak into control.
-        self.assertIn("EntryUsage.recordUse(", editor)
+        # Usage metadata is staged by the common proposal owner (see test_shared_client_logic.py);
+        # clipboard/AWT must not leak into control.
+        self.assertIn("state.recordUse(", editor)
         self.assertIn("state.advanceCounter(", editor)
         self.assertNotIn("javax.swing", editor)
         self.assertNotIn("java.awt", editor)

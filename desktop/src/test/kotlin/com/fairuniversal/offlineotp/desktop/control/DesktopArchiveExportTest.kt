@@ -21,7 +21,7 @@ class DesktopArchiveExportTest {
     private fun state() = DesktopVaultState(SecretKeySpec(ByteArray(32), "AES")).also {
         it.add(Entry.passwordArchive("../untrusted.csv", content))
         it.add(Entry.passwordFields("alice", "site", listOf("url" to "site", "username" to "alice", "password" to "secret")))
-        it.applySearch("no matches")
+        it.ui().search("no matches")
     }
     @Test fun exactBytesAreWrittenOnlyAfterConfirmationToExplicitDestination() {
         val state = state(); val worker = Queue(); val ui = Queue()

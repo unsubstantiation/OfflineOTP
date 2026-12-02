@@ -302,6 +302,26 @@ class VaultPresenterTest {
 
     private val secret = "JBSWY3DPEHPK3PXP"
 
+    @Test
+    fun anInvalidatedFrameRebuildsRowsWithTheSelectionThePresenterApplied() {
+        val list = EntryList().apply { addEntry(totp("GitHub", "alice")); addEntry(totp("GitLab", "bob")) }
+        val projection = VaultProjection(list, EntryListPresentation(list))
+        val presenter = VaultPresenter(projection, VaultFilter(combination = VaultFilterCombination.SEARCH_AND_TAGS))
+        presenter.applyFilter(presenter.filter.withQuery("alice"))
+        assertEquals(1, presenter.frame(1_000L).cards.size)
+        // A vault mutation invalidates the rows; the next frame rebuilds them, including a matching
+        // entry added after the filter was chosen.
+        list.addEntry(totp("GitHub", "alice2"))
+        projection.invalidate()
+        val frame = presenter.frame(2_000L)
+        assertEquals(2, frame.cards.size)
+        assertTrue(frame.cards.all { "alice" in it.label })
+        // A frame with nothing invalidated keeps the rows as they are, so a clock tick does not
+        // re-run the search.
+        assertEquals(2, presenter.frame(3_000L).cards.size)
+        presenter.lock()
+    }
+
     private fun totp(issuer: String, label: String, tags: List<String> = emptyList()) =
         Entry(
             Entry.OTPType.TOTP, secret, 30, 6, issuer, label,

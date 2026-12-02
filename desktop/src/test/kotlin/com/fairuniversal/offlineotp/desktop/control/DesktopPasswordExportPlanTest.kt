@@ -23,7 +23,7 @@ class DesktopPasswordExportPlanTest {
         state.add(chrome("provider_extra" to "keep,\"quoted\"\nline"))
         state.add(row("Title" to "Safari", "URL" to "https://safari", "Username" to "bob",
             "Password" to "safari-secret", "OTPAuth" to "otpauth://private"))
-        state.applySearch("nothing matches")
+        state.ui().search("nothing matches")
         val plan = DesktopPasswordExportPlan.prepare(state)
         try {
             assertEquals(3, plan.count); assertEquals(3, plan.groups.size)

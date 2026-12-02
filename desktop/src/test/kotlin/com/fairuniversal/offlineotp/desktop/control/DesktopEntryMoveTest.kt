@@ -46,6 +46,7 @@ class DesktopEntryMoveTest {
         for (outcome in 0..2) {
             val state = DesktopVaultState(SecretKeySpec(ByteArray(32), "AES"))
             val a = entry("a"); val b = entry("b"); state.add(a); state.add(b)
+            state.ui().reapply() // The host builds a frame before it binds the visible rows.
             val cards = listOf(a, b).map { VaultCards.of(it, 0L) }
             var now = 0L
             val clock = object : com.fairuniversal.offlineotp.Utilities.ScreenTimerController.Scheduler {
@@ -78,6 +79,7 @@ class DesktopEntryMoveTest {
             val editor = EntryEditor(controller, state)
             val a = entry("a"); val b = entry("b"); val c = entry("c")
             listOf(a, b, c).forEach { assertTrue(editor.add(it)) }
+            state.ui().reapply() // The host builds a frame before it binds the visible rows.
             val mover = DesktopEntryMove(state, editor::move)
             val cards = listOf(a, b, c).map { VaultCards.of(it, 0L) }
             val frame = mover.bind(cards)
@@ -105,12 +107,12 @@ class DesktopEntryMoveTest {
             assertFalse(mover.move(frame, cards[0].copy(), 1))
             assertFalse(mover.move(frame, cards[0], -1))
             assertFalse(mover.move(frame, cards[0], 2))
-            state.applySearch("a")
+            state.ui().search("a")
             assertFalse(mover.move(frame, cards[0], 1))
-            state.applySearch("")
-            state.applySortMode(Constants.SortMode.LABEL)
+            state.ui().search("")
+            state.ui().sort(Constants.SortMode.LABEL)
             assertFalse(mover.move(frame, cards[0], 1))
-            state.applySortMode(Constants.SortMode.UNSORTED)
+            state.ui().sort(Constants.SortMode.UNSORTED)
             state.replace(b, entry("new neighbor"))
             assertFalse(mover.move(frame, cards[0], 1))
             state.lock()

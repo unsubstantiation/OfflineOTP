@@ -35,7 +35,7 @@ class DesktopEmailExportTest {
         val state = state(); val worker = Queue(); val ui = Queue()
         val entry = email(); entry.setDetailsVisible(false); state.add(entry)
         state.add(ManualEntryInput(secret = "JBSWY3DPEHPK3PXP").build())
-        state.applySearch("no matching entries")
+        state.ui().search("no matching entries")
         val exporter = DesktopEmailExport(state, worker, ui::execute, {})
         try {
             val file = File(dir, "accounts.json")

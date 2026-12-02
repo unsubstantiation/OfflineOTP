@@ -131,7 +131,9 @@ class FrameLayerBoundaryTest(unittest.TestCase):
         wording = (MODEL_MAIN / "vault/VaultDialogs.kt").read_text()
         self.assertIn('deleteTitle: String = "Delete account?"', wording)
         owner = (ROOT / "desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/control/DesktopEntryTransaction.kt").read_text()
-        self.assertIn("Kind.DELETE -> candidate.removeAt(index).destroy()", owner)
+        # Proposal construction now comes from common; adoption removes the live entry.
+        self.assertIn("Kind.DELETE -> commits.prepareDelete(sourceDocument, index, admission)", owner)
+        self.assertIn("Kind.DELETE -> { state.removeAt(index); Result.DELETED }", owner)
         self.assertIn("controller.detachedSave(exportWorker)", host)
         self.assertIn("transaction.submit(target, kind, lifetime::checkActive)", host)
         self.assertNotIn("entryDialogActions", host)
@@ -161,7 +163,9 @@ class FrameLayerBoundaryTest(unittest.TestCase):
         self.assertIn("VaultEntryDialog(", host)
         self.assertIn("VaultDialogs { revision++ }", host)
         owner = (ROOT / "desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/control/DesktopEntryTransaction.kt").read_text()
-        self.assertIn("check(EntryUsage.advanceHotp(candidate[index]))", owner)
+        # The shared advance rule is staged by common and adopted from the accepted proposal.
+        self.assertIn("Kind.ADVANCE_COUNTER -> commits.prepareAdvanceCounter(sourceDocument, index, admission)", owner)
+        self.assertIn("check(state.adoptCounter(target.getListId(), nextCounter))", owner)
         self.assertIn("dialogs.close()", host)
 
     def test_dialog_routing_and_failure_wording_live_in_shared_ui(self):
@@ -173,7 +177,7 @@ class FrameLayerBoundaryTest(unittest.TestCase):
         self.assertNotIn("could not be saved", routed)
         owner = (ROOT / "desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/control/DesktopEntryTransaction.kt").read_text()
         self.assertIn("dialogs.isCurrent(request)", host)
-        self.assertIn("if (!live || state.isLocked || !unchanged())", owner)
+        self.assertIn("if (!live || state.isLocked || closed || !unchanged())", owner)
         renderer = (UI_MAIN / "vault/VaultEntryDialog.kt").read_text()
         for kind in ("PIN", "COUNTER", "DELETE"):
             self.assertIn("VaultDialogKind." + kind, renderer)
@@ -543,7 +547,8 @@ class ComposeUiWiringTest(unittest.TestCase):
         text = (COMPOSE_HOST / "ComposeMain.kt").read_text(encoding="utf-8")
         self.assertIn("VaultScreen(", text)
         self.assertIn("UnlockScreen(", text)
-        self.assertIn("VaultProjection(", text)
+        # Rows come from the state's shared projection, not a host-built second one.
+        self.assertIn("projection = vault.projection,", text)
         # No toolkit-level layout, drawing or a second card implementation in the host: every
         # widget comes from :ui, so the two clients cannot drift apart again.
         for marker in ("Canvas(", "Column(", "Row(", "VaultEntryCard(", "material3."):
@@ -885,7 +890,11 @@ class ComposeUiWiringTest(unittest.TestCase):
         host = (COMPOSE_HOST / "ComposeMain.kt").read_text()
         self.assertIn("emailDetails.rows(detailsRequest, presenter.isRevealed(detailsRequest.entryId))", host)
         self.assertIn("emailDetails.close()", host)
-        self.assertIn("PasswordEntryInput.supports(it)", host)
+        # The password-edit capability is a shared card value now; the host no longer re-derives it.
+        cards = (ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultCards.kt").read_text()
+        self.assertIn("canEditPassword = revealed &&", cards)
+        self.assertIn("PasswordEntryInput.supports(entry)", cards)
+        self.assertNotIn("PasswordEntryInput.supports(it)", host)
         components = (UI_MAIN / "vault/VaultComponents.kt").read_text() + card_render_chain()
         self.assertIn("card.kind != VaultEntryKind.PASSWORDS || card.canEditPassword", components)
         adapter = (UI_MAIN / "vault/EmailDetailsDialog.kt").read_text()
@@ -1005,7 +1014,11 @@ class ComposeUiWiringTest(unittest.TestCase):
         host = (COMPOSE_HOST / "ComposeMain.kt").read_text()
         self.assertIn("DesktopEntryMove(vault, EntryEditor(controller, vault)::move)", host)
         self.assertIn("val moveFrame = mover.bind(state.cards)", host)
-        self.assertIn("canMoveUp = vault.presentation.canDrag()", host)
+        # Move affordances come from the shared frame, not from a host-side mapping of the rows.
+        projection = (ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultProjection.kt").read_text()
+        self.assertIn("val canMove = presentation.canDrag()", projection)
+        self.assertIn("canMoveUp = canMove && index > 0", projection)
+        self.assertNotIn("canMoveUp = vault.presentation.canDrag()", host)
         self.assertIn("mover.move(moveFrame, card, delta, lifetime::checkActive)", host)
         owner = (ROOT / "desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/control/DesktopEntryMove.kt").read_text()
         self.assertIn("shown.getOrNull(from + delta) !== neighbor", owner)

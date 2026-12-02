@@ -78,7 +78,19 @@ object VaultCards {
             revealed = revealed,
             revealedContent = if (revealed) revealedContent(entry, kind) else null,
             pinRequired = pinRequired,
-            copyable = token != null && entry.hasCopyableToken(),
+            // What a revealed row may put on the clipboard is one rule here, not a host copy:
+            // a code copies its token, a note copies its body, an SSH row copies its material.
+            copyable = when (kind) {
+                VaultEntryKind.NOTES -> true
+                VaultEntryKind.SSH_KEYS -> runCatching {
+                    entry.getSshKeys().let { it.publicKey.isNotBlank() || it.privateKey.isNotBlank() }
+                }.getOrDefault(false)
+                else -> token != null && entry.hasCopyableToken()
+            },
+            // A revealed password row opens the structured editor only where the shared editor
+            // understands its columns, so both hosts show the same command.
+            canEditPassword = revealed &&
+                (PasswordEntryInput.supports(entry) || PasswordEntryInput.supportsAny(entry)),
             canCopyAccount = entry.hasCopyableAccount(),
             canCopyPassword = entry.hasCopyablePassword()
         )

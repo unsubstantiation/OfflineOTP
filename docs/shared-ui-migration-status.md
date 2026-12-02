@@ -6,16 +6,20 @@ are historical snapshots, not competing descriptions of the shipping architectur
 ## Current ownership checklist
 
 Use the [active completion plan](shared-ui-completion-plan.md), reviewed against
-`c80a4caaf1996db2392f961148bd508790dff7be`, for the remaining chunks and current
+`92de92ad849b5a392f0ce2375b034ba832d42b3d`, for the remaining chunks and current
 starting point. The [older checklist](shared-ui-completion-checklist.md) and its
 follow-ups retain detailed historical caller/deletion evidence. Apple operations including
 explicit conversion, and JVM create/rekey/save/open/snapshot/recovery, now delegate to
 common owners. Cancellable JVM conversion and Android live reads now also delegate to
 common owners. Android normal save now also uses the common verified opaque-key owner.
-Android create/rekey/journal-metadata recovery, remaining workflow adoption and end-to-end
-session/model/UI ownership remain incomplete. The next bounded slice is journal recovery
-execution, followed by the full metadata transaction/state cutover, not another save engine. The retired PasswordVaultTransaction
-API is deleted; do not plan another migration to it.
+Android create/rekey preparation, journal metadata publication/recovery execution, snapshot,
+explicit conversion and verified reset now also delegate to common owners. Unused raw-copy
+backup/restore APIs are deleted; shared quarantine and pending-sidecar checks protect the
+transaction paths. Platform/restart/listener/provider certification remains open and must not
+be confused with implementation ownership. The next bounded implementation is authoritative
+model/session mutation (desktop deletion/adoption first), not another journal/save migration.
+The retired PasswordVaultTransaction API stays deleted. Historical entries below describe
+implementation-time states; the active plan supersedes their "next slice" recommendations.
 No new platform certification is implied by this source-review refresh.
 
 ## Verification
@@ -2861,7 +2865,7 @@ prepares/authenticates conversion and uses verified persistence with expected-cu
 exact rollback bytes. Apple forwards the whole operation and its manual Swift conversion
 sequence is deleted. JVM's phase-port conversion and Android live database convergence are
 still outstanding, not replaced by a weaker shared promoter. See the
-[active progress/evidence ledger](shared-ui-completion-plan.md#chunk-2-progress--explicit-apple-conversion).
+[current ownership and evidence plan](shared-ui-completion-plan.md#current-production-ownership-source-review).
 359 common/JCA/JVM and 942 Python checks (2 skipped) pass, as do sandbox, boundaries and
 whitespace. No new Apple execution evidence or Swift/Xcode build; chunk 2 is still partial.
 
@@ -3248,3 +3252,351 @@ Python OK (2 skipped), all 32 instrumentation sources stub-type-check, boundarie
 pass. Logs /tmp/journal-sidecar-* are ephemeral. Android instrumentation is NOT executed;
 workflow dispatch permission, killed-process recovery and Apple Cocoa 512 remain open gates.
 No Swift/Xcode builds or additional workflow dispatches were initiated.
+
+### Chunk 3 start — desktop deletion proposal/commit/adoption boundary
+
+On arena/6da044f0-offlineotp, extended the existing EntryCommitExecutor with deletion of a
+validated common EntryModelSnapshot document. It stages the complete remaining document,
+uses existing generation/revision admission, refuses nested commits and returns SAVED only
+for a current post-write state. No second generic transaction engine was introduced.
+DesktopVaultState.deleteEntry delegates proposal/commit sequencing to that owner, persists a
+detached native projection, clears it afterward, and removes/destroys the live target only
+following accepted completion. Its old native list-removal-before-persist proposal sequence
+is deleted. Production EntryEditor continues through this wired delete path.
+
+Desktop reports session generation, a saturating local revision, exact source document and
+object/order consistency to commit admission. Projection/model changes invalidate admission;
+lock/rekey or a replacement during callbacks cannot delete a new/current entry by an old
+index. Revision exhaustion is fail-closed for this deletion route. Direct native mutable Entry
+references and native EntryList remain broader ownership gaps: this is not an authoritative
+common vault/model/session cutover, and it does not solve external mutate-and-revert histories
+that bypass the host revision. Those references must disappear as common state takes over.
+A stale successful disk write is rejected for adoption, not rolled back or reported as a
+successful session mutation. Caller serialization remains required.
+
+Validation: 366 common/JCA tests pass, including exact unknown-field lexeme preservation,
+invalid/stale targets, failed/throwing writes and callback replay exclusion. Desktop/core/ui-model
+separate compilation and headless suite: 467 total, 465 passed, 2 skipped; new production-path
+tests cover detached projections and lock/rekey/replacement/metadata changes during deletion.
+947 Python checks OK (2 skipped), documentation links, architecture boundaries and whitespace
+pass. Logs /tmp/deletion-* are ephemeral. No Swift/Xcode or Android runtime builds ran.
+Chunk 2 device and Apple runtime gates remain open. Next chunk-3 slice must move the remaining
+counter/PIN/tag/thumbnail proposals and authoritative revisions/models, not declare native
+rollback mutations shared because deletion now delegates.
+
+### Chunk 3 next slice — explicit counter, tags and thumbnail proposals
+
+The same EntryCommitExecutor now stages explicit HOTP counter, tag and thumbnail edits from
+one complete validated common document. Tag cleanup and length limits, HOTP-only counters and
+the native counter ceiling are checked before persistence; unchanged records keep their exact
+lexemes. DesktopVaultState routes all three edits through one detached-projection path, and
+EntryEditor.setTags plus DesktopEntryActions/Compose now hand the proposed entries to the
+controller instead of a snapshot of temporarily mutated live state. The old rollback-by-
+remutation sequences for these edits are deleted. Desktop reads the persisted detached
+document back through the common codec and adopts only when it is byte-equivalent to the
+proposal, preventing callback-altered proposals from being reported as saved.
+A successful write that cannot be adopted is still rejected rather than rolled back.
+Native EntryList, advance/counter auto-increment and mOTP PIN submission still use their
+native mutation/rollback paths; they remain the next model-ownership work, together with
+externally held mutable Entry references and UI serialization guarantees.
+
+Validation: 367 common/JCA tests, desktop gate 469 total (467 passed, 2 skipped), Compose
+host/seam typecheck plus 3 headless tests, 947 Python checks (2 skipped), boundaries and
+whitespace clean. No Swift/Xcode or Android runtime builds. Chunk 2 gates stay open.
+
+### Chunk 3 next slice — HOTP advance and mOTP PIN proposals
+
+The shared CounterAdvance rule now owns the HOTP ceiling and next-counter step. Core
+EntryUsage.advanceHotp, the Android caller and the common EntryCommitExecutor all use it
+instead of re-deriving the bound. DesktopVaultState.advanceCounter and submitPin stage the
+proposed counter/PIN through EntryCommitExecutor.advanceCounter/setPin, persist detached
+entries and adopt only a current, readback-equivalent result. The previous native sequence
+(mutate live, persist a snapshot, restore on failure) is deleted for these two operations.
+A commit already in progress rejects nested advance/PIN commits without writing, and
+lock/rekey/list replacement during persistence prevents adoption.
+
+Still native, and not claimed as shared: the Compose PIN dialog's DesktopEntryTransaction
+coordinator, the mutable EntryList and held Entry references, session generation details,
+and Android/iOS session workflows. Extending the common owner to the dialog transaction and
+then replacing native list/session ownership is the next slice; deleting that coordinator is
+required rather than layering another abstraction over it.
+
+Validation: 369 common/JCA tests, desktop gate 471 total (469 passed, 2 skipped), Compose
+host/seam typecheck and 3 headless tests, 947 Python checks (2 skipped), 15 documentation
+tests, architecture boundaries and whitespace clean. No Swift/Xcode or Android runtime runs;
+chunk 2 device/Apple gates and all release evidence remain open.
+
+### Chunk 3 next slice — add, replace, reorder and reveal as document commits
+
+The common executor now also stages one validated record append, a full-record replacement,
+a manual-order swap and the details_visible field patch. Duplicate accounts, the shared entry
+ceiling, invalid documents and index drift are decided in common, not by desktop list
+inspection. DesktopVaultState routes EntryEditor.add, replace, move and setDetailsVisible
+through one admission/persist/readback/adopt sequence; the superseded save-borrowed-list
+code is deleted. Reveal keeps its deliberate fail-closed rule: a rejected or stale write
+leaves the row concealed in memory even when disk still says revealed, and that rule is now
+applied after the commit result instead of by mutating first. Failed or stale writes never
+publish add/replace/reorder, and nested commits are refused without writing.
+
+Still native: batch importEntries (stamping/deduplication over incoming native entries),
+copyToken usage stamping, the Compose background DesktopEntryTransaction coordinator, the
+mutable EntryList and session ownership. These remain the authoritative-ownership gaps; no
+claim is made that desktop's model, list or session is shared yet.
+
+Validation: 370 common/JCA tests, desktop gate 472 total (470 passed, 2 skipped), Compose
+host/seam typecheck and 3 headless tests, 947 Python checks (2 skipped), boundaries and
+whitespace clean. No Swift/Xcode or Android runtime builds; chunk 2 gates stay open.
+
+### Chunk 3 next slice — clipboard use stamping as a document commit
+
+The common executor now stages a use stamp: last_used and the incremented used_frequency are
+validated together on one complete document, refusing negative timestamps, frequency
+overflow and index drift before any write. DesktopVaultState.recordUse adopts the stamped
+values and re-sorts usage order only after an accepted, readback-equivalent commit.
+EntryEditor.recordCopy now returns Copied/Unavailable/PersistenceFailed from that result; the
+superseded mutate-live, save borrowed list and restore-on-failure sequence is deleted, along
+with the now-unused private persist helper. A failed copy no longer publishes a usage change.
+
+Still native: batch importEntries (native validation, dedup and import stamping over incoming
+entries), the Compose background DesktopEntryTransaction coordinator, the mutable EntryList
+and session ownership. Batch import is the next proposal slice; the coordinator and
+list/session replacement remain the authoritative-ownership work.
+
+Validation: 371 common/JCA tests, desktop gate 473 total (471 passed, 2 skipped), Compose
+host/seam typecheck and 3 headless tests, 947 Python checks (2 skipped), boundaries and
+whitespace clean. No Swift/Xcode or Android runtime builds; chunk 2 gates stay open.
+
+### Chunk 3 next slice — batch import as one common document commit
+
+The common executor now validates an entire incoming batch, deduplicates it against the
+existing document and within itself, enforces the shared entry ceiling, stamps last_used and
+publishes one complete document. It reports the accepted incoming indices so the desktop
+adopts exactly the entries common wrote, in document order, instead of re-deriving the
+dedup or trusting its own list. DesktopVaultState.importEntries adopts only after an
+accepted, readback-equivalent commit; rejected or unaccepted incoming entries are still
+destroyed by EntryEditor. The superseded native dedup/validate/stamp/save sequence over
+borrowed lists is deleted. An all-duplicate batch returns 0 without a write, matching the old
+behaviour without diffing the live list.
+
+Remaining native desktop ownership: the Compose background DesktopEntryTransaction
+coordinator for add/delete/replace/advance/PIN, the mutable EntryList and held Entry
+references, and session generation/workflow. Those are the authoritative-ownership cutover,
+not follow-up polish; no claim is made that desktop's list or session is shared.
+
+Validation: 372 common/JCA tests, desktop gate 473 total (471 passed, 2 skipped), Compose
+host/seam typecheck and 3 headless tests, 947 Python checks (2 skipped), boundaries and
+whitespace clean. No Swift/Xcode or Android runtime builds; chunk 2 gates stay open.
+
+### Chunk 3 next slice — common session authority owns desktop lock and rekey
+
+DesktopVaultState no longer keeps a separate `revoked` flag as lock truth. isLocked now reads
+the shared SessionAuthority phase, and lock/updateKey publish that authority's generation;
+lock remains idempotent because a locked phase returns before touching the authority. The
+volatile generation mirror stays because detached export workers must read generation without
+sharing mutable policy, and it is explicitly a mirror, not a second authority. Key destruction
+and entry zeroization remain native platform cleanup, as intended.
+
+This is session *state* ownership, not a claim that desktop unlock workflows, entry lists or
+held Entry references are shared. The Compose background DesktopEntryTransaction coordinator,
+the mutable EntryList and native session/unlock orchestration are still the remaining
+authoritative-ownership work.
+
+Validation: 474 desktop-gate tests total (472 passed, 2 skipped), including a new test that
+lock is idempotent and rekey advances the shared generation while leaving the session unlocked;
+947 Python checks (2 skipped), Compose host/seam typecheck and 3 headless tests, boundaries
+and whitespace clean. No Swift/Xcode or Android runtime builds; chunk 2 gates stay open.
+
+### Chunk 3 next slice — the live list can no longer leak through snapshot()
+
+DesktopVaultState.snapshot now returns a defensive copy of the live order. Entry instances are
+still shared native objects, but clearing, appending or reversing the returned list cannot
+resize or reorder the unlocked vault. Every production path still passed unchanged, which
+confirms nothing relied on mutating the borrowed list; order and content changes now have to
+go through the proposal APIs that persist before publishing. Persistence callbacks already
+received detached entries rather than this list.
+
+This narrows the borrowed-list ownership hole; it does not make Entry or EntryList shared.
+The Compose background DesktopEntryTransaction coordinator, native unlock workflows, and the
+mutable EntryList/Entry references remain the authoritative-ownership work.
+
+Validation: desktop gate 475 total (473 passed, 2 skipped) including a new test that a cleared
+or reversed snapshot cannot affect the live vault; 947 Python checks (2 skipped), Compose
+host/seam typecheck and 3 headless tests, boundaries and whitespace clean. No Swift/Xcode or
+Android runtime builds; chunk 2 gates stay open.
+
+### Chunk 3 slice — Compose background transaction now publishes common proposals
+
+The Compose add/delete/replace/advance/PIN path no longer rebuilds mutations over native
+detached copies. EntryCommitExecutor exposes prepared proposals: complete validated
+documents bound to one-shot generation/revision admission. DesktopEntryTransaction now
+prepares a proposal in common, persists its exact document on the leased worker through a new
+DesktopDetachedSave.submitDocument, then completes that same admission on the UI thread before
+adopting. Its hand-rolled SHA-256 baseline, candidate-mutation `prepare` block and duplicate
+counter/PIN rules are deleted; staleness now compares the complete serialized document, so
+opaque fields still participate. Native code keeps only scheduling: worker dispatch, write
+lease, UI-thread delivery, and fail-closed locking when the session or document changed.
+Counter adoption uses the shared CounterAdvance value from the prepared proposal.
+
+Validation: 373 common/JCA tests, desktop gate 475 total (473 passed, 2 skipped) covering PIN,
+counter, delete, add/replace, cancellation, deadline expiry, in-place edit invalidation and
+token-refresh tolerance; Compose host/seam typecheck plus 3 headless tests; 947 Python checks
+(2 skipped) with source guards updated to the new ownership; boundaries and whitespace clean.
+No Swift/Xcode or Android runtime builds; chunk 2 gates stay open.
+
+Remaining authoritative work: the mutable native EntryList/Entry model itself (including
+restore/load installation and backup paths) and native unlock/session workflows. The
+coordinator still exists as a scheduler, not as a proposal or admission engine.
+
+### Chunk 3 slice — QR/migration import publishes before going live
+
+BackupCoordinator's single-URI and multipart QR imports previously appended entries to the
+live vault, wrote it, and rolled back trailing entries if the write failed. They now hand the
+accepted batch to the common import proposal: validation, dedup, ceiling and one document
+write happen before any publication, and only entries the accepted commit publishes are
+retained. Destroyed-unpublished cleanup replaces rollbackTrailing, and an all-duplicate batch
+reports DuplicateEntry/0 without a write. Duplicate-issuer policy is still applied by the
+desktop policy hook before the proposal, using both live issuers and earlier entries in the
+same batch. Failed persistence therefore leaves the vault untouched instead of relying on an
+index-based rollback.
+
+Validation: desktop gate 475 total (473 passed, 2 skipped) including existing failed-save and
+expiry tests now exercising the persist-before-publish order; 947 Python checks (2 skipped),
+boundaries and whitespace clean. No Swift/Xcode or Android runtime builds; chunk 2 gates stay
+open.
+
+Remaining authoritative work: restore/install of a whole restored document, native
+unlock/session workflows, and the mutable EntryList/Entry model itself.
+
+### Chunk 3 slice — restore installation is a common whole-document commit
+
+BackupCoordinator no longer writes a merged list and then swaps the native vault by hand.
+The whole restored document is validated in common (every record decoded, encoded, capped at
+the shared entry ceiling), bound to a generation/revision admission, persisted as that exact
+detached document, read back for equivalence, and only then installed. A rejected or stale
+commit leaves the current vault untouched; replace restores still destroy the entries they
+drop, and merge restores keep the live instances. installRestored remains for session load
+paths but now shares the same adoption helper; the restore workflow's beginInstall still
+precedes the write, now asserted against the common commit call.
+
+Validation: 374 common/JCA tests, desktop gate 476 total (474 passed, 2 skipped) including a
+new test that a rekey or failed write during restore cannot install and that replaced entries
+are destroyed; 947 Python checks (2 skipped) with the restore-workflow guard updated;
+Compose host/seam typecheck plus 3 headless tests; boundaries and whitespace clean. No
+Swift/Xcode or Android runtime builds; chunk 2 gates stay open.
+
+Remaining authoritative work: native unlock/session workflows and the mutable EntryList/Entry
+model itself, including load/merge adoption helpers that still operate on native lists.
+
+### Chunk 3 slice — no caller receives the mutable vault list
+
+DesktopVaultState no longer exposes `entryList`. The Compose host renders through the state's
+own shared projection, and backup duplicate-issuer checks use a narrow `hasIssuer` query.
+Production code therefore cannot call list mutators (`addEntry`, `removeEntry`,
+`updateEntries`, `swapEntries`) on the live vault; every order/content change still goes
+through the proposal APIs that persist and admit before publishing. The private projection is
+read-only to callers, and filters are applied by the state as before.
+
+Validation: desktop gate 476 total (474 passed, 2 skipped), Compose host/seam typecheck and 3
+headless tests, 947 Python checks (2 skipped) with the projection/ownership guards updated,
+boundaries and whitespace clean. No Swift/Xcode or Android runtime builds; chunk 2 gates stay
+open.
+
+Remaining authoritative work: native unlock/session workflows and the Entry/EntryList model
+itself, which desktop state still stores privately and session-load paths still fill.
+
+### Chunk 3 slice — the presenter is the single filter owner per frame
+
+DesktopVaultState still applies its legacy selection when a mutation refreshes the shared
+projection, and the Compose presenter previously applied its search/tags only on explicit
+filter changes. A mutation could therefore leave the rendered list on the state's stale
+selection until the user touched a filter. VaultPresenter.frame now re-applies its current
+selection before building the frame, so the rendered rows always follow the presenter's
+filter even after a mutation switched the shared projection underneath it.
+
+The state-side filter APIs remain (they are what the desktop tests and legacy headless callers
+use, and the mutation refresh still needs to repopulate rows); deleting them together with a
+migration of those tests to the presenter is the remaining cleanup for this boundary, and is
+called out rather than pretended to be done.
+
+Validation: 369 ui-model frame tests passed (including a new frame test that a stale shared
+projection plus a new matching entry is still filtered correctly), 474 desktop tests passed
+(2 skipped), 947 Python checks (2 skipped), Compose typecheck + 3 headless tests, boundaries
+and whitespace clean. No Swift/Xcode or Android runtime builds; chunk 2 gates stay open.
+
+### Chunk 3 slice — the vault keeps no selection at all
+
+The desktop vault still stored its own `VaultFilter` and exposed `applySearch`, `applyCategory`,
+`applyTagFilter`, `applySortMode`, `currentFilter` and `activeTagFilter`, which production had
+stopped calling: only tests did. That dead API was the last way to make the vault disagree with
+the shared presenter about what the list shows, and its `refreshProjection()` re-applied the
+stale copy after every mutation.
+
+Those APIs, the stored filter and the mutation-time filter application are gone. The vault now
+publishes its projection and invalidates it after a mutation (`changed()` only); the presenter
+owns the selection and applies it when it builds each frame. `installRestored` — the last
+whole-list installation API, superseded by the validated `commitRestored` — was deleted with it.
+
+The desktop tests moved to the presenter instead of keeping a second owner: a test-only
+`VaultUiTestSupport` builds a `VaultPresenter` over the vault's projection, drives it through
+its `VaultFilter`, and `rows()` renders a frame before asserting. Two tests were rewritten
+because their old expectation was the removed ownership: the selection test now asserts the
+presenter's filter and that a locked presenter builds no frame, and the saved-order test
+asserts a presenter created with the saved order (which is how the Compose host starts) orders
+the loaded entries.
+
+Validation: 474 desktop tests passed (2 skipped), 369 ui-model frame tests, 947 Python checks
+(2 skipped with the toolchain on PATH), Compose typecheck + 3 headless tests, boundaries and
+whitespace clean. No Swift/Xcode or Android runtime builds; chunk 2 gates stay open.
+
+### Chunk 6 slice — card decisions are frame values, not host code
+
+The Compose host still rebuilt every card before drawing it: it looked each id up in a fresh
+`vault.snapshot()`, re-derived whether a revealed password row may open the structured editor, and
+re-decided whether a row may move from `vault.presentation.canDrag()` and its own index bounds. Those
+are presentation decisions the shared layer already knows how to make.
+
+They are now values on the shared frame: `VaultCards.of` sets `canEditPassword` and the note/SSH/
+token copy rule, and `VaultProjection` sets `canMoveUp`/`canMoveDown` from the shared reorder rule
+and the row position. The host's frame block is now just `presenter.frame(now)`; it keeps artwork
+and platform wiring and no longer maps cards by hand or touches the live entry list per frame.
+
+Validation: 371 ui-model frame tests (including two new tests pinning the shared copy/edit rules
+and the frame's move affordances), 474 desktop tests passed (2 skipped), 947 Python checks
+(2 skipped — compose guards now assert the shared values instead of the deleted host copy),
+Compose typecheck and 3 headless tests, boundaries and whitespace clean. No Swift/Xcode or Android
+runtime builds; chunk 2 gates stay open.
+
+### Chunk 6 slice — invalidate instead of re-filtering every frame
+
+The previous slice had the presenter re-apply its selection on every frame, which fixed the stale
+list but also re-ran the search and tag filter once a second on an idle vault. The projection now
+remembers the selection it last applied: `DesktopVaultState.refreshProjection()` only bumps the
+revision and calls `VaultProjection.invalidate()`, and the next `snapshot` re-applies that remembered
+selection exactly once. A vault mutation therefore still refreshes the rows for every host, while a
+quiet frame costs no filter work.
+
+`VaultPresenter.frame` no longer re-applies anything; it remains the only selection owner and the
+preset entry point (`applyFilter`) still drives an immediate refresh. The frame test was rewritten to
+pin the new rule: a matching entry added after the filter appears once the frame follows an
+invalidation, and a later frame with nothing invalidated keeps the same rows.
+
+Validation: 371 ui-model frame tests, 474 desktop tests passed (2 skipped), 947 Python checks with
+the toolchain on PATH (2 skipped), Compose typecheck + 3 headless tests, boundaries and whitespace
+clean. No Swift/Xcode or Android runtime builds; chunk 2 gates stay open.
+
+### Chunk 6 slice — the host asks for a re-render, it no longer re-applies a filter
+
+Seventeen host callbacks in the Compose vault still ended a successful mutation with
+`presenter.applyFilter(presenter.filter)`. That expression looks like the host re-selecting the same
+filter, but its real effect was the presenter's `onChange` bumping the host revision. Since the vault
+now invalidates its own projection on every mutation, the re-filter itself was wasted work and the
+line described the wrong owner.
+
+Each of those sites now bumps the host revision, which is the behaviour the call actually had, and
+the five remaining `applyFilter` calls in the host are genuine selection changes (preferences
+import and the search-field preference). No shared rule moved: this only stops the host re-asserting
+a selection it never changed.
+
+Validation: 371 ui-model frame tests, 474 desktop tests passed (2 skipped), 947 Python checks
+(2 skipped), Compose typecheck + 3 headless tests, boundaries and whitespace clean. No Swift/Xcode or
+Android runtime builds; chunk 2 gates stay open.

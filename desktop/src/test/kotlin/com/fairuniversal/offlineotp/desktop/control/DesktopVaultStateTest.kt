@@ -55,17 +55,17 @@ class DesktopVaultStateTest {
         val state = state()
         val target = entry("Bank", "alice")
         state.add(target)
-        state.applySearch("alice")
-        val filter = state.currentFilter()
+        state.ui().search("alice")
+        val filter = state.ui().filter
         assertFalse(state.deleteEntry(target.getListId()) { false })
         assertFalse(state.deleteEntry(target.getListId()) { throw IllegalStateException("write failed") })
         assertEquals(listOf(target), state.snapshot())
         assertEquals("Bank", target.getIssuer())
-        assertEquals(filter, state.currentFilter())
-        assertEquals(1, state.presentation.size())
+        assertEquals(filter, state.ui().filter)
+        assertEquals(1, state.ui().rows().size())
         assertTrue(state.deleteEntry(target.getListId()) { true })
         assertTrue(state.snapshot().isEmpty())
-        assertEquals(0, state.presentation.size())
+        assertEquals(0, state.ui().rows().size())
     }
 
     @Test
@@ -76,8 +76,8 @@ class DesktopVaultStateTest {
         state.add(first)
         state.add(second)
         val id = second.getListId()
-        state.applySortMode(Constants.SortMode.ISSUER)
-        state.applySearch("alice")
+        state.ui().sort(Constants.SortMode.ISSUER)
+        state.ui().search("alice")
         assertTrue(state.deleteEntry(id) { remaining -> remaining == arrayListOf(first) })
         assertEquals(listOf(first), state.snapshot())
         var writes = 0
@@ -86,6 +86,96 @@ class DesktopVaultStateTest {
         state.lock()
         assertFalse(state.deleteEntry(firstId) { writes++; true })
         assertEquals(0, writes)
+    }
+
+    @Test fun deletionCannotAdoptAfterLockRekeyOrReplacementDuringPersistence() {
+        for (action in listOf("lock", "rekey", "replace", "metadata")) {
+            val state = state()
+            val target = entry("Bank", "alice")
+            state.add(target)
+            assertFalse(state.deleteEntry(target.getListId()) { detached ->
+                assertTrue(detached.isEmpty())
+                when (action) {
+                    "lock" -> state.lock()
+                    "rekey" -> state.updateKey(KeyGenerator.getInstance("AES").generateKey())
+                    "replace" -> state.replace(target, entry("Other", "bob"))
+                    "metadata" -> target.setIssuer("Updated", false)
+                }
+                true
+            })
+            if (action != "lock") assertEquals(1, state.snapshot().size)
+            state.lock()
+        }
+    }
+
+    @Test fun deletionUsesDetachedProjectionAndRejectsNestedDeletion() {
+        val state = state()
+        val first = entry("First", "alice"); val second = entry("Second", "bob")
+        state.add(first); state.add(second)
+        var nestedWrites = 0
+        assertTrue(state.deleteEntry(first.getListId()) { detached ->
+            assertFalse(detached.single() === second)
+            assertFalse(state.deleteEntry(second.getListId()) { nestedWrites++; true })
+            assertEquals("Second", second.getIssuer())
+            true
+        })
+        assertEquals(0, nestedWrites)
+        assertEquals(listOf(second), state.snapshot())
+        assertEquals("Second", second.getIssuer())
+        state.lock()
+    }
+
+    @Test fun explicitMetadataEditsPersistProposalsBeforeChangingLiveFields() {
+        val state = state()
+        val hotp = Entry(Entry.OTPType.HOTP, "JBSWY3DPEHPK3PXP", 30, 6, "Bank", "alice",
+            TokenCalculator.HashAlgorithm.SHA1, arrayListOf())
+        state.add(hotp)
+        val id = hotp.getListId()
+        assertTrue(state.setCounter(id, 7) { proposed ->
+            assertEquals(0L, hotp.getCounter())
+            assertEquals(7L, proposed.single().getCounter())
+            assertFalse(proposed.single() === hotp)
+            true
+        })
+        assertEquals(7L, hotp.getCounter())
+        assertFalse(state.setTags(id, listOf("work")) { proposed ->
+            assertTrue(hotp.getTags().isEmpty())
+            assertEquals(listOf("work"), proposed.single().getTags())
+            false
+        })
+        assertTrue(hotp.getTags().isEmpty())
+        assertTrue(state.setTags(id, listOf(" work ", "work", "")) { true })
+        assertEquals(listOf("work"), hotp.getTags())
+        assertFalse(state.setThumbnail(id, "Amazon") { throw IllegalStateException("IO") })
+        assertEquals("Default", hotp.getThumbnailName())
+        assertTrue(state.setThumbnail(id, "Amazon") { proposed ->
+            assertEquals("Default", hotp.getThumbnailName())
+            assertEquals("Amazon", proposed.single().getThumbnailName())
+            true
+        })
+        state.lock()
+    }
+
+    @Test fun metadataEditsRejectReentryStaleCompletionAndChangedProposal() {
+        for (mode in listOf("lock", "rekey", "replace", "proposal")) {
+            val state = state()
+            val entry = entry("Bank", "alice")
+            state.add(entry)
+            var nestedWrites = 0
+            assertFalse(state.setTags(entry.getListId(), listOf("new")) { proposal ->
+                assertFalse(state.setThumbnail(entry.getListId(), "Amazon") { nestedWrites++; true })
+                when (mode) {
+                    "lock" -> state.lock()
+                    "rekey" -> state.updateKey(KeyGenerator.getInstance("AES").generateKey())
+                    "replace" -> state.replace(entry, entry("Other", "bob"))
+                    "proposal" -> proposal.single().setTags(arrayListOf("different"))
+                }
+                true
+            })
+            assertEquals(0, nestedWrites)
+            if (mode == "rekey" || mode == "proposal") assertTrue(entry.getTags().isEmpty())
+            state.lock()
+        }
     }
 
     private fun motp() = Entry(
@@ -98,8 +188,9 @@ class DesktopVaultStateTest {
         val state = state()
         val entry = motp()
         state.add(entry)
-        assertTrue(state.submitPin(entry.getListId(), "0123") {
-            assertEquals("0123", entry.getPin())
+        assertTrue(state.submitPin(entry.getListId(), "0123") { proposed ->
+            assertEquals("", entry.getPin())
+            assertEquals("0123", proposed.single().getPin())
             true
         })
         assertEquals("0123", entry.getPin())
@@ -127,7 +218,7 @@ class DesktopVaultStateTest {
         val entry = motp()
         state.add(entry)
         var writes = 0
-        val persist = { writes++; true }
+        val persist: (ArrayList<Entry>) -> Boolean = { writes++; true }
         val id = entry.getListId()
         assertFalse(state.submitPin(id, "", persist))
         assertFalse(state.submitPin(id, "1".repeat(com.fairuniversal.offlineotp.Utilities.InputPolicy.MAX_TAG_CHARS + 1), persist))
@@ -144,6 +235,180 @@ class DesktopVaultStateTest {
         assertEquals(0, writes)
     }
 
+    @Test fun delayedPinAndCounterActionsRejectLockRekeyAndReplacement() {
+        for (action in listOf("lock", "rekey", "replace")) {
+            val state = state()
+            val target = motp()
+            state.add(target)
+            assertFalse(state.submitPin(target.getListId(), "0123") {
+                when (action) {
+                    "lock" -> state.lock()
+                    "rekey" -> state.updateKey(KeyGenerator.getInstance("AES").generateKey())
+                    else -> state.replace(target, motp())
+                }
+                true
+            })
+            assertEquals("", target.getPin())
+            state.lock()
+
+            val counters = state()
+            val hotp = hotp()
+            counters.add(hotp)
+            assertFalse(counters.advanceCounter(hotp.getListId()) {
+                when (action) {
+                    "lock" -> counters.lock()
+                    "rekey" -> counters.updateKey(KeyGenerator.getInstance("AES").generateKey())
+                    else -> counters.replace(hotp, hotp(8))
+                }
+                true
+            })
+            assertEquals(7L, hotp.getCounter())
+            counters.lock()
+        }
+    }
+
+    @Test fun nestedPinAndCounterCommitsAreRejectedWithoutWrites() {
+        val state = state()
+        val target = motp()
+        val other = hotp()
+        state.add(target); state.add(other)
+        var nestedWrites = 0
+        assertTrue(state.submitPin(target.getListId(), "0123") {
+            assertFalse(state.advanceCounter(other.getListId()) { nestedWrites++; true })
+            true
+        })
+        assertTrue(state.advanceCounter(other.getListId()) {
+            assertFalse(state.submitPin(target.getListId(), "9876") { nestedWrites++; true })
+            true
+        })
+        assertEquals(0, nestedWrites)
+        assertEquals("0123", target.getPin())
+        assertEquals(8L, other.getCounter())
+        state.lock()
+    }
+
+    @Test fun documentMutationsAdoptOnlyAcceptedCurrentResults() {
+        val locked = state()
+        locked.add(entry("Bank", "alice"))
+        assertFalse(locked.commitAdd(entry("Other", "bob")) { proposed ->
+            assertEquals(2, proposed.size)
+            locked.lock()
+            true
+        })
+        assertTrue(locked.isLocked)
+        assertEquals(0, locked.snapshot().size)
+
+        val rekeyed = state()
+        val existing = entry("Bank", "alice")
+        rekeyed.add(existing)
+        assertFalse(rekeyed.commitReplace(existing, entry("Renamed", "alice")) {
+            rekeyed.updateKey(KeyGenerator.getInstance("AES").generateKey())
+            true
+        })
+        assertTrue(rekeyed.snapshot().single() === existing)
+        assertEquals("Bank", existing.getIssuer())
+
+        val nested = state()
+        nested.add(entry("Bank", "alice"))
+        var writes = 0
+        assertTrue(nested.commitAdd(entry("Other", "bob")) {
+            assertFalse(nested.commitMove(0, 1) { writes++; true })
+            true
+        })
+        assertEquals(0, writes)
+        assertEquals(2, nested.snapshot().size)
+        nested.lock()
+    }
+
+    @Test fun usageStampIsProposedBeforeChangingTheLiveEntry() {
+        val state = state()
+        val entry = entry("Bank", "alice")
+        state.add(entry)
+        var writes = 0
+        assertFalse(state.recordUse(entry.getListId(), 42L) { proposed ->
+            writes++
+            assertEquals(0L, entry.getLastUsed())
+            assertEquals(0L, entry.getUsedFrequency())
+            assertEquals(42L, proposed.single().getLastUsed())
+            assertEquals(1L, proposed.single().getUsedFrequency())
+            state.lock()
+            true
+        })
+        assertEquals(0L, entry.getLastUsed())
+        state.lock()
+
+        val rekeyed = state()
+        val live = entry("Other", "bob")
+        rekeyed.add(live)
+        assertFalse(rekeyed.recordUse(live.getListId(), 7L) {
+            rekeyed.updateKey(KeyGenerator.getInstance("AES").generateKey())
+            true
+        })
+        assertEquals(0L, live.getUsedFrequency())
+        assertTrue(rekeyed.recordUse(live.getListId(), 7L) { true })
+        assertEquals(7L, live.getLastUsed())
+        assertEquals(1L, live.getUsedFrequency())
+        rekeyed.lock()
+    }
+
+    @Test fun commonSessionAuthorityOwnsDesktopLockAndRekey() {
+        val state = state()
+        assertFalse(state.isLocked)
+        state.lock()
+        assertTrue(state.isLocked)
+        val lockedGeneration = state.generation
+        state.lock()
+        assertEquals(lockedGeneration, state.generation)
+
+        val rekeyed = state()
+        assertFalse(rekeyed.isLocked)
+        val before = rekeyed.generation
+        rekeyed.updateKey(KeyGenerator.getInstance("AES").generateKey())
+        assertEquals(before + 1, rekeyed.generation)
+        assertFalse(rekeyed.isLocked)
+        rekeyed.lock()
+        assertTrue(rekeyed.isLocked)
+        assertEquals(before + 2, rekeyed.generation)
+    }
+
+    @Test fun snapshotCannotReorderOrResizeTheLiveVault() {
+        val state = state()
+        val first = entry("First", "alice")
+        val second = entry("Second", "bob")
+        state.add(first)
+        state.add(second)
+        val copy = state.snapshot()
+        copy.clear()
+        copy.add(entry("Injected", "mallory"))
+        assertEquals(listOf(first, second), state.snapshot())
+        val ordered = state.snapshot()
+        ordered.reverse()
+        assertTrue(state.snapshot()[0] === first)
+        assertTrue(state.snapshot()[1] === second)
+        state.lock()
+    }
+
+    @Test fun restoredDocumentIsValidatedAndAdmittedBeforeInstallation() {
+        val state = state()
+        val existing = entry("Bank", "alice")
+        state.add(existing)
+        val restored = arrayListOf(entry("Restored", "bob"))
+        val rekeyed = state.also { }
+        assertFalse(rekeyed.commitRestored(restored, destroyPrevious = true) { proposed ->
+            assertEquals(1, proposed.size)
+            rekeyed.updateKey(KeyGenerator.getInstance("AES").generateKey())
+            true
+        })
+        assertTrue(rekeyed.snapshot().single() === existing)
+        assertFalse(rekeyed.commitRestored(restored, destroyPrevious = true) { false })
+        assertTrue(rekeyed.snapshot().single() === existing)
+        assertTrue(rekeyed.commitRestored(restored, destroyPrevious = true) { true })
+        assertEquals(listOf("bob"), rekeyed.snapshot().map { it.getLabel() })
+        assertTrue(rekeyed.snapshot().none { it === existing })
+        assertEquals("", existing.getIssuer())
+        rekeyed.lock()
+    }
+
     private fun hotp(counter: Long = 7L) = Entry(
         Entry.OTPType.HOTP, "JBSWY3DPEHPK3PXP", counter, 6, "Bank", "alice",
         TokenCalculator.HashAlgorithm.SHA1, ArrayList()
@@ -155,9 +420,10 @@ class DesktopVaultStateTest {
         val entry = hotp()
         state.add(entry)
         var writes = 0
-        assertTrue(state.advanceCounter(entry.getListId()) {
+        assertTrue(state.advanceCounter(entry.getListId()) { proposed ->
             writes++
-            assertEquals(8L, entry.getCounter())
+            assertEquals(7L, entry.getCounter())
+            assertEquals(8L, proposed.single().getCounter())
             true
         })
         assertEquals(1, writes)
@@ -216,11 +482,11 @@ class DesktopVaultStateTest {
         assertTrue(state.add(first))
         assertFalse(state.add(first)) // equal entries are not duplicated
         assertTrue(state.add(second))
-        assertEquals(2, state.presentation.size())
+        assertEquals(2, state.ui().rows().size())
 
         val replacement = entry("Issuer A", "alice-renamed")
         assertTrue(state.replace(first, replacement))
-        assertEquals(2, state.presentation.size())
+        assertEquals(2, state.ui().rows().size())
         assertEquals("alice-renamed", state.snapshot().first { it.getIssuer() == "Issuer A" }.getLabel())
 
         assertNotNull(state.removeAt(0))
@@ -252,15 +518,15 @@ class DesktopVaultStateTest {
         state.add(entry("GitLab", "bob"))
         state.add(entry("Amazon", "orders"))
 
-        state.applySearch("git")
-        assertEquals(2, state.presentation.size())
+        state.ui().search("git")
+        assertEquals(2, state.ui().rows().size())
 
-        state.applySearch("amazon")
-        assertEquals(1, state.presentation.size())
-        assertEquals("Amazon", state.presentation.get(0).getIssuer())
+        state.ui().search("amazon")
+        assertEquals(1, state.ui().rows().size())
+        assertEquals("Amazon", state.ui().rows().get(0).getIssuer())
 
-        state.applySearch("")
-        assertEquals(3, state.presentation.size())
+        state.ui().search("")
+        assertEquals(3, state.ui().rows().size())
     }
 
     @Test
@@ -271,12 +537,12 @@ class DesktopVaultStateTest {
         state.add(tagged)
         state.add(entry("Untagged", "u"))
 
-        state.applyTagFilter(listOf("work"), false, Constants.TagFunctionality.SINGLE)
-        assertEquals(1, state.presentation.size())
-        assertEquals("Tagged", state.presentation.get(0).getIssuer())
+        state.ui().tags(listOf("work"), false, Constants.TagFunctionality.SINGLE)
+        assertEquals(1, state.ui().rows().size())
+        assertEquals("Tagged", state.ui().rows().get(0).getIssuer())
 
-        state.applyTagFilter(emptyList(), false)
-        assertEquals(2, state.presentation.size())
+        state.ui().tags(emptyList(), false)
+        assertEquals(2, state.ui().rows().size())
     }
 
     @Test
@@ -287,32 +553,32 @@ class DesktopVaultStateTest {
         val noTags = entry("Service", "charlie")
         val note = Entry(Entry.OTPType.NOTE, "body", "", "alice note", arrayListOf("work"))
         listOf(first, second, noTags, note).forEach { state.add(it) }
-        state.applyCategory(EntryListPresentation.Category.OTP)
-        state.applyTagFilter(listOf("work"), false)
-        state.applySearch("alice")
-        assertEquals(1, state.presentation.size())
-        assertEquals("alice", state.presentation.get(0).getLabel())
-        state.applySearch("bob")
-        assertEquals(0, state.presentation.size())
-        state.applySearch("")
-        assertEquals(1, state.presentation.size())
+        state.ui().category(EntryListPresentation.Category.OTP)
+        state.ui().tags(listOf("work"), false)
+        state.ui().search("alice")
+        assertEquals(1, state.ui().rows().size())
+        assertEquals("alice", state.ui().rows().get(0).getLabel())
+        state.ui().search("bob")
+        assertEquals(0, state.ui().rows().size())
+        state.ui().search("")
+        assertEquals(1, state.ui().rows().size())
         // New and removed rows do not drop the active filter.
         val third = entry("Service", "dave").apply { setTags(arrayListOf("work")) }
         state.add(third)
-        assertEquals(2, state.presentation.size())
+        assertEquals(2, state.ui().rows().size())
         state.removeAt(state.snapshot().indexOf(third))
-        assertEquals(1, state.presentation.size())
-        state.applyCategory(EntryListPresentation.Category.NOTES)
-        state.refreshProjection()
-        assertEquals("alice note", state.presentation.get(0).getLabel())
-        state.applyCategory(EntryListPresentation.Category.OTP)
-        state.applyTagFilter(emptyList(), true)
-        assertEquals(1, state.presentation.size())
-        assertEquals("charlie", state.presentation.get(0).getLabel())
-        state.applyTagFilter(listOf("work", "東京"), false, Constants.TagFunctionality.AND)
-        assertEquals(1, state.presentation.size())
-        state.applyTagFilter(emptyList(), false)
-        assertEquals(3, state.presentation.size())
+        assertEquals(1, state.ui().rows().size())
+        state.ui().category(EntryListPresentation.Category.NOTES)
+        state.ui().reapply()
+        assertEquals("alice note", state.ui().rows().get(0).getLabel())
+        state.ui().category(EntryListPresentation.Category.OTP)
+        state.ui().tags(emptyList(), true)
+        assertEquals(1, state.ui().rows().size())
+        assertEquals("charlie", state.ui().rows().get(0).getLabel())
+        state.ui().tags(listOf("work", "東京"), false, Constants.TagFunctionality.AND)
+        assertEquals(1, state.ui().rows().size())
+        state.ui().tags(emptyList(), false)
+        assertEquals(3, state.ui().rows().size())
     }
 
     @Test
@@ -326,26 +592,26 @@ class DesktopVaultStateTest {
         // Vault order: charlie, alice, bob.
         listOf(zeta, beta, alpha).forEach { assertTrue(state.add(it)) }
 
-        fun order() = (0 until state.presentation.size()).map { state.presentation.get(it).getLabel() }
+        fun order() = (0 until state.ui().rows().size()).map { state.ui().rows().get(it).getLabel() }
 
         // Unchanged by default: the vault order is preserved, exactly like the Android default.
         assertEquals(listOf("charlie", "alice", "bob"), order())
-        state.applySortMode(Constants.SortMode.ISSUER)
+        state.ui().sort(Constants.SortMode.ISSUER)
         assertEquals(listOf("bob", "alice", "charlie"), order()) // Alpha, Beta, Zeta
-        state.applySortMode(Constants.SortMode.LABEL)
+        state.ui().sort(Constants.SortMode.LABEL)
         assertEquals(listOf("alice", "bob", "charlie"), order())
-        state.applySortMode(Constants.SortMode.LAST_USED)
+        state.ui().sort(Constants.SortMode.LAST_USED)
         assertEquals(listOf("charlie", "alice", "bob"), order())
-        state.applySortMode(Constants.SortMode.MOST_USED)
+        state.ui().sort(Constants.SortMode.MOST_USED)
         assertEquals(listOf("bob", "alice", "charlie"), order())
 
         // An active search survives an order change, and going back to unsorted restores the
         // vault order instead of freezing the last sort. ("a" matches every entry here.)
-        state.applySearch("a")
-        state.applySortMode(Constants.SortMode.ISSUER)
+        state.ui().search("a")
+        state.ui().sort(Constants.SortMode.ISSUER)
         assertEquals(listOf("bob", "alice", "charlie"), order())
-        state.applySearch("")
-        state.applySortMode(Constants.SortMode.UNSORTED)
+        state.ui().search("")
+        state.ui().sort(Constants.SortMode.UNSORTED)
         assertEquals(listOf("charlie", "alice", "bob"), order())
     }
 
@@ -356,13 +622,13 @@ class DesktopVaultStateTest {
         val second = entry("Alpha", "bob")
         val third = entry("Beta", "alice")
         listOf(first, second, third).forEach { assertTrue(state.add(it)) }
-        state.applyCategory(EntryListPresentation.Category.OTP)
+        state.ui().category(EntryListPresentation.Category.OTP)
 
-        fun order() = (0 until state.presentation.size()).map { state.presentation.get(it).getLabel() }
+        fun order() = (0 until state.ui().rows().size()).map { state.ui().rows().get(it).getLabel() }
         assertEquals(listOf("charlie", "bob", "alice"), order())
 
         // The shared canDrag() rule allows a swap in the unsorted, unfiltered view.
-        assertTrue(state.presentation.canDrag())
+        assertTrue(state.ui().rows().canDrag())
         assertTrue(state.move(0, 1))
         assertEquals(listOf("bob", "charlie", "alice"), order())
         // The swap is in the vault order too, not only in the projection.
@@ -374,19 +640,19 @@ class DesktopVaultStateTest {
 
         // A tag filter, a search or a sort order each end the manual view, exactly as Android's
         // drag handle disappears in those cases.
-        state.applyTagFilter(listOf("work"), false)
-        assertFalse(state.presentation.canDrag())
+        state.ui().tags(listOf("work"), false)
+        assertFalse(state.ui().rows().canDrag())
         assertFalse(state.move(0, 1))
-        state.applyTagFilter(emptyList(), false)
-        state.applySearch("b")
-        assertFalse(state.presentation.canDrag())
+        state.ui().tags(emptyList(), false)
+        state.ui().search("b")
+        assertFalse(state.ui().rows().canDrag())
         assertFalse(state.move(0, 1))
-        state.applySearch("")
-        state.applySortMode(Constants.SortMode.LABEL)
-        assertFalse(state.presentation.canDrag())
+        state.ui().search("")
+        state.ui().sort(Constants.SortMode.LABEL)
+        assertFalse(state.ui().rows().canDrag())
         assertFalse(state.move(0, 1))
         // Returning to the unsorted view restores the manual order, which never changed.
-        state.applySortMode(Constants.SortMode.UNSORTED)
+        state.ui().sort(Constants.SortMode.UNSORTED)
         assertEquals(listOf("bob", "charlie", "alice"), order())
     }
 
@@ -397,57 +663,62 @@ class DesktopVaultStateTest {
         val bob = entry("Service", "bob").apply { setTags(arrayListOf("work")) }
         val note = Entry(Entry.OTPType.NOTE, "body", "", "alice note", arrayListOf("work"))
         listOf(alice, bob, note).forEach { assertTrue(state.add(it)) }
-        state.applyCategory(EntryListPresentation.Category.OTP)
+        state.ui().category(EntryListPresentation.Category.OTP)
 
-        fun labels() = (0 until state.presentation.size()).map { state.presentation.get(it).getLabel() }
+        fun labels() = (0 until state.ui().rows().size()).map { state.ui().rows().get(it).getLabel() }
 
         // Android's setCategory()/filterByTags() call clearFilter() only to drop the in-flight
         // Filter; refreshTags() re-runs the stored query, so the search keeps applying. The
         // sandbox check "the adapter keeps a live search across tag and sort refreshes" pins the
         // same rule on the Android side. Here the selection is one VaultFilter, changed through the
         // state so that the next refresh applies it instead of resetting it.
-        state.applySearch("alice")
+        state.ui().search("alice")
         assertEquals(listOf("alice"), labels())
-        state.applyTagFilter(listOf("work"), false)
+        state.ui().tags(listOf("work"), false)
         assertEquals(listOf("alice"), labels())
-        state.applyCategory(EntryListPresentation.Category.NOTES)
+        state.ui().category(EntryListPresentation.Category.NOTES)
         assertEquals(listOf("alice note"), labels())
-        state.applyCategory(EntryListPresentation.Category.OTP)
+        state.ui().category(EntryListPresentation.Category.OTP)
         assertEquals(listOf("alice"), labels())
 
         // Dropping the query restores the tag filter rather than the whole vault.
-        state.applySearch("")
+        state.ui().search("")
         assertEquals(listOf("alice", "bob"), labels())
     }
 
     @Test
-    fun theSelectionIsOneFilterWithTheDesktopCombination() {
+    fun theSelectionIsOnePresenterFilterWithTheDesktopCombination() {
         val state = state()
         // Desktop semantics: a search and a tag choice narrow together, unlike Android's search
-        // overriding the tags. That difference is a value, not a second implementation.
-        assertEquals(VaultFilterCombination.SEARCH_AND_TAGS, state.currentFilter().combination)
+        // overriding the tags. That difference is a value on the shared filter, not a second
+        // implementation, and the vault itself stores no selection at all.
+        assertEquals(VaultFilterCombination.SEARCH_AND_TAGS, state.ui().filter.combination)
 
-        state.applySearch("alice", listOf(Constants.SearchIncludes.LABEL))
-        state.applyTagFilter(listOf("work"), false, Constants.TagFunctionality.AND)
-        state.applyCategory(EntryListPresentation.Category.NOTES)
-        state.applySortMode(Constants.SortMode.LABEL)
-        val filter = state.currentFilter()
+        state.ui().search("alice", listOf(Constants.SearchIncludes.LABEL))
+        state.ui().tags(listOf("work"), false, Constants.TagFunctionality.AND)
+        state.ui().category(EntryListPresentation.Category.NOTES)
+        state.ui().sort(Constants.SortMode.LABEL)
+        val filter = state.ui().filter
         assertEquals("alice", filter.query)
         assertEquals(listOf(Constants.SearchIncludes.LABEL), filter.searchIncludes)
         assertEquals(listOf("work"), filter.selectedTags)
         assertEquals(Constants.TagFunctionality.AND, filter.tagFunctionality)
         assertEquals(EntryListPresentation.Category.NOTES, filter.category)
         assertEquals(Constants.SortMode.LABEL, filter.sortMode)
-        // The projection is the state's, so an edit that refreshes it cannot lose the selection.
-        state.refreshProjection()
-        assertEquals(filter, state.currentFilter())
 
-        // Locking forgets the selection: a re-unlock must not resurrect a filter or a tab.
+        // A mutation refreshes the vault; the presenter keeps its selection and the next frame
+        // still applies it.
+        state.add(entry("Service", "alice"))
+        state.refreshProjection()
+        assertEquals(filter, state.ui().filter)
+        assertEquals(0, state.ui().rows().size()) // No notes in the vault, and the NOTES tab is selected.
+
+        // Locking the vault forgets the selection: the presenter refuses to build a frame and
+        // drops its revealed content, so a re-unlock cannot resurrect a filter or a tab.
+        state.ui().presenter.lock()
+        assertTrue(state.ui().presenter.frame(0L).cards.isEmpty())
         state.lock()
-        assertEquals(VaultFilterCombination.SEARCH_AND_TAGS, state.currentFilter().combination)
-        assertFalse(state.currentFilter().hasQuery)
-        assertFalse(state.currentFilter().hasTagFilter)
-        assertEquals(null, state.currentFilter().category)
+        assertTrue(state.isLocked)
     }
 
     @Test
@@ -460,16 +731,16 @@ class DesktopVaultStateTest {
             PasswordImport.prepare(csv, "p.csv", PasswordImport.Mode.INDIVIDUAL).single(),
             PasswordImport.prepare(csv, "p.csv", PasswordImport.Mode.ARCHIVE).single())
         items.forEach { it.setTags(arrayListOf("shared")); assertTrue(state.add(it)) }
-        state.applyTagFilter(listOf("shared"), false)
+        state.ui().tags(listOf("shared"), false)
         for ((category, count) in listOf(EntryListPresentation.Category.OTP to 1,
             EntryListPresentation.Category.NOTES to 1, EntryListPresentation.Category.SSH_KEYS to 1,
             EntryListPresentation.Category.PASSWORDS to 2)) {
-            state.applyCategory(category)
-            state.refreshProjection()
-            assertEquals(count, state.presentation.size())
-            state.applySearch("shared")
-            assertEquals(count, state.presentation.size())
-            state.applySearch("")
+            state.ui().category(category)
+            state.ui().reapply()
+            assertEquals(count, state.ui().rows().size())
+            state.ui().search("shared")
+            assertEquals(count, state.ui().rows().size())
+            state.ui().search("")
         }
     }
 

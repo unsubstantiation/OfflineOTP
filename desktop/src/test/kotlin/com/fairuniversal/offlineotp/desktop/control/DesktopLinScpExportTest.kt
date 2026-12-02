@@ -61,7 +61,7 @@ class DesktopLinScpExportTest {
         state.add(ManualEntryInput(secret = "JBSWY3DPEHPK3PXP").build())
         state.add(ManualEntryInput(type = Entry.OTPType.NOTE, label = "note", secret = "not exported").build())
         state.add(Entry.passwordArchive("archive.txt", "not exported".toByteArray()))
-        state.applySearch("no matches")
+        state.ui().search("no matches")
         val exporter = DesktopEncryptedExport(state, worker, ui::execute, {}, seal = DesktopLinScpExport::seal,
             snapshot = { DesktopLinScpExport.snapshot(state) })
         try {

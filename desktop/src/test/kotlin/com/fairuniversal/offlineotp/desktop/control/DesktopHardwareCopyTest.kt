@@ -22,7 +22,7 @@ class DesktopHardwareCopyTest {
         val state = state(); val worker = Queue(); val ui = Queue(); var calls = 0; var detached: Entry? = null
         val source = state.snapshot().single()
         state.add(ManualEntryInput(type = Entry.OTPType.NOTE, label = "note", secret = "private").build())
-        state.applySearch("no matches")
+        state.ui().search("no matches")
         val owner = DesktopHardwareCopy(state, worker, ui::execute, {}, { pin, entry, _ ->
             calls++; detached = entry
             assertTrue(entry !== source); assertEquals("alice", entry.getLabel()); assertEquals("password", String(pin!!))

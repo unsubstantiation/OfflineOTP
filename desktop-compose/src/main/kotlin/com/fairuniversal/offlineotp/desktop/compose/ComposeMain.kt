@@ -79,7 +79,6 @@ import com.fairuniversal.offlineotp.ui.vault.EntryCopyDialog
 import com.fairuniversal.offlineotp.ui.vault.EntryConfirmationDialog
 import com.fairuniversal.offlineotp.ui.vault.HideableDialog
 import com.fairuniversal.offlineotp.ui.vault.VaultEntryKind
-import com.fairuniversal.offlineotp.ui.vault.PasswordEntryInput
 import com.fairuniversal.offlineotp.ui.vault.EmailSettingsDialog
 import com.fairuniversal.offlineotp.ui.vault.EmailPasswordDialog
 import com.fairuniversal.offlineotp.ui.vault.PasswordEntryDialog
@@ -129,10 +128,11 @@ import java.awt.event.AWTEventListener
 /**
  * Compose Desktop entry point: the shared `:ui` screen over the existing portable vault.
  *
- * This is the default desktop host; the Swing UI has been removed. It deliberately
- * derives rows through [VaultProjection] and adds host capability flags; widgets come from `:ui`,
- * and unlocking/saving go through the same [VaultController] and
- * [DesktopVaultState] shared engine, preserving the existing vault format.
+ * This is the default desktop host; the Swing UI has been removed. It renders the frame the shared
+ * [VaultPresenter] builds and adds only artwork and platform wiring; every card decision (code,
+ * copy, password edit, move affordances) is a value on that frame. Widgets come from `:ui`, and
+ * unlocking/saving go through the same [VaultController] and [DesktopVaultState] shared engine,
+ * preserving the existing vault format.
  *
  * Capability differences and outstanding parity work are recorded in
  * docs/cross-platform-parity-audit-2026-11-20.md. Camera capture uses an optional local FFmpeg
@@ -531,7 +531,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
     val creation = remember(vault) { DesktopEntryCreation(vault) }
     val emailDetails = remember(vault) { DesktopEmailDetails(vault) }
     val editing = remember(vault) { DesktopEntryEditing(vault, EntryEditor(controller, vault)::replace) }
-    val entryActions = remember(vault) { DesktopEntryActions(vault, { controller.save(vault.key, vault.snapshot()) }, { revision++ }) }
+    val entryActions = remember(vault) { DesktopEntryActions(vault, { proposed -> controller.save(vault.key, proposed) }, { revision++ }) }
     val layoutSettings = remember(vault) {
         DesktopLayoutSettings(
             vault,
@@ -588,7 +588,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
     val dialogs = remember(vault) { VaultDialogs { revision++ } }
     val presenter = remember(vault) {
         VaultPresenter(
-            projection = VaultProjection(vault.entryList, vault.presentation),
+            projection = vault.projection,
             initialFilter = initialFilter,
             appearance = VaultAppearance(cardLayout = controller.savedCardLayout()),
             addEntry = { entryActions.pending?.let { entryActions.dismiss(it) }; autoLock.pending?.let { autoLock.dismiss(it) }; copier.pending?.let { copier.dismiss(it) }; copyNotice = null; emailDetails.pending?.let { emailDetails.dismiss(it) }; editing.pending?.let { editing.dismiss(it) }; dialogs.pending?.let { dialogs.dismiss(it) }; creation.open(presenterHolder[0]?.filter?.category); revision++ },
@@ -785,20 +785,9 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
     val artwork = remember(vault) {
         VaultArtwork { name -> IssuerIcons.artwork(name)?.toComposeImageBitmap() }
     }
-    val state = remember(now, revision, presenter) {
-        val frame = presenter.frame(now)
-        val liveEntries = vault.snapshot().associateBy { it.getListId() }
-        frame.copy(cards = frame.cards.mapIndexed { index, card ->
-            card.copy(canEditPassword = card.revealed && liveEntries[card.id]?.let {
-                PasswordEntryInput.supports(it) || PasswordEntryInput.supportsAny(it)
-            } == true, canMoveUp = vault.presentation.canDrag() && index > 0,
-                canMoveDown = vault.presentation.canDrag() && index < frame.cards.lastIndex,
-                copyable = card.detailsVisible && (card.copyable || card.kind == VaultEntryKind.NOTES ||
-                    (card.kind == VaultEntryKind.SSH_KEYS && liveEntries[card.id]?.getSshKeys()?.let {
-                        it.publicKey.isNotBlank() || it.privateKey.isNotBlank()
-                    } == true)))
-        })
-    }
+    // The frame is the shared presenter's: cards, move affordances, copy and password-edit rules
+    // all come from the shared projection, so the host only adds artwork.
+    val state = remember(now, revision, presenter) { presenter.frame(now) }
     // Bind exact row instances even when a newly generated frame is structurally equal to the last.
     val copyFrame = copier.bind(state.cards)
     val moveFrame = mover.bind(state.cards)
@@ -810,7 +799,6 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
             DesktopEntryCopy.Result.SAVE_FAILED -> "Nothing was copied: the vault could not be saved."
             DesktopEntryCopy.Result.CLIPBOARD_FAILED -> "The system clipboard is unavailable."
         }
-        presenter.applyFilter(presenter.filter)
         revision++
         if (result == DesktopEntryCopy.Result.COPIED && controller.savedMinimizeOnCopy() && window is java.awt.Frame) {
             window.extendedState = window.extendedState or java.awt.Frame.ICONIFIED
@@ -881,7 +869,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
             val moved = mover.move(moveFrame, card, delta, lifetime::checkActive)
             if (lifetime.checkActive() && !vault.isLocked) {
                 moveFailed = !moved
-                presenter.applyFilter(presenter.filter)
+                revision++
             }
             revision++
         }, configureAutoLock = {
@@ -1253,7 +1241,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
             onRead = { password -> linScpImporter.submit(linScpRequest, DesktopLinScpImport.Input(password, keyFile), lifetime::checkActive) },
             choices = linScpRequest.choiceLabels,
             onConfirm = { selected ->
-                if (linScpImporter.confirmSelected(linScpRequest, selected, lifetime::checkActive)) presenter.applyFilter(presenter.filter)
+                if (linScpImporter.confirmSelected(linScpRequest, selected, lifetime::checkActive)) revision++
             }, onDismiss = { keyFile = null; linScpImporter.dismiss(linScpRequest) })
     }
     linScpImporter.importedCount?.let { count -> EntryConfirmationDialog(title = "LinSCP import",
@@ -1264,7 +1252,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
         count = emailRequest.count, failed = emailRequest.failed,
         onRead = { password -> emailImporter.submit(emailRequest, password, lifetime::checkActive) },
         onConfirm = {
-            if (emailImporter.confirm(emailRequest, lifetime::checkActive)) presenter.applyFilter(presenter.filter)
+            if (emailImporter.confirm(emailRequest, lifetime::checkActive)) revision++
         }, onDismiss = { emailImporter.dismiss(emailRequest) })
     emailImporter.importedCount?.let { count -> EntryConfirmationDialog(title = "FairEmail import",
         message = "Imported $count accounts. Identical accounts were skipped. The original file is unchanged.",
@@ -1282,7 +1270,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
         dismissLabel = "Cancel",
         onConfirm = {
             if (thunderbirdRequest.count != null && !thunderbirdRequest.busy && !thunderbirdRequest.failed) {
-                if (thunderbirdImporter.confirm(thunderbirdRequest, lifetime::checkActive)) presenter.applyFilter(presenter.filter)
+                if (thunderbirdImporter.confirm(thunderbirdRequest, lifetime::checkActive)) revision++
             } else {
                 thunderbirdImporter.dismiss(thunderbirdRequest)
             }
@@ -1341,7 +1329,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
         count = passwordRequest.count, failed = passwordRequest.failed,
         onRead = { mode -> passwordImporter.submit(passwordRequest, mode, lifetime::checkActive) },
         onConfirm = {
-            if (passwordImporter.confirm(passwordRequest, lifetime::checkActive)) presenter.applyFilter(presenter.filter)
+            if (passwordImporter.confirm(passwordRequest, lifetime::checkActive)) revision++
         }, onDismiss = { passwordImporter.dismiss(passwordRequest) })
     passwordImporter.importedCount?.let { count -> EntryConfirmationDialog(title = "Password import",
         message = "Imported $count items. Identical entries were skipped. Protect or remove the original plaintext file separately.",
@@ -1361,8 +1349,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
     if (importRequest != null && !showCameraCapture) UriImportDialog(inputKey = importRequest, message = importRequest.message,
         collecting = importRequest.collecting,
         onSubmit = { uri, allow ->
-            if (uriImporter.submit(importRequest, uri, allow, lifetime::checkActive)) presenter.applyFilter(presenter.filter)
-            revision++
+            if (uriImporter.submit(importRequest, uri, allow, lifetime::checkActive)) revision++
         }, onDismiss = { imageReader.clear(); uriImporter.dismiss(importRequest); revision++ },
         imageBusy = imageReader.busy, imageReady = imageReader.ready, imageFailed = imageReader.failed, cameraInput = cameraInput,
         onChooseImage = {
@@ -1382,7 +1369,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
         onImportImage = { allow ->
             if (lifetime.checkActive() && uriImporter.pending === importRequest) {
                 imageReader.take()?.let { uri ->
-                    if (uriImporter.submit(importRequest, uri, allow, lifetime::checkActive)) presenter.applyFilter(presenter.filter)
+                    if (uriImporter.submit(importRequest, uri, allow, lifetime::checkActive)) revision++
                 }
                 revision++
             }
@@ -1395,7 +1382,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
         onConfirm = { replace ->
             if (restorer.confirm(restoreRequest, replace, lifetime::checkActive)) {
                 presenter.syncRevealedIds(vault.snapshot().filter { it.areDetailsVisible() }.map { it.getListId() }.toSet())
-                presenter.applyFilter(presenter.filter)
+                revision++
             }
         }, onDismiss = { restorer.dismiss(restoreRequest) })
     restorer.restoredCount?.let { count -> EntryConfirmationDialog(title = "Restore complete",
@@ -1842,7 +1829,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
             onDismiss = { editing.dismiss(editRequest); revision++ },
             onSubmit = { input ->
                 if (editing.submitEmailSettings(editRequest, input, presenter.isRevealed(editRequest.entryId), lifetime::checkActive)) {
-                    presenter.applyFilter(presenter.filter)
+                    revision++
                 }
                 revision++
             })
@@ -1856,7 +1843,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
             onDismiss = { editing.dismiss(editRequest); revision++ },
             onSubmit = { input ->
                 if (editing.submitEmailPasswords(editRequest, input, presenter.isRevealed(editRequest.entryId), lifetime::checkActive)) {
-                    presenter.applyFilter(presenter.filter)
+                    revision++
                 }
                 revision++
             })
@@ -1888,7 +1875,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
             },
             onSubmit = { input ->
                 if (editing.submitEmailEdit(editRequest, input, presenter.isRevealed(editRequest.entryId), lifetime::checkActive)) {
-                    presenter.applyFilter(presenter.filter)
+                    revision++
                 }
                 revision++
             })
@@ -1934,7 +1921,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
             },
             onSubmit = { input ->
                 if (lifetime.checkActive() && editing.submitPassword(editRequest, input, presenter.isRevealed(editRequest.entryId), lifetime::checkActive)) {
-                    presenter.applyFilter(presenter.filter)
+                    revision++
                 }
                 revision++
             })
@@ -1979,7 +1966,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
             onSubmit = { input ->
                 if (editing.submit(editRequest, input, presenter.isRevealed(editRequest.entryId), lifetime::checkActive)) {
                     entryActions.pending?.let { entryActions.dismiss(it) }
-                    presenter.applyFilter(presenter.filter)
+                    revision++
                 }
                 revision++
             }
@@ -2010,7 +1997,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
                 onTagCreated = {},
                 onSelectionConfirmed = { selectedStates ->
                     if (entryActions.submitTags(actionRequest, selectedStates, lifetime::checkActive)) {
-                        presenter.applyFilter(presenter.filter)
+                        revision++
                     } else if (lifetime.checkActive()) {
                         copyNotice = "Could not save tags."
                     }
@@ -2025,7 +2012,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
                 unchangedLabel = "Reset to ${ThumbnailCatalog.DEFAULT_NAME}",
                 onSelect = { chosen ->
                     if (entryActions.submitThumbnail(actionRequest, chosen, lifetime::checkActive)) {
-                        presenter.applyFilter(presenter.filter)
+                        revision++
                     } else if (lifetime.checkActive()) {
                         copyNotice = "Could not save artwork."
                     }
@@ -2043,7 +2030,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
                 isValid = DesktopEntryActions::isValidCounter,
                 onSubmit = { value ->
                     if (entryActions.submitCounter(actionRequest, value, presenter.isRevealed(actionRequest.entryId), lifetime::checkActive)) {
-                        presenter.applyFilter(presenter.filter)
+                        revision++
                     } else if (lifetime.checkActive()) {
                         copyNotice = "Could not update HOTP counter."
                     }
