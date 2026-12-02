@@ -64,8 +64,9 @@ object HardwareOathClient {
     fun renameOnKey(device: YubiKeyDevice, password: CharArray?, deviceId: String, credential: Credential,
                     issuer: String, account: String, confirmed: Boolean, permitted: () -> Boolean) {
         require(confirmed) { "Explicit rename confirmation required" }
-        val names = requireNotNull(HardwareOathRenamePolicy.names(credential.oathType == OathType.HOTP,
-            credential.period, issuer, account)) { "Unsupported account name" }
+        val names = requireNotNull(com.fairuniversal.offlineotp.domain.OathRenamePolicy().names(
+            credential.oathType == OathType.HOTP, credential.period.toLong(), issuer, account
+        )) { "Unsupported account name" }
         withSession(device, password, permitted) { session ->
             require(session.deviceId == deviceId) { "Different hardware key" }
             val credentials = session.credentials
@@ -84,20 +85,29 @@ object HardwareOathClient {
     }
 
     /** True only when the account's OATH parameters and name can be represented without ambiguity. */
-    fun canCopy(entry: Entry): Boolean {
-        val type = entry.getType()
-        return (type == Entry.OTPType.TOTP || type == Entry.OTPType.HOTP) &&
-            entry.getDigits() in 6..8 && entry.getPeriod() in 1..InputPolicy.MAX_PERIOD_SECONDS &&
-            (type != Entry.OTPType.HOTP || entry.getCounter() in 0..Int.MAX_VALUE.toLong()) && names(entry) != null
+    fun canCopy(entry: Entry): Boolean = copyNames(entry) != null
+
+    /** Shared admission and naming for an explicit vault-to-key copy; null means not copyable. */
+    private fun copyNames(entry: Entry): com.fairuniversal.offlineotp.domain.OathRenameNames? {
+        val kind = when (entry.getType()) {
+            Entry.OTPType.TOTP -> "TOTP"
+            Entry.OTPType.HOTP -> "HOTP"
+            else -> return null
+        }
+        return com.fairuniversal.offlineotp.domain.OathCopyPolicy().names(
+            kind, entry.getDigits(), entry.getPeriod().toLong(), entry.getCounter(),
+            entry.getIssuer(), entry.getLabel()
+        )
     }
 
     /** Copies an existing vault entry; never overwrites a credential with the same hardware ID. */
     fun copyToKey(device: YubiKeyDevice, password: CharArray?, entry: Entry,
                   requireTouch: Boolean, permitted: () -> Boolean) {
         entry.validate()
-        if (!canCopy(entry)) throw IllegalArgumentException("Unsupported account parameters or name")
+        val names = copyNames(entry) ?: throw IllegalArgumentException("Unsupported account parameters or name")
         val type = if (entry.getType() == Entry.OTPType.HOTP) OathType.HOTP else OathType.TOTP
-        val (accountName, issuer) = checkNotNull(names(entry))
+        val accountName = names.account
+        val issuer = names.issuer
         val seed = entry.getSecret() ?: throw IllegalArgumentException("Missing secret")
         try {
             val counter = if (type == OathType.HOTP) entry.getCounter().toInt() else 0
@@ -113,35 +123,6 @@ object HardwareOathClient {
             } finally { data.destroy() }
         } finally { seed.fill(0) }
     }
-
-    /** YKOATH IDs encode period/issuer/name in at most 64 UTF-8 bytes (YKOATH PUT). */
-    private fun names(entry: Entry): Pair<String, String?>? {
-        var account = entry.getLabel()
-        var issuer: String? = entry.getIssuer().takeIf { it.isNotEmpty() }
-        if (account.isEmpty() || issuer?.contains(':') == true || (issuer == null && ':' in account)) return null
-        if ((account + issuer.orEmpty()).any {
-                it.isISOControl() || it == '\u2028' || it == '\u2029' ||
-                    Character.getType(it) == Character.FORMAT.toInt()
-            }) return null
-
-        // YubiKit omits the default 30-second prefix, but an ID beginning "60/" would then
-        // be parsed as a 60-second credential. Explicitly encode 30 in that case.
-        if (entry.getType() == Entry.OTPType.TOTP && entry.getPeriod() == 30 &&
-            LEADING_PERIOD.containsMatchIn(issuer ?: account)) {
-            if (issuer == null) account = "30/$account" else issuer = "30/$issuer"
-        }
-        val id = buildString {
-            if (entry.getType() == Entry.OTPType.TOTP && entry.getPeriod() != 30)
-                append(entry.getPeriod()).append('/')
-            if (issuer != null) append(issuer).append(':')
-            append(account)
-        }
-        if (!StandardCharsets.UTF_8.newEncoder().canEncode(id) ||
-            id.toByteArray(StandardCharsets.UTF_8).size > 64) return null
-        return account to issuer
-    }
-
-    private val LEADING_PERIOD = Regex("^[0-9]+/")
 
     private fun <T> withSession(device: YubiKeyDevice, password: CharArray?, permitted: () -> Boolean,
                                 action: (OathSession) -> T): T {

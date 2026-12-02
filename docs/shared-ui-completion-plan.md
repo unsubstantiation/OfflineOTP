@@ -8,6 +8,23 @@ This plan supersedes earlier starting-state plans. The
 [older ownership checklist](shared-ui-completion-checklist.md) retain historical evidence.
 This is a source-backed ownership review, not fresh runtime or release certification.
 
+## Rebase review — 2026-12-02, base `f8f2dbac` (PR #197 merged)
+
+The merged base already carries the desktop selection ownership work: the vault keeps no filter,
+the presenter owns the selection, the projection refreshes by invalidation, and card decisions
+(copy, password edit, move affordances) are frame values. The chunks below are therefore about the
+owners that survive on this base, audited by source:
+
+| Chunk | Owner still standing on this base | First slice state |
+| --- | --- | --- |
+| 5a — Hardware OATH naming/admission | JVM `Utilities/HardwareOathRenamePolicy` plus a second copy inside `HardwareOathClient.names(entry)`, while Apple already used shared `OathRenamePolicy`/`OathCopyPolicy` | **Done in this branch**: JVM copies deleted, golden vectors now pin the shared rule |
+| 3a — Authoritative state and session | `DesktopVaultState` still holds the `EntryList`, hands out entry references through `snapshot()`, and keeps `load`/`tickTokens`/`updateKey` as native hooks | Next implementation slice |
+| 6a — Android presentation ownership | `AndroidVaultController` builds `VaultProjection(entries, presentation)` per call and keeps its own selection in settings instead of a session-scoped presenter | Next after 3a |
+| 5b — Hardware workflow state machines | Desktop `DesktopHardwareUnlock`/`Enrollment`/`Removal`/`Copy`/`Oath` and the Android activity each drive their own busy/result/reconnect transitions | Open |
+| 4a — Backup/restore/auto-backup | Desktop already delegates to shared `AutomaticBackupSession`; Android import/restore and the Apple coordination path have not been reconciled on this base | Audit first, then wiring |
+| 7a — Remaining Swift | 26 files in `ios/Sources/OfflineOTPKit` still duplicate models, crypto, backup and password vault logic that shared Kotlin owns | Deletion target; needs a source-level inventory before deleting anything the YubiKit bridge needs |
+| 2 / 7b — Evidence gates | Android transaction/provider/reset suites, Apple runtime, hardware and interruption evidence | Blocked: no device or Apple runtime here; never waived |
+
 ## Complete means
 
 Common Kotlin owns authoritative models, session lifetime, durable mutations and workflows.

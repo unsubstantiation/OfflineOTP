@@ -3600,3 +3600,24 @@ a selection it never changed.
 Validation: 371 ui-model frame tests, 474 desktop tests passed (2 skipped), 947 Python checks
 (2 skipped), Compose typecheck + 3 headless tests, boundaries and whitespace clean. No Swift/Xcode or
 Android runtime builds; chunk 2 gates stay open.
+
+### Rebased branch, chunk 5a — hardware OATH naming has one implementation
+
+Audit on base `f8f2dbac` found the JVM clients still keeping their own YKOATH naming rule:
+`Utilities/HardwareOathRenamePolicy` plus a second, slightly different copy inside
+`HardwareOathClient.names(entry)` used by the explicit vault-to-key copy. Apple already used the
+shared `domain.OathRenamePolicy`/`OathCopyPolicy`, so the same 64-byte identifier, period-prefix and
+colon rules existed twice with different validation.
+
+Both JVM copies are deleted. `canCopy`/`copyToKey` ask `OathCopyPolicy`, and every rename path
+(`HardwareOathClient`, the desktop OATH browser, the Android activity) asks `OathRenamePolicy`. The
+golden hardware-OATH rename vectors that used to pin the JVM copy now pin the shared rule, and a new
+source guard fails if a JVM naming copy or the `^[0-9]+/` period-prefix regex comes back.
+
+The shared rule is stricter at one edge: it rejects lone surrogates and supplementary format
+characters that the JVM copy passed through as text. The golden vectors still match, so no identifier
+the clients produced before changes.
+
+Validation: 474 desktop tests passed (2 skipped), 948 Python checks (2 skipped), boundaries and
+whitespace clean. Android, Apple and hardware were not built or run here: source-level unification
+only, so chunk 5's runtime gates stay open.
