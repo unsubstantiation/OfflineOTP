@@ -51,6 +51,12 @@ class AndroidVaultReadDeviceTest {
                 (DatabaseHelper.readVault(context, key) as VaultReadResult.Loaded).use {
                     assertTrue(it.takeEntries().isEmpty())
                 }
+                assertEquals(com.fairuniversal.offlineotp.Utilities.VaultWriteResult.Saved,
+                    DatabaseHelper.saveVault(context, arrayListOf(), key))
+                assertNull(key.encoded)
+                (DatabaseHelper.readVault(context, key) as VaultReadResult.Loaded).use {
+                    assertTrue(it.takeEntries().isEmpty())
+                }
                 write(byteArrayOf(0xc3.toByte(), 0x28))
                 assertEquals(VaultReadError.CORRUPT, (DatabaseHelper.readVault(context, key) as VaultReadResult.Unavailable).error)
                 write("not JSON".toByteArray())

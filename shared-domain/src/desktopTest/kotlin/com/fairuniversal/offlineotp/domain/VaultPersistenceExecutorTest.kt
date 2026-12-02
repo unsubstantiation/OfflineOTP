@@ -448,4 +448,56 @@ class VaultPersistenceExecutorTest {
         assertContentEquals(legacy, live.bytes); assertContentEquals(legacy, backup.bytes)
         raw.fill(0)
     }
+    @Test fun opaqueSaveVerifiesExactDocumentPreservesFormatAndQuarantinesAmbiguousWrites() {
+        val raw = ByteArray(16) { 9 }
+        var different = false; var sizeQueries = 0
+        val owned = mutableListOf<ByteArray>()
+        val key = object : VaultKeyEncryption {
+            override fun portableKeySize(): Int { sizeQueries++; return raw.size }
+            override fun open(nonce: ByteArray, ciphertext: ByteArray, aad: ByteArray): ByteArray {
+                val sealed = nonce + ciphertext
+                return try { crypto.open(sealed, raw, aad) } finally { sealed.fill(0) }
+            }
+            override fun seal(plaintext: ByteArray, aad: ByteArray): VaultKeySealResult {
+                val nonce = crypto.random(12)
+                val sealed = crypto.seal(if (different) "[] ".encodeToByteArray() else plaintext, raw, nonce, aad)
+                val ciphertext = sealed.copyOfRange(12, sealed.size); sealed.fill(0)
+                owned.add(nonce); owned.add(ciphertext)
+                return VaultKeySealResult(nonce, ciphertext)
+            }
+        }
+        for (container in listOf(false, true)) {
+            val executor = VaultPersistenceExecutor(crypto)
+            val legacy = crypto.sealRandom("[]".encodeToByteArray(), raw)
+            val header = assertNotNull(VaultProtocol().makeVaultHeader("pbkdf2", ByteArray(16), 0, 1, 0).header).bytes()
+            val sealed = VaultContainerCrypto(crypto).seal("[]".encodeToByteArray(), raw, header)
+            val live = Store(if (container) assertNotNull(sealed.bytes()) else legacy); sealed.destroy()
+            val backup = Store(); val prior = live.bytes!!.copyOf()
+            different = true
+            assertEquals(PersistenceExecutionFailure.AUTHENTICATION_FAILED, executor.saveWithKey("[ ]", key, live, backup).failure)
+            assertContentEquals(prior, live.bytes); assertEquals(0, live.writes)
+            different = false
+            assertTrue(executor.saveWithKey("[ ]", key, live, backup).saved)
+            assertEquals(container, VaultProtocol().isVault(live.bytes!!))
+            if (container) assertContentEquals(header, live.bytes!!.copyOfRange(0, 40))
+            live.after = true
+            assertEquals(PersistenceExecutionFailure.RECOVERY_REQUIRED, executor.saveWithKey("[]", key, live, backup).failure)
+            assertTrue(executor.recoveryRequired)
+            val writes = live.writes
+            assertEquals(PersistenceExecutionFailure.RECOVERY_REQUIRED, executor.saveWithKey("[]", key, live, backup).failure)
+            assertEquals(writes, live.writes)
+        }
+        assertTrue(sizeQueries > 0)
+        sizeQueries = 0
+        val live = Store(crypto.sealRandom("[]".encodeToByteArray(), raw)); val backup = Store()
+        assertTrue(VaultPersistenceExecutor(crypto).saveWithKey("[]", key, live, backup).saved)
+        assertEquals(0, sizeQueries) // Opaque/device-only key never exports or reports its size.
+        assertTrue(owned.all { bytes -> bytes.all { it == 0.toByte() } })
+        val executor = VaultPersistenceExecutor(crypto)
+        backup.pending = true
+        val writes = live.writes
+        assertEquals(PersistenceExecutionFailure.RECOVERY_REQUIRED, executor.saveWithKey("[]", key, live, backup).failure)
+        assertEquals(writes, live.writes); assertTrue(executor.recoveryRequired)
+    }
+
 }

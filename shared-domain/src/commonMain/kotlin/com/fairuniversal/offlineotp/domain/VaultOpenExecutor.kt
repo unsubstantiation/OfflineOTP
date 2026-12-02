@@ -16,6 +16,18 @@ interface VaultKeyDecryption {
     @Throws(Exception::class) fun open(nonce: ByteArray, ciphertext: ByteArray, aad: ByteArray): ByteArray
 }
 
+/** Provider chooses the nonce (required by AndroidKeyStore randomized encryption).
+ * Arrays transfer to this destroyable result; framing and verification stay common-owned. */
+class VaultKeySealResult(private val nonce: ByteArray, private val ciphertext: ByteArray) {
+    fun nonceBytes(): ByteArray = nonce.copyOf()
+    fun ciphertextBytes(): ByteArray = ciphertext.copyOf()
+    fun destroy() { nonce.fill(0); ciphertext.fill(0) }
+    override fun toString() = "VaultKeySealResult(redacted)"
+}
+interface VaultKeyEncryption : VaultKeyDecryption {
+    @Throws(Exception::class) fun seal(plaintext: ByteArray, aad: ByteArray): VaultKeySealResult
+}
+
 class VaultOpenException(val failure: PersistenceReadFailure) : Exception("Vault open failed")
 class VaultOpenResult internal constructor(val document: String?, val failure: PersistenceReadFailure?) {
     override fun toString() = "VaultOpenResult(redacted)"

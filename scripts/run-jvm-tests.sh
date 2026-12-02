@@ -90,4 +90,12 @@ echo "output:  $OUT"
     "$SCRIPTS/jvm-tests/JvmTestRunner.kt" \
     -d "$OUT"
 
+# A separate consumer module (no friend paths) catches Kotlin internal declarations used
+# across :core -> :app, which the combined sandbox compilation above cannot detect.
+MODULE_API_OUT=$(mktemp -d)
+trap 'rm -rf "$MODULE_API_OUT"' EXIT
+"$KOTLINC" -jvm-target 11 -Werror -module-name vault-api-consumer -cp "$OUT" \
+    "$SCRIPTS/jvm-module-tests/VaultCapabilitiesConsumer.kt" -d "$MODULE_API_OUT"
+echo "PASS  Vault capability API is accessible from a separate Kotlin module"
+
 "$JAVA_BIN" -cp "$OUT:$STDLIB" JvmTestRunnerKt "$OUT"

@@ -6,12 +6,13 @@ are historical snapshots, not competing descriptions of the shipping architectur
 ## Current ownership checklist
 
 Use the [active completion plan](shared-ui-completion-plan.md), reviewed against
-`2cbb3574febdcaceefb9c6b9d76a8d44ae3119b7`, for the remaining chunks and current
+`def166510bfe057d5d57d606ab083d438ea36819`, for the remaining chunks and current
 starting point. The [older checklist](shared-ui-completion-checklist.md) and its
 follow-ups retain detailed historical caller/deletion evidence. Apple operations including
 explicit conversion, and JVM create/rekey/save/open/snapshot/recovery, now delegate to
-common owners. Cancellable JVM conversion, Android live database/Keystore adoption and
-end-to-end session/model/UI ownership remain incomplete. The retired PasswordVaultTransaction
+common owners. Cancellable JVM conversion and Android live reads now also delegate to
+common owners. Android normal-save/create/rekey/journal recovery, remaining workflow adoption
+and end-to-end session/model/UI ownership remain incomplete. The retired PasswordVaultTransaction
 API is deleted; do not plan another migration to it.
 No new platform certification is implied by this source-review refresh.
 
@@ -2933,3 +2934,40 @@ VaultPasswordOperations reuses the same framing helper for its key-open/snapshot
 boundaries/whitespace. A real AndroidKeyStore/AtomicFile regression test was added but not
 compiled/executed; no real Android provider IO claim is made. Android save/create/rekey,
 journal/metadata recovery convergence and native execution gates remain outstanding.
+
+### Current chunk 2 — Android normal-save ownership
+
+Android normal save now delegates preparation/verification/promotion to the existing common
+VaultPersistenceExecutor with an opaque SecretKey encryption capability. Byte-key Apple/JVM
+save reuses the same owner. Deleted native normal-save candidate/header/promotion workflow;
+format, exact-document verification, expected-current conflicts and pending checks are common.
+Android's long-lived save quarantine is checked by the other writers' recovery gate; backup
+now enters that gate too. Native create/rekey/journal/metadata recovery still remain to move.
+
+453 core/app sandbox-JVM, 350 common/JCA/JVM, 944 Python checks (2 skipped), boundaries
+and whitespace pass. Real opaque raw/container JCA operation tests were added. The Android
+non-exportable-key device test now covers save, but was not compiled/executed. No Android
+device or Apple/Swift build evidence is claimed; unresolved native gates remain unchanged.
+
+### Android compilation follow-up — core capability visibility
+
+User-supplied CodeQL autobuild output establishes a Kotlin INVISIBLE_REFERENCE failure in
+DatabaseHelper: :app cannot construct the internal :core JvmVaultKeyDecryption adapter.
+This is a source/module-boundary bug, not a reason to change CodeQL autobuild mode. The
+combined sandbox source compilation did not reproduce Gradle module boundaries and missed it.
+
+JvmVaultKeyDecryption is now explicitly public, as are JvmVaultKeyEncryption and
+JvmVaultCryptoPrimitives, which the current Android save path also consumes across :core
+and :app. No workflow/crypto policy moved back to Android and no visibility suppression or
+friend-path workaround was added. These are intentional public JVM execution capabilities.
+
+Added a separately compiled consumer fixture importing and constructing all three APIs.
+Before the fix it failed with internal-access diagnostics for all three; after the fix it
+compiles without friend paths. scripts/run-jvm-tests.sh now runs that module-consumer check
+in addition to the combined compilation and behavior suite. This targeted visibility check
+is not a full separate-module Gradle Android build or provider runtime test.
+
+Validation: separate-module consumer passes, 453/453 core/app sandbox-JVM tests, 945 Python
+checks OK (2 skipped), boundaries and whitespace pass. Logs: /tmp/vault-api-before.log,
+/tmp/vault-api-jvm.log, /tmp/vault-api-python.log (ephemeral). Full Android variant/CodeQL
+rerun remains required. No Swift/Xcode build was initiated.
