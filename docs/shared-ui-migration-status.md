@@ -3583,3 +3583,20 @@ invalidation, and a later frame with nothing invalidated keeps the same rows.
 Validation: 371 ui-model frame tests, 474 desktop tests passed (2 skipped), 947 Python checks with
 the toolchain on PATH (2 skipped), Compose typecheck + 3 headless tests, boundaries and whitespace
 clean. No Swift/Xcode or Android runtime builds; chunk 2 gates stay open.
+
+### Chunk 6 slice — the host asks for a re-render, it no longer re-applies a filter
+
+Seventeen host callbacks in the Compose vault still ended a successful mutation with
+`presenter.applyFilter(presenter.filter)`. That expression looks like the host re-selecting the same
+filter, but its real effect was the presenter's `onChange` bumping the host revision. Since the vault
+now invalidates its own projection on every mutation, the re-filter itself was wasted work and the
+line described the wrong owner.
+
+Each of those sites now bumps the host revision, which is the behaviour the call actually had, and
+the five remaining `applyFilter` calls in the host are genuine selection changes (preferences
+import and the search-field preference). No shared rule moved: this only stops the host re-asserting
+a selection it never changed.
+
+Validation: 371 ui-model frame tests, 474 desktop tests passed (2 skipped), 947 Python checks
+(2 skipped), Compose typecheck + 3 headless tests, boundaries and whitespace clean. No Swift/Xcode or
+Android runtime builds; chunk 2 gates stay open.

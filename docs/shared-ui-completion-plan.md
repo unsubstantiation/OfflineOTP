@@ -199,3 +199,8 @@ Chunk 6 corrected the refresh path: the vault invalidates and the projection re-
 selection once, so mutations refresh rows and idle frames do no filter work (371 ui-model, 474
 desktop, 947 Python). Remaining chunk 6 work: the host's remaining presentation state and the action
 ledger. Chunk 2 gates remain open.
+
+Chunk 6 removed the host's redundant re-application of an unchanged filter: mutation callbacks ask
+for a re-render, and only real selection changes call applyFilter (371 ui-model, 474 desktop, 947
+Python). Remaining chunk 6 work: the host's remaining presentation state and the action ledger.
+Chunk 2 gates remain open.
