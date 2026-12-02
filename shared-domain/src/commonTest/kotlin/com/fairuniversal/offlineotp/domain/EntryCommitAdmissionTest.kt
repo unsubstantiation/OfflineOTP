@@ -314,4 +314,32 @@ class EntryCommitAdmissionTest {
         assertEquals("EntryProposal(redacted)", add.toString())
     }
 
+    @Test fun wholeDocumentReplacementValidatesBeforeAdmission() {
+        val executor = EntryCommitExecutor()
+        var last = ""
+        var writes = 0
+        val port = object : EntryDocumentCommitPort {
+            override fun state() = EntryCommitState(1, 0, true)
+            override fun persist(document: String): EntryPersistenceDecision {
+                writes++; last = document; return EntryPersistenceDecision.SAVED
+            }
+        }
+        assertEquals(EntryPersistenceDecision.SAVED, executor.replaceAll("[]", port))
+        assertEquals("[]", last)
+        val restored = """[{"secret":"MY======","label":"one"},{"secret":"MZXQ====","label":"two"}]"""
+        assertEquals(EntryPersistenceDecision.SAVED, executor.replaceAll(restored, port))
+        assertEquals(2, EntryModelCodec().decode(last).models!!.size)
+        assertEquals(EntryPersistenceDecision.FAILED, executor.replaceAll("not JSON", port))
+        assertEquals(2, writes)
+        val stale = object : EntryDocumentCommitPort {
+            override fun state() = EntryCommitState(1, 0, true)
+            override fun persist(document: String): EntryPersistenceDecision { return EntryPersistenceDecision.SAVED }
+        }
+        val proposal = assertNotNull(executor.prepareReplaceAll(restored, EntryCommitState(1, 0, true)))
+        assertTrue(proposal.current(1, 0, true))
+        assertFalse(proposal.current(1, 1, true))
+        assertNull(executor.prepareReplaceAll("not JSON", EntryCommitState(1, 0, true)))
+        assertFalse(stale.state().permitted.not())
+    }
+
 }

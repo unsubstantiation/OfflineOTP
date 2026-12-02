@@ -169,3 +169,7 @@ Chunk 3 also removed the QR/migration import rollback path: accepted batches pub
 the common import proposal, so a failed write leaves the vault untouched (473 desktop tests
 passed, 2 skipped). Remaining: whole-vault restore installation, native unlock workflows and
 EntryList/Entry model ownership. Chunk 2 gates remain open.
+
+Chunk 3 now installs restored vaults through a validated common whole-document commit with
+admission (374 common/JCA, 474 desktop with 2 skips). Remaining: native unlock workflows and
+EntryList/Entry model ownership. Chunk 2 gates remain open.

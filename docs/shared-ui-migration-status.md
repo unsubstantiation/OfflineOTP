@@ -3466,3 +3466,23 @@ open.
 
 Remaining authoritative work: restore/install of a whole restored document, native
 unlock/session workflows, and the mutable EntryList/Entry model itself.
+
+### Chunk 3 slice — restore installation is a common whole-document commit
+
+BackupCoordinator no longer writes a merged list and then swaps the native vault by hand.
+The whole restored document is validated in common (every record decoded, encoded, capped at
+the shared entry ceiling), bound to a generation/revision admission, persisted as that exact
+detached document, read back for equivalence, and only then installed. A rejected or stale
+commit leaves the current vault untouched; replace restores still destroy the entries they
+drop, and merge restores keep the live instances. installRestored remains for session load
+paths but now shares the same adoption helper; the restore workflow's beginInstall still
+precedes the write, now asserted against the common commit call.
+
+Validation: 374 common/JCA tests, desktop gate 476 total (474 passed, 2 skipped) including a
+new test that a rekey or failed write during restore cannot install and that replaced entries
+are destroyed; 947 Python checks (2 skipped) with the restore-workflow guard updated;
+Compose host/seam typecheck plus 3 headless tests; boundaries and whitespace clean. No
+Swift/Xcode or Android runtime builds; chunk 2 gates stay open.
+
+Remaining authoritative work: native unlock/session workflows and the mutable EntryList/Entry
+model itself, including load/merge adoption helpers that still operate on native lists.

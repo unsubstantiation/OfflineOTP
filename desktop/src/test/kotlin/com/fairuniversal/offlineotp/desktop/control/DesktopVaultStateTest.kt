@@ -388,6 +388,27 @@ class DesktopVaultStateTest {
         state.lock()
     }
 
+    @Test fun restoredDocumentIsValidatedAndAdmittedBeforeInstallation() {
+        val state = state()
+        val existing = entry("Bank", "alice")
+        state.add(existing)
+        val restored = arrayListOf(entry("Restored", "bob"))
+        val rekeyed = state.also { }
+        assertFalse(rekeyed.commitRestored(restored, destroyPrevious = true) { proposed ->
+            assertEquals(1, proposed.size)
+            rekeyed.updateKey(KeyGenerator.getInstance("AES").generateKey())
+            true
+        })
+        assertTrue(rekeyed.snapshot().single() === existing)
+        assertFalse(rekeyed.commitRestored(restored, destroyPrevious = true) { false })
+        assertTrue(rekeyed.snapshot().single() === existing)
+        assertTrue(rekeyed.commitRestored(restored, destroyPrevious = true) { true })
+        assertEquals(listOf("bob"), rekeyed.snapshot().map { it.getLabel() })
+        assertTrue(rekeyed.snapshot().none { it === existing })
+        assertEquals("", existing.getIssuer())
+        rekeyed.lock()
+    }
+
     private fun hotp(counter: Long = 7L) = Entry(
         Entry.OTPType.HOTP, "JBSWY3DPEHPK3PXP", counter, 6, "Bank", "alice",
         TokenCalculator.HashAlgorithm.SHA1, ArrayList()

@@ -102,11 +102,32 @@ class DesktopVaultState(key: SecretKey, private val entries: EntryList = EntryLi
      */
     fun installRestored(restored: ArrayList<Entry>, destroyPrevious: Boolean) {
         require(restored.toHashSet().size == restored.size) { "Duplicate entries in a restore" }
+        adoptRestored(restored, destroyPrevious)
+        refreshProjection()
+    }
+
+    /** Persist a whole restored document through common validation and admission before the live
+     * list is replaced. A rejected or stale commit leaves the current vault untouched. */
+    fun commitRestored(restored: ArrayList<Entry>, destroyPrevious: Boolean,
+        persist: (ArrayList<Entry>) -> Boolean): Boolean {
+        if (isLocked) return false
+        if (restored.toHashSet().size != restored.size) return false
+        if (restored.size > InputPolicy.MAX_ENTRIES) return false
+        val restoredDocument = runCatching {
+            com.fairuniversal.offlineotp.Database.VaultJson.entriesToString(restored)
+        }.getOrNull() ?: return false
+        return commit(entries.getEntries(), persist, { _, port ->
+            entryCommits.replaceAll(restoredDocument, port)
+        }) {
+            adoptRestored(restored, destroyPrevious)
+        }
+    }
+
+    private fun adoptRestored(restored: ArrayList<Entry>, destroyPrevious: Boolean) {
         val previous = ArrayList(entries.getEntries())
         while (entries.getEntries().isNotEmpty()) entries.removeEntry(entries.getEntries().size - 1)
         if (destroyPrevious) previous.forEach { it.destroy() }
         check(entries.addDistinctEntries(restored)) { "Duplicate entries in a restore" }
-        refreshProjection()
     }
 
     /** Adds a new entry; returns false when an equal entry already exists. */

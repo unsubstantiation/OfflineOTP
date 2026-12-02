@@ -68,6 +68,8 @@ class EntryCommitExecutor {
         proposalFor({ addBuilt(document, entryDocument) }, state)
     fun prepareReplace(document: String, index: Int, entryDocument: String, state: EntryCommitState): EntryProposal? =
         proposalFor({ replaceBuilt(document, index, entryDocument) }, state)
+    fun prepareReplaceAll(document: String, state: EntryCommitState): EntryProposal? =
+        proposalFor({ replaceAllBuilt(document) }, state)
     fun prepareAdvanceCounter(document: String, index: Int, state: EntryCommitState): EntryProposal? =
         proposalFor({ advanceBuilt(document, index) }, state)
     fun prepareSetPin(document: String, index: Int, pin: String, state: EntryCommitState): EntryProposal? =
@@ -119,6 +121,10 @@ class EntryCommitExecutor {
     /** Replace one validated record, refusing a duplicate account elsewhere in the document. */
     fun replace(document: String, index: Int, entryDocument: String, port: EntryDocumentCommitPort): EntryPersistenceDecision =
         attempt({ replaceBuilt(document, index, entryDocument) }, port)
+
+    /** Replace the whole document (restore/install): every record is validated before one write. */
+    fun replaceAll(document: String, port: EntryDocumentCommitPort): EntryPersistenceDecision =
+        attempt({ replaceAllBuilt(document) }, port)
 
     /** Swap two records in the manual order; the document order is the order both clients persist. */
     fun swap(document: String, from: Int, to: Int, port: EntryDocumentCommitPort): EntryPersistenceDecision =
@@ -211,6 +217,12 @@ class EntryCommitExecutor {
         return Built.Ready(codec.encodeRecords(models.mapIndexed { position, model ->
             if (position == index) replacement.recordJson else model.recordJson
         }) ?: return Built.Invalid)
+    }
+
+    private fun replaceAllBuilt(document: String): Built {
+        val models = codec.decode(document).models ?: return Built.Invalid
+        if (models.size > EntryDocumentCodec.MAX_ENTRIES) return Built.Invalid
+        return Built.Ready(codec.encodeRecords(models.map { it.recordJson }) ?: return Built.Invalid)
     }
 
     private fun swapBuilt(document: String, from: Int, to: Int): Built {

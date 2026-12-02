@@ -101,8 +101,11 @@ class BackupCoordinator(
             val merged = VaultRestoreMerge.plan(imported, state.snapshot(), replace)
 
             check(workflow.beginInstall(ticket, 0, !state.isLocked, merged.size)) { "Restore authorization expired" }
-            check(controller.save(state.key, merged)) { "Vault persistence failed" }
-            state.installRestored(merged, destroyPrevious = replace)
+            check(state.commitRestored(merged, destroyPrevious = replace) { proposed ->
+                controller.save(state.key, proposed)
+            }) {
+                "Vault persistence failed"
+            }
             installed = true
             workflow.installed(ticket, true)
             return imported.size
