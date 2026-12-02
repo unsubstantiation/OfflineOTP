@@ -95,8 +95,9 @@ class IosVaultPersistence {
     val recoveryRequired: Boolean get() = executor.recoveryRequired
     fun canInitialize(vault: PersistenceByteStore, backup: PersistenceByteStore): Boolean = executor.canInitialize(vault, backup)
     fun commit(vault: PersistenceByteStore, backup: PersistenceByteStore, candidate: ByteArray, key: ByteArray, document: String,
-        expectedCurrent: ByteArray?, previousKey: ByteArray?, keepBackup: Boolean, initialize: Boolean): PersistenceExecutionResult =
-        executor.commit(vault, backup, candidate, key, document, expectedCurrent, previousKey, keepBackup, initialize)
+        expectedCurrent: ByteArray?, previousKey: ByteArray?, keepBackup: Boolean, initialize: Boolean,
+        publication: VaultSettingsPublication? = null): PersistenceExecutionResult =
+        executor.commit(vault, backup, candidate, key, document, expectedCurrent, previousKey, keepBackup, initialize, publication)
     fun backup(vault: PersistenceByteStore, backup: PersistenceByteStore, key: ByteArray): PersistenceExecutionResult = executor.backup(vault, backup, key)
     fun restore(vault: PersistenceByteStore, backup: PersistenceByteStore, key: ByteArray): PersistenceExecutionResult = executor.restore(vault, backup, key)
 }

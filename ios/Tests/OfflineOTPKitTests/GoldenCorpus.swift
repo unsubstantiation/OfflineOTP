@@ -83,7 +83,7 @@ enum GoldenCorpus {
             VaultSettingsKeys.authCredentials: .string(vaultVerifierBase64URL),
         ])
         let backup = MemoryByteStore(data: nil)
-        return (PasswordVault(crypto: SharedVaultCrypto.make(), documents: SharedEntryDocumentAdapter(), vaultFile: store, backupFile: backup, settings: settings, persistence: SharedPersistenceAdapter()), store)
+        return (PasswordVault(crypto: SharedVaultCrypto.make(), documents: SharedEntryDocumentAdapter(), vaultFile: store, backupFile: backup, settings: settings, protocolPolicy: SharedVaultProtocolAdapter(), persistence: SharedPersistenceAdapter()), store)
     }
 
     /// A vault backed by the Argon2id golden `argon2id-secrets.dat`.
@@ -100,7 +100,7 @@ enum GoldenCorpus {
             VaultSettingsKeys.authCredentials: .string(argon2VaultVerifierBase64URL),
         ])
         let backup = MemoryByteStore(data: nil)
-        return (PasswordVault(crypto: SharedVaultCrypto.make(), documents: SharedEntryDocumentAdapter(), vaultFile: store, backupFile: backup, settings: settings, persistence: SharedPersistenceAdapter()), store)
+        return (PasswordVault(crypto: SharedVaultCrypto.make(), documents: SharedEntryDocumentAdapter(), vaultFile: store, backupFile: backup, settings: settings, protocolPolicy: SharedVaultProtocolAdapter(), persistence: SharedPersistenceAdapter()), store)
     }
     #endif
 }
@@ -155,6 +155,11 @@ final class MemorySettings: KeyValueSettings {
             case .int(let number): integers[key] = number
             }
         }
+    }
+
+    func publish(strings: [String: String], integers: [String: Int]) throws {
+        self.strings.merge(strings) { _, new in new }
+        self.integers.merge(integers) { _, new in new }
     }
 
     func string(_ key: String) -> String? { strings[key] }

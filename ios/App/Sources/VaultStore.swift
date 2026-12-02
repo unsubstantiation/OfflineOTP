@@ -1387,7 +1387,7 @@ public final class VaultStore: ObservableObject {
         do {
             let document = try entryDocuments.encode(entries)
             let data = try EncryptedBackup.sealWithFreshParameters(crypto: SharedVaultCrypto.make(), password: password,
-                                                                  plain: document, protocolPolicy: protocolPolicy)
+                                                                  plain: document)
             return ExportedBackup(
                 name: BackupFileNames.encrypted(now, appendTimestamp: backupAppendDateTime),
                 data: data)

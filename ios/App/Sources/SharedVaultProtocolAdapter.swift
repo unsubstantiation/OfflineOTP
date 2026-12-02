@@ -2,8 +2,8 @@ import Foundation
 import OfflineOTPKit
 import OfflineOTPPresentation
 
-/// Only bounded public header prefixes cross this bridge. Keys, passwords, plaintext and crypto
-/// operations stay in the vetted native providers. Shared rejection never invokes the oracle.
+/// Only bounded public header prefixes cross this bridge. Kotlin owns framing policy; this
+/// adapter converts public values and projects errors. There is no native framing implementation.
 struct SharedVaultProtocolAdapter: VaultProtocolAdapter {
     private let policy = VaultProtocol()
     private func bytes(_ data: Data) -> KotlinByteArray {
@@ -31,8 +31,17 @@ struct SharedVaultProtocolAdapter: VaultProtocolAdapter {
         return data(header.bytes())
     }
     func backupHeader(_ source: Data) throws -> EncryptedBackup.Header {
-        guard let header = policy.backupHeader(prefix: bytes(Data(source.prefix(30))), totalBytes: try count(source)).header else {
-            throw EncryptedBackupError.invalidParameters
+        let prefix = bytes(Data(source.prefix(30)))
+        let result = policy.backupHeader(prefix: prefix, totalBytes: try count(source))
+        guard let header = result.header else {
+            switch result.failure {
+            case .size: throw EncryptedBackupError.truncated
+            case .version: throw EncryptedBackupError.unsupportedVersion
+            case .parameters:
+                if !policy.isBackup(prefix: prefix) { throw EncryptedBackupError.unsupportedIterations }
+                throw EncryptedBackupError.invalidParameters
+            default: throw EncryptedBackupError.invalidParameters
+            }
         }
         return EncryptedBackup.Header(kdf: header.kdf == .argon2id ? .argon2id : .pbkdf2,
             iterations: Int(header.iterations), memoryKiB: Int(header.memoryKiB), parallelism: Int(header.parallelism),

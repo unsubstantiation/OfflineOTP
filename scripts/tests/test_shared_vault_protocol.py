@@ -49,8 +49,24 @@ class SharedVaultProtocolTest(unittest.TestCase):
             self.assertIn(marker, adapter)
         vault = source('ios/Sources/OfflineOTPKit/PasswordVault.swift')
         for line in vault.splitlines():
-            if any('VaultContainer.' + name + '(' in line for name in ['header', 'fromSettings', 'openWithKey', 'open', 'seal']):
+            if any('VaultContainer.' + name + '(' in line for name in ['header']):
                 self.assertIn('protocolPolicy: protocolPolicy', line)
+            if any('VaultContainer.' + name + '(' in line for name in ['fromSettings', 'open', 'openWithKey', 'seal']):
+                self.assertIn('crypto: crypto', line)
+
+    def test_no_native_protocol_implementation_or_default_remains(self):
+        kit = ROOT / 'ios/Sources/OfflineOTPKit'
+        for file in kit.glob('*.swift'):
+            text = file.read_text()
+            for deleted in ['NativeVaultProtocolAdapter', 'func nativeCheckedHeader(', 'func nativeHeader(', 'func nativeParse(']:
+                self.assertNotIn(deleted, text, str(file))
+            self.assertNotIn('VaultProtocolAdapter =', text, str(file))
+        corpus_test = source('ios/App/Tests/SharedVaultProtocolAdapterTests.swift')
+        self.assertIn('testSharedPolicyMatchesTheIndependentHeaderCorpus', corpus_test)
+        self.assertNotIn('NativeVaultProtocolAdapter', corpus_test)
+        adapter = source('ios/App/Sources/SharedVaultProtocolAdapter.swift')
+        for error in ['.truncated', '.unsupportedVersion', '.unsupportedIterations', '.invalidParameters']:
+            self.assertIn('throw EncryptedBackupError' + error, adapter)
 
     def test_shared_policy_has_no_crypto_or_secret_api_and_redacts_descriptors(self):
         policy = source('shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/VaultProtocol.kt')

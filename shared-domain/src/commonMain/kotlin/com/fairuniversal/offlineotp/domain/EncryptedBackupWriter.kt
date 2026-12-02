@@ -16,17 +16,27 @@ class VaultBackupEncryption(private val engine: VaultCryptoEngine) : BackupEncry
     override fun seal(plain: ByteArray, key: ByteArray, nonce: ByteArray): ByteArray = engine.seal(plain, key, nonce, byteArrayOf())
 }
 
+enum class BackupWriteFailure { PASSWORD, SIZE, CRYPTO }
+class BackupWriteException(val failure: BackupWriteFailure) : IllegalArgumentException("Backup write failed")
+class BackupWriteResult internal constructor(private var output: ByteArray?, val failure: BackupWriteFailure?) {
+    fun bytes(): ByteArray? = output?.copyOf()
+    fun destroy() { output?.fill(0); output = null }
+    override fun toString() = "BackupWriteResult(redacted)"
+}
+
 /** Current OOTP export writer. Full vault copies must bypass this writer entirely.
  * Immutable password/document strings cannot promise physical zeroization.
  */
 class EncryptedBackupWriter(private val crypto: BackupEncryption) {
     fun seal(password: String, document: String): ByteArray {
-        require(password.length in 1..EntryMetadata.MAX_TEXT_CHARS)
-        password.encodeToByteArray(throwOnInvalidSequence = true).fill(0)
-        require(document.length <= VaultProtocol.MAX_DOCUMENT_BYTES - 58)
-        val plain = document.encodeToByteArray(throwOnInvalidSequence = true)
+        if (password.length !in 1..EntryMetadata.MAX_TEXT_CHARS) throw BackupWriteException(BackupWriteFailure.PASSWORD)
+        try { password.encodeToByteArray(throwOnInvalidSequence = true).fill(0) }
+        catch (_: Exception) { throw BackupWriteException(BackupWriteFailure.PASSWORD) }
+        if (document.length > VaultProtocol.MAX_DOCUMENT_BYTES - 58) throw BackupWriteException(BackupWriteFailure.SIZE)
+        val plain = try { document.encodeToByteArray(throwOnInvalidSequence = true) }
+            catch (_: Exception) { throw BackupWriteException(BackupWriteFailure.SIZE) }
         try {
-            require(plain.size <= VaultProtocol.MAX_DOCUMENT_BYTES - 58)
+            if (plain.size > VaultProtocol.MAX_DOCUMENT_BYTES - 58) throw BackupWriteException(BackupWriteFailure.SIZE)
             val salt = crypto.random(16)
             try {
                 require(salt.size == 16)
@@ -48,5 +58,9 @@ class EncryptedBackupWriter(private val crypto: BackupEncryption) {
             } finally { salt.fill(0) }
         } finally { plain.fill(0) }
     }
+    fun sealResult(password: String, document: String): BackupWriteResult = try {
+        BackupWriteResult(seal(password, document), null)
+    } catch (error: BackupWriteException) { BackupWriteResult(null, error.failure) }
+    catch (_: Exception) { BackupWriteResult(null, BackupWriteFailure.CRYPTO) }
     override fun toString() = "EncryptedBackupWriter(redacted)"
 }

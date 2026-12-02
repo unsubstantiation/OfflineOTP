@@ -20,6 +20,13 @@ private final class PersistenceStoreBridge: NSObject, PersistenceByteStore {
     }
 }
 
+/// Synchronous publication capability; Kotlin decides failure/quarantine, not this bridge.
+private final class SettingsPublicationBridge: NSObject, VaultSettingsPublication {
+    private let action: () throws -> Void
+    init(_ action: @escaping () throws -> Void) { self.action = action; super.init() }
+    func publish() throws { try action() }
+}
+
 struct SharedPersistenceAdapter: PersistenceAdapter {
     private let engine = IosVaultPersistence()
     private func using<T>(_ arrays: [[UInt8]], _ block: ([KotlinByteArray]) throws -> T) throws -> T {
@@ -36,10 +43,12 @@ struct SharedPersistenceAdapter: PersistenceAdapter {
         engine.canInitialize(vault: PersistenceStoreBridge(vault), backup: PersistenceStoreBridge(backup))
     }
     func commit(vault: AtomicByteStore, backup: AtomicByteStore, candidate: Data, key: [UInt8], document: String,
-                expectedCurrent: Data?, previousKey: [UInt8]?, keepBackup: Bool, initialize: Bool) throws {
+                expectedCurrent: Data?, previousKey: [UInt8]?, keepBackup: Bool, initialize: Bool,
+                publication: (() throws -> Void)?) throws {
         let result = try using([Array(candidate), key, expectedCurrent.map(Array.init) ?? [], previousKey ?? []]) {
             engine.commit(vault: PersistenceStoreBridge(vault), backup: PersistenceStoreBridge(backup), candidate: $0[0], key: $0[1], document: document,
-                expectedCurrent: expectedCurrent == nil ? nil : $0[2], previousKey: previousKey == nil ? nil : $0[3], keepBackup: keepBackup, initialize: initialize)
+                expectedCurrent: expectedCurrent == nil ? nil : $0[2], previousKey: previousKey == nil ? nil : $0[3], keepBackup: keepBackup, initialize: initialize,
+                publication: publication.map { SettingsPublicationBridge($0) })
         }
         guard result.saved else {
             if engine.recoveryRequired { throw VaultWriteError.recoveryRequired }

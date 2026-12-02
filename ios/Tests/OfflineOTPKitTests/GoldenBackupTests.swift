@@ -9,10 +9,10 @@ import XCTest
 /// produced: a Unicode note, an SSH key larger than the OTP seed limit, and entries whose details are
 /// marked visible.
 final class GoldenBackupTests: XCTestCase {
-    func testTheArgon2idGoldenBackupOpensAndReframesToTheSameBytes() throws {
+    func testTheArgon2idGoldenBackupOpensToTheSharedDocument() throws {
         let goldenBytes = try GoldenCorpus.golden("argon2id-otp_accounts.json.aes")
         let expectedText = try GoldenCorpus.goldenText("expected-vault.json")
-        let header = try EncryptedBackup.parse(goldenBytes)
+        let header = try EncryptedBackup.parse(goldenBytes, protocolPolicy: SharedVaultProtocolAdapter())
         XCTAssertEqual(header.kdf, .argon2id)
         XCTAssertEqual(header.memoryKiB, VaultCrypto.argon2MemoryKiB)
         XCTAssertEqual(header.iterations, VaultCrypto.argon2Iterations)
@@ -21,42 +21,20 @@ final class GoldenBackupTests: XCTestCase {
         XCTAssertEqual(header.encrypted.count,
                        goldenBytes.count - EncryptedBackup.argon2HeaderBytes)
 
-        let opened = try EncryptedBackup.open(crypto: SharedVaultCrypto.make(), documents: SharedEntryDocumentAdapter(), password: GoldenCorpus.password, data: goldenBytes)
+        let opened = try EncryptedBackup.open(crypto: SharedVaultCrypto.make(), documents: SharedEntryDocumentAdapter(), password: GoldenCorpus.password, data: goldenBytes, protocolPolicy: SharedVaultProtocolAdapter())
         XCTAssertEqual(opened, expectedText)
 
-        let resealed = try EncryptedBackup.sealArgon2id(crypto: SharedVaultCrypto.make(),
-            password: GoldenCorpus.password,
-            plain: expectedText,
-            memoryKiB: VaultCrypto.argon2MemoryKiB,
-            iterations: VaultCrypto.argon2Iterations,
-            parallelism: VaultCrypto.argon2Parallelism,
-            salt: GoldenCorpus.argon2BackupSalt,
-            nonce: GoldenCorpus.argon2BackupNonce
-        )
-        XCTAssertEqual(Array(resealed), Array(goldenBytes))
     }
 
     func testTheGoldenBackupOpensToTheSharedDocument() throws {
         let opened = try EncryptedBackup.open(crypto: SharedVaultCrypto.make(), documents: SharedEntryDocumentAdapter(), password: GoldenCorpus.password,
-                                              data: try GoldenCorpus.golden("otp_accounts.json.aes"))
+                                              data: try GoldenCorpus.golden("otp_accounts.json.aes"), protocolPolicy: SharedVaultProtocolAdapter())
         XCTAssertEqual(opened, try GoldenCorpus.goldenText("expected-vault.json"))
-    }
-
-    func testTheGoldenBackupReframesToTheSameBytes() throws {
-        // Deterministic re-seal with the fixture's own salt, nonce and iteration count. This is the
-        // test that proves the header framing and the full-key (not halved) derivation.
-        let resealed = try EncryptedBackup.seal(crypto: SharedVaultCrypto.make(),
-            password: GoldenCorpus.password,
-            plain: try GoldenCorpus.goldenText("expected-vault.json"),
-            iterations: GoldenCorpus.backupIterations,
-            salt: GoldenCorpus.backupSalt,
-            nonce: GoldenCorpus.backupNonce)
-        XCTAssertEqual(Array(resealed), Array(try GoldenCorpus.golden("otp_accounts.json.aes")))
     }
 
     func testTheHeaderParsesTheDocumentedFraming() throws {
         let data = try GoldenCorpus.golden("otp_accounts.json.aes")
-        let header = try EncryptedBackup.parse(data)
+        let header = try EncryptedBackup.parse(data, protocolPolicy: SharedVaultProtocolAdapter())
         XCTAssertEqual(header.iterations, GoldenCorpus.backupIterations)
         XCTAssertEqual(header.salt, GoldenCorpus.backupSalt)
         XCTAssertEqual(header.encrypted.count,
@@ -69,7 +47,7 @@ final class GoldenBackupTests: XCTestCase {
     func testARealDesktopNoteExportKeepsItsUnicodeNote() throws {
         let entries = try EncryptedBackup.openEntries(crypto: SharedVaultCrypto.make(), documents: SharedEntryDocumentAdapter(),
             password: GoldenCorpus.password,
-            data: try GoldenCorpus.golden("desktop-note-export.json.aes"))
+            data: try GoldenCorpus.golden("desktop-note-export.json.aes"), protocolPolicy: SharedVaultProtocolAdapter())
         guard let note = entries.first(where: { $0.kind == .note }) else {
             return XCTFail("the note export lost its note")
         }
@@ -86,7 +64,7 @@ final class GoldenBackupTests: XCTestCase {
     func testARealDesktopSshExportKeepsItsKeyMaterial() throws {
         let entries = try EncryptedBackup.openEntries(crypto: SharedVaultCrypto.make(), documents: SharedEntryDocumentAdapter(),
             password: GoldenCorpus.password,
-            data: try GoldenCorpus.golden("desktop-ssh-export.json.aes"))
+            data: try GoldenCorpus.golden("desktop-ssh-export.json.aes"), protocolPolicy: SharedVaultProtocolAdapter())
         guard let key = entries.first(where: { $0.kind == .sshKey }) else {
             return XCTFail("the SSH export lost its key")
         }
@@ -99,7 +77,7 @@ final class GoldenBackupTests: XCTestCase {
     func testARealDesktopPrivacyExportKeepsHiddenAndRevealedEntries() throws {
         let entries = try EncryptedBackup.openEntries(crypto: SharedVaultCrypto.make(), documents: SharedEntryDocumentAdapter(),
             password: GoldenCorpus.password,
-            data: try GoldenCorpus.golden("desktop-privacy-export.json.aes"))
+            data: try GoldenCorpus.golden("desktop-privacy-export.json.aes"), protocolPolicy: SharedVaultProtocolAdapter())
         XCTAssertEqual(entries.count, 4)
         // The fixture reveals an OTP account and an SSH key, and conceals a HOTP account and a note.
         let revealed = entries.filter { $0.detailsVisible }.map(\.label).sorted()
@@ -109,13 +87,13 @@ final class GoldenBackupTests: XCTestCase {
     func testAWrongBackupPasswordIsRejected() throws {
         let data = try GoldenCorpus.golden("otp_accounts.json.aes")
         XCTAssertThrowsError(try EncryptedBackup.open(crypto: SharedVaultCrypto.make(), documents: SharedEntryDocumentAdapter(), password: GoldenCorpus.password + "-wrong",
-                                                      data: data))
+                                                      data: data, protocolPolicy: SharedVaultProtocolAdapter()))
     }
 
     func testATruncatedBackupIsRejectedBeforeDeriving() throws {
         let data = try GoldenCorpus.golden("otp_accounts.json.aes")
         let truncated = Data(data.prefix(EncryptedBackup.minBytes - 1))
-        XCTAssertThrowsError(try EncryptedBackup.parse(truncated)) { error in
+        XCTAssertThrowsError(try EncryptedBackup.parse(truncated, protocolPolicy: SharedVaultProtocolAdapter())) { error in
             XCTAssertEqual(error as? EncryptedBackupError, .truncated)
         }
     }
@@ -124,7 +102,7 @@ final class GoldenBackupTests: XCTestCase {
         var data = Data([0x7F, 0xFF, 0xFF, 0xFF])
         let rest = try GoldenCorpus.golden("otp_accounts.json.aes").dropFirst(EncryptedBackup.iterationBytes)
         data.append(contentsOf: rest)
-        XCTAssertThrowsError(try EncryptedBackup.parse(data)) { error in
+        XCTAssertThrowsError(try EncryptedBackup.parse(data, protocolPolicy: SharedVaultProtocolAdapter())) { error in
             XCTAssertEqual(error as? EncryptedBackupError, .unsupportedIterations)
         }
     }
@@ -132,7 +110,7 @@ final class GoldenBackupTests: XCTestCase {
     func testUnsupportedArgon2BackupHeadersAreRefusedBeforeAnyDerivation() throws {
         var wrongVersion = try GoldenCorpus.golden("argon2id-otp_accounts.json.aes")
         wrongVersion[4] = 2
-        XCTAssertThrowsError(try EncryptedBackup.parse(wrongVersion)) { error in
+        XCTAssertThrowsError(try EncryptedBackup.parse(wrongVersion, protocolPolicy: SharedVaultProtocolAdapter())) { error in
             XCTAssertEqual(error as? EncryptedBackupError, .unsupportedVersion)
         }
 
@@ -142,7 +120,7 @@ final class GoldenBackupTests: XCTestCase {
         absurdMemory[6] = 0x10
         absurdMemory[7] = 0x00
         absurdMemory[8] = 0x00
-        XCTAssertThrowsError(try EncryptedBackup.parse(absurdMemory)) { error in
+        XCTAssertThrowsError(try EncryptedBackup.parse(absurdMemory, protocolPolicy: SharedVaultProtocolAdapter())) { error in
             XCTAssertEqual(error as? EncryptedBackupError, .invalidParameters)
         }
     }

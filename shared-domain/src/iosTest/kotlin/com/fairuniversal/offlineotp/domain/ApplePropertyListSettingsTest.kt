@@ -34,4 +34,33 @@ class ApplePropertyListSettingsTest {
             assertContentEquals(invalid, file.read())
         } finally { NSFileManager.defaultManager.removeItemAtPath(root, null) }
     }
+    @Test fun failedCredentialBatchQuarantinesPersistenceAndPreservesCorruptSettings() {
+        val root = NSTemporaryDirectory() + "offlineotp-publication-" + NSUUID().UUIDString
+        val path = "$root/settings.plist"
+        try {
+            val file = IosAtomicFileStore(path)
+            val original = byteArrayOf(1, 2, 3)
+            file.writeAtomic(original)
+            val store = IosPropertyListSettings(path)
+            val persistence = IosVaultPersistence()
+            val key = ByteArray(16) { 1 }
+            val candidate = IosVaultCrypto().sealRandom("[]".encodeToByteArray(), key)
+            val live = IosAtomicFileStore("$root/vault")
+            val backup = IosAtomicFileStore("$root/backup")
+            val result = persistence.commit(live, backup, candidate, key, "[]", null, null, false, true,
+                object : VaultSettingsPublication {
+                override fun publish() { store.merge(mapOf("auth_salt" to "synthetic", "auth_iterations" to 3)) }
+            })
+            assertEquals(PersistenceExecutionFailure.RECOVERY_REQUIRED, result.failure)
+            assertTrue(persistence.recoveryRequired)
+            assertContentEquals(original, file.read())
+            var retried = false
+            assertFalse(persistence.commit(live, backup, candidate, key, "[]", candidate, null, false, false,
+                object : VaultSettingsPublication {
+                override fun publish() { retried = true }
+            }).saved)
+            assertFalse(retried)
+        } finally { NSFileManager.defaultManager.removeItemAtPath(root, null) }
+    }
+
 }
