@@ -60,6 +60,19 @@ class NioAtomicFileStoreTest {
         assertFalse(store.exists())
     }
 
+    @Test fun constructionPreservesAndReportsRecoverableStaging() {
+        val (dir, store) = newStore()
+        val staged = File(dir, "secrets.dat.new-interrupted")
+        staged.writeBytes(byteArrayOf(1, 2, 3))
+        assertTrue(store.hasPending())
+        val reopened = NioAtomicFileStore(File(dir, "secrets.dat"))
+        assertTrue(reopened.hasPending())
+        assertArrayEquals(byteArrayOf(1, 2, 3), staged.readBytes())
+        assertFalse(reopened.exists())
+        reopened.delete()
+        assertFalse(reopened.hasPending())
+    }
+
     @Test
     fun readingAMissingFileIsAnIOException() {
         val (_, store) = newStore()

@@ -1,5 +1,11 @@
 package com.fairuniversal.offlineotp.domain
 
+/** Read legacy sidecars only after the common owner selects a legacy file. */
+interface VaultCredentialSettingsSource {
+    @Throws(Exception::class) fun strings(): Map<String, String>
+    @Throws(Exception::class) fun integers(): Map<String, Long>
+}
+
 interface VaultCredentialPublication {
     @Throws(Exception::class)
     fun publish(strings: Map<String, String>, integers: Map<String, Int>)
@@ -31,6 +37,14 @@ class VaultPasswordOperations(private val crypto: VaultCryptoEngine,
 
     fun openPassword(password: String, vault: PersistenceByteStore, strings: Map<String, String>,
         integers: Map<String, Long>): VaultPasswordOperationResult {
+        return openPasswordFromSettings(password, vault, object : VaultCredentialSettingsSource {
+            override fun strings() = strings
+            override fun integers() = integers
+        })
+    }
+
+    fun openPasswordFromSettings(password: String, vault: PersistenceByteStore,
+        settings: VaultCredentialSettingsSource): VaultPasswordOperationResult {
         var key: ByteArray? = null
         try {
             val opened = VaultOpenExecutor().open(object : VaultOpenPort {
@@ -42,7 +56,10 @@ class VaultPasswordOperations(private val crypto: VaultCryptoEngine,
                 override fun read(): ByteArray = storage { vault.read() }
                 override fun decrypt(ciphertext: ByteArray): ByteArray {
                     val parameters = mutableMapOf<String, Int>()
-                    if (!protocol.isVault(ciphertext)) for ((name, value) in integers) {
+                    val container = protocol.isVault(ciphertext)
+                    val strings = if (container) emptyMap() else storage { settings.strings() }
+                    val integers = if (container) emptyMap() else storage { settings.integers() }
+                    for ((name, value) in integers) {
                         if (value !in Int.MIN_VALUE.toLong()..Int.MAX_VALUE.toLong()) throw VaultOpenException(PersistenceReadFailure.CORRUPT)
                         parameters[name] = value.toInt()
                     }
@@ -103,6 +120,14 @@ class VaultPasswordOperations(private val crypto: VaultCryptoEngine,
 
     fun rekey(currentPassword: String, newPassword: String, vault: PersistenceByteStore, backup: PersistenceByteStore,
         strings: Map<String, String>, integers: Map<String, Long>, publication: VaultCredentialPublication): VaultPasswordOperationResult {
+        return rekeyFromSettings(currentPassword, newPassword, vault, backup, object : VaultCredentialSettingsSource {
+            override fun strings() = strings
+            override fun integers() = integers
+        }, publication)
+    }
+
+    fun rekeyFromSettings(currentPassword: String, newPassword: String, vault: PersistenceByteStore, backup: PersistenceByteStore,
+        settings: VaultCredentialSettingsSource, publication: VaultCredentialPublication): VaultPasswordOperationResult {
         if (persistence.recoveryRequired) return failed(PersistenceExecutionFailure.RECOVERY_REQUIRED)
         if (!validPassword(newPassword)) return failed(PersistenceExecutionFailure.INVALID_INPUT)
         var prior: ByteArray? = null
@@ -113,7 +138,10 @@ class VaultPasswordOperations(private val crypto: VaultCryptoEngine,
             prior = vault.read()
             if (prior.size !in 28..VaultPersistenceExecutor.MAX_BYTES) return readFailed(PersistenceReadFailure.CORRUPT)
             val parameters = mutableMapOf<String, Int>()
-            if (!protocol.isVault(prior)) for ((key, value) in integers) {
+            val container = protocol.isVault(prior)
+            val strings = if (container) emptyMap() else settings.strings()
+            val integers = if (container) emptyMap() else settings.integers()
+            for ((key, value) in integers) {
                 if (value !in Int.MIN_VALUE.toLong()..Int.MAX_VALUE.toLong()) return readFailed(PersistenceReadFailure.CORRUPT)
                 parameters[key] = value.toInt()
             }
@@ -129,6 +157,49 @@ class VaultPasswordOperations(private val crypto: VaultCryptoEngine,
             return write(newPassword, document, vault, backup, prior, oldKey, publication)
         } catch (_: Exception) { return readFailed(PersistenceReadFailure.IO_FAILURE) }
         finally { prior?.fill(0); oldKey?.fill(0); plain?.fill(0) }
+    }
+
+    /** Explicit conversion only. Preserve the exact authenticated source as rollback; no settings publication.
+     * Uses the same verified executor/quarantine as save and rekey, not the JVM phase-port promoter. */
+    fun convertToContainer(password: String, vault: PersistenceByteStore, backup: PersistenceByteStore,
+        strings: Map<String, String>, integers: Map<String, Long>): VaultPasswordOperationResult {
+        if (persistence.recoveryRequired) return failed(PersistenceExecutionFailure.RECOVERY_REQUIRED)
+        var source: ByteArray? = null
+        var key: ByteArray? = null
+        var plain: ByteArray? = null
+        var candidate: ByteArray? = null
+        var header: ByteArray? = null
+        try {
+            if (!vault.exists().value) return readFailed(PersistenceReadFailure.MISSING)
+            source = vault.read()
+            if (source.size !in 29..VaultPersistenceExecutor.MAX_BYTES) return readFailed(PersistenceReadFailure.CORRUPT)
+            val parameters = mutableMapOf<String, Int>()
+            val container = protocol.isVault(source)
+            if (!container) for ((name, value) in integers) {
+                if (value !in Int.MIN_VALUE.toLong()..Int.MAX_VALUE.toLong()) return readFailed(PersistenceReadFailure.CORRUPT)
+                parameters[name] = value.toInt()
+            }
+            val opened = opener.open(password, source, strings, parameters)
+            try {
+                opened.failure?.let { return readFailed(it) }
+                key = opened.keyBytes() ?: return readFailed(PersistenceReadFailure.CORRUPT)
+                plain = opened.plaintextBytes() ?: return readFailed(PersistenceReadFailure.CORRUPT)
+            } finally { opened.destroy() }
+            val document = try { plain.decodeToString(throwOnInvalidSequence = true) }
+                catch (_: Exception) { return readFailed(PersistenceReadFailure.CORRUPT) }
+            if (EntryModelCodec().decode(document).models == null) return readFailed(PersistenceReadFailure.CORRUPT)
+            // An already portable file is still authenticated/validated, never silently accepted.
+            if (container) return VaultPasswordOperationResult(null, null, null, null)
+            header = VaultPasswordSettings().descriptor(strings, parameters)
+            val sealed = VaultContainerCrypto(crypto).seal(plain, key, header)
+            try { candidate = sealed.bytes() ?: return failed(PersistenceExecutionFailure.INVALID_INPUT) }
+            finally { sealed.destroy() }
+            val result = persistence.commit(vault, backup, candidate, key, document, source, key,
+                keepBackup = true, initialize = false)
+            return VaultPasswordOperationResult(result.failure, null, null, null)
+        } catch (_: IllegalArgumentException) { return failed(PersistenceExecutionFailure.INVALID_INPUT) }
+        catch (_: Exception) { return readFailed(PersistenceReadFailure.IO_FAILURE) }
+        finally { source?.fill(0); key?.fill(0); plain?.fill(0); candidate?.fill(0); header?.fill(0) }
     }
 
     /** Normal save preserves the current wire format. Explicit conversion is a separate operation. */

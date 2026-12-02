@@ -9,16 +9,17 @@ class SharedVaultOpenTest(unittest.TestCase):
     def test_password_and_derived_key_open_use_common_transaction(self):
         source = (ROOT / 'core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/PasswordVault.kt').read_text()
         password_open = source.split('fun open(password:', 1)[1].split('private val credentialOwner', 1)[0]
-        self.assertIn('return openDocument { bytes ->', password_open)
-        self.assertIn('fun openWithKey(key: SecretKey): Open = openDocument { key }', password_open)
-        self.assertEqual(1, password_open.count('VaultOpenExecutor().open('))
-        self.assertNotIn('plain?.let', password_open)
-        self.assertIn('VaultOpenException(VaultReadError.IO_FAILURE)', password_open)
+        self.assertIn('operations.openPasswordFromSettings(', password_open)
+        self.assertIn('operations.openWithKey(', password_open)
+        self.assertNotIn('VaultOpenExecutor().open(', password_open)
+        self.assertNotIn('openDocument', password_open)
+        self.assertIn('finally { raw.fill(0) }', password_open)
 
     def test_native_credential_verification_policy_is_deleted(self):
         source = (ROOT / 'core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/PasswordVault.kt').read_text()
-        self.assertIn('credentialOwner.derive(', source)
-        self.assertIn('credentialOwner.authenticate(', source)
+        self.assertNotIn('credentialOwner.derive(', source)
+        self.assertNotIn('credentialOwner.authenticate(', source)
+        self.assertNotIn('deriveSessionKey(', source)
         self.assertNotIn('MessageDigest.isEqual', source)
         self.assertNotIn('val derived = when (kdf)', source)
         self.assertNotIn('generateArgon2idCredentials(', source)
@@ -42,12 +43,13 @@ class SharedVaultOpenTest(unittest.TestCase):
         source = (ROOT / 'core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/PasswordVault.kt').read_text()
         create = source.split('fun create(password: String, initialEntries:', 1)[1].split('/**', 1)[0]
         rekey = source.split('fun changePassword(', 1)[1].split('/**', 1)[0]
-        self.assertIn('transactions.create(', create)
-        self.assertIn('transactions.rekey(', rekey)
+        self.assertIn('operations.create(', create)
+        self.assertIn('operations.rekeyFromSettings(', rekey)
         self.assertNotIn('writeEncrypted(', create)
         self.assertNotIn('writeEncrypted(', rekey)
         self.assertNotIn('PersistenceWorkflow', rekey)
-        self.assertIn('override fun finish(transfer: Boolean)', source)
+        self.assertNotIn('CredentialTransaction', source)
+        self.assertIn('result.destroy()', source)
 
     def test_explicit_conversion_uses_common_verified_transaction(self):
         source = (ROOT / 'core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/PasswordVault.kt').read_text()
@@ -65,7 +67,7 @@ class SharedVaultOpenTest(unittest.TestCase):
         self.assertIn('fun backup(): Boolean = copyBytes(vaultFile, backupFile)', source)
         self.assertNotIn('fun restoreBackup():', source)
         self.assertIn('fun restoreBackup(key: SecretKey): Boolean', source)
-        self.assertIn('VaultAuthenticatedRestore(mutationAdmission).restore(', source)
+        self.assertIn('commonPersistence.restore(vaultStore, backupStore, raw)', source)
         self.assertIn('VaultByteCopy(mutationAdmission).copy(', source)
         owner = (ROOT / 'shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/VaultByteCopy.kt').read_text()
         self.assertIn('check(readback.contentEquals(source))', owner)
@@ -74,7 +76,8 @@ class SharedVaultOpenTest(unittest.TestCase):
     def test_full_copy_export_uses_common_authenticated_snapshot_owner(self):
         source = (ROOT / 'core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/PasswordVault.kt').read_text()
         snapshot = source.split('fun snapshot(key: SecretKey)', 1)[1].split('/** Explicit, atomic migration', 1)[0]
-        self.assertIn('VaultSnapshotExecutor().snapshot(', snapshot)
+        self.assertIn('operations.snapshot(', snapshot)
+        self.assertIn('result.destroy()', snapshot)
         self.assertNotIn('return bytes', snapshot)
         owner = (ROOT / 'shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/VaultSnapshotExecutor.kt').read_text()
         self.assertLess(owner.index('vaultHeader(bytes, bytes.size)'), owner.index('port.authenticate(bytes)'))

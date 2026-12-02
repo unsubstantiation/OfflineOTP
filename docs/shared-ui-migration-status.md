@@ -5,11 +5,13 @@ are historical snapshots, not competing descriptions of the shipping architectur
 
 ## Current ownership checklist
 
-Use the [refreshed chunk-1 checklist](shared-ui-completion-checklist.md), reviewed at
-`150d72fb950b8ad139908bf7600df92de198eef1`, for current caller/owner/deletion targets
-and chunks 2–7. Credential, container and backup crypto moves below are implemented;
-end-to-end vault/session/UI ownership remains incomplete. The verification table below
-contains recorded historical evidence, not a new CI query or release pass at that revision.
+Use the [active completion plan](shared-ui-completion-plan.md), reviewed against
+`e096d120fc8461d34871005f00b1a0e1342f5034`, for the remaining chunks and current
+starting point. The [older checklist](shared-ui-completion-checklist.md) and its
+follow-ups retain detailed historical caller/deletion evidence. Apple create/rekey/save,
+file password/key opening and snapshots now delegate to common operations; explicit
+conversion, Android/JVM convergence and end-to-end session/UI ownership remain incomplete.
+No new platform certification is implied by this source-review refresh.
 
 ## Verification
 
@@ -2846,3 +2848,59 @@ artifact to distinguish service connection/permission/registration/missing-item 
 zero counters would still not establish service health. No test bypass, uncoordinated IO
 fallback, simulator relocation or speculative coordinator change was made. No new native
 or Swift/Xcode build was initiated by this investigation.
+
+### Active chunk 2 — explicit Apple conversion
+
+The active plan's conversion slice is implemented: common `VaultPasswordOperations` now
+prepares/authenticates conversion and uses verified persistence with expected-current and
+exact rollback bytes. Apple forwards the whole operation and its manual Swift conversion
+sequence is deleted. JVM's phase-port conversion and Android live database convergence are
+still outstanding, not replaced by a weaker shared promoter. See the
+[active progress/evidence ledger](shared-ui-completion-plan.md#chunk-2-progress--explicit-apple-conversion).
+359 common/JCA/JVM and 942 Python checks (2 skipped) pass, as do sandbox, boundaries and
+whitespace. No new Apple execution evidence or Swift/Xcode build; chunk 2 is still partial.
+
+### Active chunk 2 — JVM read workflow convergence
+
+Core PasswordVault password/key file opening and exact snapshots now delegate to common
+VaultPasswordOperations, deleting native file/authentication routing and deriveSessionKey.
+Common defers legacy settings IO until after selecting a legacy file; portable containers
+remain readable with inaccessible sidecars. Primitive JCA execution and native model/key
+projection remain capabilities. JVM mutation-owner convergence and Android's live database
+route are still outstanding. See the active plan for precise scope and remaining gates.
+Validation: 451 core/app sandbox-JVM tests, 359 common/JCA/JVM tests and 942 Python checks
+(2 skipped) pass, as do boundaries and whitespace. No Apple/Swift build or device claim.
+
+### Active chunk 2 — JVM mutation convergence and pending files
+
+JVM create/rekey/save now delegate whole operations to common VaultPasswordOperations;
+authenticated recovery uses the same verified executor. Native credential staging/provisioning
+and writeEncrypted are deleted, as is the retired PasswordVaultTransaction phase owner.
+Raw copy and conversion share the executor's admission/quarantine, and all mutation routes
+now expose/check pending state. NIO no longer deletes interrupted staging on construction.
+Verified recovery can clear quarantine; ordinary authentication cannot.
+
+Validation: 453 core/app sandbox-JVM, 351 common/JCA/JVM (eight retired phase tests removed),
+6 real NIO storage tests, 942 Python checks (2 skipped), boundaries and whitespace pass.
+The active plan records commands/artifact paths and limits. Cancellable conversion and
+Android live database convergence remain incomplete; no new Apple build/runtime evidence.
+
+### Coordination follow-up — supplied 354-test execution
+
+The latest user-supplied Kotlin/Native simulator log reports 354 executed tests, two failed
+(352 passed). Test compilation/linking completed; the same two AppleBackupCoordinatorTest
+cases fail with Cocoa 512 before any accessor invocation. Direct directory/canonical/file
+probes all fail and fixtures are under simulator home. This is additional runtime failure
+evidence, not evidence of an application Swift compile result or a fix to coordination.
+The log excerpt supplies no commit identifier. GitHub metadata separately lists failed
+run 46801051092 at 36bcceb; it does not verify the current uncommitted changes.
+
+CI diagnostics previously saved only the sanitized service counters as an artifact. The
+workflow now also prints that fixed-schema numeric summary in the job log, including a
+collectionUnavailable marker if collection fails. Collection includes info/debug events
+and a ten-minute window; raw events remain in a disposable temporary file, never echoed
+or uploaded. Seven focused summary/workflow tests pass, as does whitespace validation.
+This is an observability change, not a claimed runtime fix. The summary is diagnostic only;
+zero counts do not prove service health. No test skip, fallback IO, production coordinator
+change or new Swift/Xcode/native build was introduced by this follow-up. The service cause
+remains unresolved pending collected evidence.

@@ -23,7 +23,8 @@ history for removed batch journals rather than treating them as active instructi
 ## Status, architecture and acceptance
 
 - [Current migration and verification status](shared-ui-migration-status.md)
-- [Shared UI completion checklist — refreshed chunk 1](shared-ui-completion-checklist.md)
+- [Active shared UI completion plan](shared-ui-completion-plan.md)
+- [Historical shared UI completion checklist](shared-ui-completion-checklist.md)
 - [Historical shared UI completion baseline](shared-ui-completion-baseline.md)
 - [Incomplete-feature audit — 2026-11-20](incomplete-feature-audit-2026-11-20.md)
 - [Shared UI ownership](shared-ui-ownership.md)

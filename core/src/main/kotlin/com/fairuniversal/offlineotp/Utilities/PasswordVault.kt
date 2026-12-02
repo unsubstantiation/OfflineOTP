@@ -2,20 +2,11 @@ package com.fairuniversal.offlineotp.Utilities
 
 import com.fairuniversal.offlineotp.Database.Entry
 import com.fairuniversal.offlineotp.Database.VaultJson
-import com.fairuniversal.offlineotp.domain.PasswordVaultTransaction
-import com.fairuniversal.offlineotp.domain.PasswordVaultTransactionPort
-import com.fairuniversal.offlineotp.domain.PasswordVaultTransactionException
-import com.fairuniversal.offlineotp.domain.VaultOpenException
-import com.fairuniversal.offlineotp.domain.VaultOpenExecutor
-import com.fairuniversal.offlineotp.domain.VaultOpenPort
+import com.fairuniversal.offlineotp.domain.VaultContainerConversionException
 import com.fairuniversal.offlineotp.domain.PersistenceFlag
 
 import java.io.IOException
-import java.nio.charset.StandardCharsets
-import java.security.GeneralSecurityException
 import java.util.ArrayList
-import java.util.Base64
-import javax.crypto.BadPaddingException
 import javax.crypto.SecretKey
 import javax.crypto.spec.SecretKeySpec
 
@@ -42,8 +33,6 @@ class PasswordVault(
     private val settings: KeyValueSettings
 ) {
     private val mutationAdmission = com.fairuniversal.offlineotp.domain.VaultMutationAdmission()
-    private val saveExecutor = com.fairuniversal.offlineotp.domain.VaultSaveExecutor(mutationAdmission)
-    private val transactions = PasswordVaultTransaction(mutationAdmission)
     val recoveryRequired: Boolean get() = synchronized(this) { mutationAdmission.blocked }
 
     /** Outcome of [open]: unlocked entries plus the session key, or a typed failure. */
@@ -76,9 +65,11 @@ class PasswordVault(
     /** Provisions a new vault directly from a fully decoded restore; never creates a partial empty vault. */
     @Synchronized
     fun create(password: String, initialEntries: ArrayList<Entry>): VaultWriteResult {
-        val result = transactions.create(password,
-            CredentialTransaction(password, initialEntries, null))
-        return result.failure?.let { VaultWriteResult.Rejected(it) } ?: VaultWriteResult.Saved
+        return try {
+            val result = operations.create(password, VaultJson.entriesToString(initialEntries), vaultStore, backupStore, publication)
+            try { writeResult(result) } finally { result.destroy() }
+        } catch (_: IllegalArgumentException) { VaultWriteResult.Rejected(VaultWriteError.INVALID_INPUT) }
+        catch (_: Exception) { VaultWriteResult.Rejected(VaultWriteError.IO_FAILURE) }
     }
 
     /**
@@ -86,82 +77,88 @@ class PasswordVault(
      * maps to [VaultReadError.AUTHENTICATION_FAILED]; missing/malformed settings or documents to
      * the same error categories [com.fairuniversal.offlineotp.Utilities.DatabaseHelper] uses.
      */
-    @Synchronized
-    fun open(password: String): Open {
-        return openDocument { bytes ->
-            if (password.isEmpty() || password.length > InputPolicy.MAX_TEXT_CHARS)
-                throw VaultOpenException(VaultReadError.AUTHENTICATION_FAILED)
-            try {
-                if (VaultContainer.isContainer(bytes)) VaultContainer.deriveKey(password, VaultContainer.header(bytes))
-                else deriveSessionKey(password)
-            } catch (error: BadPaddingException) {
-                throw VaultOpenException(VaultReadError.AUTHENTICATION_FAILED)
-            } catch (error: GeneralSecurityException) {
-                throw VaultOpenException(VaultReadError.IO_FAILURE)
-            }
+    private val commonCrypto = com.fairuniversal.offlineotp.domain.VaultCryptoEngine(JvmVaultCryptoPrimitives)
+    private val commonPersistence = com.fairuniversal.offlineotp.domain.VaultPersistenceExecutor(commonCrypto, mutationAdmission)
+    private val operations = com.fairuniversal.offlineotp.domain.VaultPasswordOperations(commonCrypto,
+        com.fairuniversal.offlineotp.domain.VaultPasswordCredentials(JvmVaultPasswordDerivation), commonPersistence)
+    private fun store(file: AtomicByteStore) = object : com.fairuniversal.offlineotp.domain.PersistenceByteStore {
+        override fun exists() = PersistenceFlag(file.exists())
+        override fun hasPending() = PersistenceFlag(file.hasPending())
+        override fun read() = file.read()
+        override fun writeAtomic(bytes: ByteArray) { file.writeAtomic(bytes) }
+    }
+    private val vaultStore = store(vaultFile)
+    private val backupStore = store(backupFile)
+    private val publication = object : com.fairuniversal.offlineotp.domain.VaultCredentialPublication {
+        override fun publish(strings: Map<String, String>, integers: Map<String, Int>) {
+            strings.forEach { (name, value) -> settings.putString(name, value) }
+            integers.forEach { (name, value) -> settings.putInt(name, value) }
+        }
+    }
+    private val credentialSettings = object : com.fairuniversal.offlineotp.domain.VaultCredentialSettingsSource {
+        override fun strings() = listOf(VaultSettingsKeys.AUTH_KDF, VaultSettingsKeys.AUTH_SALT, VaultSettingsKeys.AUTH_CREDENTIALS)
+            .associateWith { settings.getString(it, "") }
+        override fun integers(): Map<String, Long> {
+            val kdf = settings.getString(VaultSettingsKeys.AUTH_KDF, "").trim().lowercase()
+            return mapOf(
+                VaultSettingsKeys.AUTH_MEMORY_KIB to settings.getInt(VaultSettingsKeys.AUTH_MEMORY_KIB, Constants.ARGON2_MEMORY_KIB).toLong(),
+                VaultSettingsKeys.AUTH_ITERATIONS to settings.getInt(VaultSettingsKeys.AUTH_ITERATIONS,
+                    if (kdf == Constants.KDF_ARGON2ID) Constants.ARGON2_ITERATIONS else Constants.PBKDF2_MIN_AUTH_ITERATIONS).toLong(),
+                VaultSettingsKeys.AUTH_PARALLELISM to settings.getInt(VaultSettingsKeys.AUTH_PARALLELISM, Constants.ARGON2_PARALLELISM).toLong())
         }
     }
 
-    /** Hardware unlock uses the same common read/authenticate/validate transaction as password
-     * unlock. This operation never publishes a session key; its caller must admit the result. */
     @Synchronized
-    fun openWithKey(key: SecretKey): Open = openDocument { key }
-
-    private fun openDocument(derive: (ByteArray) -> SecretKey): Open {
-        var key: SecretKey? = null
-        val result = VaultOpenExecutor().open(
-            object : VaultOpenPort {
-                override fun exists(): PersistenceFlag = storage {
-                    PersistenceFlag(vaultFile.exists())
-                }
-                override fun read(): ByteArray = storage { vaultFile.read() }
-                override fun decrypt(ciphertext: ByteArray): ByteArray {
-                    val derived = derive(ciphertext)
-                    key = derived
-                    return try {
-                        if (VaultContainer.isContainer(ciphertext)) VaultContainer.openWithKey(derived, ciphertext)
-                        else CryptoPrimitives.decrypt(derived, ciphertext)
-                    } catch (_: BadPaddingException) {
-                        throw VaultOpenException(VaultReadError.AUTHENTICATION_FAILED)
-                    } catch (_: IOException) {
-                        throw VaultOpenException(VaultReadError.IO_FAILURE)
-                    }
-                }
-            })
-        result.failure?.let { return Open.Failed(it) }
+    fun open(password: String): Open {
+        val result = operations.openPasswordFromSettings(password, vaultStore, credentialSettings)
         return try {
-            Open.Unlocked(VaultJson.stringToEntries(checkNotNull(result.document)), checkNotNull(key))
-        } catch (_: Exception) { Open.Failed(VaultReadError.CORRUPT) }
+            result.readFailure?.let { return Open.Failed(it) }
+            val raw = result.keyBytes() ?: return Open.Failed(VaultReadError.CORRUPT)
+            try { projectOpened(checkNotNull(result.document), SecretKeySpec(raw, "AES")) }
+            finally { raw.fill(0) }
+        } finally { result.destroy() }
     }
 
-    private inline fun <T> storage(operation: () -> T): T = try { operation() }
-    catch (_: Exception) { throw VaultOpenException(VaultReadError.IO_FAILURE) }
+    /** Common owns key-based format choice, file reads, authentication and document validation. */
+    @Synchronized
+    fun openWithKey(key: SecretKey): Open {
+        val raw = key.encoded ?: return Open.Failed(VaultReadError.AUTHENTICATION_FAILED)
+        return try {
+            val result = operations.openWithKey(raw, vaultStore)
+            result.failure?.let { return Open.Failed(it) }
+            projectOpened(checkNotNull(result.document), key)
+        } finally { raw.fill(0) }
+    }
+
+    private fun projectOpened(document: String, key: SecretKey): Open = try {
+        Open.Unlocked(VaultJson.stringToEntries(document), key)
+    } catch (_: Exception) { Open.Failed(VaultReadError.CORRUPT) }
 
     /** Serializes [entries], encrypts them under [key] and promotes the vault atomically. */
     @Synchronized
     fun save(key: SecretKey, entries: ArrayList<Entry>?): VaultWriteResult {
+        val raw = key.encoded ?: return VaultWriteResult.Rejected(VaultWriteError.INVALID_INPUT)
         return try {
-            writeEncrypted(key, entries)
-            VaultWriteResult.Saved
-        } catch (error: VaultJson.MalformedVaultException) {
-            VaultWriteResult.Rejected(VaultWriteError.INVALID_INPUT)
-        } catch (error: IllegalArgumentException) {
-            VaultWriteResult.Rejected(VaultWriteError.INVALID_INPUT)
-        } catch (error: Exception) {
-            VaultWriteResult.Rejected(VaultWriteError.IO_FAILURE)
-        }
+            executionResult(operations.save(VaultJson.entriesToString(entries), raw, vaultStore, backupStore).failure)
+        } catch (_: IllegalArgumentException) { VaultWriteResult.Rejected(VaultWriteError.INVALID_INPUT) }
+        catch (_: Exception) { VaultWriteResult.Rejected(VaultWriteError.IO_FAILURE) }
+        finally { raw.fill(0) }
     }
 
     /** Byte-for-byte, authenticated full backup. No settings file or re-encryption is needed.
      * Legacy files must first be explicitly migrated with a verified recovery password.
      */
     @Synchronized
-    fun snapshot(key: SecretKey): ByteArray =
-        com.fairuniversal.offlineotp.domain.VaultSnapshotExecutor().snapshot(
-            object : com.fairuniversal.offlineotp.domain.VaultSnapshotPort {
-                override fun read(): ByteArray = vaultFile.read()
-                override fun authenticate(ciphertext: ByteArray): ByteArray = VaultContainer.openWithKey(key, ciphertext)
-            })
+    fun snapshot(key: SecretKey): ByteArray {
+        val raw = requireNotNull(key.encoded) { "Portable key required" }
+        try {
+            val result = operations.snapshot(raw, vaultStore)
+            try {
+                if (result.failure != null) throw IOException("Vault snapshot failed")
+                return checkNotNull(result.bytes())
+            } finally { result.destroy() }
+        } finally { raw.fill(0) }
+    }
 
     /** Explicit, atomic migration: keep the original bytes in .bck before promoting the container.
      * Opening or saving a legacy vault never silently migrates it.
@@ -174,11 +171,12 @@ class PasswordVault(
         try {
             val failure = com.fairuniversal.offlineotp.domain.VaultContainerConversion(mutationAdmission).convert(
                 object : com.fairuniversal.offlineotp.domain.VaultContainerConversionPort {
+                    override fun hasPending() = PersistenceFlag(vaultFile.hasPending() || backupFile.hasPending())
                     override fun read(): ByteArray = vaultFile.read()
                     override fun prepare(source: ByteArray): ByteArray? {
                         val authenticated = when (val result = open(password)) {
                             is Open.Unlocked -> result.also { opened = it }
-                            is Open.Failed -> throw PasswordVaultTransactionException(when (result.error) {
+                            is Open.Failed -> throw VaultContainerConversionException(when (result.error) {
                                 VaultReadError.AUTHENTICATION_FAILED -> VaultWriteError.AUTHENTICATION_FAILED
                                 VaultReadError.IO_FAILURE -> VaultWriteError.IO_FAILURE
                                 else -> VaultWriteError.CORRUPT
@@ -209,20 +207,16 @@ class PasswordVault(
 
     /** Authenticate the exact rollback document before any persistent recovery mutation. */
     @Synchronized
-    fun restoreBackup(key: SecretKey): Boolean =
-        com.fairuniversal.offlineotp.domain.VaultAuthenticatedRestore(mutationAdmission).restore(
-            object : com.fairuniversal.offlineotp.domain.VaultRecoveryPort {
-                override fun readSource(): ByteArray = backupFile.read()
-                override fun authenticate(ciphertext: ByteArray): ByteArray =
-                    if (VaultContainer.isContainer(ciphertext)) VaultContainer.openWithKey(key, ciphertext)
-                    else CryptoPrimitives.decrypt(key, ciphertext)
-                override fun writeDestination(bytes: ByteArray) { vaultFile.writeAtomic(bytes) }
-                override fun readDestination(): ByteArray = vaultFile.read()
-            })
+    fun restoreBackup(key: SecretKey): Boolean {
+        val raw = key.encoded ?: return false
+        return try { commonPersistence.restore(vaultStore, backupStore, raw).saved }
+        finally { raw.fill(0) }
+    }
 
     private fun copyBytes(source: AtomicByteStore, destination: AtomicByteStore): Boolean =
         com.fairuniversal.offlineotp.domain.VaultByteCopy(mutationAdmission).copy(
             object : com.fairuniversal.offlineotp.domain.VaultByteCopyPort {
+                override fun hasPending() = PersistenceFlag(source.hasPending() || destination.hasPending())
                 override fun readSource(): ByteArray = source.read()
                 override fun writeDestination(bytes: ByteArray) { destination.writeAtomic(bytes) }
                 override fun readDestination(): ByteArray = destination.read()
@@ -237,163 +231,35 @@ class PasswordVault(
      */
     @Synchronized
     fun changePassword(currentPassword: String, newPassword: String): ReKey {
-        val capability = CredentialTransaction(newPassword, null, currentPassword)
-        val result = transactions.rekey(newPassword, capability)
-        return result.failure?.let { ReKey.Failed(it) } ?: checkNotNull(capability.changed)
-    }
-
-    /** Operation-scoped native values only. Common owns transaction ordering and failure policy. */
-    private inner class CredentialTransaction(
-        private val password: String,
-        initialEntries: ArrayList<Entry>?,
-        private val currentPassword: String?
-    ) : PasswordVaultTransactionPort {
-        private var entries: ArrayList<Entry>? = initialEntries
-        private var key: SecretKey? = null
-        private var candidateSettings: CredentialSettings? = null
-        private var ownsEntries = false
-        var changed: ReKey.Changed? = null
-            private set
-        override fun canInitialize() = PersistenceFlag(
-            com.fairuniversal.offlineotp.domain.PersistenceRecoveryPolicy.canInitialize(
-                vaultFile.exists(), backupFile.exists(), false))
-        override fun authenticate() {
-            when (val opened = open(checkNotNull(currentPassword))) {
-                is Open.Unlocked -> { entries = opened.entries; ownsEntries = true }
-                is Open.Failed -> throw PasswordVaultTransactionException(when (opened.error) {
-                    VaultReadError.MISSING, VaultReadError.MISSING_KEY -> VaultWriteError.MISSING
-                    VaultReadError.AUTHENTICATION_FAILED -> VaultWriteError.AUTHENTICATION_FAILED
-                    VaultReadError.CORRUPT, VaultReadError.RECOVERY_REQUIRED -> VaultWriteError.CORRUPT
-                    VaultReadError.IO_FAILURE -> VaultWriteError.IO_FAILURE
-                })
-            }
-        }
-        override fun backup() = PersistenceFlag(this@PasswordVault.backup())
-        override fun prepare() {
-            // Validate borrowed/projected entries before the owner admits a persistent effect.
-            // This preserves INVALID_INPUT classification without treating promotion failures as safe.
-            VaultJson.entriesToString(checkNotNull(entries))
-            val settings = CredentialSettings()
-            candidateSettings = settings
-            key = provisionCredentials(password, settings)
-        }
-        override fun promote() {
-            writeEncrypted(checkNotNull(key), checkNotNull(entries),
-                VaultContainer.fromSettings(checkNotNull(candidateSettings)))
-        }
-        override fun publish() { checkNotNull(candidateSettings).publish(settings) }
-        override fun finish(transfer: Boolean) {
-            if (ownsEntries) {
-                if (transfer) changed = ReKey.Changed(checkNotNull(entries), checkNotNull(key))
-                else entries?.forEach { it.destroy() }
-            }
-            entries = null; key = null; candidateSettings = null
-        }
-    }
-
-    /**
-     * Generates the Argon2id salt/verifier/parameter settings for a new password and returns the
-     * matching AES key.
-     */
-    private val credentialOwner = com.fairuniversal.offlineotp.domain.VaultPasswordCredentials(JvmVaultPasswordDerivation)
-
-    private fun provisionCredentials(password: String, target: KeyValueSettings): SecretKey {
-        val salt = CryptoPrimitives.generateRandom(Constants.ARGON2_SALT_LENGTH)
-        val memoryKiB = Constants.ARGON2_MEMORY_KIB
-        val iterations = Constants.ARGON2_ITERATIONS
-        val parallelism = Constants.ARGON2_PARALLELISM
-        val derived = try { credentialOwner.derive(password, Constants.KDF_ARGON2ID, salt, memoryKiB, iterations, parallelism) }
-        catch (error: Exception) { salt.fill(0); throw error }
-        try {
-            target.putString(VaultSettingsKeys.AUTH_METHOD,
-                Constants.AuthMethod.PASSWORD.name.lowercase())
-            target.putString(VaultSettingsKeys.ENCRYPTION,
-                Constants.EncryptionType.PASSWORD.name.lowercase())
-            target.putString(VaultSettingsKeys.AUTH_KDF, Constants.KDF_ARGON2ID)
-            val verifier = derived.verifierBytes()
-            try { target.putString(VaultSettingsKeys.AUTH_CREDENTIALS, base64Url(verifier)) }
-            finally { verifier.fill(0) }
-            target.putString(VaultSettingsKeys.AUTH_SALT, base64Url(salt))
-            target.putInt(VaultSettingsKeys.AUTH_MEMORY_KIB, memoryKiB)
-            target.putInt(VaultSettingsKeys.AUTH_ITERATIONS, iterations)
-            target.putInt(VaultSettingsKeys.AUTH_PARALLELISM, parallelism)
-            // SecretKeySpec copies the bytes, so wiping the derived material leaves the key intact.
-            val key = derived.keyBytes()
-            return try { SecretKeySpec(key, "AES") } finally { key.fill(0) }
-        } finally { derived.destroy(); salt.fill(0) }
-    }
-
-    private fun deriveSessionKey(password: String): SecretKey {
-        val salt = base64UrlDecode(settings.getString(VaultSettingsKeys.AUTH_SALT, ""))
-        val verifier = base64UrlDecode(settings.getString(VaultSettingsKeys.AUTH_CREDENTIALS, ""))
-        if (salt.isEmpty() || verifier.isEmpty()) throw IllegalStateException("Missing vault credentials")
-
-        val kdf = settings.getString(VaultSettingsKeys.AUTH_KDF, Constants.KDF_PBKDF2)
-            .trim()
-            .lowercase()
-            .ifEmpty { Constants.KDF_PBKDF2 }
-
-        try {
-            val derived = credentialOwner.authenticate(password, kdf, salt, verifier,
-                settings.getInt(VaultSettingsKeys.AUTH_MEMORY_KIB, Constants.ARGON2_MEMORY_KIB),
-                settings.getInt(VaultSettingsKeys.AUTH_ITERATIONS,
-                    if (kdf == Constants.KDF_ARGON2ID) Constants.ARGON2_ITERATIONS else Constants.PBKDF2_MIN_AUTH_ITERATIONS),
-                settings.getInt(VaultSettingsKeys.AUTH_PARALLELISM, Constants.ARGON2_PARALLELISM))
-                ?: throw BadPaddingException("Vault password verification failed")
+        val result = operations.rekeyFromSettings(currentPassword, newPassword, vaultStore, backupStore, credentialSettings, publication)
+        return try {
+            val outcome = writeResult(result)
+            if (outcome != VaultWriteResult.Saved) return ReKey.Failed((outcome as VaultWriteResult.Rejected).error)
+            val raw = result.keyBytes() ?: return ReKey.Failed(VaultWriteError.CORRUPT)
             try {
-                val key = derived.keyBytes()
-                return try { SecretKeySpec(key, "AES") } finally { key.fill(0) }
-            } finally { derived.destroy() }
-        } finally { salt.fill(0); verifier.fill(0) }
+                ReKey.Changed(VaultJson.stringToEntries(checkNotNull(result.document)), SecretKeySpec(raw, "AES"))
+            } finally { raw.fill(0) }
+        } finally { result.destroy() }
     }
 
-    private fun writeEncrypted(key: SecretKey, entries: ArrayList<Entry>?, newHeader: VaultContainer.Header? = null) {
-        val document = VaultJson.entriesToString(entries)
-        var header = newHeader
-        try {
-            saveExecutor.save(document,
-                object : com.fairuniversal.offlineotp.domain.VaultSavePort {
-                    override fun seal(plaintext: ByteArray): ByteArray {
-                        val prior = if (newHeader == null && vaultFile.exists()) vaultFile.read() else null
-                        try {
-                            header = newHeader ?: prior?.takeIf { VaultContainer.isContainer(it) }?.let {
-                                VaultContainer.openWithKey(key, it).fill(0)
-                                VaultContainer.header(it)
-                            }
-                        } finally { prior?.fill(0) }
-                        return header?.let { VaultContainer.seal(key, it, plaintext) }
-                            ?: CryptoPrimitives.encrypt(key, plaintext)
-                    }
-                    override fun open(candidate: ByteArray): ByteArray = header?.let {
-                        VaultContainer.openWithKey(key, candidate)
-                    } ?: CryptoPrimitives.decrypt(key, candidate)
-                    override fun writeAtomic(candidate: ByteArray) { vaultFile.writeAtomic(candidate) }
-                    override fun read(): ByteArray = vaultFile.read()
-                })
-        } catch (error: com.fairuniversal.offlineotp.domain.VaultSaveException) {
-            if (error.stage == com.fairuniversal.offlineotp.domain.VaultSaveStage.INPUT)
-                throw IllegalArgumentException("Invalid vault document")
-            throw IOException("Vault save failed")
+    private fun writeResult(result: com.fairuniversal.offlineotp.domain.VaultPasswordOperationResult): VaultWriteResult {
+        result.readFailure?.let {
+            return VaultWriteResult.Rejected(when (it) {
+                VaultReadError.MISSING, VaultReadError.MISSING_KEY -> VaultWriteError.MISSING
+                VaultReadError.AUTHENTICATION_FAILED -> VaultWriteError.AUTHENTICATION_FAILED
+                VaultReadError.IO_FAILURE -> VaultWriteError.IO_FAILURE
+                else -> VaultWriteError.CORRUPT
+            })
         }
+        return executionResult(result.failure)
     }
-
-    /** Credential generation is memory-only until the self-contained file is promoted. */
-    private class CredentialSettings : KeyValueSettings {
-        private val strings = linkedMapOf<String, String>()
-        private val ints = linkedMapOf<String, Int>()
-        override fun getString(key: String, default: String) = strings[key] ?: default
-        override fun getInt(key: String, default: Int) = ints[key] ?: default
-        override fun putString(key: String, value: String) { strings[key] = value }
-        override fun putInt(key: String, value: Int) { ints[key] = value }
-        override fun remove(key: String) { strings.remove(key); ints.remove(key) }
-        fun publish(target: KeyValueSettings) {
-            strings.forEach { (key, value) -> target.putString(key, value) }
-            ints.forEach { (key, value) -> target.putInt(key, value) }
-        }
-    }
-
-    private fun base64Url(bytes: ByteArray): String = Base64.getUrlEncoder().encodeToString(bytes)
-
-    private fun base64UrlDecode(value: String): ByteArray =
-        if (value.isEmpty()) ByteArray(0) else Base64.getUrlDecoder().decode(value)
+    private fun executionResult(failure: com.fairuniversal.offlineotp.domain.PersistenceExecutionFailure?): VaultWriteResult =
+        if (failure == null) VaultWriteResult.Saved else VaultWriteResult.Rejected(when (failure) {
+            com.fairuniversal.offlineotp.domain.PersistenceExecutionFailure.INVALID_INPUT -> VaultWriteError.INVALID_INPUT
+            com.fairuniversal.offlineotp.domain.PersistenceExecutionFailure.MISSING -> VaultWriteError.MISSING
+            com.fairuniversal.offlineotp.domain.PersistenceExecutionFailure.ALREADY_EXISTS -> VaultWriteError.ALREADY_EXISTS
+            com.fairuniversal.offlineotp.domain.PersistenceExecutionFailure.AUTHENTICATION_FAILED -> VaultWriteError.AUTHENTICATION_FAILED
+            com.fairuniversal.offlineotp.domain.PersistenceExecutionFailure.BACKUP_FAILED -> VaultWriteError.BACKUP_FAILED
+            else -> VaultWriteError.IO_FAILURE
+        })
 }

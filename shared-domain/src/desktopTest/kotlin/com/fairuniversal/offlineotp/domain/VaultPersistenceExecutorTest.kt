@@ -343,4 +343,54 @@ class VaultPersistenceExecutorTest {
         assertEquals(PersistenceReadFailure.IO_FAILURE, owner.openPassword("password", live, emptyMap(), emptyMap()).readFailure)
         assertEquals(PersistenceReadFailure.AUTHENTICATION_FAILED, owner.openPassword("", live, emptyMap(), emptyMap()).readFailure)
     }
+    @Test fun explicitConversionPreservesExactLegacyBytesAndAuthenticatesNoOp() {
+        val owner = operations(VaultPersistenceExecutor(crypto)); val live = Store(); val backup = Store()
+        var storedStrings = emptyMap<String, String>(); var storedIntegers = emptyMap<String, Long>()
+        owner.create("password", "[]", live, backup, object : VaultCredentialPublication {
+            override fun publish(strings: Map<String, String>, integers: Map<String, Int>) {
+                storedStrings = strings.toMap(); storedIntegers = integers.mapValues { it.value.toLong() }
+            }
+        })
+        val opened = owner.openPassword("password", live, emptyMap(), emptyMap())
+        val sessionKey = assertNotNull(opened.keyBytes()); opened.destroy()
+        val legacy = crypto.sealRandom("[]".encodeToByteArray(), sessionKey)
+        live.bytes = legacy.copyOf()
+        val wrong = owner.convertToContainer("wrong", live, backup, storedStrings, storedIntegers)
+        assertEquals(PersistenceReadFailure.AUTHENTICATION_FAILED, wrong.readFailure)
+        assertEquals(1, live.writes); assertEquals(0, backup.writes)
+        val result = owner.convertToContainer("password", live, backup, storedStrings, storedIntegers)
+        assertNull(result.failure); assertNull(result.readFailure); assertNull(result.keyBytes())
+        assertContentEquals(legacy, backup.bytes)
+        assertTrue(VaultProtocol().isVault(assertNotNull(live.bytes)))
+        assertEquals("[]", owner.openWithKey(sessionKey, live).document)
+        val writes = live.writes
+        val noOp = owner.convertToContainer("password", live, backup, emptyMap(), mapOf("auth_iterations" to Long.MAX_VALUE))
+        assertNull(noOp.failure); assertNull(noOp.readFailure); assertEquals(writes, live.writes)
+        assertEquals(PersistenceReadFailure.AUTHENTICATION_FAILED,
+            owner.convertToContainer("wrong", live, backup, emptyMap(), emptyMap()).readFailure)
+        // Reuse the same owner and executor: pending state blocks conversion and subsequent save.
+        live.bytes = legacy.copyOf(); backup.pending = true
+        assertEquals(PersistenceExecutionFailure.RECOVERY_REQUIRED,
+            owner.convertToContainer("password", live, backup, storedStrings, storedIntegers).failure)
+        assertEquals(PersistenceExecutionFailure.RECOVERY_REQUIRED, owner.save("[]", sessionKey, live, backup).failure)
+        assertContentEquals(legacy, live.bytes)
+        for (mode in listOf("backup", "promotion", "conflict", "malformed")) {
+            val executor = VaultPersistenceExecutor(crypto); val converter = operations(executor)
+            val source = Store(legacy.copyOf()); val rollback = Store()
+            when (mode) {
+                "backup" -> rollback.after = true
+                "promotion" -> source.after = true
+                "conflict" -> source.onRead = { if (source.reads == 2) source.bytes = sealed(sessionKey) }
+                "malformed" -> source.bytes = crypto.sealRandom("not JSON".encodeToByteArray(), sessionKey)
+            }
+            val rejected = converter.convertToContainer("password", source, rollback, storedStrings, storedIntegers)
+            when (mode) {
+                "backup" -> { assertEquals(PersistenceExecutionFailure.BACKUP_FAILED, rejected.failure); assertTrue(executor.recoveryRequired); assertContentEquals(legacy, rollback.bytes) }
+                "promotion" -> { assertNotNull(rejected.failure); assertTrue(executor.recoveryRequired); assertContentEquals(legacy, rollback.bytes) }
+                "conflict" -> { assertEquals(PersistenceExecutionFailure.CONFLICT, rejected.failure); assertEquals(0, source.writes); assertEquals(0, rollback.writes) }
+                "malformed" -> { assertEquals(PersistenceReadFailure.CORRUPT, rejected.readFailure); assertEquals(0, source.writes); assertEquals(0, rollback.writes) }
+            }
+        }
+        sessionKey.fill(0)
+    }
 }
