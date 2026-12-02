@@ -84,12 +84,12 @@ class DesktopEntryMoveTest {
             val cards = listOf(a, b, c).map { VaultCards.of(it, 0L) }
             val frame = mover.bind(cards)
             assertTrue(mover.move(frame, cards[0], 1))
-            assertEquals(listOf("b", "a", "c"), state.snapshot().map { it.getLabel() })
+            assertEquals(listOf("b", "a", "c"), state.entries().map { it.getLabel() })
             assertFalse(mover.move(frame, cards[0], 1)) // The original neighbor is no longer below a.
             val reopened = controller.openVault("test-password") as VaultController.Session.Loaded
             val check = DesktopVaultState(reopened.key)
             check.load(reopened.entries)
-            try { assertEquals(listOf("b", "a", "c"), check.snapshot().map { it.getLabel() }) }
+            try { assertEquals(listOf("b", "a", "c"), check.entries().map { it.getLabel() }) }
             finally { check.lock() }
         } finally { state.lock(); dir.deleteRecursively() }
     }
@@ -136,7 +136,7 @@ class DesktopEntryMoveTest {
             val frame = mover.bind(cards)
             assertTrue(BlockedVaultDirectory.block(dir))
             assertFalse(mover.move(frame, cards[0], 1))
-            assertEquals(listOf("a", "b"), state.snapshot().map { it.getLabel() })
+            assertEquals(listOf("a", "b"), state.entries().map { it.getLabel() })
         } finally { BlockedVaultDirectory.restore(dir); state.lock(); dir.deleteRecursively() }
     }
 }

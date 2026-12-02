@@ -40,12 +40,12 @@ class DesktopVaultStateTest {
         assertTrue(state.deleteEntry(first.getListId()) { remaining ->
             writes++
             assertEquals(listOf(second), remaining)
-            assertEquals(2, state.snapshot().size)
+            assertEquals(2, state.entries().size)
             assertEquals("First", first.getIssuer())
             true
         })
         assertEquals(1, writes)
-        assertEquals(listOf(second), state.snapshot())
+        assertEquals(listOf(second), state.entries())
         assertEquals("", first.getIssuer())
         assertEquals("Second", second.getIssuer())
     }
@@ -59,12 +59,12 @@ class DesktopVaultStateTest {
         val filter = state.ui().filter
         assertFalse(state.deleteEntry(target.getListId()) { false })
         assertFalse(state.deleteEntry(target.getListId()) { throw IllegalStateException("write failed") })
-        assertEquals(listOf(target), state.snapshot())
+        assertEquals(listOf(target), state.entries())
         assertEquals("Bank", target.getIssuer())
         assertEquals(filter, state.ui().filter)
         assertEquals(1, state.ui().rows().size())
         assertTrue(state.deleteEntry(target.getListId()) { true })
-        assertTrue(state.snapshot().isEmpty())
+        assertTrue(state.entries().isEmpty())
         assertEquals(0, state.ui().rows().size())
     }
 
@@ -79,7 +79,7 @@ class DesktopVaultStateTest {
         state.ui().sort(Constants.SortMode.ISSUER)
         state.ui().search("alice")
         assertTrue(state.deleteEntry(id) { remaining -> remaining == arrayListOf(first) })
-        assertEquals(listOf(first), state.snapshot())
+        assertEquals(listOf(first), state.entries())
         var writes = 0
         assertFalse(state.deleteEntry(id) { writes++; true })
         val firstId = first.getListId()
@@ -103,7 +103,7 @@ class DesktopVaultStateTest {
                 }
                 true
             })
-            if (action != "lock") assertEquals(1, state.snapshot().size)
+            if (action != "lock") assertEquals(1, state.entries().size)
             state.lock()
         }
     }
@@ -120,7 +120,7 @@ class DesktopVaultStateTest {
             true
         })
         assertEquals(0, nestedWrites)
-        assertEquals(listOf(second), state.snapshot())
+        assertEquals(listOf(second), state.entries())
         assertEquals("Second", second.getIssuer())
         state.lock()
     }
@@ -296,7 +296,7 @@ class DesktopVaultStateTest {
             true
         })
         assertTrue(locked.isLocked)
-        assertEquals(0, locked.snapshot().size)
+        assertEquals(0, locked.entries().size)
 
         val rekeyed = state()
         val existing = entry("Bank", "alice")
@@ -305,7 +305,7 @@ class DesktopVaultStateTest {
             rekeyed.updateKey(KeyGenerator.getInstance("AES").generateKey())
             true
         })
-        assertTrue(rekeyed.snapshot().single() === existing)
+        assertTrue(rekeyed.entries().single() === existing)
         assertEquals("Bank", existing.getIssuer())
 
         val nested = state()
@@ -316,7 +316,7 @@ class DesktopVaultStateTest {
             true
         })
         assertEquals(0, writes)
-        assertEquals(2, nested.snapshot().size)
+        assertEquals(2, nested.entries().size)
         nested.lock()
     }
 
@@ -371,20 +371,25 @@ class DesktopVaultStateTest {
         assertEquals(before + 2, rekeyed.generation)
     }
 
-    @Test fun snapshotCannotReorderOrResizeTheLiveVault() {
+    @Test fun borrowedReadsCannotReorderOrResizeTheLiveVault() {
         val state = state()
         val first = entry("First", "alice")
         val second = entry("Second", "bob")
         state.add(first)
         state.add(second)
-        val copy = state.snapshot()
-        copy.clear()
-        copy.add(entry("Injected", "mallory"))
-        assertEquals(listOf(first, second), state.snapshot())
-        val ordered = state.snapshot()
-        ordered.reverse()
-        assertTrue(state.snapshot()[0] === first)
-        assertTrue(state.snapshot()[1] === second)
+        // The owner hands out a borrowed view; resizing or reordering it is rejected outright, so a
+        // host can never build a list the vault does not hold.
+        val borrowed = state.entries()
+        var reordered = false
+        try { (borrowed as MutableList<Entry>).clear() } catch (_: UnsupportedOperationException) { reordered = true }
+        assertTrue(reordered)
+        assertEquals(listOf(first, second), state.entries())
+        assertEquals(2, state.size())
+        assertTrue(state.entryAt(0) === first)
+        assertTrue(state.entryAt(1) === second)
+        assertTrue(state.containsEntry(second))
+        assertFalse(state.containsEntry(entry("Ghost", "mallory")))
+        assertEquals(first.getListId(), state.entryById(first.getListId())!!.getListId())
         state.lock()
     }
 
@@ -399,12 +404,12 @@ class DesktopVaultStateTest {
             rekeyed.updateKey(KeyGenerator.getInstance("AES").generateKey())
             true
         })
-        assertTrue(rekeyed.snapshot().single() === existing)
+        assertTrue(rekeyed.entries().single() === existing)
         assertFalse(rekeyed.commitRestored(restored, destroyPrevious = true) { false })
-        assertTrue(rekeyed.snapshot().single() === existing)
+        assertTrue(rekeyed.entries().single() === existing)
         assertTrue(rekeyed.commitRestored(restored, destroyPrevious = true) { true })
-        assertEquals(listOf("bob"), rekeyed.snapshot().map { it.getLabel() })
-        assertTrue(rekeyed.snapshot().none { it === existing })
+        assertEquals(listOf("bob"), rekeyed.entries().map { it.getLabel() })
+        assertTrue(rekeyed.entries().none { it === existing })
         assertEquals("", existing.getIssuer())
         rekeyed.lock()
     }
@@ -453,7 +458,7 @@ class DesktopVaultStateTest {
         state.add(hotp())
         var writes = 0
         assertFalse(state.advanceCounter(id) { writes++; true })
-        val nextId = state.snapshot().single().getListId()
+        val nextId = state.entries().single().getListId()
         state.lock()
         assertFalse(state.advanceCounter(nextId) { writes++; true })
         assertEquals(0, writes)
@@ -487,10 +492,10 @@ class DesktopVaultStateTest {
         val replacement = entry("Issuer A", "alice-renamed")
         assertTrue(state.replace(first, replacement))
         assertEquals(2, state.ui().rows().size())
-        assertEquals("alice-renamed", state.snapshot().first { it.getIssuer() == "Issuer A" }.getLabel())
+        assertEquals("alice-renamed", state.entries().first { it.getIssuer() == "Issuer A" }.getLabel())
 
         assertNotNull(state.removeAt(0))
-        assertEquals(1, state.snapshot().size)
+        assertEquals(1, state.entries().size)
     }
 
     @Test
@@ -506,9 +511,9 @@ class DesktopVaultStateTest {
         assertTrue(state.replace(first, replacement))
 
         // The edited entry stays first instead of being appended, and keeps the old list id.
-        assertEquals(0, state.snapshot().indexOf(replacement))
+        assertEquals(0, state.entries().indexOf(replacement))
         assertEquals(originalId, replacement.getListId())
-        assertEquals("bob", state.snapshot()[1].getLabel())
+        assertEquals("bob", state.entries()[1].getLabel())
     }
 
     @Test
@@ -566,7 +571,7 @@ class DesktopVaultStateTest {
         val third = entry("Service", "dave").apply { setTags(arrayListOf("work")) }
         state.add(third)
         assertEquals(2, state.ui().rows().size())
-        state.removeAt(state.snapshot().indexOf(third))
+        state.removeAt(state.entries().indexOf(third))
         assertEquals(1, state.ui().rows().size())
         state.ui().category(EntryListPresentation.Category.NOTES)
         state.ui().reapply()
@@ -632,7 +637,7 @@ class DesktopVaultStateTest {
         assertTrue(state.move(0, 1))
         assertEquals(listOf("bob", "charlie", "alice"), order())
         // The swap is in the vault order too, not only in the projection.
-        assertEquals(listOf("bob", "charlie", "alice"), state.snapshot().map { it.getLabel() })
+        assertEquals(listOf("bob", "charlie", "alice"), state.entries().map { it.getLabel() })
 
         // Out-of-range rows are refused rather than throwing.
         assertFalse(state.move(0, 5))
@@ -748,11 +753,11 @@ class DesktopVaultStateTest {
     fun aTokenTickPopulatesCachedOtps() {
         val state = state()
         state.add(entry("Issuer", "label"))
-        assertEquals(null, state.snapshot()[0].getCurrentOTP())
+        assertEquals(null, state.entries()[0].getCurrentOTP())
 
-        val updated = state.tickTokens()
+        val updated = state.refreshTokens()
         assertEquals(1, updated)
-        assertNotNull(state.snapshot()[0].getCurrentOTP())
-        assertEquals(6, state.snapshot()[0].getCurrentOTP()!!.length)
+        assertNotNull(state.entries()[0].getCurrentOTP())
+        assertEquals(6, state.entries()[0].getCurrentOTP()!!.length)
     }
 }

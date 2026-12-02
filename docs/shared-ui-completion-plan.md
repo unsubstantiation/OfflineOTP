@@ -18,8 +18,8 @@ owners that survive on this base, audited by source:
 | Chunk | Owner still standing on this base | First slice state |
 | --- | --- | --- |
 | 5a — Hardware OATH naming/admission | JVM `Utilities/HardwareOathRenamePolicy` plus a second copy inside `HardwareOathClient.names(entry)`, while Apple already used shared `OathRenamePolicy`/`OathCopyPolicy` | **Done in this branch**: JVM copies deleted, golden vectors now pin the shared rule |
-| 3a — Authoritative state and session | `DesktopVaultState` still holds the `EntryList`, hands out entry references through `snapshot()`, and keeps `load`/`tickTokens`/`updateKey` as native hooks | Next implementation slice |
-| 6a — Android presentation ownership | `AndroidVaultController` builds `VaultProjection(entries, presentation)` per call and keeps its own selection in settings instead of a session-scoped presenter | Next after 3a |
+| 3a — Authoritative state and session | `DesktopVaultState` still holds the `EntryList`, hands out entry references through `snapshot()`, and keeps `load`/`tickTokens`/`updateKey` as native hooks | **Done in this branch**: owner moved to `:ui-model` `VaultSessionState`; `snapshot()` deleted behind borrow-only reads |
+| 6a — Android presentation ownership | `AndroidVaultController` builds `VaultProjection(entries, presentation)` per call and keeps its own selection in settings instead of a session-scoped presenter | Next: adopt `VaultSessionState` through a session-scoped presenter |
 | 5b — Hardware workflow state machines | Desktop `DesktopHardwareUnlock`/`Enrollment`/`Removal`/`Copy`/`Oath` and the Android activity each drive their own busy/result/reconnect transitions | Open |
 | 4a — Backup/restore/auto-backup | Desktop already delegates to shared `AutomaticBackupSession`; Android import/restore and the Apple coordination path have not been reconciled on this base | Audit first, then wiring |
 | 7a — Remaining Swift | 26 files in `ios/Sources/OfflineOTPKit` still duplicate models, crypto, backup and password vault logic that shared Kotlin owns | Deletion target; needs a source-level inventory before deleting anything the YubiKit bridge needs |

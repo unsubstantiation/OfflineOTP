@@ -416,7 +416,7 @@ private fun DesktopUnlockContent(controller: VaultController, location: DesktopS
 private fun VaultContent(controller: VaultController, vault: DesktopVaultState, window: java.awt.Window, location: DesktopStorageLocation, onEnrollHardware: (() -> Boolean, () -> Unit, java.util.concurrent.Executor) -> Unit, onChangePassword: (() -> Boolean, () -> Unit) -> Unit, onLock: () -> Unit, onOpenAbout: () -> Unit = {}) {
     val strings = VaultStrings.English
     fun reconciledSelectedTags(rule: Constants.TagFunctionality = controller.savedTagFunctionality()): List<String> {
-        val available = vault.snapshot().flatMapTo(LinkedHashSet()) { it.getTags() }
+        val available = vault.entries().flatMapTo(LinkedHashSet()) { it.getTags() }
         val stored = controller.savedSelectedTags().filter { it in available }
         return if (rule == Constants.TagFunctionality.SINGLE && stored.size > 1) stored.take(1) else stored
     }
@@ -660,11 +660,11 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
                 onLock()
             },
             onChange = { revision++ },
-            initialRevealedIds = vault.snapshot().filter { it.areDetailsVisible() }.map { it.getListId() }.toSet(),
+            initialRevealedIds = vault.entries().filter { it.areDetailsVisible() }.map { it.getListId() }.toSet(),
             revealChanged = { id, visible ->
                 if (vault.isLocked || lifetimeHolder[0]?.checkActive() == false) false
                 else {
-                    val target = vault.snapshot().firstOrNull { it.getListId() == id }
+                    val target = vault.entryById(id)
                     val saved = target != null && EntryEditor(controller, vault).setDetailsVisible(target, visible)
                     if (!saved && !vault.isLocked) copyNotice = "The visibility change could not be saved."
                     saved
@@ -906,7 +906,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
                 dialogs.pending?.let { dialogs.dismiss(it) }
                 autoLock.pending?.let { autoLock.dismiss(it) }
                 copyNotice = null; moveFailed = false
-                if (vault.snapshot().none { it.isSshKey() || it.isPassword() }) {
+                if (vault.entries().none { it.isSshKey() || it.isPassword() }) {
                     copyNotice = "No SSH keys or password entries are available to export as a LinSCP vault."
                 } else {
                     try {
@@ -1381,7 +1381,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
         onDecodeSelected = { password, format, variant -> restorer.submitSelected(restoreRequest, password, format, variant, lifetime::checkActive) },
         onConfirm = { replace ->
             if (restorer.confirm(restoreRequest, replace, lifetime::checkActive)) {
-                presenter.syncRevealedIds(vault.snapshot().filter { it.areDetailsVisible() }.map { it.getListId() }.toSet())
+                presenter.syncRevealedIds(vault.entries().filter { it.areDetailsVisible() }.map { it.getListId() }.toSet())
                 revision++
             }
         }, onDismiss = { restorer.dismiss(restoreRequest) })
@@ -1561,7 +1561,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
         dismissLabel = "Close", onConfirm = { preferencesExporter.dismiss() }, onDismiss = { preferencesExporter.dismiss() }) }
     val linScpExportRequest = linScpExporter.pending
     if (linScpExportRequest != null) {
-        val candidates = remember(linScpExportRequest) { vault.snapshot().filter { it.isSshKey() || it.isPassword() }.map { it.getListId() to "[${if (it.isSshKey()) "Key" else "Session"}] ${it.getLabel()}" } }
+        val candidates = remember(linScpExportRequest) { vault.entries().filter { it.isSshKey() || it.isPassword() }.map { it.getListId() to "[${if (it.isSshKey()) "Key" else "Session"}] ${it.getLabel()}" } }
         com.fairuniversal.offlineotp.ui.vault.LinScpExportDialog(
             inputKey = linScpExportRequest, choices = candidates.map { it.second }, busy = linScpExportRequest.busy,
             error = linScpExportRequest.failure?.let { "Export failed ($it). No entries were removed. Check the selection, password and destination; a partial file may remain." },
@@ -2066,7 +2066,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
             onConfirm = {
                 if (request.kind == VaultDialogKind.DELETE || request.kind == VaultDialogKind.COUNTER) {
                     if (dialogs.isCurrent(request) && lifetime.checkActive() && !transactionMode) {
-                        val target = vault.snapshot().firstOrNull { it.getListId() == request.entryId }
+                        val target = vault.entryById(request.entryId)
                         if (target != null) {
                             transactionMode = true
                             quiesceForTransaction()
@@ -2082,7 +2082,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
             },
             onPinSubmit = { pin ->
                 if (dialogs.isCurrent(request) && request.kind == VaultDialogKind.PIN && lifetime.checkActive() && !transactionMode) {
-                    val target = vault.snapshot().firstOrNull { it.getListId() == request.entryId }
+                    val target = vault.entryById(request.entryId)
                     if (target != null) {
                         transactionMode = true
                         quiesceForTransaction()

@@ -42,7 +42,7 @@ class DesktopEmailExport(private val state: DesktopVaultState, private val worke
     }
     fun openSelective(active: () -> Boolean): Boolean {
         if (closed || state.isLocked || pending != null || !active()) return false
-        val candidates = state.snapshot()
+        val candidates = state.entries()
             .filter { it.isEmail() }
             .map { entry ->
                 val title = listOf(entry.getIssuer().trim(), entry.getLabel().trim())
@@ -83,7 +83,7 @@ class DesktopEmailExport(private val state: DesktopVaultState, private val worke
         val target = request.file ?: return false
         // Never borrow live entries on a worker. Snapshot only after explicit plaintext consent.
         val chosenIds = request.selectedIds
-        val entries = state.snapshot().filter {
+        val entries = state.entries().filter {
             it.isEmail() && (chosenIds == null || it.getListId() in chosenIds)
         }
         val bytes = try { EmailAccounts.exportBackup(entries) } catch (_: Exception) {

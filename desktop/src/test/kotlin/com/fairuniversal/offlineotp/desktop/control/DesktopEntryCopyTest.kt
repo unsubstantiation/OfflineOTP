@@ -130,7 +130,7 @@ class DesktopEntryCopyTest {
             val reopened = h.controller.openVault("test-password") as VaultController.Session.Loaded
             val persisted = DesktopVaultState(reopened.key)
             persisted.load(reopened.entries)
-            try { assertEquals(frequency + 1, persisted.snapshot().single().getUsedFrequency()) }
+            try { assertEquals(frequency + 1, persisted.entries().single().getUsedFrequency()) }
             finally { persisted.lock() }
         } finally { h.close() }
     }

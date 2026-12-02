@@ -120,10 +120,10 @@ class VaultControllerTest {
             "otpauth://totp/GitHub:alice?secret=JBSWY3DPEHPK3PXP&issuer=GitHub"
         )
         assertEquals(BackupCoordinator.ImportResult.Imported(1), result)
-        assertEquals(1, state.snapshot().size)
-        assertEquals("GitHub", state.snapshot()[0].getIssuer())
+        assertEquals(1, state.entries().size)
+        assertEquals("GitHub", state.entries()[0].getIssuer())
 
         state.lock()
-        assertEquals(0, state.snapshot().size)
+        assertEquals(0, state.entries().size)
     }
 }

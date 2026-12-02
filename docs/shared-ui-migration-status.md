@@ -3621,3 +3621,31 @@ the clients produced before changes.
 Validation: 474 desktop tests passed (2 skipped), 948 Python checks (2 skipped), boundaries and
 whitespace clean. Android, Apple and hardware were not built or run here: source-level unification
 only, so chunk 5's runtime gates stay open.
+
+### Rebased branch, chunk 3a — the unlocked-vault owner is shared engine state
+
+`DesktopVaultState` was the authoritative JVM vault: it held the `EntryList`, published a
+`VaultProjection`, kept the `SessionAuthority` generation and the model revision, staged every
+persisting mutation, replaced the key after a password change, refreshed cached tokens and zeroized
+on lock. Android had no such owner — `AndroidVaultController` rebuilt `VaultProjection(entries,
+presentation)` per call — so the state machine existed once and the list ownership twice.
+
+The owner is now `VaultSessionState` in `:ui-model` (the frame layer both JVM hosts already share).
+The desktop `DesktopVaultState` is a three-line construction of it that supplies the two capabilities
+the owner does not know about: the JVM `SecretKey` type and the call that wipes it. The owner is
+generic in its key (`VaultSessionState<K : Any>` plus a `wipeKey` callback), so the frame layer still
+imports no `javax.crypto`, no clock and no toolkit API; the host supplies the clock for
+`recordUse`/`importEntries` instead of the owner reading one.
+
+`snapshot()` is deleted. It returned a private copy of the live order that hosts could resize, which
+made list ownership ambiguous; hosts now read borrowed entries through `entries()`, `entryAt`,
+`entryById`, `size` and `containsEntry`, and the live list is private to the owner. `tickTokens()`
+became `refreshTokens()` on the same owner. A guard fails if a copy-style `fun snapshot(` returns to
+the owner.
+
+Validation: 378 ui-model frame tests (7 new, covering a non-desktop key type, borrow-only reads, a
+failed write leaving the vault untouched, one wipe per key and lock-time rejection of delayed
+adoption), 474 desktop tests passed (2 skipped), 948 Python checks, sandbox checks, Compose typecheck
++ 3 headless tests, boundaries and whitespace clean. Android, Apple and hardware were not built or run
+here: the Android host still constructs its own projection until chunk 6a, and chunk 2 gates stay
+open.

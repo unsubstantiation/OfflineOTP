@@ -31,13 +31,13 @@ class DesktopPasswordImportTest {
         val importer = DesktopPasswordImport(state, worker, ui::execute, {}, EntryEditor(controller, state)::importEntries)
         try {
             for (mode in PasswordImport.Mode.values()) {
-                val before = state.snapshot().size
+                val before = state.entries().size
                 importer.open(source); val request = importer.pending!!
                 assertTrue(importer.submit(request, mode) { true })
                 assertFalse(importer.submit(request, mode) { true })
                 worker.run(); ui.run()
                 assertEquals(1, request.count)
-                assertEquals(before, state.snapshot().size)
+                assertEquals(before, state.entries().size)
                 assertTrue(importer.confirm(request) { true })
                 assertEquals(1, importer.importedCount)
                 assertEquals(csv, source.readText())
@@ -65,7 +65,7 @@ class DesktopPasswordImportTest {
             importer.dismiss(request)
             assertEquals(0, entry.getSecretSize()); assertTrue(decoded.isEmpty())
             if (!ready) ui.run()
-            assertFalse(importer.confirm(request) { true }); assertTrue(state.snapshot().isEmpty())
+            assertFalse(importer.confirm(request) { true }); assertTrue(state.entries().isEmpty())
             importer.close()
         }
     }
@@ -90,7 +90,7 @@ class DesktopPasswordImportTest {
             importer.submit(request, PasswordImport.Mode.INDIVIDUAL) { true }; worker.run(); ui.run()
             dir.deleteRecursively(); dir.writeText("not a directory")
             assertFalse(importer.confirm(request) { true })
-            assertTrue(request.failed); assertTrue(request.count == null); assertTrue(state.snapshot().isEmpty())
+            assertTrue(request.failed); assertTrue(request.count == null); assertTrue(state.entries().isEmpty())
         } finally { importer.close() }
     }
     @Test fun rejectedDeliveryAndCancellationDuringDecodeDestroyResults() = harness { _, controller, state ->
@@ -103,7 +103,7 @@ class DesktopPasswordImportTest {
                 decoded
             })
             importer.open(File("unused")); importer.submit(importer.pending!!, PasswordImport.Mode.ARCHIVE) { true }
-            worker.run(); assertTrue(decoded.isEmpty()); assertTrue(state.snapshot().isEmpty()); importer.close()
+            worker.run(); assertTrue(decoded.isEmpty()); assertTrue(state.entries().isEmpty()); importer.close()
         }
     }
 }

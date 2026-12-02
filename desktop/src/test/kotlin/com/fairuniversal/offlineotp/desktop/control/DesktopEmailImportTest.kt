@@ -50,7 +50,7 @@ class DesktopEmailImportTest {
                 importer.open(source); val request = importer.pending!!
                 importer.submit(request, if (format < 2) "" else "backup-password") { true }
                 worker.run(); ui.run()
-                assertEquals(1, request.count); assertTrue(state.snapshot().isEmpty())
+                assertEquals(1, request.count); assertTrue(state.entries().isEmpty())
                 assertTrue(importer.confirm(request) { true })
                 assertEquals(1, importer.importedCount)
                 val reopened = controller.openVault("vault-password") as VaultController.Session.Loaded
@@ -75,7 +75,7 @@ class DesktopEmailImportTest {
         try {
             importer.open(source); val request = importer.pending!!
             importer.submit(request, "wrong") { true }; worker.run(); ui.run()
-            assertTrue(request.failed); assertTrue(state.snapshot().isEmpty())
+            assertTrue(request.failed); assertTrue(state.entries().isEmpty())
             importer.submit(request, "correct") { true }; worker.run(); ui.run()
             assertFalse(request.failed); assertEquals(1, request.count)
             assertTrue(importer.confirm(request) { true })

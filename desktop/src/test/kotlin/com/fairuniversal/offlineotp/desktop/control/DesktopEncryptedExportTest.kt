@@ -104,14 +104,14 @@ class DesktopEncryptedExportTest {
             assertTrue(exporter.submit(request, "backup-password", "backup-password"))
             assertFalse(exporter.submit(request, "duplicate", "duplicate"))
             assertFalse(target.exists())
-            state.snapshot().single().setLabel("changed after snapshot")
+            state.entries().single().setLabel("changed after snapshot")
             worker.runNext()
             assertFalse(exporter.saved)
             val ciphertext = target.readBytes()
             val restored = VaultJson.stringToEntries(EncryptedBackupCodec.open("backup-password", ciphertext))
             try { assertEquals("alice", restored.single().getLabel()) }
             finally { restored.forEach { it.destroy() }; ciphertext.fill(0) }
-            assertEquals("changed after snapshot", state.snapshot().single().getLabel())
+            assertEquals("changed after snapshot", state.entries().single().getLabel())
             ui.runNext()
             assertTrue(exporter.saved)
             assertTrue(exporter.pending == null)

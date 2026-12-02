@@ -22,7 +22,7 @@ class VaultSaveRevisionTest {
             state.add(entry)
             controller.saveSortMode(com.fairuniversal.offlineotp.Utilities.Constants.SortMode.UNSORTED)
             assertEquals(before, controller.persistedRevision)
-            assertTrue(controller.save(state.key, state.snapshot()))
+            assertTrue(controller.save(state.key, ArrayList(state.entries())))
             assertEquals(before + 1, controller.persistedRevision)
             val invalid = com.fairuniversal.offlineotp.Database.Entry()
             assertFalse(controller.save(state.key, arrayListOf(invalid)))

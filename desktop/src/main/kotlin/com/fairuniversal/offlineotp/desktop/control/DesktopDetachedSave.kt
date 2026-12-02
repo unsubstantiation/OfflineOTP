@@ -44,7 +44,7 @@ class DesktopDetachedSave(private val worker: Executor, private val dispatch: (R
         submitPrepared(state, active, completed) {
             val entries = ArrayList<Entry>()
             // Clones are created on the UI thread; live entries never cross into the worker.
-            state.snapshot().forEach { entries.add(it.detachedCopy()) }
+            state.entries().forEach { entries.add(it.detachedCopy()) }
             try { prepare(entries) } catch (error: Exception) { entries.forEach { it.destroy() }; throw error }
             entries
         }

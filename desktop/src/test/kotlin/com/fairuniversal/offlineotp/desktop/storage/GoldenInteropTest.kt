@@ -152,7 +152,7 @@ class GoldenInteropTest {
             val state = DesktopVaultState(loaded.key)
             val coordinator = BackupCoordinator(controller, state)
             assertEquals(2, coordinator.restoreEncrypted(password, resource(name)))
-            assertDocumentEquals(expected, VaultJson.entriesToString(state.snapshot()))
+            assertDocumentEquals(expected, VaultJson.entriesToString(state.entries()))
             val reopened = controller.openVault(password) as VaultController.Session.Loaded
             assertDocumentEquals(expected, VaultJson.entriesToString(reopened.entries))
             // Android's backup task reads the same codec and VaultJson document.

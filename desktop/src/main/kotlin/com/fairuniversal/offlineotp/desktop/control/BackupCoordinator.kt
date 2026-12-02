@@ -61,7 +61,7 @@ class BackupCoordinator(
     private var migration: MigrationBatchCollector? = null
 
     fun encryptedBackup(password: String): ByteArray =
-        EncryptedBackupCodec.seal(password, VaultJson.entriesToString(state.snapshot()))
+        EncryptedBackupCodec.seal(password, VaultJson.entriesToString(state.entries()))
 
     /** Restores a password backup and persists the imported entries. */
     @Throws(GeneralSecurityException::class, IOException::class)
@@ -98,7 +98,7 @@ class BackupCoordinator(
 
             // One merge rule for both clients: imported entries first, entries the vault already
             // holds kept as they are (counters, metadata, tags), or replaced wholesale.
-            val merged = VaultRestoreMerge.plan(imported, state.snapshot(), replace)
+            val merged = VaultRestoreMerge.plan(imported, state.entries(), replace)
 
             check(workflow.beginInstall(ticket, 0, !state.isLocked, merged.size)) { "Restore authorization expired" }
             check(state.commitRestored(merged, destroyPrevious = replace) { proposed ->
@@ -166,7 +166,7 @@ class BackupCoordinator(
             return ImportResult.DuplicateIssuerRejected(issuer)
         }
         val count = try {
-            state.importEntries(arrayListOf(entry)) { proposed -> controller.save(state.key, proposed) }
+            state.importEntries(arrayListOf(entry), System.currentTimeMillis()) { proposed -> controller.save(state.key, proposed) }
         } finally { destroyUnpublished(arrayListOf(entry)) }
         return when {
             count == null -> ImportResult.PersistenceFailed
@@ -238,14 +238,14 @@ class BackupCoordinator(
         }
         if (accepted.isEmpty()) return ImportResult.Imported(0)
         val count = try {
-            state.importEntries(accepted) { proposed -> controller.save(state.key, proposed) }
+            state.importEntries(accepted, System.currentTimeMillis()) { proposed -> controller.save(state.key, proposed) }
         } finally { destroyUnpublished(accepted) }
         return if (count == null) ImportResult.PersistenceFailed else ImportResult.Imported(count)
     }
 
     /** Only entries common published are retained; every other owned input is wiped. */
     private fun destroyUnpublished(candidates: List<Entry>) {
-        val owned = state.snapshot()
+        val owned = state.entries()
         candidates.forEach { entry -> if (owned.none { it === entry }) entry.destroy() }
     }
 }

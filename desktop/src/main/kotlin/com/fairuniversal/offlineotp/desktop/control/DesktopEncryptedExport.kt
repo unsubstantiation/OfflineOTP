@@ -16,7 +16,7 @@ class DesktopEncryptedExport(
     private val changed: () -> Unit,
     private val seal: (String, String) -> ByteArray = EncryptedBackupCodec::seal,
     private val write: (File, ByteArray) -> Unit = EncryptedBackupFile::writeNew,
-    private val snapshot: () -> String = { VaultJson.entriesToString(state.snapshot()) },
+    private val snapshot: () -> String = { VaultJson.entriesToString(state.entries()) },
     private val plainSeal: ((String) -> ByteArray)? = null,
     private val rawSnapshot: ((javax.crypto.SecretKey) -> ByteArray)? = null,
     private val migrateSnapshot: ((String, javax.crypto.SecretKey, () -> Boolean) -> ByteArray)? = null

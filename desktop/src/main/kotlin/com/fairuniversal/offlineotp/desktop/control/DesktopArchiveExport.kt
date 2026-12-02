@@ -35,13 +35,13 @@ class DesktopArchiveExport(private val state: DesktopVaultState, private val wor
     private fun current(request: Request) = !closed && !state.isLocked && pending === request
     fun open(active: () -> Boolean): Boolean {
         if (closed || state.isLocked || pending != null || !active()) return false
-        val entries = state.snapshot().filter { it.isPasswordArchive() }
+        val entries = state.entries().filter { it.isPasswordArchive() }
         if (!active() || closed || state.isLocked || pending != null) return false
         pending = Request(entries); changed(); return true
     }
     fun openForEntry(entryId: Long, file: File, active: () -> Boolean): Boolean {
         if (closed || state.isLocked || pending != null || !active()) return false
-        val entry = state.snapshot().firstOrNull { it.getListId() == entryId && it.isPasswordArchive() } ?: return false
+        val entry = state.entries().firstOrNull { it.getListId() == entryId && it.isPasswordArchive() } ?: return false
         if (!active() || closed || state.isLocked || pending != null) return false
         val request = Request(listOf(entry))
         request.selected = 0
@@ -64,7 +64,7 @@ class DesktopArchiveExport(private val state: DesktopVaultState, private val wor
         if (!current(request) || request.status != Status.CONFIRM || !active() || !current(request)) return false
         val file = request.file ?: return false
         val entry = request.entries.getOrNull(request.selected) ?: return false
-        if (state.snapshot().none { it === entry }) { dismiss(request); return false }
+        if (!state.containsEntry(entry)) { dismiss(request); return false }
         val bytes = try { entry.exportPasswordArchive() } catch (_: Exception) {
             request.status = Status.FAILED; changed(); return false
         }

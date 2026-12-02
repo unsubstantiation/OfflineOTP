@@ -51,7 +51,7 @@ class DesktopThunderbirdExport(
     /** Opens selection over exportable live `EMAIL` and `PASSWORD` entries; returns false when none exist. */
     fun open(active: () -> Boolean): Boolean {
         if (closed || state.isLocked || pending != null || !active()) return false
-        val candidates = state.snapshot()
+        val candidates = state.entries()
             .filter { ThunderbirdImport.isExportable(it) }
             .map { entry ->
                 val kindTag = if (entry.isEmail()) "Email" else "Password"
@@ -86,7 +86,7 @@ class DesktopThunderbirdExport(
     fun confirm(request: Request, active: () -> Boolean): Boolean {
         if (!current(request) || request.status != Status.CONFIRM || !active()) return false
         val target = request.file ?: return false
-        val selected = state.snapshot().filter {
+        val selected = state.entries().filter {
             ThunderbirdImport.isExportable(it) && it.getListId() in request.selectedIds
         }
         if (selected.isEmpty()) {

@@ -70,7 +70,7 @@ class DesktopEntryEditingTest {
             edits.open(original.getListId(), emailSettings = true); val request = edits.pending!!
             val input = edits.initialEmailSettings(request)!!.copy(removedIdentities = setOf(1))
             assertFalse(edits.submitEmailSettings(request, input, true) { false })
-            assertEquals(2, state.snapshot().single().getEmailAccount().identities.size)
+            assertEquals(2, state.entries().single().getEmailAccount().identities.size)
             assertTrue(edits.submitEmailSettings(request, input, true))
             val reopened = controller.openVault("password") as VaultController.Session.Loaded
             try {
@@ -155,7 +155,7 @@ class DesktopEntryEditingTest {
                 assertEquals("new credential", account.account.getString("password"))
                 assertEquals("outgoing", account.identity.getString("password"))
             } finally { DesktopUnlockOperation.discard(reopened) }
-            edits.open(state.snapshot().single().getListId()); val locked = edits.pending!!
+            edits.open(state.entries().single().getListId()); val locked = edits.pending!!
             state.lock(); assertFalse(edits.submitEmailPasswords(locked, input, true))
         } finally { edits.close(); state.lock(); dir.deleteRecursively() }
     }
@@ -228,7 +228,7 @@ class DesktopEntryEditingTest {
                 assertEquals("changed", fields.value("password"))
                 assertEquals("preserved", fields.value("notes"))
             } finally { DesktopUnlockOperation.discard(reopened) }
-            edits.open(state.snapshot().single().getListId()); val locked = edits.pending!!
+            edits.open(state.entries().single().getListId()); val locked = edits.pending!!
             state.lock()
             assertFalse(edits.submitPassword(locked, input, true))
         } finally { state.lock(); dir.deleteRecursively() }
@@ -245,7 +245,7 @@ class DesktopEntryEditingTest {
             edits.open(original.getListId()); val request = edits.pending!!
             assertFalse(edits.submitPassword(request, PasswordEntryInput("new", "bob", "changed"), true))
             assertEquals(0, candidate!!.getSecretSize())
-            assertTrue(state.snapshot().single() === original)
+            assertTrue(state.entries().single() === original)
             assertEquals("secret", original.getPasswordFields().value("password"))
         } finally { edits.close(); state.lock() }
     }
@@ -299,7 +299,7 @@ class DesktopEntryEditingTest {
             edits.open(id)
             val request = edits.pending!!
             assertTrue(edits.submit(request, edits.initialInput(request)!!.copy(label = "renamed", thumbnailName = "Google"), true))
-            val replacement = state.snapshot().single()
+            val replacement = state.entries().single()
             assertEquals(id, replacement.getListId())
             assertEquals("Google", replacement.getThumbnailName())
             assertEquals(0, original.getSecretSize())
@@ -309,8 +309,8 @@ class DesktopEntryEditingTest {
             val check = DesktopVaultState(reopened.key)
             check.load(reopened.entries)
             try {
-                assertEquals("renamed", check.snapshot().single().getLabel())
-                assertEquals("Google", check.snapshot().single().getThumbnailName())
+                assertEquals("renamed", check.entries().single().getLabel())
+                assertEquals("Google", check.entries().single().getThumbnailName())
             } finally { check.lock() }
         } finally { state.lock(); dir.deleteRecursively() }
     }
@@ -331,7 +331,7 @@ class DesktopEntryEditingTest {
                 val request = edits.pending!!
                 assertFalse(edits.submit(request, edits.initialInput(request)!!.copy(label = "changed", thumbnailName = "Google"), true))
                 assertEquals(0, candidate!!.getSecretSize())
-                assertTrue(state.snapshot().single() === original)
+                assertTrue(state.entries().single() === original)
                 assertTrue(original.getSecretSize() > 0)
                 assertEquals("alice", original.getLabel())
                 assertEquals("GitHub", original.getThumbnailName())

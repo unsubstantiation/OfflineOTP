@@ -27,11 +27,11 @@ class DesktopEntryAdditionTest {
             var result: DesktopEntryTransaction.Result? = null
             assertTrue(owner.submitNew(draft, { true }) { result = it })
             draft.destroy() // Transaction must not borrow the caller's entry.
-            assertTrue(state.snapshot().isEmpty()); worker.run(); assertTrue(state.snapshot().isEmpty())
+            assertTrue(state.entries().isEmpty()); worker.run(); assertTrue(state.entries().isEmpty())
             ui.run(); assertEquals(DesktopEntryTransaction.Result.ADDED, result)
-            assertEquals("new", state.snapshot().single().getLabel())
+            assertEquals("new", state.entries().single().getLabel())
             val reopened = controller.openVault("password") as VaultController.Session.Loaded
-            try { assertEquals(state.snapshot().single().toJSON().toString(), reopened.entries.single().toJSON().toString()) }
+            try { assertEquals(state.entries().single().toJSON().toString(), reopened.entries.single().toJSON().toString()) }
             finally { DesktopUnlockOperation.discard(reopened) }
         } finally { owner.close(); draft.destroy(); state.lock(); dir.deleteRecursively() }
     }
@@ -44,7 +44,7 @@ class DesktopEntryAdditionTest {
         try {
             var result: DesktopEntryTransaction.Result? = null
             owner.submitNew(draft, { true }) { result = it }; worker.run(); ui.run()
-            assertEquals(DesktopEntryTransaction.Result.SAVE_FAILED, result); assertTrue(state.snapshot().isEmpty())
+            assertEquals(DesktopEntryTransaction.Result.SAVE_FAILED, result); assertTrue(state.entries().isEmpty())
             assertEquals("new", draft.getLabel()); assertFalse(owner.busy)
             assertTrue(owner.submitNew(draft, { true }) {}); owner.close(); worker.run()
             assertTrue(state.isLocked)
@@ -57,7 +57,7 @@ class DesktopEntryAdditionTest {
         try {
             assertFalse(owner.submitNew(draft, { true }) {})
             assertFalse(owner.submit(draft, DesktopEntryTransaction.Kind.ADD, { true }) {})
-            assertTrue(worker.tasks.isEmpty()); assertEquals("new", state.snapshot().single().getLabel())
+            assertTrue(worker.tasks.isEmpty()); assertEquals("new", state.entries().single().getLabel())
         } finally { owner.close(); state.lock() }
     }
 }

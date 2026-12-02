@@ -49,7 +49,7 @@ class DesktopEntryCreation(private val state: DesktopVaultState, private val sav
         }
         try {
             if (!active() || !current(request)) return false
-            if (state.snapshot().contains(draft)) { request.failure = Failure.SAVE_FAILED; return false }
+            if (state.entries().contains(draft)) { request.failure = Failure.SAVE_FAILED; return false }
             // Consume authority before callback: reentrant or double submissions cannot hand off twice.
             pending = null
             handoff(draft)
@@ -82,7 +82,7 @@ class DesktopEntryCreation(private val state: DesktopVaultState, private val sav
             return false
         } finally {
             // EntryEditor transfers ownership only after successful persistence/publication.
-            if (state.snapshot().none { it === draft }) draft.destroy()
+            if (!state.containsEntry(draft)) draft.destroy()
         }
     }
 }

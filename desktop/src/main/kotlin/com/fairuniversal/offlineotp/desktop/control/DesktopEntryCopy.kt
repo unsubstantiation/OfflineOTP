@@ -27,7 +27,7 @@ class DesktopEntryCopy(
     fun bind(cards: List<VaultCardState>): Frame {
         val targets = IdentityHashMap<VaultCardState, Entry>()
         if (!closed && !state.isLocked) {
-            val entries = state.snapshot().associateBy { it.getListId() }
+            val entries = state.entries().associateBy { it.getListId() }
             cards.forEach { card -> entries[card.id]?.let { targets[card] = it } }
         }
         return Frame(targets)
@@ -81,7 +81,7 @@ class DesktopEntryCopy(
         }
     }
 
-    private fun live(target: Entry) = !closed && !state.isLocked && state.snapshot().any { it === target }
+    private fun live(target: Entry) = !closed && !state.isLocked && state.entries().any { it === target }
     fun dismiss(request: Request) { if (pending === request) pending = null }
     fun close() { closed = true; pending = null; clipboard.close() }
 

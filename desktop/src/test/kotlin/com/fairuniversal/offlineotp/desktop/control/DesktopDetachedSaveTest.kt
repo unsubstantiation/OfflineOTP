@@ -29,7 +29,7 @@ class DesktopDetachedSaveTest {
         val owner = DesktopDetachedSave(worker, { ui.execute(it) }, persist = controller::save)
         try {
             assertTrue(owner.submit(state, { true }) { result = it })
-            state.snapshot().single().setLabel("not submitted")
+            state.entries().single().setLabel("not submitted")
             worker.run(); ui.run(); assertEquals(true, result)
             val reopened = controller.openVault("password") as VaultController.Session.Loaded
             try { assertEquals("saved snapshot", reopened.entries.single().getLabel()) }
@@ -43,17 +43,17 @@ class DesktopDetachedSaveTest {
         val owner = DesktopDetachedSave(worker, { ui.execute(it) }) { key, entries ->
             heldKey = key; heldEntries = entries
             assertEquals("before", entries.single().getLabel())
-            assertFalse(entries.single() === state.snapshot().single()); true
+            assertFalse(entries.single() === state.entries().single()); true
         }
         try {
             assertTrue(owner.submit(state, { true }) { result = it })
             assertFalse(owner.submit(state, { true }) { error("second") })
-            state.snapshot().single().setLabel("after")
+            state.entries().single().setLabel("after")
             worker.run()
             assertTrue(heldKey!!.isDestroyed); assertTrue(heldEntries!!.isEmpty())
             assertTrue(owner.busy); assertTrue(result == null)
             ui.run(); assertEquals(true, result); assertFalse(owner.busy)
-            assertEquals("after", state.snapshot().single().getLabel())
+            assertEquals("after", state.entries().single().getLabel())
         } finally { owner.close(); state.lock() }
     }
     @Test fun closeBeforeWorkerPreventsWriteAndCloseDuringWriteSuppressesDelivery() {

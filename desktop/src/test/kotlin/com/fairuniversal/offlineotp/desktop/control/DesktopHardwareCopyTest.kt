@@ -20,7 +20,7 @@ class DesktopHardwareCopyTest {
     private fun state() = DesktopVaultState(SecretKeySpec(ByteArray(32), "AES")).also { it.add(entry()) }
     @Test fun explicitConsentExportsDetachedEntryAndCleansWorkerMaterial() {
         val state = state(); val worker = Queue(); val ui = Queue(); var calls = 0; var detached: Entry? = null
-        val source = state.snapshot().single()
+        val source = state.entries().single()
         state.add(ManualEntryInput(type = Entry.OTPType.NOTE, label = "note", secret = "private").build())
         state.ui().search("no matches")
         val owner = DesktopHardwareCopy(state, worker, ui::execute, {}, { pin, entry, _ ->
@@ -46,7 +46,7 @@ class DesktopHardwareCopyTest {
             owner.open(); val old = owner.pending!!; owner.dismiss(old); owner.open(); val next = owner.pending!!
             assertFalse(owner.select(old, 0) { true }); assertFalse(owner.select(next, 0) { false })
             owner.select(next, 0) { true }
-            state.replace(state.snapshot().single(), entry())
+            state.replace(state.entries().single(), entry())
             val pin = charArrayOf('x'); assertFalse(owner.submit(next, pin) { true })
             assertTrue(pin.all { it == ' ' }); assertTrue(owner.pending == null); assertEquals(0, calls)
         } finally { owner.close(); state.lock() }

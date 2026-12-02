@@ -135,7 +135,7 @@ class SharedEntryDocumentWiringTest(unittest.TestCase):
         self.assertIn("SharedEntryMutationAdapter.replacing(entries[index], with: entry)", store)
         fingerprint = (ROOT / "desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/control/DesktopEntryTransaction.kt").read_text()
         # Staleness compares the complete serialized document, so opaque fields participate.
-        self.assertIn("VaultJson.entriesToString(state.snapshot()) == sourceDocument", fingerprint)
+        self.assertIn("VaultJson.entriesToString(state.entries()) == sourceDocument", fingerprint)
         self.assertNotIn("entry.toJSON().toString()", fingerprint)
 
     def test_swift_compatibility_projection_and_shared_schema_agree_on_known_names(self):

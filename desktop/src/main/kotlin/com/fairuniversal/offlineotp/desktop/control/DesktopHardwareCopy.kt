@@ -34,12 +34,12 @@ class DesktopHardwareCopy(private val state: DesktopVaultState, private val work
     private fun current(request: Request) = !closed && !state.isLocked && pending === request
     fun open() {
         if (closed || state.isLocked || pending != null) return
-        pending = Request(state.snapshot().filter { HardwareOathClient.canCopy(it) }); changed()
+        pending = Request(state.entries().filter { HardwareOathClient.canCopy(it) }); changed()
     }
     fun select(request: Request, index: Int, active: () -> Boolean): Boolean {
         if (!current(request) || request.status != Status.SELECT || !active() || !current(request)) return false
         val entry = request.entries.getOrNull(index) ?: return false
-        if (state.snapshot().none { it === entry }) return false
+        if (!state.containsEntry(entry)) return false
         request.selected = index; request.status = Status.CONFIRM; changed(); return true
     }
     fun dismiss(request: Request) {
@@ -52,7 +52,7 @@ class DesktopHardwareCopy(private val state: DesktopVaultState, private val work
             pin.fill(' '); return false
         }
         val source = request.entries.getOrNull(request.selected)
-        if (source == null || state.snapshot().none { it === source } || !HardwareOathClient.canCopy(source)) {
+        if (source == null || !state.containsEntry(source) || !HardwareOathClient.canCopy(source)) {
             pin.fill(' '); dismiss(request); return false
         }
         val detached = try { source.detachedCopy() } catch (_: Exception) {

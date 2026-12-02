@@ -111,7 +111,7 @@ class DesktopEntrySaveLifetimeTest {
             edits.open(entry.getListId()); val old = edits.pending!!
             assertFalse(submit(edits, old, 0) { true })
             assertTrue(edits.pending === nextRequest)
-            assertTrue(state.snapshot().single().getSecretSize() > 0)
+            assertTrue(state.entries().single().getSecretSize() > 0)
             lateinit var creation: DesktopEntryCreation
             var nextCreation: DesktopEntryCreation.Request? = null
             creation = DesktopEntryCreation(state) { draft ->

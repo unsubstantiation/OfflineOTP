@@ -76,7 +76,8 @@ class SharedInterchangeWorkflowTest(unittest.TestCase):
         backup = read(KIT + 'EncryptedBackup.swift')
         self.assertIn('return try linScpOpen(password, data)', backup)
         self.assertIn('linScpOpen: SharedLinScp.openDocument', store)
-        self.assertIn('@Volatile private var publishedGeneration', read('desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/control/DesktopVaultState.kt'))
+        self.assertIn('@Volatile private var publishedGeneration', read(
+            'ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultSessionState.kt'))
 
     def test_linscp_and_email_share_shape_material_and_ini_validation_above_native_crypto(self):
         lin = read(CORE + 'LinScpCredentials.kt')

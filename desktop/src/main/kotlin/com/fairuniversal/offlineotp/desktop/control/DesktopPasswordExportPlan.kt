@@ -33,7 +33,7 @@ class DesktopPasswordExportPlan private constructor(
         /** All live entries, independent of display filters and reveal state. No entries retained. */
         fun prepare(state: DesktopVaultState): DesktopPasswordExportPlan {
             check(!state.isLocked)
-            return prepareEntries(state.snapshot())
+            return prepareEntries(state.entries())
         }
 
         internal fun prepareEntries(entries: List<Entry>): DesktopPasswordExportPlan {
