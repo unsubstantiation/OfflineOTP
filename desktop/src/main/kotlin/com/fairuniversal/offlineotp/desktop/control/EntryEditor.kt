@@ -1,11 +1,9 @@
 package com.fairuniversal.offlineotp.desktop.control
 
 import com.fairuniversal.offlineotp.Database.Entry
-import com.fairuniversal.offlineotp.Utilities.EntryUsage
 import com.fairuniversal.offlineotp.Utilities.InputPolicy
 import com.fairuniversal.offlineotp.View.EntryListPresentation
 
-import java.util.Collections
 
 /**
  * Applies entry mutations to the unlocked [DesktopVaultState] and persists each successful one
@@ -23,17 +21,16 @@ class EntryEditor(
         }
         /** No real token is cached yet, or the entry shows the mOTP no-PIN placeholder. */
         object Unavailable : TokenCopyResult()
-        /** The usage metadata was updated in memory but the vault write failed. */
+        /** The copy was withheld because the usage stamp could not be committed. */
         object PersistenceFailed : TokenCopyResult()
     }
 
     /** On a failed write, keep the item concealed in memory even if disk still says revealed. */
     fun setDetailsVisible(entry: Entry, visible: Boolean): Boolean {
         if (state.snapshot().none { it === entry }) return false
-        entry.setDetailsVisible(visible)
-        if (persist()) return true
-        entry.setDetailsVisible(false)
-        return false
+        return state.commitDetails(entry.getListId(), visible) { proposed ->
+            controller.save(state.key, proposed)
+        }
     }
 
     /**
@@ -41,65 +38,23 @@ class EntryEditor(
      * entries, the same ceiling Android applies before it adds, so neither client can build a vault
      * the other will not extend.
      */
-    fun add(entry: Entry): Boolean {
-        val proposed = state.snapshot()
-        if (proposed.contains(entry) || proposed.size >= InputPolicy.MAX_ENTRIES) return false
-        try {
-            entry.validate()
-        } catch (_: IllegalArgumentException) {
-            return false
-        }
-        proposed.add(entry)
-        if (!controller.save(state.key, proposed)) return false
-        return state.add(entry)
+    fun add(entry: Entry): Boolean = state.commitAdd(entry) { proposed ->
+        controller.save(state.key, proposed)
     }
 
     /** Saves a deduplicated batch once before publishing it to the UI. Consumes incoming entries. */
-    fun importEntries(incoming: List<Entry>): Int? {
-        val proposed = state.snapshot()
-        val seen = HashSet(proposed)
-        val accepted = ArrayList<Entry>()
-        try {
-            for (entry in incoming) {
-                entry.validate()
-                if (!seen.add(entry)) continue
-                // Android refuses the rest of the batch at the ceiling rather than writing past it.
-                if (proposed.size >= InputPolicy.MAX_ENTRIES) return null
-                proposed.add(entry)
-                accepted.add(entry)
-            }
-            if (accepted.isEmpty()) return 0
-            // Android stamps an import with the current time so the new entries lead a
-            // "last used" list; the rule is shared so both clients stamp identically.
-            val now = System.currentTimeMillis()
-            accepted.forEach { EntryUsage.markImported(it, now) }
-            if (!controller.save(state.key, proposed)) return null
-            for (entry in accepted) check(state.add(entry))
-            return accepted.size
-        } finally {
-            // Only entries published into the state are retained.
-            val owned = state.snapshot()
-            incoming.forEach { entry -> if (owned.none { it === entry }) entry.destroy() }
-        }
+    fun importEntries(incoming: List<Entry>): Int? = try {
+        state.importEntries(ArrayList(incoming)) { proposed -> controller.save(state.key, proposed) }
+    } finally {
+        // Only entries published into the state are retained.
+        val owned = state.snapshot()
+        incoming.forEach { entry -> if (owned.none { it === entry }) entry.destroy() }
     }
 
-    /** Persist tag edits atomically; a failed validation or write restores the live tags. */
+    /** Common stages detached tag edits; failed persistence leaves the live tags untouched. */
     fun setTags(entry: Entry, tags: List<String>): Boolean {
         if (!entry.areDetailsVisible() || state.snapshot().none { it === entry }) return false
-        val previous = ArrayList(entry.getTags())
-        try {
-            entry.setTags(ArrayList(tags))
-            entry.validate()
-            if (!persist()) {
-                entry.setTags(previous)
-                return false
-            }
-        } catch (_: IllegalArgumentException) {
-            entry.setTags(previous)
-            return false
-        }
-        state.refreshProjection()
-        return true
+        return state.setTags(entry.getListId(), tags) { proposed -> controller.save(state.key, proposed) }
     }
 
     fun copyPassword(entry: Entry): TokenCopyResult {
@@ -109,13 +64,11 @@ class EntryEditor(
     }
 
     fun replace(existing: Entry, replacement: Entry): Boolean {
-        val proposed = state.snapshot()
-        val index = proposed.indexOf(existing)
-        if (index < 0 || proposed.indices.any { it != index && proposed[it] == replacement }) return false
+        if (state.snapshot().none { it === existing }) return false
         replacement.preserveExtensionFieldsFrom(existing)
-        proposed[index] = replacement
-        if (!controller.save(state.key, proposed)) return false
-        return state.replace(existing, replacement)
+        return state.commitReplace(existing, replacement) { proposed ->
+            controller.save(state.key, proposed)
+        }
     }
 
     /**
@@ -126,13 +79,9 @@ class EntryEditor(
      */
     fun move(fromDisplayed: Int, toDisplayed: Int): Boolean {
         if (!state.presentation.canDrag()) return false
-        val proposed = state.snapshot()
         val from = state.presentation.sourceIndex(fromDisplayed)
         val to = state.presentation.sourceIndex(toDisplayed)
-        if (from !in proposed.indices || to !in proposed.indices) return false
-        Collections.swap(proposed, from, to)
-        if (!controller.save(state.key, proposed)) return false
-        return state.move(fromDisplayed, toDisplayed)
+        return state.commitMove(from, to) { proposed -> controller.save(state.key, proposed) }
     }
 
     fun removeAt(position: Int): Boolean {
@@ -220,15 +169,7 @@ class EntryEditor(
 
     private fun recordCopy(entry: Entry, token: String): TokenCopyResult {
         if (state.isLocked || state.snapshot().none { it === entry }) return TokenCopyResult.Unavailable
-        val lastUsed = entry.getLastUsed()
-        val frequency = entry.getUsedFrequency()
-        EntryUsage.recordUse(entry)
-        val saved = try { persist() } catch (_: Exception) { false }
-        if (!saved) {
-            entry.setLastUsed(lastUsed)
-            entry.setUsedFrequency(frequency)
-        }
-        state.presentation.resortAfterUsage()
+        val saved = state.recordUse(entry.getListId()) { proposed -> controller.save(state.key, proposed) }
         return if (saved) TokenCopyResult.Copied(token) else TokenCopyResult.PersistenceFailed
     }
 
@@ -239,9 +180,8 @@ class EntryEditor(
      */
     fun advanceHotp(entry: Entry): Boolean {
         if (!entry.areDetailsVisible() || state.snapshot().none { it === entry }) return false
-        // Share stable-id validation, the core counter rule and failed-save rollback with Compose.
-        return state.advanceCounter(entry.getListId()) { persist() }
+        // Share stable-id validation, the counter ceiling and detached proposal commit with Compose.
+        return state.advanceCounter(entry.getListId()) { proposed -> controller.save(state.key, proposed) }
     }
 
-    private fun persist(): Boolean = controller.save(state.key, state.snapshot())
 }

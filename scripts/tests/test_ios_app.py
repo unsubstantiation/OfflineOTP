@@ -504,7 +504,11 @@ class IosAppTest(unittest.TestCase):
         usage = (IOS / "Sources/OfflineOTPKit/EntryUsage.swift").read_text(encoding="utf-8")
         shared = (ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/"
                   "EntryUsage.kt").read_text(encoding="utf-8")
-        self.assertIn("const val MAX_COUNTER: Long = Long.MAX_VALUE - 1", shared)
+        rule = (ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/"
+                "CounterAdvance.kt").read_text(encoding="utf-8")
+        self.assertIn("const val MAX_COUNTER: Long = Long.MAX_VALUE - 1", rule)
+        self.assertIn("CounterAdvance.next(", shared)
+        self.assertIn("CounterAdvance.MAX_COUNTER", shared)
         self.assertIn("maxCounter: Int64 = Int64.max - 1", usage)
         self.assertNotIn("func recordUse(", usage)
         self.assertNotIn("func advanceHotp(", usage)

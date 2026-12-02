@@ -5,10 +5,10 @@ import java.util.concurrent.Executor
 import javax.crypto.SecretKey
 
 /**
- * UI-thread owner of a detached worker save. Not yet wired to production mutation paths.
- * The host MUST serialize all vault writes/rekeys, including across sessions, until the worker
- * finishes. Closing suppresses delivery; it cannot roll back or interrupt a started write.
- * Does not update live entries. A future transaction coordinator must handle adoption/rollback.
+ * UI-thread owner of a detached worker save, wired to the Compose entry transaction. The host
+ * MUST serialize all vault writes/rekeys, including across sessions, until the worker finishes.
+ * Closing suppresses delivery; it cannot roll back or interrupt a started write. It never
+ * updates live entries: the caller owns proposal/admission semantics and adoption.
  */
 class DesktopDetachedSave(private val worker: Executor, private val dispatch: (Runnable) -> Unit,
     private val writeGate: DesktopWriteGate = DesktopWriteGate(),
@@ -40,21 +40,35 @@ class DesktopDetachedSave(private val worker: Executor, private val dispatch: (R
 
     /** prepare may mutate only owned clones; removed clones must be destroyed by prepare. */
     fun submitCandidate(state: DesktopVaultState, active: () -> Boolean,
-                        prepare: (ArrayList<Entry>) -> Unit, completed: (Boolean) -> Unit): Boolean {
+                        prepare: (ArrayList<Entry>) -> Unit, completed: (Boolean) -> Unit): Boolean =
+        submitPrepared(state, active, completed) {
+            val entries = ArrayList<Entry>()
+            // Clones are created on the UI thread; live entries never cross into the worker.
+            state.snapshot().forEach { entries.add(it.detachedCopy()) }
+            try { prepare(entries) } catch (error: Exception) { entries.forEach { it.destroy() }; throw error }
+            entries
+        }
+
+    /** Persist an already staged common document. The caller owns proposal/admission semantics;
+     * this owner only schedules the leased worker write and result delivery. */
+    fun submitDocument(state: DesktopVaultState, document: String, active: () -> Boolean,
+                       completed: (Boolean) -> Unit): Boolean =
+        submitPrepared(state, active, completed) {
+            com.fairuniversal.offlineotp.Database.VaultJson.stringToEntries(document)
+        }
+
+    private fun submitPrepared(state: DesktopVaultState, active: () -> Boolean,
+                                      completed: (Boolean) -> Unit,
+                                      build: () -> ArrayList<Entry>): Boolean {
         fun authorized() = try { active() } catch (_: Exception) { false }
         fun ready() = !closed && work == null && !state.isLocked
         if (!ready() || !authorized() || !ready()) return false
         val lease = writeGate.acquire() ?: return false
-        val entries = ArrayList<Entry>()
         var key: OwnedKey? = null
         val snapshot = try {
-            // Clones are created on the UI thread; live entries never cross into the worker.
-            state.snapshot().forEach { entries.add(it.detachedCopy()) }
-            prepare(entries)
-            key = OwnedKey(state.key.encoded ?: error("Unexportable key"))
-            Snapshot(key, entries)
+            Snapshot((OwnedKey(state.key.encoded ?: error("Unexportable key"))).also { key = it }, build())
         } catch (_: Exception) {
-            entries.forEach { it.destroy() }; entries.clear(); key?.destroy(); lease.abandon()
+            key?.destroy(); lease.abandon()
             return false
         }
         if (!authorized() || !ready()) { snapshot.destroy(); lease.abandon(); return false }

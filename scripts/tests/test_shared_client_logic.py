@@ -41,15 +41,21 @@ class SharedClientLogicTest(unittest.TestCase):
     def test_both_clients_use_the_shared_usage_rules(self):
         # A copy on either client records one use through the shared helper.
         self.assertIn("EntryUsage.recordUse(", text(APP / "View/AndroidVaultController.kt"))
-        self.assertIn("EntryUsage.recordUse(", text(DESKTOP / "control/EntryEditor.kt"))
+        # Desktop now stamps through the common proposal owner; Android keeps the shared helper.
+        self.assertIn("state.recordUse(", text(DESKTOP / "control/EntryEditor.kt"))
+        self.assertIn("entryCommits.recordUse(", text(DESKTOP / "control/DesktopVaultState.kt"))
         # New and imported entries are stamped through the shared helper as well.
         self.assertIn("EntryUsage.markImported(", text(APP / "View/AndroidVaultController.kt"))
         # The manual-entry dialogs stamp through EntryDraft.create(..., newEntry = true).
         self.assertIn("EntryDraft.create(", text(APP / "Dialogs/ManualEntryDialog.kt"))
-        self.assertIn("EntryUsage.markImported(", text(DESKTOP / "control/EntryEditor.kt"))
+        # Desktop import stamping is staged by the common proposal owner.
+        self.assertIn("state.importEntries(", text(DESKTOP / "control/EntryEditor.kt"))
+        self.assertIn("entryCommits.importEntries(", text(DESKTOP / "control/DesktopVaultState.kt"))
         # The HOTP advance and its ceiling are shared, not re-derived per client.
         self.assertIn("EntryUsage.advanceHotp(", text(APP / "View/AndroidVaultController.kt"))
-        self.assertIn("EntryUsage.advanceHotp(", text(DESKTOP / "control/DesktopVaultState.kt"))
+        # Desktop stages the advance in the common owner; the ceiling itself is defined once.
+        self.assertIn("entryCommits.advanceCounter(", text(DESKTOP / "control/DesktopVaultState.kt"))
+        self.assertIn("CounterAdvance.next(", text(CORE / "Utilities/EntryUsage.kt"))
         self.assertIn("state.advanceCounter(", text(DESKTOP / "control/EntryEditor.kt"))
         self.assertIn("state.deleteEntry(", text(DESKTOP / "control/EntryEditor.kt"))
         for root in (APP, DESKTOP):

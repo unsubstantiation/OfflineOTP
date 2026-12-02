@@ -531,7 +531,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
     val creation = remember(vault) { DesktopEntryCreation(vault) }
     val emailDetails = remember(vault) { DesktopEmailDetails(vault) }
     val editing = remember(vault) { DesktopEntryEditing(vault, EntryEditor(controller, vault)::replace) }
-    val entryActions = remember(vault) { DesktopEntryActions(vault, { controller.save(vault.key, vault.snapshot()) }, { revision++ }) }
+    val entryActions = remember(vault) { DesktopEntryActions(vault, { proposed -> controller.save(vault.key, proposed) }, { revision++ }) }
     val layoutSettings = remember(vault) {
         DesktopLayoutSettings(
             vault,

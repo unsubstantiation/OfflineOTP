@@ -18,7 +18,7 @@ object EntryUsage {
      * One step above the highest counter a client will advance to. Android's counter chip and the
      * desktop counter action both stop here instead of overflowing into a negative counter.
      */
-    const val MAX_COUNTER: Long = Long.MAX_VALUE - 1
+    const val MAX_COUNTER: Long = com.fairuniversal.offlineotp.domain.CounterAdvance.MAX_COUNTER
 
     /**
      * Records one use of [entry]: the last-used stamp and the usage frequency the **Last used** and
@@ -50,8 +50,9 @@ object EntryUsage {
      */
     @JvmStatic
     fun advanceHotp(entry: Entry): Boolean {
-        if (!entry.isCounterBased() || entry.getCounter() >= MAX_COUNTER) return false
-        entry.setCounter(entry.getCounter() + 1)
+        if (!entry.isCounterBased()) return false
+        val next = com.fairuniversal.offlineotp.domain.CounterAdvance.next(entry.getCounter()) ?: return false
+        entry.setCounter(next)
         entry.updateOTP(false)
         return true
     }

@@ -27,12 +27,16 @@ import javax.crypto.SecretKey
  */
 class DesktopVaultState(key: SecretKey, private val entries: EntryList = EntryList()) {
 
+    private var modelRevision = 0L
+    private fun changed() { if (modelRevision < Long.MAX_VALUE) modelRevision++ }
+    private val entryCommits = com.fairuniversal.offlineotp.domain.EntryCommitExecutor()
+
     private val session = com.fairuniversal.offlineotp.domain.SessionAuthority().apply { activate(0, true) }
-    // Publish shared authority metadata to detached export workers without sharing mutable policy.
+    // Detached export workers read only this mirror of the shared authority's generation; the
+    // authority itself stays the single lock/rekey truth on the UI thread.
     @Volatile private var publishedGeneration = session.generation
     val generation: Long get() = publishedGeneration
-    @Volatile private var revoked = false
-    val isLocked: Boolean get() = revoked
+    val isLocked: Boolean get() = session.phase != com.fairuniversal.offlineotp.domain.SessionPhase.UNLOCKED
 
     var key: SecretKey = key
         private set
@@ -52,6 +56,7 @@ class DesktopVaultState(key: SecretKey, private val entries: EntryList = EntryLi
     fun updateKey(newKey: SecretKey) {
         check(!isLocked && session.activate(session.generation, key !== newKey) == null) { "Session revoked" }
         publishedGeneration = session.generation
+        check(!isLocked) { "Session revoked" }
         val oldKey = this.key
         this.key = newKey
         if (oldKey !== newKey) runCatching { oldKey.destroy() }
@@ -59,10 +64,9 @@ class DesktopVaultState(key: SecretKey, private val entries: EntryList = EntryLi
 
     /** Zeroizes every in-memory entry and clears the projection when locking the vault. */
     fun lock() {
-        if (revoked) return
+        if (isLocked) return
         session.lock(com.fairuniversal.offlineotp.domain.SessionLockReason.EXPLICIT)
         publishedGeneration = session.generation
-        revoked = true
         val current = ArrayList(entries.getEntries())
         while (entries.getEntries().isNotEmpty()) entries.removeEntry(entries.getEntries().size - 1)
         current.forEach { it.destroy() }
@@ -135,102 +139,263 @@ class DesktopVaultState(key: SecretKey, private val entries: EntryList = EntryLi
         return removed
     }
 
-    /**
-     * Confirms a delayed HOTP action by stable id, not by displayed position. A failed write
-     * restores the old counter so a retry cannot silently skip another code. The caller must
-     * serialize this operation with session changes (the desktop UI thread does so).
-     */
-    fun advanceCounter(id: Long, persist: () -> Boolean): Boolean {
-        val entry = entries.getEntries().firstOrNull { it.getListId() == id } ?: return false
-        if (!entry.isCounterBased()) return false
-        val previous = entry.getCounter()
-        if (previous < 0L || previous >= EntryUsage.MAX_COUNTER) return false
-        val saved = runCatching {
-            EntryUsage.advanceHotp(entry) && persist()
-        }.getOrDefault(false)
-        if (!saved) entry.setCounter(previous)
-        entry.updateOTP(true)
-        return saved
-    }
+    /** Advances an HOTP counter by persisting the shared rule's proposed counter, never a live mutation. */
+    fun advanceCounter(id: Long, persist: (ArrayList<Entry>) -> Boolean): Boolean =
+        editEntry(id, persist, { document, index, port ->
+            entryCommits.advanceCounter(document, index, port)
+        }) { live, proposed ->
+            live.setCounter(proposed.getCounter()); live.updateOTP(true)
+        }
 
-    /** Submit an mOTP PIN for a live entry; failed persistence restores the previous PIN. */
-    fun submitPin(id: Long, pin: String, persist: () -> Boolean): Boolean {
+    /** Submits an mOTP PIN through the same detached proposal path; live state changes on adoption only. */
+    fun submitPin(id: Long, pin: String, persist: (ArrayList<Entry>) -> Boolean): Boolean {
+        if (isLocked) return false
         val entry = entries.getEntries().firstOrNull { it.getListId() == id } ?: return false
         if (entry.getType() != Entry.OTPType.MOTP || pin.isEmpty()) return false
         if (runCatching { InputPolicy.text(pin, InputPolicy.MAX_TAG_CHARS) }.isFailure) return false
-        val previous = entry.getPin()
-        val saved = runCatching {
-            entry.setPin(pin)
-            persist()
-        }.getOrDefault(false)
-        if (!saved) entry.setPin(previous)
-        entry.updateOTP(true)
-        return saved
-    }
-
-    /** Sets an explicit HOTP counter by stable id; failed persistence restores the prior counter. */
-    fun setCounter(id: Long, counter: Long, persist: () -> Boolean): Boolean {
-        val entry = entries.getEntries().firstOrNull { it.getListId() == id } ?: return false
-        if (!entry.isCounterBased() || counter < 0L || counter >= EntryUsage.MAX_COUNTER) return false
-        val previous = entry.getCounter()
-        val saved = runCatching {
-            entry.setCounter(counter)
-            entry.validate()
-            persist()
-        }.getOrDefault(false)
-        if (!saved) entry.setCounter(previous)
-        entry.updateOTP(true)
-        if (saved) refreshProjection()
-        return saved
-    }
-
-    /** Replaces tags on a live entry by stable id; failed validation or persistence restores prior tags. */
-    fun setTags(id: Long, tags: List<String>, persist: () -> Boolean): Boolean {
-        val entry = entries.getEntries().firstOrNull { it.getListId() == id } ?: return false
-        val cleaned = LinkedHashSet<String>()
-        for (raw in tags) {
-            val trimmed = raw.trim()
-            if (trimmed.isNotEmpty()) cleaned.add(trimmed)
+        return editEntry(id, persist, { document, index, port ->
+            entryCommits.setPin(document, index, pin, port)
+        }) { live, proposed ->
+            live.setPin(proposed.getPin()); live.updateOTP(true)
         }
-        val previous = ArrayList(entry.getTags())
-        val saved = runCatching {
-            entry.setTags(ArrayList(cleaned))
-            entry.validate()
-            persist()
-        }.getOrDefault(false)
-        if (!saved) entry.setTags(previous) else refreshProjection()
-        return saved
     }
 
-    /** Updates the catalog thumbnail name of a live entry by stable id, rolling back on save failure. */
-    fun setThumbnail(id: Long, thumbnailName: String, persist: () -> Boolean): Boolean {
+    /** Explicit edits stage common documents; callbacks persist detached entries, never live ones. */
+    fun setCounter(id: Long, counter: Long, persist: (ArrayList<Entry>) -> Boolean): Boolean =
+        if (counter >= EntryUsage.MAX_COUNTER) false else editEntry(id, persist, { document, index, port -> entryCommits.setCounter(document, index, counter, port) }) { live, proposed ->
+            live.setCounter(proposed.getCounter()); live.updateOTP(true)
+        }
+
+    fun setTags(id: Long, tags: List<String>, persist: (ArrayList<Entry>) -> Boolean): Boolean =
+        editEntry(id, persist, { document, index, port -> entryCommits.setTags(document, index, tags, port) }) { live, proposed ->
+            live.setTags(ArrayList(proposed.getTags()))
+        }
+
+    fun setThumbnail(id: Long, name: String, persist: (ArrayList<Entry>) -> Boolean): Boolean =
+        editEntry(id, persist, { document, index, port -> entryCommits.setThumbnail(document, index, com.fairuniversal.offlineotp.Utilities.ThumbnailCatalog.normalizeName(name), port) }) { live, proposed ->
+            live.setThumbnailName(proposed.getThumbnailName())
+        }
+
+    /** Persist the reveal before publishing it. A failed write leaves the row concealed in memory
+     * even if disk still says revealed, which is the deliberate fail-closed rule this path had. */
+    fun commitDetails(id: Long, visible: Boolean, persist: (ArrayList<Entry>) -> Boolean): Boolean {
+        if (isLocked) return false
+        val live = entries.getEntries().firstOrNull { it.getListId() == id } ?: return false
+        val accepted = editEntry(id, persist, { document, index, port ->
+            entryCommits.setDetailsVisible(document, index, visible, port)
+        }) { entry, _ -> entry.setDetailsVisible(visible) }
+        if (!accepted && !isLocked) live.setDetailsVisible(false)
+        return accepted
+    }
+
+    /** Admission state for hosts that persist a prepared proposal on a worker thread. UI thread only. */
+    fun commitState(): com.fairuniversal.offlineotp.domain.EntryCommitState =
+        com.fairuniversal.offlineotp.domain.EntryCommitState(generation, modelRevision,
+            !isLocked && modelRevision < Long.MAX_VALUE)
+
+    /** Publishes an already-persisted counter into the live entry; no second write happens. */
+    fun adoptCounter(id: Long, counter: Long): Boolean {
+        if (isLocked) return false
         val entry = entries.getEntries().firstOrNull { it.getListId() == id } ?: return false
-        val previous = entry.getThumbnailName()
-        val saved = runCatching {
-            entry.setThumbnailName(thumbnailName)
-            entry.validate()
-            persist()
-        }.getOrDefault(false)
-        if (!saved) entry.setThumbnailName(previous) else refreshProjection()
-        return saved
+        entry.setCounter(counter); entry.updateOTP(true); changed()
+        return true
+    }
+
+    /** Publishes an already-persisted mOTP PIN into the live entry; no second write happens. */
+    fun adoptPin(id: Long, pin: String): Boolean {
+        if (isLocked) return false
+        val entry = entries.getEntries().firstOrNull { it.getListId() == id } ?: return false
+        entry.setPin(pin); entry.updateOTP(true); changed()
+        return true
+    }
+
+    /** Stamps a use through the common proposal path; the usage order changes only on adoption. */
+    fun recordUse(id: Long, now: Long = System.currentTimeMillis(), persist: (ArrayList<Entry>) -> Boolean): Boolean =
+        editEntry(id, persist, { document, index, port -> entryCommits.recordUse(document, index, now, port) }) { live, proposed ->
+            live.setLastUsed(proposed.getLastUsed())
+            live.setUsedFrequency(proposed.getUsedFrequency())
+            presentation.resortAfterUsage()
+        }
+
+    /** Stages one validated record append; the live list changes only after accepted persistence. */
+    fun commitAdd(entry: Entry, persist: (ArrayList<Entry>) -> Boolean): Boolean {
+        if (isLocked) return false
+        val source = entries.getEntries()
+        if (source.size >= InputPolicy.MAX_ENTRIES) return false
+        val document = runCatching { com.fairuniversal.offlineotp.Database.VaultJson.entriesToString(source) }.getOrNull() ?: return false
+        val addition = runCatching { com.fairuniversal.offlineotp.Database.VaultJson.entriesToString(arrayListOf(entry)) }.getOrNull() ?: return false
+        return commit(source, persist, { _, port -> entryCommits.add(document, addition, port) }) {
+            check(entries.addEntry(entry))
+        }
+    }
+
+    /** Stages a full-record replacement at the still-live target; adoption replaces after success. */
+    fun commitReplace(existing: Entry, replacement: Entry, persist: (ArrayList<Entry>) -> Boolean): Boolean {
+        if (isLocked) return false
+        val source = entries.getEntries()
+        val index = source.indexOfFirst { it === existing }
+        if (index < 0) return false
+        val document = runCatching { com.fairuniversal.offlineotp.Database.VaultJson.entriesToString(source) }.getOrNull() ?: return false
+        val replacementDocument = runCatching {
+            com.fairuniversal.offlineotp.Database.VaultJson.entriesToString(arrayListOf(replacement))
+        }.getOrNull() ?: return false
+        return commit(source, persist, { _, port -> entryCommits.replace(document, index, replacementDocument, port) }) {
+            check(entries.replaceEntry(index, replacement))
+            existing.destroy()
+        }
+    }
+
+    /** Stages a manual-order swap by source indices; presentation order follows on adoption. */
+    fun commitMove(from: Int, to: Int, persist: (ArrayList<Entry>) -> Boolean): Boolean {
+        if (isLocked) return false
+        val source = entries.getEntries()
+        if (from !in source.indices || to !in source.indices || from == to) return false
+        val document = runCatching { com.fairuniversal.offlineotp.Database.VaultJson.entriesToString(source) }.getOrNull() ?: return false
+        return commit(source, persist, { _, port -> entryCommits.swap(document, from, to, port) }) {
+            entries.swapEntries(from, to)
+            presentation.showReorderedEntries()
+        }
+    }
+
+    /** One admission/persist/readback port shared by every desktop document mutation. */
+    private fun documentPort(source: ArrayList<Entry>, sourceDocument: String,
+        persist: (ArrayList<Entry>) -> Boolean,
+        onProposal: (ArrayList<Entry>) -> Unit): com.fairuniversal.offlineotp.domain.EntryDocumentCommitPort {
+        val expectedGeneration = generation
+        return object : com.fairuniversal.offlineotp.domain.EntryDocumentCommitPort {
+            override fun state(): com.fairuniversal.offlineotp.domain.EntryCommitState {
+                val current = entries.getEntries()
+                val unchanged = current.size == source.size && current.indices.all { current[it] === source[it] } &&
+                    runCatching { com.fairuniversal.offlineotp.Database.VaultJson.entriesToString(current) == sourceDocument }.getOrDefault(false)
+                return com.fairuniversal.offlineotp.domain.EntryCommitState(generation, modelRevision,
+                    modelRevision < Long.MAX_VALUE && !isLocked && generation == expectedGeneration && unchanged)
+            }
+            override fun persist(document: String): com.fairuniversal.offlineotp.domain.EntryPersistenceDecision {
+                val detached = com.fairuniversal.offlineotp.Database.VaultJson.stringToEntries(document)
+                onProposal(detached)
+                val proposedRecords = com.fairuniversal.offlineotp.domain.EntryModelCodec().decode(document).models?.map { it.recordJson }
+                val saved = persist(detached)
+                val persistedRecords = com.fairuniversal.offlineotp.domain.EntryModelCodec().decode(
+                    com.fairuniversal.offlineotp.Database.VaultJson.entriesToString(detached)).models?.map { it.recordJson }
+                return if (saved && proposedRecords != null && proposedRecords == persistedRecords)
+                    com.fairuniversal.offlineotp.domain.EntryPersistenceDecision.SAVED
+                else com.fairuniversal.offlineotp.domain.EntryPersistenceDecision.FAILED
+            }
+        }
+    }
+
+    private fun editEntry(id: Long, persist: (ArrayList<Entry>) -> Boolean,
+        stage: (String, Int, com.fairuniversal.offlineotp.domain.EntryDocumentCommitPort) -> com.fairuniversal.offlineotp.domain.EntryPersistenceDecision,
+        adopt: (Entry, Entry) -> Unit): Boolean {
+        if (isLocked) return false
+        val source = entries.getEntries()
+        val index = source.indexOfFirst { it.getListId() == id }
+        if (index < 0) return false
+        val document = runCatching { com.fairuniversal.offlineotp.Database.VaultJson.entriesToString(source) }.getOrNull() ?: return false
+        var proposal: ArrayList<Entry>? = null
+        return try {
+            val result = stage(document, index, documentPort(source, document, persist) { proposal = it })
+            if (result != com.fairuniversal.offlineotp.domain.EntryPersistenceDecision.SAVED) false
+            else {
+                adopt(source[index], checkNotNull(proposal)[index])
+                refreshProjection()
+                true
+            }
+        } finally { proposal?.forEach { it.destroy() } }
+    }
+
+    /** Stages one admission/persist/readback/adopt sequence over the current source list. */
+    private fun commit(source: ArrayList<Entry>, persist: (ArrayList<Entry>) -> Boolean,
+        stage: (String, com.fairuniversal.offlineotp.domain.EntryDocumentCommitPort) -> com.fairuniversal.offlineotp.domain.EntryPersistenceDecision,
+        adopt: (ArrayList<Entry>) -> Unit): Boolean {
+        if (isLocked) return false
+        val document = runCatching { com.fairuniversal.offlineotp.Database.VaultJson.entriesToString(source) }.getOrNull() ?: return false
+        var proposal: ArrayList<Entry>? = null
+        return try {
+            val result = stage(document, documentPort(source, document, persist) { proposal = it })
+            if (result != com.fairuniversal.offlineotp.domain.EntryPersistenceDecision.SAVED) false
+            else {
+                adopt(checkNotNull(proposal))
+                refreshProjection()
+                true
+            }
+        } finally { proposal?.forEach { it.destroy() } }
+    }
+
+    /** Validates, deduplicates, ceilings and stamps the whole batch in common before one write.
+     * Returns the accepted count, or null when nothing was written. Adopted entries keep their
+     * native identity so the caller can transfer ownership instead of copying. */
+    fun importEntries(incoming: ArrayList<Entry>, now: Long = System.currentTimeMillis(),
+        persist: (ArrayList<Entry>) -> Boolean): Int? {
+        if (isLocked) return null
+        val source = entries.getEntries()
+        val document = runCatching { com.fairuniversal.offlineotp.Database.VaultJson.entriesToString(source) }.getOrNull() ?: return null
+        val incomingDocument = runCatching {
+            com.fairuniversal.offlineotp.Database.VaultJson.entriesToString(incoming)
+        }.getOrNull() ?: return null
+        var proposal: ArrayList<Entry>? = null
+        return try {
+            val outcome = entryCommits.importEntries(document, incomingDocument, now,
+                documentPort(source, document, persist) { proposal = it })
+            if (outcome.decision != com.fairuniversal.offlineotp.domain.EntryPersistenceDecision.SAVED) null
+            else if (outcome.accepted.isEmpty()) 0
+            else {
+                val committed = checkNotNull(proposal)
+                for ((position, index) in outcome.accepted.withIndex()) {
+                    val entry = incoming[index]
+                    entry.setLastUsed(committed[source.size + position].getLastUsed())
+                    entry.updateOTP(false)
+                    check(entries.addEntry(entry))
+                }
+                refreshProjection()
+                outcome.count
+            }
+        } finally { proposal?.forEach { it.destroy() } }
     }
 
     /**
      * Persist a deletion before discarding the live entry. The callback must only save the supplied
-     * list, not mutate this session; callers serialize this operation on the UI thread. A failed
+     * detached list, not mutate this session; callers serialize this operation on the UI thread.
+     * Common stages the complete proposal and rejects reentrant/stale publication. A failed
      * write leaves the list, selection and entry secrets untouched, so retry is safe.
      */
     fun deleteEntry(id: Long, persist: (ArrayList<Entry>) -> Boolean): Boolean {
-        val remaining = entries.getEntries()
-        val index = remaining.indexOfFirst { it.getListId() == id }
+        if (isLocked) return false
+        val source = entries.getEntries()
+        val index = source.indexOfFirst { it.getListId() == id }
         if (index < 0) return false
-        remaining.removeAt(index)
-        if (!runCatching { persist(remaining) }.getOrDefault(false)) return false
-        removeAt(index)
-        return true
+        val document = try { com.fairuniversal.offlineotp.Database.VaultJson.entriesToString(source) }
+            catch (_: Exception) { return false }
+        val expectedGeneration = generation
+        val result = entryCommits.delete(document, index,
+            object : com.fairuniversal.offlineotp.domain.EntryDocumentCommitPort {
+                override fun state(): com.fairuniversal.offlineotp.domain.EntryCommitState {
+                    val current = entries.getEntries()
+                    val same = current.size == source.size && current.indices.all { current[it] === source[it] }
+                    val unchanged = same && runCatching {
+                        com.fairuniversal.offlineotp.Database.VaultJson.entriesToString(current) == document
+                    }.getOrDefault(false)
+                    return com.fairuniversal.offlineotp.domain.EntryCommitState(generation, modelRevision,
+                        modelRevision < Long.MAX_VALUE && !isLocked && generation == expectedGeneration && unchanged)
+                }
+                override fun persist(document: String): com.fairuniversal.offlineotp.domain.EntryPersistenceDecision {
+                    val detached = com.fairuniversal.offlineotp.Database.VaultJson.stringToEntries(document)
+                    return try {
+                        if (persist(detached)) com.fairuniversal.offlineotp.domain.EntryPersistenceDecision.SAVED
+                        else com.fairuniversal.offlineotp.domain.EntryPersistenceDecision.FAILED
+                    } finally { detached.forEach { it.destroy() } }
+                }
+            })
+        if (result != com.fairuniversal.offlineotp.domain.EntryPersistenceDecision.SAVED) return false
+        // No callback or suspension between the common post-write authority check and adoption.
+        return removeAt(index) != null
     }
 
-    fun snapshot(): ArrayList<Entry> = entries.getEntries()
+    /** A defensive copy of the live order. The entries are shared native instances, but mutating
+     * this list cannot reorder or resize the vault: order/content changes go through the state
+     * APIs, which persist a proposal before publishing. Persistence callbacks receive their own
+     * detached entries instead of this list. */
+    fun snapshot(): ArrayList<Entry> = ArrayList(entries.getEntries())
 
     /**
      * Swaps two *displayed* rows in the manual order. Android allows this only through drag & drop
@@ -283,6 +448,7 @@ class DesktopVaultState(key: SecretKey, private val entries: EntryList = EntryLi
 
     /** Reapply the whole selection after a mutation or tab change, without destroying entries. */
     fun refreshProjection() {
+        changed()
         projection.applyFilter(filter)
     }
 

@@ -131,7 +131,9 @@ class FrameLayerBoundaryTest(unittest.TestCase):
         wording = (MODEL_MAIN / "vault/VaultDialogs.kt").read_text()
         self.assertIn('deleteTitle: String = "Delete account?"', wording)
         owner = (ROOT / "desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/control/DesktopEntryTransaction.kt").read_text()
-        self.assertIn("Kind.DELETE -> candidate.removeAt(index).destroy()", owner)
+        # Proposal construction now comes from common; adoption removes the live entry.
+        self.assertIn("Kind.DELETE -> commits.prepareDelete(sourceDocument, index, admission)", owner)
+        self.assertIn("Kind.DELETE -> { state.removeAt(index); Result.DELETED }", owner)
         self.assertIn("controller.detachedSave(exportWorker)", host)
         self.assertIn("transaction.submit(target, kind, lifetime::checkActive)", host)
         self.assertNotIn("entryDialogActions", host)
@@ -161,7 +163,9 @@ class FrameLayerBoundaryTest(unittest.TestCase):
         self.assertIn("VaultEntryDialog(", host)
         self.assertIn("VaultDialogs { revision++ }", host)
         owner = (ROOT / "desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/control/DesktopEntryTransaction.kt").read_text()
-        self.assertIn("check(EntryUsage.advanceHotp(candidate[index]))", owner)
+        # The shared advance rule is staged by common and adopted from the accepted proposal.
+        self.assertIn("Kind.ADVANCE_COUNTER -> commits.prepareAdvanceCounter(sourceDocument, index, admission)", owner)
+        self.assertIn("check(state.adoptCounter(target.getListId(), nextCounter))", owner)
         self.assertIn("dialogs.close()", host)
 
     def test_dialog_routing_and_failure_wording_live_in_shared_ui(self):
@@ -173,7 +177,7 @@ class FrameLayerBoundaryTest(unittest.TestCase):
         self.assertNotIn("could not be saved", routed)
         owner = (ROOT / "desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/control/DesktopEntryTransaction.kt").read_text()
         self.assertIn("dialogs.isCurrent(request)", host)
-        self.assertIn("if (!live || state.isLocked || !unchanged())", owner)
+        self.assertIn("if (!live || state.isLocked || closed || !unchanged())", owner)
         renderer = (UI_MAIN / "vault/VaultEntryDialog.kt").read_text()
         for kind in ("PIN", "COUNTER", "DELETE"):
             self.assertIn("VaultDialogKind." + kind, renderer)
