@@ -29,9 +29,14 @@ object BackupHelper {
         val backupLocation = DocumentFile.fromTreeUri(context, backupLocationUri)
 
         if (backupLocation != null) {
-            // Never truncate the last recoverable backup, even with timestamp naming disabled.
-            val uniqueName = "otp_accounts_" + UUID.randomUUID() +
-                    ".json.aes"
+            // Never truncate the last recoverable backup, even with timestamp naming disabled. The
+            // name comes from the rule that retention later validates, so a written file can never
+            // be one the pruner fails to recognise.
+            val uniqueName = BackupRetention.automaticName(UUID.randomUUID().toString())
+            if (uniqueName == null) {
+                backupFile.errorMessage = R.string.backup_toast_file_creation_failed
+                return backupFile
+            }
             backupFile.file = backupLocation.createFile(backupMimeType(type), uniqueName)
 
             // Neither an existing nor a new file is available

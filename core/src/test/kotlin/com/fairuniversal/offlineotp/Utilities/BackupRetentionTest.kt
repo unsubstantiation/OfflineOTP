@@ -21,6 +21,20 @@ class BackupRetentionTest {
         auto("otp_accounts_0000000$index-9b4d-4f6a-8e21-7c5d0b9a1e33.json.aes", at)
 
     @Test
+    fun theWriterAsksThePruneRuleForItsName() {
+        val generated = BackupRetention.automaticName(uuid)
+        assertEquals("otp_accounts_$uuid.json.aes", generated)
+        // The name the writer uses is exactly the name retention is willing to prune, so a written
+        // automatic backup can never be one the folder sweep refuses to recognise.
+        assertTrue(BackupRetention.isPrunableName(generated))
+        assertTrue(BackupRetention.plan(listOf(auto(generated!!, at = 1L), named(1, at = 2L)), keep = 1)
+            .contains(generated))
+        // Anything that is not a UUID would produce a file retention must ignore; refuse it here.
+        assertEquals(null, BackupRetention.automaticName("not-a-uuid"))
+        assertEquals(null, BackupRetention.automaticName(""))
+    }
+
+    @Test
     fun onlyThisAppsAutomaticBackupNamesAreCandidates() {
         assertTrue(BackupRetention.isPrunableName("otp_accounts_$uuid.json.aes"))
         assertFalse(BackupRetention.isPrunableName("otp_accounts_$uuid.json.gpg"))

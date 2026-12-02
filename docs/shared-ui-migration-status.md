@@ -3674,3 +3674,57 @@ row stays hidden, a visible row beside a concealed one is untouched, the detail-
 desktop tests passed (2 skipped), 948 Python checks, sandbox app checks, Compose typecheck + 3
 headless tests, boundaries and whitespace clean. Android was not built or run on a device here:
 source-level and type-checked only.
+
+### Rebased branch, chunk 4a — the backup audit: the premise was stale, and the name rule had two owners
+
+Chunk 4a was written on the assumption that "Android import/restore and the Apple coordination path
+have not been reconciled". Auditing this base showed that this is no longer true, and that one real
+split remained — a small one, in the one place where a drift is silent.
+
+**Restore already has one owner.** `RestoreWorkflow` (`shared-domain/.../RestoreWorkflow.kt`) is
+instantiated and driven by all three hosts: `app/.../Utilities/VaultRestoreOperation.kt`,
+`desktop/.../control/BackupCoordinator.kt` and `ios/App/Sources/VaultStore.swift`. Each runs the same
+`start` → `decoded` → `confirm` → `beginInstall` → `installed` sequence, merges with
+`VaultRestoreMerge.plan` (the Apple adapter reads the same rule through `portableRestorePlan`) and
+lets the workflow own phases, consent and failure text. The Android decrypt-only task
+(`EncryptedRestoreTask` → `EncryptedBackupCodec.openSelected`) intentionally returns a document and
+leaves admission to the caller that holds the session; that is the workflow's first step, not a
+second policy.
+
+**Automatic backup already has one writer and one retry owner.** Android writes through
+`AutomaticBackupWorker().execute(payload, VerifiedAutomaticBackupDestination(...),
+admission = canWrite())` from `GenericBackupTask`, so provider readback, admission and buffer wiping
+are the shared contract. The desktop and Apple halves are adapters over
+`AutomaticBackupSession`/`EncryptedBackupWriter` (`DesktopAutomaticBackup.kt`,
+`shared-domain/src/iosMain/.../IosSessionAutomaticBackup.kt`), and Android's WorkManager retry state
+is `PendingBackupOwner` behind `app/.../Utilities/PendingAutomaticBackup.kt`. `AutomaticBackupSchedule`
+and the catch-up terms of `BackupAutomationPolicy` have no host caller; they are exercised only by
+their own tests.
+
+**The split that was worth closing: the name of an automatic backup.** The app assembled
+`"otp_accounts_" + UUID.randomUUID() + ".json.aes"` in `BackupHelper.backupFile` while retention
+validated that same shape separately in `core/.../BackupRetention.isPrunableName` (via the shared
+`AutomaticBackupRetention`). Two spellings of one format is exactly the drift that fails silently:
+write a file the sweep does not recognise and the folder grows by one backup per password save
+forever, with no error anywhere. The writer now asks the rule for its name —
+`BackupRetention.automaticName(uuid)`, built from `Constants.BACKUP_FILENAME_CRYPT_FORMAT` and
+returning null unless the result is prunable — so a backup that is written is always a backup that
+can be pruned. A non-UUID yields null and the task reports file-creation failure instead of writing
+an unprunable file.
+
+**What 4a did not close, stated plainly.** The `OfflineOTPKit` Swift package is still linked into the
+Apple app and still names backups with its own `BackupFileNames` port (`BackupRestore.swift`, called
+from `VaultStore.swift` for encrypted, FairEmail and Thunderbird exports) and still carries a
+`VaultRestoreMerge` copy whose `plan` no longer has a caller. That is a Swift deletion, and Swift
+cannot be built or run in this sandbox, so it stays an explicit chunk-7a target rather than a claim
+made here. `AutomaticBackupExecutor`/`BackupAutomationPolicy`'s unused scheduling leaves are also
+left in place: they are shared-module tests of rules the hosts deliberately do not use, and removing
+them is cleanup for chunk 7's dead-code pass, not a decision that changes behaviour.
+
+Validation: 433 core tests (1 new: the writer's name is the prunable name and a non-UUID is refused),
+476 desktop tests passed (2 skipped), sandbox app checks, 954 Python checks (6 new: every host runs
+the shared restore sequence and the shared merge, the Android worker is the shared worker with
+provider readback, the desktop/Apple sessions are adapters, Android retry state is the shared marker
+owner, and the automatic-backup name is spelled only by the shared rule), boundaries and whitespace
+clean. No device, emulator, desktop session or simulator ran any of this: the platform halves are
+source- and type-checked only.
