@@ -162,16 +162,14 @@ class BackupCoordinator(
             entry.destroy()
             return ImportResult.DuplicateIssuerRejected(issuer)
         }
-        val added = state.add(entry)
-        if (!added) {
-            entry.destroy()
-            return ImportResult.DuplicateEntry
+        val count = try {
+            state.importEntries(arrayListOf(entry)) { proposed -> controller.save(state.key, proposed) }
+        } finally { destroyUnpublished(arrayListOf(entry)) }
+        return when {
+            count == null -> ImportResult.PersistenceFailed
+            count == 0 -> ImportResult.DuplicateEntry
+            else -> ImportResult.Imported(count)
         }
-        if (!controller.save(state.key, state.snapshot())) {
-            rollbackTrailing(1)
-            return ImportResult.PersistenceFailed
-        }
-        return ImportResult.Imported(1)
     }
 
     private fun handleMigration(parsed: MigrationParseResult.Success,
@@ -220,32 +218,31 @@ class BackupCoordinator(
 
     /**
      * Adds the batch in one transaction-like step: duplicate issuers go through the same policy,
-     * exact duplicates are skipped, and a failed vault write rolls the appended entries back.
+     * exact duplicates are skipped by the common import proposal, and nothing is published until
+     * that single document write is accepted.
      */
     private fun commitBatch(entries: List<Entry>, policy: DuplicateIssuerPolicy): ImportResult {
-        var appended = 0
+        val accepted = ArrayList<Entry>()
         for (entry in entries) {
             val issuer = entry.getIssuer().trim()
-            if (issuer.isNotEmpty() && state.entryList.hasIssuer(issuer) &&
-                !policy.allowDuplicateIssuer(issuer)) {
+            val duplicateIssuer = issuer.isNotEmpty() && !policy.allowDuplicateIssuer(issuer) &&
+                (state.entryList.hasIssuer(issuer) || accepted.any { it.getIssuer().trim() == issuer })
+            if (duplicateIssuer) {
                 entry.destroy()
                 continue
             }
-            if (state.add(entry)) appended++ else entry.destroy()
+            accepted.add(entry)
         }
-        if (appended == 0) return ImportResult.Imported(0)
-        if (!controller.save(state.key, state.snapshot())) {
-            rollbackTrailing(appended)
-            return ImportResult.PersistenceFailed
-        }
-        return ImportResult.Imported(appended)
+        if (accepted.isEmpty()) return ImportResult.Imported(0)
+        val count = try {
+            state.importEntries(accepted) { proposed -> controller.save(state.key, proposed) }
+        } finally { destroyUnpublished(accepted) }
+        return if (count == null) ImportResult.PersistenceFailed else ImportResult.Imported(count)
     }
 
-    /** Removes the [count] entries most recently appended, restoring the pre-import in-memory list. */
-    private fun rollbackTrailing(count: Int) {
-        repeat(count) {
-            val size = state.snapshot().size
-            if (size > 0) state.removeAt(size - 1)
-        }
+    /** Only entries common published are retained; every other owned input is wiped. */
+    private fun destroyUnpublished(candidates: List<Entry>) {
+        val owned = state.snapshot()
+        candidates.forEach { entry -> if (owned.none { it === entry }) entry.destroy() }
     }
 }

@@ -164,3 +164,8 @@ admission are common, with DesktopEntryTransaction reduced to native scheduling 
 fail-closed locking (373 common/JCA, 473 desktop with 2 skips). Remaining: authoritative
 EntryList/Entry model ownership (restore/load/backup paths) and native unlock workflows.
 Chunk 2 gates remain open; no release evidence is claimed.
+
+Chunk 3 also removed the QR/migration import rollback path: accepted batches publish through
+the common import proposal, so a failed write leaves the vault untouched (473 desktop tests
+passed, 2 skipped). Remaining: whole-vault restore installation, native unlock workflows and
+EntryList/Entry model ownership. Chunk 2 gates remain open.

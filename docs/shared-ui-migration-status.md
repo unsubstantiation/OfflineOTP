@@ -3446,3 +3446,23 @@ No Swift/Xcode or Android runtime builds; chunk 2 gates stay open.
 Remaining authoritative work: the mutable native EntryList/Entry model itself (including
 restore/load installation and backup paths) and native unlock/session workflows. The
 coordinator still exists as a scheduler, not as a proposal or admission engine.
+
+### Chunk 3 slice — QR/migration import publishes before going live
+
+BackupCoordinator's single-URI and multipart QR imports previously appended entries to the
+live vault, wrote it, and rolled back trailing entries if the write failed. They now hand the
+accepted batch to the common import proposal: validation, dedup, ceiling and one document
+write happen before any publication, and only entries the accepted commit publishes are
+retained. Destroyed-unpublished cleanup replaces rollbackTrailing, and an all-duplicate batch
+reports DuplicateEntry/0 without a write. Duplicate-issuer policy is still applied by the
+desktop policy hook before the proposal, using both live issuers and earlier entries in the
+same batch. Failed persistence therefore leaves the vault untouched instead of relying on an
+index-based rollback.
+
+Validation: desktop gate 475 total (473 passed, 2 skipped) including existing failed-save and
+expiry tests now exercising the persist-before-publish order; 947 Python checks (2 skipped),
+boundaries and whitespace clean. No Swift/Xcode or Android runtime builds; chunk 2 gates stay
+open.
+
+Remaining authoritative work: restore/install of a whole restored document, native
+unlock/session workflows, and the mutable EntryList/Entry model itself.
