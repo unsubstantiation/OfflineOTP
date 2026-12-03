@@ -4206,3 +4206,44 @@ still type-check, or that anything runs on a device. The Apple build remains une
 
 Validation: 450 core tests, 478 desktop tests (476 passed, 2 skipped), 986 Python checks (5 new),
 sandbox app checks, boundaries and whitespace clean.
+
+### Rebased branch, 2026-11-20 — one listed OATH code rule, and why the desktop was the odd host out
+
+Found while reading the Apple kit: three hosts answered "which listed OATH code may I show?" and two
+of them disagreed. `HardwareOathClient.list` makes the key calculate every stored code in one
+command (`OathSession.calculateCodes()`), so the shared client already carries a code per account.
+The phone's page displayed each one while `Account.usableAt(clock())` said the key's window was open.
+The desktop form displayed only `request.shown == index` — the single row it had recalculated last —
+so immediately after a successful list, every live code rendered "Hidden or expired", and seeing one
+required a second device command **and** re-entering the OATH password ("re-enter per operation").
+The Apple reader is not a third opinion: `HardwareOathReader` lists credentials without calculating
+and calculates one credential on explicit request, because Swift's YubiKit calculates per credential;
+`ios-hardware.md` already documents that shape.
+
+The rule stated once, and now applied by both JVM hosts: **a listed code is displayable exactly
+while the key's validity window is open** (`Account.usableAt(now)`); no host state may add a
+per-row "was calculated here" latch. In `DesktopHardwareOath` the `Request.shown` field and its four
+assignments are gone, and `rows()` gates on `account.usableAt(now)` alone. The phone's page already
+did this; its `expiredAccounts` set is a repaint latch for a scheduled expiry alarm and only ever
+gains an index when the same `usableAt` check fails, so it agrees with the rule rather than widening
+it — that is stated here so it is not re-opened as a split.
+
+What this changes for a desktop user: after "Read / refresh accounts", every code the key returned is
+visible until it expires, the same as on the phone; "Calculate and show code" still refreshes one
+row, and a HOTP row still shows nothing until the user accepts the counter advance (listing does not
+advance a HOTP counter, and the shared `OathOperationPolicy.permitsCalculation` still admits that
+consent).
+
+Evidence: a desktop test (`listedAccountsShowTheirUsableCodeWithoutACalculateFirst`) pins usable /
+expired / HOTP rows and proves nothing is latched as the frame clock advances; the older harness
+test that asserted "every listing code is null" was retargeted, not reverted, and now asserts the new
+rule from the same fixture. `test_listed_oath_code_rule.py` pins the shared client as the source of
+the code, both hosts' gates, the Apple reader's documented per-request shape and the dialog's
+nullable code cell per row.
+
+Not evidenced, as before: the desktop window was type-checked and its controller tested headlessly,
+never displayed; the Android page compiled against stubs, never run on a device; no real key was
+touched. 2/7b stays blocked.
+
+Validation: 450 core tests, 479 desktop tests (477 passed, 2 skipped), 3 UI tests, 991 Python checks
+(5 new), sandbox app checks, boundaries and whitespace clean.

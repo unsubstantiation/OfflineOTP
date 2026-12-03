@@ -228,6 +228,29 @@ class DesktopHardwareOathTest {
             } finally { owner.close(); state.lock() }
         }
     }
+    @Test fun listedAccountsShowTheirUsableCodeWithoutACalculateFirst() {
+        // The list command already had the key calculate these codes, and the phone displays them,
+        // so this form may not hide all but one row until that row is recalculated.
+        val state = state(); val worker = Queue(); val ui = Queue(); val now = 1_000L
+        val live = HardwareOathClient.Account(credentialFixture("issuer:live"), "111111", now + 5_000)
+        val stale = HardwareOathClient.Account(credentialFixture("issuer:stale"), "222222", now - 1)
+        val hotp = HardwareOathClient.Account(credentialFixture("issuer:hotp", OathType.HOTP), null, 0)
+        val owner = DesktopHardwareOath(state, worker, ui::execute, {}, { _, _ ->
+            HardwareKeyManager.Result.Ok(HardwareOathClient.Accounts("device", listOf(live, stale, hotp)))
+        }, { _, _, _, _ -> error("Listing must not calculate a second time") })
+        try {
+            owner.open(); val request = owner.pending!!
+            owner.submit(request, charArrayOf(), null) { true }; worker.run(); ui.run()
+            val rows = owner.rows(request, now)
+            assertEquals(3, rows.size)
+            assertEquals("111111", rows[0].code)
+            assertNull("an expired code is not shown", rows[1].code)
+            assertNull("a HOTP code waits for the counter consent", rows[2].code)
+            // Nothing is latched: the rule is the key's window against the frame's clock.
+            assertNull(owner.rows(request, now + 6_000)[0].code)
+            assertEquals("111111", owner.rows(request, now + 4_999)[0].code)
+        } finally { owner.close(); state.lock() }
+    }
     @Test fun staleDeliveryAndExpiredSubmissionCannotPublish() {
         val state = state(); val worker = Queue(); val ui = Queue()
         val owner = DesktopHardwareOath(state, worker, ui::execute, {}, { _, _ -> HardwareKeyManager.Result.NoKey },

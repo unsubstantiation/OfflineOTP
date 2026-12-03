@@ -145,7 +145,7 @@ class HardwareKeyManagerTest {
         FidoSandbox.reset()
     }
 
-    @Test fun composeOathBrowserRequiresExplicitCalculationAndHidesExpiredCodes() {
+    @Test fun composeOathBrowserShowsEveryUsableListedCodeAndHidesExpiredOnes() {
         val state = com.fairuniversal.offlineotp.desktop.control.DesktopVaultState(javax.crypto.spec.SecretKeySpec(ByteArray(32), "AES"))
         val tasks = arrayListOf<Runnable>(); val delivered = arrayListOf<Runnable>()
         val credential = Credential(byteArrayOf(1), OathType.TOTP, "Example", "alice")
@@ -163,7 +163,12 @@ class HardwareKeyManagerTest {
         try {
             owner.open(); val request = owner.pending!!
             owner.submit(request, charArrayOf(), null) { true }; tasks.removeAt(0).run(); delivered.removeAt(0).run()
-            assertTrue(owner.rows(request, 1000).all { it.code == null }); assertEquals(0, calculations)
+            // Listing already made the key calculate these codes; the form shows them while the
+            // key's window is open, exactly as the phone's page does. HOTP waits for consent.
+            assertEquals("123456", owner.rows(request, 1000)[0].code)
+            assertEquals(null, owner.rows(request, 1000)[1].code)
+            assertEquals(null, owner.rows(request, 30000)[0].code)
+            assertEquals(0, calculations)
             owner.submit(request, charArrayOf(), 0) { true }; tasks.removeAt(0).run(); delivered.removeAt(0).run()
             assertEquals("654321", owner.rows(request, 1000)[0].code)
             assertEquals(null, owner.rows(request, 30000)[0].code)

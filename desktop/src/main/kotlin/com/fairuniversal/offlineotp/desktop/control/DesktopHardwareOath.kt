@@ -22,7 +22,6 @@ class DesktopHardwareOath(private val state: DesktopVaultState, private val work
         var message: String? = null
             internal set
         internal var accounts: HardwareOathClient.Accounts? = null
-        internal var shown: Int? = null
     }
     data class Row(val label: String, val counter: Boolean, val code: String?) {
         override fun toString() = "HardwareOathRow(redacted)"
@@ -40,13 +39,23 @@ class DesktopHardwareOath(private val state: DesktopVaultState, private val work
     private var closed = false
     private fun current(request: Request) = !closed && !state.isLocked && pending === request
     fun open() { if (!closed && !state.isLocked && pending == null) { pending = Request(); changed() } }
+    /**
+     * Every listed account shows its code for exactly as long as the key says that code is usable.
+     * The list command has already made the key calculate them (`HardwareOathClient.list`), and the
+     * phone has always displayed them; this form used to hide all but the row it had just
+     * recalculated, which cost a second PIN entry to see a code the device had already returned and
+     * labelled a live code "Hidden or expired". No host state decides this: [now] versus
+     * [HardwareOathClient.Account.usableAt] does, so an expired code disappears on the next frame.
+     * A HOTP account keeps a null code until the user accepts the counter advance, because listing
+     * it does not advance anything.
+     */
     fun rows(request: Request, now: Long): List<Row> = if (!current(request)) emptyList() else
-        request.accounts?.items?.mapIndexed { index, account ->
+        request.accounts?.items?.map { account ->
             Row(listOfNotNull(account.credential.issuer?.takeIf { it.isNotEmpty() }, account.credential.accountName).joinToString(" — ")
                     .map { if (it.isISOControl() || it == '\u2028' || it == '\u2029' || Character.getType(it) == Character.FORMAT.toInt()) ' ' else it }
                     .joinToString("").take(512),
                 account.credential.oathType == OathType.HOTP,
-                account.code.takeIf { request.shown == index && account.usableAt(now) })
+                account.code.takeIf { account.usableAt(now) })
         }.orEmpty()
     /**
      * Cancels the pending command and closes the form. Returns the warning the host must show when a
@@ -57,7 +66,7 @@ class DesktopHardwareOath(private val state: DesktopVaultState, private val work
     fun dismiss(request: Request): String? {
         if (pending !== request) return null
         val inFlight = work
-        work?.cancel(); work = null; request.accounts = null; request.shown = null; pending = null; changed()
+        work?.cancel(); work = null; request.accounts = null; pending = null; changed()
         return inFlight?.interruptedMessage
     }
     fun close() { closed = true; pending?.let(::dismiss) }
@@ -100,7 +109,7 @@ class DesktopHardwareOath(private val state: DesktopVaultState, private val work
                 "Counter code canceled. The counter on the key may already have advanced; read the key before relying on it. Vault unchanged."
             else -> null
         }
-        val task = Work(pin, interrupted); work = task; request.busy = true; request.shown = null; request.message = null; changed()
+        val task = Work(pin, interrupted); work = task; request.busy = true; request.message = null; changed()
         try {
             worker.execute {
                 val password = task.handoff.take()
@@ -131,7 +140,6 @@ class DesktopHardwareOath(private val state: DesktopVaultState, private val work
                         when (delivered) {
                             is HardwareKeyManager.Result.Ok<*> -> {
                                 request.accounts = delivered.value as HardwareOathClient.Accounts
-                                request.shown = if (mutation) null else index
                                 request.message = if (renameTo != null) "Account renamed on the key. Vault unchanged. Read accounts again before another operation." else if (deleteConfirmed) "Account deleted from the key. Vault unchanged. Read accounts again before another operation." else if (request.accounts!!.items.isEmpty()) "No OATH accounts found." else null
                             }
                             else -> {
@@ -148,7 +156,7 @@ class DesktopHardwareOath(private val state: DesktopVaultState, private val work
                     } else {
                         task.cancel()
                         if (work === task) {
-                            work = null; request.busy = false; request.accounts = null; request.shown = null
+                            work = null; request.busy = false; request.accounts = null
                             if (current(request)) { request.message = "Hardware result discarded because the session is inactive. Read the key again before another operation."; changed() }
                         }
                     }
