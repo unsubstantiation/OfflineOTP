@@ -4322,3 +4322,34 @@ restored from a copy.
 
 Not evidenced: no Android device, so the prefs-transaction path is unchanged but unexecuted here; the
 desktop path is executed headlessly, never in a window.
+
+### Rebased branch, 2026-11-20 — a platform name with no catalog, and the drift it was hiding
+
+Auditing the Apple kit's preference vocabulary (`PreferencesSettings.swift`) against
+`core/.../PreferencesExport.kt` turned up two things, neither visible from either side alone:
+
+1. **`ios` is a platform name with no catalog.** Kotlin declares `PLATFORM_IOS = "ios"` and the Swift
+   kit declares the same name plus the iOS key set, but `catalogFor("ios")` returns `emptyList()`.
+   `export(…, platform = "ios")` therefore wrote a document with zero settings and reported every
+   stored key as skipped, and `import(…, platform = "ios")` applied **zero** settings and returned a
+   normal `Import` — which reads exactly like "your settings were restored". Both entry points now
+   refuse a named platform that has no catalog (`UnsupportedPlatformException(platform)`) instead of
+   exchanging nothing quietly; Android and the desktop still round-trip, and the Swift vocabulary is
+   unchanged, so adding an iOS catalog later is a matter of filling in one list.
+2. **The device-bound list was missing the iOS quick-unlock key.** The Swift kit names it
+   (`PreferencesExport.quickUnlockKey = "biometric_unlock"`, documented as device-bound) and the
+   shared `neverExported` list — whose whole purpose is to state *why* a key cannot travel — did not
+   mention it. It does now (`IOS_QUICK_UNLOCK`), which also lets a guard check every key the kit
+   writes against the shared catalog.
+
+The same audit started a wider check of the values the kit restates, because none of them is compiled
+here: `test_ios_constant_mirrors.py` (5 guards) now compares the Swift mirrors against their Kotlin
+originals for the Argon2id parameters, the KDF names, the legacy PBKDF2 bounds, the backup/container
+magic bytes, the envelope domain string, the preferences format/version/platforms and the token
+defaults. **No drift was found** — every mirrored value matches today — and the guard fails on an
+unmapped addition, so drift cannot arrive unnoticed. Probed both ways: changing
+`argon2Iterations` in Swift and adding an unmapped constant each failed, and both were reverted from
+copies.
+
+Not evidenced: Swift still does not compile here, so the guard is a text contract over unbuilt code —
+it proves the two sides agree today, not that either builds or that an iOS client exists to use them.

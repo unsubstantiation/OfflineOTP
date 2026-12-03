@@ -66,3 +66,5 @@ The honest statement of 7a is therefore: the Apple app is *not* maintaining a se
 crypto is a forwarding handle over shared Kotlin and its models are projections from the shared
 document boundary — but its backup naming, its thumbnail matching and a set of byte-format oracles are
 still Swift, and retiring them needs a build and a device this environment does not have.
+
+> **Preferences exchange:** `PreferencesSettings.swift` is vocabulary only (keys, kinds, port and result shapes). The exchange itself is shared Kotlin, and it has no `ios` catalog yet, so `PreferencesExport` now refuses the `ios` platform name instead of writing or applying an empty document.
