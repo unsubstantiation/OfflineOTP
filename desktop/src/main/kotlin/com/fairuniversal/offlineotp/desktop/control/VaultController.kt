@@ -110,11 +110,12 @@ class VaultController(private val vault: PasswordVault) {
      * The list order chosen last time, mirroring Android's persisted sort setting. A missing or
      * unreadable value falls back to the vault order, never to an exception.
      */
-    fun savedSortMode(): Constants.SortMode = try {
-        Constants.SortMode.valueOf(vault.preferences.getString(SORT_MODE_KEY, Constants.SortMode.UNSORTED.name))
-    } catch (_: RuntimeException) {
+    /** A value imported from the phone is lower case; `PreferenceTokens` is the one answer for that. */
+    fun savedSortMode(): Constants.SortMode = com.fairuniversal.offlineotp.Utilities.PreferenceTokens.parse(
+        Constants.SortMode.values(),
+        vault.preferences.getString(SORT_MODE_KEY, Constants.SortMode.UNSORTED.name),
         Constants.SortMode.UNSORTED
-    }
+    )
 
     /** Remembers the list order beside the vault; a write failure only loses the preference. */
     fun saveSortMode(mode: Constants.SortMode) {
@@ -161,22 +162,27 @@ class VaultController(private val vault: PasswordVault) {
         } catch (_: Exception) { false }
     }
 
-    fun savedCardLayout(): Constants.CardLayouts = try {
-        Constants.CardLayouts.valueOf(vault.preferences.getString(
-            com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_CARD_LAYOUT, Constants.CardLayouts.DEFAULT.name))
-    } catch (_: RuntimeException) { Constants.CardLayouts.DEFAULT }
+    fun savedCardLayout(): Constants.CardLayouts = com.fairuniversal.offlineotp.Utilities.PreferenceTokens.parse(
+        Constants.CardLayouts.values(),
+        vault.preferences.getString(
+            com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_CARD_LAYOUT, Constants.CardLayouts.DEFAULT.name),
+        Constants.CardLayouts.DEFAULT
+    )
 
     fun trySaveCardLayout(layout: Constants.CardLayouts): Boolean = try {
         vault.preferences.putString(com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_CARD_LAYOUT, layout.name)
         true
     } catch (_: Exception) { false }
 
-    fun savedTagFunctionality(): Constants.TagFunctionality = try {
-        Constants.TagFunctionality.valueOf(vault.preferences.getString(
-            com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_TAG_FUNCTIONALITY,
-            Constants.TagFunctionality.OR.name
-        ))
-    } catch (_: RuntimeException) { Constants.TagFunctionality.OR }
+    fun savedTagFunctionality(): Constants.TagFunctionality =
+        com.fairuniversal.offlineotp.Utilities.PreferenceTokens.parse(
+            Constants.TagFunctionality.values(),
+            vault.preferences.getString(
+                com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_TAG_FUNCTIONALITY,
+                Constants.TagFunctionality.OR.name
+            ),
+            Constants.TagFunctionality.OR
+        )
 
     fun saveTagFunctionality(functionality: Constants.TagFunctionality) {
         try {
@@ -249,12 +255,15 @@ class VaultController(private val vault: PasswordVault) {
         true
     } catch (_: Exception) { false }
 
-    fun savedLabelDisplay(): Constants.LabelDisplay = try {
-        Constants.LabelDisplay.valueOf(vault.preferences.getString(
-            com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_LABEL_DISPLAY,
-            Constants.LabelDisplay.TRUNCATE.name
-        ))
-    } catch (_: RuntimeException) { Constants.LabelDisplay.TRUNCATE }
+    fun savedLabelDisplay(): Constants.LabelDisplay =
+        com.fairuniversal.offlineotp.Utilities.PreferenceTokens.parse(
+            Constants.LabelDisplay.values(),
+            vault.preferences.getString(
+                com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_LABEL_DISPLAY,
+                Constants.LabelDisplay.TRUNCATE.name
+            ),
+            Constants.LabelDisplay.TRUNCATE
+        )
 
     fun trySaveLabelDisplay(labelDisplay: Constants.LabelDisplay): Boolean = try {
         vault.preferences.putString(

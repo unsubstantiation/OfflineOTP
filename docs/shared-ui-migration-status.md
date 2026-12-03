@@ -4676,3 +4676,42 @@ Not evidenced: no phone, desktop window or Apple runtime ran, so "a tag search f
 fresh install" is a source-level statement about the stored defaults, not an observed search. Whether
 the Android multi-select *renders* the new default box as checked comes from `preferences.xml` plus the
 seeded value, not from a launched activity.
+
+### Rebased branch, 2026-11-20 — an imported setting means the same thing on the host that reads it
+
+The portable preferences exchange moves a document between the phone and the desktop. The phone
+stores display settings the way Android's list preferences do: lower case, and trimmed on read. The
+desktop read four of them — card layout, label display, tag rule and sort order — with
+`Enum.valueOf`, which accepts only the exact spelling. So a document exported from the phone applied
+cleanly and then read as the fallback on the desktop: `full` became `DEFAULT`, `multiline` became
+`TRUNCATE`, `and` became `OR`, `issuer` became `UNSORTED`. The import reported those keys as applied,
+because they were written; nothing told the user their card layout and tag rule had not moved, and an
+export from the desktop written in that lower case would have been dropped the same way on the next
+read. Android, for its part, had trimmed and ignored case for longer — with a comment recording the
+Turkish-locale crash that came from uppercasing `single` into `SİNGLE` before `valueOf`.
+
+`core` `PreferenceTokens` is now the one answer: `parse(values, raw, fallback)` trims, compares
+letters without a locale, and answers the fallback for an absent or unknown token;
+`parseOrNull(values, raw)` is the same rule for the stored search-field list, where an unknown entry
+has to be dropped rather than replaced by a field the user never chose. `Settings` calls it for the six
+display tokens (sort mode, card layout, tag rule, label display, both tap modes) and for that list;
+`VaultController` calls it for its four. The three Android reads that must not fall back silently — the
+encryption type, the auto-backup mode and the default backup type — deliberately keep their own
+validated read, because answering `PASSWORD` or `OFF` for a corrupt token would be a downgrade, not a
+default.
+
+Behaviour that changes, deliberately: the desktop accepts a lower-case or padded token, so an imported
+setting now takes effect; Android's six reads are unchanged in behaviour and only moved onto the shared
+rule. No stored value is rewritten on read.
+
+Evidence: `DesktopPreferenceTokenTest` (4 tests, part of the desktop suite, which moves 481 → 485)
+writes what a phone export writes — `full`, `multiline`, `and`, `issuer` — through the real
+`VaultController` and a real settings file on disk, asserts the four readers, asserts padded and
+unknown tokens still fall back, and asserts the shared parse is Turkish-safe. `test_preference_token_parsing.py`
+(7 guards) pins the shared rule, all six Android call sites, the four desktop ones, the absence of any
+other `valueOf` in `VaultController`, the three reads that must stay strict, and the pinned test;
+reverting one desktop reader to `valueOf` fails the desktop test and the guard.
+
+Not evidenced: no phone, desktop window or real preferences document ran through the UI. That a
+phone-exported file is written with lower-case tokens is read from the resource values and the seeding
+code, not from an exported file; the exchange is exercised at the controller and store level here.
