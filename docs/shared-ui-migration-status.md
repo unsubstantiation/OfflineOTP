@@ -4544,3 +4544,33 @@ empty check fails the guard.
 
 Not evidenced: no desktop window, phone or key ran. The refusal is proven against a real
 `DesktopVaultState` and type-checked host code, not by clicking the button.
+
+### Rebased branch, 2026-11-20 — one "require touch" default when a seed is copied to a key
+
+A copied account either requires a touch on the key for every future code or it does not, and if it
+does not, anyone holding the key can read a code from it. The three hosts answered differently, and
+none of them said why: the desktop always required a touch and hid the choice (`requireTouch = true`
+written into its copy lambda), the Apple seed picker defaulted its toggle to on
+(`draft["hardwareSeedTouch"] ?? "true"`), and the phone's checkbox started **unchecked** — the shared
+dialog's `initialRequireTouch` defaulted to `false` — so the ordinary path on the phone produced a
+key-held account with no touch requirement at all. Two hosts treated the safe value as the default; the
+third treated it as an opt-in, in the one flow where the difference is not visible afterwards.
+
+`DEFAULT_HARDWARE_COPY_REQUIRE_TOUCH = true` now sits in `HardwareCopyDialog.kt` next to the shared copy
+notice, `initialRequireTouch` defaults to it (so the phone's checkbox starts checked and the user opts
+*out*), the desktop copies with the constant instead of its own literal, and the Android ComposeView's
+non-checkbox fallback — which hardcoded `false` for a path a future host could call — uses it too. The
+Apple toggle already defaulted to on, so nothing changes there; the guard keeps it that way.
+
+One guard was retargeted, not reverted: `test_compose_ui_module.py` pinned the desktop's
+`requireTouch = true` literal, and now pins the constant plus the desktop's use of it.
+
+Evidence: `test_hardware_copy_touch_default.py` (4 guards) pins the constant and the dialog's default,
+the phone's use of the label without an override, the desktop's constant-not-literal copy, and the
+Apple toggle's default. Reverting the dialog default to `false` and the desktop literal to `true` fails
+two of them. `compile-ui` type-checks all three JVM hosts against the change (395 frame-layer tests,
+the desktop-compose host and the Android ComposeView seam), and the desktop suite is unchanged at 481.
+
+Not evidenced: no phone, desktop window, Apple runtime or key ran. The phone's checkbox starting checked
+is source- and type-level only; whether the key actually demands a touch for such an account is hardware
+behaviour that stays open in chunk 2.

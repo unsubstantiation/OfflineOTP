@@ -20,6 +20,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import com.fairuniversal.offlineotp.ui.portable.PortableInputBounds
 
+/**
+ * Whether a copied account starts out requiring a touch on the key for every future code.
+ *
+ * One value, because the three hosts had three answers: the desktop always required a touch and
+ * offered no choice, the Apple seed picker defaulted its toggle to on, and the phone's checkbox
+ * started unchecked — so the common case there produced a key-held account that anyone holding the
+ * key could read a code from. A host that offers the choice starts from this value; a host that
+ * hides the checkbox must copy with it.
+ */
+const val DEFAULT_HARDWARE_COPY_REQUIRE_TOUCH = true
+
 const val DEFAULT_HARDWARE_COPY_NOTICE =
     "This exports the secret seed to the first connected PC/SC OATH key. Connect only the intended key. Touch is required for future calculations. Existing hardware credentials with the same ID are refused, not overwritten. The vault copy remains. HOTP copies start at the stored counter and can diverge if both copies are used. Cancellation cannot undo an issued device write."
 
@@ -36,7 +47,7 @@ fun HardwareCopyDialog(
     onDismiss: () -> Unit,
     transportNotice: String = DEFAULT_HARDWARE_COPY_NOTICE,
     requireTouchLabel: String? = null,
-    initialRequireTouch: Boolean = false,
+    initialRequireTouch: Boolean = DEFAULT_HARDWARE_COPY_REQUIRE_TOUCH,
     confirmLabel: String = "Export seed to connected key",
     dismissLabel: String = "Close",
     onSubmitWithTouch: ((CharArray, Boolean) -> Unit)? = null

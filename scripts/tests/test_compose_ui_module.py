@@ -318,7 +318,10 @@ class FrameLayerBoundaryTest(unittest.TestCase):
     def test_hardware_copy_requires_explicit_seed_export_and_touch(self):
         host = (ROOT / "desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt").read_text()
         dialog = (UI_FOUNDATION / "vault/HardwareCopyDialog.kt").read_text()
-        self.assertIn("requireTouch = true", host)
+        # The desktop hides the choice and copies with the shared default instead of a literal of
+        # its own; the default itself is pinned by test_hardware_copy_touch_default.py.
+        self.assertIn("requireTouch = DEFAULT_HARDWARE_COPY_REQUIRE_TOUCH", host)
+        self.assertIn("const val DEFAULT_HARDWARE_COPY_REQUIRE_TOUCH = true", dialog)
         self.assertIn("hardwareCopy.submit(request, pin, lifetime::checkActive)", host)
         self.assertIn("hardwareCopy.select(request, index, lifetime::checkActive)", host)
         self.assertGreaterEqual(host.count("hardwareCopy.close()"), 2)

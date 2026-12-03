@@ -12,6 +12,7 @@ import com.fairuniversal.offlineotp.ui.unlock.HardwareEnrollmentDialog
 import com.fairuniversal.offlineotp.desktop.control.DesktopEntryTransaction
 import com.fairuniversal.offlineotp.desktop.control.DesktopHardwareRemoval
 import com.fairuniversal.offlineotp.desktop.control.DesktopHardwareCopy
+import com.fairuniversal.offlineotp.ui.vault.DEFAULT_HARDWARE_COPY_REQUIRE_TOUCH
 import com.fairuniversal.offlineotp.ui.vault.HardwareCopyDialog
 import com.fairuniversal.offlineotp.desktop.control.DesktopHardwareOath
 import com.fairuniversal.offlineotp.desktop.control.HardwareKeyManager
@@ -459,7 +460,10 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
     val hardwareCopy = remember(vault) { DesktopHardwareCopy(vault, exportWorker,
         { task -> EventQueue.invokeLater(task) }, { revision++ }, copy = { pin, entry, token ->
             val manager = HardwareKeyManager(PcscHardwareDiscovery(), DesktopHardwareUnlockStore(java.io.File(location.dataDirectory)))
-            try { manager.copyEntryToKey(pin?.takeIf { it.isNotEmpty() }, entry, requireTouch = true, token = token) } finally { manager.close() }
+            // This host hides the require-touch checkbox, so it copies with the shared default rather
+            // than a literal of its own.
+            try { manager.copyEntryToKey(pin?.takeIf { it.isNotEmpty() }, entry,
+                requireTouch = DEFAULT_HARDWARE_COPY_REQUIRE_TOUCH, token = token) } finally { manager.close() }
         }) }
     val hardwareOath = remember(vault) { DesktopHardwareOath(vault, exportWorker,
         { task -> EventQueue.invokeLater(task) }, { revision++ },
