@@ -4386,3 +4386,60 @@ call sites — the old assertion pinned exactly the duplication this change remo
 
 Not evidenced: the page still cannot be run here, so this proves the format round-trips and the
 staleness rule holds, not that a tap on a device reaches the key.
+
+### Rebased branch, 2026-11-20 — a hardware unlock in flight can be abandoned on every host
+
+The last 5b item is the busy envelope. It is host UI — a dialog, a `busy` flag, a progress window —
+and nothing here moves it into common Kotlin. Auditing it host by host for a difference that *matters*
+found one: **every host but the desktop lets the user give up on a hardware unlock that is waiting for
+a key.**
+
+Android's busy dialog has a Cancel action (`cancelUnlockAttempt`) that dismisses the progress window,
+cancels the discovery, wipes the PIN and returns to the form; the iOS transport dialog's
+"Cancel / back to password" action is not gated on `busy` at all. The desktop's `HardwareUnlockDialog`
+swallowed every dismissal while `busy` — both the dialog-level dismiss and the button, which was
+`enabled = !busy` — and `DesktopHardwareUnlock` had no cancel entry point. A key that is never touched,
+or a touch prompt left over from a removed key, therefore held the desktop for as long as the PC/SC
+read blocked, and the only exit was killing the application. Nothing in the sandbox could notice:
+the desktop suite drives the adapter, not the dialog.
+
+`DesktopHardwareUnlock.cancel()` now abandons the attempt in flight, with the consequences the other
+two hosts already have: the attempt's cancel token stops the protocol and withdraws a waiting touch
+prompt, the shared handoff wipes an untaken PIN, and **a canceled attempt delivers nothing**. The last
+part is new rather than implied: `recover` may already have returned a key by the time the cancel
+lands, and `open` may even have produced a loaded session, so the adapter now remembers the abandoned
+attempt and hands any result it still produces to `DesktopUnlockOperation.discard` instead of the
+host — a discarded `Loaded` destroys its entries and key, so a cancel can never install a vault and
+never shows a failure text either, which is what the phone does when its progress dialog is dismissed.
+`cancel()` returns false when no attempt is running, so a stale press cannot abandon a later one, and
+`close()` clears the marker so it cannot leak into a future attempt.
+
+The shared `HardwareUnlockDialog` gained the affordance instead of the desktop growing a second copy:
+`onCancel` defaults to `onDismiss` (the Android bridge passes `busy = false` and keeps its own
+dismissal), dismissal while busy now calls it, the dismiss button stays enabled and reads "Cancel
+attempt", and the busy line says what canceling does — the PIN is discarded, nothing is unlocked,
+password unlock stays available — so the escape is not silent. The desktop host wires it to
+`hardwareUnlock.cancel()` and closes the dialog.
+
+Evidence: three desktop tests (`DesktopHardwareUnlockTest`, +3) drive the adapter with a queued worker
+and UI dispatch — a cancel landing inside `open` leaves the recovered key destroyed, the `Loaded`
+session undelivered and the busy envelope closed (`true, false`) with nothing reported; a cancel before
+the worker runs leaves the recover function uncalled and the PIN wiped; a cancel after delivery is
+refused. Probing the drop rule (delivering the result anyway) fails the first two, and restoring the
+old dialog/wiring fails two of the new Python guards, so both halves have teeth.
+`test_hardware_busy_cancel.py` (5 guards) pins the adapter's cancel and drop rule, the dialog's
+busy-time cancel and its copy, the desktop wiring, and the Android/iOS escape hatches, so the parity
+cannot silently regress on any host.
+
+Deliberately not changed, and stated as host-owned asymmetry: the desktop's **enrollment** form still
+refuses dismissal while busy and still blocks normal window close (`HardwareEnrollmentDialog`'s
+`secondaryWarning` tells the user so and says not to force-quit). Enrollment is lock-first — the vault
+is locked before the worker starts and the local record is replaced at the end — so abandoning it
+mid-write has different consequences from abandoning a read, and Android's cancel there ends in a
+failure message rather than a return to the form. Making that match would mean re-deciding the
+lock-first order and the window-close policy together; it is not claimed here.
+
+Not evidenced: no desktop session, phone, emulator or key ran. The dialog change is composed but
+unexecuted (there is no Compose test runtime here), the desktop behaviour is proven against fakes, and
+whether a real touch prompt is actually withdrawn by the yubikit `CommandState` cancel hook is
+hardware behaviour that stays open in chunk 2.

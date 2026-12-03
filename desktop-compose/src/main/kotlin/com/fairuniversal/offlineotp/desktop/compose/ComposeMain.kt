@@ -409,7 +409,12 @@ private fun DesktopUnlockContent(controller: VaultController, location: DesktopS
     )
     if (hardwareDialog) HardwareUnlockDialog(busy = busy, error = failure,
         onSubmit = { pin -> if (!busy && storageAvailable()) { failure = null; hardwareUnlock.submit(pin) } else pin.fill(' ') },
-        onDismiss = { if (!busy) { hardwareDialog = false; failure = null } })
+        onDismiss = { if (!busy) { hardwareDialog = false; failure = null } },
+        onCancel = {
+            // Abandoning a wait the key may never answer is what the phone's busy dialog and the iOS
+            // transport dialog both allow; anything the worker still recovers is discarded there.
+            if (hardwareUnlock.cancel()) { hardwareDialog = false; failure = null }
+        })
 }
 
 @Composable
