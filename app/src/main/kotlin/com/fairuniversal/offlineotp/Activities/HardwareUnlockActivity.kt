@@ -5,6 +5,7 @@ import android.view.View
 import com.yubico.yubikit.core.application.CommandState
 import com.fairuniversal.offlineotp.R
 import com.fairuniversal.offlineotp.Utilities.Constants
+import com.fairuniversal.offlineotp.Utilities.JvmOperationLock
 import com.fairuniversal.offlineotp.Utilities.DatabaseHelper
 import com.fairuniversal.offlineotp.Utilities.HardwareFidoClient
 import com.fairuniversal.offlineotp.Utilities.HardwareKeyDiscovery
@@ -13,6 +14,7 @@ import com.fairuniversal.offlineotp.Utilities.HardwareUnlockStore
 import com.fairuniversal.offlineotp.Utilities.SessionState
 import com.fairuniversal.offlineotp.Utilities.VaultReadResult
 import com.fairuniversal.offlineotp.Utilities.VaultSession
+import com.fairuniversal.offlineotp.domain.OperationHandoff
 import com.fairuniversal.offlineotp.ui.host.HardwareUnlockComposeView
 import com.fairuniversal.offlineotp.ui.host.BusyProgressComposeView
 import com.fairuniversal.offlineotp.ui.host.ComposeDialogHost
@@ -84,21 +86,23 @@ class HardwareUnlockActivity : BaseActivity() {
     private fun sessionReady(): Boolean = VaultSession.isCurrent(generation) && VaultSession.snapshot() is SessionState.Unlocking
 
     private fun unlock(chars: CharArray) {
+        // One PIN buffer for this attempt: the shared handoff wipes it if the worker never takes it
+        // and hands it over exactly once, so a rediscovered key cannot re-use a submitted PIN.
+        val handoff = OperationHandoff<CharArray, Unit>(chars, JvmOperationLock(), wipe = { it.fill('\u0000') })
         if (!foreground || !sessionReady() || progress != null || isFinishing() ||
             chars.size > com.fairuniversal.offlineotp.Utilities.InputPolicy.MAX_TEXT_CHARS) {
-            chars.fill('\u0000'); return
+            handoff.cancel(); return
         }
         val envelope = HardwareUnlockStore.read(this)
         val request = envelope?.let(HardwareUnlockEnvelope::request)
         if (envelope == null || request == null) {
-            chars.fill('\u0000')
+            handoff.cancel()
             unlockError = getString(R.string.hardware_failed)
             showUnlockForm()
             return
         }
         closeUnlockForm()
         unlockError = null
-        val supplied = chars.takeIf { it.isNotEmpty() }
         lateinit var prompt: BusyProgressComposeView
         prompt = BusyProgressComposeView(
             activity = this,
@@ -120,7 +124,11 @@ class HardwareUnlockActivity : BaseActivity() {
         val state = CommandState()
         discovery.start(HardwareKeyDiscovery.Protocol.FIDO, { device, permitted ->
             if (!permitted()) throw IllegalStateException("Canceled")
-            val prf = HardwareFidoClient.calculate(device, request, supplied, state)
+            val supplied = handoff.take()
+            if (supplied == null) throw IllegalStateException("Canceled")
+            val prf = try {
+                HardwareFidoClient.calculate(device, request, supplied.takeIf { it.isNotEmpty() }, state)
+            } finally { supplied.fill('\u0000') }
             try {
                 val raw = HardwareUnlockEnvelope.open(envelope, prf) ?: throw IllegalStateException("Invalid hardware key")
                 try {
@@ -134,7 +142,7 @@ class HardwareUnlockActivity : BaseActivity() {
                     throw error
                 }
             } finally { prf.fill(0) }
-        }, { it.fill(0) }, { chars.fill('\u0000') }, { state.cancel() }) { raw, success ->
+        }, { it.fill(0) }, { handoff.cancel() }, { state.cancel() }) { raw, success ->
             val ownsAttempt = progress === prompt
             if (ownsAttempt) progress = null
             prompt.dismiss()

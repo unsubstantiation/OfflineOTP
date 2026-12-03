@@ -3770,3 +3770,37 @@ skipped) with the five controllers rewired and their behaviour unchanged, 955 Py
 guard: every desktop hardware operation uses the shared handoff and declares no private
 `take`/`offer`/`takeResult`), sandbox app checks, boundaries and whitespace clean. No key was touched:
 the handoff is exercised with fake inputs, and hardware evidence remains open in chunk 2.
+
+### Rebased branch, chunk 5b (second slice) — Android hands its hardware input to the same owner
+
+The first 5b slice moved the desktop's five `Attempt`/`Work`/`Input` copies onto
+`domain/OperationHandoff`. Android kept the same rules written by hand in its two hardware screens,
+and in the most dangerous form: a `CharArray` PIN wiped at each exit separately.
+
+`HardwareKeyActivity.runOperation` wiped `explicitPin` and destroyed the detached `Entry` in two
+places — the early `sessionReady()` return and the discovery `release` callback — and passed the PIN
+to the worker as a captured local. `HardwareUnlockActivity.unlock` did the same with `chars` and its
+own `release` callback, with the PIN live for the whole USB/NFC discovery window. Missing either
+wipe leaves a PIN in memory after the screen is gone, and neither host could be sure the worker had
+finished with the buffer it was wiping.
+
+Both now build an `OperationHandoff` over what the command owns — `CommandInput(pin, entry)` on the
+key screen, the PIN alone on the unlock screen — so a single owner decides: the worker takes the
+input once, an abandoned command's PIN is wiped and its entry destroyed, and a taken buffer is never
+wiped from under the worker that is using it. The Android `INPUT` classes are gone, so the desktop
+and the phone now relay the same four rules from the same place.
+
+**Still open.** The busy/progress envelope itself (`deviceBusy`, `BusyProgressComposeView`, the
+600-second discovery timeout and the discard of a late result) stays Android UI code, as does
+`HardwareKeyDiscovery.Operation`; those are host lifecycles, not portable decisions, but they are
+not shared either. The Swift readers keep their own callbacks, and the non-hardware desktop
+operations (`DesktopFileImport`, `DesktopEncryptedRestore`, `DesktopEmailExport`,
+`DesktopArchiveExport`, `DesktopDetachedSave`, `DesktopPasswordChange`) still carry private
+`take`/`offer` shapes.
+
+Validation: 443 core tests, 476 desktop tests passed (2 skipped), 955 Python checks (the hardware
+guard now requires both Android screens to use the shared handoff and forbids the old
+wipe-and-destroy callback pair), sandbox app checks green with the Android sources type-checked
+against the stub set, boundaries and whitespace clean. No phone, emulator or key was involved: this
+is compile-and-source evidence, and the interruption behaviour it changes is still unevidenced on
+hardware (chunk 2).

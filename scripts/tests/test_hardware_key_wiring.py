@@ -170,12 +170,24 @@ class HardwareKeyWiringTest(unittest.TestCase):
         lock = core_source("Utilities/JvmOperationLock.kt")
         self.assertIn("class JvmOperationLock : OperationLock", lock)
         self.assertIn("ReentrantLock", lock)
-        # The Android activities still drive their own busy/dialog envelope and the Swift readers
-        # their own callbacks: this slice covers the desktop, and the remaining hosts are recorded
-        # as open rather than claimed.
+        # Android now hands its PIN and detached entry through the shared owner too, instead of
+        # wiping them at each exit by hand.
         android = source("Activities/HardwareKeyActivity.kt")
+        self.assertIn("OperationHandoff<CommandInput, Unit>(", android)
+        self.assertIn("private class CommandInput(", android)
+        self.assertIn("fun release() { pin?.fill('\\u0000'); entry?.destroy() }", android)
+        self.assertIn("input.cancel()", android)
+        # The old duplicated release path is gone: no call site wipes the PIN and destroys the entry
+        # itself, and the untaken-input case no longer repeats that pair on the early return.
+        self.assertNotIn("{ explicitPin?.fill('\\u0000'); entry?.destroy() }", android)
+        self.assertNotIn("if (!sessionReady()) { explicitPin?.fill('\\u0000'); entry?.destroy(); return }", android)
+        unlock = source("Activities/HardwareUnlockActivity.kt")
+        self.assertIn("OperationHandoff<CharArray, Unit>(chars", unlock)
+        self.assertIn("{ handoff.cancel() }", unlock)
+        self.assertNotIn("{ chars.fill('\\u0000') }", unlock)
+        # The busy/progress envelope is still host UI on Android and the Swift readers still keep
+        # their own callbacks: recorded as open, not claimed.
         self.assertIn("deviceBusy = true", android)
-        self.assertNotIn("OperationHandoff", android)
 
     def test_documentation_names_limits_and_password_fallback(self):
         readme = (ROOT / "README.md").read_text(encoding="utf-8")

@@ -16,9 +16,11 @@ import com.fairuniversal.offlineotp.Utilities.HardwareKeyDiscovery
 import com.fairuniversal.offlineotp.Utilities.HardwareOathClient
 import com.fairuniversal.offlineotp.Utilities.HardwareUnlockEnvelope
 import com.fairuniversal.offlineotp.Utilities.HardwareUnlockStore
+import com.fairuniversal.offlineotp.Utilities.JvmOperationLock
 import com.fairuniversal.offlineotp.Utilities.Tools
 import com.fairuniversal.offlineotp.Utilities.VaultReadResult
 import com.fairuniversal.offlineotp.Utilities.VaultSession
+import com.fairuniversal.offlineotp.domain.OperationHandoff
 import com.fairuniversal.offlineotp.ui.host.HardwareKeysComposeView
 import com.fairuniversal.offlineotp.ui.portable.PortableToolGroup
 import com.fairuniversal.offlineotp.ui.portable.PortableToolItem
@@ -178,15 +180,24 @@ class HardwareKeyActivity : BaseActivity() {
         hardwarePage?.clear()
     }
 
+    /** A command's PIN buffer and optional detached entry, released together on every path. */
+    private class CommandInput(val pin: CharArray?, val entry: Entry?) {
+        fun release() { pin?.fill('\u0000'); entry?.destroy() }
+        override fun toString(): String = "CommandInput(redacted)"
+    }
+
     /** The operation owns its PIN and optional entry until completion/cancellation. */
     private fun <T> runOperation(protocol: HardwareKeyDiscovery.Protocol, entry: Entry? = null,
                                  explicitPin: CharArray? = null,
                                  work: (YubiKeyDevice, CharArray?, () -> Boolean) -> T,
                                  discard: (T) -> Unit = {}, cancelWork: () -> Unit = {},
                                  interruptedMessage: Int? = null, finished: (T?, Boolean) -> Unit) {
-        if (!sessionReady()) { explicitPin?.fill('\u0000'); entry?.destroy(); return }
+        // The shared handoff owns the release: the worker takes the command's input once, and a
+        // device that never reaches the worker has its PIN wiped and its entry destroyed here.
+        val input = OperationHandoff<CommandInput, Unit>(CommandInput(explicitPin, entry), JvmOperationLock(),
+            wipe = { it.release() })
+        if (!sessionReady()) { input.cancel(); return }
         dismissComposeDialog()
-        val pin = explicitPin?.takeIf { it.isNotEmpty() }
         val progress = BusyProgressComposeView(
             activity = this,
             title = getString(R.string.hardware_title),
@@ -209,8 +220,11 @@ class HardwareKeyActivity : BaseActivity() {
         deviceBusy = true
         publishHardwarePage()
         progress.show()
-        discovery.start(protocol, { device, permitted -> work(device, pin, permitted) }, discard,
-            { explicitPin?.fill('\u0000'); entry?.destroy() }, cancelWork) { result, success ->
+        discovery.start(protocol, { device, permitted ->
+            val taken = input.take()
+            if (taken == null) throw IllegalStateException("Canceled")
+            try { work(device, taken.pin?.takeIf { it.isNotEmpty() }, permitted) } finally { taken.release() }
+        }, discard, { input.cancel() }, cancelWork) { result, success ->
             if (dialog === progress) dialog = null
             progress.dismiss()
             deviceBusy = false
