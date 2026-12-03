@@ -47,6 +47,18 @@ class HardwareCancelWarningGuardTest(unittest.TestCase):
     def test_the_compose_host_shows_the_warning(self):
         self.assertIn("hardwareOath.dismiss(request)?.let { warning -> copyNotice = warning; revision++ }",
                       self.compose)
+        self.assertIn("hardwareCopy.dismiss(request)?.let { warning -> copyNotice = warning; revision++ }",
+                      self.compose)
+
+    def test_a_canceled_seed_export_warns_like_the_android_copy_flow(self):
+        copy = (DESKTOP_CONTROL / "DesktopHardwareCopy.kt").read_text()
+        dismiss = copy.split("fun dismiss(request: Request): String?", 1)[1].split("fun close()", 1)[0]
+        self.assertIn("val writing = work != null", dismiss)
+        self.assertIn("return if (writing) INTERRUPTED else null", dismiss)
+        self.assertIn("may already be written to the key", copy)
+        self.assertIn("read the key before retrying", copy)
+        # Android's copy flow carries the matching interruption resource.
+        self.assertIn("R.string.hardware_copy_uncertain", self.android)
 
     def test_android_still_reports_the_interruption_from_its_busy_dialog(self):
         run_operation = self.android.split("private fun <T> runOperation(", 1)[1].split("private fun listAccounts(", 1)[0]

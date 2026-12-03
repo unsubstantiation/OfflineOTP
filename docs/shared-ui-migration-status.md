@@ -4134,3 +4134,38 @@ type-checked.
 
 Validation: 450 core tests, 477 desktop tests (475 passed, 2 skipped; 1 new), 980 Python checks
 (4 new), sandbox app checks, boundaries and whitespace clean.
+
+### Rebased branch, 2026-11-20 — the same silence in the seed-export form, and why the other two forms stay as they are
+
+The OATH fix exposed a second instance of the same shape, so the audit continued across every
+desktop hardware form that mutates the key:
+
+| Form | Cancels a key mutation? | Before | Now |
+| --- | --- | --- | --- |
+| OATH rename / delete / counter | yes | desktop closed silently; Android warned | desktop returns the warning (previous slice) |
+| Seed export to key | yes — writes a credential | desktop closed silently; Android has `hardware_copy_uncertain` | desktop returns the warning |
+| Passkey enrollment | yes — creates a resident credential | both hosts stay silent by design | unchanged |
+| Hardware-unlock removal | no — deletes local metadata only | both hosts stay silent | unchanged |
+| Unlock recovery | no — read-only | both hosts stay silent | unchanged |
+
+`DesktopHardwareCopy.dismiss` now returns the warning when a write was in flight ("Copy canceled. The
+account may already be written to the key; read the key before retrying. Vault unchanged."), and the
+desktop Compose host shows it through the notice line as the OATH form does. Selecting or confirming
+writes nothing, so closing at those stages returns null.
+
+Enrollment deliberately stays silent on both hosts: a resident credential the key received without
+the local envelope cannot unlock anything, and re-enrolling overwrites it, so there is no user action
+to recommend — that asymmetry with rename/delete/copy is the difference between "the key may hold
+something that matters" and "the key may hold something inert". Recording it here so the next audit
+does not re-open it as a defect.
+
+Evidence: `dismissingACanceledCopyReportsThatTheKeyMayAlreadyHaveTheAccount` (desktop suite, +1)
+covers selection, confirmation, the write, the pending password wipe and the drained canceled task;
+`test_hardware_cancel_warning.py` grew to 5 guards covering the copy form, the Compose wiring and
+Android's `hardware_copy_uncertain`.
+
+Not evidenced: no device, emulator or real key; the desktop side is the fake worker and queue of the
+desktop suite, and the Compose host is type-checked only.
+
+Validation: 450 core tests, 478 desktop tests (476 passed, 2 skipped; 1 new), 981 Python checks
+(5 guards over both forms), sandbox app checks, boundaries and whitespace clean.

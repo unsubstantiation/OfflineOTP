@@ -12,6 +12,10 @@ class DesktopHardwareCopy(private val state: DesktopVaultState, private val work
     private val dispatch: (Runnable) -> Unit, private val changed: () -> Unit,
     private val copy: (CharArray?, Entry, HardwareKeyManager.CancelToken) -> HardwareKeyManager.Result<Unit>) {
     enum class Status { SELECT, CONFIRM, WRITING, COPIED, FAILED, NO_KEY }
+    private companion object {
+        const val INTERRUPTED =
+            "Copy canceled. The account may already be written to the key; read the key before retrying. Vault unchanged."
+    }
     class Request internal constructor(internal val entries: List<Entry>) {
         val labels = entries.map { "${it.getIssuer()} — ${it.getLabel()} (${it.getType()})" }
         var selected = -1
@@ -42,9 +46,16 @@ class DesktopHardwareCopy(private val state: DesktopVaultState, private val work
         if (!state.containsEntry(entry)) return false
         request.selected = index; request.status = Status.CONFIRM; changed(); return true
     }
-    fun dismiss(request: Request) {
-        if (pending !== request) return
+    /**
+     * Cancels the pending copy and closes the form. Returns the warning when a write was already in
+     * flight: cancelling cannot undo a credential the key may already have received, and the Android
+     * copy flow has always reported that (`hardware_copy_uncertain`). Null when nothing was writing.
+     */
+    fun dismiss(request: Request): String? {
+        if (pending !== request) return null
+        val writing = work != null
         work?.cancel(); work = null; pending = null; changed()
+        return if (writing) INTERRUPTED else null
     }
     fun close() { closed = true; pending?.let(::dismiss) }
     fun submit(request: Request, pin: CharArray, active: () -> Boolean): Boolean {

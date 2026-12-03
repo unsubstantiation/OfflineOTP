@@ -7,6 +7,7 @@ import java.util.concurrent.RejectedExecutionException
 import javax.crypto.spec.SecretKeySpec
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -18,6 +19,32 @@ class DesktopHardwareCopyTest {
     }
     private fun entry() = ManualEntryInput(label = "alice", secret = "JBSWY3DPEHPK3PXP").build()
     private fun state() = DesktopVaultState(SecretKeySpec(ByteArray(32), "AES")).also { it.add(entry()) }
+    @Test fun dismissingACanceledCopyReportsThatTheKeyMayAlreadyHaveTheAccount() {
+        val state = state(); val worker = Queue(); val ui = Queue()
+        val owner = DesktopHardwareCopy(state, worker, ui::execute, {}, { _, _, _ -> HardwareKeyManager.Result.Ok(Unit) })
+        try {
+            // Selecting or confirming writes nothing, so closing then warns about nothing.
+            owner.open(); val idle = owner.pending!!
+            assertNull("closing during selection warned about the key", owner.dismiss(idle))
+            owner.open(); val confirming = owner.pending!!
+            assertTrue(owner.select(confirming, 0) { true })
+            assertNull("closing during confirmation warned about the key", owner.dismiss(confirming))
+
+            owner.open(); val writing = owner.pending!!
+            assertTrue(owner.select(writing, 0) { true })
+            val pin = charArrayOf('x')
+            assertTrue(owner.submit(writing, pin) { true })
+            val warning = requireNotNull(owner.dismiss(writing)) { "closing during a copy write said nothing" }
+            assertTrue("the copy warning does not say the key may already have the account: $warning",
+                "may already be written" in warning && "read the key" in warning)
+            assertTrue("the canceled copy kept its password", pin.all { it == ' ' })
+            assertNull(owner.pending)
+            // The canceled task may still be queued; draining it must not publish a status.
+            while (worker.tasks.isNotEmpty()) worker.run()
+            while (ui.tasks.isNotEmpty()) ui.run()
+        } finally { owner.close(); state.lock() }
+    }
+
     @Test fun explicitConsentExportsDetachedEntryAndCleansWorkerMaterial() {
         val state = state(); val worker = Queue(); val ui = Queue(); var calls = 0; var detached: Entry? = null
         val source = state.entries().single()

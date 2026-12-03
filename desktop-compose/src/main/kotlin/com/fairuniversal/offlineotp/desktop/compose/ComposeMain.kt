@@ -1172,7 +1172,10 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
                 else -> null
             }, onSelect = { index -> hardwareCopy.select(request, index, lifetime::checkActive) },
             onSubmit = { pin -> hardwareCopy.submit(request, pin, lifetime::checkActive) },
-            onDismiss = { hardwareCopy.dismiss(request) })
+            onDismiss = {
+                // A canceled copy may already have written the credential to the key.
+                hardwareCopy.dismiss(request)?.let { warning -> copyNotice = warning; revision++ }
+            })
     }
     hardwareOath.pending?.let { request ->
         val rows = hardwareOath.rows(request, now)
