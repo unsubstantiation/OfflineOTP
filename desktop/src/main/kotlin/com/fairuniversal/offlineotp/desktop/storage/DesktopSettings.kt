@@ -51,6 +51,18 @@ class DesktopSettings(private val file: File,
         if (properties.containsKey(key)) mutate(key, null)
     }
 
+    /**
+     * The vault was re-keyed. The hardware-unlock record beside this file wraps the previous key,
+     * so it would offer a shortcut that can never open the vault again; Android deletes its
+     * equivalent inside the same preferences transaction. Best effort: a record that cannot be
+     * deleted is still refused by the envelope and key checks on read.
+     */
+    override fun vaultKeyReplaced() {
+        try { java.nio.file.Files.deleteIfExists(File(file.parentFile, DesktopStorage.HARDWARE_UNLOCK_FILE).toPath()) }
+        catch (_: java.io.IOException) {}
+        catch (_: SecurityException) {}
+    }
+
     /** Merge a validated batch with one file promotion. Publish the cache only after persistence. */
     @Synchronized
     internal fun putAll(values: Map<String, String>) {

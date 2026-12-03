@@ -4284,3 +4284,41 @@ single lifetime, both bindings and the documented limit.
 Not evidenced, stated plainly: no device was used, so the Android background-write restriction, the
 API 28 behaviour and the toast are untested; the lease drops its reference whether or not the platform
 lets it clear, and no phone string claims a scrub.
+
+### Rebased branch, 2026-11-20 — a re-key no longer leaves a key shortcut that cannot work
+
+Android has always deleted its hardware-unlock and biometric wrappers inside the preferences
+transaction that publishes new credentials, with the comment "Existing hardware/biometric wrappers
+contain the previous vault key; require re-enrollment". The desktop did not: `VaultController` +
+`DesktopPasswordChange` re-key the vault, `PasswordVault` publishes the new salt and verifier, and
+`hardware-unlock.b64` stayed on disk pointing at the previous key. After a password change the window
+still read the record (`ComposeMain` offers key unlock when `readEnvelope() != null`), so it kept
+offering a shortcut that could only fail, and the dead wrapped key kept sitting beside the vault.
+
+The rule now lives where the key actually changes, which is the credential publication path every
+password operation already goes through (create, rekey, container conversion): `PasswordVault` calls
+`settings.vaultKeyReplaced()` right after the new strings and integers are written. `KeyValueSettings`
+gained that member with an empty default — the same convention the port already uses for `keys()` —
+so adapters without wrapper records keep compiling:
+
+- the desktop adapter (`DesktopSettings`) deletes the sibling `DesktopStorage.HARDWARE_UNLOCK_FILE`
+  record, best effort, and only that file;
+- Android keeps its transactional invalidation, which must stay inside the same preference commit to
+  stay atomic with the key change; the port default is a no-op there and the guard pins the existing
+  `HardwareUnlockStore.clearOnVaultChange`/`BiometricKeyStore.clearOnVaultChange` pair.
+
+Deletion is best effort on purpose, because a stale record cannot open the vault: `readEnvelope()`
+still re-validates the envelope, and unlocking with the old key fails authentication. A file that
+cannot be deleted is refused rather than trusted.
+
+Evidence: a `:core` test drives create / open / failed rekey / completed rekey against a settings fake
+and asserts the hook fires only when credentials are actually published; a desktop test writes a real
+envelope record beside a real vault directory, changes the password, and asserts the file is gone —
+then that a refused rekey leaves it in place. Both run in the sandbox gates.
+`test_rekey_invalidates_wrappers.py` (6 guards) pins the port default, the call site, the single file
+name, the desktop adapter's delete, the absence of a second copy in `VaultController`/the rekey
+owners, and Android's transactional pair. Probed by deleting the call: the guard failed, and it was
+restored from a copy.
+
+Not evidenced: no Android device, so the prefs-transaction path is unchanged but unexecuted here; the
+desktop path is executed headlessly, never in a window.

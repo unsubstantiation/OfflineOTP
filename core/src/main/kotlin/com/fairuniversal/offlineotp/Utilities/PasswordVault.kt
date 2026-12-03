@@ -92,6 +92,10 @@ class PasswordVault(
         override fun publish(strings: Map<String, String>, integers: Map<String, Int>) {
             strings.forEach { (name, value) -> settings.putString(name, value) }
             integers.forEach { (name, value) -> settings.putInt(name, value) }
+            // Published credentials mean the vault key is new (create, rekey or a container
+            // conversion). Any record beside the vault that wraps the previous key — the
+            // hardware-unlock envelope the desktop used to leave behind — is unusable from here on.
+            settings.vaultKeyReplaced()
         }
     }
     private val credentialSettings = object : com.fairuniversal.offlineotp.domain.VaultCredentialSettingsSource {
