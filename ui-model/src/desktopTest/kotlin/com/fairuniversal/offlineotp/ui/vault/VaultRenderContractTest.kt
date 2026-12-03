@@ -51,7 +51,8 @@ class VaultRenderContractTest {
         val portable = portableCardContent(legacy, PortableVaultState.EMPTY, PortableCardLayout.DEFAULT)
         val jvm = vaultCardContent(card().copy(revealed = true, copyable = true), VaultStrings.English, VaultAppearance(), VaultActions())
         assertEquals(jvm.token, portable.token); assertEquals(jvm.previousToken, portable.previousToken)
-        assertEquals(jvm.actions.map { it.key }, portable.actions.filter { it.key != "edit" }.map { it.key }.reversed())
+        // Same order, not the mirror of it: the two hosts used to draw the shared row backwards.
+        assertEquals(jvm.actions.map { it.key }, portable.actions.filter { it.key != "edit" }.map { it.key })
     }
     @Test fun portableConcealmentStripsPreviousCodesAndProtectedBodiesAtTheRenderBoundary() {
         val input = PortableCard(0, "Secret Brand", "", "Concealed", "123456", "654321", "TOTP", 15,
@@ -86,6 +87,26 @@ class VaultRenderContractTest {
             VaultStrings.English, VaultAppearance(), VaultActions())
         assertEquals("123 456", shown.token)
         assertEquals(VaultCardContent.MASK_CHARACTER, '•')
+    }
+
+    @Test fun theCardActionRowIsInOneOrderOnEveryHost() {
+        // The Apple row used to be built in the mirror order, so Reveal came first there and Copy
+        // came first on the phone and the desktop.
+        val full = PortableCard(index = 0, title = "Brand", subtitle = "account",
+            concealedTitle = "Concealed", code = "123 456", previousCode = "", metadata = "TOTP",
+            secondsLeft = 15, revealed = true, canStep = true, hasCode = true, mark = "thumb",
+            tags = emptyList(), canReorder = true, canCopyAccount = true, canCopyPassword = true,
+            pinRequired = true, isEmail = true)
+        val portable = portableCardContent(full, PortableVaultState.EMPTY, PortableCardLayout.DEFAULT)
+        assertEquals(listOf("moveUp", "moveDown", "copy", "copyAccount", "copyPassword", "pin",
+            "step", "reveal", "emailDetails", "edit"), portable.actions.map { it.key })
+        val jvm = vaultCardContent(card().copy(kind = VaultEntryKind.EMAILS, revealed = true, counter = 7,
+            pinRequired = true, canCopyAccount = true, canCopyPassword = true),
+            VaultStrings.English, VaultAppearance(),
+            VaultActions(onCopyAccount = {}, onCopyPassword = {}, onEnterPin = {}, onNextCounter = {},
+                onEditEntry = {}, onViewEmailDetails = {}))
+        assertEquals(listOf("copy", "copyAccount", "copyPassword", "pin", "step", "reveal",
+            "emailDetails", "edit"), jvm.actions.map { it.key })
     }
 
     @Test fun aPortableCardNeverPrintsItsCode() {

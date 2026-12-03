@@ -7,13 +7,18 @@ fun portableCardContent(card: PortableCard, state: PortableVaultState, layout: P
     fun command(key: String, label: String, description: String = "$label for $title", longPress: String? = null) {
         commands.add(VaultCardCommand(key, label, description, longPress = longPress))
     }
-    command("reveal", if (card.revealed) "Hide" else "Reveal", "Show or hide the code for $title")
+    // The row is in the order the phone and the desktop already draw it: the actions that hand over
+    // the entry's secrets first, then the step, then the reveal toggle, then the editor. This list
+    // used to be built in the mirror order, so an iPhone card offered Reveal where the other two
+    // hosts offered Copy.
+    // The Apple card has no drag handle, so its reorder pair leads the row in place of one.
+    if (card.canReorder) { command("moveUp", "Move up", "Move $title up"); command("moveDown", "Move down", "Move $title down") }
     if (card.canCopy) command("copy", if (card.hasCode) "Copy Token" else "Copy")
     if (card.canCopyAccount) command("copyAccount", "Copy Account")
     if (card.canCopyPassword) command("copyPassword", "Copy Password")
     if (card.pinRequired) command("pin", "Enter PIN")
-    if (card.canReorder) { command("moveUp", "Move up", "Move $title up"); command("moveDown", "Move down", "Move $title down") }
     if (card.canStep) command("step", "Next code", longPress = "counter")
+    command("reveal", if (card.revealed) "Hide" else "Reveal", "Show or hide the code for $title")
     if (card.isEmail && card.revealed) command("emailDetails", "Connection details")
     if (card.revealed) command("edit", "Edit")
     fun tap(mode: PortableTapMode): String? = when (mode) {

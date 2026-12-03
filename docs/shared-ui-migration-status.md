@@ -4791,3 +4791,33 @@ spellings to the contract's rule.
 
 Not evidenced: no phone, desktop window or Apple runtime ran, and no Swift/Xcode build did — the Apple
 card is rendered by shared Kotlin either way, and nothing here shows a rendered card on any host.
+
+### Rebased branch, 2026-11-20 — the card's action row is in one order
+
+`portableCardContent` (the Apple path) built a card's action row as Reveal, Copy, Copy account, Copy
+password, Enter PIN, Move up, Move down, Next code, Connection details, Edit. `vaultCardContent` (the
+phone and the desktop) built Copy, Copy account, Copy password, Enter PIN, Next code, Reveal, Connection
+details, Edit. The rows were exact mirrors of each other, and the test that compared them said so in
+its own code: it reversed the Apple list before asserting equality. So an iPhone card offered Reveal
+where the other two hosts offered Copy, and the same row read in the opposite order depending on the
+device — for the actions that hand over a secret, that is the difference between the primary action and
+the last one.
+
+The shared adapter now emits the row in the order the phone and the desktop already drew it, with the
+Apple-only reorder pair leading the row in place of the drag handle those two hosts use instead.
+Nothing else about the row changes: the same commands are emitted under the same conditions, and
+`dispatchVaultCardCommand` is untouched.
+
+Behaviour that changes, deliberately: on the iPhone, Copy (and the other secret-copying actions) lead
+the row and Reveal follows them, as on the other two hosts; the move pair moves from the middle of the
+row to its leading edge, where the phone's drag handle sits. No command appears or disappears.
+
+Evidence: `VaultRenderContractTest` gains one test that pins the complete order of both adapters — the
+Apple row including the move pair, the JVM row without it — and the existing comparison test drops the
+`.reversed()` it needed, so it now asserts the same sequence rather than a mirrored one. `compile-ui`
+moves 398 → 399. `test_card_action_row.py` (5 guards) pins the relative order in both adapters, the
+move pair leading the Apple row, the JVM's freedom from a move command, Reveal following Copy, and the
+comparison test no longer reversing the Apple list.
+
+Not evidenced: no phone, desktop window or Apple runtime ran. Button order is asserted on the frame
+both hosts render (the shared `VaultCardContent.actions` list), not observed on a screen.
