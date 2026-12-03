@@ -3874,3 +3874,39 @@ checks (4 new guards: every worker operation uses the shared handoff and keeps n
 take/offer copy, the four shared rules are intact, a refused offer is released outside the lock,
 generation authority stays separate, and restore still runs `RestoreWorkflow`), sandbox app checks,
 boundaries and whitespace clean.
+
+### Rebased branch, chunk 7a — the Swift kit inventoried, and the premise corrected
+
+Chunk 7a was written as "26 files in `ios/Sources/OfflineOTPKit` still duplicate models, crypto, backup
+and password vault logic that shared Kotlin owns", with a source-level inventory named as the
+prerequisite for deleting anything. The inventory is now in
+[the Swift kit inventory](ios-swift-kit-inventory.md), and it changes the finding.
+
+**The package is mostly not a second engine.** Reading each file's own contract and scanning its
+references across `ios/` shows 25 of the 26 are ports (`VaultCryptoProvider`, `PersistenceAdapter`,
+`VaultDocument`, `VaultProtocolAdapter`), vocabulary and constants that mirror `:core`, or byte-format
+code kept as the compatibility oracle the standalone SwiftPM tests check the Kotlin implementation
+against. `VaultCrypto` is explicit about it — "No Swift cryptographic implementation", a forwarding
+handle over Kotlin's `IosVaultCrypto` — and the app's `SharedVaultCrypto` is the adapter that supplies
+it. The entry models are projections from the shared validated-document boundary, not a native model.
+
+**One file was dead and is deleted.** `KdfParameters.swift` restated the container header bounds and
+an Argon2 parameter check; nothing in `ios/` referenced the type (one test *name* still mentions it,
+while the test body calls `VaultContainer.header`), and both the bounds and the check live in
+`PortableArgon2id` and the header code. Deleting it is the only Swift deletion this environment can
+justify without a build.
+
+**What is genuinely still Swift-owned**, and therefore still 7a's work: `VaultStore` names every
+encrypted, FairEmail and Thunderbird export through the Swift `BackupFileNames` (with `BackupWording`
+and `RestorePlan` read by `ComposeVaultHost`), `ThumbnailCatalog` holds the persisted thumbnail names
+and issuer matching, `InputPolicy` restates entry input bounds, and `VaultRestoreMerge.plan` in that
+same file has no production caller at all. `Base32` and `BoundedFileReader` are used only by tests, but
+those tests are compiled by both `ios/Package.swift` and `ios/project.yml`, so removing them means
+editing test sets and proving an Apple build.
+
+Validation: 963 Python checks — 4 new ones in `scripts/tests/test_ios_kit_inventory.py`: the document's
+table and the directory must name the same files with a role, consumers and shared owner each; the
+deleted type is gone and unreferenced (word-boundary match, so the stale test name is not a false
+positive); the kit holds no Swift cryptography or token generation and the provider is `IosVaultCrypto`;
+and the inventory keeps its explicit "cannot be deleted here" limits. No Swift was built or run: this is
+a source inventory, and it says so.
