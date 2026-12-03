@@ -350,7 +350,10 @@ class HardwareKeyActivity : BaseActivity() {
             }
         }
         runOperation(HardwareKeyDiscovery.Protocol.OATH, explicitPin = pin,
-            work = { device, pin, permitted -> HardwareOathClient.calculate(device, pin, deviceId, account.credential, permitted) },
+            // A counter-based code is only calculated after the consent prompt above.
+            work = { device, pin, permitted ->
+                HardwareOathClient.calculate(device, pin, deviceId, account.credential, hotp, permitted)
+            },
             interruptedMessage = if (hotp) R.string.hardware_hotp_uncertain else null) { result, success ->
             if (!success || result == null) {
                 if (hotp) showUncertain(R.string.hardware_hotp_uncertain) else showFailure()

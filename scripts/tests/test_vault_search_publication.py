@@ -67,10 +67,15 @@ class VaultSearchPublicationGuardTest(unittest.TestCase):
 
     def test_no_other_production_code_collects_or_publishes_a_search(self):
         offenders = []
-        for path in list(ROOT.glob("*/src/*Main/kotlin/**/*.kt")):
-            if "EntryListPresentation.kt" in path.name:
+        # Every source set, not just the `*Main` ones: the hosts keep their code in `src/main`,
+        # and a glob that missed it would have made this check vacuous.
+        for path in list(ROOT.glob("*/src/*/kotlin/**/*.kt")):
+            if "EntryListPresentation.kt" in path.name or "/test/" in path.as_posix() \
+                    or "/androidTest/" in path.as_posix():
                 continue
             text = read(path)
+            if path.name == "Checks.kt":
+                continue
             if re.search(r"EntryListPresentation\.SearchResult\(", text) or ".publishSearch(" in text:
                 if path.name in {"VaultProjection.kt", "AndroidVaultController.kt"}:
                     continue

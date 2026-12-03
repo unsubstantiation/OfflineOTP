@@ -32,15 +32,26 @@ object HardwareOathClient {
                 { it.credential.accountName.lowercase() })))
     }
 
-    /** HOTP calculation advances the hardware counter and must only follow explicit user action. */
+    /**
+     * HOTP calculation advances the hardware counter and must only follow explicit user action, so
+     * [counterConsent] is the host's record of that consent and this call is the one admission point.
+     * The decision itself is the shared [com.fairuniversal.offlineotp.domain.OathOperationPolicy]
+     * leaf — the Apple hardware reader already used it, while the JVM hosts left it to their dialogs.
+     */
     fun calculate(device: YubiKeyDevice, password: CharArray?, deviceId: String, credential: Credential,
-                  permitted: () -> Boolean): Account = withSession(device, password, permitted) { session ->
+                  counterConsent: Boolean, permitted: () -> Boolean): Account {
+        require(com.fairuniversal.offlineotp.domain.OathOperationPolicy().permitsCalculation(
+            credential.period.toLong(), counterConsent)) {
+            "A counter-based code needs explicit consent and a representable period"
+        }
+        return withSession(device, password, permitted) { session ->
             if (session.deviceId != deviceId) throw IllegalArgumentException("Different hardware key")
             // HOTP increments its counter on the key; do not issue it after cancellation.
             if (!permitted()) throw IllegalStateException("Hardware operation was canceled")
             val code = session.calculateCode(credential)
             Account(credential, code.value, code.validUntil, code.validFrom)
         }
+    }
 
     /** Irreversible single-account deletion. Never calculate codes or retry an uncertain write. */
     fun deleteFromKey(device: YubiKeyDevice, password: CharArray?, deviceId: String, credential: Credential,

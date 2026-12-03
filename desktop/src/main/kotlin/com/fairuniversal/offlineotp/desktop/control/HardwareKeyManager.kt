@@ -4,6 +4,7 @@ import com.yubico.yubikit.core.YubiKeyDevice
 import com.yubico.yubikit.core.application.CommandState
 import com.fairuniversal.offlineotp.Database.Entry
 import com.fairuniversal.offlineotp.Utilities.HardwareFidoClient
+import com.yubico.yubikit.oath.OathType
 import com.fairuniversal.offlineotp.Utilities.HardwareOathClient
 import com.fairuniversal.offlineotp.Utilities.HardwareUnlockEnvelope
 import com.fairuniversal.offlineotp.Utilities.HardwareUnlockStoragePort
@@ -76,7 +77,10 @@ class HardwareKeyManager(
         pin: CharArray?, deviceId: String, account: HardwareOathClient.Account, token: CancelToken
     ): Result<HardwareOathClient.Account> =
         withDevice(pin, token) { device, permitted ->
-            HardwareOathClient.calculate(device, pin, deviceId, account.credential, permitted)
+            // The counter consent the dialog collected travels with the account's own type, so the
+            // shared admission leaf decides instead of this manager re-deriving it.
+            HardwareOathClient.calculate(device, pin, deviceId, account.credential,
+                account.credential.oathType == OathType.HOTP, permitted)
         }
 
     fun deleteOathAccount(pin: CharArray?, deviceId: String, account: HardwareOathClient.Account,

@@ -7310,13 +7310,13 @@ fun main() {
             expect(entry.getSecret()?.any { it != 0.toByte() } == true, { "copy damaged the app entry" })
             val account = com.yubico.yubikit.oath.Credential(byteArrayOf(1), com.yubico.yubikit.oath.OathType.HOTP)
             expectThrows(IllegalArgumentException::class.java) {
-                HardwareOathClient.calculate(device, null, "different-device", account) { true }
+                HardwareOathClient.calculate(device, null, "different-device", account, true) { true }
             }
             expectThrows(IllegalStateException::class.java) {
-                HardwareOathClient.calculate(device, null, "fake-device", account) { false }
+                HardwareOathClient.calculate(device, null, "fake-device", account, true) { false }
             }
             expect(fake.calculations == 0, { "stale HOTP advanced" })
-            HardwareOathClient.calculate(device, null, "fake-device", account) { true }
+            HardwareOathClient.calculate(device, null, "fake-device", account, true) { true }
             expect(fake.calculations == 1, { "authorized HOTP did not calculate" })
             fake.locked = true
             expectThrows(IllegalArgumentException::class.java) { HardwareOathClient.copyToKey(device, null, entry, false) { true } }
@@ -7414,9 +7414,46 @@ fun main() {
                 { "list dropped a code boundary" })
             expect(!listed.single { it.credential === hotp }.usableAt(1_500), { "a null HOTP became usable" })
             fake.calculatedCode = com.yubico.yubikit.oath.Code("654321", 3_000L, 4_000L)
-            val calculated = HardwareOathClient.calculate(device, null, "fake-device", totp) { true }
+            val calculated = HardwareOathClient.calculate(device, null, "fake-device", totp, false) { true }
             expect(!calculated.usableAt(2_999) && calculated.usableAt(3_000) && !calculated.usableAt(4_000),
                 { "calculate dropped a code boundary" })
+        } finally { fake.reset() }
+    }
+
+    check("OATH calculation admits counter consent and representable periods through the shared policy") {
+        val fake = com.yubico.yubikit.oath.OathSandbox
+        fake.reset()
+        val device = object : com.yubico.yubikit.core.YubiKeyDevice {
+            override fun <T> openConnection(type: Class<T>): T = type.cast(
+                object : com.yubico.yubikit.core.smartcard.SmartCardConnection { override fun close() {} })!!
+        }
+        // The SDK reports a counter-based credential with period 0; the simple fake constructor
+        // defaults to 30, so the period is stated here rather than inherited from the default.
+        val hotp = com.yubico.yubikit.oath.Credential(byteArrayOf(1),
+            com.yubico.yubikit.oath.OathType.HOTP, "Example", "counter", 0)
+        val totp = com.yubico.yubikit.oath.Credential(byteArrayOf(2), com.yubico.yubikit.oath.OathType.TOTP)
+        val zeroPeriod = com.yubico.yubikit.oath.Credential(byteArrayOf(3),
+            com.yubico.yubikit.oath.OathType.TOTP, "Example", "zero", 0)
+        val tooLong = com.yubico.yubikit.oath.Credential(byteArrayOf(4),
+            com.yubico.yubikit.oath.OathType.TOTP, "Example", "long", 90_000)
+        try {
+            // The counter lives on the key: a refused calculation must never advance it.
+            expectThrows(IllegalArgumentException::class.java) {
+                HardwareOathClient.calculate(device, null, "fake-device", hotp, false) { true }
+            }
+            expect(fake.calculations == 0, { "an unconsented counter code reached the key" })
+            HardwareOathClient.calculate(device, null, "fake-device", hotp, true) { true }
+            expect(fake.calculations == 1, { "a consented counter code did not calculate" })
+            HardwareOathClient.calculate(device, null, "fake-device", totp, false) { true }
+            expect(fake.calculations == 2, { "a time code needed counter consent" })
+            // A period the app cannot represent is refused even without a counter.
+            expectThrows(IllegalArgumentException::class.java) {
+                HardwareOathClient.calculate(device, null, "fake-device", zeroPeriod, false) { true }
+            }
+            expectThrows(IllegalArgumentException::class.java) {
+                HardwareOathClient.calculate(device, null, "fake-device", tooLong, false) { true }
+            }
+            expect(fake.calculations == 2, { "a refused code still reached the key" })
         } finally { fake.reset() }
     }
 

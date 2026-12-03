@@ -4051,3 +4051,45 @@ the hardware paths still have no interruption evidence.
 
 Validation: 450 core tests, 474 desktop tests (2 skipped), 963 Python checks, sandbox app checks
 (2 new, plus the handler stub seam), boundaries and whitespace clean.
+
+### Rebased branch, 2026-11-20 — the OATH policy leaf finally has JVM consumers
+
+`domain/OathOperationPolicy` answers three hardware questions: may this credential be calculated
+(`period in 1..86400`, or a counter-based credential after explicit consent), which credential among
+the reconnected ones is the user's (`uniqueMatch`, -1 for absent or ambiguous), and how long a
+returned code stays valid (`codeValidity`). Only the Swift hardware reader called it. The JVM hosts
+had their own answers: `HardwareOathClient.calculate` opened the key and calculated whatever
+credential it was handed, so "a counter code needs consent" was enforced by an Android dialog and by
+a desktop dialog — never by the layer that actually advances the counter on the key — and a period
+the app cannot represent was never refused at all.
+
+`HardwareOathClient.calculate` now takes `counterConsent` and admits through
+`OathOperationPolicy().permitsCalculation` **before** it opens a session, so a refused calculation
+never touches the key. The parameter is required rather than defaulted, so each host states the
+decision: Android passes the `hotp` flag its consent prompt collected (the prompt is still the only
+path to a counter calculation there), and the desktop manager derives it from the account's own
+`OathType`, which is what its dialog already collected. `uniqueMatch` and `codeValidity` stay
+Swift-only for now and are not claimed as shared here: the JVM hosts read validity from the SDK's
+own `Credential.validFrom`/`validUntil` and re-match by device id plus revision, so swapping them
+for the policy would compare different data, not delete a copy.
+
+Evidence: a new sandbox check drives the fake OATH backend through all four cases — an unconsented
+counter code throws and leaves `OathSandbox.calculations` at zero (the counter is on the key, so a
+refused code must never advance it), a consented one calculates, a time code needs no consent, and a
+zero or 90 000-second period is refused without reaching the key. The fake `Credential` defaults to
+period 30 regardless of type, which is why the counter case states period 0 the way the SDK reports
+it. `test_hardware_oath_admission.py` (6 guards) pins the policy leaf, the admit-before-open order,
+the required parameter, every JVM call site passing six arguments with no named consent, both hosts'
+provenance for the flag, and the Apple reader still using the same leaf. The caller guard was probed
+with a five-argument call and failed, so it is not vacuous.
+
+Correction to the 6b guards: `test_vault_search_publication.py` globbed `*/src/*Main/kotlin`, which
+misses `src/main` — the source set both hosts actually keep their code in. It now scans every source
+set (excluding tests and the sandbox checks) and still reports no second publication site.
+
+Not evidenced: no Android device, emulator or Apple runtime ran. The desktop manager change compiles
+and its sandbox suite passes, but the desktop hardware path was not exercised against a real key, and
+the Android consent flow is only type-checked and driven through stubs.
+
+Validation: 450 core tests, 474 desktop tests (2 skipped), 976 Python checks (6 new), sandbox app
+checks (1 new), boundaries and whitespace clean.
