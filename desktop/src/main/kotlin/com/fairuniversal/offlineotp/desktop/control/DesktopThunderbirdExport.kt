@@ -2,6 +2,7 @@ package com.fairuniversal.offlineotp.desktop.control
 
 import com.fairuniversal.offlineotp.Utilities.ThunderbirdImport
 import com.fairuniversal.offlineotp.desktop.storage.ExclusiveExportFile
+import com.fairuniversal.offlineotp.ui.vault.AccountLabel
 import java.io.File
 import java.nio.file.FileAlreadyExistsException
 import java.util.concurrent.Executor
@@ -55,12 +56,8 @@ class DesktopThunderbirdExport(
             .filter { ThunderbirdImport.isExportable(it) }
             .map { entry ->
                 val kindTag = if (entry.isEmail()) "Email" else "Password"
-                val name = listOf(entry.getIssuer().trim(), entry.getLabel().trim())
-                    .filter { it.isNotEmpty() }
-                    .distinct()
-                    .joinToString(" — ")
-                    .ifEmpty { kindTag }
-                Candidate(entry.getListId(), "[$kindTag] $name")
+                Candidate(entry.getListId(),
+                    "[$kindTag] " + AccountLabel.of(entry.getIssuer(), entry.getLabel(), kindTag))
             }
         if (candidates.isEmpty()) return false
         pending = Request(candidates)

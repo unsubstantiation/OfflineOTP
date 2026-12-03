@@ -14,7 +14,7 @@ import com.fairuniversal.offlineotp.Utilities.DatabaseHelper
 import com.fairuniversal.offlineotp.Utilities.HardwareFidoClient
 import com.fairuniversal.offlineotp.Utilities.HardwareKeyDiscovery
 import com.fairuniversal.offlineotp.Utilities.HardwareOathClient
-import com.fairuniversal.offlineotp.ui.vault.HardwareAccountLabel
+import com.fairuniversal.offlineotp.ui.vault.AccountLabel
 import com.fairuniversal.offlineotp.ui.vault.HardwarePageAction
 import com.fairuniversal.offlineotp.Utilities.HardwareUnlockEnvelope
 import com.fairuniversal.offlineotp.Utilities.HardwareUnlockStore
@@ -388,7 +388,7 @@ class HardwareKeyActivity : BaseActivity() {
             return
         }
         val names = candidates.map {
-            HardwareAccountLabel.forCopy(it.getIssuer(), it.getLabel(), it.getType().toString(),
+            AccountLabel.forCopy(it.getIssuer(), it.getLabel(), it.getType().toString(),
                 getString(R.string.hardware_unnamed))
         }
         lateinit var copyView: HardwareCopyComposeView
@@ -497,7 +497,7 @@ class HardwareKeyActivity : BaseActivity() {
 
     /** Account labels may come from a key or QR; controls must not reorder or spoof the picker. */
     private fun displayName(issuer: String, account: String): String =
-        HardwareAccountLabel.of(issuer, account, getString(R.string.hardware_unnamed))
+        AccountLabel.of(issuer, account, getString(R.string.hardware_unnamed))
 
     private fun showFailure() = showHardwareStatus(R.string.hardware_failed)
 

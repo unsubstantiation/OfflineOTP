@@ -5,7 +5,7 @@ import com.fairuniversal.offlineotp.Utilities.HardwareOathClient
 import com.fairuniversal.offlineotp.Utilities.InputPolicy
 import com.fairuniversal.offlineotp.Utilities.JvmOperationLock
 import com.fairuniversal.offlineotp.domain.OperationHandoff
-import com.fairuniversal.offlineotp.ui.vault.HardwareAccountLabel
+import com.fairuniversal.offlineotp.ui.vault.AccountLabel
 import java.util.concurrent.Executor
 
 /** Explicit seed-export authority. A worker receives a detached entry, never a live vault entry. */
@@ -23,7 +23,7 @@ class DesktopHardwareCopy(private val state: DesktopVaultState, private val work
     }
     class Request internal constructor(internal val entries: List<Entry>) {
         val labels = entries.map {
-            HardwareAccountLabel.forCopy(it.getIssuer(), it.getLabel(), it.getType().toString(), UNNAMED)
+            AccountLabel.forCopy(it.getIssuer(), it.getLabel(), it.getType().toString(), UNNAMED)
         }
         var selected = -1
             internal set

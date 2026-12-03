@@ -64,7 +64,7 @@ it restated live in `PortableArgon2id.validateParameters` and the container head
 
 ## Host-side label copies outside this table
 
-`HardwareAccountLabel` (`:ui-model`) now owns the one rule for the label of an account a security key
+`AccountLabel` (`:ui-model`) now owns the one rule for the label of an account a security key
 lists (join the non-blank parts with `" — "`, replace control/line-separator/format characters, bound
 to 256 characters, fall back to host copy) and both JVM hosts call it. The Apple app does not:
 `ComposeVaultHost.swift` builds the hardware seed picker's labels inline, twice, as

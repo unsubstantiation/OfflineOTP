@@ -4574,3 +4574,43 @@ the desktop-compose host and the Android ComposeView seam), and the desktop suit
 Not evidenced: no phone, desktop window, Apple runtime or key ran. The phone's checkbox starting checked
 is source- and type-level only; whether the key actually demands a touch for such an account is hardware
 behaviour that stays open in chunk 2.
+
+### Rebased branch, 2026-11-20 — the account-name rule is one rule for every list that shows one
+
+The rule extracted for the hardware rows has three more callers, and two of them were the worst copies
+yet. The phone's Google-export import preview built its own `safeText` — it *removed* control and
+format characters instead of replacing them with a space, cut at 100 characters, and never treated
+U+2028/U+2029, which are line and paragraph separators rather than ISO control characters: a single
+imported name carrying one of them forged an extra line in the list of accounts about to be imported.
+The desktop's email and Thunderbird export pickers joined `" — "` with no character work at all, in the
+one place where a mis-read row exports the wrong account's plaintext.
+
+`HardwareAccountLabel` is now `AccountLabel`, because it no longer describes one flow: it is the display
+rule for any account name that came from outside the vault — a security key, a QR, an imported CSV. It
+gained two properties the copies needed and the rule did not have: `maxChars` (default `MAX_CHARS`, so
+the twelve-row preview can ask for 100 without spelling the rule again) and dropping a part that
+repeats the previous one (`issuer == label`, which the export pickers did with `.distinct()` and the
+hardware rows did not). The phone's preview, both desktop export pickers, the hardware page, the OATH
+rows and the copy candidates now all call it; the only host-owned thing left is the text shown when
+nothing printable survives.
+
+Behaviour that changes, deliberately: the phone's preview replaces characters instead of deleting them
+(so a name cannot be silently rewritten), treats the Unicode line separators, and shares the join with
+everything else; the export pickers gain the character replacement, the bound and the fallback they
+never had. The dedupe is new for the hardware rows too — an account the key lists as `GitHub`/`GitHub`
+now reads once.
+
+Evidence: `AccountLabelTest` (7 tests in the `compile-ui` gate, +2) adds the repeated-part case (exact
+repeat dropped, different casing kept) and the shorter-bound case, including a degenerate bound that
+must still produce a character rather than a blank row. `test_account_label.py` (8 guards, replacing
+the 5 hardware-only ones) pins the rule, all five JVM call sites, the preview's own bound, the export
+pickers' refusal to build titles themselves, the pinned test file, and the Apple mirror. Reverting the
+email picker and the preview to their old spellings fails two of the guards.
+
+Recorded, not fixed: the Swift hosts still join `" — "` inline in the hardware seed picker; the
+inventory says so and the guard keeps that statement true. The Apple app has no equivalent of the
+phone's import preview, so nothing there mirrors the separator gap.
+
+Not evidenced: no phone, desktop window or Apple runtime ran. The preview and the pickers are
+type-checked and guarded at source level; that an imported name with U+2028 really produced a forged
+line was read from the code, not reproduced on a device.

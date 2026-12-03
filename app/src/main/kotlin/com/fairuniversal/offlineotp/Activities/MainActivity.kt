@@ -122,6 +122,7 @@ import java.util.HashMap
 import java.util.Locale
 
 import javax.crypto.SecretKey
+import com.fairuniversal.offlineotp.ui.vault.AccountLabel
 
 /** Main screen displaying the OTP entry list, search, tag drawer, and authentication flow. */
 open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceChangeListener {
@@ -3203,12 +3204,12 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
 
     /** Displays account names but never the exported secrets. */
     private fun migrationPreview(entries: List<Entry>): String {
-        fun safeText(value: String): String = value.filterNot {
-            it.isISOControl() || Character.getType(it) == Character.FORMAT.toInt()
-        }.trim().take(100)
+        // One line per imported account through the shared name rule: a name carrying a line or
+        // paragraph separator would otherwise forge an extra line in this list. The 100-character
+        // bound is this preview's own, because twelve rows share one message.
         val names = entries.take(12).map { entry ->
-            val parts = listOf(safeText(entry.getIssuer()), safeText(entry.getLabel())).filter { it.isNotEmpty() }
-            if (parts.isEmpty()) getString(R.string.google_import_unnamed) else parts.joinToString(" — ")
+            AccountLabel.of(entry.getIssuer(), entry.getLabel(),
+                getString(R.string.google_import_unnamed), maxChars = 100)
         }.toMutableList()
         if (entries.size > names.size) names.add(getString(R.string.google_import_more, entries.size - names.size))
         return getString(R.string.google_import_confirm, entries.size) + "\n\n" + names.joinToString("\n") +

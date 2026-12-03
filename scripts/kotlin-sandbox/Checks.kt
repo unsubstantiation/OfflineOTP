@@ -7536,7 +7536,7 @@ fun main() {
         val name = activity.javaClass.getDeclaredMethod("displayName", String::class.java, String::class.java)
         name.isAccessible = true
         val result = name.invoke(activity, "Example\u202e", "alice\n\u200fbob") as String
-        // The join, the character set and the bound now come from ui-model HardwareAccountLabel, so
+        // The join, the character set and the bound now come from ui-model AccountLabel, so
         // this pins the sanitised result and the property rather than a host-side spelling of it.
         expect(result == "Example  — alice  bob", { "unsafe label characters were not sanitized" })
         expect(result.none {

@@ -5,7 +5,7 @@ import com.fairuniversal.offlineotp.Utilities.InputPolicy
 import com.yubico.yubikit.oath.OathType
 import com.fairuniversal.offlineotp.Utilities.JvmOperationLock
 import com.fairuniversal.offlineotp.domain.OperationHandoff
-import com.fairuniversal.offlineotp.ui.vault.HardwareAccountLabel
+import com.fairuniversal.offlineotp.ui.vault.AccountLabel
 import java.util.concurrent.Executor
 
 /** UI-thread OATH browser. No seed import, key enrollment or vault mutation. */
@@ -56,7 +56,7 @@ class DesktopHardwareOath(private val state: DesktopVaultState, private val work
      */
     fun rows(request: Request, now: Long): List<Row> = if (!current(request)) emptyList() else
         request.accounts?.items?.map { account ->
-            Row(HardwareAccountLabel.of(account.credential.issuer, account.credential.accountName, UNNAMED),
+            Row(AccountLabel.of(account.credential.issuer, account.credential.accountName, UNNAMED),
                 account.credential.oathType == OathType.HOTP,
                 account.code.takeIf { account.usableAt(now) })
         }.orEmpty()
