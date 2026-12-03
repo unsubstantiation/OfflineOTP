@@ -97,9 +97,12 @@
     <string name="settings_default_tag_functionality" translatable="false">or</string>
     <string name="settings_default_auto_backup_password_enc" translatable="false">off</string>
 
+    <!-- Every field the search screen offers (settings_values_search_includes), so a fresh vault
+         searches the same fields on every host. -->
     <string-array name="settings_defaults_search_includes">
         <item>label</item>
         <item>issuer</item>
+        <item>tags</item>
     </string-array>
 
     <!-- All of the possible tile background colors -->

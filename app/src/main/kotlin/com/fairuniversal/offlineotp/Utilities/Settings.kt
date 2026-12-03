@@ -562,10 +562,16 @@ open class Settings(private val context: Context) {
         setString(R.string.settings_key_sort_mode, value.toString())
     }
 
+    /**
+     * The fields a search covers. A vault that has never narrowed this search covers every field the
+     * settings screen offers — the same answer the desktop and the Apple host give, where this used to
+     * be a resource copy of the list that omitted `tags`. The catalog is [Constants.SearchIncludes]
+     * itself, so a field added to the enum cannot be left out of the default again.
+     */
     open fun getSearchValues(): List<Constants.SearchIncludes> {
         val stringValues = getStringSet(
             R.string.settings_key_search_includes,
-            HashSet(context.resources.getStringArray(R.array.settings_defaults_search_includes).asList())
+            Constants.SearchIncludes.values().map { it.name.lowercase() }.toSet()
         )
 
         val values = stringValues.mapNotNull { value ->

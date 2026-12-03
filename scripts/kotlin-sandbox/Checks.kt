@@ -1004,7 +1004,7 @@ private class SettingsResources(
             R.array.settings_values_theme_mode -> arrayOf("auto", "manual")
             R.array.settings_entries_theme -> arrayOf("Light", "Dark", "Black")
             R.array.settings_values_theme -> arrayOf("light", "dark", "black")
-            R.array.settings_defaults_search_includes -> arrayOf("label", "issuer")
+            R.array.settings_defaults_search_includes -> arrayOf("label", "issuer", "tags")
             R.array.settings_entries_tap -> arrayOf("Nothing", "Reveal/Hide", "Copy", "Copy and go to background", "Share as keystrokes")
             else -> emptyArray()
         }
@@ -2958,8 +2958,10 @@ fun main() {
             { "number default lost integer type" })
         expect(store.getString(context.getString(R.string.settings_key_auto_backup_keep), "missing") == "0",
             { "list default lost string type" })
-        expect(store.getStringSet(context.getString(R.string.settings_key_search_includes), emptySet()) == setOf("label", "issuer"),
-            { "multi-select defaults changed" })
+        // Every field the settings screen offers, which is what the desktop and Apple hosts search too.
+        expect(store.getStringSet(context.getString(R.string.settings_key_search_includes), emptySet()) ==
+            Constants.SearchIncludes.values().map { it.name.lowercase() }.toSet(),
+            { "a fresh vault must search every field the settings screen offers" })
         expect(store.getBoolean(context.getString(R.string.settings_key_relock_screen_off), false), { "boolean default missing" })
         store.edit().remove(context.getString(R.string.settings_key_relock_screen_off)).commit()
         preferences.setDefaultValues(context, R.xml.preferences, false)
@@ -9062,8 +9064,8 @@ fun main() {
             openSearchFields.invoke(activity)
             val searchDialog = searchFieldsField.get(activity) as? com.fairuniversal.offlineotp.ui.host.MultiChoiceSelectionComposeView
                 ?: throw AssertionError("expected MultiChoiceSelectionComposeView for search fields")
-            expect(searchDialog.initialSelected == setOf(0, 1),
-                { "expected default LABEL+ISSUER initial selection, got ${searchDialog.initialSelected}" })
+            expect(searchDialog.initialSelected == Constants.SearchIncludes.values().indices.toSet(),
+                { "a fresh vault must offer every search field, got ${searchDialog.initialSelected}" })
             searchDialog.confirmSelection(setOf(0, 2))
             expect(searchDialog.dismissals > 0 && searchFieldsField.get(activity) == null,
                 { "confirming search fields did not close MultiChoiceSelectionComposeView" })

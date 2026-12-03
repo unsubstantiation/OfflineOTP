@@ -4614,3 +4614,65 @@ phone's import preview, so nothing there mirrors the separator gap.
 Not evidenced: no phone, desktop window or Apple runtime ran. The preview and the pickers are
 type-checked and guarded at source level; that an imported name with U+2028 really produced a forged
 line was read from the code, not reproduced on a device.
+
+### Rebased branch, 2026-11-20 — the account-name rule lives in common code
+
+The rule the previous entry put in `AccountLabel` lived in `ui-model/jvmHostMain`, which is the JVM
+host adapter source set. The Apple app has the same class of name — the Google-export import preview —
+and it had written the rule itself, in `MigrationPresentation.clean`, in common code. So there were
+still two implementations, and the one the Apple build compiles was the copy just declared obsolete.
+The preview's copy also deleted line and paragraph separators, so `alice\u2028bob` became `alicebob`
+instead of `alice bob`, and it cut at 100 characters by hand.
+
+`domain.AccountName` in `shared-domain` now owns the rule in common code (`of`, `forCopy`, `sanitize`,
+`truncate`); `AccountLabel` and its test are gone, `MigrationPresentation.preview` calls
+`AccountName.of(..., maxChars = PREVIEW_CHARS)` and its private `clean` is gone, and the six JVM call
+sites import `domain.AccountName`. Deliberate change, preview only: it now shares the repeat dedupe and
+never splits a surrogate pair at its 100-character cut. The hardware rows, OATH rows, copy candidates
+and export pickers behave as the previous entry left them.
+
+Evidence: `AccountNameTest` (8 tests) sits in `ui-model/desktopTest` because that is the test source set
+a gate here runs — `shared-domain/src/commonTest` is compiled by Gradle only, so a test there would not
+have executed. `test_account_name.py` (9 guards) pins the rule, the preview's call and the absence of a
+private cleaner, all six call sites, the pinned test file and the Apple mirror; `Checks.kt` pins
+`Example — alice bob` through the real `HardwareKeyActivity.displayName`.
+
+Not evidenced: no phone, desktop window or Apple runtime ran, and no Swift/Xcode build did. The Apple
+path is read from `VaultStore.swift`, not executed. `ComposeVaultHost.swift` still joins
+`issuer + " — " + label` inline for the hardware seed picker — recorded in
+`docs/ios-swift-kit-inventory.md`, not fixed.
+
+### Rebased branch, 2026-11-20 — a fresh vault searches every field on every host
+
+A vault that had never narrowed its search covered `label` and `issuer` on Android and
+`label`/`issuer`/`tags` on the desktop and the Apple host. Same vault, same query, different rows: the
+desktop found an entry because one of its tags matched and the phone did not, until the user opened
+the search-fields screen and noticed `tags` was not selected. Android also disagreed with itself — a
+stored value that resolved to no known field fell back to every field, while a fresh install used two.
+The Android answer came from the `settings_defaults_search_includes` resource array; the other two came
+from their field catalog. The sandbox pinned the divergence: it asserted the first-run value was
+exactly `setOf("label", "issuer")` and that the settings dialog opened with two of three boxes checked.
+
+The answer is now "every field the host offers", spelled as the catalog: `Settings.getSearchValues`
+derives its default from `Constants.SearchIncludes.values()`, `VaultFilter.DEFAULT_SEARCH_INCLUDES` is
+`Constants.SearchIncludes.values().toList()` instead of three hand-written names, the desktop fallback
+and the Apple `storedSearchIncludes` already answered with their whole catalog and stay that way. The
+Android resource array stays because `preferences.xml` renders a multi-select from it, and
+`AppPreferences` seeds first run from that array so the screen and the stored value cannot disagree —
+so the array is now pinned to the catalog rather than trusted.
+
+Behaviour that changes, deliberately: a fresh Android install searches tags by default, which is what
+the other two hosts already did, and the search-fields screen opens with every box checked. A stored
+selection is untouched; only the "never chosen" case moves.
+
+Evidence: `test_search_field_defaults.py` (8 guards) pins the catalog's three lower-case tokens to both
+the offered-values and the default array, asserts `Settings` derives instead of reading the resource
+copy, pins the shared filter and the desktop/Apple fallbacks to "every field", and pins the sandbox
+resource stub to the shipped array. The sandbox checks that failed while the divergence existed now
+assert the catalog: a fresh preference file seeds every field, and the search dialog's initial
+selection is every index. Reverting a single array item, or the derivation in `Settings`, fails a guard.
+
+Not evidenced: no phone, desktop window or Apple runtime ran, so "a tag search finds the entry on a
+fresh install" is a source-level statement about the stored defaults, not an observed search. Whether
+the Android multi-select *renders* the new default box as checked comes from `preferences.xml` plus the
+seeded value, not from a launched activity.

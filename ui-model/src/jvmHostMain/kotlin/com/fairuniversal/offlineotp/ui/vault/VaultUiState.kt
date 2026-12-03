@@ -130,12 +130,12 @@ data class VaultFilter(
             combination = combination
         )
 
-        /** Both clients search label, issuer and tags unless the user narrows it. */
-        val DEFAULT_SEARCH_INCLUDES: List<Constants.SearchIncludes> = listOf(
-            Constants.SearchIncludes.LABEL,
-            Constants.SearchIncludes.ISSUER,
-            Constants.SearchIncludes.TAGS
-        )
+        /**
+         * Every client searches every field the settings screen offers unless the user narrows it.
+         * Spelled as the catalog itself: the Android resources used to answer this with a shorter
+         * list, so a fresh Android vault found a tag by name and a fresh desktop vault did not.
+         */
+        val DEFAULT_SEARCH_INCLUDES: List<Constants.SearchIncludes> = Constants.SearchIncludes.values().toList()
     }
 }
 
