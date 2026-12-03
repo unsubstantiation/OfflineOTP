@@ -13,6 +13,8 @@ class DesktopHardwareCopy(private val state: DesktopVaultState, private val work
     private val dispatch: (Runnable) -> Unit, private val changed: () -> Unit,
     private val copy: (CharArray?, Entry, HardwareKeyManager.CancelToken) -> HardwareKeyManager.Result<Unit>) {
     enum class Status { SELECT, CONFIRM, WRITING, COPIED, FAILED, NO_KEY }
+    /** Why the picker did or did not open; the host copies the phone's message for the empty case. */
+    enum class OpenResult { OPENED, NOTHING_TO_COPY, REFUSED }
     private companion object {
         /** Host copy for a vault entry that carries neither an issuer nor a label. */
         const val UNNAMED = "Unnamed account"
@@ -41,9 +43,18 @@ class DesktopHardwareCopy(private val state: DesktopVaultState, private val work
     private var work: Work? = null
     private var closed = false
     private fun current(request: Request) = !closed && !state.isLocked && pending === request
-    fun open() {
-        if (closed || state.isLocked || pending != null) return
-        pending = Request(state.entries().filter { HardwareOathClient.canCopy(it) }); changed()
+    /**
+     * Opens the picker. The phone has always refused to present an empty one (`hardware_no_candidates`
+     * says no compatible TOTP or HOTP account exists); this form opened a dialog with nothing in it,
+     * which offers the user no way forward and no reason. [OpenResult.NOTHING_TO_COPY] lets the host
+     * say the same sentence instead.
+     */
+    fun open(): OpenResult {
+        if (closed || state.isLocked || pending != null) return OpenResult.REFUSED
+        val candidates = state.entries().filter { HardwareOathClient.canCopy(it) }
+        if (candidates.isEmpty()) return OpenResult.NOTHING_TO_COPY
+        pending = Request(candidates); changed()
+        return OpenResult.OPENED
     }
     fun select(request: Request, index: Int, active: () -> Boolean): Boolean {
         if (!current(request) || request.status != Status.SELECT || !active() || !current(request)) return false

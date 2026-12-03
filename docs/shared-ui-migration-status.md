@@ -4518,3 +4518,29 @@ Not fixed, still recorded: the Apple seed picker builds its own labels inline
 the Swift kit inventory as a host-side copy of this rule and cannot be compiled here.
 
 Not evidenced: no desktop session, phone, emulator or Apple runtime ran, and no key was present.
+
+### Rebased branch, 2026-11-20 — an empty copy picker is never shown
+
+The copy-to-key picker offers the vault entries that can be written to a key, and the two JVM hosts
+disagreed about the empty set. The phone refuses to open the dialog and says no compatible TOTP or HOTP
+account exists (`hardware_no_candidates`); the desktop built the request from
+`state.entries().filter { canCopy(it) }` and opened the dialog regardless, so a vault with nothing
+copyable produced a picker with no rows — a dead end that explains nothing, and the one refusal in this
+flow the desktop did not have.
+
+`DesktopHardwareCopy.open()` now returns `OpenResult`: `OPENED`, `NOTHING_TO_COPY` when the candidate
+set is empty, and `REFUSED` when the owner is closed, the vault is locked or a request is already
+pending. The two failure cases stay distinct on purpose — a host that showed "nothing to copy" for a
+locked vault would be lying — and the request is created only after the empty check, so an empty
+`Request` can no longer be published at all. The Compose host shows the phone's sentence through the
+same transient notice line it already uses for copy warnings and clipboard failures.
+
+Evidence: a new desktop test drives all three outcomes on one owner — a NOTE-only vault yields
+`NOTHING_TO_COPY` with no pending request, adding a TOTP entry yields `OPENED` with one label, a second
+open while one is pending and an open after `lock()` both yield `REFUSED` (+1 test, 481 total).
+`test_hardware_copy_candidates.py` (3 guards) pins the enum and the order of the empty check before the
+request, the host's sentence, and that the phone still refuses with its own resource; removing the
+empty check fails the guard.
+
+Not evidenced: no desktop window, phone or key ran. The refusal is proven against a real
+`DesktopVaultState` and type-checked host code, not by clicking the button.

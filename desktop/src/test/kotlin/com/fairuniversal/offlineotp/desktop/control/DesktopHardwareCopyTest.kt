@@ -45,6 +45,28 @@ class DesktopHardwareCopyTest {
         } finally { owner.close(); state.lock() }
     }
 
+    @Test fun anEmptyCandidateSetIsRefusedInsteadOfOpeningAnEmptyPicker() {
+        val state = DesktopVaultState(SecretKeySpec(ByteArray(32), "AES")).also {
+            it.add(ManualEntryInput(type = Entry.OTPType.NOTE, label = "note", secret = "private").build())
+        }
+        val owner = DesktopHardwareCopy(state, Queue(), { _ -> }, {}, { _, _, _ -> HardwareKeyManager.Result.Ok(Unit) })
+        try {
+            // The phone says "no compatible TOTP or HOTP accounts" and shows no dialog; so does this.
+            assertEquals(DesktopHardwareCopy.OpenResult.NOTHING_TO_COPY, owner.open())
+            assertNull(owner.pending)
+            state.add(entry())
+            assertEquals(DesktopHardwareCopy.OpenResult.OPENED, owner.open())
+            assertTrue(owner.pending != null)
+            val request = owner.pending!!
+            assertEquals(1, request.labels.size)
+            // A second open while one is pending, and an open on a locked vault, are refusals, not
+            // an empty candidate set: the host must not claim there is nothing to copy.
+            assertEquals(DesktopHardwareCopy.OpenResult.REFUSED, owner.open())
+            owner.dismiss(request); state.lock()
+            assertEquals(DesktopHardwareCopy.OpenResult.REFUSED, owner.open())
+        } finally { owner.close(); state.lock() }
+    }
+
     @Test fun explicitConsentExportsDetachedEntryAndCleansWorkerMaterial() {
         val state = state(); val worker = Queue(); val ui = Queue(); var calls = 0; var detached: Entry? = null
         val source = state.entries().single()

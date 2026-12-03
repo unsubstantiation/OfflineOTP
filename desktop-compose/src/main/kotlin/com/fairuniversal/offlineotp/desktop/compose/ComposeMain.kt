@@ -1042,7 +1042,11 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
         }, removeHardwareUnlock = {
             if (lifetime.checkActive()) hardwareRemoval.open()
         }, hardwareCopy = {
-            if (lifetime.checkActive() && hardwareOath.pending == null) hardwareCopy.open()
+            if (lifetime.checkActive() && hardwareOath.pending == null) {
+                // An empty picker is not a state the phone ever shows, so this one is not either.
+                if (hardwareCopy.open() == DesktopHardwareCopy.OpenResult.NOTHING_TO_COPY)
+                    copyNotice = "No compatible TOTP or HOTP accounts are available to copy."
+            }
         }, hardwareOath = {
             if (lifetime.checkActive() && hardwareCopy.pending == null) hardwareOath.open()
         }, storageLocation = {
