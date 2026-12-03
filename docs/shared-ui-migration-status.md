@@ -4169,3 +4169,40 @@ desktop suite, and the Compose host is type-checked only.
 
 Validation: 450 core tests, 478 desktop tests (476 passed, 2 skipped; 1 new), 981 Python checks
 (5 guards over both forms), sandbox app checks, boundaries and whitespace clean.
+
+### Rebased branch, 2026-11-20 — a text contract for the Apple boundary that nothing here compiles
+
+Every other module in this repository is compiled by a gate in this sandbox: core, ui-model,
+desktop, the Compose hosts and the Android sources against stubs. The Apple boundary is not. The
+Swift kit and the Kotlin `iosMain` bridge (`IosVaultCrypto`, `VaultProtocol`, the OATH policies) are
+only ever built on an Apple machine, so a rename on either side of
+`ios/App/Sources/SharedVaultCrypto.swift` → `IosVaultCrypto` would surface weeks later, and a Kotlin
+signature change like this branch's `HardwareOathClient.calculate` has nothing checking whether Swift
+calls it. (That specific one is safe — no Apple file references `HardwareOathClient` — but nothing
+verified that until now.)
+
+`test_ios_kotlin_bridge_contract.py` (5 guards) is a contract table over the boundary:
+
+- the 18 `VaultCryptoProvider` requirements in `VaultCrypto.swift` must match the table exactly, so a
+  new requirement cannot be added without stating its Kotlin primitive;
+- every table entry must exist as `fun <name>(` in `IosVaultCrypto.kt` **and** be the name the Swift
+  adapter calls (`engine.<name>(`), which catches a rename on either side. Two aliases are recorded
+  deliberately: `sealWithRandomNonce` → `sealRandom` and `randomBytes` → `random`;
+- `VaultProtocol.vaultHeader`/`backupHeader`/`route` and the OATH policy calls
+  (`permitsCalculation`, `uniqueMatch`, `codeValidity`, `names`) must exist in `shared-domain` and
+  still be called from Swift;
+- the result members Swift reads (`bytes`, `failure`, `unsupportedVersion`, `keyBytes`,
+  `verifierBytes`) must still be declared on their Kotlin classes;
+- no Swift file may import `CryptoKit`/`CommonCrypto`, and the kit's "No Swift cryptographic
+  implementation" statement must stay.
+
+Probed by renaming `sealRandom` to `sealRandomNonce` in `IosVaultCrypto.kt`; the guard failed, and the
+rename was reverted from a copy rather than with `git checkout`.
+
+Stated plainly, because the distinction matters: **this is a text contract, not a build.** It cannot
+prove the framework links, that Kotlin/Native kept the export shape, that the Swift argument labels
+still type-check, or that anything runs on a device. The Apple build remains unevidenced here, and
+2/7b stays blocked rather than waived.
+
+Validation: 450 core tests, 478 desktop tests (476 passed, 2 skipped), 986 Python checks (5 new),
+sandbox app checks, boundaries and whitespace clean.
