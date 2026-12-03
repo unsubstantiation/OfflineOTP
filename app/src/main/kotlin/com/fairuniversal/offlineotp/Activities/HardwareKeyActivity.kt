@@ -14,6 +14,7 @@ import com.fairuniversal.offlineotp.Utilities.DatabaseHelper
 import com.fairuniversal.offlineotp.Utilities.HardwareFidoClient
 import com.fairuniversal.offlineotp.Utilities.HardwareKeyDiscovery
 import com.fairuniversal.offlineotp.Utilities.HardwareOathClient
+import com.fairuniversal.offlineotp.ui.vault.HardwarePageAction
 import com.fairuniversal.offlineotp.Utilities.HardwareUnlockEnvelope
 import com.fairuniversal.offlineotp.Utilities.HardwareUnlockStore
 import com.fairuniversal.offlineotp.Utilities.JvmOperationLock
@@ -82,21 +83,21 @@ class HardwareKeyActivity : BaseActivity() {
             val name = displayName(account.credential.issuer.orEmpty(), account.credential.accountName)
             val code = account.code?.takeIf { index !in expiredAccounts && account.usableAt(clock()) }
             buildList {
-                add(PortableToolItem("account:$listRevision:$index", "$name\n${code ?: getString(R.string.hardware_calculate)}", enabled = enabled))
-                add(PortableToolItem("delete:$listRevision:$index", getString(R.string.hardware_delete_account, name), enabled = enabled))
-                add(PortableToolItem("rename:$listRevision:$index", getString(R.string.hardware_rename_account, name), enabled = enabled))
+                add(PortableToolItem(HardwarePageAction.accountKey(listRevision, index), "$name\n${code ?: getString(R.string.hardware_calculate)}", enabled = enabled))
+                add(PortableToolItem(HardwarePageAction.accountKey(listRevision, index, HardwarePageAction.Account.DELETE), getString(R.string.hardware_delete_account, name), enabled = enabled))
+                add(PortableToolItem(HardwarePageAction.accountKey(listRevision, index, HardwarePageAction.Account.RENAME), getString(R.string.hardware_rename_account, name), enabled = enabled))
                 if (code != null && account.credential.oathType == com.yubico.yubikit.oath.OathType.HOTP)
-                    add(PortableToolItem("next:$listRevision:$index", getString(R.string.hardware_hotp_next), enabled = enabled))
+                    add(PortableToolItem(HardwarePageAction.accountKey(listRevision, index, HardwarePageAction.Account.NEXT), getString(R.string.hardware_hotp_next), enabled = enabled))
             }
         }.orEmpty()
         page.render(
             title = getString(R.string.hardware_title), introduction = getString(R.string.hardware_intro),
             passwordLabel = getString(R.string.hardware_oath_password_hint),
             groups = listOf(PortableToolGroup("", listOf(
-                PortableToolItem("list", getString(R.string.hardware_list), enabled = enabled),
-                PortableToolItem("copy", getString(R.string.hardware_copy), enabled = enabled),
-                PortableToolItem("enroll", getString(R.string.hardware_enroll), enabled = enabled),
-                PortableToolItem("remove", getString(R.string.hardware_remove), enabled = enabled)
+                PortableToolItem(HardwarePageAction.LIST, getString(R.string.hardware_list), enabled = enabled),
+                PortableToolItem(HardwarePageAction.COPY, getString(R.string.hardware_copy), enabled = enabled),
+                PortableToolItem(HardwarePageAction.ENROLL, getString(R.string.hardware_enroll), enabled = enabled),
+                PortableToolItem(HardwarePageAction.REMOVE, getString(R.string.hardware_remove), enabled = enabled)
             )), PortableToolGroup(getString(R.string.hardware_list), accounts)),
             status = hardwareStatus, busy = deviceBusy)
     }
@@ -105,22 +106,23 @@ class HardwareKeyActivity : BaseActivity() {
         try {
             if (!sessionReady() || deviceBusy || composeDialog != null || dialog != null) return
             when (key) {
-                "list" -> listAccounts(typedPassword.copyOf())
-                "copy" -> chooseAccount()
-                "enroll" -> confirmEnrollment()
-                "remove" -> confirmRemoval()
+                HardwarePageAction.LIST -> listAccounts(typedPassword.copyOf())
+                HardwarePageAction.COPY -> chooseAccount()
+                HardwarePageAction.ENROLL -> confirmEnrollment()
+                HardwarePageAction.REMOVE -> confirmRemoval()
                 else -> {
-                    val parts = key.split(':')
-                    if (parts.size != 3 || parts[1].toIntOrNull() != listRevision) return
-                    val index = parts[2].toIntOrNull() ?: return
+                    // The key format and the staleness rule belong to the shared vocabulary; a tap
+                    // that cannot be parsed here is one the page did not render.
+                    val target = HardwarePageAction.parseAccountKey(key, listRevision) ?: return
+                    val index = target.index
                     val accounts = listed ?: return
                     val account = accounts.items.getOrNull(index) ?: return
-                    when (parts[0]) {
-                        "delete" -> confirmAccountDeletion(accounts.deviceId, account, listRevision)
-                        "rename" -> confirmAccountRename(accounts.deviceId, account, listRevision)
-                        "next" -> if (account.credential.oathType == com.yubico.yubikit.oath.OathType.HOTP)
+                    when (target.action) {
+                        HardwarePageAction.Account.DELETE -> confirmAccountDeletion(accounts.deviceId, account, listRevision)
+                        HardwarePageAction.Account.RENAME -> confirmAccountRename(accounts.deviceId, account, listRevision)
+                        HardwarePageAction.Account.NEXT -> if (account.credential.oathType == com.yubico.yubikit.oath.OathType.HOTP)
                             confirmHotp(accounts.deviceId, account, listRevision, typedPassword.copyOf())
-                        "account" -> {
+                        HardwarePageAction.Account.ACCOUNT -> {
                             val code = account.code?.takeIf { index !in expiredAccounts && account.usableAt(clock()) }
                             if (code != null) Tools.copyToClipboard(this, code)
                             else if (account.credential.oathType == com.yubico.yubikit.oath.OathType.HOTP)

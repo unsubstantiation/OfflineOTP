@@ -4353,3 +4353,36 @@ copies.
 
 Not evidenced: Swift still does not compile here, so the guard is a text contract over unbuilt code —
 it proves the two sides agree today, not that either builds or that an iOS client exists to use them.
+
+### Rebased branch, 2026-11-20 — the hardware page's key format stops being written twice
+
+The Android OATH page builds one `PortableToolItem` key per command and parses that same key back when
+the user taps it. The format was written twice in one file: `"account:$listRevision:$index"`,
+`"delete:…"`, `"rename:…"`, `"next:…"` on the way out, and `key.split(':')` plus `parts.size != 3`,
+`parts[1].toIntOrNull() != listRevision` on the way in. A mismatch between the two is invisible — the
+row renders, the tap falls into the `else` and returns, and nothing logs or warns. Nothing in this
+repository drives that page: it needs a device, a real key and a live vault session.
+
+The vocabulary now lives in `ui-model` `HardwarePageAction`, next to the other frame-layer rules:
+the four page commands (`list`, `copy`, `enroll`, `remove`) and the four account commands
+(`account`, `delete`, `rename`, `next`), one `accountKey(revision, index, action)` constructor and one
+`parseAccountKey(key, revision)` reader that also owns the staleness rule — a key minted for an earlier
+list revision addresses a row that may no longer exist, so it is refused instead of being resolved
+against the new list. The page renders and dispatches through those two functions; the inline literals
+and the local `split(':')` are gone.
+
+Evidence: `HardwarePageActionTest` (4 tests) runs in the `compile-ui` gate and covers the round-trip
+for every account command, the stale-revision refusal, malformed and foreign keys (`""`, `account`,
+`account:1`, `account:1:2:3`, non-numeric parts, unknown prefixes, negative indices, and each primary
+command), and that the primary commands stay distinct from the account prefixes. The activity itself
+compiled in `run.sh` against the shared vocabulary. `test_hardware_page_action_keys.py` (4 guards)
+pins the vocabulary, the render/dispatch call sites, the absence of the old inline format, and that
+the pinned `ui-model` test set still includes the round-trip test.
+
+Two guards were retargeted rather than reverted: the pinned `ui-model` test-file set in
+`test_compose_ui_module.py` gained `HardwarePageActionTest.kt`, and
+`test_shared_ui_feedback.py` stopped asserting the inline key literal and now asserts the shared
+call sites — the old assertion pinned exactly the duplication this change removes.
+
+Not evidenced: the page still cannot be run here, so this proves the format round-trips and the
+staleness rule holds, not that a tap on a device reaches the key.

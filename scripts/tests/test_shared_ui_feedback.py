@@ -148,7 +148,10 @@ class SharedUiFeedbackTest(unittest.TestCase):
         activity = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/HardwareKeyActivity.kt").read_text()
         self.assertIn("HardwareKeysComposeView(this, ::dispatchHardwarePageAction)", activity)
         self.assertIn("!sessionReady() || deviceBusy || composeDialog != null || dialog != null", activity)
-        self.assertIn('"account:$listRevision:$index"', activity)
+        # The per-account keys come from the shared vocabulary (ui-model HardwarePageAction), so the
+        # row the page renders and the tap it dispatches cannot disagree about the format.
+        self.assertIn("HardwarePageAction.accountKey(listRevision, index)", activity)
+        self.assertIn("HardwarePageAction.parseAccountKey(key, listRevision)", activity)
         self.assertIn("hardwarePage?.close()", activity)
         self.assertIn("hardwarePage?.clear()", activity)
 
