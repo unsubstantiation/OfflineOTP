@@ -1,14 +1,10 @@
 package com.fairuniversal.offlineotp.Utilities
 
-import android.content.ClipData
-import android.content.ClipDescription
-import android.content.ClipboardManager
 import android.content.Context
 import android.content.res.Resources
 import android.graphics.ColorFilter
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffColorFilter
-import android.os.PersistableBundle
 import android.view.Window
 import android.view.WindowManager
 import android.widget.Toast
@@ -96,14 +92,13 @@ object Tools {
      * Copies the text to the clipboard and shows a confirmation toast.
      * Marks the clip sensitive for supported system previews; other clipboard consumers may still read it.
      */
+    /**
+     * Copies through the process clipboard lease, so a copied secret is scrubbed after the shared
+     * [ExpiringClipboard.DEFAULT_TIMEOUT_MILLIS] instead of staying on the clipboard until the user
+     * copies something else. The lease marks the clip sensitive; this method only reports it.
+     */
     @JvmStatic fun copyToClipboard(context: Context, text: String) {
-        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-        val clip = ClipData.newPlainText(context.getString(R.string.label_clipboard_content), text)
-        val extras = PersistableBundle()
-        extras.putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true)
-        clip.description.extras = extras
-        clipboard.setPrimaryClip(clip)
-
+        ClipboardLease.of(context).copy(text)
         Toast.makeText(context, R.string.toast_copied_to_clipboard, Toast.LENGTH_LONG).show()
     }
 }

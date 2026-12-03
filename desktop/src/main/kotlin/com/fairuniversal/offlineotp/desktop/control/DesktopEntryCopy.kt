@@ -1,5 +1,6 @@
 package com.fairuniversal.offlineotp.desktop.control
 
+import com.fairuniversal.offlineotp.Utilities.ExpiringClipboard
 import com.fairuniversal.offlineotp.Database.Entry
 import com.fairuniversal.offlineotp.ui.vault.VaultCardState
 import java.util.IdentityHashMap

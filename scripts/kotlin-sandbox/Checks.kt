@@ -142,6 +142,7 @@ import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.drawable.Drawable
 import android.content.ActivityNotFoundException
+import android.content.ClipData
 import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.content.pm.PackageInfo
@@ -7052,6 +7053,27 @@ fun main() {
         val stillFresh = IntroScreenActivity.IntroFinishedFragment()
         stillFresh.onCreate(blank)
         expect(!stillFresh.canGoForward(), { "an unfinished slide must not become completable" })
+    }
+
+    check("a phone copy is armed to expire and never erases another app's clip") {
+        // The rule itself is :core ExpiringClipboard; this proves the phone is wired to it, which a
+        // source guard alone could not show.
+        val host = AboutHost()
+        Handler.delayedAnywhere.clear()
+        try {
+            Tools.copyToClipboard(host, "123456")
+            expect(host.clipboard.primaryClip != null, { "the copy wrote no clip" })
+            expect(Handler.delayedAnywhere.size == 1, { "the copy armed no expiry" })
+            Handler.delayedAnywhere.toList().forEach { it.run() }
+            expect(host.clipboard.primaryClip == null, { "the expiry left this app's clip on the clipboard" })
+
+            Handler.delayedAnywhere.clear()
+            Tools.copyToClipboard(host, "123456")
+            host.clipboard.setPrimaryClip(ClipData.newPlainText("other", "user replacement"))
+            Handler.delayedAnywhere.toList().forEach { it.run() }
+            expect(host.clipboard.primaryClip?.getItemAt(0)?.text?.toString() == "user replacement",
+                    { "the expiry erased another app's clip" })
+        } finally { Handler.delayedAnywhere.clear() }
     }
 
     check("copied tokens are marked sensitive and the screenshot policy follows the setting") {

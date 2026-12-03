@@ -4247,3 +4247,40 @@ touched. 2/7b stays blocked.
 
 Validation: 450 core tests, 479 desktop tests (477 passed, 2 skipped), 3 UI tests, 991 Python checks
 (5 new), sandbox app checks, boundaries and whitespace clean.
+
+### Rebased branch, 2026-11-20 — the phone's clipboard now borrows the desktop's lease
+
+While auditing what the two JVM hosts still answer differently, the clipboard turned out to be a split
+that `docs/language-security-assessment.md` had already flagged: `Tools.copyToClipboard` marked a clip
+sensitive (API 33 preview) and then forgot it, so a copied password, code or key stayed readable by
+other apps until the user copied something else or rebooted. The desktop has had an
+`ExpiringClipboard` since the Swing→Compose cutover — thirty seconds, clear only when the clipboard
+still holds this app's own value, drop the reference even when the OS clipboard is unavailable — so
+the two hosts disagreed about the lifetime of every copied secret.
+
+That class is now `:core` `Utilities/ExpiringClipboard` (its four tests moved with it and run in the
+core gate), with two deliberate shape changes:
+
+- the lifetime is stated once as `DEFAULT_TIMEOUT_MILLIS = 30_000L`, and the desktop notice that
+  promises "clears in 30s" is pinned against it;
+- `Port` gained a `clear()` with a `write("")` default, because a platform can have a real clear.
+  Android overrides it with `ClipboardManager.clearPrimaryClip()` (API 28), so the scrub leaves no
+  empty clip behind.
+
+The phone's binding is `app/.../Utilities/ClipboardLease`: one lease per process (the scrub must
+outlive whichever activity made the copy), driven by the existing `HandlerTimerScheduler`, with a
+port that keeps the sensitive marker and retargets itself per copy. `Tools.copyToClipboard` now
+delegates and no longer touches `setPrimaryClip`; the stub `ClipboardManager` gained
+`primaryClip`/`clearPrimaryClip` and `ClipData` gained plain-text items so the real API shape is what
+compiles.
+
+Evidence: the core tests (`expiresAfterThirtySecondsAndOldCallbacksCannotClearANewerCopy`,
+`expiryAndClosePreserveOtherClipboardContent`, `closeClearsMatchingValueAndFailedCopyKeepsTheOldExpiry`,
+`unavailableClipboardDoesNotPreventTerminalCleanup`) run in the sandbox, and a new `Checks.kt` check
+fires the phone's armed expiry through the stub clipboard: the clip is cleared, and a clip another app
+wrote in the meantime survives. `test_clipboard_lease.py` (6 guards) pins the single declaration, the
+single lifetime, both bindings and the documented limit.
+
+Not evidenced, stated plainly: no device was used, so the Android background-write restriction, the
+API 28 behaviour and the toast are untested; the lease drops its reference whether or not the platform
+lets it clear, and no phone string claims a scrub.

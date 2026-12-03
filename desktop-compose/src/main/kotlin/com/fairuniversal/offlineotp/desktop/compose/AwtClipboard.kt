@@ -1,6 +1,6 @@
 package com.fairuniversal.offlineotp.desktop.compose
 
-import com.fairuniversal.offlineotp.desktop.control.ExpiringClipboard
+import com.fairuniversal.offlineotp.Utilities.ExpiringClipboard
 import java.awt.Toolkit
 import java.awt.datatransfer.DataFlavor
 import java.awt.datatransfer.StringSelection

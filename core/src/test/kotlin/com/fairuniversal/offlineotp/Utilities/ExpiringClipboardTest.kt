@@ -1,6 +1,5 @@
-package com.fairuniversal.offlineotp.desktop.control
+package com.fairuniversal.offlineotp.Utilities
 
-import com.fairuniversal.offlineotp.Utilities.ScreenTimerController
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

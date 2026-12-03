@@ -170,19 +170,26 @@ class ClipDescription {
 class ClipData private constructor(val label: CharSequence?, val text: CharSequence?) {
     val description = ClipDescription()
 
-    /** One picked document in a multi-select ACTION_OPEN_DOCUMENT result. */
-    class Item(val uri: android.net.Uri)
+    /** One picked document, or one plain-text item. Mirrors `ClipData.Item.getText()`. */
+    class Item(val uri: android.net.Uri? = null, val text: CharSequence? = null)
+
+    /** The items the platform would hand to a reader, in order. */
+    private val entries = ArrayList<Item>()
+
+    internal fun attach(item: Item) { entries.add(item) }
 
     /** The items a picker returned; the platform fills this from the user's selection. */
     val items = ArrayList<Item>()
 
-    val itemCount: Int get() = items.size
+    /** A plain-text clip is a one-item clip, as on the platform. */
+    val itemCount: Int get() = maxOf(items.size, entries.size)
 
-    fun getItemAt(index: Int): Item = items[index]
+    fun getItemAt(index: Int): Item = if (items.isNotEmpty()) items[index] else entries[index]
 
     companion object {
         @JvmStatic
-        fun newPlainText(label: CharSequence?, text: CharSequence?): ClipData = ClipData(label, text)
+        fun newPlainText(label: CharSequence?, text: CharSequence?): ClipData =
+            ClipData(label, text).also { it.attach(Item(text = text)) }
 
         /** Builds a multi-select result the way the document picker does. */
         @JvmStatic
@@ -198,9 +205,17 @@ class ClipboardManager {
     /** The clips that were set, in order; the platform hands them to other apps instead. */
     val clips = ArrayList<ClipData>()
 
+    /** What another app would read right now; a clear removes it. */
+    var primaryClip: ClipData? = null
+        private set
+
     fun setPrimaryClip(clip: ClipData) {
         clips.add(clip)
+        primaryClip = clip
     }
+
+    /** API 28's dedicated clear; an empty clip would still be a clip. */
+    fun clearPrimaryClip() { primaryClip = null }
 }
 
 /**

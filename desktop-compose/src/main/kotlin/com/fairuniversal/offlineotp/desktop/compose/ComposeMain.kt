@@ -74,7 +74,7 @@ import com.fairuniversal.offlineotp.desktop.control.EntryEditor
 import com.fairuniversal.offlineotp.desktop.control.DesktopUnlockOperation
 import com.fairuniversal.offlineotp.desktop.control.DesktopEntryMove
 import com.fairuniversal.offlineotp.desktop.control.DesktopEntryCopy
-import com.fairuniversal.offlineotp.desktop.control.ExpiringClipboard
+import com.fairuniversal.offlineotp.Utilities.ExpiringClipboard
 import com.fairuniversal.offlineotp.ui.vault.EntryCopyDialog
 import com.fairuniversal.offlineotp.ui.vault.EntryConfirmationDialog
 import com.fairuniversal.offlineotp.ui.vault.HideableDialog
