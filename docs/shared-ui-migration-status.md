@@ -4093,3 +4093,44 @@ the Android consent flow is only type-checked and driven through stubs.
 
 Validation: 450 core tests, 474 desktop tests (2 skipped), 976 Python checks (6 new), sandbox app
 checks (1 new), boundaries and whitespace clean.
+
+### Rebased branch, 2026-11-20 — a canceled hardware mutation is never silent on desktop
+
+The 5b row's remaining item is the busy/progress envelope. Auditing it host by host found one
+concrete asymmetry inside an otherwise well-covered area: the *warning a canceled hardware command
+must leave behind* was Android-only.
+
+Android's `runOperation` takes an `interruptedMessage` and the busy dialog's dismiss listener shows it
+(`hardware_delete_uncertain`, `hardware_rename_uncertain`, `hardware_hotp_uncertain`) because closing
+the dialog cancels the command, which may already have reached the key. The desktop
+`DesktopHardwareOath.dismiss` cancelled the same way and returned nothing: it closed the form, dropped
+the late result, and left the user with no way to know whether the deletion, rename or counter
+advance had happened. The result path *did* warn (`Result.Canceled` with a mutation), so only the
+dismissal path was silent.
+
+`dismiss` now returns the warning for the command it cancelled — rename, deletion and counter
+calculation each name their own uncertainty and tell the user to read the key before retrying; a list
+read or a time-based code returns null because nothing on the key can have changed. The desktop
+Compose host shows it through the same transient notice line it already uses for clipboard and
+save failures, so the form still closes in one action, which is what the Android busy dialog does
+too (it closes and repaints the page with a status line).
+
+Evidence: `dismissingACanceledCommandReportsThatTheKeyMayHaveChanged` (desktop suite, +1 test) drives
+all five cases — reversible read null, deletion and rename warnings that say the command may already
+have completed and to read the key, HOTP counter warning naming the counter, TOTP calculation null —
+and asserts the pending password is wiped in each. `test_hardware_cancel_warning.py` (4 guards) pins
+the return contract, the three kind-specific texts, the Compose host showing the notice, and Android's
+`interruptedMessage` wiring plus its three string resources.
+
+Not shared, deliberately: the wording is host copy on both sides (Android resources, desktop inline
+strings) exactly as the rest of the hardware flow's copy is; only the *rule* — a canceled command is
+reported — is now the same. The busy/progress state machines themselves stay host-owned: Android's
+dialog/`deviceBusy` lifecycle and the desktop's per-screen `busy` flags are UI orchestration over the
+shared handoff, and nothing here claims otherwise.
+
+Not evidenced: no Android device, emulator or real key. The desktop behaviour is proven by the
+desktop suite's fake worker and queue, not by a running Compose window; `ComposeMain` itself is only
+type-checked.
+
+Validation: 450 core tests, 477 desktop tests (475 passed, 2 skipped; 1 new), 980 Python checks
+(4 new), sandbox app checks, boundaries and whitespace clean.

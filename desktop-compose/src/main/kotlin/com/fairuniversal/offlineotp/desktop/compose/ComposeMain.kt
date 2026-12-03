@@ -1181,7 +1181,11 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
             onSubmit = { pin, index -> hardwareOath.submit(request, pin, index, lifetime::checkActive) },
             onRename = { pin, index, issuer, name -> hardwareOath.rename(request, pin, index, issuer, name, lifetime::checkActive) },
             onDelete = { pin, index -> hardwareOath.submit(request, pin, index, deleteConfirmed = true, active = lifetime::checkActive) },
-            onDismiss = { hardwareOath.dismiss(request) },
+            onDismiss = {
+                // Canceling a command that may already have reached the key must leave a trace,
+                // exactly as the Android busy dialog's interruption message does.
+                hardwareOath.dismiss(request)?.let { warning -> copyNotice = warning; revision++ }
+            },
             onCopyCode = { index ->
                 if (lifetime.checkActive() && !vault.isLocked && hardwareOath.pending === request) {
                     val liveCode = hardwareOath.rows(request, System.currentTimeMillis()).getOrNull(index)?.code

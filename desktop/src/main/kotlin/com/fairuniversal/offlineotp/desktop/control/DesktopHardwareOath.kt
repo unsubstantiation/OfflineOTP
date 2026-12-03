@@ -28,7 +28,7 @@ class DesktopHardwareOath(private val state: DesktopVaultState, private val work
         override fun toString() = "HardwareOathRow(redacted)"
     }
     /** One OATH command: the native cancel token plus the shared one-shot PIN/result handoff. */
-    private class Work(pin: CharArray) {
+    private class Work(pin: CharArray, val interruptedMessage: String?) {
         val token = HardwareKeyManager.CancelToken()
         val handoff = OperationHandoff<CharArray, HardwareKeyManager.Result<*>>(
             pin, JvmOperationLock(), wipe = { it.fill(' ') })
@@ -48,9 +48,17 @@ class DesktopHardwareOath(private val state: DesktopVaultState, private val work
                 account.credential.oathType == OathType.HOTP,
                 account.code.takeIf { request.shown == index && account.usableAt(now) })
         }.orEmpty()
-    fun dismiss(request: Request) {
-        if (pending !== request) return
+    /**
+     * Cancels the pending command and closes the form. Returns the warning the host must show when a
+     * command was already in flight: canceling cannot undo a command the key may have received, and
+     * the Android busy dialog has always reported that (`interruptedMessage`), while this form used
+     * to close silently and drop the late result. Null when nothing was in flight.
+     */
+    fun dismiss(request: Request): String? {
+        if (pending !== request) return null
+        val inFlight = work
         work?.cancel(); work = null; request.accounts = null; request.shown = null; pending = null; changed()
+        return inFlight?.interruptedMessage
     }
     fun close() { closed = true; pending?.let(::dismiss) }
     /** Null index lists accounts; nonnull calculates only after explicit device-counter consent. */
@@ -83,7 +91,16 @@ class DesktopHardwareOath(private val state: DesktopVaultState, private val work
         val prior = request.accounts
         val account = index?.let { prior?.items?.getOrNull(it) }
         if (index != null && account == null) { pin.fill(' '); return false }
-        val task = Work(pin); work = task; request.busy = true; request.shown = null; request.message = null; changed()
+        // A canceled command may already have reached the key; the wording says so rather than
+        // letting the form close without a trace.
+        val interrupted = when {
+            renameTo != null -> "Rename canceled. It may already have completed; read the key before retrying. No automatic retry was made. Vault unchanged."
+            deleteConfirmed -> "Deletion canceled. It may already have completed; read the key before retrying. No automatic retry was made. Vault unchanged."
+            account != null && account.credential.oathType == OathType.HOTP ->
+                "Counter code canceled. The counter on the key may already have advanced; read the key before relying on it. Vault unchanged."
+            else -> null
+        }
+        val task = Work(pin, interrupted); work = task; request.busy = true; request.shown = null; request.message = null; changed()
         try {
             worker.execute {
                 val password = task.handoff.take()
