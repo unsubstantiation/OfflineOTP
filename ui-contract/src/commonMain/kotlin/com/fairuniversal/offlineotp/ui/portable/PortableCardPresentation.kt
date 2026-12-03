@@ -46,7 +46,10 @@ fun portableCardContent(card: PortableCard, state: PortableVaultState, layout: P
         previousToken = card.previousCode.takeIf { card.revealed && card.hasCode && it.isNotEmpty() },
         showCountdown = card.hasCode && card.showCountdown && card.secondsLeft > 0,
         progress = card.countdownProgress, remainingSeconds = card.secondsLeft,
-        pinRequired = card.pinRequired && card.revealed, counterText = if (card.revealed) card.counterLabel.ifEmpty { null } else null,
+        pinRequired = card.pinRequired && card.revealed,
+        // `counterLabel` is the counter's own text; the line's wording and format are shared.
+        counterText = card.counterLabel.takeIf { card.revealed && it.isNotEmpty() }
+            ?.let { PortableCardText.counter(PortableCardText.COUNTER, it) },
         onTap = tap(state.tapSingle), onDoubleTap = tap(state.tapDouble), actions = commands
     )
 }

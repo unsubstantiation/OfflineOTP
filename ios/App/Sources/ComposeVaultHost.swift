@@ -249,7 +249,9 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             if revealed, entry.kind == .hotp { metadata += " · counter \(entry.counter)" }
             if revealed, !entry.tags.isEmpty { metadata += " · " + entry.tags.joined(separator: ", ") }
             let detailLabel: String = (revealed && entry.kind == .sshKey) ? (entry.sshConnection?.summary ?? "") : ""
-            let counterLabel: String = (revealed && entry.kind == .hotp) ? "Counter: \(entry.counter)" : ""
+            // The counter's own text: the shared card text builds the line ("Counter 42"), as it does
+            // on the other two hosts.
+            let counterLabel: String = (revealed && entry.kind == .hotp) ? "\(entry.counter)" : ""
             let revealedContent: String = {
                 guard revealed else { return "" }
                 switch entry.kind {

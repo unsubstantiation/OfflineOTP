@@ -4821,3 +4821,37 @@ comparison test no longer reversing the Apple list.
 
 Not evidenced: no phone, desktop window or Apple runtime ran. Button order is asserted on the frame
 both hosts render (the shared `VaultCardContent.actions` list), not observed on a screen.
+
+### Rebased branch, 2026-11-20 — a card's words are in one catalogue
+
+A HOTP card on the iPhone read `Counter: 42`; on the phone and the desktop it read `Counter 42`. The
+phone built that line from `VaultStrings.counterLabel`, which Android fills from a translated resource;
+the Apple host built the whole sentence in Swift, colon included, so no locale could change it. The
+label for an OTP entry with nothing to show disagreed the same way: `No code yet` on the phone, an em
+dash on the iPhone, because the Apple path never passed the contract's `noCodeLabel` and took this
+module's fallback instead. Only `PIN required` happened to agree, and it was spelled twice to get
+there.
+
+`ui-contract` now holds a `PortableCardText` catalogue with those three labels and `counter(label,
+value)`, the one format of the counter line. `VaultRenderContract`'s defaults are those constants,
+`VaultStrings`' defaults are the same constants (so Android's translated resources still override them,
+but nothing else can invent a different shape), `VaultStrings.counterText` and both adapters format
+through `PortableCardText.counter`, and the Apple host now hands over the counter's own text
+(`"\(entry.counter)"`) instead of a sentence. `ui-contract` still declares no dependencies.
+
+Behaviour that changes, deliberately: on the iPhone a HOTP card reads `Counter 42`, and an OTP entry
+with no code available says `No code yet` instead of `—`. The phone and the desktop look the same as
+before. `PortableCard.counterLabel` now carries only the counter, never a label — the field is the
+value, the catalogue is the wording.
+
+Evidence: `VaultRenderContractTest` gains `theCardsOwnWordsAreTheSameOnEveryHost`, which renders one
+HOTP card through both adapters and asserts the counter line and the no-code label match; the existing
+HOTP fixture now feeds `counterLabel = "42"`. `compile-ui` moves 399 → 400. `test_card_wording.py` (5
+guards) pins the catalogue's three constants and the single format function, both defaults delegating
+to it, both adapters formatting through it, the Apple host passing the bare counter, and the pinned
+comparison test. `test_native_compose_foundation.py` was retargeted from the old inline counter
+expression to the shared call; `scripts/kotlin-sandbox/run.sh` lists the new file, since that check
+enumerates sources instead of globbing them.
+
+Not evidenced: no phone, desktop window or Apple runtime ran, and no Swift/Xcode build did — the
+wording is asserted on the frames both adapters produce, not read off a screen.

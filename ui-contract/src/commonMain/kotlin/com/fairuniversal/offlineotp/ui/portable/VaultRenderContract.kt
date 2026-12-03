@@ -34,9 +34,9 @@ class VaultCardContent(
     val remainingSeconds: Int = 0,
     val showSecondsText: Boolean = true,
     val pinRequired: Boolean = false,
-    val pinRequiredLabel: String = "PIN required",
+    val pinRequiredLabel: String = PortableCardText.PIN_REQUIRED,
     val counterText: String? = null,
-    val noCodeLabel: String = "—",
+    val noCodeLabel: String = PortableCardText.NO_CODE,
     val onTap: String? = null,
     val onDoubleTap: String? = null,
     val actions: List<VaultCardCommand> = emptyList()

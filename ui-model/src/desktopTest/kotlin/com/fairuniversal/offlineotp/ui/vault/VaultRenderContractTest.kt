@@ -89,6 +89,26 @@ class VaultRenderContractTest {
         assertEquals(VaultCardContent.MASK_CHARACTER, '•')
     }
 
+    @Test fun theCardsOwnWordsAreTheSameOnEveryHost() {
+        // The Apple host built its counter line in Swift ("Counter: 42") and fell back to an em dash
+        // where the phone said "No code yet".
+        val hotp = PortableCard(index = 0, title = "Brand", subtitle = "account",
+            concealedTitle = "Concealed", code = "123 456", previousCode = "", metadata = "HOTP",
+            secondsLeft = 0, revealed = true, canStep = true, hasCode = true, mark = "thumb",
+            tags = emptyList(), counterLabel = "42")
+        val portable = portableCardContent(hotp, PortableVaultState.EMPTY, PortableCardLayout.DEFAULT)
+        assertEquals("Counter 42", portable.counterText)
+        assertEquals(PortableCardText.NO_CODE, portable.noCodeLabel)
+        assertEquals(PortableCardText.PIN_REQUIRED, portable.pinRequiredLabel)
+        val jvm = vaultCardContent(card().copy(kind = VaultEntryKind.OTP, revealed = true, counter = 42),
+            VaultStrings.English, VaultAppearance(), VaultActions())
+        assertEquals("Counter 42", jvm.counterText)
+        assertEquals(jvm.noCodeLabel, portable.noCodeLabel)
+        assertEquals(jvm.pinRequiredLabel, portable.pinRequiredLabel)
+        assertNull(portableCardContent(hotp.copy(revealed = false), PortableVaultState.EMPTY,
+            PortableCardLayout.DEFAULT).counterText)
+    }
+
     @Test fun theCardActionRowIsInOneOrderOnEveryHost() {
         // The Apple row used to be built in the mirror order, so Reveal came first there and Copy
         // came first on the phone and the desktop.

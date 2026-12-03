@@ -569,7 +569,8 @@ class NativeComposeFoundationTest(unittest.TestCase):
         self.assertIn('focusOnStart = state.focusSearchOnStart', screen)
         self.assertIn('showCountdown = card.hasCode && card.showCountdown && card.secondsLeft > 0', screen)
         self.assertIn('showSecondsText = content.showSecondsText', screen)
-        self.assertIn('counterText = if (card.revealed) card.counterLabel.ifEmpty { null } else null', screen)
+        self.assertIn('counterText = card.counterLabel.takeIf { card.revealed && it.isNotEmpty() }', screen)
+        self.assertIn('?.let { PortableCardText.counter(PortableCardText.COUNTER, it) }', screen)
         self.assertIn('command("emailDetails", "Connection details")', screen)
 
         host = (ROOT / 'ios/App/Sources/ComposeVaultHost.swift').read_text(encoding='utf-8')

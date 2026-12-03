@@ -36,7 +36,7 @@ fun vaultCardContent(card: VaultCardState, strings: VaultStrings, appearance: Va
         token = card.token, tokenVisible = card.tokenVisible,
         expiring = card.showsExpiry, previousToken = card.previousToken,
         showCountdown = card.hasCountdown && card.showCountdown, progress = card.progress ?: 0f, remainingSeconds = card.remainingSeconds ?: 0,
-        pinRequired = card.pinRequired, pinRequiredLabel = strings.pinRequired, counterText = card.counter?.let { "${strings.counterLabel} $it" },
+        pinRequired = card.pinRequired, pinRequiredLabel = strings.pinRequired, counterText = card.counter?.let { strings.counterText(it.toString()) },
         noCodeLabel = strings.noCode, onTap = "tap", onDoubleTap = if (actions.onCardDoubleTap != null) "doubleTap" else null, actions = commands
     )
 }

@@ -278,8 +278,9 @@ class PortablePresentationTest {
         assertEquals(0.25f, sixtySec.countdownProgress)
         assertFalse(sixtySec.showCountdown)
 
-        val hotpEmail = legacy21.copy(counterLabel = "Counter: 42", isEmail = true, secondsLeft = 0)
-        assertEquals("Counter: 42", hotpEmail.counterLabel)
+        // The frame carries the counter's own text; the line's wording is `PortableCardText`'s.
+        val hotpEmail = legacy21.copy(counterLabel = "42", isEmail = true, secondsLeft = 0)
+        assertEquals("42", hotpEmail.counterLabel)
         assertTrue(hotpEmail.isEmail)
         assertEquals(0f, hotpEmail.countdownProgress)
 
