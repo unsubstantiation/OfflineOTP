@@ -5,6 +5,7 @@ import com.fairuniversal.offlineotp.Utilities.InputPolicy
 import com.yubico.yubikit.oath.OathType
 import com.fairuniversal.offlineotp.Utilities.JvmOperationLock
 import com.fairuniversal.offlineotp.domain.OperationHandoff
+import com.fairuniversal.offlineotp.ui.vault.HardwareAccountLabel
 import java.util.concurrent.Executor
 
 /** UI-thread OATH browser. No seed import, key enrollment or vault mutation. */
@@ -16,6 +17,10 @@ class DesktopHardwareOath(private val state: DesktopVaultState, private val work
     private val rename: ((CharArray?, String, HardwareOathClient.Account, String, String, HardwareKeyManager.CancelToken) -> HardwareKeyManager.Result<Unit>)? = null) {
     val canRename: Boolean get() = rename != null
     val canDelete: Boolean get() = delete != null
+    private companion object {
+        /** Host copy for a key that lists neither an issuer nor a usable account name. */
+        const val UNNAMED = "Unnamed account"
+    }
     class Request internal constructor() {
         var busy = false
             internal set
@@ -51,9 +56,7 @@ class DesktopHardwareOath(private val state: DesktopVaultState, private val work
      */
     fun rows(request: Request, now: Long): List<Row> = if (!current(request)) emptyList() else
         request.accounts?.items?.map { account ->
-            Row(listOfNotNull(account.credential.issuer?.takeIf { it.isNotEmpty() }, account.credential.accountName).joinToString(" — ")
-                    .map { if (it.isISOControl() || it == '\u2028' || it == '\u2029' || Character.getType(it) == Character.FORMAT.toInt()) ' ' else it }
-                    .joinToString("").take(512),
+            Row(HardwareAccountLabel.of(account.credential.issuer, account.credential.accountName, UNNAMED),
                 account.credential.oathType == OathType.HOTP,
                 account.code.takeIf { account.usableAt(now) })
         }.orEmpty()

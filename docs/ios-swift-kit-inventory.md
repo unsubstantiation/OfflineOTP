@@ -62,6 +62,17 @@ it restated live in `PortableArgon2id.validateParameters` and the container head
   standalone SwiftPM tests check the Kotlin implementations against, so deleting them would remove
   evidence rather than duplication.
 
+## Host-side label copies outside this table
+
+`HardwareAccountLabel` (`:ui-model`) now owns the one rule for the label of an account a security key
+lists (join the non-blank parts with `" — "`, replace control/line-separator/format characters, bound
+to 256 characters, fall back to host copy) and both JVM hosts call it. The Apple app does not:
+`ComposeVaultHost.swift` builds the hardware seed picker's labels inline, twice, as
+`entry.issuer + " — " + entry.label`, so a blank issuer keeps a dangling separator and no character
+replacement or bound applies. That is a host-side copy of a shared rule rather than an engine
+duplicate, and it is listed here because it cannot be retired without an Apple build: the file compiles
+only under Xcode, which this environment does not run.
+
 The honest statement of 7a is therefore: the Apple app is *not* maintaining a second engine — its
 crypto is a forwarding handle over shared Kotlin and its models are projections from the shared
 document boundary — but its backup naming, its thumbnail matching and a set of byte-format oracles are

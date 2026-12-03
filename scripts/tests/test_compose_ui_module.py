@@ -27,6 +27,8 @@ ANDROID_STRINGS = ROOT / "app/src/main/res/values/strings_main.xml"
 
 # Frame/model files: no Compose, no platform, testable on a plain JVM.
 FRAME_FILES = {
+    "vault/HardwareAccountLabel.kt",
+    "vault/HardwarePageAction.kt",
     "vault/TokenDisplay.kt",
     "vault/VaultCardState.kt",
     "vault/VaultUiState.kt",
@@ -381,7 +383,7 @@ class FrameLayerBoundaryTest(unittest.TestCase):
         names = {path.name for path in kotlin_files(MODEL_TEST)}
         self.assertEqual(
             {"EntryDragTargetTest.kt", "TokenDisplayTest.kt", "PortableCodeFormatTest.kt", "PortableSurfaceNavigationTest.kt", "VaultPreferenceSurfacesTest.kt", "VaultOperationSurfacesTest.kt", "VaultPreferenceSubmissionTest.kt", "VaultFileImportSubmissionTest.kt", "VaultOtpFieldSubmissionTest.kt", "VaultPasswordSubmissionTest.kt", "VaultEmailPasswordsSubmissionTest.kt", "VaultEmailEditSubmissionTest.kt", "VaultEmailSettingsSubmissionTest.kt", "VaultEmailAccountSubmissionTest.kt", "VaultEntrySubmissionTest.kt", "VaultRekeySubmissionTest.kt", "VaultRestoreSubmissionTest.kt", "NewVaultRestoreSubmissionTest.kt", "VaultEmailExportSubmissionTest.kt", "VaultLinScpExportSubmissionTest.kt", "VaultLinScpImportSubmissionTest.kt", "VaultPayloadImportSubmissionTest.kt", "VaultFileArrivalSubmissionTest.kt", "VaultFilePreviewSubmissionTest.kt", "VaultAutomaticBackupSubmissionTest.kt", "VaultAutomaticBackupResumeSubmissionTest.kt", "VaultProjectionTest.kt", "VaultSessionStateTest.kt", "VaultFilterTest.kt",
-             "VaultCardsTest.kt", "VaultPresenterTest.kt", "VaultDialogsTest.kt", "VaultFrameHostTest.kt", "VaultClockTest.kt", "VaultAppearanceTest.kt", "ManualEntryInputTest.kt", "EmailEntryInputTest.kt", "EmailEditInputTest.kt", "EmailPasswordInputTest.kt", "EmailSettingsInputTest.kt", "PasswordEntryInputTest.kt", "VaultToolsTest.kt", "PortablePresentationTest.kt", "VaultRenderContractTest.kt", "HardwarePageActionTest.kt"}, names
+             "VaultCardsTest.kt", "VaultPresenterTest.kt", "VaultDialogsTest.kt", "VaultFrameHostTest.kt", "VaultClockTest.kt", "VaultAppearanceTest.kt", "ManualEntryInputTest.kt", "EmailEntryInputTest.kt", "EmailEditInputTest.kt", "EmailPasswordInputTest.kt", "EmailSettingsInputTest.kt", "PasswordEntryInputTest.kt", "VaultToolsTest.kt", "PortablePresentationTest.kt", "VaultRenderContractTest.kt", "HardwarePageActionTest.kt", "HardwareAccountLabelTest.kt"}, names
         )
         # A host that paints one row at a time (the Swing table) asks for a single card; the same
         # per-entry rules must therefore be reachable without building a frame.

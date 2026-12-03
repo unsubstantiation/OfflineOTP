@@ -7536,7 +7536,12 @@ fun main() {
         val name = activity.javaClass.getDeclaredMethod("displayName", String::class.java, String::class.java)
         name.isAccessible = true
         val result = name.invoke(activity, "Example\u202e", "alice\n\u200fbob") as String
-        expect(result == "Example  / alice  bob", { "unsafe label characters were not sanitized" })
+        // The join, the character set and the bound now come from ui-model HardwareAccountLabel, so
+        // this pins the sanitised result and the property rather than a host-side spelling of it.
+        expect(result == "Example  — alice  bob", { "unsafe label characters were not sanitized" })
+        expect(result.none {
+            it.isISOControl() || it == '\u2028' || it == '\u2029' || Character.getType(it) == Character.FORMAT.toInt()
+        }, { "unsafe label characters survived sanitizing" })
         expect((name.invoke(activity, "", "") as String).isNotEmpty(), { "blank labels were not named" })
     }
 
@@ -8712,7 +8717,7 @@ fun main() {
             expect(nonCopyable.getSecret()?.all { it == 0.toByte() } != false, { "non-copyable candidate secret was not destroyed immediately" })
             val copyView = hwActivity.composeDialog as? com.fairuniversal.offlineotp.ui.host.HardwareCopyComposeView
                 ?: throw AssertionError("expected HardwareCopyComposeView on HardwareKeyActivity")
-            expect(copyView.labels == listOf("Example / alice") && copyView.selecting,
+            expect(copyView.labels == listOf("Example — alice") && copyView.selecting,
                 { "HardwareCopyComposeView must list only OATH-copyable entries, got ${copyView.labels}" })
             copyView.selectEntry(0)
             expect(!copyView.selecting && copyView.selectedIndex == 0,

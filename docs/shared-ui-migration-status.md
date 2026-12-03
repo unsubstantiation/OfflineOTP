@@ -4443,3 +4443,50 @@ Not evidenced: no desktop session, phone, emulator or key ran. The dialog change
 unexecuted (there is no Compose test runtime here), the desktop behaviour is proven against fakes, and
 whether a real touch prompt is actually withdrawn by the yubikit `CommandState` cancel hook is
 hardware behaviour that stays open in chunk 2.
+
+### Rebased branch, 2026-11-20 — the hardware account label is one rule instead of three spellings
+
+The label of an account a key lists is built from strings the key supplies, so it is attacker
+controlled: a bidi override in an issuer can reorder the row that a delete or rename confirmation
+names. Each host wrote that rule itself, and they had already drifted. The phone joined with `" / "`,
+trimmed, cut at 256 and fell back to the `hardware_unnamed` resource; the desktop joined with `" — "`,
+did not trim, cut at 512 and had no fallback at all (a key with a blank account name produced a
+dangling separator); the Swift hosts join `" — "` inline in the hardware seed picker twice, without
+dropping a blank part and with no character replacement or bound. The desktop's own test pinned the
+sanitising *behaviour* while the phone's pinned neither, so nothing compared the two.
+
+`ui-model` `HardwareAccountLabel` now owns the rule: drop blank parts, join with `" — "` (the separator
+the desktop and the Apple hosts already used), replace every control, U+2028, U+2029 and Unicode format
+character with a space, trim, bound to 256 characters and trim the cut so no trailing space survives.
+The empty case takes the host's text — that is copy, and it stays host-owned: the phone passes
+`R.string.hardware_unnamed`, the desktop passes its own `"Unnamed account"`. The Android page's
+`displayName` and the desktop `DesktopHardwareOath.rows` are now one call each; the phone's vault
+candidates in `openCopyChooser` go through the same function, so a picker row and a confirmation
+cannot disagree. The phone's label therefore changes from `GitHub / alice` to `GitHub — alice` and its
+desktop-side bound from 512 to 256 — the drift this removes, not a new decision.
+
+Evidence: `HardwareAccountLabelTest` (4 tests, in the `compile-ui` gate) covers the join with every
+blank shape, the control/line-separator/format character set, the bound including the trailing space a
+naive `take` leaves, and the host-supplied fallback. The existing desktop test
+`keyLabelsCannotSpoofDestructiveConfirmationWithDirectionalControls` now exercises the shared rule and
+still passes; removing the character replacement from it makes that test fail, and re-spelling the
+label in the Android page makes two of the new Python guards fail, so both halves have teeth.
+`test_hardware_account_label.py` (5 guards) pins the rule's constants and character set, both call
+sites, the pinned test file, and the Apple mirror record.
+
+Three guards were retargeted rather than reverted, because each pinned the duplication this change
+removes: the account-picker sandbox check now expects `Example  — alice  bob` and additionally asserts
+the surviving-string property (so a later separator change does not silently weaken it), the
+copy-chooser sandbox check expects `Example — alice`, and
+`test_hardware_key_wiring.py::test_uncertain_hotp_and_key_writes_are_not_misrepresented` no longer
+requires the activity to spell `Character.getType(...) == Character.FORMAT` itself — it pins the shared
+call and checks the character set where it now lives.
+
+The Apple copies are **recorded, not fixed**: `ComposeVaultHost.swift` still builds both hardware
+labels inline, which keeps a blank issuer's dangling separator and applies no replacement or bound.
+That file compiles only under Xcode, which this environment does not run, so
+`docs/ios-swift-kit-inventory.md` now lists it as a host-side copy of a shared rule, and the new guard
+asserts that the record still matches the Swift source.
+
+Not evidenced: no desktop session, phone, emulator or Apple runtime ran. The label is proven by unit
+tests and by the type-checked hosts, not by a rendered row.

@@ -268,6 +268,7 @@ APP_SOURCES=(
     "$KOTLIN_APP/Utilities/VaultRestoreOperation.kt"
     "$KOTLIN_APP/View/AutoFillable/AutoFillableTextInputEditText.kt"
     "$KOTLIN_APP/View/EntryEditorHost.kt"
+    "$ROOT/ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/HardwareAccountLabel.kt"
     "$ROOT/ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/HardwarePageAction.kt"
     "$ROOT/ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/TokenDisplay.kt"
     "$ROOT/ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultActions.kt"
