@@ -93,16 +93,17 @@ class VaultProjection(
      *
      * [revealedIds] holds the stable ids whose protected content is on screen; the frame contains
      * that content only for those ids. The caller must clear the set when the session locks.
-     */
-    /**
+     *
      * [detailLabel] supplies the auxiliary line shown under a revealed row's title; the default draws
      * nothing, because the desktop renderer has never shown that line. `VaultCards.detailLabel` is the
      * rule every host that does show it should pass.
      *
-     * [concealed] names the rows whose stored details are hidden. A concealed row keeps its identity
-     * and placement and loses every protected or identifying value (code, tags, artwork, counter,
-     * timings, copy and reveal affordances), so a host never re-implements that masking. It defaults
-     * to "nothing is concealed" for a host that already folds visibility into [revealedIds].
+     * A row whose entry has its own details hidden (`Entry.areDetailsVisible()` is false, persisted as
+     * `details_visible`) is always concealed: it keeps its identity and placement and loses every
+     * protected or identifying value (code, tags, artwork, counter, timings, copy and reveal
+     * affordances). [concealed] is an *extra* host policy on top of that rule, never a way around it —
+     * the desktop client used to pass nothing and render entries hidden on the phone in full, because
+     * the rule lived only in Android's lambda.
      */
     fun snapshot(
         filter: VaultFilter,
@@ -126,7 +127,7 @@ class VaultProjection(
             val entry = presentation.get(index)
             cards.add(
                 card(entry, nowSeconds, entry.getListId() in revealedIds, appearance, index,
-                    presentation.size(), concealed(entry), detailLabel)
+                    presentation.size(), concealed(entry) || !entry.areDetailsVisible(), detailLabel)
             )
         }
         val all = entries.getEntries()

@@ -613,10 +613,14 @@ class ComposeUiWiringTest(unittest.TestCase):
 
     def test_android_frame_bridge_keeps_async_publication_and_live_identity_checks(self):
         controller = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/View/AndroidVaultController.kt").read_text()
-        # One projection per unlocked session, and the concealment policy is the shared one: the
-        # frame is read, never rebuilt per call, and Android applies no filter of its own here.
+        # One projection per unlocked session, and the concealment rule is the shared one: the frame
+        # is read, never rebuilt per call, Android applies no filter of its own here, and the entry's
+        # own hidden state is applied by the frame rather than by this host's lambda.
         self.assertIn("private val projection = VaultProjection(entries, presentation)", controller)
-        self.assertIn("concealed = { !it.areDetailsVisible() }", controller)
+        self.assertIn("concealed(entry) || !entry.areDetailsVisible()",
+                      (MODEL_MAIN / "vault/VaultProjection.kt").read_text())
+        self.assertNotIn("concealed =", controller)
+        self.assertIn("detailLabel = VaultCards::detailLabel", controller)
         self.assertNotIn("VaultProjection(entries, presentation).snapshot(", controller)
         self.assertNotIn(".applyFilter(", controller)
         # The selection-to-filter mapping and the auxiliary line are the frame's now: Android picks
@@ -756,8 +760,9 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertIn("strings.customPeriod(it)", widgets)
         self.assertIn("Text(text = customPeriodLabel", shared_widgets)
         controller = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/View/AndroidVaultController.kt").read_text()
-        self.assertIn("concealed = { !it.areDetailsVisible() }", controller)
-        # The masking itself lives in the shared frame, so no host copies cards to hide a period.
+        # The masking itself lives in the shared frame, so no host copies cards to hide a period and
+        # no host passes a concealment lambda that could disagree with the frame's own rule.
+        self.assertNotIn("concealed = {", controller)
         self.assertIn("customPeriodSeconds = null", (MODEL_MAIN / "vault/VaultProjection.kt").read_text())
         self.assertNotIn("customPeriodSeconds = null", controller)
 

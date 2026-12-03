@@ -844,11 +844,11 @@ class AndroidVaultController(
             val revealed = shown.filter { composeRevealed(it) }.map { it.getListId() }.toSet()
             val appearance = composeAppearance()
             // Concealment and the auxiliary line are applied inside the frame, so no host copies
-            // cards afterwards and no host indexes back into its own list to find the entry.
+            // cards afterwards and no host indexes back into its own list to find the entry. The
+            // concealment rule is the entry's own hidden state, so the host passes no policy.
             val state = projection.snapshot(
                 filter = filter, nowMillis = nowMillis, revealedIds = revealed,
                 appearance = appearance, strings = strings,
-                concealed = { !it.areDetailsVisible() },
                 detailLabel = VaultCards::detailLabel
             )
             val targets = shown.associate { it.getListId() to EntryActionTarget(it, generation) }

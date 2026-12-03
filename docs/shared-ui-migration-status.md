@@ -3930,3 +3930,39 @@ a failure is a real race, not a bad coin flip.
 
 Validation: 448 core tests (5 new), 963 Python checks, sandbox app checks, boundaries and whitespace
 clean. These are thread-level tests on the JVM: no real hardware, no Android runtime.
+
+### Rebased branch, 2026-11-20 — the privacy rule belongs to the frame, and the desktop could not enforce it
+
+`details_visible` is a persisted per-entry flag (`Entry.areDetailsVisible()`, written by the Android
+privacy toggle and by `EntryEditor.setDetailsVisible` on desktop). Chunk 6a moved concealment into
+`VaultProjection`, but it left the *rule* in the caller: `snapshot(concealed = { ... })` defaulted to
+"nothing is concealed" and Android passed `{ !it.areDetailsVisible() }`. Every other frame consumer —
+`VaultPresenter.frame`, and therefore both desktop hosts and `VaultSessionState` — passed nothing, so
+a row the user hid on the phone rendered in full on desktop: code, tags, artwork, counter, timings,
+copy affordances, the auxiliary line. The one statement of the rule lived in a host lambda, which is
+exactly the split this migration exists to remove.
+
+The frame now owns it. `VaultProjection.card` conceals when
+`concealed(entry) || !entry.areDetailsVisible()`, so a host policy can add rows to the concealed set
+but can never turn the entry's own hidden state off; Android's lambda is gone and the desktop hosts
+needed no change. `VaultPresenterTest` pins the desktop half end to end: a hidden entry is masked,
+the row keeps exactly one command (`reveal`), dispatching it writes `details_visible` through the
+host's `revealChanged`, and the next frame shows the code — hiding again writes the flag back. That
+path already existed in `ComposeMain`; without the frame rule it was never reached because nothing
+was ever concealed.
+
+Consequence, stated plainly: a desktop vault entry whose `details_visible` is absent or false now
+starts masked, exactly as it already did on Android, and the first reveal persists the flag. The
+test fixtures that assert on a code now say `setDetailsVisible(true)` — they describe the
+post-reveal state — while the privacy tests set the flag to false explicitly.
+
+Not shared, and not evidenced: Android's own `toggleComposeReveal` recovery path, its preference
+keys and the Compose card renderers are host code and were only type-checked here; the Apple hosts
+do not render through `VaultProjection` at all (the Swift kit and the Kotlin `iosMain` host build
+their own rows), so this change neither fixes nor breaks their masking, and no Apple or Android
+build or device run backs any of this.
+
+Validation: 386 ui-model frame tests (2 new: a hidden row is masked with no host policy and one
+cannot unmask it; the presenter's reveal-then-persist recovery), 448 core tests, 474 desktop tests
+passed (2 skipped), 963 Python checks (the two Compose guards that pinned Android's lambda now pin
+the frame's rule and Android's silence), sandbox app checks, boundaries and whitespace clean.
