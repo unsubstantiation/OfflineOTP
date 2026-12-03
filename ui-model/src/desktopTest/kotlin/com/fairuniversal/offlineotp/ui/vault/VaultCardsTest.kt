@@ -72,8 +72,8 @@ class VaultCardsTest {
         val entry = totp().apply { updateOTPAt(60L, true) }
         for (size in listOf(0, 2, 3, 4, 10)) {
             val card = VaultCards.of(entry, 60_000L, appearance = VaultAppearance(tokenGroupSize = size))
-            assertEquals(com.fairuniversal.offlineotp.Utilities.TokenFormat.groupFromRight(entry.getCurrentOTP(), size), card.token)
-            assertEquals(com.fairuniversal.offlineotp.Utilities.TokenFormat.groupFromRight(entry.getPrevOTP(), size), card.previousToken)
+            assertEquals(com.fairuniversal.offlineotp.ui.portable.PortableCodeFormat.grouped(entry.getCurrentOTP()!!, size), card.token)
+            assertEquals(com.fairuniversal.offlineotp.ui.portable.PortableCodeFormat.grouped(entry.getPrevOTP()!!, size), card.previousToken)
         }
         assertNull(VaultCards.of(entry, 60_000L, appearance = VaultAppearance(showPreviousToken = false)).previousToken)
     }

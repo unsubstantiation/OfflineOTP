@@ -598,7 +598,7 @@ class ComposeUiWiringTest(unittest.TestCase):
                            "hideCountdownWhenMasked = settings.getTapToReveal()"):
             self.assertIn(expression, controller)
         tools = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/Tools.kt").read_text()
-        self.assertIn("TokenFormat.groupFromRight(s, chunkSize)", tools)
+        self.assertIn("PortableCodeFormat.grouped(it, chunkSize)", tools)
         widgets = (UI_MAIN / "vault/VaultComponents.kt").read_text() + card_render_chain()
         self.assertIn("card.hasCountdown && card.showCountdown", widgets)
 

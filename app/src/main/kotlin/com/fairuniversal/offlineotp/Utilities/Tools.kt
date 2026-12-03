@@ -51,9 +51,9 @@ object Tools {
     @JvmStatic
     fun formatTokenString(token: Int, digits: Int): String = TokenFormat.formatTokenString(token, digits)
 
-    /** Splits the token into groups of [chunkSize] characters. */
+    /** Groups the token from the right at [chunkSize] characters, the rule every host uses. */
     @JvmStatic fun formatToken(s: String?, chunkSize: Int): String? =
-        TokenFormat.groupFromRight(s, chunkSize)
+        s?.let { com.fairuniversal.offlineotp.ui.portable.PortableCodeFormat.grouped(it, chunkSize) }
 
     /** The current date/time in the format used for backup file names. */
     @JvmStatic fun getDateTimeString(): String =

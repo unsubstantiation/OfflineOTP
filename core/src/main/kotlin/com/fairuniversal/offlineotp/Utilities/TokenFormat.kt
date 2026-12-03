@@ -4,24 +4,13 @@ import java.text.NumberFormat
 import java.util.Locale
 
 /**
- * Pure-JVM token formatting, free of any Android dependency so it can live in the shared core.
- * The Android [Tools] facade keeps a delegating entry point for its existing callers.
+ * Pure-JVM number formatting, free of any Android dependency so it can live in the shared core.
+ *
+ * Grouping is *not* here: a code's grouping is display policy that the Apple host needs too, so it
+ * lives once in `ui-contract` `PortableCodeFormat.grouped` and both JVM hosts call it (the Android
+ * [Tools] facade and `TokenDisplay`). This object only formats a counter into digits.
  */
 object TokenFormat {
-    /** Android-compatible grouping from the right, including alphabetic codes and short prefixes. */
-    @JvmStatic
-    fun groupFromRight(code: String?, chunkSize: Int): String? {
-        if (chunkSize <= 0 || code == null) return code
-        val grouped = StringBuilder()
-        var index = code.length
-        while (index > 0) {
-            grouped.insert(0, code.substring(maxOf(index - chunkSize, 0), index))
-            grouped.insert(0, " ")
-            index -= chunkSize
-        }
-        return grouped.toString().trim()
-    }
-
     /** Formats the token with leading zeros (without grouping separators). */
     @JvmStatic
     fun formatTokenString(token: Int, digits: Int): String {

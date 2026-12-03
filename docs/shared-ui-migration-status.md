@@ -4715,3 +4715,43 @@ reverting one desktop reader to `valueOf` fails the desktop test and the guard.
 Not evidenced: no phone, desktop window or real preferences document ran through the UI. That a
 phone-exported file is written with lower-case tokens is read from the resource values and the seeding
 code, not from an exported file; the exchange is exercised at the controller and store level here.
+
+### Rebased branch, 2026-11-20 — a code is grouped the same way on every host
+
+One eight-digit code read three ways. The phone grouped from the right at the configured size —
+`18948850` was `18 948 850`, a Steam code `7BCDF` was `7B CDF`. The Apple host chunked the same string
+from the left — `189 488 50`, `7BC DF`. The desktop, when the user had never chosen a size, split 6-
+and 8-digit numeric codes into halves and left every other code alone — `1894 8850`, `7BCDF`. All three
+read the same portable preference (`ui_split_group_size`, `0`/`2`/`3`), so they disagreed about what
+the user had already chosen, and the desktop's "never chosen" case was a fourth rule rather than the
+default size the other two hosts use.
+
+`ui-contract` `PortableCodeFormat.grouped` is now the one rule: right-aligned chunks at the configured
+size, `DEFAULT_GROUP_SIZE` (3) when nothing was chosen, `groupSize <= 0` shown ungrouped. It also gained
+`normalizeGroupSize`, the `0`/`2`/`3`-else-default reading the three hosts each spelled themselves. The
+desktop reaches it through `TokenDisplay.group` (the halves branch and `MAX_GROUPED_DIGITS` are gone),
+the Apple host already called it and now gets the right-aligned answer, and `core` `TokenFormat` lost
+its duplicate `groupFromRight` — the Android facade `Tools.formatToken` delegates to the shared rule
+instead, so the legacy phone card and the Compose card cannot disagree either.
+
+Behaviour that changes, deliberately: an eight-digit code reads `12 345 678` on the desktop and the
+iPhone (it was `1234 5678` and `123 456 78`), a Steam or mOTP code reads `7B CDF` / `693 ae2` (it was
+`7BCDF` / `693 ae2` on the desktop and `7BC DF` on the iPhone), and a 7-digit code is now grouped
+(`1 234 567`) rather than shown whole on the desktop. The phone's rendering is unchanged, the stored
+value is untouched, and grouping still happens only on the way to the screen: the copy and speak paths
+are separate and still take the stored digits.
+
+Evidence: `PortableCodeFormatTest` (the Apple-facing table, now asserting `18 948 850` and `2K M2P`) and
+`TokenDisplayTest` (three tests replacing six) both run in the `compile-ui` gate, and the latter now
+compares the desktop's answer to the shared rule for every shape it covers, including the unchosen
+case. `Checks.kt` already pinned the Android answer — `Tools.formatToken("12345678", 3) == "12 345 678"`
+— and passes against the delegated implementation. `test_code_grouping.py` (6 guards) pins the
+right-aligned rule and the absence of `code.chunked(`, the three stored-size readers agreeing on
+`0`/`2`/`3`-else-3, the default size being 3 in the resource, the Apple fallback and the constant, the
+two Apple call sites passing `store.tokenGroupSize`, the absence of `groupFromRight`, and the pinned
+tests. `compile-ui` moves 398 → 395 frame-layer tests because three assertions became one shared
+comparison.
+
+Not evidenced: no phone, desktop window or Apple runtime ran. The Apple change is the same Kotlin
+function it already called, re-implemented in shared code, so it carries the same "not compiled here"
+caveat as the rest of the Swift-side record; nothing shows a rendered card.
