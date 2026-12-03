@@ -3910,3 +3910,23 @@ deleted type is gone and unreferenced (word-boundary match, so the stale test na
 positive); the kit holds no Swift cryptography or token generation and the provider is `IosVaultCrypto`;
 and the inventory keeps its explicit "cannot be deleted here" limits. No Swift was built or run: this is
 a source inventory, and it says so.
+
+### Rebased branch, chunk 5b — the handoff under contention
+
+`OperationHandoff` now carries live PINs, vault keys and detached entries on both JVM clients, so its
+rules needed evidence beyond one-call-at-a-time tests. `OperationHandoffConcurrencyTest` pins three
+invariants under real threads, 200 rounds each with eight racers released together:
+
+* **one taker** — only one thread ever receives the input, and an input a worker holds is never wiped
+  from under it;
+* **one outcome** — an offered result is either delivered once or released once, never both and never
+  neither, when `offer` and `cancel` race;
+* **idempotent cancellation** — four threads cancelling at once wipe the input at most once.
+
+A fourth test drives all four entry points against each other for 20 rounds with a ten-second future
+timeout, so a leaked lock shows up as a failure instead of a hung suite. Every assertion is an
+invariant that holds for all interleavings, which is why repetition here cannot make the test flaky:
+a failure is a real race, not a bad coin flip.
+
+Validation: 448 core tests (5 new), 963 Python checks, sandbox app checks, boundaries and whitespace
+clean. These are thread-level tests on the JVM: no real hardware, no Android runtime.
