@@ -3966,3 +3966,47 @@ Validation: 386 ui-model frame tests (2 new: a hidden row is masked with no host
 cannot unmask it; the presenter's reveal-then-persist recovery), 448 core tests, 474 desktop tests
 passed (2 skipped), 963 Python checks (the two Compose guards that pinned Android's lambda now pin
 the frame's rule and Android's silence), sandbox app checks, boundaries and whitespace clean.
+
+### Rebased branch, 2026-11-20 — async search: the rules are shared, the executor is not
+
+The open item was phrased as a choice between "Android keeps its async, revision-checked search
+publication" and "a session-scoped `VaultPresenter`". Reading the code shows the premise was too
+broad: there is no second search implementation to retire.
+
+`EntryListPresentation` already owns both halves of the rule. `search()` snapshots the revision, sort
+mode and category under the presentation monitor, releases it, and collects a *borrowed* projection
+(`EntryList.getFilteredEntries` is `@Synchronized`, so a background collector cannot read a list that
+is being mutated). `publishSearch()` admits on the monitor under four conditions — same owner, same
+revision, same query, same search fields — swaps the displayed list in one assignment and closes a
+refused result. Both consumers already go through it: the shared frame
+(`VaultProjection.applyFilter`) synchronously, and Android's `EntryFilter` from an
+`android.widget.Filter` worker. Android adds only session admission on publication (`filter !== this`,
+`VaultSession.isCurrent(epoch)`, key identity) under `VaultSession.MutationLock`, because the vault
+generation and key identity are its session model, not a presentation property.
+
+**Decision: keep it that way.** Moving the executor into `ui-model` would mean shipping a thread
+abstraction into a module that has no wall clock, no `expect` and no threading, to serve exactly one
+asynchronous host — the desktop hosts and the Apple rows search synchronously on the caller's thread.
+What was missing was a statement of the boundary, plus evidence that the shared rules survive
+concurrent use, so both are now pinned.
+
+`EntryListSearchPublicationConcurrencyTest` (core, 2 tests) runs the Android shape with one writer:
+three background collectors call `search()` and close what they collect while the publisher flips
+query, refreshes tags, invalidates and publishes 200 times. Published rows must always answer the
+query that was current at publication, a result invalidated between collection and publication must
+be refused *and closed*, and the presentation must stay usable afterwards. The second test holds a
+collected result across `invalidateSearch()` + `clear()` and asserts the late result is refused and
+closed rather than adopted behind a locked vault.
+
+`test_vault_search_publication.py` (7 guards) pins the four admission conditions, that refusal closes
+before returning false, that collection happens off the monitor, that only the frame and Android
+publish, that Android's worker never mutates the presentation, that no shared module grows a
+`Filter`/`performFiltering`, and that `getFilteredEntries` stays synchronized. It was probed with an
+injected `SearchResult` construction in `ui-model` and failed, so it is not vacuous.
+
+Not evidenced: Android's `Filter` thread behaviour is unchanged and untested here — no emulator or
+device run; the concurrency tests are JVM threads over the same shared class, not the Android
+framework's worker.
+
+Validation: 450 core tests (2 new), 963 Python checks (7 new), sandbox app checks, boundaries and
+whitespace clean.
