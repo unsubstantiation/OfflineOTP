@@ -3844,3 +3844,33 @@ checks (the Android frame guard now requires `VaultFilter.of(` and `detailLabel 
 and forbids copying cards), sandbox app checks green with the Android sources compiled, boundaries and
 whitespace clean. No device ran the vault screen: the Android frame is compile-and-source evidence
 only, as before.
+
+### Rebased branch, chunk 4a/5b follow-up — the rest of the desktop's worker handoffs
+
+The hardware slice left a named remainder: the non-hardware desktop operations still carried their
+own `Work`/`Credentials` classes with the same four rules. Seven of them are now on the shared owner —
+`DesktopFileImport` (a decode), `DesktopEncryptedRestore` (a decryption), `DesktopArchiveExport`,
+`DesktopEmailExport` and `DesktopEncryptedExport` (writes), `DesktopDetachedSave` (a detached save)
+and `DesktopPasswordChange` (a rekey).
+
+The interesting part is what did *not* move. Three of those operations answer two different
+questions, and they were tangled in the same private class:
+
+* **may this session still write at all?** — `InterchangeWorkflow`, keyed on the session generation,
+  with `consume`/`current` and its own cancel. That is authority, and it stays its own object;
+* **does the worker own the bytes yet?** — a one-shot buffer handoff with a wipe. That is the shared
+  `OperationHandoff`.
+
+Folding either into the other would have made a session-generation question look like a buffer
+question, so the new `Work` classes hold both and the guard pins the separation. `DesktopDetachedSave`
+keeps its `DesktopWriteGate.Lease` the same way: the lease decides whether a write may start, and the
+handoff owns the snapshot while it waits — a refused lease deliberately leaves the snapshot owned
+here so `cancel()` still destroys it.
+
+Validation: 476 desktop tests passed (2 skipped) with all seven operations rewired and their
+behaviour unchanged — the only test edit was one reflection walk, because the revocable key copy it
+checks is now inside the handoff (`work -> handoff -> held`) rather than a private field; 959 Python
+checks (4 new guards: every worker operation uses the shared handoff and keeps no `@Synchronized`
+take/offer copy, the four shared rules are intact, a refused offer is released outside the lock,
+generation authority stays separate, and restore still runs `RestoreWorkflow`), sandbox app checks,
+boundaries and whitespace clean.

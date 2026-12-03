@@ -6,6 +6,8 @@ import com.fairuniversal.offlineotp.Utilities.BoundedInputReader
 import com.fairuniversal.offlineotp.Utilities.EncryptedBackupCodec
 import com.fairuniversal.offlineotp.Utilities.InputPolicy
 import com.fairuniversal.offlineotp.domain.RestoreWorkflow
+import com.fairuniversal.offlineotp.Utilities.JvmOperationLock
+import com.fairuniversal.offlineotp.domain.OperationHandoff
 import java.io.File
 import java.util.concurrent.Executor
 
@@ -30,16 +32,15 @@ class DesktopEncryptedRestore(
         internal var ticket = 0L
         val count: Int? get() = entries?.size
     }
-    private class Work(private var password: String?) {
-        private var cancelled = false
-        private var result: ArrayList<Entry>? = null
-        @Synchronized fun takePassword(): String? = password.also { password = null }
-        @Synchronized fun offer(entries: ArrayList<Entry>): Boolean {
-            if (cancelled) { destroy(entries); return false }
-            result = entries; return true
-        }
-        @Synchronized fun take(): ArrayList<Entry>? = result.also { result = null }
-        @Synchronized fun cancel() { cancelled = true; password = null; result?.let(::destroy); result = null }
+    /** One decryption: the shared handoff owns the password handoff and the entries it offered. */
+    private class Work(password: String) {
+        val handoff = OperationHandoff<String, ArrayList<Entry>>(
+            password, JvmOperationLock(), wipe = {},
+            discard = { entries -> entries.forEach { it.destroy() }; entries.clear() })
+        fun takePassword(): String? = handoff.take()
+        fun offer(entries: ArrayList<Entry>): Boolean = handoff.offer(entries)
+        fun take(): ArrayList<Entry>? = handoff.takeResult()
+        fun cancel() { handoff.cancel() }
     }
     var pending: Request? = null
         private set

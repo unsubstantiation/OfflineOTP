@@ -1,6 +1,8 @@
 package com.fairuniversal.offlineotp.desktop.control
 
 import com.fairuniversal.offlineotp.Database.Entry
+import com.fairuniversal.offlineotp.Utilities.JvmOperationLock
+import com.fairuniversal.offlineotp.domain.OperationHandoff
 import java.io.File
 import java.util.concurrent.Executor
 
@@ -23,16 +25,15 @@ open class DesktopFileImport<Input : Any>(
         val count: Int? get() = entries?.size
         val choiceLabels: List<String> get() = entries?.map { "[${if (it.isSshKey()) "Key" else "Session"}] ${it.getLabel()}" } ?: emptyList()
     }
-    private class Work<Input : Any>(private var input: Input?) {
-        private var cancelled = false
-        private var result: ArrayList<Entry>? = null
-        @Synchronized fun takeInput(): Input? = input.also { input = null }
-        @Synchronized fun offer(entries: ArrayList<Entry>): Boolean {
-            if (cancelled) { destroy(entries); return false }
-            result = entries; return true
-        }
-        @Synchronized fun take(): ArrayList<Entry>? = result.also { result = null }
-        @Synchronized fun cancel() { cancelled = true; input = null; result?.let(::destroy); result = null }
+    /** One decode: the shared handoff owns its one-shot input and the entries it offered. */
+    private class Work<Input : Any>(input: Input) {
+        val handoff = OperationHandoff<Input, ArrayList<Entry>>(
+            input, JvmOperationLock(), wipe = {},
+            discard = { entries -> entries.forEach { it.destroy() }; entries.clear() })
+        fun takeInput(): Input? = handoff.take()
+        fun offer(entries: ArrayList<Entry>): Boolean = handoff.offer(entries)
+        fun take(): ArrayList<Entry>? = handoff.takeResult()
+        fun cancel() { handoff.cancel() }
     }
     var pending: Request? = null
         private set

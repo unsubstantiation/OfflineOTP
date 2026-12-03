@@ -1,0 +1,85 @@
+"""Guards for the desktop operations that cross a worker boundary (chunks 4a and 5b).
+
+Every desktop operation that hands something to a worker had grown its own private `Work`/`Attempt`
+class with the same four rules: the input is taken once, the result is offered once, a cancellation
+wipes what the host still holds, and the result is taken once. Chunk 5b moved the hardware ones onto
+`domain/OperationHandoff`; this covers the rest of the control package — file import, encrypted
+restore, the three exporters, the detached save and the rekey.
+
+Two of those also carry a *different* rule that stays where it is: `InterchangeWorkflow` is the
+session-generation authority for an export (may this generation still write at all?), which is not a
+handoff question. The guard pins that the two stay separate, so a later cleanup does not fold
+authority into the handoff or the reverse.
+"""
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+CONTROL = ROOT / "desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/control"
+SHARED = ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/OperationHandoff.kt"
+
+HANDOFF_OWNERS = (
+    "DesktopFileImport.kt",
+    "DesktopEncryptedRestore.kt",
+    "DesktopArchiveExport.kt",
+    "DesktopEmailExport.kt",
+    "DesktopEncryptedExport.kt",
+    "DesktopDetachedSave.kt",
+    "DesktopPasswordChange.kt",
+    "DesktopHardwareCopy.kt",
+    "DesktopHardwareEnrollment.kt",
+    "DesktopHardwareOath.kt",
+    "DesktopHardwareUnlock.kt",
+    "DesktopUnlockOperation.kt",
+)
+
+# `@Synchronized` methods here would be a private copy of the shared rules again.
+PRIVATE_HANDOFF = (
+    "@Synchronized fun take(",
+    "@Synchronized fun takeInput(",
+    "@Synchronized fun takePassword(",
+    "@Synchronized fun takeResult(",
+    "@Synchronized fun offer(",
+)
+
+
+def read(path: Path) -> str:
+    return path.read_text(encoding="utf-8")
+
+
+class DesktopOperationHandoffTest(unittest.TestCase):
+    def test_every_worker_operation_uses_the_shared_handoff(self):
+        for name in HANDOFF_OWNERS:
+            source = read(CONTROL / name)
+            self.assertIn("OperationHandoff", source, name)
+            self.assertIn("JvmOperationLock", source, name)
+            for legacy in PRIVATE_HANDOFF:
+                self.assertNotIn(legacy, source, f"{name} still keeps a private handoff ({legacy})")
+
+    def test_the_shared_owner_keeps_the_four_rules(self):
+        shared = read(SHARED)
+        for rule in ("fun take(): I?", "fun offer(value: R): Boolean", "fun takeResult(): R?",
+                     "fun cancel()", "fun isCanceled(): Boolean"):
+            self.assertIn(rule, shared)
+        # A refused offer is released by the owner, and cleanup never runs under its lock: a discard
+        # may close a vault, so releasing it inside the lock would invert lock order with the host.
+        self.assertGreater(shared.index("if (!accepted) discard(value)"),
+                           shared.index("val accepted = locked {"))
+        self.assertGreater(shared.index("input?.let(wipe)"), shared.index("lock.unlock()"))
+
+    def test_generation_authority_stays_separate_from_the_handoff(self):
+        for name in ("DesktopArchiveExport.kt", "DesktopEmailExport.kt", "DesktopEncryptedExport.kt"):
+            source = read(CONTROL / name)
+            # The workflow decides whether this session may still write; the handoff owns the bytes.
+            self.assertIn("InterchangeWorkflow(generation)", source, name)
+            self.assertIn("delivery.consume(generation, ready)", source, name)
+            self.assertIn("if (!delivery.consume(generation, ready)) { cancel(); return null }", source, name)
+
+    def test_restore_still_runs_the_shared_workflow(self):
+        source = read(CONTROL / "DesktopEncryptedRestore.kt")
+        self.assertIn("RestoreWorkflow()", source)
+        self.assertIn("OperationHandoff<String, ArrayList<Entry>>", source)
+
+
+if __name__ == "__main__":
+    unittest.main()

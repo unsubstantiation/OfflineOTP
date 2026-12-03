@@ -1,6 +1,8 @@
 package com.fairuniversal.offlineotp.desktop.control
 
 import com.fairuniversal.offlineotp.Database.Entry
+import com.fairuniversal.offlineotp.Utilities.JvmOperationLock
+import com.fairuniversal.offlineotp.domain.OperationHandoff
 import java.util.concurrent.Executor
 import javax.crypto.SecretKey
 
@@ -23,12 +25,15 @@ class DesktopDetachedSave(private val worker: Executor, private val dispatch: (R
     private class Snapshot(val key: OwnedKey, val entries: ArrayList<Entry>) {
         fun destroy() { entries.forEach { it.destroy() }; entries.clear(); key.destroy() }
     }
-    private class Work(private var snapshot: Snapshot?, val lease: DesktopWriteGate.Lease) {
-        @Synchronized fun take(): Snapshot? {
+    /** One save: the shared handoff owns the detached snapshot until the worker takes it. */
+    private class Work(snapshot: Snapshot, val lease: DesktopWriteGate.Lease) {
+        val handoff = OperationHandoff<Snapshot, Unit>(snapshot, JvmOperationLock(), wipe = { it.destroy() })
+        fun take(): Snapshot? {
+            // A refused lease keeps the snapshot owned here, so a cancellation must still destroy it.
             if (!lease.start()) return null
-            return snapshot.also { snapshot = null }
+            return handoff.take()
         }
-        @Synchronized fun cancel() { snapshot?.destroy(); snapshot = null; lease.abandon() }
+        fun cancel() { handoff.cancel(); lease.abandon() }
     }
     private var closed = false
     private var work: Work? = null

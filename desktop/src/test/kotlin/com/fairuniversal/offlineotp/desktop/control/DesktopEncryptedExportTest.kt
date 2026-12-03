@@ -80,8 +80,11 @@ class DesktopEncryptedExportTest {
         try {
             exporter.open(target); val first = exporter.pending!!
             assertTrue(exporter.submitSnapshot(first))
+            // The revocable key copy now lives inside the shared handoff (5b), so the test walks
+            // work -> handoff -> held to reach the same buffer it asserted was wiped before.
             val task = exporter.javaClass.getDeclaredField("work").apply { isAccessible = true }.get(exporter)
-            val input = task.javaClass.getDeclaredField("input").apply { isAccessible = true }.get(task)
+            val handoff = task.javaClass.getDeclaredField("handoff").apply { isAccessible = true }.get(task)
+            val input = handoff.javaClass.getDeclaredField("held").apply { isAccessible = true }.get(handoff)
             val key = input.javaClass.getDeclaredField("key").apply { isAccessible = true }.get(input) as ByteArray
             exporter.dismiss(first); assertTrue(key.all { it == 0.toByte() }); worker.runNext()
             assertEquals(0, calls); assertFalse(target.exists())
