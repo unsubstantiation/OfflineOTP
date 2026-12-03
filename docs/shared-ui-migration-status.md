@@ -4490,3 +4490,31 @@ asserts that the record still matches the Swift source.
 
 Not evidenced: no desktop session, phone, emulator or Apple runtime ran. The label is proven by unit
 tests and by the type-checked hosts, not by a rendered row.
+
+### Rebased branch, 2026-11-20 — a copy candidate is named by the same rule as a listed account
+
+Extracting the account label exposed the same rule's second context: the entry a user picks to export
+to the key. The phone ran the picker's labels through the account rule and showed no type; the desktop
+spelled `"$issuer — $label ($type)"` inline, so a blank issuer produced a dangling separator and a
+control or bidi character in an imported entry's issuer reached the row unsanitised — the one place
+left where nothing bounded an attacker-controlled label. Both listed the same vault, in two shapes.
+
+`HardwareAccountLabel.forCopy` now composes the candidate's label from the same account rule plus the
+entry's own protocol token (`TOTP`/`HOTP`, never a translated string), and both hosts call it. The
+phone therefore gains the type it never showed, and the desktop gains the sanitising, the blank-part
+handling and the bound it never had — one rule with one behaviour instead of two shapes that each
+looked right on its own host. The suffix is dropped for an empty type, so a host that offers a
+non-OTP candidate still gets a plain label.
+
+Evidence: `HardwareAccountLabelTest` gained a fifth test (5 now, in the `compile-ui` gate) covering the
+suffixed label, a blank issuer, the sanitising and bound carried through the suffix, an empty type, and
+the case where only the type survives (which must still name the account, not produce a bare
+`(HOTP)`). Re-spelling the desktop's inline template fails the new Python guard, which also pins both
+call sites and the host fallback copy. One sandbox check was retargeted, not reverted: the copy-chooser
+check now expects `Example — alice (TOTP)`.
+
+Not fixed, still recorded: the Apple seed picker builds its own labels inline
+(`ComposeVaultHost.swift`, two places) without a type, blank handling, replacement or bound; that is in
+the Swift kit inventory as a host-side copy of this rule and cannot be compiled here.
+
+Not evidenced: no desktop session, phone, emulator or Apple runtime ran, and no key was present.

@@ -5,6 +5,7 @@ import com.fairuniversal.offlineotp.Utilities.HardwareOathClient
 import com.fairuniversal.offlineotp.Utilities.InputPolicy
 import com.fairuniversal.offlineotp.Utilities.JvmOperationLock
 import com.fairuniversal.offlineotp.domain.OperationHandoff
+import com.fairuniversal.offlineotp.ui.vault.HardwareAccountLabel
 import java.util.concurrent.Executor
 
 /** Explicit seed-export authority. A worker receives a detached entry, never a live vault entry. */
@@ -13,11 +14,15 @@ class DesktopHardwareCopy(private val state: DesktopVaultState, private val work
     private val copy: (CharArray?, Entry, HardwareKeyManager.CancelToken) -> HardwareKeyManager.Result<Unit>) {
     enum class Status { SELECT, CONFIRM, WRITING, COPIED, FAILED, NO_KEY }
     private companion object {
+        /** Host copy for a vault entry that carries neither an issuer nor a label. */
+        const val UNNAMED = "Unnamed account"
         const val INTERRUPTED =
             "Copy canceled. The account may already be written to the key; read the key before retrying. Vault unchanged."
     }
     class Request internal constructor(internal val entries: List<Entry>) {
-        val labels = entries.map { "${it.getIssuer()} — ${it.getLabel()} (${it.getType()})" }
+        val labels = entries.map {
+            HardwareAccountLabel.forCopy(it.getIssuer(), it.getLabel(), it.getType().toString(), UNNAMED)
+        }
         var selected = -1
             internal set
         var status = Status.SELECT

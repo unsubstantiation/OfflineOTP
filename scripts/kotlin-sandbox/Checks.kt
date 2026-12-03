@@ -8717,7 +8717,7 @@ fun main() {
             expect(nonCopyable.getSecret()?.all { it == 0.toByte() } != false, { "non-copyable candidate secret was not destroyed immediately" })
             val copyView = hwActivity.composeDialog as? com.fairuniversal.offlineotp.ui.host.HardwareCopyComposeView
                 ?: throw AssertionError("expected HardwareCopyComposeView on HardwareKeyActivity")
-            expect(copyView.labels == listOf("Example — alice") && copyView.selecting,
+            expect(copyView.labels == listOf("Example — alice (TOTP)") && copyView.selecting,
                 { "HardwareCopyComposeView must list only OATH-copyable entries, got ${copyView.labels}" })
             copyView.selectEntry(0)
             expect(!copyView.selecting && copyView.selectedIndex == 0,

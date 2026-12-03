@@ -58,6 +58,19 @@ class HardwareAccountLabelGuardTest(unittest.TestCase):
         self.assertNotIn('joinToString(" — ")', self.desktop)
         self.assertNotIn(".take(512)", self.desktop)
 
+    def test_copy_candidates_use_the_same_rule_plus_the_type(self):
+        self.assertIn("fun forCopy(issuer: String?, account: String?, type: String, unnamed: String): String",
+                      self.rule)
+        self.assertIn('return if (token.isEmpty()) base else "$base ($token)"', self.rule)
+        self.assertIn("HardwareAccountLabel.forCopy(it.getIssuer(), it.getLabel(), it.getType().toString(),",
+                      self.android)
+        copy = (ROOT / "desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/control/DesktopHardwareCopy.kt").read_text()
+        self.assertIn("HardwareAccountLabel.forCopy(it.getIssuer(), it.getLabel(), it.getType().toString(), UNNAMED)",
+                      copy)
+        self.assertIn('const val UNNAMED = "Unnamed account"', copy)
+        # The desktop used to spell the label inline, unsanitised and without dropping a blank part.
+        self.assertNotIn('${it.getLabel()} (${it.getType()})', copy)
+
     def test_the_round_trip_is_pinned_off_device(self):
         self.assertTrue(MODEL_TEST.is_file(), "the label test must exist in the frame layer")
         self.assertIn('"HardwareAccountLabelTest.kt"', PINNED.read_text())

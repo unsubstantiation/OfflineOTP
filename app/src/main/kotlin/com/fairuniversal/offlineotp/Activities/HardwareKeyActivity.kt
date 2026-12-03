@@ -387,7 +387,10 @@ class HardwareKeyActivity : BaseActivity() {
             showHardwareStatus(R.string.hardware_no_candidates)
             return
         }
-        val names = candidates.map { displayName(it.getIssuer(), it.getLabel()) }
+        val names = candidates.map {
+            HardwareAccountLabel.forCopy(it.getIssuer(), it.getLabel(), it.getType().toString(),
+                getString(R.string.hardware_unnamed))
+        }
         lateinit var copyView: HardwareCopyComposeView
         copyView = HardwareCopyComposeView(
             activity = this,

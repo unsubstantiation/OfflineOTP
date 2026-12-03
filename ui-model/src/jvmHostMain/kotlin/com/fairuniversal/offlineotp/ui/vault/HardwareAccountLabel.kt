@@ -40,4 +40,16 @@ object HardwareAccountLabel {
         }.joinToString("").trim().take(MAX_CHARS).trimEnd()
         return plain.ifEmpty { unnamed }
     }
+
+    /**
+     * The label of a vault entry offered for copying to a key: the same account label plus the type
+     * the key will hold, because HOTP advances its counter independently of the app's copy and the
+     * user is about to choose between two entries that may look alike. [type] is the entry's own
+     * protocol token (never a translated string), and an empty one simply adds nothing.
+     */
+    fun forCopy(issuer: String?, account: String?, type: String, unnamed: String): String {
+        val base = of(issuer, account, unnamed)
+        val token = type.trim()
+        return if (token.isEmpty()) base else "$base ($token)"
+    }
 }
