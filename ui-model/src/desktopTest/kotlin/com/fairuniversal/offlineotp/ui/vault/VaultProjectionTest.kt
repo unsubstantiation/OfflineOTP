@@ -419,6 +419,33 @@ class VaultProjectionTest {
     }
 
     @Test
+    fun theFrameAttachesTheDetailLabelOnlyToRevealedRows() {
+        val open = totp(label = "alice").apply {
+            setHiddenLabel("alice@example.com"); setDetailsVisible(true)
+        }
+        val closed = totp(label = "bob").apply {
+            setHiddenLabel("bob@example.com"); setDetailsVisible(false)
+        }
+        val state = projectionOf(open, closed).snapshot(
+            VaultFilter(), nowMillis = 5_000L,
+            revealedIds = setOf(open.getListId(), closed.getListId()),
+            concealed = { !it.areDetailsVisible() },
+            detailLabel = VaultCards::detailLabel
+        )
+        // A revealed row carries the shared rule's line; the host no longer copies cards to add it.
+        assertEquals("alice@example.com", state.cards.single { it.id == open.getListId() }.detailLabel)
+        // A concealed row keeps no auxiliary line even when it is in the revealed set.
+        assertNull(state.cards.single { it.id == closed.getListId() }.detailLabel)
+        // A revealed row whose rule yields nothing keeps null rather than an empty string.
+        val plain = totp(label = "carol")
+        val plainState = projectionOf(plain).snapshot(
+            VaultFilter(), nowMillis = 5_000L, revealedIds = setOf(plain.getListId()),
+            detailLabel = VaultCards::detailLabel
+        )
+        assertNull(plainState.cards.single().detailLabel)
+    }
+
+    @Test
     fun theDetailLabelRuleCoversHiddenLabelsAndSshSummaries() {
         val plain = totp()
         assertEquals("", VaultCards.detailLabel(plain))

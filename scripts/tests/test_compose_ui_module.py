@@ -619,8 +619,14 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertIn("concealed = { !it.areDetailsVisible() }", controller)
         self.assertNotIn("VaultProjection(entries, presentation).snapshot(", controller)
         self.assertNotIn(".applyFilter(", controller)
+        # The selection-to-filter mapping and the auxiliary line are the frame's now: Android picks
+        # its combination and passes the shared label rule instead of naming six fields or copying
+        # every card afterwards.
+        self.assertIn("VaultFilter.of(", controller)
         self.assertIn("presentation.selection()", controller)
         self.assertIn("VaultFilterCombination.SEARCH_OVERRIDES_TAGS", controller)
+        self.assertIn("detailLabel = VaultCards::detailLabel", controller)
+        self.assertNotIn("copy(cards =", controller)
         self.assertIn("target.resolve(entries, generation)", controller)
         self.assertIn("!VaultSession.isCurrent(generation)", controller)
         self.assertIn('cardActions.onCopyButtonClicked("", position)', controller)

@@ -19,6 +19,34 @@ class VaultFilterTest {
     private val base = VaultFilter(category = EntryListPresentation.Category.OTP)
 
     @Test
+    fun aPublishedSelectionBecomesAFilterInOnePlace() {
+        // The mapping used to live inline in the Android controller: six named arguments whose
+        // meaning is split between the presentation's selection and two preference values.
+        val selection = EntryListPresentation.Selection(
+            EntryListPresentation.Category.NOTES,
+            Constants.SortMode.LABEL,
+            "gmail",
+            listOf(Constants.SearchIncludes.ISSUER),
+            listOf("work", "2fa")
+        )
+        val filter = VaultFilter.of(
+            selection,
+            untaggedSelected = true,
+            tagFunctionality = Constants.TagFunctionality.AND,
+            combination = VaultFilterCombination.SEARCH_AND_TAGS
+        )
+        assertEquals("gmail", filter.query)
+        assertEquals(listOf(Constants.SearchIncludes.ISSUER), filter.searchIncludes)
+        assertEquals(EntryListPresentation.Category.NOTES, filter.category)
+        assertEquals(Constants.SortMode.LABEL, filter.sortMode)
+        assertEquals(listOf("work", "2fa"), filter.selectedTags)
+        // The two preference values are carried through, not re-derived from the selection.
+        assertTrue(filter.untaggedSelected)
+        assertEquals(Constants.TagFunctionality.AND, filter.tagFunctionality)
+        assertEquals(VaultFilterCombination.SEARCH_AND_TAGS, filter.combination)
+    }
+
+    @Test
     fun orSelectsAndDeselectsSeveralTags() {
         val one = base.withTagToggled("work")
         assertEquals(listOf("work"), one.selectedTags)

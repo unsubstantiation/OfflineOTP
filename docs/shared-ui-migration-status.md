@@ -3804,3 +3804,43 @@ wipe-and-destroy callback pair), sandbox app checks green with the Android sourc
 against the stub set, boundaries and whitespace clean. No phone, emulator or key was involved: this
 is compile-and-source evidence, and the interruption behaviour it changes is still unevidenced on
 hardware (chunk 2).
+
+### Rebased branch, chunk 6a (second slice) — the selection becomes a filter in shared code, and the frame owns the auxiliary line
+
+The first 6a slice made the Android frame read one long-lived projection and moved concealment into
+it. Two smaller host-side decisions were still in the controller.
+
+**The selection-to-filter mapping.** `composeFrame` spelled the mapping inline, once per frame, as a
+six-argument `VaultFilter(...)` whose ingredients live in two different places: query, includes, tab,
+order and tags come from `EntryListPresentation.selection()`, while `untaggedSelected` and
+`tagFunctionality` come from settings. Filling the wrong field there shows the wrong rows and no test
+would notice, because the only statement of the mapping was the one in the host. `VaultFilter.of`
+now states it once; Android passes its classification (`SEARCH_OVERRIDES_TAGS`) and the two
+preference values, and the desktop client keeps building its filter from saved preferences because it
+has no presentation selection to map — the asymmetry is in the *source*, not in the rule.
+
+**The auxiliary line.** Android attached the label under a revealed title by copying every card in
+the frame and indexing back into its own list: `projected.cards.mapIndexed { index, card -> ...
+VaultCards.detailLabel(shown[index]) }`. That index is only correct while the frame's card order
+matches the presentation's; a reorder between the two would have put one entry's SSH summary under
+another entry's title. `snapshot` now takes the rule as a policy (`detailLabel`), applies it to
+revealed, unconcealed rows, and maps "no label" to null, so the copy and the index are gone. The
+default draws nothing: the desktop renderer has never shown that line, and switching it on there is a
+visible change this environment cannot evidence, so it stays a documented gap rather than a silent
+one.
+
+**Audited, not changed.** The remaining long list in `dispatchFrameCommand` is capability routing —
+open this editor, copy this value, show this menu — and the decisions behind the affordances (`copyable`,
+`canCopyAccount`, `canEditPassword`, `canEditPassword`, move-up/down, concealment) already come from
+the shared frame. Moving the routing itself into common Kotlin would mean inventing a shared command
+enum and a host-capability interface for no correctness gain, so the open 6a items stay: Android's
+command routing, and its asynchronous, revision-checked search publication instead of a
+session-scoped `VaultPresenter`.
+
+Validation: 384 ui-model frame tests (2 new: the mapping carries every ingredient and both preference
+values, the frame attaches the label only to revealed unconcealed rows and keeps null when the rule
+yields nothing), 3 headless Compose host tests, 476 desktop tests passed (2 skipped), 955 Python
+checks (the Android frame guard now requires `VaultFilter.of(` and `detailLabel = VaultCards::detailLabel`
+and forbids copying cards), sandbox app checks green with the Android sources compiled, boundaries and
+whitespace clean. No device ran the vault screen: the Android frame is compile-and-source evidence
+only, as before.

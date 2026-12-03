@@ -95,6 +95,10 @@ class VaultProjection(
      * that content only for those ids. The caller must clear the set when the session locks.
      */
     /**
+     * [detailLabel] supplies the auxiliary line shown under a revealed row's title; the default draws
+     * nothing, because the desktop renderer has never shown that line. `VaultCards.detailLabel` is the
+     * rule every host that does show it should pass.
+     *
      * [concealed] names the rows whose stored details are hidden. A concealed row keeps its identity
      * and placement and loses every protected or identifying value (code, tags, artwork, counter,
      * timings, copy and reveal affordances), so a host never re-implements that masking. It defaults
@@ -106,7 +110,8 @@ class VaultProjection(
         revealedIds: Set<Long> = emptySet(),
         appearance: VaultAppearance = VaultAppearance(),
         strings: VaultStrings = VaultStrings.English,
-        concealed: (Entry) -> Boolean = { false }
+        concealed: (Entry) -> Boolean = { false },
+        detailLabel: (Entry) -> String = { "" }
     ): VaultUiState {
         // A mutation invalidates the rows; the frame that follows rebuilds them with the selection
         // this projection last applied, so every host gets fresh rows without re-filtering on every
@@ -121,7 +126,7 @@ class VaultProjection(
             val entry = presentation.get(index)
             cards.add(
                 card(entry, nowSeconds, entry.getListId() in revealedIds, appearance, index,
-                    presentation.size(), concealed(entry))
+                    presentation.size(), concealed(entry), detailLabel)
             )
         }
         val all = entries.getEntries()
@@ -160,7 +165,7 @@ class VaultProjection(
      * take the whole list down with it, hence the `runCatching`.
      */
     private fun card(entry: Entry, nowSeconds: Long, revealed: Boolean, appearance: VaultAppearance,
-        index: Int, count: Int, concealed: Boolean): VaultCardState {
+        index: Int, count: Int, concealed: Boolean, detailLabel: (Entry) -> String): VaultCardState {
         if (VaultCards.hasCode(entry)) runCatching { entry.updateOTPAt(nowSeconds, false) }
         // The shared reorder rule decides whether a row may move, so the frame answers the
         // question once instead of every host re-deriving it from its own presentation.
@@ -169,7 +174,14 @@ class VaultProjection(
             canMoveUp = canMove && index > 0,
             canMoveDown = canMove && index < count - 1
         )
-        if (!concealed) return placed
+        if (!concealed) {
+            // The auxiliary line under a revealed title is a per-entry rule (`VaultCards.detailLabel`),
+            // so the frame attaches it: a host used to copy every card afterwards and index back into
+            // its own list to find the entry, which silently mismatched once a frame was reordered.
+            if (!revealed) return placed
+            val label = detailLabel(entry)
+            return if (label.isEmpty()) placed else placed.copy(detailLabel = label)
+        }
         // Concealment is decided here, once, instead of by each host copying cards afterwards: the
         // row keeps identity, kind and placement and drops every value the vault would not show.
         return placed.copy(

@@ -834,29 +834,23 @@ class AndroidVaultController(
                     composeEditorView?.clearEntryEditor(); composeEditTarget = null
                 }
             }
-            val selection = presentation.selection()
-            val filter = VaultFilter(
-                query = selection.query, searchIncludes = selection.includes,
-                category = selection.category, sortMode = selection.sortMode,
-                selectedTags = selection.tags, untaggedSelected = settings.getNoTagsToggle(),
+            val filter = VaultFilter.of(
+                selection = presentation.selection(),
+                untaggedSelected = settings.getNoTagsToggle(),
                 tagFunctionality = settings.getTagFunctionality(),
                 combination = VaultFilterCombination.SEARCH_OVERRIDES_TAGS
             )
             val shown = (0 until presentation.size()).map { presentation.get(it) }
             val revealed = shown.filter { composeRevealed(it) }.map { it.getListId() }.toSet()
             val appearance = composeAppearance()
-            val projected = projection.snapshot(
+            // Concealment and the auxiliary line are applied inside the frame, so no host copies
+            // cards afterwards and no host indexes back into its own list to find the entry.
+            val state = projection.snapshot(
                 filter = filter, nowMillis = nowMillis, revealedIds = revealed,
                 appearance = appearance, strings = strings,
-                concealed = { !it.areDetailsVisible() }
+                concealed = { !it.areDetailsVisible() },
+                detailLabel = VaultCards::detailLabel
             )
-            // Concealment is applied by the shared projection; the only per-host value left is the
-            // auxiliary line, whose text rule is shared as well.
-            val state = projected.copy(cards = projected.cards.mapIndexed { index, card ->
-                if (!card.revealed) card else card.copy(
-                    detailLabel = VaultCards.detailLabel(shown[index]).takeIf { it.isNotEmpty() }
-                )
-            })
             val targets = shown.associate { it.getListId() to EntryActionTarget(it, generation) }
             return AndroidVaultFrame(state) { id, command, anchor ->
                 val target = targets[id]
