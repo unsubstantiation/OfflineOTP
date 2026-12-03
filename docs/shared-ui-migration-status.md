@@ -4755,3 +4755,39 @@ comparison.
 Not evidenced: no phone, desktop window or Apple runtime ran. The Apple change is the same Kotlin
 function it already called, re-implemented in shared code, so it carries the same "not compiled here"
 caveat as the rest of the Swift-side record; nothing shows a rendered card.
+
+### Rebased branch, 2026-11-20 — a concealed code is concealed by one rule
+
+Three spellings of "hide the digits" were shipping. The JVM frame adapter pre-masked each card with
+`TokenDisplay.mask`, the render contract masked the value again with its own copy of the character, and
+the Apple adapter substituted the fixed string `"••• •••"` — six dots for *every* code, whatever its
+length or grouping. So a concealed eight-digit code read `•• ••• •••` on the phone and the desktop and
+six dots on the iPhone, and two mask characters had to be kept in step by hand.
+
+`VaultCardContent` is the only masker now: it replaces each character of the grouped code with
+`MASK_CHARACTER` (U+2022), keeps the grouping spaces so the mask has the code's own shape, and drops
+the previous code while the card is concealed. Both frame adapters pass the code and the visibility
+flag — `token = card.token, tokenVisible = card.tokenVisible` on the JVM side, `token =
+card.code.takeIf { card.hasCode }` with `tokenVisible = card.revealed && card.hasCode` on the Apple
+side — and `TokenDisplay.mask` is gone. The Apple host now hands over the grouped code whether or not
+the card is revealed, which is what the contract needs to mask it in that code's shape. Both frames
+already redact their `toString()`, and that stays pinned, because a frame now carries a concealed code
+rather than an empty string.
+
+Behaviour that changes, deliberately: a concealed card on the iPhone shows the mask of its own code
+(`•• ••• •••` for an 8-digit code, `•• •••` for a Steam code) instead of six dots; the phone and the
+desktop look the same as before. Nothing reveals earlier than it did: `tokenVisible` still comes from
+the reveal state, the renderer still greys the masked text, and accessibility descriptions are only
+attached when the token is visible.
+
+Evidence: `VaultRenderContractTest` gains three tests — the Apple adapter's mask tracks the code's shape
+for 6-, 8- and Steam-shaped codes, the frames carry the code while only the contract masks it, and a
+`PortableCard` never prints its code. The two existing concealment tests (JVM frame and portable frame)
+pass unchanged against the single rule, so `compile-ui` moves 395 → 398. `test_concealed_code.py`
+(7 guards) pins the mask character and the property that uses it, both adapters passing the code,
+the absence of `TokenDisplay.mask` and of the fixed placeholder, the Apple host's call site, and the
+pinned test. `test_compose_ui_module.py` and `test_ios_app.py` were retargeted from the two removed
+spellings to the contract's rule.
+
+Not evidenced: no phone, desktop window or Apple runtime ran, and no Swift/Xcode build did — the Apple
+card is rendered by shared Kotlin either way, and nothing here shows a rendered card on any host.

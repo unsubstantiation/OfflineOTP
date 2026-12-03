@@ -40,17 +40,6 @@ object TokenDisplay {
         return (step - elapsed).toInt()
     }
 
-    /**
-     * The obscured form of a code, keeping its grouping (`123 456` -> `••• •••`).
-     *
-     * A card starts obscured on every client: a code is only on screen because the user asked for
-     * it, and a shoulder-surfer should not be able to read a live token off an untouched window.
-     */
-    fun mask(code: String): String = code.map { if (it == ' ') it else MASK_CHARACTER }.joinToString("")
-
-    /** U+2022, which every monospaced font the app uses provides. */
-    private const val MASK_CHARACTER = '\u2022'
-
     /** Remaining fraction of the step, in `(0, 1]`, for the countdown ring. */
     fun progress(stepSeconds: Int, nowMillis: Long): Float {
         if (stepSeconds <= 0) return 0f

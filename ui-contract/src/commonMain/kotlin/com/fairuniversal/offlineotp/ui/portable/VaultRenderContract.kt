@@ -41,9 +41,25 @@ class VaultCardContent(
     val onDoubleTap: String? = null,
     val actions: List<VaultCardCommand> = emptyList()
 ) {
-    val token: String? = token?.let { value -> if (tokenVisible) value else value.map { if (it == ' ') ' ' else '\u2022' }.joinToString("") }
+    /**
+     * The one concealment rule. A card that is not visible shows [MASK_CHARACTER] where each
+     * character of its code was, keeping the grouping spaces, so the shape of the code is the same
+     * on every host and the digits are never in the frame's rendered text.
+     *
+     * This used to be two rules plus a literal: the JVM frame adapter pre-masked with its own
+     * character, and the Apple adapter substituted the fixed string `"••• •••"`, so a concealed
+     * 8-digit code read `•• ••• •••` on the desktop and six dots on the iPhone.
+     */
+    val token: String? = token?.let { value ->
+        if (tokenVisible) value else value.map { if (it == ' ') ' ' else MASK_CHARACTER }.joinToString("")
+    }
     val previousToken: String? = previousToken?.takeIf { tokenVisible }
     override fun toString() = "VaultCardContent(redacted)"
+
+    companion object {
+        /** U+2022, which every monospaced font the app uses provides. */
+        const val MASK_CHARACTER = '\u2022'
+    }
 }
 class VaultCardCommand(val key: String, val label: String, val description: String,
     val enabled: Boolean = true, val longPress: String? = null) {

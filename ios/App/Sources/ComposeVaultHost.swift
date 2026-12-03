@@ -266,7 +266,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
                 title: title,
                 subtitle: revealed && !entry.label.isEmpty && !entry.issuer.isEmpty ? entry.label : "",
                 concealedTitle: entry.label.isEmpty ? "Concealed" : entry.label,
-                code: revealed ? PortableCodeFormat.shared.grouped(code: code ?? "", groupSize: Int32(store.tokenGroupSize)) : "",
+                code: PortableCodeFormat.shared.grouped(code: code ?? "", groupSize: Int32(store.tokenGroupSize)),
                 previousCode: previous,
                 metadata: metadata,
                 secondsLeft: Int32(seconds),

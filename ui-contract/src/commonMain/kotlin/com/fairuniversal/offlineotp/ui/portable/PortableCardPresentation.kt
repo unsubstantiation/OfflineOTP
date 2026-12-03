@@ -34,7 +34,9 @@ fun portableCardContent(card: PortableCard, state: PortableVaultState, layout: P
         detailLabel = card.visibleDetailLabel().ifEmpty { null }, metadataLabel = card.metadata,
         metadataWarning = state.highlightExpiringTokens && card.isExpiring && card.revealed,
         revealedContent = card.visibleRevealedContent().ifEmpty { null }, isNote = card.isNote,
-        token = if (card.hasCode) { if (card.revealed) card.visibleCode() else "••• •••" } else null,
+        // The code is passed whether or not it is revealed: `VaultCardContent` conceals it, and a
+        // fixed placeholder here drew six dots for every code shape there is.
+        token = card.code.takeIf { card.hasCode },
         tokenVisible = card.revealed && card.hasCode, expiring = state.highlightExpiringTokens && card.isExpiring,
         previousToken = card.previousCode.takeIf { card.revealed && card.hasCode && it.isNotEmpty() },
         showCountdown = card.hasCode && card.showCountdown && card.secondsLeft > 0,

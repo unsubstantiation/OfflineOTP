@@ -61,6 +61,41 @@ class VaultRenderContractTest {
         assertNull(content.previousToken); assertNull(content.revealedContent); assertNull(content.detailLabel)
         assertFalse(content.token!!.contains("123")); assertTrue(content.tags.isEmpty())
     }
+    @Test fun aConcealedCardIsMaskedAtTheShapeOfItsOwnCode() {
+        // The Apple adapter used to substitute the fixed string "••• •••" for every code, so a
+        // concealed 8-digit code read six dots there and `•• ••• •••` on the JVM hosts.
+        fun hidden(code: String) = PortableCard(0, "Brand", "account", "Concealed", code, "", "TOTP", 15,
+            false, false, true, "thumb", emptyList())
+        // The mask keeps whatever grouping the host handed over, so its shape is the code's shape.
+        for ((code, mask) in listOf("123 456" to "••• •••", "18 948 850" to "•• ••• •••",
+                                    "7B CDF" to "•• •••", "12345678" to "••••••••")) {
+            val content = portableCardContent(hidden(code), PortableVaultState.EMPTY, PortableCardLayout.DEFAULT)
+            assertEquals(mask, content.token)
+            assertFalse(content.tokenVisible)
+            assertFalse(content.token!!.any { it in '0'..'9' || it in 'A'..'Z' })
+        }
+    }
+
+    @Test fun theFramesCarryTheCodeAndOnlyTheContractMasksIt() {
+        // One masker, not two: the JVM adapter passes the digits and the visibility flag through.
+        val state = card().copy(revealed = false)
+        assertEquals("123 456", state.token)
+        val content = vaultCardContent(state, VaultStrings.English, VaultAppearance(), VaultActions())
+        assertEquals("••• •••", content.token)
+        val shown = vaultCardContent(state.copy(revealed = true),
+            VaultStrings.English, VaultAppearance(), VaultActions())
+        assertEquals("123 456", shown.token)
+        assertEquals(VaultCardContent.MASK_CHARACTER, '•')
+    }
+
+    @Test fun aPortableCardNeverPrintsItsCode() {
+        val frame = PortableCard(0, "Brand", "account", "Concealed", "123456", "654321", "TOTP", 15,
+            false, false, true, "thumb", emptyList())
+        assertFalse(frame.toString().contains("123456"))
+        assertFalse(frame.toString().contains("654321"))
+        assertTrue(frame.toString().startsWith("PortableCard(index=0"))
+    }
+
     @Test fun dragWaitsForExactlyOneHostAdoptionAndKeepsTheSameIdentity() {
         val drag = VaultDragSession()
         assertTrue(drag.start(7, listOf(7, 8, 9)))

@@ -419,7 +419,7 @@ class FrameLayerBoundaryTest(unittest.TestCase):
         card = (MODEL_MAIN / "vault/VaultCardState.kt").read_text(encoding="utf-8")
         components = (UI_MAIN / "vault/VaultComponents.kt").read_text(encoding="utf-8") + card_render_chain()
         self.assertIn("val tokenVisible: Boolean get() = token != null && revealed", card)
-        self.assertIn("if (card.tokenVisible) it else TokenDisplay.mask(it)", components)
+        self.assertIn("token = card.token, tokenVisible = card.tokenVisible", components)
 
     def test_secret_bearing_state_redacts_its_diagnostics(self):
         card = (MODEL_MAIN / "vault/VaultCardState.kt").read_text(encoding="utf-8")

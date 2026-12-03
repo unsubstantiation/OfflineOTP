@@ -528,7 +528,9 @@ class IosAppTest(unittest.TestCase):
         self.assertIn('entry.kind?.isOtp == true && code != nil', host)
         self.assertIn('subtitle: revealed && !entry.label.isEmpty', host)
         renderer = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/PortableVaultScreen.kt").read_text(encoding="utf-8") + card_render_chain()
-        self.assertIn("card.visibleCode()", renderer)
+        # Concealment is the render contract's: the adapter passes the code and the visibility flag.
+        self.assertIn("token = card.code.takeIf { card.hasCode }", renderer)
+        self.assertIn("tokenVisible = card.revealed && card.hasCode", renderer)
 
     def test_the_manual_form_offers_only_what_it_can_build(self):
         draft = (IOS / "Sources/OfflineOTPKit/EntryDraft.swift").read_text(encoding="utf-8")

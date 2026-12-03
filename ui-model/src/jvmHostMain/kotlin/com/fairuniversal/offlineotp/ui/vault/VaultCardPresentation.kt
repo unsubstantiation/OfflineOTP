@@ -31,8 +31,10 @@ fun vaultCardContent(card: VaultCardState, strings: VaultStrings, appearance: Va
         customPeriodLabel = card.customPeriodSeconds?.takeIf { card.detailsVisible }?.let { strings.customPeriod(it) },
         detailLabel = card.detailLabel?.takeIf { card.detailsVisible }, revealedContent = card.revealedContent?.takeIf { card.detailsVisible },
         isNote = card.kind == VaultEntryKind.NOTES,
-        token = card.token?.let { if (card.tokenVisible) it else TokenDisplay.mask(it) }, tokenVisible = card.tokenVisible,
-        expiring = card.showsExpiry, previousToken = card.previousToken?.takeIf { card.tokenVisible },
+        // The render contract conceals a card that is not visible; masking here as well was a second
+        // rule with a second character to keep in step.
+        token = card.token, tokenVisible = card.tokenVisible,
+        expiring = card.showsExpiry, previousToken = card.previousToken,
         showCountdown = card.hasCountdown && card.showCountdown, progress = card.progress ?: 0f, remainingSeconds = card.remainingSeconds ?: 0,
         pinRequired = card.pinRequired, pinRequiredLabel = strings.pinRequired, counterText = card.counter?.let { "${strings.counterLabel} $it" },
         noCodeLabel = strings.noCode, onTap = "tap", onDoubleTap = if (actions.onCardDoubleTap != null) "doubleTap" else null, actions = commands
