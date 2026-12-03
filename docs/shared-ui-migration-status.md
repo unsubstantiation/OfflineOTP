@@ -4010,3 +4010,44 @@ framework's worker.
 
 Validation: 450 core tests (2 new), 963 Python checks (7 new), sandbox app checks, boundaries and
 whitespace clean.
+
+### Rebased branch, 2026-11-20 — the Android discovery latch is not a handoff, and its two end-states are now driven
+
+The 5b row listed `HardwareKeyDiscovery` as a private envelope still standing next to
+`domain/OperationHandoff`. Reading it against the handoff shows it is a different object, and the
+useful work was to prove what it actually guarantees.
+
+`OperationHandoff` carries a **secret**: an input taken once, offered once, wiped on cancel, with a
+refused result released rather than adopted. The discovery's private `Operation` carries no secret at
+all. Its input is the `YubiKeyDevice` the SDK hands over, its `release` closes that device's session,
+and the secret in the Android hardware flow — the command's PIN and optional detached entry — is
+already owned by the host's `OperationHandoff<CommandInput, Unit>` inside
+`HardwareKeyActivity.runOperation`. The discovery needs three things the handoff cannot express: a
+cancellation that exists *before* any device arrives, a completion that reports failure when no
+result is ever produced (the 60-second timeout), and a device that must be released exactly once
+across the claim/no-claim split. Forcing it onto the handoff would mean inventing a synthetic input
+and a second cancellation token, so it stays a host latch — and it is now stated as one.
+
+What was missing was evidence. The existing sandbox checks covered a late result after `cancel()` and
+a session that goes invalid mid-operation, but not the two ways an operation *ends* without a worker
+result:
+
+- a 60-second timeout aborts a running operation, reports exactly one failed completion while the
+  worker still owns the device, releases nothing early, and then discards the late result and
+  releases the claimed device exactly once;
+- a second command started while the first key is mid-operation leaves exactly one completion (the
+  live one), discards the superseded result, releases both claimed devices once each — and an
+  abandoned timeout cannot resurrect the finished operation.
+
+Both are new `Checks.kt` checks. They needed one sandbox-only seam: the stub `Handler` recorded
+delayed callbacks on the instance, so a check could not reach the timeout of a handler the
+production class keeps private. The stub now also records delayed work in
+`Handler.delayedAnywhere`; nothing runs it automatically, and the real `Handler` is still never
+involved.
+
+Not evidenced: this is the sandbox stub model, not a device. The single worker thread, the SDK's
+USB/NFC callbacks and the 60-second real delay are simulated; no Android device or emulator ran, and
+the hardware paths still have no interruption evidence.
+
+Validation: 450 core tests, 474 desktop tests (2 skipped), 963 Python checks, sandbox app checks
+(2 new, plus the handler stub seam), boundaries and whitespace clean.

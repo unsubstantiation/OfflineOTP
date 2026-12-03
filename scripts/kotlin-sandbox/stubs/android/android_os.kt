@@ -15,9 +15,13 @@ open class Handler(private val looper: Looper?) {
     val delayed = mutableListOf<Pair<Runnable, Long>>()
     fun postDelayed(runnable: Runnable, delayMillis: Long): Boolean {
         delayed.add(runnable to delayMillis)
+        delayedAnywhere.add(runnable)
         return true
     }
-    fun removeCallbacks(runnable: Runnable) { delayed.removeAll { it.first === runnable } }
+    fun removeCallbacks(runnable: Runnable) {
+        delayed.removeAll { it.first === runnable }
+        delayedAnywhere.removeAll { it === runnable }
+    }
 
     /** How often all pending callbacks were removed. */
     var removals = 0
@@ -25,6 +29,7 @@ open class Handler(private val looper: Looper?) {
 
     fun removeCallbacksAndMessages(token: Any?) {
         removals++
+        delayed.forEach { delayedAnywhere.remove(it.first) }
         delayed.clear()
     }
 
@@ -37,6 +42,14 @@ open class Handler(private val looper: Looper?) {
         /** Deliveries waiting for the fake main loop; drained by Checks.kt. */
         @JvmField
         val posted: java.util.Queue<Runnable> = java.util.concurrent.ConcurrentLinkedQueue()
+
+        /**
+         * Every delayed callback any handler registered, so a check can drive a timeout whose
+         * handler the production class keeps private. Nothing runs these automatically.
+         */
+        @JvmField
+        val delayedAnywhere: MutableList<Runnable> =
+            java.util.Collections.synchronizedList(java.util.ArrayList())
     }
 }
 

@@ -7195,6 +7195,98 @@ fun main() {
         }
     }
 
+    check("a hardware discovery timeout completes once and discards the late worker result") {
+        Handler.posted.clear()
+        Handler.delayedAnywhere.clear()
+        val device = object : com.yubico.yubikit.core.YubiKeyDevice {
+            override fun <T> openConnection(type: Class<T>): T = throw UnsupportedOperationException("fake device")
+        }
+        val discovery = HardwareKeyDiscovery(android.app.Activity()) { true }
+        val started = CountDownLatch(1)
+        val unblock = CountDownLatch(1)
+        val released = AtomicInteger(0)
+        val discarded = AtomicInteger(0)
+        val completed = AtomicInteger(0)
+        val wrong = AtomicInteger(0)
+        try {
+            discovery.start(HardwareKeyDiscovery.Protocol.OATH, { _, _ ->
+                started.countDown()
+                unblock.await(5, TimeUnit.SECONDS)
+                byteArrayOf(9)
+            }, { value -> value.fill(0); discarded.incrementAndGet() },
+                { released.incrementAndGet() }, {}) { value, success ->
+                completed.incrementAndGet()
+                if (value != null || success) wrong.incrementAndGet()
+            }
+            val timeout = Handler.delayedAnywhere.lastOrNull()
+            expect(timeout != null, { "starting a discovery queued no timeout" })
+            com.yubico.yubikit.android.YubiKitManager.usbCallback!!(device)
+            expect(started.await(5, TimeUnit.SECONDS), { "fake worker never started" })
+            timeout!!.run()
+            // The timeout ends the operation while the worker still owns the device.
+            expect(completed.get() == 1 && wrong.get() == 0, { "the timeout did not report one failed operation" })
+            expect(released.get() == 0, { "the timeout released a device the worker still owns" })
+            unblock.countDown()
+            awaitQueuedDelivery()
+            drainMainThreadDeliveries()
+            expect(completed.get() == 1 && wrong.get() == 0, { "the timed-out operation was completed twice" })
+            expect(discarded.get() == 1, { "the late result was kept after the timeout" })
+            expect(released.get() == 1, { "the claimed device was not released exactly once" })
+        } finally {
+            unblock.countDown()
+            discovery.close()
+            Handler.posted.clear()
+        }
+    }
+
+    check("a second hardware discovery supersedes the first and only the live one completes") {
+        Handler.posted.clear()
+        Handler.delayedAnywhere.clear()
+        fun fakeDevice() = object : com.yubico.yubikit.core.YubiKeyDevice {
+            override fun <T> openConnection(type: Class<T>): T = throw UnsupportedOperationException("fake device")
+        }
+        val discovery = HardwareKeyDiscovery(android.app.Activity()) { true }
+        val firstStarted = CountDownLatch(1)
+        val unblockFirst = CountDownLatch(1)
+        val released = AtomicInteger(0)
+        val discarded = AtomicInteger(0)
+        val completed = AtomicInteger(0)
+        val delivered = java.util.concurrent.ConcurrentLinkedQueue<String>()
+        try {
+            discovery.start(HardwareKeyDiscovery.Protocol.OATH, { _, _ ->
+                firstStarted.countDown()
+                unblockFirst.await(5, TimeUnit.SECONDS)
+                "first"
+            }, { discarded.incrementAndGet() }, { released.incrementAndGet() }, {}) { value, _ ->
+                completed.incrementAndGet(); delivered.add(value ?: "none")
+            }
+            com.yubico.yubikit.android.YubiKitManager.usbCallback!!(fakeDevice())
+            expect(firstStarted.await(5, TimeUnit.SECONDS), { "the first worker never started" })
+            // A new command starts while the first key is mid-operation. Both operations share the
+            // discovery's single worker, so the second task waits behind the first one.
+            discovery.start(HardwareKeyDiscovery.Protocol.FIDO, { _, _ -> "second" },
+                { discarded.incrementAndGet() }, { released.incrementAndGet() }, {}) { value, _ ->
+                completed.incrementAndGet(); delivered.add(value ?: "none")
+            }
+            com.yubico.yubikit.android.YubiKitManager.usbCallback!!(fakeDevice())
+            unblockFirst.countDown()
+            awaitQueuedDelivery()
+            drainMainThreadDeliveries()
+            expect(completed.get() == 1 && delivered.peek() == "second",
+                { "only the live operation may complete: $delivered" })
+            expect(discarded.get() == 1, { "the superseded result was kept: ${discarded.get()}" })
+            expect(released.get() == 2, { "each claimed device must be released exactly once: ${released.get()}" })
+            // An abandoned timeout must not resurrect a finished operation.
+            Handler.delayedAnywhere.toList().forEach { it.run() }
+            expect(completed.get() == 1, { "a stale timeout completed a finished operation" })
+        } finally {
+            unblockFirst.countDown()
+            discovery.close()
+            Handler.posted.clear()
+            Handler.delayedAnywhere.clear()
+        }
+    }
+
     check("OATH wrapper refuses duplicates and canceled writes or HOTP calculations in the fake backend") {
         val fake = com.yubico.yubikit.oath.OathSandbox
         fake.reset()
