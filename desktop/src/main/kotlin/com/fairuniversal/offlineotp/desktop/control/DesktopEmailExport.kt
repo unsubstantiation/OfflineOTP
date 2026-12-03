@@ -3,7 +3,7 @@ package com.fairuniversal.offlineotp.desktop.control
 import com.fairuniversal.offlineotp.desktop.storage.ExclusiveExportFile
 import com.fairuniversal.offlineotp.Utilities.JvmOperationLock
 import com.fairuniversal.offlineotp.domain.OperationHandoff
-import com.fairuniversal.offlineotp.ui.vault.AccountLabel
+import com.fairuniversal.offlineotp.domain.AccountName
 import java.io.File
 import java.nio.file.FileAlreadyExistsException
 import java.util.concurrent.Executor
@@ -50,7 +50,7 @@ class DesktopEmailExport(private val state: DesktopVaultState, private val worke
         val candidates = state.entries()
             .filter { it.isEmail() }
             .map { entry ->
-                Candidate(entry.getListId(), AccountLabel.of(entry.getIssuer(), entry.getLabel(), "Email account"))
+                Candidate(entry.getListId(), AccountName.of(entry.getIssuer(), entry.getLabel(), "Email account"))
             }
         if (candidates.isEmpty()) return false
         pending = Request(file = null, candidates = candidates, initialStatus = Status.SELECT)

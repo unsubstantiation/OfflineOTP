@@ -23,31 +23,14 @@ object MigrationPresentation {
         PortableBatchStatus.TOO_MANY -> tooMany
         else -> ""
     }
+    private const val PREVIEW_CHARS = 100
     fun preview(issuers: List<String>, labels: List<String>): String {
         require(issuers.size == labels.size && issuers.size <= EntryDocumentCodec.MAX_ENTRIES)
         val names = issuers.indices.take(12).map { index ->
-            listOf(clean(issuers[index]), clean(labels[index])).filter { it.isNotEmpty() }.joinToString(" — ").ifEmpty { unnamed }
+            // The same name rule the JVM hosts use, with this preview's own twelve-row bound.
+            AccountName.of(issuers[index], labels[index], unnamed, maxChars = PREVIEW_CHARS)
         }.toMutableList()
         if (issuers.size > names.size) names.add(more(issuers.size - names.size))
         return confirm(issuers.size) + "\n\n" + names.joinToString("\n") + "\n\n" + duplicateNotice
-    }
-    private fun clean(text: String): String {
-        val out = StringBuilder()
-        var index = 0
-        while (index < text.length) {
-            val char = text[index++]
-            if (char.isHighSurrogate()) {
-                if (index >= text.length || !text[index].isLowSurrogate()) continue
-                val low = text[index++]
-                val code = 0x10000 + ((char.code - 0xd800) shl 10) + low.code - 0xdc00
-                if (code == 0x110bd || code == 0x110cd || code in 0x13430..0x1343f || code in 0x1bca0..0x1bca3 ||
-                    code in 0x1d173..0x1d17a || code == 0xe0001 || code in 0xe0020..0xe007f) continue
-                out.append(char).append(low)
-            } else if (!char.isLowSurrogate() && char.category !in listOf(CharCategory.CONTROL, CharCategory.FORMAT,
-                    CharCategory.LINE_SEPARATOR, CharCategory.PARAGRAPH_SEPARATOR)) out.append(char)
-        }
-        val clean = out.toString().trim()
-        val end = minOf(100, clean.length)
-        return clean.substring(0, if (end > 0 && clean[end - 1].isHighSurrogate()) end - 1 else end)
     }
 }

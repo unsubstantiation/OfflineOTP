@@ -7536,9 +7536,10 @@ fun main() {
         val name = activity.javaClass.getDeclaredMethod("displayName", String::class.java, String::class.java)
         name.isAccessible = true
         val result = name.invoke(activity, "Example\u202e", "alice\n\u200fbob") as String
-        // The join, the character set and the bound now come from ui-model AccountLabel, so
-        // this pins the sanitised result and the property rather than a host-side spelling of it.
-        expect(result == "Example  — alice  bob", { "unsafe label characters were not sanitized" })
+        // The join, the character set and the bound come from `domain.AccountName`, which removes an
+        // invisible format character (a bidi override is not a word break) and turns a line separator
+        // into a space. This pins both the result and the property.
+        expect(result == "Example — alice bob", { "unsafe label characters were not sanitized" })
         expect(result.none {
             it.isISOControl() || it == '\u2028' || it == '\u2029' || Character.getType(it) == Character.FORMAT.toInt()
         }, { "unsafe label characters survived sanitizing" })

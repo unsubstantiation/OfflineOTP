@@ -119,11 +119,12 @@ class HardwareKeyWiringTest(unittest.TestCase):
         self.assertIn("interruptedMessage = if (hotp) R.string.hardware_hotp_uncertain", screen)
         self.assertIn("interruptedMessage = R.string.hardware_copy_uncertain", screen)
         self.assertIn("account.usableAt(clock())", screen)
-        # The label character set lives in ui-model AccountLabel now, so this pins the call
-        # rather than a second spelling of the sanitising rule inside the activity.
-        self.assertIn("AccountLabel.of(issuer, account, getString(R.string.hardware_unnamed))", screen)
-        record = (ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/AccountLabel.kt").read_text()
-        self.assertIn("Character.getType(character) == Character.FORMAT.toInt()", record)
+        # The name rule lives in `domain.AccountName` now, so this pins the call rather than a second
+        # spelling of the sanitising inside the activity; the character policy is pinned where it lives.
+        self.assertIn("AccountName.of(issuer, account, getString(R.string.hardware_unnamed))", screen)
+        record = (ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/AccountName.kt").read_text()
+        self.assertIn("CharCategory.FORMAT -> Unit", record)
+        self.assertIn("char.isHighSurrogate()", record)
         adapter = core_source("Utilities/HardwareFidoClient.kt")
         self.assertIn("toMap(SerializationType.CBOR)", adapter)
         layout = ET.parse(APP / "res/layout/activity_hardware_unlock.xml").getroot()
