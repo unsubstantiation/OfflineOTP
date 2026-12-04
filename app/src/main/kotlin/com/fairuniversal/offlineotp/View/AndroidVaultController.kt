@@ -40,6 +40,7 @@ import com.fairuniversal.offlineotp.Utilities.VaultSession
 import com.fairuniversal.offlineotp.Utilities.VaultWriteResult
 import com.fairuniversal.offlineotp.ui.host.ComposeDialogHost
 import com.fairuniversal.offlineotp.ui.host.EmailDetailsComposeView
+import com.fairuniversal.offlineotp.ui.AndroidEmailDetailsStrings
 import com.fairuniversal.offlineotp.ui.AndroidEmailDialogStrings
 import com.fairuniversal.offlineotp.ui.host.EmailPasswordComposeView
 import com.fairuniversal.offlineotp.ui.host.EmailSettingsComposeView
@@ -646,6 +647,7 @@ class AndroidVaultController(
         val pending = object { var host: ComposeDialogHost? = null }
         val view = EmailDetailsComposeView(
             activity = activity,
+            strings = AndroidEmailDetailsStrings.of(activity),
             rowsProvider = { visible ->
                 var rows: List<EmailMaterial.Detail>? = null
                 withTarget(target, Consumer { actual ->

@@ -84,7 +84,7 @@ class SharedThumbnailPickerStringsParityTest(unittest.TestCase):
     def test_the_dismiss_button_has_its_own_name(self):
         # The shared default is "Close"; the standalone adapter used to hard-code "Cancel". A face that
         # borrowed compose_cancel would silently change the shared default's meaning on Android only.
-        self.assertEqual("compose_thumbnail_picker_close", mapped()["close"])
+        self.assertEqual("compose_close", mapped()["close"])
 
 
 class SharedThumbnailPickerWiringTest(unittest.TestCase):

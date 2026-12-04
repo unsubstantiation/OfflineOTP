@@ -29,7 +29,7 @@ object AndroidSharedThumbnailPickerStrings {
             noMatch = res.getString(R.string.compose_thumbnail_picker_no_match),
             selectedName = { name -> res.getString(R.string.compose_thumbnail_picker_selected, name) },
             backAction = res.getString(R.string.compose_thumbnail_picker_back),
-            close = res.getString(R.string.compose_thumbnail_picker_close),
+            close = res.getString(R.string.compose_close),
             saving = res.getString(R.string.compose_thumbnail_picker_saving)
         )
     }

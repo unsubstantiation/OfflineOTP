@@ -6233,3 +6233,58 @@ Python **1375** (3 skipped, +11), R stub up to date.
 Not evidenced: no Android build, no device, no desktop window. Nothing renders the note at a real dialog
 height in any language; and the iOS host builds its `pwGroup:` row titles in Swift, so iOS rows stay English
 even though the dialog chrome around them is now translated.
+
+## Chunk 10w — the FairEmail connection details dialog
+
+Five visible literals became seven messages: the title, the "could not read" fallback, two edit actions, the
+show/hide secrets pair and the dismiss verb. The pair is the interesting part — it was one line choosing between
+two English sentences:
+
+```kotlin
+text = if (secretsVisible) "Hide passwords" else "Show passwords",
+```
+
+That is two messages, so `SharedEmailDetailsStrings` carries `showSecrets` and `hideSecrets` separately. No
+slice so far has had to resist the temptation to model this as a `"Show "`/`"Hide "` prefix plus a shared noun,
+and this one is where that would have been easiest; the guard now asserts that neither resource name contains a
+space, i.e. that both are whole messages and not fragments.
+
+**This slice also removed an invisible English coupling outside the dialog.** The iOS host decided whether the
+secrets were visible by comparing a Swift-supplied row title against its own copy of the literal:
+
+```kotlin
+secretsVisible = toggleRow?.title == "Hide passwords",
+```
+
+Two copies of one sentence, one in the shared dialog and one in the host, would drift the moment either is
+translated. Both sides now read `emailDetailsStrings.hideSecrets`, so the comparison and the button share a
+source. The row title itself still comes from Swift, so this remains the one place where the iOS host has to
+agree with the value in English — but it now agrees with the value rather than with a copy of it.
+
+**One key was generalised rather than copied.** The dismiss verb here is "Close", not "Cancel", so it cannot
+borrow `compose_cancel`. Slice 10t had added `compose_thumbnail_picker_close` for the picker; a second dialog
+needing the same word made that name wrong, so the roster now holds one generic `compose_close` and both
+mappers read it. This is a rename with no text change and no translations existed to lose, but it did require
+retargeting `test_shared_thumbnail_picker_strings.py`, which asserted the dialog-specific name. The invariant the
+guard was protecting — "Close" must not be `compose_cancel` — is unchanged.
+
+One older guard needed retargeting: `test_compose_ui_module.py` asserted `"Show passwords"` inside
+`SharedEmailDetailsDialog.kt`, i.e. that the toggle text is written in the view.
+
+**Not moved:** the warning above the rows is `PortableInputBounds.EMAIL_EDIT_WARNING`, an English constant in
+`:ui-contract` shared by all five email dialogs. It is not a literal in this file, so no census table sees it;
+it needs its own slice, and until then a translated details dialog still opens with an English paragraph.
+
+After this slice: **25 visible + 22 hidden = 47** prose literals in 18 files; `compose_*` roster **303 → 309**
+(six new, and the picker's "Close" key generalised).
+
+Evidence: `compile-ui` 411, `compile-desktop` 487 (485 pass, 2 skipped), `run.sh` "All sandbox checks passed.",
+Python **1386** (3 skipped, +11), R stub up to date.
+
+Not evidenced: no Android build, no device, no Xcode, no desktop window. Two hosts (`ComposeMain.kt` and the
+iOS controller) now hold a file-level `private val ... = SharedEmailDetailsStrings()` so their English comes
+from one place, but neither is translated, and nothing renders this dialog in a second language.
+
+A note on the file count in these entries: the earlier chunks reported it as narrow + hidden tables rather than
+as their union, which undercounted by one or two. Measured at each tip, the union went 21 → 20 → 19 → **18**
+files across 10t → 10u → 10v → 10w. The literal totals were always exact.

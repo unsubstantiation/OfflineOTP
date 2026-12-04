@@ -33,6 +33,7 @@ import com.fairuniversal.offlineotp.ui.vault.ArchiveExportDialog
 import com.fairuniversal.offlineotp.desktop.control.DesktopPasswordExport
 import com.fairuniversal.offlineotp.ui.vault.PasswordExportDialog
 import com.fairuniversal.offlineotp.ui.vault.PasswordExportStrings
+import com.fairuniversal.offlineotp.ui.vault.SharedEmailDetailsStrings
 import com.fairuniversal.offlineotp.desktop.control.DesktopEmailExport
 import com.fairuniversal.offlineotp.desktop.control.DesktopPreferencesExport
 import com.fairuniversal.offlineotp.desktop.control.DesktopLinScpImport
@@ -165,6 +166,8 @@ fun main() {
  * rather than from `request.groups`, so the wording has one home even before the desktop is translated.
  */
 private val passwordExportStrings = PasswordExportStrings()
+
+private val emailDetailsStrings = SharedEmailDetailsStrings()
 
 @Composable
 private fun ApplicationScope.ComposeVaultApp(controller: VaultController, location: DesktopStorageLocation) {
@@ -1235,6 +1238,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
         val rows = emailDetails.rows(detailsRequest, presenter.isRevealed(detailsRequest.entryId))
         if (emailDetails.pending === detailsRequest) EmailDetailsDialog(rows = rows,
             secretsVisible = detailsRequest.secretsVisible,
+            strings = emailDetailsStrings,
             onEditSettings = {
                 if (lifetime.checkActive() && emailDetails.rows(detailsRequest, presenter.isRevealed(detailsRequest.entryId)) != null) {
                     editing.open(detailsRequest.entryId, emailSettings = true)

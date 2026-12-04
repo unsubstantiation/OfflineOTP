@@ -33,6 +33,7 @@ import com.fairuniversal.offlineotp.ui.vault.EmailDetailsDialog
 import com.fairuniversal.offlineotp.ui.vault.EmailDialogStrings
 import com.fairuniversal.offlineotp.ui.vault.EmailImportDialog
 import com.fairuniversal.offlineotp.ui.vault.EmailImportStrings
+import com.fairuniversal.offlineotp.ui.vault.SharedEmailDetailsStrings
 import com.fairuniversal.offlineotp.ui.vault.EmailPasswordDialog
 import com.fairuniversal.offlineotp.ui.vault.EmailPasswordInput
 import com.fairuniversal.offlineotp.ui.vault.EmailSettingsDialog
@@ -406,7 +407,8 @@ class EmailDetailsComposeView(
     private val rowsProvider: (Boolean) -> List<EmailMaterial.Detail>?,
     private val onDismiss: () -> Unit,
     private val onEditSettings: (() -> Unit)? = null,
-    private val onEditPasswords: (() -> Unit)? = null
+    private val onEditPasswords: (() -> Unit)? = null,
+    private val strings: SharedEmailDetailsStrings
 ) : ComposeDialogHost(activity) {
 
     init {
@@ -423,7 +425,8 @@ class EmailDetailsComposeView(
                 onToggleSecrets = { secretsVisible = !secretsVisible },
                 onDismiss = onDismiss,
                 onEditSettings = onEditSettings,
-                onEditPasswords = onEditPasswords
+                onEditPasswords = onEditPasswords,
+                strings = strings
             )
         }
     }

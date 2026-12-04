@@ -56,7 +56,6 @@ REMAINING = {
     "vault/HardwareCopyDialog.kt": 4,
     "vault/MultiChoiceSelectionDialog.kt": 1,
     "vault/PreferencesExportDialog.kt": 1,
-    "vault/SharedEmailDetailsDialog.kt": 5,
     "vault/SharedEntryPinDialog.kt": 1,
     "vault/SharedVaultComponents.kt": 1,
     "vault/SharedVaultScreen.kt": 1,

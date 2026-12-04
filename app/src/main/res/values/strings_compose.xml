@@ -363,7 +363,7 @@
     <string name="compose_thumbnail_picker_selected">%1$s (selected)</string>
     <string name="compose_thumbnail_picker_back">Back without changing artwork</string>
     <string name="compose_thumbnail_picker_saving">Saving…</string>
-    <string name="compose_thumbnail_picker_close">Close</string>
+    <string name="compose_close">Close</string>
     <!-- The shared password-archive export chooser (`ArchiveExportStrings`). -->
     <string name="compose_archive_export_title">Export password archive</string>
     <string name="compose_archive_export_note">Choose one stored archive. Hidden and filtered-out archives are included. Export restores the exact imported bytes, without encryption, conversion or sanitization. Treat exported contents as untrusted data; do not execute spreadsheet formulas or scripts.</string>
@@ -375,4 +375,11 @@
     <string name="compose_password_export_excluded">Excluded: %1$d non-browser password records and %2$d password archives. Other entry types are not included.</string>
     <string name="compose_password_export_empty">No compatible browser passwords to export.</string>
     <string name="compose_password_export_group">Group %1$d: %2$s — %3$d records</string>
+    <!-- The shared FairEmail connection details dialog (`SharedEmailDetailsStrings`). -->
+    <string name="compose_email_details_title">Email connection details</string>
+    <string name="compose_email_details_unavailable">Could not read the email account details.</string>
+    <string name="compose_email_details_edit_settings">Edit connection settings</string>
+    <string name="compose_email_details_change_passwords">Change passwords / tokens</string>
+    <string name="compose_email_details_show_secrets">Show passwords</string>
+    <string name="compose_email_details_hide_secrets">Hide passwords</string>
 </resources>

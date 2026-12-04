@@ -941,7 +941,8 @@ class ComposeUiWiringTest(unittest.TestCase):
         adapter = (UI_MAIN / "vault/EmailDetailsDialog.kt").read_text()
         form = (UI_FOUNDATION / "vault/SharedEmailDetailsDialog.kt").read_text()
         self.assertIn("SharedEmailDetailsDialog(", adapter)
-        self.assertIn("Show passwords", form)
+        self.assertIn("strings.showSecrets",
+                      (UI_FOUNDATION / "vault/SharedEmailDetailsStrings.kt").read_text() + form)
         self.assertNotIn("rememberSaveable", form)
         self.assertNotIn("SelectionContainer", form)
 

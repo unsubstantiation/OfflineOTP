@@ -11,6 +11,13 @@ import com.fairuniversal.offlineotp.ui.portable.*
 import com.fairuniversal.offlineotp.ui.theme.ForestTheme
 import platform.UIKit.UIViewController
 
+/**
+ * The iOS host still renders the shared dialogs in English. One value is enough, and it keeps the email toggle
+ * row comparison and the dialog's own button wording reading from the same source instead of one Kotlin
+ * literal in the host each.
+ */
+private val emailDetailsStrings = SharedEmailDetailsStrings()
+
 /** Native vault actions. Every value here is re-checked by the host against its live session. */
 interface PortableVaultActions {
     fun selectTab(position: Int)
@@ -1147,11 +1154,12 @@ private fun RenderSharedSurface(
                 val toggleRow = rows.firstOrNull { it.key.startsWith("toggleEmailSecrets:") }
                 SharedEmailDetailsDialog(
                     rows = detailRows,
-                    secretsVisible = toggleRow?.title == "Hide passwords",
+                    secretsVisible = toggleRow?.title == emailDetailsStrings.hideSecrets,
                     onToggleSecrets = { onAction(toggleRow?.key ?: "toggleEmailSecrets:$entryIdx") },
                     onEditSettings = { onAction("editEmailSettings:$entryIdx") },
                     onEditPasswords = { onAction("editEmailPasswords:$entryIdx") },
-                    onDismiss = onDismiss
+                    onDismiss = onDismiss,
+                    strings = emailDetailsStrings
                 )
             }
             (dialog.key.startsWith("more:") || dialog.key.startsWith("copySelect:")) && rows.isNotEmpty() -> EntryCopyDialog(
