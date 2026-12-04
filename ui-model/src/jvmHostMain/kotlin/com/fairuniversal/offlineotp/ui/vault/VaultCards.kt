@@ -1,6 +1,7 @@
 package com.fairuniversal.offlineotp.ui.vault
 
 import com.fairuniversal.offlineotp.Database.Entry
+import com.fairuniversal.offlineotp.ui.portable.PortableCardDetail
 import com.fairuniversal.offlineotp.View.EntryListPresentation
 
 /**
@@ -101,9 +102,10 @@ object VaultCards {
      * for an SSH key the connection summary. Empty when the row has neither, so a card shows nothing
      * rather than an empty strip.
      */
-    fun detailLabel(entry: Entry): String = entry.getHiddenLabel().ifEmpty {
+    fun detailLabel(entry: Entry): String = PortableCardDetail.detailLabel(
+        entry.getHiddenLabel(),
         if (entry.isSshKey()) runCatching { entry.getSshConnection()?.summary().orEmpty() }.getOrDefault("") else ""
-    }
+    )
 
     /**
      * The one non-code line a revealed card may print. Only public-facing metadata is used: a note
@@ -114,17 +116,17 @@ object VaultCards {
     fun revealedContent(entry: Entry, kind: VaultEntryKind): String? = when (kind) {
         VaultEntryKind.NOTES -> entry.getNote()
         VaultEntryKind.EMAILS -> entry.getEmailAccount().let { account ->
-            account.address.ifBlank { account.name }
+            PortableCardDetail.emailContent(account.address, account.name)
         }
-        VaultEntryKind.SSH_KEYS -> entry.getSshKeys().publicKey.lineSequence().firstOrNull().orEmpty()
+        VaultEntryKind.SSH_KEYS -> PortableCardDetail.sshContent(entry.getSshKeys().publicKey)
         VaultEntryKind.PASSWORDS -> if (entry.isPasswordArchive()) {
-            "Password archive (${entry.getSecretSize()} bytes)"
+            PortableCardDetail.archiveContent(entry.getSecretSize())
         } else {
             entry.getPasswordFields().let { fields ->
-                val site = listOf("url", "host", "site").firstNotNullOfOrNull { name ->
-                    fields.value(name).takeIf { it.isNotBlank() }
-                }
-                site ?: fields.columns().joinToString(", ")
+                PortableCardDetail.passwordContent(
+                    fields.value("url"), fields.value("host"), fields.value("site"),
+                    fields.columns().joinToString(", ")
+                )
             }
         }
         VaultEntryKind.OTP -> null

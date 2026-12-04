@@ -5001,3 +5001,39 @@ Sandbox checks pass, `compile-ui` 401 + 3, Python 1085 (skipped 3).
 Not evidenced: no phone, desktop window or Apple runtime ran, and no Swift/Xcode build did — the
 desktop reading is asserted by a running test over a real settings file, the iPhone's only by a text
 guard and an unbuilt test.
+
+### Rebased branch, 2026-11-20 — the card's extra line comes from one rule
+
+A revealed card prints two things beside its title: an auxiliary line — the entry's hidden label, or an
+SSH key's connection summary — and a line for what the entry *is*: a note body, a mail address, the
+public half of a key, a password entry's site, an archive's size. The phone and the desktop decided both
+in `VaultCards`; the Apple host decided both again in Swift, and four answers came out differently.
+
+The iPhone dropped the hidden label entirely (`detailLabel` only ever held an SSH summary). It printed a
+whole public key where the other hosts print its first line, so a multi-line key body was laid into a
+single-line slot. It printed a password entry's `url` column and nothing else, so an export whose site
+lives in a `host` or `site` column — the shape the browser-CSV import produces — showed an empty line
+where the phone showed the site, and an export with no site column at all showed nothing where the
+phone names the columns it holds without printing any value. And a mail account whose address is blank
+showed nothing where the phone falls back to the account name.
+
+`PortableCardDetail` (common code, plain-string arguments) now owns all five answers: `detailLabel`,
+`sshContent`, `emailContent`, `passwordContent`, `archiveContent`. A host extracts the values from its
+own entry type and the rule decides what the line says; no entry type, list or map reaches it, so the
+Apple host — whose `Entry` is a different type entirely — can call it. `VaultCards` delegates, the Apple
+host delegates, and the Apple adapter no longer gates the auxiliary line on the reveal state twice.
+
+Behaviour that changes, deliberately: on the iPhone a revealed card with a hidden label now shows it; a
+public key is shown as its first line; a password entry's site is found in any of the usual columns and
+its column names are shown when there is none; a mail account with a blank address falls back to its
+name. The phone and the desktop are unchanged.
+
+Evidence: `PortableCardDetailTest` (5 tests, in the test set `compile-ui` runs and listed in
+`test_compose_ui_module.py`'s inventory) pins every answer including the four that differed, so
+`compile-ui` moves 401 → 406. `test_card_detail_line.py` (4 guards) pins the rule and its argument
+types, both delegations, the four Swift answers that are gone, and the pinned test. `run.sh` lists the
+new contract file, since that check enumerates sources instead of globbing them. Sandbox checks pass,
+`compile-desktop` 486 (484 passed, 2 skipped), Python 1089 (skipped 3).
+
+Not evidenced: no phone, desktop window or Apple runtime ran and no Swift/Xcode build did — the rule and
+the JVM delegation are exercised by a running test; the Apple call sites rest on a text guard.

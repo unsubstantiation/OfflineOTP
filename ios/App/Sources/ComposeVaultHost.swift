@@ -248,18 +248,35 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             if entry.kind?.isOtp == true && showCountdown && seconds > 0 { metadata += " · \(seconds)s" }
             if revealed, entry.kind == .hotp { metadata += " · counter \(entry.counter)" }
             if revealed, !entry.tags.isEmpty { metadata += " · " + entry.tags.joined(separator: ", ") }
-            let detailLabel: String = (revealed && entry.kind == .sshKey) ? (entry.sshConnection?.summary ?? "") : ""
+            // The hidden label names the account and an SSH key falls back to its connection: the one
+            // rule the phone and the desktop use. This host dropped the hidden label entirely.
+            let detailLabel: String = PortableCardDetail.shared.detailLabel(
+                hiddenLabel: entry.hiddenLabel,
+                sshSummary: entry.kind == .sshKey ? (entry.sshConnection?.summary ?? "") : "")
             // The counter's own text: the shared card text builds the line ("Counter 42"), as it does
             // on the other two hosts.
             let counterLabel: String = (revealed && entry.kind == .hotp) ? "\(entry.counter)" : ""
+            // The non-code line a revealed card may print, decided by the shared rule: a public key's
+            // first line only, a password entry's site from any of its usual columns, a mail address with
+            // the account name as the fallback, an archive's size. This host had its own four answers.
             let revealedContent: String = {
                 guard revealed else { return "" }
                 switch entry.kind {
                 case .note: return entry.noteText ?? ""
-                case .sshKey: return (try? entry.sshKeys().publicKey) ?? ""
-                case .password: return (try? entry.passwordFields().value(PasswordCsvExport.fieldURL)) ?? ""
-                case .passwordArchive: return "Password archive (\(entry.passwordArchiveBytes?.count ?? 0) bytes)"
-                case .email: return (try? entry.emailAccount().address) ?? ""
+                case .sshKey: return PortableCardDetail.shared.sshContent(
+                    publicKey: (try? entry.sshKeys().publicKey) ?? "")
+                case .password:
+                    guard let fields = try? entry.passwordFields() else { return "" }
+                    return PortableCardDetail.shared.passwordContent(
+                        url: fields.value(PasswordCsvExport.fieldURL),
+                        host: fields.value("host"), site: fields.value("site"),
+                        columns: fields.items.map { $0.name }.joined(separator: ", "))
+                case .passwordArchive: return PortableCardDetail.shared.archiveContent(
+                    bytes: Int32(clamping: entry.passwordArchiveBytes?.count ?? 0))
+                case .email:
+                    let account = try? entry.emailAccount()
+                    return PortableCardDetail.shared.emailContent(address: account?.address ?? "",
+                                                                  name: account?.name ?? "")
                 default: return ""
                 }
             }()
