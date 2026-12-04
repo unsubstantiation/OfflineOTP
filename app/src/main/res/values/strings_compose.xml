@@ -369,4 +369,10 @@
     <string name="compose_archive_export_note">Choose one stored archive. Hidden and filtered-out archives are included. Export restores the exact imported bytes, without encryption, conversion or sanitization. Treat exported contents as untrusted data; do not execute spreadsheet formulas or scripts.</string>
     <string name="compose_archive_export_empty">No password archives to export.</string>
     <string name="compose_archive_export_line">Archive %1$d: %2$s</string>
+    <!-- The shared browser-password CSV chooser (`PasswordExportStrings`). -->
+    <string name="compose_password_export_title">Export browser passwords</string>
+    <string name="compose_password_export_note">Choose one snapshot group. Groups keep their original CSV columns to avoid losing data. Hidden and filtered-out records are included. Reopen Export to save another group. CSV files contain plaintext secrets; treat cells as untrusted data, not spreadsheet formulas.</string>
+    <string name="compose_password_export_excluded">Excluded: %1$d non-browser password records and %2$d password archives. Other entry types are not included.</string>
+    <string name="compose_password_export_empty">No compatible browser passwords to export.</string>
+    <string name="compose_password_export_group">Group %1$d: %2$s — %3$d records</string>
 </resources>

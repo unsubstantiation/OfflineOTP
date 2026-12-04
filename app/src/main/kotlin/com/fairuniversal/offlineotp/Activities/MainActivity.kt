@@ -15,6 +15,7 @@ import com.fairuniversal.offlineotp.ui.AndroidEmailDialogStrings
 import com.fairuniversal.offlineotp.ui.AndroidEmailImportStrings
 import com.fairuniversal.offlineotp.ui.AndroidUriImportStrings
 import com.fairuniversal.offlineotp.ui.AndroidArchiveExportStrings
+import com.fairuniversal.offlineotp.ui.AndroidPasswordExportStrings
 import com.fairuniversal.offlineotp.ui.AndroidPasswordChangeStrings
 import com.fairuniversal.offlineotp.ui.AndroidSharedThumbnailPickerStrings
 import com.fairuniversal.offlineotp.ui.AndroidSharedEmailAccountStrings
@@ -2823,13 +2824,17 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
             h?.dismiss()
             Unit
         }
+        val chooserStrings = AndroidPasswordExportStrings.of(this)
         chooser = PasswordExportComposeView(
             activity = this,
             groups = groupList.mapIndexed { index, group ->
-                "Group ${index + 1}: ${PasswordCsvExport.browserName(group.key.first)} — ${group.value.size} records"
+                chooserStrings.groupLabel(
+                    index + 1, PasswordCsvExport.browserName(group.key.first), group.value.size
+                )
             },
             foreign = foreignCount,
             archives = archives.size,
+            strings = chooserStrings,
             onSelect = { index ->
                 closeChooser()
                 if (!VaultSession.isCurrent(generation) || VaultSession.getKey() == null) return@PasswordExportComposeView

@@ -6193,3 +6193,43 @@ Python **1364** (3 skipped, +10), R stub up to date.
 Not evidenced: no Android build, no device, no desktop window. The desktop and Kotlin/Native hosts still take
 the English default, and nothing renders the note against a real dialog height in any language — the
 three-clause warning is the text most likely to overflow once it is translated into a longer language.
+
+## Chunk 10v — the browser-password CSV chooser
+
+`PasswordExportDialog` had five visible literals and two of them were sentences assembled in Kotlin. The
+`Excluded:` line interpolated two counts mid-sentence and the row label interpolated three values:
+
+```kotlin
+Text(text = "Excluded: $foreign non-browser password records and $archives password archives. Other entry types are not included.")
+... ForestTextAction(text = "Group ${index + 1}: ${browser} — ${recordCount} records", ...)
+```
+
+`PasswordExportStrings` carries six messages. `excludedLine(records, archives)` fills `%1$d` and `%2$d`;
+`groupLabel(number, browser, count)` fills `%1$d`, `%2$s` and `%3$d`. Both defaults reproduce the old wording
+exactly, so a host that passes nothing sees no change.
+
+**The label lives in the value, not in the request.** The rows are strings by the time the dialog sees them, so
+each host has to format them. `MainActivity` now calls `chooserStrings.groupLabel(...)` and the desktop host does
+the same, which gives the wording one home instead of two copies of the same sentence in two modules. While
+doing that, the desktop call started using `PasswordCsvExport.browserName(...)` where it had interpolated the
+enum directly — the desktop rows used to read "Group 1: CHROME — 3 records" and now read "Chrome", matching
+Android. That is a visible change, and a welcome one, but it is a change: it is not just a move.
+
+One wart was deliberately carried over: `%3$d records` is the same word for every count, so a group of one
+still says "1 records". Fixing it needs plural resources (`plurals` with a quantity), which is a different
+change from moving the wording, and doing it silently inside a translation slice would have hidden a
+behaviour change in a text move.
+
+One older guard needed retargeting: `test_compose_ui_module.py` asserted `"spreadsheet formulas"` and
+`"password archives"` inside `PasswordExportDialog.kt`, i.e. that the plaintext warning is written in the view.
+Both now point at `PasswordExportStrings.kt`, and the view is checked for `Text(text = strings.note)`.
+
+After this slice: **30 visible + 22 hidden = 52** prose literals in 17 files; `compose_*` roster **298 → 303**
+(five new, the cancel button reuses `compose_cancel`).
+
+Evidence: `compile-ui` 411, `compile-desktop` 487 (485 pass, 2 skipped), `run.sh` "All sandbox checks passed.",
+Python **1375** (3 skipped, +11), R stub up to date.
+
+Not evidenced: no Android build, no device, no desktop window. Nothing renders the note at a real dialog
+height in any language; and the iOS host builds its `pwGroup:` row titles in Swift, so iOS rows stay English
+even though the dialog chrome around them is now translated.

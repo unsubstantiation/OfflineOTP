@@ -266,12 +266,14 @@ class FrameLayerBoundaryTest(unittest.TestCase):
     def test_password_export_is_explicit_plaintext_and_lifetime_guarded(self):
         host = (ROOT / "desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt").read_text()
         dialog = (UI_FOUNDATION / "vault/PasswordExportDialog.kt").read_text()
+        strings = (UI_FOUNDATION / "vault/PasswordExportStrings.kt").read_text()
         self.assertIn("passwordExporter.confirm(request, lifetime::checkActive)", host)
         self.assertIn("passwordExporter.choose(request, index, target, lifetime::checkActive)", host)
         self.assertGreaterEqual(host.count("passwordExporter.close()"), 2)
         self.assertIn("OTP seeds and provider-specific secrets", host)
-        self.assertIn("spreadsheet formulas", dialog)
-        self.assertIn("password archives", dialog)
+        self.assertIn("spreadsheet formulas", strings)
+        self.assertIn("password archives", strings)
+        self.assertIn("Text(text = strings.note)", dialog)
 
     def test_archive_export_requires_plaintext_consent_and_ignores_stored_paths(self):
         host = (ROOT / "desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt").read_text()

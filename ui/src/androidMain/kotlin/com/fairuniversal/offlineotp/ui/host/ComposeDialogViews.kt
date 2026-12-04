@@ -50,6 +50,7 @@ import com.fairuniversal.offlineotp.ui.vault.MultiChoiceSelectionDialog
 import com.fairuniversal.offlineotp.ui.vault.PasswordChangeDialog
 import com.fairuniversal.offlineotp.ui.vault.PasswordChangeStrings
 import com.fairuniversal.offlineotp.ui.vault.PasswordExportDialog
+import com.fairuniversal.offlineotp.ui.vault.PasswordExportStrings
 import com.fairuniversal.offlineotp.ui.vault.PasswordImportDialog
 import com.fairuniversal.offlineotp.ui.vault.PreferencesImportDialog
 import com.fairuniversal.offlineotp.ui.vault.PreferencesImportStrings
@@ -870,7 +871,8 @@ class PasswordExportComposeView(
     private val foreign: Int,
     private val archives: Int,
     private val onSelect: (Int) -> Unit,
-    private val onDismiss: () -> Unit
+    private val onDismiss: () -> Unit,
+    private val strings: PasswordExportStrings
 ) : ComposeDialogHost(activity) {
 
     init {
@@ -885,7 +887,8 @@ class PasswordExportComposeView(
                 foreign = foreign,
                 archives = archives,
                 onSelect = onSelect,
-                onDismiss = onDismiss
+                onDismiss = onDismiss,
+                strings = strings
             )
         }
     }

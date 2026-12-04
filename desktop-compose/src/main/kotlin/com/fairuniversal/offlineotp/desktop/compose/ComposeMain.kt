@@ -32,6 +32,7 @@ import com.fairuniversal.offlineotp.desktop.control.DesktopArchiveExport
 import com.fairuniversal.offlineotp.ui.vault.ArchiveExportDialog
 import com.fairuniversal.offlineotp.desktop.control.DesktopPasswordExport
 import com.fairuniversal.offlineotp.ui.vault.PasswordExportDialog
+import com.fairuniversal.offlineotp.ui.vault.PasswordExportStrings
 import com.fairuniversal.offlineotp.desktop.control.DesktopEmailExport
 import com.fairuniversal.offlineotp.desktop.control.DesktopPreferencesExport
 import com.fairuniversal.offlineotp.desktop.control.DesktopLinScpImport
@@ -49,6 +50,7 @@ import com.fairuniversal.offlineotp.ui.vault.TagsDialog
 import com.fairuniversal.offlineotp.ui.vault.ThumbnailPickerDialog
 import com.fairuniversal.offlineotp.ui.vault.EntryCounterDialog
 import com.fairuniversal.offlineotp.Utilities.InputPolicy
+import com.fairuniversal.offlineotp.Utilities.PasswordCsvExport
 import com.fairuniversal.offlineotp.Utilities.ThumbnailCatalog
 import com.fairuniversal.offlineotp.desktop.control.DesktopPasswordImport
 import com.fairuniversal.offlineotp.ui.vault.PasswordImportDialog
@@ -157,6 +159,12 @@ fun main() {
         ComposeVaultApp(controller, DesktopStorageLocation(directory))
     }
 }
+
+/**
+ * The desktop host renders the shared choosers in English for now. The group rows are labelled from this value
+ * rather than from `request.groups`, so the wording has one home even before the desktop is translated.
+ */
+private val passwordExportStrings = PasswordExportStrings()
 
 @Composable
 private fun ApplicationScope.ComposeVaultApp(controller: VaultController, location: DesktopStorageLocation) {
@@ -1494,8 +1502,11 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
     }
     passwordExporter.pending?.let { request ->
         if (request.status == DesktopPasswordExport.Status.SELECT) PasswordExportDialog(
-            groups = request.groups.mapIndexed { index, group -> "Group ${index + 1}: ${group.dialect} — ${group.count} records" },
+            groups = passwordExportStrings.run {
+                request.groups.mapIndexed { index, group -> groupLabel(index + 1, PasswordCsvExport.browserName(group.dialect), group.count) }
+            },
             foreign = request.foreignPasswords, archives = request.archives,
+            strings = passwordExportStrings,
             onSelect = { index ->
                 if (lifetime.checkActive() && passwordExporter.pending === request) {
                     try {

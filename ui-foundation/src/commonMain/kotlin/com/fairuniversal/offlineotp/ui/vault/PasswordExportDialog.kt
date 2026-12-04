@@ -11,12 +11,13 @@ import androidx.compose.ui.Modifier
 /** Only group counts/dialects, never columns or credential values, enter the chooser. */
 @Composable
 fun PasswordExportDialog(groups: List<String>, foreign: Int, archives: Int,
-                         onSelect: (Int) -> Unit, onDismiss: () -> Unit) {
-    AlertDialog(onDismissRequest = onDismiss, title = { Text(text = "Export browser passwords") },
+                         onSelect: (Int) -> Unit, onDismiss: () -> Unit,
+                         strings: PasswordExportStrings = PasswordExportStrings()) {
+    AlertDialog(onDismissRequest = onDismiss, title = { Text(text = strings.title) },
         text = { Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-            Text(text = "Choose one snapshot group. Groups keep their original CSV columns to avoid losing data. Hidden and filtered-out records are included. Reopen Export to save another group. CSV files contain plaintext secrets; treat cells as untrusted data, not spreadsheet formulas.")
-            Text(text = "Excluded: $foreign non-browser password records and $archives password archives. Other entry types are not included.")
-            if (groups.isEmpty()) Text(text = "No compatible browser passwords to export.")
+            Text(text = strings.note)
+            Text(text = strings.excludedLine(foreign, archives))
+            if (groups.isEmpty()) Text(text = strings.empty)
             groups.forEachIndexed { index, label -> ForestTextAction(text = label, onClick = { onSelect(index) }) }
-        } }, confirmButton = { ForestTextAction(text = "Cancel", onClick = onDismiss) })
+        } }, confirmButton = { ForestTextAction(text = strings.cancel, onClick = onDismiss) })
 }
