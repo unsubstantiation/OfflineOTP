@@ -5821,3 +5821,30 @@ date.
 Not evidenced: no Android build, no device, no desktop window. Nothing renders the dialog in a locale, so a
 translated count line — a number inside a sentence with three clauses — is a plural-and-length risk this
 chunk measures not at all. And the two excluded files are still compiled by nothing in any gate here.
+
+### Chunk 10k, 2026-11-20 — the camera capture prompt, the second value with no Android face (R1, eleventh slice)
+
+`CameraCaptureDialog` asks for one camera frame, then hands the hidden QR payload back to the reader: a
+title, a "no image is saved" note, the three-platform FFmpeg/camera requirements, the device field, the
+capture button and `Cancel`. Six literals, now `CameraCaptureStrings`.
+
+Only the desktop host opens it; Android's scanner is a native camera surface. So this is the second value
+with **no Android face** — no `AndroidCameraCaptureStrings`, no resource name, `compose_*` unchanged. The
+guard treats that as a decision and pins it: an Android face appearing fails the test, any Android source
+building the value fails it, and the desktop host is asserted to take the defaults.
+
+`requirements` stays **one** field even though it names Linux, macOS and Windows. It is one sentence with
+one remedy ("image/URI import remains available"), and splitting it per platform would leave a host holding
+a fragment it cannot render — the opposite of what a wording value is for.
+
+This dialog became gate-compiled only last chunk, so this is the first slice whose "no literals" claim rests
+on the compiler having seen the file rather than on a regex over text.
+
+After this slice: **78 visible literals in 24 files**; `compose_*` stays at **222**.
+
+Evidence: `compile-ui` 411 (+3 harness), `compile-desktop` 487 (485 pass, 2 skipped), `run.sh` "All sandbox
+checks passed.", Python **1272** (3 skipped, +6), R stub up to date. The toolchain and the Python deps had
+to be re-bootstrapped twice during this session — the sandbox's `/tmp` does not survive between turns.
+
+Not evidenced: no desktop window, no camera, no device. Nothing shows the requirements paragraph fits the
+frame this dialog gets, and the device string is whatever the platform returns.

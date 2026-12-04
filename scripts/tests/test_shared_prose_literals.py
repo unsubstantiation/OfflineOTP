@@ -38,7 +38,6 @@ REMAINING = {
     "unlock/SharedUnlockScreen.kt": 4,
     "vault/ArchiveExportDialog.kt": 5,
     "vault/AutoLockDialog.kt": 4,
-    "vault/CameraCaptureDialog.kt": 6,
     "vault/EmailChoiceField.kt": 1,
     "vault/EmailImportDialog.kt": 6,
     "vault/EntryConfirmationDialog.kt": 1,

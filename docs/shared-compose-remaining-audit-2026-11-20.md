@@ -123,7 +123,8 @@ line (`ForestTextAction(` + newline + `text = "…"`), which the first version m
 manual-entry form, 27 messages, of which twelve were written as `EntryInputField("Issuer", …)` — a shape
 the pattern now covers), after 10g **108 in 28** (About), after 10h **98 in 27** (the URI import prompt), after 10i **91 in 26** (the hardware transport handoff,
 the first value with no Android face — Android's transport prompt is native, so no resource was added),
-after 10j **84 in 25** (the LinSCP import prompt).
+after 10j **84 in 25** (the LinSCP import prompt), after 10k **78 in 24** (the camera capture prompt,
+the second value with no Android face — Android's scanner is native).
 
 A separate gap was found and closed alongside 10j: six shared files were compiled by no Kotlin gate at
 all, four of them dialogs (`CameraCaptureDialog`, `NewVaultRestoreDialog`, `AutomaticBackupDialog`,
