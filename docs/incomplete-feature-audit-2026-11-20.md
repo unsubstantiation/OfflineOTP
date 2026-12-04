@@ -98,6 +98,13 @@ still-relevant tests are compiled/executed rather than treating them as evidence
 because files exist. Validate NFC and USB-C independently on compatible hardware;
 XCTest or simulator success alone cannot establish physical transport support.
 
+**Current state (verified at `9b12eef`, PR #198 merged):** the CI gap described here is closed.
+`.github/workflows/ios.yml` runs `:shared-domain:iosSimulatorArm64Test` on a booted simulator and
+then `xcodebuild … test` for the app target (*Run the app unit tests against the real Kotlin
+framework*), so the XCTest sources are compiled and executed. The remaining Apple risk is A1 itself,
+not whether the test target runs. See
+[the shared Compose completion audit](shared-compose-completion-audit-2026-11-20.md).
+
 ## A4 — active backup documentation advertises removed features
 
 **Follow-up:** corrected on this branch. The active automatic-backup/shared-contract,
