@@ -40,6 +40,7 @@ import com.heinrichreimersoftware.materialintro.slide.FragmentSlide
 import com.heinrichreimersoftware.materialintro.slide.SimpleSlide
 
 import com.fairuniversal.offlineotp.R
+import com.fairuniversal.offlineotp.ui.AndroidBackupDialogStrings
 import com.fairuniversal.offlineotp.Tasks.FinishIntroTask
 import com.fairuniversal.offlineotp.Tasks.FirstRunBackupRestoreTask
 import com.fairuniversal.offlineotp.Tasks.TaskOutcome
@@ -135,7 +136,8 @@ open class IntroScreenActivity : IntroActivity() {
         lateinit var view: EncryptedRestorePasswordComposeView
         view = EncryptedRestorePasswordComposeView(
             activity = this,
-            decodeDescription = "Enter the password used to encrypt this backup. Your selected Android vault authentication remains unchanged.",
+            decodeDescription = getString(R.string.compose_backup_intro_password_hint),
+            strings = AndroidBackupDialogStrings.of(this),
             onDecode = { password ->
                 if (firstRunPasswordDialog === view && !isFinishing() && VaultSession.isCurrent(setupGeneration)) {
                     firstRunPasswordDialog = null

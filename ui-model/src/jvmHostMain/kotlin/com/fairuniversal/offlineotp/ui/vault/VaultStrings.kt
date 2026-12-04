@@ -91,6 +91,19 @@ data class VaultStrings(
     val tagChipUntagged: String = "Untagged",
     /** Noun after the entry count in the app bar. */
     val entriesSuffix: String = "entries",
+    // Tab and sort labels travel with the rest: the Android resources own the wording
+    // (`tab_*`, `menu_sort_*`), and a host that maps them translates the bar and the menu too.
+    val categoryOtp: String = "OTP",
+    val categoryNotes: String = "Notes",
+    val categoryKeys: String = "Keys",
+    val categoryPasswords: String = "Passwords",
+    val categoryEmail: String = "Email",
+    val sortUnsorted: String = "Unsorted",
+    val sortIssuer: String = "Issuer",
+    val sortLabel: String = "Account",
+    val sortLastUsed: String = "Last used",
+    val sortMostUsed: String = "Most used",
+
     /** Host formatting preserves localized units and number formatting (Android's existing resource). */
     val customPeriod: (Int) -> String = { seconds -> "$seconds s" }
 ) {
@@ -105,20 +118,20 @@ data class VaultStrings(
      * test_compose_ui_module.py` fails if these defaults drift from `strings_main.xml`.
      */
     fun categoryTitle(category: EntryListPresentation.Category): String = when (category) {
-        EntryListPresentation.Category.OTP -> "OTP"
-        EntryListPresentation.Category.NOTES -> "Notes"
-        EntryListPresentation.Category.SSH_KEYS -> "Keys"
-        EntryListPresentation.Category.PASSWORDS -> "Passwords"
-        EntryListPresentation.Category.EMAILS -> "Email"
+        EntryListPresentation.Category.OTP -> categoryOtp
+        EntryListPresentation.Category.NOTES -> categoryNotes
+        EntryListPresentation.Category.SSH_KEYS -> categoryKeys
+        EntryListPresentation.Category.PASSWORDS -> categoryPasswords
+        EntryListPresentation.Category.EMAILS -> categoryEmail
     }
 
     /** Label for one list order, matching the Android sort menu. */
     fun sortTitle(mode: Constants.SortMode): String = when (mode) {
-        Constants.SortMode.UNSORTED -> "Unsorted"
-        Constants.SortMode.ISSUER -> "Issuer"
-        Constants.SortMode.LABEL -> "Account"
-        Constants.SortMode.LAST_USED -> "Last used"
-        Constants.SortMode.MOST_USED -> "Most used"
+        Constants.SortMode.UNSORTED -> sortUnsorted
+        Constants.SortMode.ISSUER -> sortIssuer
+        Constants.SortMode.LABEL -> sortLabel
+        Constants.SortMode.LAST_USED -> sortLastUsed
+        Constants.SortMode.MOST_USED -> sortMostUsed
     }
 
     /** Label for the active tag combination mode (`OR`, `AND`, `SINGLE`). */

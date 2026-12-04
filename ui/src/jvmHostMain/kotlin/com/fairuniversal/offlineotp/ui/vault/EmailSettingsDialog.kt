@@ -15,13 +15,15 @@ fun EmailSettingsDialog(
     failed: Boolean,
     onSubmit: (EmailSettingsInput) -> Unit,
     onDismiss: () -> Unit,
-    errorText: String? = null
+    errorText: String? = null,
+    strings: EmailDialogStrings = EmailDialogStrings()
 ) {
     SharedEmailSettingsDialog(
         inputKey = inputKey,
         initial = initial.toPortable(),
         failed = failed,
         errorText = errorText,
+        strings = strings,
         onSubmit = { draft -> onSubmit(draft.toModel()) },
         onDismiss = onDismiss
     )

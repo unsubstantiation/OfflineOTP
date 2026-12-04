@@ -24,6 +24,7 @@ history for removed batch journals rather than treating them as active instructi
 
 - [Current migration and verification status](shared-ui-migration-status.md)
 - [Active shared UI completion plan](shared-ui-completion-plan.md)
+- [Shared Compose completion audit — 2026-11-20](shared-compose-completion-audit-2026-11-20.md)
 - [Historical shared UI completion checklist](shared-ui-completion-checklist.md)
 - [Historical shared UI completion baseline](shared-ui-completion-baseline.md)
 - [Incomplete-feature audit — 2026-11-20](incomplete-feature-audit-2026-11-20.md)

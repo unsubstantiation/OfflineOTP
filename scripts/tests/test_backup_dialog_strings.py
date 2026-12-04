@@ -1,0 +1,146 @@
+"""The shared restore dialogs take their words from the host, long warnings included.
+
+The restore flow carries the copy a user is most likely to misread — the legacy-format warning, the
+plaintext warning, the replace-everything warning — and it hard-coded all of it in English while the
+app shipped thirty-two translations. `:ui-foundation` cannot import `:ui-model`, so the messages are
+declared beside the dialogs as `BackupDialogStrings` (the same shape as `UnlockStrings` and
+`EmailDialogStrings`) and resolved by the host; Android resolves them from the resources.
+
+These guards keep the mapping whole, the literals out, and the two variable messages parameterised:
+
+* every field of `BackupDialogStrings` must be mapped on Android, and every mapped resource must exist
+  and still read the same in English as the default;
+* `Backup contains %1$d entries.` and `%1$s — selected` must carry their placeholder on the resource
+  side and the same fixed text on the Kotlin side, so a translation can move the count or the marker;
+* the restore editor, the source-format picker and the merge/replace selection must contain no visible
+  literal; the two app call sites must pass a resolved value;
+* no Android source may construct `BackupDialogStrings` by hand.
+
+What this does not prove: no Android build, no device. The dialog's wording is checked as text and as
+resource names, and the iPhone and the desktop (which have no resource bundle) still render the
+defaults — the desktop deliberately, the iPhone until the iOS cutover gives it a face.
+"""
+import re
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+VAULT = ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault"
+STRINGS = VAULT / "BackupDialogStrings.kt"
+RESTORE = VAULT / "EncryptedRestoreDialog.kt"
+MODE = VAULT / "RestoreModeDialog.kt"
+MAPPER = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/ui/AndroidBackupDialogStrings.kt"
+ACTIVITIES = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities"
+HOST_VIEWS = ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt"
+VALUES = ROOT / "app/src/main/res/values"
+
+# field -> (fixed text on the Kotlin side, resource name, placeholder the resource must carry)
+FORMATTERS = {
+    "entryCount": ("Backup contains ", "compose_backup_entry_count", "%1$d"),
+    "selected": ("— selected", "compose_backup_selected", "%1$s"),
+}
+
+
+def defaults():
+    return dict(re.findall(r'val (\w+): String = "([^"]*)"',
+                           STRINGS.read_text(encoding="utf-8")))
+
+
+def mapped():
+    return dict(re.findall(r'(\w+) = res\.getString\(R\.string\.(\w+)\)',
+                           MAPPER.read_text(encoding="utf-8")))
+
+
+def resources():
+    found = {}
+    for path in sorted(VALUES.glob("*.xml")):
+        for match in re.finditer(r'<string name="([a-z0-9_]+)"[^>]*>(.*?)</string>',
+                                 path.read_text(encoding="utf-8"), re.S):
+            found[match.group(1)] = match.group(2)
+    return found
+
+
+class RestoreStringsParityTest(unittest.TestCase):
+    def test_the_value_covers_the_restore_flow(self):
+        self.assertGreater(len(defaults()), 25)
+
+    def test_every_field_is_mapped_on_android(self):
+        self.assertEqual(sorted(defaults()), sorted(mapped()),
+                         "a field was added to BackupDialogStrings without a resource")
+
+    def test_every_mapped_resource_exists(self):
+        res = resources()
+        for field, name in sorted(mapped().items()):
+            self.assertIn(name, res, "%s maps to R.string.%s, which no values file defines" % (field, name))
+
+    def test_the_english_text_agrees_with_the_default(self):
+        res = resources()
+        for field, name in mapped().items():
+            self.assertEqual(defaults()[field], res[name], field)
+
+    def test_the_two_variable_messages_carry_their_placeholder(self):
+        res = resources()
+        source = STRINGS.read_text(encoding="utf-8")
+        for field, (fixed, name, placeholder) in FORMATTERS.items():
+            self.assertIn(fixed, source, field)
+            self.assertIn(placeholder, res[name], field)
+            self.assertEqual(name, mapped().get(field, name), field)
+
+
+class NoLiteralSurvivesTest(unittest.TestCase):
+    def test_the_restore_editor_has_no_visible_literal(self):
+        text = RESTORE.read_text(encoding="utf-8")
+        self.assertNotIn('Text("', text)
+        self.assertNotIn('ForestTextAction("', text)
+        self.assertNotIn('Text(text = "', text)
+        self.assertIn("Text(text = strings.restoreTitle)", text)
+        self.assertIn("strings.entryCount(count)", text)
+        self.assertIn("strings.selected(title)", text)
+
+    def test_the_mode_selection_and_dialog_have_no_visible_literal(self):
+        text = MODE.read_text(encoding="utf-8")
+        self.assertNotIn('Text("', text)
+        self.assertNotIn('ForestTextAction("', text)
+        self.assertNotIn('Text(text = "', text)
+        self.assertIn("Text(text = strings.mergeDisclosure)", text)
+        self.assertIn("strings.chooseToReplace", text)
+
+    def test_the_dialogs_still_default_to_the_english_text(self):
+        for path in (RESTORE, MODE):
+            self.assertIn("BackupDialogStrings = BackupDialogStrings()",
+                          path.read_text(encoding="utf-8"), path)
+
+    def test_the_source_format_picker_defaults_and_is_forwarded(self):
+        picker = RESTORE.read_text(encoding="utf-8")
+        self.assertIn("strings: BackupDialogStrings = BackupDialogStrings(),", picker)
+        first_run = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/"
+                            "unlock/NewVaultRestoreDialog.kt").read_text(encoding="utf-8")
+        self.assertIn("FullBackupFormatSelection(format, variant, busy, strings)", first_run)
+
+
+class TheHostsResolveTheStringsTest(unittest.TestCase):
+    def test_both_host_views_forward_a_value(self):
+        hosts = HOST_VIEWS.read_text(encoding="utf-8")
+        self.assertEqual(2, hosts.count("private val strings: BackupDialogStrings = BackupDialogStrings()"))
+        self.assertIn("decodeDescription = decodeDescription,\n                strings = strings", hosts)
+        self.assertIn("onDismiss = onDismiss, strings = strings", hosts)
+
+    def test_the_app_builds_them_from_resources(self):
+        for name in ("BackupActivity.kt", "IntroScreenActivity.kt"):
+            text = (ACTIVITIES / name).read_text(encoding="utf-8")
+            self.assertIn("strings = AndroidBackupDialogStrings.of(this)", text, name)
+
+    def test_the_first_run_hint_is_a_resource_not_a_literal(self):
+        text = (ACTIVITIES / "IntroScreenActivity.kt").read_text(encoding="utf-8")
+        self.assertIn("decodeDescription = getString(R.string.compose_backup_intro_password_hint)", text)
+        self.assertNotIn("Enter the password used to encrypt this backup", text)
+
+    def test_no_android_source_constructs_the_value_by_hand(self):
+        for path in sorted((ROOT / "app/src/main/kotlin").rglob("*.kt")):
+            if path == MAPPER:
+                continue
+            self.assertNotIn("BackupDialogStrings(", path.read_text(encoding="utf-8"), path)
+
+
+if __name__ == "__main__":
+    unittest.main()

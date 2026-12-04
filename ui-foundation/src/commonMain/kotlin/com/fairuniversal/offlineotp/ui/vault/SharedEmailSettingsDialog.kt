@@ -35,6 +35,7 @@ fun SharedEmailSettingsDialog(
     failed: Boolean,
     errorText: String? = null,
     busy: Boolean = false,
+    strings: EmailDialogStrings = EmailDialogStrings(),
     onSubmit: (PortableEmailSettingsDraft) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -43,7 +44,7 @@ fun SharedEmailSettingsDialog(
     val survivingCount = (input.outgoing.size - input.removedIdentities.size) + input.addedIdentities.size
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Edit email settings") },
+        title = { Text(strings.settingsTitle) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Text(PortableInputBounds.EMAIL_EDIT_WARNING)
@@ -52,10 +53,10 @@ fun SharedEmailSettingsDialog(
                         value = name,
                         onValueChange = { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) input = input.copy(accountName = it) },
                         singleLine = true,
-                        label = { Text("Account display name") }
+                        label = { Text(strings.accountDisplayName) }
                     )
                 }
-                Text("Protocol")
+                Text(strings.protocolField)
                 Row {
                     listOf(0 to "IMAP", 1 to "POP").forEach { (value, label) ->
                         ForestTextAction(
@@ -64,31 +65,31 @@ fun SharedEmailSettingsDialog(
                         )
                     }
                 }
-                SharedConnectionFields("Incoming", input.incoming, !busy) {
+                SharedConnectionFields(strings, strings.incomingSection, input.incoming, !busy) {
                     input = input.copy(incoming = it)
                 }
                 input.outgoing.forEachIndexed { index, connection ->
-                    val title = if (index == 0) "Outgoing" else "Outgoing #${index + 1}"
+                    val title = strings.outgoingTitle(index + 1)
                     val removed = index in input.removedIdentities
                     val isPrimary = effectivePrimary == index
                     if (removed) {
-                        Text("$title marked for removal; Save deletes this identity and its credential.")
-                        ForestTextAction("Undo removal", enabled = !busy, onClick = {
+                        Text(strings.markedForRemoval(title))
+                        ForestTextAction(strings.undoRemoval, enabled = !busy, onClick = {
                             input = input.copy(removedIdentities = input.removedIdentities - index)
                         })
                     } else {
                         Row {
                             if (isPrimary) {
-                                Text("$title [Primary]")
+                                Text(strings.primaryTitle(title))
                             } else {
-                                ForestTextAction("Make SMTP #${index + 1} primary", enabled = !busy, onClick = {
+                                ForestTextAction(strings.makePrimary(index + 1), enabled = !busy, onClick = {
                                     input = input.copy(primaryIdentityIndex = index)
                                 })
                             }
                             val canRemove = !isPrimary && survivingCount > 1 &&
                                 (index in input.removableIdentities || input.primaryIdentityIndex != null)
                             if (canRemove) {
-                                ForestTextAction("Remove SMTP #${index + 1} on Save", enabled = !busy, onClick = {
+                                ForestTextAction(strings.removeOnSave(index + 1), enabled = !busy, onClick = {
                                     input = input.copy(removedIdentities = input.removedIdentities + index)
                                 })
                             }
@@ -106,7 +107,7 @@ fun SharedEmailSettingsDialog(
                                     }
                                 },
                                 singleLine = true,
-                                label = { Text("$title sender display name") }
+                                label = { Text(strings.senderDisplayName(title)) }
                             )
                             OutlinedTextField(enabled = !busy,
                                 value = identity.address,
@@ -120,10 +121,10 @@ fun SharedEmailSettingsDialog(
                                     }
                                 },
                                 singleLine = true,
-                                label = { Text("$title sender email address") }
+                                label = { Text(strings.senderAddress(title)) }
                             )
                         }
-                        SharedConnectionFields(title, connection, !busy) { next ->
+                        SharedConnectionFields(strings, title, connection, !busy) { next ->
                             input = input.copy(
                                 outgoing = input.outgoing.mapIndexed { i, old ->
                                     if (i == index) next else old
@@ -134,18 +135,18 @@ fun SharedEmailSettingsDialog(
                 }
                 input.addedIdentities.forEachIndexed { addedIndex, added ->
                     val combinedIndex = input.outgoing.size + addedIndex
-                    val title = "New outgoing #${combinedIndex + 1}"
+                    val title = strings.newOutgoing(combinedIndex + 1)
                     val isPrimary = effectivePrimary == combinedIndex
                     Row {
                         if (isPrimary) {
-                            Text("$title [Primary]")
+                            Text(strings.primaryTitle(title))
                         } else {
-                            ForestTextAction("Make new SMTP #${addedIndex + 1} primary", enabled = !busy, onClick = {
+                            ForestTextAction(strings.makeNewPrimary(addedIndex + 1), enabled = !busy, onClick = {
                                 input = input.copy(primaryIdentityIndex = combinedIndex)
                             })
                         }
                         if (survivingCount > 1 || !isPrimary) {
-                            ForestTextAction("Discard new SMTP #${addedIndex + 1}", enabled = !busy, onClick = {
+                            ForestTextAction(strings.discardNew(addedIndex + 1), enabled = !busy, onClick = {
                                 val nextAdded = input.addedIdentities.filterIndexed { i, _ -> i != addedIndex }
                                 val currentPrimary = input.primaryIdentityIndex
                                 val nextPrimary = when {
@@ -175,7 +176,7 @@ fun SharedEmailSettingsDialog(
                             }
                         },
                         singleLine = true,
-                        label = { Text("$title sender display name") }
+                        label = { Text(strings.senderDisplayName(title)) }
                     )
                     OutlinedTextField(enabled = !busy,
                         value = added.identity.address,
@@ -189,9 +190,9 @@ fun SharedEmailSettingsDialog(
                             }
                         },
                         singleLine = true,
-                        label = { Text("$title sender email address") }
+                        label = { Text(strings.senderAddress(title)) }
                     )
-                    SharedConnectionFields(title, added.connection, !busy) { nextConn ->
+                    SharedConnectionFields(strings, title, added.connection, !busy) { nextConn ->
                         input = input.copy(
                             addedIdentities = input.addedIdentities.mapIndexed { i, old ->
                                 if (i == addedIndex) old.copy(connection = nextConn) else old
@@ -211,11 +212,11 @@ fun SharedEmailSettingsDialog(
                         },
                         singleLine = true,
                         visualTransformation = PasswordVisualTransformation(),
-                        label = { Text("$title password") }
+                        label = { Text(strings.passwordFor(title)) }
                     )
                 }
                 if (survivingCount < PortableInputBounds.MAX_EMAIL_IDENTITIES) {
-                    ForestTextAction("Add SMTP identity", enabled = !busy, onClick = {
+                    ForestTextAction(strings.addIdentity, enabled = !busy, onClick = {
                         val template = input.outgoing.firstOrNull()
                         val seedConnection = PortableEmailConnectionDraft(
                             host = template?.host.orEmpty(),
@@ -234,25 +235,26 @@ fun SharedEmailSettingsDialog(
                     })
                 }
                 val failureMessage = errorText
-                    ?: if (failed) "Could not save email settings. Check server, port and storage; original retained." else null
+                    ?: if (failed) strings.settingsFailure else null
                 SharedStatusMessage(failureMessage)
             }
         },
         confirmButton = {
-            ForestTextAction(if (busy) "Saving…" else "Save", enabled = !busy, onClick = {
+            ForestTextAction(if (busy) strings.saving else strings.save, enabled = !busy, onClick = {
                 val submitted = input
                 input = input.withoutSecrets()
                 onSubmit(submitted)
             })
         },
         dismissButton = {
-            ForestTextAction("Cancel", onClick = onDismiss)
+            ForestTextAction(strings.cancel, onClick = onDismiss)
         }
     )
 }
 
 @Composable
 private fun SharedConnectionFields(
+    strings: EmailDialogStrings,
     title: String,
     value: PortableEmailConnectionDraft,
     enabled: Boolean,
@@ -263,26 +265,26 @@ private fun SharedConnectionFields(
         value = value.host,
         onValueChange = { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) change(value.copy(host = it)) },
         singleLine = true,
-        label = { Text("$title server") }
+        label = { Text(strings.serverField(title)) }
     )
     OutlinedTextField(enabled = enabled,
         value = value.port,
         onValueChange = { change(value.copy(port = it.filter(Char::isDigit).take(5))) },
         singleLine = true,
-        label = { Text("$title port") }
+        label = { Text(strings.portField(title)) }
     )
     OutlinedTextField(enabled = enabled,
         value = value.username,
         onValueChange = { if (it.length <= PortableInputBounds.MAX_EMAIL_CREDENTIAL_CHARS) change(value.copy(username = it)) },
         singleLine = true,
-        label = { Text("$title username") }
+        label = { Text(strings.usernameField(title)) }
     )
     value.authentication?.let { auth ->
         OutlinedTextField(enabled = enabled,
             value = auth,
             onValueChange = { change(value.copy(authentication = it.filter(Char::isDigit).take(10))) },
             singleLine = true,
-            label = { Text("$title authentication type ID") }
+            label = { Text(strings.authTypeField(title)) }
         )
     }
     Row {

@@ -70,12 +70,19 @@ def android_strings():
 
 
 def kotlin_label_map(constant_function):
-    """The `case -> "label"` pairs inside one `when` in VaultStrings.kt."""
+    """The `case -> label` pairs inside one `when` in VaultStrings.kt, labels resolved.
+
+    The tab and sort labels became catalogue fields so a host can translate them: the `when` now
+    answers `-> categoryOtp` and the wording is `val categoryOtp = "OTP"`, which the Android mapper
+    points at `tab_otp`. Resolving the field keeps these parity checks about the text the user sees.
+    """
     source = (MODEL_MAIN / "vault/VaultStrings.kt").read_text(encoding="utf-8")
     start = source.index(f"fun {constant_function}(")
     body = source[start:]
     body = body[:body.index("\n    }")]
-    return {key: label for key, label in re.findall(r"(\w+)\s*->\s*\"([^\"]*)\"", body)}
+    defaults = dict(re.findall(r'val (\w+): String = "([^"]*)"', source))
+    pairs = re.findall(r"(\w+)\s*->\s*(?:\"([^\"]*)\"|(\w+))", body)
+    return {key: (literal or defaults[field]) for key, literal, field in pairs}
 
 
 # Chunk 9: assertions follow adapters into the sole portable card/list renderer.
@@ -607,7 +614,7 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertNotIn("EntriesCardAdapter", activity)
         self.assertNotIn("RecyclerView", activity)
         self.assertNotIn("touchHelperCallback", activity)
-        self.assertIn("VaultComposeView(this", activity)
+        self.assertIn("VaultComposeView(\n                this, strings, VaultActions()", activity)
         self.assertIn("view.render(published.state, VaultActions(", activity)
         self.assertIn("composeVaultGeneration != generation", activity)
         self.assertIn("val appearance = controller.composeAppearance()", activity)
@@ -758,8 +765,9 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertIn('<integer name="settings_default_auth_inactivity_delay">600</integer>', android_values)
 
     def test_shared_custom_period_uses_android_localization_and_privacy_gating(self):
-        activity = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/MainActivity.kt").read_text()
-        self.assertIn("getString(R.string.format_custom_period, seconds)", activity)
+        # The period unit is formatted by the catalogue's Android face, not by the Activity.
+        mapper = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/ui/AndroidVaultStrings.kt").read_text()
+        self.assertIn("getString(R.string.format_custom_period, seconds)", mapper)
         widgets = (UI_MAIN / "vault/VaultComponents.kt").read_text() + card_render_chain()
         shared_widgets = (UI_FOUNDATION / "vault/SharedVaultComponents.kt").read_text() + card_render_chain()
         self.assertIn("card.customPeriodSeconds?.takeIf { card.detailsVisible }", widgets)
@@ -1003,7 +1011,7 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertIn("mutableStateOf(false)", form)
         self.assertIn("PasswordVisualTransformation()", form)
         self.assertNotIn("rememberSaveable", form)
-        self.assertIn("Replace all entries", form)
+        self.assertIn("strings.replaceAllEntries", form)
         self.assertIn('val text = password; password = "";', form)
         self.assertIn('onDecodeSelected(text, format, variant)', form)
         self.assertIn('else onDecode(text)', form)
@@ -1350,7 +1358,9 @@ class ComposeUiWiringTest(unittest.TestCase):
 
         email_edit = (UI_FOUNDATION / "vault/SharedEmailEditDialog.kt").read_text(encoding="utf-8")
         self.assertIn("onViewDetails: (() -> Unit)? = null", email_edit)
-        self.assertIn('text = "View details"', email_edit)
+        # The email editor takes its action words from `EmailDialogStrings`; the other two still
+        # carry the literal, which is why they are the next slices of this work.
+        self.assertIn("text = strings.viewDetails", email_edit)
 
         password_edit = (UI_FOUNDATION / "vault/SharedPasswordEntryDialog.kt").read_text(encoding="utf-8")
         self.assertIn("onExportArchive: (() -> Unit)? = null", password_edit)
@@ -1376,7 +1386,8 @@ class ComposeUiWiringTest(unittest.TestCase):
         ):
             src = (UI_FOUNDATION / rel).read_text(encoding="utf-8")
             self.assertIn("onManageTags: (() -> Unit)? = null", src)
-            self.assertIn('text = "Manage tags"', src)
+            expected = "text = strings.manageTags" if "Email" in rel else 'text = "Manage tags"'
+            self.assertIn(expected, src)
 
         password_edit = (UI_FOUNDATION / "vault/SharedPasswordEntryDialog.kt").read_text(encoding="utf-8")
         self.assertIn("onViewDetails: (() -> Unit)? = null", password_edit)

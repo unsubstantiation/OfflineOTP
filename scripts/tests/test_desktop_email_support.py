@@ -33,7 +33,10 @@ class DesktopEmailSupportTest(unittest.TestCase):
         # Every category needs a title, so a new core category cannot render a blank tab.
         for category in ("OTP", "NOTES", "SSH_KEYS", "PASSWORDS", "EMAILS"):
             self.assertIn(f"Category.{category} ->", titles.group(0))
-        self.assertIn('Category.EMAILS -> "Email"', titles.group(0))
+        # The label itself is a catalogue field now, so a host can translate the tab strip.
+        self.assertIn("Category.EMAILS -> categoryEmail", titles.group(0))
+        self.assertIn('val categoryEmail: String = "Email"',
+                      MODEL_STRINGS.read_text(encoding="utf-8"))
 
     def test_android_and_desktop_agree_on_the_tab_order(self):
         """`MainWindow` maps a tab index onto `Category.entries[index]`, so both lists must match."""

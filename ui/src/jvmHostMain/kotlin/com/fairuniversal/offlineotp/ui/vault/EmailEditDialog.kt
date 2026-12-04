@@ -17,7 +17,8 @@ fun EmailEditDialog(
     artwork: VaultArtwork? = null,
     onManageTags: (() -> Unit)? = null,
     onViewDetails: (() -> Unit)? = null,
-    onDelete: (() -> Unit)? = null
+    onDelete: (() -> Unit)? = null,
+    strings: EmailDialogStrings = EmailDialogStrings()
 ) {
     SharedEmailEditDialog(
         inputKey = inputKey,
@@ -28,7 +29,7 @@ fun EmailEditDialog(
             ThumbnailPicker(
                 selected = selected.ifEmpty { null },
                 artwork = artwork,
-                unchangedLabel = "Keep current artwork",
+                unchangedLabel = strings.keepCurrentArtwork,
                 onSelect = { chosen -> onSelect(chosen ?: initial.thumbnail) },
                 onCancel = onCancel
             )
@@ -37,7 +38,8 @@ fun EmailEditDialog(
         onDismiss = onDismiss,
         onManageTags = onManageTags,
         onViewDetails = onViewDetails,
-        onDelete = onDelete
+        onDelete = onDelete,
+        strings = strings
     )
 }
 

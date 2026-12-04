@@ -5190,3 +5190,205 @@ the pinned desktop test. Sandbox checks pass, Python 1123 (skipped 3).
 
 Not evidenced: no Android build, no Swift/Xcode build and no desktop window; the Swift edit rests on a
 text guard and the desktop's behaviour on the running test.
+
+### Chunk 9a, 2026-11-20 — the shared screen speaks the user's language (Android face of the catalogue)
+
+The audit's first item was right and its premise was wrong. `VaultStrings` *had* documented the
+contract — "hosts therefore pass this value in (Android from its string resources…)" — but nothing on
+Android did. `MainActivity.publishComposeVault()` built `VaultStrings.English.copy(...)` with sixteen
+fields copied by hand, so the other seventy, and every string the shared components read directly,
+fell back to the English defaults. `VaultComposeView`'s usage example even named an
+`AndroidVaultStrings.of(context)`; no such class existed. In a build with thirty-two `values-*`
+directories, every shared screen was English-only.
+
+Two things made this a one-file fix rather than a second abstraction. The catalogue is already a
+`VaultStrings` data class whose fields are the message set — the missing piece was the mapping — and
+the tab labels and the sort menu were the only user-facing words still hard-coded *inside* it
+(`categoryTitle` returned `"OTP"`, `sortTitle` returned `"Unsorted"`), invisible to any host that
+localised the rest.
+
+- `VaultStrings` gained ten fields (`categoryOtp`…`sortMostUsed`) and both `when` bodies now answer
+  fields, so the tab strip and the sort menu translate with everything else. The defaults are the same
+  text, so the screens whose hosts have no resources (desktop, the iPhone's portable state) render
+  byte-identical output.
+- `AndroidVaultStrings.of(context)` maps all 86 string fields and `customPeriod` (→
+  `format_custom_period`, `%d s`) onto resources. 84 names were already used by the app
+  (`app_name`, `button_add`, `privacy_reveal`, `tab_*`, `menu_sort_*`, …); the 46 the shared layer
+  introduced that had no name were added to a new `values/strings_compose.xml`, every one prefixed
+  `compose_`, with the catalogue's English as the value — so a locale without them falls back to
+  exactly what the app showed before.
+- `MainActivity` asks the mapper in both places (the vault screen and the tools menu) and the tools
+  entry's state-bearing label comes from `AndroidVaultStrings.backupTimestamp(context, enabled)`
+  instead of a literal `"Timestamp backup filenames: On"`.
+
+Guards: `scripts/tests/test_android_vault_strings.py` (14). The catalogue's field set and the
+mapper's must be equal (a new field without a resource fails, rather than silently reverting to
+English); every mapped `R.string` name must exist; the English text of each resource must equal the
+catalogue default (a drifted translation is a different sentence); `customPeriod` must go through
+`format_custom_period`; the ten tab/sort fields must map to `tab_*`/`menu_sort_*`; no source under
+`app/src/main` may construct the catalogue by hand (`VaultStrings()`, `.English`, `VaultStrings(`); the
+Activity must ask the mapper and must no longer contain the sixteen-field list or the backup literal.
+Three existing guards were retargeted rather than deleted: the two tab/sort parity checks now resolve
+the field through the catalogue (same assertion, new shape) and the custom-period check reads the
+mapper. The sandbox R stub was regenerated, which is what `test_checked_in_r_stub_is_fresh` asks for.
+
+Evidence: `compile-ui` 411 (unchanged — the `:ui-model` change compiles under the existing tests),
+`compile-desktop` 487 (485 pass, 2 skipped), `scripts/kotlin-sandbox/run.sh` all checks passed,
+Python 1137 (3 skipped, +14).
+
+The sandbox caught two things a text guard could not, which is the argument for it existing: the new
+mapper had to be added to `run.sh`'s explicit `APP_SOURCES` list (it compiles `app/…` sources one by
+one), and it needed `import com.fairuniversal.offlineotp.R` — the real build gets `R` in the app's own
+package, but the file lives in `…offlineotp.ui`, so the import is required there too. The stub
+`Resources` also gained the platform's `getString(id, vararg formatArgs)` overload, without which the
+period format could not compile at all.
+
+Not evidenced: no Android build ran and no device rendered a translated screen. The mapping's
+correctness rests on the resource names, their English text and the call sites being checked —
+nothing here proves that, say, `compose_tag_rule_any` reads well in Thai.
+
+Still open from the audit's P1: the ~400 literals inside `ui-foundation` composables (a separate,
+larger chunk — the catalogue cannot translate a string the component hard-codes), the 65 unreferenced
+`values-*/` names, and the iPhone's own face of the catalogue, which travels in the portable state the
+Swift host builds and belongs to the iOS cutover.
+
+### Chunk 9b, 2026-11-20 — the shared email editor takes its words from the host, not from literals
+
+`ui-foundation` cannot see `VaultStrings`: the module's own build file says so in its first line
+("No dependency on :core, :ui-model or :ui"), and that boundary is what keeps it buildable as a native
+framework for iOS. The consequence was that its dialogs hard-coded every word. The two email editors
+were the worst offenders a user actually meets — the vault's email entry editor and its password/token
+editor — at 25 English literals between them, in an app that ships thirty-two translations.
+
+The module already had the pattern for this (`UnlockStrings`: a small data class declared beside the
+screens, English defaults, resolved by the host), so the email dialogs got the same one rather than a
+new dependency: `EmailDialogStrings`, 30 messages including three formatters. The formatters matter
+more than they look — `Outgoing #2 password / token` and `SMTP identity #1` put the number in an
+English position, so the number travels as a parameter and the resource owns the surrounding text.
+
+- Both dialogs now read every visible word from `strings.*`; no `Text("` and no
+  `ForestTextAction("` literal is left in either file. The picker's "keep current artwork" label, the
+  yes/no choice field, the show/hide password toggle and the artwork line moved with them.
+- The wrappers in `:ui` forward a value (`EmailEditDialog`, `EmailPasswordDialog`, the
+  `EmailPasswordComposeView` host, and `VaultComposeView`'s new `emailStrings` parameter, appended
+  after `artworkLoader` so no positional call site changed).
+- `AndroidEmailDialogStrings.of(context)` is the Android face, beside `AndroidVaultStrings`. Six of its
+  thirty fields reuse resources the app already had (`button_save`, `button_cancel`, `label_issuer`,
+  `label_label`, `yes`, `no`) instead of copying the English; the other twenty-four are
+  `compose_email_*` names in `values/strings_compose.xml`, with the format ones carrying `%1$d`/`%1$s`.
+- Desktop and the previews keep `EmailDialogStrings()` — same text as before, byte for byte.
+
+Guards: `scripts/tests/test_email_dialog_strings.py` (15). Fields ≡ mapped fields; every mapped
+resource exists and its English still equals the default; each formatter's fixed text survives both
+in the Kotlin default and in the resource, which must carry a placeholder; the two dialogs contain no
+visible literal; the wrappers and both app call sites forward a resolved value and no other app source
+constructs `EmailDialogStrings(`; the six reused names stay reused. Three older guards that had pinned
+the literals were retargeted, not deleted — one of them now distinguishes the email editor (converted)
+from the manual-entry and password editors (still literal, and the next slices).
+
+Evidence: `compile-ui` 411, `compile-desktop` 487 (485 pass, 2 skipped), `run.sh` all checks passed,
+Python 1152 (3 skipped, +15). The sandbox again earned its keep: `EmailDialogStrings.kt` had to be
+added to `APP_SOURCES` before the jvmHostMain wrappers would compile, and the R stub was regenerated.
+
+Not evidenced: no Android build, no device, no desktop window. The wording is checked as text and as
+resource names; nothing here proves the dialog *looks* right in a right-to-left language, and the
+`field.name` labels that come straight from the stored data (`host`, `port`, `username`) still render
+their raw keys — that mapping needs a decision, not a rename.
+
+Next slices of the same rule: `SharedEmailSettingsDialog` (15 literals, the multi-identity editor),
+the manual-entry and password editors (which still carry "Manage tags", "View details",
+"Export archive"), and then the vault's remaining dialogs.
+
+### Chunk 9c, 2026-11-20 — the multi-identity email editor, where the number is part of the sentence
+
+The settings editor was the last of the three email dialogs and the one with the hardest wording: 15
+literals, and unlike the other two, the section titles are not fixed text. `Outgoing #2`,
+`Make SMTP #3 primary`, `Remove SMTP #2 on Save`, `Discard new SMTP #4`, `Outgoing #2 sender display
+name`, `Outgoing #2 server` — the number sits in the middle of the English sentence in every one of
+them, so a language that puts the number last could not be served by concatenation.
+
+`EmailDialogStrings` grew 21 fields, seven of them formatters: the section title and the identity
+number travel as parameters (`outgoingTitle(number)`, `markedForRemoval(title)`,
+`primaryTitle(title)`, `makePrimary(number)`, `removeOnSave(number)`, `senderDisplayName(title)`,
+`senderAddress(title)`, `newOutgoing(number)`, `makeNewPrimary(number)`, `discardNew(number)`,
+`passwordFor(title)`, `serverField(title)`, `portField(title)`, `usernameField(title)`,
+`authTypeField(title)`), and each resource carries the placeholder (`%1$d`, `%1$s`) where the variable
+goes. The value is now 51 messages; the settings dialog contains no visible literal at all.
+
+Protocol names stay untranslated on purpose: `IMAP`, `POP`, `SSL`, `STARTTLS` are protocol identifiers, and
+the row that shows them brackets the selected one. "None" is the one word in that row that is really a
+word, and it is still a literal — recorded here rather than quietly fixed, because translating it means
+deciding whether the value is a label or a protocol constant.
+
+Wiring needed one more host: `EmailSettingsDialog` (wrapper) → `EmailSettingsComposeView` (Android
+host, new `strings` parameter) → `AndroidVaultController.openEmailSettingsEditor`, which now passes
+`AndroidEmailDialogStrings.of(activity)` in both of its email editors rather than one.
+
+The iPhone renders all three dialogs from `PortableVaultViewController` with the defaults, because
+Kotlin/Native has no resource bundle. That is now *pinned* by a test that reads the three call blocks
+and asserts no `strings =` — so giving the iPhone its face is a deliberate change in the iOS cutover,
+not a silent wording regression.
+
+Guards: `test_email_dialog_strings.py` now 18 — the new formatters are checked for their fixed text on
+both sides (Kotlin default and resource) and for the placeholder in the resource; the settings dialog
+joined the "no visible literal" test; the two host classes must both forward a value, and the
+controller must pass it in both editors. `test_build_unification.py`'s add-identity assertion was
+retargeted from the literal to `strings.addIdentity`.
+
+Evidence: `compile-ui` 411, `compile-desktop` 487 (485 pass, 2 skipped), `run.sh` all checks passed,
+Python 1155 (3 skipped, +3 over 9b's 1152, plus the two retargeted/extended ones counted there).
+
+Not evidenced: no Android build, no device, no desktop window; the number's position in a translated
+sentence is designed for, not observed. `values/strings_compose.xml` is now 95 entries with no
+`values-*` translations yet — the pruning pass and the translation pass are separate work.
+
+### Chunk 9d, 2026-11-20 — the restore flow, the longest copy in the app
+
+The restore surface is the opposite of the email dialogs in kind: few fields, very long sentences, and
+most of them normative. The legacy-format warning, the plaintext warning and the replace-everything
+warning are the text a user is most likely to misread, and all of it was English in every language.
+The slice covered three files that belong together because they call each other:
+
+- `EncryptedRestoreDialog.kt` — the restore editor, the source-format picker and its encoding choices;
+- `RestoreModeDialog.kt` — the merge/replace selection and the picker-first dialog Android shows;
+- the shared entry point those two use, `FullBackupFormatSelection`, now also used by the first-run
+  restore dialog, which forwards a value it accepts.
+
+`BackupDialogStrings` (34 messages) follows the same boundary rule as `EmailDialogStrings`:
+`:ui-foundation` may not import `:ui-model`, so the messages live beside the dialogs with the English
+text as the default and the host resolves them. Two messages carry a variable — `Backup contains
+%1$d entries.` and `%1$s — selected` — and one of them is the only place the app has ever had to say
+"selected" in a list, so the marker itself became translatable rather than a suffix glued in Kotlin.
+`decodeDescription` became nullable: a host that passes nothing gets the sentence that matches the
+flow it opened (single file, or format picker), instead of every host inheriting the picker's wording.
+
+Wiring: `EncryptedRestorePasswordComposeView` and `RestoreModeComposeView` take a value; `BackupActivity`
+and `IntroScreenActivity` pass `AndroidBackupDialogStrings.of(this)`. The intro screen's password hint
+was an English literal in the Activity — it is now `compose_backup_intro_password_hint`, so the last
+hand-written sentence in that call site is gone.
+
+Two findings recorded while measuring, not fixed here:
+
+- `RestoreModeComposeView` has **no construction site anywhere in the repository** — not in `app/`, not
+  in `androidTest/`, not in the sandbox source lists. It is a host view for a dialog the Android app
+  never opens, and `RestoreModeSelection` (the shared composable) is what both real flows use. It is
+  wired like its live sibling so that it cannot drift, but whether it should exist is a P7 question.
+- `IntroScreenActivity` still builds a warning by interpolation at line 1108:
+  `"Use at most ${InputPolicy.MAX_TEXT_CHARS} characters."` — an English sentence assembled in Kotlin
+  next to messages that now come from resources. It belongs to the same rule and is the next slice's
+  first item.
+
+Guards: `test_backup_dialog_strings.py` (13) — fields ≡ mapped fields; every resource exists and its
+English equals the default; the two variable messages carry their placeholder on the resource side and
+their fixed text on the Kotlin side; no visible literal in either dialog; both host views forward a
+value; both Activities pass one; the intro hint is a resource and its sentence is unchanged; no app
+source constructs the value by hand. Four older guards that pinned the literals were retargeted
+(`test_build_unification`, `test_compose_ui_module`, `test_first_run_backup_restore`,
+`test_shared_ui_feedback`).
+
+Evidence: `compile-ui` 411, `compile-desktop` 487 (485 pass, 2 skipped), `run.sh` all checks passed,
+Python 1168 (3 skipped, +13). `ui-foundation`'s `Text("` literals are down from 79 at the audit to 50.
+
+Not evidenced: no Android build, no device; the desktop keeps the defaults deliberately and the iPhone
+until the cutover. Nothing here proves the long warnings fit in a dialog on a small screen in a
+language that expands the text — that needs a device.

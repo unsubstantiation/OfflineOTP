@@ -100,7 +100,7 @@ class SharedUiFeedbackTest(unittest.TestCase):
     def test_restore_mode_selection_is_shared_and_merge_by_default(self):
         mode = (FOUNDATION / "RestoreModeDialog.kt").read_text()
         self.assertIn("mutableStateOf(false)", mode)
-        self.assertIn("Warning: Restore will delete all current entries", mode)
+        self.assertIn("strings.replaceWarning", mode)
         self.assertIn("if (!busy) onReplaceChange(true)", mode)
         for name in ("EncryptedRestoreDialog.kt",):
             form = (FOUNDATION / name).read_text()
