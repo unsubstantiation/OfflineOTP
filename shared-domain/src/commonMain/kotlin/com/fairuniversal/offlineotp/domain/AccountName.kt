@@ -47,6 +47,13 @@ object AccountName {
     }
 
     /**
+     * [of] with the default bound, for a host that cannot hand a Kotlin default argument across the
+     * language boundary: the Apple app calls this rather than carrying a bound (and the join, and the
+     * character policy) of its own. Same rule, same policy, same [MAX_CHARS].
+     */
+    fun named(issuer: String?, account: String?, unnamed: String): String = of(issuer, account, unnamed)
+
+    /**
      * The label of a vault entry offered for copying to a key: the same name plus the type the key
      * will hold, because HOTP advances its counter independently of the app's copy and the user is
      * about to choose between two entries that may look alike. [type] is the entry's own protocol

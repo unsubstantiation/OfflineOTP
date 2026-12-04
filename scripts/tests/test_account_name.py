@@ -8,7 +8,8 @@ previews, the desktop email and Thunderbird export pickers), and the copies disa
 separator, about deleting versus replacing characters, and about the bound.
 
 `shared-domain` `AccountName` owns it now, in common code, because the JVM frame layer and the Apple
-preview both need it. It walks code points, so the supplementary-plane format characters that a
+app both need it — the Apple host reaches it from the migration preview, the seed picker, the
+key-side rows and the archive-export picker. It walks code points, so the supplementary-plane format characters that a
 per-Char category reads as surrogates are caught too. The host still owns the copy shown when nothing
 printable survives.
 
@@ -128,13 +129,32 @@ class AccountNameGuardTest(unittest.TestCase):
         android_copy = (ROOT / "app/src/main/res/values/strings_hardware.xml").read_text()
         self.assertIn('<string name="hardware_unnamed">Unnamed account</string>', android_copy)
 
-    def test_the_inventory_records_the_one_copy_the_picker_no_longer_makes(self):
+    def test_the_key_side_rows_use_the_shared_rule(self):
+        reader = (ROOT / "ios/App/Sources/HardwareOathReader.swift").read_text(encoding="utf-8")
+        self.assertIn("AccountName.shared.named(issuer: credential.issuer, account: credential.name,", reader)
+        self.assertNotIn('joined(separator: " — ")', reader)
+        self.assertNotIn("isUnsafeHardwareLabelCharacter", reader)
+        self.assertNotIn("prefix(512)", reader)
+
+    def test_the_archive_picker_uses_the_shared_rule(self):
+        swift = (ROOT / "ios/App/Sources/ComposeVaultHost.swift").read_text(encoding="utf-8")
+        self.assertIn("AccountName.shared.named(issuer: entry.issuer, account: entry.label,", swift)
+        self.assertIn('unnamed: "Password archive")', swift)
+        self.assertNotIn('label.isEmpty ? "Password archive" : label', swift)
+
+    def test_the_no_default_entry_point_is_the_same_rule(self):
+        # `named` exists because the Apple app cannot pass a Kotlin default argument; it delegates.
+        self.assertIn("fun named(issuer: String?, account: String?, unnamed: String): String = of(issuer, account, unnamed)",
+                      self.rule)
+        pinned = (ROOT / "ui-model/src/desktopTest/kotlin/com/fairuniversal/offlineotp/ui/vault/AccountNameTest.kt").read_text(encoding="utf-8")
+        self.assertIn("fun aHostThatCannotPassTheDefaultBoundGetsTheSameRule()", pinned)
+
+    def test_the_inventory_records_no_host_side_copy(self):
         inventory = INVENTORY.read_text()
         self.assertIn("AccountName", inventory)
         self.assertIn("ComposeVaultHost.swift", inventory)
-        # The seed picker is recorded as delegated, and the key-side reader as the remaining copy.
         self.assertIn("hardwareCopyName", inventory)
-        self.assertIn("HardwareOathReader.Account.label", inventory)
+        self.assertIn("None remain", inventory)
         self.assertNotIn("`ComposeVaultHost.swift` does **not**", inventory)
 
 

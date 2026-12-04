@@ -4927,3 +4927,39 @@ adding one.
 Not evidenced: no phone, desktop window or Apple runtime ran. The prompt is asserted on the surface both
 hosts render, not read off a screen, and the Swift `displayName` stays unbuilt (Xcode is not available
 here).
+
+### Rebased branch, 2026-11-20 — the last two host-side name copies
+
+`AccountName` has been the one rule for a name an outside source supplies since the JVM hosts and both
+import previews moved onto it, but the Apple app still spelled it twice by hand.
+
+`HardwareOathReader.Account.label` names the accounts read back **from** a key — the Calculate, Delete
+and Rename rows and the warnings that ask about them. It joined with `" — "` itself, filtered with its
+own `isUnsafeHardwareLabelCharacter` set, and cut at 512 characters, so it disagreed with the rule in
+three ways: an account whose issuer and name were the same word was shown twice, a name that was
+nothing but invisible characters rendered as an empty row title (`Calculate: `), and the bound was
+twice the shared one. The archive-export picker in `ComposeVaultHost.swift` joined the two parts itself
+too, with its own `"Password archive"` fallback.
+
+Both now call the rule. The Apple app cannot hand a Kotlin default argument across the language
+boundary, and `of`'s bound is a default argument, so `AccountName` gains `named(issuer, account,
+unnamed)`: `of` with the standard bound, added for exactly that caller and asserted to give the same
+answers rather than a second one. The key-side filter extension is deleted with its last caller.
+
+Behaviour that changes, deliberately: on the iPhone a key-side row for an account with neither part
+reads `Unnamed account` instead of an empty title; an issuer repeating the name is shown once; a name
+longer than 256 characters is cut at the shared bound; the same character policy the other hosts use
+applies instead of the Swift one. The archive-export picker keeps its `Password archive` fallback,
+passed as the host's copy.
+
+Evidence: `AccountNameTest.aHostThatCannotPassTheDefaultBoundGetsTheSameRule` pins `named` against the
+rule's own answers — join, blank part, nothing printable, the bound, and a spoofed name — so `compile-ui`
+moves 400 → 401. `test_account_name.py` gains three guards: the reader delegates and carries no join,
+character set or 512-bound of its own, the archive picker delegates and no longer tests an empty label,
+and `named` delegates to `of`. Its inventory guard now records **no** host-side copy of the rule, which
+is true for the first time. Sandbox checks pass, `compile-desktop` 485 (483 passed, 2 skipped, which
+does not compile `ui-model`'s test set), Python 1079 (skipped 3).
+
+Not evidenced: no Swift/Xcode build and no iPhone ran. The two call sites are asserted by text guards
+and the function they call by a running test; nothing here shows a key-side row or an export picker on
+a screen.

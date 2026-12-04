@@ -77,12 +77,14 @@ missing. Those rows and the picker's "Selected account" row now come from one he
 `hardwareCopyName`, which calls `AccountName.forCopy` with the entry's protocol token — the same call
 the phone's `HardwareKeyActivity` and the desktop's `DesktopHardwareCopy` make.
 
-One host-side copy of the rule remains: `HardwareOathReader.Account.label` in
-`ios/App/Sources/HardwareOathReader.swift`, which names the accounts read back **from** a key for the
-Calculate, Delete and Rename rows. It joins with `" — "` itself, filters with its own
-`isUnsafeHardwareLabelCharacter` set and bounds to 512 characters, where the desktop renders the same
-rows through `AccountName.of(…, UNNAMED)`. Retiring it needs an Apple build to verify the call, so it
-is recorded here rather than made.
+None remain. `HardwareOathReader.Account.label` used to be the last one: it named the accounts read
+back **from** a key for the Calculate, Delete and Rename rows with its own `" — "` join, its own
+`isUnsafeHardwareLabelCharacter` set and a 512-character bound, where the desktop renders those rows
+through `AccountName.of(…, UNNAMED)`. It now calls the rule, and so does the archive-export picker in
+`ComposeVaultHost.swift`, which joined the two parts itself and appended its own `"Password archive"`
+fallback. Both go through `AccountName.named`, the entry point added for hosts that cannot hand a
+Kotlin default argument across the language boundary; it is `of` with the standard bound and no second
+answer of its own.
 
 As with every Apple change on this branch, none of the above is evidenced by a build: these files
 compile only under Xcode, which this environment does not run.

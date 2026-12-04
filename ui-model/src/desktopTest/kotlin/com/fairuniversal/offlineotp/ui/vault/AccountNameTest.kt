@@ -73,6 +73,16 @@ class AccountNameTest {
         assertEquals("Unbenannt", AccountName.of("", "", "Unbenannt"))
     }
 
+    @Test fun aHostThatCannotPassTheDefaultBoundGetsTheSameRule() {
+        // `named` exists so the Apple app can call the rule without a bound of its own; it must not
+        // become a second answer.
+        assertEquals("GitHub — alice", AccountName.named("GitHub", "alice", unnamed()))
+        assertEquals("alice", AccountName.named(" ", "alice", unnamed()))
+        assertEquals("Unnamed account", AccountName.named(null, null, unnamed()))
+        assertEquals(AccountName.MAX_CHARS, AccountName.named("a".repeat(400), "", unnamed()).length)
+        assertTrue(invisibleFree(AccountName.named("issuer\u202e", "acc\u0000ount", unnamed())))
+    }
+
     @Test fun aCopyCandidateNamesTheTypeTheKeyWillHold() {
         assertEquals("GitHub — alice (TOTP)", AccountName.forCopy("GitHub", "alice", "TOTP", unnamed()))
         assertEquals("alice (HOTP)", AccountName.forCopy("", "alice", "HOTP", unnamed()))

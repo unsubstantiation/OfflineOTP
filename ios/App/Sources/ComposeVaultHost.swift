@@ -1076,8 +1076,9 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         case "archiveExport":
             let rows = store.entries.enumerated().compactMap { idx, entry -> PortableRow? in
                 guard entry.kind == .passwordArchive else { return nil }
-                let label = [entry.issuer, entry.label].filter { !$0.isEmpty }.joined(separator: " — ")
-                return row("archiveExportSelect:\(idx)", label.isEmpty ? "Password archive" : label)
+                let label = AccountName.shared.named(issuer: entry.issuer, account: entry.label,
+                                                     unnamed: "Password archive")
+                return row("archiveExportSelect:\(idx)", label)
             }
             return surface(key: key, title: "Export password archive",
                 sections: [PortableSection(title: "", rows: rows)],
