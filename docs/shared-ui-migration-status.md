@@ -6084,3 +6084,34 @@ checks passed.", Python **1339** (3 skipped, +10), R stub up to date.
 
 Not evidenced: no Android build, no device. Nothing renders either mode, so the long locked-vault note — the
 longest paragraph in the vault dialogs — is unmeasured against the dialog height.
+
+### Chunk 10s, 2026-11-20 — the portable vault screen, accessibility text included (R1, nineteenth slice)
+
+`PortableVaultScreen` is the Kotlin/Native host's main screen; Android and the desktop draw their own. Fourteen
+messages were hard-coded in it — the toolbar labels, the tools bar, the search hint, and **seven
+accessibility descriptions**. It now takes `PortableVaultScreenStrings` (18 members), with no Android face
+because Android never opens it.
+
+The descriptions are the interesting half. "Add an entry", "Sort entries", "Backups and links", "Lock the
+vault", "Tools and settings", "How selected tags combine", "Clear the search and tag filters" are user-facing
+text for anyone using a screen reader, and they were English for exactly the reason the labels were: nobody
+had moved them. A translated label with an English `contentDescription` is a screen reader still speaking
+English, so the guard fails if any `contentDescription` is a literal again.
+
+`appName` (`OfflineOTP`) is a brand and stays as-is; it is a field so a host could rebrand, and the guard
+asserts the default rather than demanding the literal disappear. Everything else visible on that screen —
+tab labels, counts, card text, tool groups, row titles — already came from `PortableVaultState`, which is why
+the screen's remaining surface was chrome only.
+
+Two test corrections: `test_ios_app.py` asserted the six English descriptions as literals in the renderer and
+now pairs each with its field; and `test_shared_sources_are_compiled.py` caught the new value file as
+neither compiled nor excluded — the file can compile, so it is in `run.sh`, and the screen itself remains one
+of the two documented exclusions because it reads `:ui-model`.
+
+After this slice: **45 visible + 24 hidden = 69** prose literals in 20 files; `compose_*` unchanged at **285**.
+
+Evidence: `compile-ui` 411 (+3 harness), `compile-desktop` 487 (485 pass, 2 skipped), `run.sh` "All sandbox
+checks passed.", Python **1345** (3 skipped, +6), R stub up to date.
+
+Not evidenced: no iOS build, no device, no VoiceOver session. Nothing renders the screen, so a translated
+description that reads badly aloud is a risk this file cannot measure — only one that reads in English.

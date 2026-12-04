@@ -882,9 +882,13 @@ class IosAppTest(unittest.TestCase):
         self.assertIn('command("edit", "Edit")', renderer)
         self.assertNotIn('onCard(card.index, "details")', renderer)
         self.assertNotIn('onCard(card.index, "more")', renderer)
-        for expected in ("Add an entry", "Backups and links", "Settings", "Lock the vault",
-                         "How selected tags combine", "Clear the search and tag filters"):
-            self.assertIn(f'contentDescription = "{expected}"', renderer, f"{expected} lost its label")
+        wording = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/PortableVaultScreenStrings.kt").read_text()
+        for expected, field in (("Add an entry", "addEntryDescription"), ("Backups and links", "backupsDescription"),
+                                ("Settings", "settings"), ("Lock the vault", "lockDescription"),
+                                ("How selected tags combine", "tagRuleDescription"),
+                                ("Clear the search and tag filters", "clearDescription")):
+            self.assertIn(f'"{expected}"', wording, f"{expected} lost its label")
+            self.assertIn("contentDescription = strings." + field, renderer, f"{field} lost its use")
         # No icon-only native button survives: the shared renderer labels every control in text.
         host = (SOURCES / "ComposeVaultHost.swift").read_text(encoding="utf-8")
         self.assertNotIn("Image(systemName", host)
