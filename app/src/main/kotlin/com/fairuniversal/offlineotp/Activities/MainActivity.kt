@@ -12,6 +12,7 @@ import com.fairuniversal.offlineotp.ui.vault.VaultActions
 import com.fairuniversal.offlineotp.ui.vault.VaultAppearance
 import com.fairuniversal.offlineotp.ui.vault.VaultEntryKind
 import com.fairuniversal.offlineotp.ui.AndroidEmailDialogStrings
+import com.fairuniversal.offlineotp.ui.AndroidEmailImportStrings
 import com.fairuniversal.offlineotp.ui.AndroidUriImportStrings
 import com.fairuniversal.offlineotp.ui.AndroidLinScpExportStrings
 import com.fairuniversal.offlineotp.ui.AndroidLinScpImportStrings
@@ -2176,7 +2177,8 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
                         false // The shared password form renders the retry failure.
                     }
                 },
-                onDismiss = cleanup
+                onDismiss = cleanup,
+                strings = AndroidEmailImportStrings.of(this)
             ).apply {
                 isSaveEnabled = false
             }

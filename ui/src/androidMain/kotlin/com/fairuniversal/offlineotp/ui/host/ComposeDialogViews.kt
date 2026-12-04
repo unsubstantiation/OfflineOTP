@@ -31,6 +31,7 @@ import com.fairuniversal.offlineotp.ui.vault.CheckboxConfirmationDialog
 import com.fairuniversal.offlineotp.ui.vault.EmailDetailsDialog
 import com.fairuniversal.offlineotp.ui.vault.EmailDialogStrings
 import com.fairuniversal.offlineotp.ui.vault.EmailImportDialog
+import com.fairuniversal.offlineotp.ui.vault.EmailImportStrings
 import com.fairuniversal.offlineotp.ui.vault.EmailPasswordDialog
 import com.fairuniversal.offlineotp.ui.vault.EmailPasswordInput
 import com.fairuniversal.offlineotp.ui.vault.EmailSettingsDialog
@@ -57,7 +58,6 @@ import com.fairuniversal.offlineotp.ui.vault.ThumbnailPickerDialog
 import com.fairuniversal.offlineotp.ui.vault.UriImportDialog
 import com.fairuniversal.offlineotp.ui.vault.UriImportStrings
 import com.fairuniversal.offlineotp.ui.vault.VaultArtwork
-
 /**
  * Android hosts for shared Compose dialogs that are also used by the desktop and iOS clients.
  *
@@ -520,7 +520,8 @@ class EntryDetailsComposeView(
 class EmailImportPasswordComposeView(
     activity: Activity,
     private val onRead: (String) -> Boolean,
-    private val onDismiss: () -> Unit
+    private val onDismiss: () -> Unit,
+    private val strings: EmailImportStrings
 ) : ComposeDialogHost(activity) {
 
     private var failed by mutableStateOf(false)
@@ -548,7 +549,8 @@ class EmailImportPasswordComposeView(
                 failed = failed,
                 onRead = ::readPassword,
                 onConfirm = {},
-                onDismiss = onDismiss
+                onDismiss = onDismiss,
+                strings = strings
             )
         }
     }

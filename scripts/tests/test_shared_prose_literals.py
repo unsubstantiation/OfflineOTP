@@ -39,7 +39,6 @@ REMAINING = {
     "vault/ArchiveExportDialog.kt": 5,
     "vault/AutoLockDialog.kt": 4,
     "vault/EmailChoiceField.kt": 1,
-    "vault/EmailImportDialog.kt": 6,
     "vault/EntryConfirmationDialog.kt": 1,
     "vault/EntryCounterDialog.kt": 1,
     "vault/HardwareCopyDialog.kt": 4,

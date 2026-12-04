@@ -10213,13 +10213,15 @@ fun main() {
     check("Email import password bridge permits failure retry but rejects consumed and dismissed reads") {
         var reads = 0
         val page = com.fairuniversal.offlineotp.ui.host.EmailImportPasswordComposeView(
-            android.app.Activity(), { reads++; reads >= 2 }, {})
+            android.app.Activity(), { reads++; reads >= 2 }, {},
+            com.fairuniversal.offlineotp.ui.vault.EmailImportStrings())
         page.readPassword("wrong")
         page.readPassword("correct")
         page.readPassword("duplicate")
         expect(reads == 2, { "email password form replayed success or blocked failure retry" })
         val closed = com.fairuniversal.offlineotp.ui.host.EmailImportPasswordComposeView(
-            android.app.Activity(), { reads++; true }, {})
+            android.app.Activity(), { reads++; true }, {},
+            com.fairuniversal.offlineotp.ui.vault.EmailImportStrings())
         closed.dismiss(); closed.readPassword("late")
         expect(reads == 2, { "dismissed email form dispatched password" })
     }

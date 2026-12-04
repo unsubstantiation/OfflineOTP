@@ -5848,3 +5848,30 @@ to be re-bootstrapped twice during this session — the sandbox's `/tmp` does no
 
 Not evidenced: no desktop window, no camera, no device. Nothing shows the requirements paragraph fits the
 frame this dialog gets, and the device string is whatever the platform returns.
+
+### Chunk 10l, 2026-11-20 — the FairEmail backup import (R1, twelfth slice)
+
+`EmailImportDialog` is opened by `EmailImportPasswordComposeView` when the vault reads an encrypted
+FairEmail backup: a title, the format note, the password field, the reading line, the account count, the
+failure text, `Read backup`, `Import` and `Cancel`. Nine messages, now `EmailImportStrings` with
+`AndroidEmailImportStrings` behind it.
+
+Two shapes are deliberate. The account count is a formatter resolved through a `%1$d` placeholder, so the
+number can move in translation. The failure text stays **one** message even though it lists five things to
+check — password, format, file size, vault capacity, storage — because a host cannot show three quarters of
+a remedy; splitting it per cause would need the host to tell the causes apart, and it cannot: the reader
+returns one failure for all of them.
+
+`Checks.kt` constructs `EmailImportPasswordComposeView` twice, so both call sites had to pass the value's
+English defaults — the second time this slice of work has broken the harness by adding a required host-view
+parameter, and the guard cannot catch it because the harness is Kotlin, not a test file. The sandbox did.
+
+After this slice: **72 visible literals in 23 files**; `compose_*` roster **222 → 230**, with the button
+reusing `compose_cancel`.
+
+Evidence: `compile-ui` 411 (+3 harness), `compile-desktop` 487 (485 pass, 2 skipped), `run.sh` "All sandbox
+checks passed.", Python **1282** (3 skipped, +10), R stub up to date.
+
+Not evidenced: no Android build, no device. Nothing renders the dialog in a locale. The retry path that
+keeps the staged bytes alive until a successful read is a host concern with its own checks — this value
+changes none of it.

@@ -286,4 +286,13 @@
     <string name="compose_lin_scp_import_read_action">Read file</string>
     <string name="compose_lin_scp_import_import_action">Import</string>
     <string name="compose_cancel">Cancel</string>
+    <!-- The shared FairEmail backup import (`EmailImportStrings`). -->
+    <string name="compose_email_import_title">Import FairEmail backup</string>
+    <string name="compose_email_import_note">Import accounts and their SMTP identities from a FairEmail JSON, gzip or encrypted backup. The source file is not changed or deleted. Maximum file size: 8 MiB.</string>
+    <string name="compose_email_import_password">Backup password (blank for unencrypted files)</string>
+    <string name="compose_email_import_reading">Reading FairEmail backup…</string>
+    <string name="compose_email_import_ready">%1$d accounts ready. Import merges them into this vault, skipping identical accounts. Current entries are not replaced.</string>
+    <string name="compose_email_import_failure">Could not import the backup. Check the password, format, file size, vault capacity and storage. Re-enter the password to retry.</string>
+    <string name="compose_email_import_read_action">Read backup</string>
+    <string name="compose_email_import_import_action">Import</string>
 </resources>
