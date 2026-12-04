@@ -129,6 +129,13 @@ backup import), after 10m **66 in 22** (the preferences import confirmation), af
 browser/password-file import, whose two modes are four names rather than a glued-on "Selected: " prefix),
 after 10o **54 in 20** (the email-account form).
 
+**Chunks 10q migrated the two files that table revealed.** `HardwareEnrollmentDialog` and
+`SharedVaultEntryDialog` were both fully parameterised — English only as `String = "…"` defaults — so the
+narrow list had no entry for them and neither was ever scheduled. Both now take a value
+(`HardwareEnrollmentStrings`, `SharedVaultEntryStrings`) with nullable overrides, Android unchanged, and the
+Kotlin/Native host given the seam it lacked. The surface is now **95 prose literals in 24 files
+(54 visible, 41 hidden)**.
+
 **Chunk 10p completed that measurement.** The second table in `test_shared_prose_literals.py`
 (`ARGUMENT_PROSE`) counts the literals the wide pattern cannot see — helper arguments, `?:` fallbacks,
 default arguments, list items — and the corrected surface is **107 prose literals in 26 files**: 54 visible

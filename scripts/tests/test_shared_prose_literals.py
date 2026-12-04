@@ -81,7 +81,6 @@ REMAINING = {
 # Both tables obey the same rule: they may only shrink. A file appearing here that is not listed fails, so
 # a new helper-shaped literal cannot slip in unnoticed.
 ARGUMENT_PROSE = {
-    "unlock/HardwareEnrollmentDialog.kt": 7,
     "unlock/HardwareUnlockDialog.kt": 6,
     "unlock/SharedUnlockScreen.kt": 1,
     "vault/AutoLockDialog.kt": 2,
@@ -95,7 +94,6 @@ ARGUMENT_PROSE = {
     "vault/PreferencesExportDialog.kt": 2,
     "vault/SharedThumbnailPickerDialog.kt": 2,
     "vault/SharedVaultComponents.kt": 1,
-    "vault/SharedVaultEntryDialog.kt": 5,
     "vault/StorageLocationDialog.kt": 4,
 }
 

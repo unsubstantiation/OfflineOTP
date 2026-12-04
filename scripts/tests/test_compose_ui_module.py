@@ -364,8 +364,10 @@ class FrameLayerBoundaryTest(unittest.TestCase):
         self.assertIn("rekey.canUnlock && enrollment == null", host)
         self.assertIn("DesktopHardwareEnrollment(vault, hardwareWorker", host)
         self.assertIn("onEnrollHardware(lifetime::checkActive, presenter::lock, exportWorker)", host)
-        self.assertIn("Lock and replace local enrollment", dialog)
-        self.assertIn("REPLACES", dialog)
+        wording = (UI_FOUNDATION / "unlock/HardwareEnrollmentStrings.kt").read_text()
+        self.assertIn("Lock and replace local enrollment", wording)
+        self.assertIn("REPLACES", wording)
+        self.assertIn("submitLabel ?: strings.submitLabel", dialog)
         self.assertIn("PasswordVisualTransformation()", dialog)
         self.assertNotIn("rememberSaveable", dialog)
 

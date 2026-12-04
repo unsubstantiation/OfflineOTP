@@ -1060,7 +1060,7 @@ class HardwareEnrollmentComposeView(
                 onDismiss = onDismiss,
                 title = title,
                 primaryWarning = warningMessage,
-                secondaryWarning = null,
+                hideSecondaryWarning = true,
                 pinLabel = pinLabel,
                 submitLabel = confirmLabel,
                 cancelLabel = dismissLabel

@@ -6024,3 +6024,36 @@ up to date.
 Not evidenced: the heuristic. A two-word message ("Keep current") is not counted, so the true total is
 slightly higher; an English-looking data token of three words would be counted, so it may be slightly lower.
 No Android build, no device.
+
+### Chunk 10q, 2026-11-20 — the two dialogs the old work list never had (R1, seventeenth slice)
+
+The second table paid for itself immediately: `HardwareEnrollmentDialog` (seven messages) and
+`SharedVaultEntryDialog` (five) had **no entry in the narrow work list at all**, because both were already
+parameterised — every message was a `String = "English"` default. Neither was ever scheduled by working
+down that list, and both shipped English on hosts that pass nothing.
+
+**`HardwareEnrollmentDialog`** → `HardwareEnrollmentStrings` (8 members). Android passes its own translated
+labels, so those stay parameters; each is nullable now, where `null` means "use the value". One needed more
+than that: the Android host *deliberately hides* the secondary warning, and `null` cannot mean both "hide"
+and "use the default", so `hideSecondaryWarning` is its own flag. Losing that distinction would silently
+show Android a warning it decided not to show — the guard pins it.
+
+**`SharedVaultEntryDialog`** → `SharedVaultEntryStrings` (13 members) covering three routed dialogs: PIN
+entry, HOTP counter confirmation, delete confirmation. Android already translated all fifteen parameters
+from `VaultDialogStrings` through the `:ui` adapter, so its rendering is unchanged — and the guard asserts
+the adapter still passes every field. `Cancel` is resolved **once** (`val cancel = cancelLabel ?: strings.cancel`)
+rather than three times, because all three branches show the same button and three copies are three chances
+to translate it differently.
+
+What this slice did **not** do is translate anything new. The Kotlin/Native unlock host still passes nothing
+and still renders English: it gained the seam (one value instead of fifteen parameters), not the words. That
+is the honest description of the change, and the docstrings say so.
+
+After this slice: **54 visible + 41 hidden = 95** prose literals in 24 files; `compose_*` unchanged at **273**.
+
+Evidence: `compile-ui` 411 (+3 harness), `compile-desktop` 487 (485 pass, 2 skipped), `run.sh` "All sandbox
+checks passed.", Python **1329** (3 skipped, +12), R stub up to date.
+
+Not evidenced: no iOS build, no Android build, no device, no desktop window. The two post-enrollment status
+lines the desktop host computes ("Enrollment saved…", "Enrollment did not report success…") live in
+`ComposeMain.kt` and remain English — host-owned text this chunk did not move.
