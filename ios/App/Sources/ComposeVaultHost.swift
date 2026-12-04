@@ -932,7 +932,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
                 detail: "The seed leaves this vault and is stored on the connected key. No existing ID is overwritten. This does not remove the vault entry. HOTP copies start at the vault counter but will advance independently; avoid using both copies.")]
             if let index = hardwareCopyIndex, store.entries.indices.contains(index) {
                 let entry = store.entries[index]
-                rows += [row("hardwareSeedSelected", "Selected account", value: entry.issuer + " — " + entry.label, kind: "info"),
+                rows += [row("hardwareSeedSelected", "Selected account", value: hardwareCopyName(entry), kind: "info"),
                     row("hardwareSeedPassword", "OATH password (not FIDO PIN)", value: draft["hardwareSeedPassword"] ?? "", kind: "secure", enabled: !hardwareBusy),
                     row("hardwareSeedTouch", "Require touch for codes", value: draft["hardwareSeedTouch"] ?? "true", kind: "toggle", checked: draft["hardwareSeedTouch"] != "false", enabled: !hardwareBusy),
                     row("hardwareSeedConsent", "I authorize exporting this account's seed to the connected key", value: draft["hardwareSeedConsent"] ?? "false", kind: "toggle", checked: draft["hardwareSeedConsent"] == "true", enabled: !hardwareBusy),
@@ -943,7 +943,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
                     guard let kind = entry.kind,
                           OathCopyPolicy().names(kind: kind.rawValue, digits: Int32(entry.digits),
                       period: Int64(entry.period), counter: entry.counter, issuer: entry.issuer, account: entry.label) != nil else { return nil }
-                    return row("hardwareSeedSelect:\(index)", entry.issuer + " — " + entry.label)
+                    return row("hardwareSeedSelect:\(index)", hardwareCopyName(entry))
                 }
                 if rows.count == 1 { rows.append(row("hardwareSeedEmpty", "No compatible TOTP/HOTP accounts in this vault.", kind: "info")) }
             }
@@ -1099,6 +1099,22 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         PortableSurfaceState(key: key, title: title, sections: sections, confirmLabel: confirmLabel,
                              dismissLabel: dismissLabel, showConfirm: showConfirm, message: message,
                              busy: busy)
+    }
+
+    /// Host copy for an entry that carries neither an issuer nor a label: the phone's
+    /// `hardware_unnamed` resource and the desktop client's `DesktopHardwareCopy.UNNAMED`.
+    private static let hardwareUnnamedAccount = "Unnamed account"
+
+    /// The name a seed-export row offers: the shared rule the phone and the desktop client already
+    /// use, which drops an issuer that repeats the label, removes the invisible characters a name from
+    /// a key, a QR or an import can carry, and bounds the result — a Swift join showed such a name
+    /// verbatim. `type` is the entry's own protocol token (`TOTP`, `HOTP`), never a translated
+    /// string, because an HOTP copy advances its counter independently of the vault copy and the
+    /// person is choosing between rows that may otherwise look alike.
+    private func hardwareCopyName(_ entry: Entry) -> String {
+        AccountName.shared.forCopy(issuer: entry.issuer, account: entry.label,
+                                   type: entry.kind?.rawValue ?? "",
+                                   unnamed: VaultCoordinator.hardwareUnnamedAccount)
     }
 
     private func row(_ key: String, _ title: String, value: String = "", kind: String = "button",

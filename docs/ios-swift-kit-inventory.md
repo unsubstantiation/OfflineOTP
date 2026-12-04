@@ -67,15 +67,25 @@ it restated live in `PortableArgon2id.validateParameters` and the container head
 `AccountName` (`:shared-domain`, common code) owns the one rule for a name an outside source supplies —
 join the non-blank parts with `" — "`, drop an exact repeat, remove format and non-whitespace control
 characters, turn line and paragraph separators into a space, bound the result without splitting a
-surrogate pair, and fall back to the host's copy. The Apple app already reaches it through
-`MigrationPresentation.preview`, which used to carry its own cleaner; both JVM hosts and both import
-previews call it too.
+surrogate pair, and fall back to the host's copy. Both JVM hosts, both import previews, the Apple
+migration preview and now the Apple seed picker call it.
 
-`ComposeVaultHost.swift` does **not**: it builds the hardware seed picker's labels inline, twice, as
-`entry.issuer + " — " + entry.label`, so a blank issuer keeps a dangling separator and no character
-policy or bound applies. That is a host-side copy of a shared rule rather than an engine duplicate, and
-it is listed here because it cannot be retired without an Apple build: the file compiles only under
-Xcode, which this environment does not run.
+`ComposeVaultHost.swift` used to build the seed picker's rows inline, twice, as
+`entry.issuer + " — " + entry.label`: a blank issuer kept a dangling separator, an issuer that repeated
+the label was shown twice, no character policy or bound applied, and the type the key would hold was
+missing. Those rows and the picker's "Selected account" row now come from one helper,
+`hardwareCopyName`, which calls `AccountName.forCopy` with the entry's protocol token — the same call
+the phone's `HardwareKeyActivity` and the desktop's `DesktopHardwareCopy` make.
+
+One host-side copy of the rule remains: `HardwareOathReader.Account.label` in
+`ios/App/Sources/HardwareOathReader.swift`, which names the accounts read back **from** a key for the
+Calculate, Delete and Rename rows. It joins with `" — "` itself, filters with its own
+`isUnsafeHardwareLabelCharacter` set and bounds to 512 characters, where the desktop renders the same
+rows through `AccountName.of(…, UNNAMED)`. Retiring it needs an Apple build to verify the call, so it
+is recorded here rather than made.
+
+As with every Apple change on this branch, none of the above is evidenced by a build: these files
+compile only under Xcode, which this environment does not run.
 
 The honest statement of 7a is therefore: the Apple app is *not* maintaining a second engine — its
 crypto is a forwarding handle over shared Kotlin and its models are projections from the shared

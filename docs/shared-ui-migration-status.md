@@ -4855,3 +4855,41 @@ enumerates sources instead of globbing them.
 
 Not evidenced: no phone, desktop window or Apple runtime ran, and no Swift/Xcode build did — the
 wording is asserted on the frames both adapters produce, not read off a screen.
+
+### Rebased branch, 2026-11-20 — the account offered to a security key is named by the shared rule
+
+The Apple seed-export picker built every row itself: `entry.issuer + " — " + entry.label`, twice — once
+for each candidate row and once for the "Selected account" row of the confirmation. That join was the
+last host-side copy of the account-name rule the iOS inventory still recorded, and it differed from
+`AccountName` in four ways: a blank issuer kept a dangling separator, an issuer that repeated the label
+was shown twice, a name carrying a bidi override or a line separator (a name from a key, a QR or an
+import is attacker-controlled) reached a row that names what is about to be written to a key, and
+nothing bounded the length. It also dropped the type: Android's `openCopyChooser` and the desktop's
+`DesktopHardwareCopy.Request` name candidates with `AccountName.forCopy(issuer, account, type, UNNAMED)`,
+so those pickers read `GitHub — alice (TOTP)` while the iPhone read `GitHub — alice` — on the screen
+where an HOTP copy starts advancing a counter of its own.
+
+Both rows now come from one helper, `hardwareCopyName`, which calls `AccountName.forCopy` with the
+entry's own protocol token (`EntryKind.rawValue`, the same `TOTP`/`HOTP` token `OathCopyPolicy` already
+gates the picker on) and the host's copy for a nameless entry: `Unnamed account`, the words the phone's
+`hardware_unnamed` resource and the desktop's `DesktopHardwareCopy.UNNAMED` carry.
+
+Behaviour that changes, deliberately: on the iPhone a seed-export row reads `GitHub — alice (TOTP)`; an
+issuer equal to the label is shown once; invisible characters are removed; a name longer than 256
+characters is cut at the shared bound; an entry with neither part reads `Unnamed account (TOTP)`. The
+"Selected account" row repeats the picked name, type included, so the confirmation names exactly the row
+that was tapped.
+
+Evidence: `test_account_name.py` replaces the guard that pinned the Swift join as a known mirror with
+two. The picker calls `AccountName.forCopy` with the protocol token, from one helper both rows use, and
+the raw join is gone; the iOS inventory records that delegation and the one copy that remains —
+`HardwareOathReader.Account.label`, which names the accounts read back from a key for the Calculate,
+Delete and Rename rows and still carries its own separator, character set and 512-character bound, where
+the desktop renders those rows through `AccountName.of`. No Kotlin changed, so the pinned numbers are
+unchanged: sandbox checks pass, `compile-ui` 400 + 3, `compile-desktop` 485 (483 passed, 2 skipped),
+Python 1073 (skipped 3). `AccountNameTest.aCopyCandidateNamesTheTypeTheKeyWillHold` already exercises
+the function the Apple host now calls, including the spoofed-name case.
+
+Not evidenced: no Swift/Xcode build and no iPhone ran — `ComposeVaultHost.swift` compiles only under
+Xcode, which this environment does not have, so the call's spelling is asserted by a text guard, not by
+a compiler.

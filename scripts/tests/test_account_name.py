@@ -115,12 +115,27 @@ class AccountNameGuardTest(unittest.TestCase):
         pinned = PINNED.read_text()
         self.assertIn('"AccountNameTest.kt"', pinned)
 
-    def test_the_apple_copies_are_recorded_as_known_mirrors(self):
+    def test_the_apple_seed_picker_offers_the_same_name_as_the_other_hosts(self):
+        swift = (ROOT / "ios/App/Sources/ComposeVaultHost.swift").read_text()
+        self.assertIn("AccountName.shared.forCopy(issuer: entry.issuer, account: entry.label,", swift)
+        self.assertIn('type: entry.kind?.rawValue ?? "",', swift,
+                      "the Apple picker stopped naming the type the key will hold")
+        self.assertIn('private static let hardwareUnnamedAccount = "Unnamed account"', swift)
+        self.assertEqual(2, swift.count("hardwareCopyName(entry)"),
+                         "a seed-export row joins the name itself again")
+        self.assertNotIn('entry.issuer + " — " + entry.label', swift)
+        # The Apple host's copy for a nameless entry is the phone's `hardware_unnamed` resource.
+        android_copy = (ROOT / "app/src/main/res/values/strings_hardware.xml").read_text()
+        self.assertIn('<string name="hardware_unnamed">Unnamed account</string>', android_copy)
+
+    def test_the_inventory_records_the_one_copy_the_picker_no_longer_makes(self):
         inventory = INVENTORY.read_text()
         self.assertIn("AccountName", inventory)
         self.assertIn("ComposeVaultHost.swift", inventory)
-        swift = (ROOT / "ios/App/Sources/ComposeVaultHost.swift").read_text()
-        self.assertIn('entry.issuer + " — " + entry.label', swift)
+        # The seed picker is recorded as delegated, and the key-side reader as the remaining copy.
+        self.assertIn("hardwareCopyName", inventory)
+        self.assertIn("HardwareOathReader.Account.label", inventory)
+        self.assertNotIn("`ComposeVaultHost.swift` does **not**", inventory)
 
 
 if __name__ == "__main__":
