@@ -59,6 +59,23 @@ class VaultCardContent(
     companion object {
         /** U+2022, which every monospaced font the app uses provides. */
         const val MASK_CHARACTER = '\u2022'
+
+        /**
+         * Whether a card reserves its code row — the one gate both adapters use.
+         *
+         * A card with a code keeps the row while it is collapsed, showing the mask, so the card does
+         * not change height when it is revealed. A card with nothing to mask gets the row only once it
+         * is revealed, and then for a reason: an OTP entry whose code is not available yet ("No code
+         * yet"), an mOTP entry waiting for its PIN, or an HOTP counter line.
+         *
+         * The two adapters had a version each. The JVM one asked "is this an OTP row" and so printed
+         * the no-code line on a collapsed card and the PIN hint before the card was revealed; the Apple
+         * one asked "did a code get computed" and so showed nothing at all on a revealed TOTP entry
+         * whose code was momentarily unavailable.
+         */
+        fun showsCodeArea(hasCode: Boolean, isOtp: Boolean, revealed: Boolean,
+                          pinRequired: Boolean, hasCounter: Boolean): Boolean =
+            hasCode || (revealed && (isOtp || pinRequired || hasCounter))
     }
 }
 class VaultCardCommand(val key: String, val label: String, val description: String,

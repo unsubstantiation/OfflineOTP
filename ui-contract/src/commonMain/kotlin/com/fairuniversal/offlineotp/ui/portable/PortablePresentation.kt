@@ -36,7 +36,13 @@ data class PortableCard(
     val counterLabel: String = "",
     val isEmail: Boolean = false,
     /** Opaque identity supplied by native owners, stable across display reordering. */
-    val stableId: Long = index.toLong()
+    val stableId: Long = index.toLong(),
+    /**
+     * An OTP row (TOTP, HOTP, mOTP or Steam), whether or not a code is available yet. The card needs
+     * this to keep its code row when there is nothing to mask yet; declared last so every existing
+     * positional construction still lines up.
+     */
+    val isOtp: Boolean = false
 ) {
     constructor(
         index: Int,
@@ -59,7 +65,9 @@ data class PortableCard(
         detailLabel: String,
         revealedContent: String,
         isNote: Boolean,
-        pinRequired: Boolean
+        pinRequired: Boolean,
+        /** Declared last so every existing positional construction still lines up. */
+        isOtp: Boolean = false
     ) : this(
         index = index,
         title = title,
@@ -81,6 +89,7 @@ data class PortableCard(
         detailLabel = detailLabel,
         revealedContent = revealedContent,
         isNote = isNote,
+        isOtp = isOtp,
         pinRequired = pinRequired,
         periodSeconds = 30,
         showCountdown = true,

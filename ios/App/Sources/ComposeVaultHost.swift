@@ -301,6 +301,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
                 detailLabel: detailLabel,
                 revealedContent: revealedContent,
                 isNote: entry.kind == .note,
+                isOtp: entry.kind?.isOtp == true,
                 pinRequired: pinRequired,
                 periodSeconds: Int32(entry.kind == .motp ? 10 : max(entry.period, 1)),
                 showCountdown: showCountdown,

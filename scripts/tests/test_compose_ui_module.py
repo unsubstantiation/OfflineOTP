@@ -689,7 +689,9 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertNotIn("strings.deleteAction", widgets)
         self.assertIn("card.detailsVisible && card.canCopyAccount && actions.onCopyAccount != null", widgets)
         self.assertIn("card.detailsVisible && card.canCopyPassword && actions.onCopyPassword != null", widgets)
-        self.assertIn("card.kind == VaultEntryKind.OTP || card.token != null || card.pinRequired || card.counter != null", widgets)
+        # One gate decides the code row for both adapters (see `test_code_area_gate.py`).
+        self.assertIn("showCodeArea = VaultCardContent.showsCodeArea(", widgets)
+        self.assertNotIn("card.kind == VaultEntryKind.OTP || card.token != null", widgets)
         adapter = (UI_MAIN / "vault/ManualEntryDialog.kt").read_text()
         form = (UI_FOUNDATION / "vault/SharedManualEntryDialog.kt").read_text()
         self.assertIn("SharedManualEntryDialog(", adapter)

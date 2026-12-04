@@ -5037,3 +5037,42 @@ new contract file, since that check enumerates sources instead of globbing them.
 
 Not evidenced: no phone, desktop window or Apple runtime ran and no Swift/Xcode build did — the rule and
 the JVM delegation are exercised by a running test; the Apple call sites rest on a text guard.
+
+### Rebased branch, 2026-11-20 — one gate decides the card's code row
+
+Whether a card reserves its code row had a rule per adapter. The JVM one asked *is this an OTP row* —
+`detailsVisible && (kind == OTP || token != null || pinRequired || counter != null)` — and the Apple one
+asked *did a code get computed*: `hasCode || revealed && (pinRequired || counterLabel.isNotEmpty())`.
+
+Both already kept the row while a card was collapsed when there was a code to mask, which is what makes
+the concealed card read `••• •••` on every host; that does not change here. What differed were the rows
+with nothing to mask. On the phone and the desktop a collapsed HOTP or mOTP card printed its code row
+anyway — `No code yet`, or the `PIN required` hint — because the entry's kind alone was enough, so a
+hint that belongs to a revealed card appeared on a locked one. On the iPhone a revealed OTP entry whose
+code was momentarily unavailable showed nothing at all, where the other two say `No code yet` — the very
+line 8d had just given all three hosts the same words for.
+
+`VaultCardContent.showsCodeArea(hasCode, isOtp, revealed, pinRequired, hasCounter)` is that gate now:
+a card with a code keeps the row while collapsed and shows the mask, so it does not change height when
+revealed; a card with nothing to mask gets the row only once revealed, and then for a reason — an OTP
+entry with no code yet, an mOTP entry waiting for its PIN, or an HOTP counter line. The Apple card
+needed one more fact to say this (it only knew whether a code had been computed), so `PortableCard`
+gains `isOtp`, declared last so every existing positional construction still lines up, and the Apple
+host passes `entry.kind?.isOtp == true`.
+
+Behaviour that changes, deliberately: a collapsed OTP card with no code shows no code row on the phone
+and the desktop, and a collapsed mOTP card shows no `PIN required` hint — both appear when the card is
+revealed; a revealed OTP entry with no code shows `No code yet` on the iPhone instead of nothing.
+
+Evidence: `VaultRenderContractTest.bothAdaptersReserveTheCodeRowForTheSameCards` runs eight cases
+through both adapters and through the rule itself and requires all three to agree — the collapsed mask,
+the revealed code, the no-code-yet case, the PIN hint, the counter, the two collapsed cases that no
+longer show a row, and a note — so `compile-ui` moves 406 → 407. `test_code_area_gate.py` (4 guards)
+pins the rule and its expression, both adapters asking it and neither re-deriving the gate, the flag the
+Apple card needed, and the pinned test; `test_compose_ui_module.py` was retargeted from the JVM
+expression it used to pin. The concealment fixture in the adapter test now carries no token, which is
+what the projection actually produces for a concealed row. Sandbox checks pass, `compile-desktop` 486
+(484 passed, 2 skipped), Python 1093 (skipped 3).
+
+Not evidenced: no phone, desktop window or Apple runtime ran and no Swift/Xcode build did — the gate and
+both adapters are exercised by a running test; the Apple host's new argument rests on a text guard.

@@ -34,7 +34,10 @@ fun portableCardContent(card: PortableCard, state: PortableVaultState, layout: P
         scrollLabels = state.labelDisplay.scrollLabels, labelSizeSp = state.labelSizeSp.takeIf { it > 0 },
         labelMaxLines = state.labelDisplay.labelMaxLines(layout), verticalPaddingDp = layout.cardVerticalPaddingDp,
         outerVerticalPaddingDp = 4, codeBelowIdentity = layout.codeBelowIdentity,
-        showCodeArea = card.hasCode || card.revealed && (card.pinRequired || card.counterLabel.isNotEmpty()),
+        showCodeArea = VaultCardContent.showsCodeArea(
+            hasCode = card.hasCode, isOtp = card.isOtp, revealed = card.revealed,
+            pinRequired = card.pinRequired, hasCounter = card.counterLabel.isNotEmpty()
+        ),
         tags = if (card.revealed) card.tags else emptyList(), customPeriodLabel = card.customPeriodLabel.ifEmpty { null },
         detailLabel = card.visibleDetailLabel().ifEmpty { null }, metadataLabel = card.metadata,
         metadataWarning = state.highlightExpiringTokens && card.isExpiring && card.revealed,

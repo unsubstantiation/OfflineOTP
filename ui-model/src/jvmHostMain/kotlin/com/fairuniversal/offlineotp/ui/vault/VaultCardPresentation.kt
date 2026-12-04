@@ -26,7 +26,10 @@ fun vaultCardContent(card: VaultCardState, strings: VaultStrings, appearance: Va
         tileSeed = card.thumbnailName.ifBlank { card.title }, thumbnailSizeDp = appearance.thumbnailSizeDp,
         scrollLabels = appearance.scrollLabels, labelSizeSp = appearance.labelSizeSp, labelMaxLines = appearance.labelMaxLines,
         verticalPaddingDp = appearance.cardVerticalPaddingDp, codeBelowIdentity = appearance.codeBelowIdentity,
-        showCodeArea = card.detailsVisible && (card.kind == VaultEntryKind.OTP || card.token != null || card.pinRequired || card.counter != null),
+        showCodeArea = VaultCardContent.showsCodeArea(
+            hasCode = card.token != null, isOtp = card.kind == VaultEntryKind.OTP, revealed = card.revealed,
+            pinRequired = card.pinRequired, hasCounter = card.counter != null
+        ),
         tags = if (card.detailsVisible) card.tags else emptyList(),
         customPeriodLabel = card.customPeriodSeconds?.takeIf { card.detailsVisible }?.let { strings.customPeriod(it) },
         detailLabel = card.detailLabel?.takeIf { card.detailsVisible }, revealedContent = card.revealedContent?.takeIf { card.detailsVisible },
