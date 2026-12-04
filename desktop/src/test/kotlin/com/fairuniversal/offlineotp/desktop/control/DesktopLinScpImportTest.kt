@@ -40,9 +40,9 @@ class DesktopLinScpImportTest {
             assertFalse(importer.confirmSelected(request, emptySet()) { true })
             assertFalse(importer.confirmSelected(request, setOf(99)) { true })
             assertFalse(importer.confirmSelected(request, setOf(1)) { false })
-            assertTrue(state.snapshot().isEmpty())
+            assertTrue(state.entries().isEmpty())
             assertTrue(importer.confirmSelected(request, setOf(1)) { true })
-            assertEquals("Other", state.snapshot().single().getLabel())
+            assertEquals("Other", state.entries().single().getLabel())
             assertFalse(importer.confirmSelected(request, setOf(0)) { true })
         } finally { importer.close() }
     }
@@ -70,7 +70,7 @@ class DesktopLinScpImportTest {
                 val input = DesktopLinScpImport.Input(if (format == 2) "backup-password" else "", if (format == 0) keyFile else null)
                 assertFalse(input.toString().contains("backup-password"))
                 importer.submit(request, input) { true }; worker.run(); ui.run()
-                assertEquals(1, request.count); assertTrue(state.snapshot().isEmpty())
+                assertEquals(1, request.count); assertTrue(state.entries().isEmpty())
                 assertTrue(importer.confirm(request) { true })
                 val reopened = controller.openVault("vault-password") as VaultController.Session.Loaded
                 try {
@@ -93,7 +93,7 @@ class DesktopLinScpImportTest {
             importer.open(source); val request = importer.pending!!
             for (key in listOf(null, wrong, oversized)) {
                 importer.submit(request, DesktopLinScpImport.Input("", key)) { true }; worker.run(); ui.run()
-                assertTrue(request.failed); assertTrue(request.count == null); assertTrue(state.snapshot().isEmpty())
+                assertTrue(request.failed); assertTrue(request.count == null); assertTrue(state.entries().isEmpty())
             }
         } finally { importer.close() }
     }
@@ -109,7 +109,7 @@ class DesktopLinScpImportTest {
             assertTrue(request.failed)
             importer.submit(request, DesktopLinScpImport.Input("correct", File(dir, "missing.key"))) { true }; worker.run(); ui.run()
             assertFalse(request.failed); assertEquals(1, request.count)
-            importer.dismiss(request); assertTrue(state.snapshot().isEmpty())
+            importer.dismiss(request); assertTrue(state.entries().isEmpty())
         } finally { importer.close() }
     }
     @Test fun cancelledQueuedInputsAndLateResultsAreDiscarded() = harness { _, controller, state ->
@@ -125,6 +125,6 @@ class DesktopLinScpImportTest {
         assertFalse(importer.submit(old, DesktopLinScpImport.Input("stale")) { true })
         importer.submit(current, DesktopLinScpImport.Input("secret")) { true }; worker.run()
         importer.close(); ui.run()
-        assertEquals(0, entry.getSecretSize()); assertTrue(entries.isEmpty()); assertTrue(state.snapshot().isEmpty())
+        assertEquals(0, entry.getSecretSize()); assertTrue(entries.isEmpty()); assertTrue(state.entries().isEmpty())
     }
 }

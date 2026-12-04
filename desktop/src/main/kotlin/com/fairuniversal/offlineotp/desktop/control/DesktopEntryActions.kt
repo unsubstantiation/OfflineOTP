@@ -71,7 +71,7 @@ class DesktopEntryActions(
         if (closed || state.isLocked || !active()) return false
         val entry = liveEntry(entryId) ?: return false
         val counts = LinkedHashMap<String, Int>()
-        for (item in state.snapshot()) {
+        for (item in state.entries()) {
             for (tag in item.getTags()) {
                 counts[tag] = (counts[tag] ?: 0) + 1
             }
@@ -182,7 +182,7 @@ class DesktopEntryActions(
         !closed && !state.isLocked && pending === request
 
     private fun liveEntry(id: Long): Entry? =
-        state.snapshot().firstOrNull { it.getListId() == id }
+        state.entries().firstOrNull { it.getListId() == id }
 
     companion object {
         fun isValidCounter(text: String): Boolean =

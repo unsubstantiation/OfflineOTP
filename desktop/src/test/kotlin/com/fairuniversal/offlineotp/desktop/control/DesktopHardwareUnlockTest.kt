@@ -6,6 +6,7 @@ import java.util.concurrent.RejectedExecutionException
 import javax.crypto.SecretKey
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -60,6 +61,50 @@ class DesktopHardwareUnlockTest {
             assertTrue(if (success) result is VaultController.Session.Loaded else result is VaultController.Session.Error)
             owner.close(); result?.let(DesktopUnlockOperation::discard)
         }
+    }
+    @Test fun cancelAbandonsAWaitWithoutReportingOrAdoptingARecoveredKey() {
+        val worker = Queue(); val ui = Queue(); val key = Key(); var opens = 0
+        var delivered: VaultController.Session? = null
+        var busyStates = arrayListOf<Boolean>()
+        lateinit var owner: DesktopHardwareUnlock
+        // The key answers the touch prompt after the user gave up: the recovered key must be
+        // released instead of being opened, adopted or reported as a failure.
+        owner = DesktopHardwareUnlock(worker, ui::execute, { _, _ -> HardwareKeyManager.Result.Ok(key) },
+            { opens++; assertTrue(owner.cancel()); loaded(it) }, { busyStates.add(it) }, { delivered = it })
+        assertFalse(owner.cancel())
+        assertTrue(owner.submit(charArrayOf('1', '2', '3', '4')))
+        worker.run(); ui.run()
+        assertEquals(1, opens); assertNull(delivered)
+        assertTrue(key.destroyed)
+        // A second cancel cannot abandon an attempt that already finished.
+        assertFalse(owner.cancel())
+        // The host is not left waiting: the busy envelope closes even though nothing is reported.
+        assertEquals(listOf(true, false), busyStates)
+        owner.close()
+    }
+    @Test fun cancelBeforeTheWorkerRunsWipesTheUntakenPinAndReportsNothing() {
+        val worker = Queue(); val ui = Queue(); var calls = 0
+        var delivered: VaultController.Session? = null
+        val owner = DesktopHardwareUnlock(worker, ui::execute, { _, _ -> calls++; HardwareKeyManager.Result.NoKey },
+            { error("unexpected") }, {}, { delivered = it })
+        val pin = charArrayOf('x')
+        owner.submit(pin); assertTrue(owner.cancel())
+        assertTrue(pin.all { it == ' ' })
+        worker.run(); ui.run()
+        assertEquals(0, calls); assertNull(delivered)
+        owner.close()
+    }
+    @Test fun cancelIsRefusedOnceTheAttemptWasDelivered() {
+        val worker = Queue(); val ui = Queue(); val key = Key(); val result = loaded(key)
+        var delivered: VaultController.Session? = null
+        val owner = DesktopHardwareUnlock(worker, ui::execute, { _, _ -> HardwareKeyManager.Result.Ok(key) },
+            { result }, {}, { delivered = it })
+        owner.submit(charArrayOf())
+        worker.run(); ui.run()
+        assertTrue(delivered === result)
+        // A finished attempt cannot be abandoned, so a stale press cannot affect the next one.
+        assertFalse(owner.cancel())
+        owner.close(); DesktopUnlockOperation.discard(result)
     }
     @Test fun queuedCancellationAndRejectionWipePin() {
         val worker = Queue(); val ui = Queue(); var calls = 0

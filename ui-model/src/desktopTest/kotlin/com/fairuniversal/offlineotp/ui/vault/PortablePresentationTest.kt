@@ -9,6 +9,7 @@ import com.fairuniversal.offlineotp.ui.portable.PortableCard
 import com.fairuniversal.offlineotp.ui.portable.PortableCardLayout
 import com.fairuniversal.offlineotp.ui.portable.PortableChip
 import com.fairuniversal.offlineotp.ui.portable.PortableLabelDisplay
+import com.fairuniversal.offlineotp.ui.portable.PortableTapMode
 import com.fairuniversal.offlineotp.ui.portable.PortableDetailRow
 import com.fairuniversal.offlineotp.ui.portable.PortableEmailAccountDraft
 import com.fairuniversal.offlineotp.ui.portable.PortableEmailConnectionDraft
@@ -278,8 +279,9 @@ class PortablePresentationTest {
         assertEquals(0.25f, sixtySec.countdownProgress)
         assertFalse(sixtySec.showCountdown)
 
-        val hotpEmail = legacy21.copy(counterLabel = "Counter: 42", isEmail = true, secondsLeft = 0)
-        assertEquals("Counter: 42", hotpEmail.counterLabel)
+        // The frame carries the counter's own text; the line's wording is `PortableCardText`'s.
+        val hotpEmail = legacy21.copy(counterLabel = "42", isEmail = true, secondsLeft = 0)
+        assertEquals("42", hotpEmail.counterLabel)
         assertTrue(hotpEmail.isEmail)
         assertEquals(0f, hotpEmail.countdownProgress)
 
@@ -350,6 +352,68 @@ class PortablePresentationTest {
         assertEquals(0, com.fairuniversal.offlineotp.ui.portable.PortableTapMode.normalizeLabelSizeSp(0))
         assertEquals(12, com.fairuniversal.offlineotp.ui.portable.PortableTapMode.normalizeLabelSizeSp(7))
         assertEquals(24, com.fairuniversal.offlineotp.ui.portable.PortableTapMode.normalizeLabelSizeSp(99))
+    }
+
+    @Test
+    fun aStoredCopyWithAGestureThisHostCannotPerformStillCopies() {
+        // The phone's list preferences store `copy_background` and `send_keystrokes` beside `copy`.
+        // Both are a copy; answering "no match" made an imported copy-on-tap reveal the secret where
+        // the phone hides the app instead, and made a double-tap of send-keystrokes do nothing.
+        fun read(raw: String?, fallback: PortableTapMode = PortableTapMode.NOTHING): PortableTapMode =
+            PortableTapMode.fromName(raw, fallback)
+        for (raw in listOf("COPY_BACKGROUND", "copy_background", " copy_background ", "SEND_KEYSTROKES",
+                "send_keystrokes", "Copy_Background")) {
+            assertEquals("$raw reads as a copy", PortableTapMode.COPY, read(raw))
+            assertEquals(PortableTapMode.COPY, read(raw, PortableTapMode.REVEAL))
+        }
+        assertEquals(PortableTapMode.COPY, read("COPY"))
+        assertEquals(PortableTapMode.COPY, read(" copy "))
+        assertEquals(PortableTapMode.REVEAL, read("REVEAL"))
+        assertEquals(PortableTapMode.NOTHING, read("NOTHING"))
+        // A token nothing recognises still takes the caller's fallback rather than becoming a copy.
+        assertEquals(PortableTapMode.REVEAL, read("OPEN", PortableTapMode.REVEAL))
+        assertEquals(PortableTapMode.NOTHING, read("", PortableTapMode.NOTHING))
+        assertEquals(PortableTapMode.NOTHING, read(null))
+        // The stored spellings are named once, and the specialised ones do not enter the vocabulary.
+        assertEquals("COPY_BACKGROUND", PortableTapMode.SPECIALIZED_COPY_BACKGROUND)
+        assertEquals("SEND_KEYSTROKES", PortableTapMode.SPECIALIZED_SEND_KEYSTROKES)
+        assertEquals(3, PortableTapMode.values().size)
+        // The state a host renders reads the same token the same way, on both gestures.
+        val state = PortableVaultState(
+            listOf(PortableChip("All", -1, true)),
+            "", emptyList(), true, "", emptyList(), "", "",
+            tapSingleName = "copy_background", tapDoubleName = "send_keystrokes")
+        assertEquals(PortableTapMode.COPY, state.tapSingle)
+        assertEquals(PortableTapMode.COPY, state.tapDouble)
+    }
+
+    @Test
+    fun savingAGestureKeepsTheStoredSpellingThisHostCannotPerform() {
+        // Reading the phone's specialised copies as `COPY` is only half the rule: the dialog's Save must
+        // not write `COPY` over the stored token, or the gesture the user chose on the phone is gone the
+        // next time that vault is opened there.
+        fun store(chosen: PortableTapMode, existing: String?) = PortableTapMode.storeToken(chosen, existing)
+        for (stored in listOf("copy_background", "COPY_BACKGROUND", "send_keystrokes", "SEND_KEYSTROKES")) {
+            assertEquals(stored, store(PortableTapMode.COPY, stored))
+        }
+        // Padding is not part of the token, so a padded one is stored trimmed.
+        assertEquals("send_keystrokes", store(PortableTapMode.COPY, " send_keystrokes "))
+        assertEquals("resolveStoredTapToken keeps the wire spelling",
+            "copy_background", PortableTapMode.storeToken(PortableTapMode.COPY, "COPY_BACKGROUND").lowercase())
+        // Any other choice replaces it: the user picked something else this time.
+        assertEquals("REVEAL", store(PortableTapMode.REVEAL, "copy_background"))
+        assertEquals("NOTHING", store(PortableTapMode.NOTHING, "copy_background"))
+        assertEquals("COPY", store(PortableTapMode.COPY, "COPY"))
+        assertEquals("COPY", store(PortableTapMode.COPY, "reveal"))
+        // A missing, blank or unrecognised token is written as the chosen name rather than kept.
+        assertEquals("COPY", store(PortableTapMode.COPY, null))
+        assertEquals("COPY", store(PortableTapMode.COPY, ""))
+        assertEquals("COPY", store(PortableTapMode.COPY, "   "))
+        assertEquals("COPY", store(PortableTapMode.COPY, "copy_backgrounds"))
+        assertEquals("COPY", store(PortableTapMode.COPY, "SEND_KEYS"))
+        // Round trip: what a host stores, another host reads back as a copy.
+        val storedByAnotherHost = store(PortableTapMode.COPY, "copy_background")
+        assertEquals(PortableTapMode.COPY, PortableTapMode.fromName(storedByAnotherHost))
     }
 
     @Test

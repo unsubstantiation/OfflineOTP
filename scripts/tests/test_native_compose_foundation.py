@@ -168,7 +168,11 @@ class NativeComposeFoundationTest(unittest.TestCase):
         self.assertIn('onDismissRequest = onDismiss', form)
         self.assertNotIn('rememberSaveable', form)
         swift = (ROOT / 'ios/App/Sources/ComposeVaultHost.swift').read_text()
-        self.assertIn('Are you sure you want to remove the account', (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultOperationSurfaces.kt').read_text())
+        # The question itself lives in VaultDeletePrompt, which the shared surface asks; the words used
+        # to be spelled inside the surface.
+        contract = ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable'
+        self.assertIn('Are you sure you want to remove the account', (contract / 'VaultDeletePrompt.kt').read_text())
+        self.assertIn('VaultDeletePrompt.question(name)', (contract / 'VaultOperationSurfaces.kt').read_text())
         self.assertIn('controller.deleteSurface(issuer: entry?.issuer, label: entry?.label ?? "")', swift)
         self.assertIn('case "delete":', swift)
         self.assertIn('guard let request = submission.request else', swift)
@@ -569,7 +573,8 @@ class NativeComposeFoundationTest(unittest.TestCase):
         self.assertIn('focusOnStart = state.focusSearchOnStart', screen)
         self.assertIn('showCountdown = card.hasCode && card.showCountdown && card.secondsLeft > 0', screen)
         self.assertIn('showSecondsText = content.showSecondsText', screen)
-        self.assertIn('counterText = if (card.revealed) card.counterLabel.ifEmpty { null } else null', screen)
+        self.assertIn('counterText = card.counterLabel.takeIf { card.revealed && it.isNotEmpty() }', screen)
+        self.assertIn('?.let { PortableCardText.counter(PortableCardText.COUNTER, it) }', screen)
         self.assertIn('command("emailDetails", "Connection details")', screen)
 
         host = (ROOT / 'ios/App/Sources/ComposeVaultHost.swift').read_text(encoding='utf-8')

@@ -54,6 +54,26 @@ class BackupRetentionTest(unittest.TestCase):
         self.assertIn("AutomaticBackupRetention().providerName(name)", policy)
         self.assertNotIn("\"otp_accounts.json", policy.replace("otp_accounts_", ""))
 
+    def test_the_writer_and_the_prune_rule_share_one_name_rule(self):
+        # The app used to assemble "otp_accounts_<uuid>.json.aes" by hand while retention validated
+        # the same shape separately. A drift would write automatic backups nothing ever prunes.
+        policy = read(CORE / "BackupRetention.kt")
+        self.assertIn("fun automaticName(uuid: String): String?", policy)
+        self.assertIn("takeIf { isPrunableName(it) }", policy)
+        helper = read(APP / "Utilities/BackupHelper.kt")
+        self.assertIn("BackupRetention.automaticName(", helper)
+        self.assertNotIn("otp_accounts_", helper)
+        # The Kotlin hosts ask the shared rule for a name instead of spelling the family.
+        for root in (APP, DESKTOP):
+            for path in root.rglob("*.kt"):
+                self.assertNotIn("otp_accounts_", read(path),
+                                 f"{path} spells the automatic-backup name itself")
+        # Apple still names backups with the Swift copy in `OfflineOTPKit/BackupRestore.swift`
+        # (`VaultStore` calls `BackupFileNames.encrypted`), which duplicates core's
+        # `BackupFileNames`. Deleting it needs an Apple build, so it stays an open chunk-7a target
+        # rather than a silently passing exception here.
+        self.assertIn("otp_accounts_", read(IOS_KIT / "BackupRestore.swift"))
+
     def test_pruning_runs_only_after_a_successful_automatic_export(self):
         task = read(APP / "Tasks/GenericBackupTask.kt")
         self.assertIn("protected open fun isAutomatic(): Boolean = false", task)

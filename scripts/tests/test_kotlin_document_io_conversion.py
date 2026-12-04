@@ -23,8 +23,9 @@ class BackupHelperGuardTest(unittest.TestCase):
 
     def test_automatic_backup_names_are_unique(self):
         """A new UUID-named document is created; no existing backup is ever truncated."""
-        self.assertIn('"otp_accounts_" + UUID.randomUUID()', self.text)
-        self.assertIn('".json.aes"', self.text)
+        # The name comes from the rule retention validates, not from a local format string, so a
+        # written automatic backup is always one the folder sweep recognises.
+        self.assertIn("BackupRetention.automaticName(UUID.randomUUID().toString())", self.text)
         self.assertNotIn("createFile(backupMimeType(type), Constants.BACKUP_FILENAME", self.text,
                          "automatic backups must not write a fixed, truncatable filename")
 

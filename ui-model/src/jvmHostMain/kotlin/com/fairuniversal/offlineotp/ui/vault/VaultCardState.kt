@@ -70,7 +70,7 @@ data class VaultCardState(
     /** Codes run out at the end of their step; HOTP and static secrets never warn. */
     val showsExpiry: Boolean get() = expiring && hasToken
 
-    /** Whether [token] may be drawn as digits; otherwise the card shows [TokenDisplay.mask]. */
+    /** Whether [token] may be drawn as digits; otherwise `VaultCardContent` masks it. */
     val tokenVisible: Boolean get() = token != null && revealed
 
     // A card carries live secrets: keep them out of logs, assertion messages and crash reports.

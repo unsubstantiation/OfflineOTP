@@ -1,6 +1,9 @@
 package com.fairuniversal.offlineotp.desktop.control
 
 import com.fairuniversal.offlineotp.desktop.storage.ExclusiveExportFile
+import com.fairuniversal.offlineotp.Utilities.JvmOperationLock
+import com.fairuniversal.offlineotp.domain.OperationHandoff
+import com.fairuniversal.offlineotp.domain.AccountName
 import java.io.File
 import java.nio.file.FileAlreadyExistsException
 import java.util.concurrent.Executor
@@ -23,13 +26,15 @@ class DesktopEmailExport(private val state: DesktopVaultState, private val worke
         var count = 0
             internal set
     }
-    private class Work(private var bytes: ByteArray?, generation: Long) {
+    /** One write: [delivery] decides whether this session may still write, the handoff owns the bytes. */
+    private class Work(bytes: ByteArray, generation: Long) {
         private val delivery = com.fairuniversal.offlineotp.domain.InterchangeWorkflow(generation).also { check(it.preview(0)) }
-        @Synchronized fun take(generation: Long, ready: Boolean): ByteArray? {
+        val handoff = OperationHandoff<ByteArray, Unit>(bytes, JvmOperationLock(), wipe = { it.fill(0) })
+        fun take(generation: Long, ready: Boolean): ByteArray? {
             if (!delivery.consume(generation, ready)) { cancel(); return null }
-            return bytes.also { bytes = null }
+            return handoff.take()
         }
-        @Synchronized fun cancel() { delivery.cancel(); bytes?.fill(0); bytes = null }
+        fun cancel() { delivery.cancel(); handoff.cancel() }
     }
 
     var pending: Request? = null
@@ -42,15 +47,10 @@ class DesktopEmailExport(private val state: DesktopVaultState, private val worke
     }
     fun openSelective(active: () -> Boolean): Boolean {
         if (closed || state.isLocked || pending != null || !active()) return false
-        val candidates = state.snapshot()
+        val candidates = state.entries()
             .filter { it.isEmail() }
             .map { entry ->
-                val title = listOf(entry.getIssuer().trim(), entry.getLabel().trim())
-                    .filter { it.isNotEmpty() }
-                    .distinct()
-                    .joinToString(" — ")
-                    .ifEmpty { "Email account" }
-                Candidate(entry.getListId(), title)
+                Candidate(entry.getListId(), AccountName.of(entry.getIssuer(), entry.getLabel(), "Email account"))
             }
         if (candidates.isEmpty()) return false
         pending = Request(file = null, candidates = candidates, initialStatus = Status.SELECT)
@@ -83,7 +83,7 @@ class DesktopEmailExport(private val state: DesktopVaultState, private val worke
         val target = request.file ?: return false
         // Never borrow live entries on a worker. Snapshot only after explicit plaintext consent.
         val chosenIds = request.selectedIds
-        val entries = state.snapshot().filter {
+        val entries = state.entries().filter {
             it.isEmail() && (chosenIds == null || it.getListId() in chosenIds)
         }
         val bytes = try { EmailAccounts.exportBackup(entries) } catch (_: Exception) {

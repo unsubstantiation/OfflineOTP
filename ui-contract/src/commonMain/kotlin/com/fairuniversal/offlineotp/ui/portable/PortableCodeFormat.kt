@@ -2,8 +2,36 @@ package com.fairuniversal.offlineotp.ui.portable
 
 /** Clock-free display policy for validated ASCII OTP values. No native entry or date types. */
 object PortableCodeFormat {
-    fun grouped(code: String, groupSize: Int): String =
-        if (groupSize <= 0 || code.length <= groupSize) code else code.chunked(groupSize).joinToString(" ")
+    /** The group size a vault uses until the user picks another one (`0` ungrouped, `2`, `3`). */
+    const val DEFAULT_GROUP_SIZE = 3
+
+    /** A stored group size is `0`, `2` or `3`; anything else means "never chosen". */
+    fun normalizeGroupSize(raw: Int?): Int =
+        if (raw != null && (raw == 0 || raw == 2 || raw == 3)) raw else DEFAULT_GROUP_SIZE
+
+    /**
+     * Groups [code] in [groupSize]-character chunks **from the right**, so the digits nearest the end
+     * of a code land on a chunk boundary.
+     *
+     * This is the one rule every host shows. It had been three: the phone grouped from the right at
+     * the configured size, the Apple host chunked from the left, and the desktop — when the user had
+     * never chosen a size — split 6- and 8-digit codes into halves and left every other code alone.
+     * One 8-digit code therefore read `12 345 678` on the phone, `123 456 78` on the iPhone and
+     * `1234 5678` on a fresh desktop; one Steam code read `7B CDF`, `7BC DF` and `7BCDF`. The
+     * configured size is the setting's whole meaning, so the right-aligned rule is the one that
+     * survives, and "never chosen" means [DEFAULT_GROUP_SIZE], not a fourth rule.
+     */
+    fun grouped(code: String, groupSize: Int): String {
+        if (groupSize <= 0 || code.length <= groupSize) return code
+        val chunks = mutableListOf<String>()
+        var end = code.length
+        while (end > 0) {
+            val start = maxOf(end - groupSize, 0)
+            chunks.add(code.substring(start, end))
+            end = start
+        }
+        return chunks.asReversed().joinToString(" ")
+    }
 
     fun spoken(code: String): String = code.toCharArray().joinToString(" ")
 

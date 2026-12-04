@@ -248,16 +248,35 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             if entry.kind?.isOtp == true && showCountdown && seconds > 0 { metadata += " · \(seconds)s" }
             if revealed, entry.kind == .hotp { metadata += " · counter \(entry.counter)" }
             if revealed, !entry.tags.isEmpty { metadata += " · " + entry.tags.joined(separator: ", ") }
-            let detailLabel: String = (revealed && entry.kind == .sshKey) ? (entry.sshConnection?.summary ?? "") : ""
-            let counterLabel: String = (revealed && entry.kind == .hotp) ? "Counter: \(entry.counter)" : ""
+            // The hidden label names the account and an SSH key falls back to its connection: the one
+            // rule the phone and the desktop use. This host dropped the hidden label entirely.
+            let detailLabel: String = PortableCardDetail.shared.detailLabel(
+                hiddenLabel: entry.hiddenLabel,
+                sshSummary: entry.kind == .sshKey ? (entry.sshConnection?.summary ?? "") : "")
+            // The counter's own text: the shared card text builds the line ("Counter 42"), as it does
+            // on the other two hosts.
+            let counterLabel: String = (revealed && entry.kind == .hotp) ? "\(entry.counter)" : ""
+            // The non-code line a revealed card may print, decided by the shared rule: a public key's
+            // first line only, a password entry's site from any of its usual columns, a mail address with
+            // the account name as the fallback, an archive's size. This host had its own four answers.
             let revealedContent: String = {
                 guard revealed else { return "" }
                 switch entry.kind {
                 case .note: return entry.noteText ?? ""
-                case .sshKey: return (try? entry.sshKeys().publicKey) ?? ""
-                case .password: return (try? entry.passwordFields().value(PasswordCsvExport.fieldURL)) ?? ""
-                case .passwordArchive: return "Password archive (\(entry.passwordArchiveBytes?.count ?? 0) bytes)"
-                case .email: return (try? entry.emailAccount().address) ?? ""
+                case .sshKey: return PortableCardDetail.shared.sshContent(
+                    publicKey: (try? entry.sshKeys().publicKey) ?? "")
+                case .password:
+                    guard let fields = try? entry.passwordFields() else { return "" }
+                    return PortableCardDetail.shared.passwordContent(
+                        url: fields.value(PasswordCsvExport.fieldURL),
+                        host: fields.value("host"), site: fields.value("site"),
+                        columns: fields.items.map { $0.name }.joined(separator: ", "))
+                case .passwordArchive: return PortableCardDetail.shared.archiveContent(
+                    bytes: Int32(clamping: entry.passwordArchiveBytes?.count ?? 0))
+                case .email:
+                    let account = try? entry.emailAccount()
+                    return PortableCardDetail.shared.emailContent(address: account?.address ?? "",
+                                                                  name: account?.name ?? "")
                 default: return ""
                 }
             }()
@@ -266,7 +285,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
                 title: title,
                 subtitle: revealed && !entry.label.isEmpty && !entry.issuer.isEmpty ? entry.label : "",
                 concealedTitle: entry.label.isEmpty ? "Concealed" : entry.label,
-                code: revealed ? PortableCodeFormat.shared.grouped(code: code ?? "", groupSize: Int32(store.tokenGroupSize)) : "",
+                code: PortableCodeFormat.shared.grouped(code: code ?? "", groupSize: Int32(store.tokenGroupSize)),
                 previousCode: previous,
                 metadata: metadata,
                 secondsLeft: Int32(seconds),
@@ -282,6 +301,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
                 detailLabel: detailLabel,
                 revealedContent: revealedContent,
                 isNote: entry.kind == .note,
+                isOtp: entry.kind?.isOtp == true,
                 pinRequired: pinRequired,
                 periodSeconds: Int32(entry.kind == .motp ? 10 : max(entry.period, 1)),
                 showCountdown: showCountdown,
@@ -930,7 +950,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
                 detail: "The seed leaves this vault and is stored on the connected key. No existing ID is overwritten. This does not remove the vault entry. HOTP copies start at the vault counter but will advance independently; avoid using both copies.")]
             if let index = hardwareCopyIndex, store.entries.indices.contains(index) {
                 let entry = store.entries[index]
-                rows += [row("hardwareSeedSelected", "Selected account", value: entry.issuer + " — " + entry.label, kind: "info"),
+                rows += [row("hardwareSeedSelected", "Selected account", value: hardwareCopyName(entry), kind: "info"),
                     row("hardwareSeedPassword", "OATH password (not FIDO PIN)", value: draft["hardwareSeedPassword"] ?? "", kind: "secure", enabled: !hardwareBusy),
                     row("hardwareSeedTouch", "Require touch for codes", value: draft["hardwareSeedTouch"] ?? "true", kind: "toggle", checked: draft["hardwareSeedTouch"] != "false", enabled: !hardwareBusy),
                     row("hardwareSeedConsent", "I authorize exporting this account's seed to the connected key", value: draft["hardwareSeedConsent"] ?? "false", kind: "toggle", checked: draft["hardwareSeedConsent"] == "true", enabled: !hardwareBusy),
@@ -941,7 +961,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
                     guard let kind = entry.kind,
                           OathCopyPolicy().names(kind: kind.rawValue, digits: Int32(entry.digits),
                       period: Int64(entry.period), counter: entry.counter, issuer: entry.issuer, account: entry.label) != nil else { return nil }
-                    return row("hardwareSeedSelect:\(index)", entry.issuer + " — " + entry.label)
+                    return row("hardwareSeedSelect:\(index)", hardwareCopyName(entry))
                 }
                 if rows.count == 1 { rows.append(row("hardwareSeedEmpty", "No compatible TOTP/HOTP accounts in this vault.", kind: "info")) }
             }
@@ -1074,8 +1094,9 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         case "archiveExport":
             let rows = store.entries.enumerated().compactMap { idx, entry -> PortableRow? in
                 guard entry.kind == .passwordArchive else { return nil }
-                let label = [entry.issuer, entry.label].filter { !$0.isEmpty }.joined(separator: " — ")
-                return row("archiveExportSelect:\(idx)", label.isEmpty ? "Password archive" : label)
+                let label = AccountName.shared.named(issuer: entry.issuer, account: entry.label,
+                                                     unnamed: "Password archive")
+                return row("archiveExportSelect:\(idx)", label)
             }
             return surface(key: key, title: "Export password archive",
                 sections: [PortableSection(title: "", rows: rows)],
@@ -1097,6 +1118,22 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         PortableSurfaceState(key: key, title: title, sections: sections, confirmLabel: confirmLabel,
                              dismissLabel: dismissLabel, showConfirm: showConfirm, message: message,
                              busy: busy)
+    }
+
+    /// Host copy for an entry that carries neither an issuer nor a label: the phone's
+    /// `hardware_unnamed` resource and the desktop client's `DesktopHardwareCopy.UNNAMED`.
+    private static let hardwareUnnamedAccount = "Unnamed account"
+
+    /// The name a seed-export row offers: the shared rule the phone and the desktop client already
+    /// use, which drops an issuer that repeats the label, removes the invisible characters a name from
+    /// a key, a QR or an import can carry, and bounds the result — a Swift join showed such a name
+    /// verbatim. `type` is the entry's own protocol token (`TOTP`, `HOTP`), never a translated
+    /// string, because an HOTP copy advances its counter independently of the vault copy and the
+    /// person is choosing between rows that may otherwise look alike.
+    private func hardwareCopyName(_ entry: Entry) -> String {
+        AccountName.shared.forCopy(issuer: entry.issuer, account: entry.label,
+                                   type: entry.kind?.rawValue ?? "",
+                                   unnamed: VaultCoordinator.hardwareUnnamedAccount)
     }
 
     private func row(_ key: String, _ title: String, value: String = "", kind: String = "button",

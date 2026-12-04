@@ -3600,3 +3600,1593 @@ a selection it never changed.
 Validation: 371 ui-model frame tests, 474 desktop tests passed (2 skipped), 947 Python checks
 (2 skipped), Compose typecheck + 3 headless tests, boundaries and whitespace clean. No Swift/Xcode or
 Android runtime builds; chunk 2 gates stay open.
+
+### Rebased branch, chunk 5a — hardware OATH naming has one implementation
+
+Audit on base `f8f2dbac` found the JVM clients still keeping their own YKOATH naming rule:
+`Utilities/HardwareOathRenamePolicy` plus a second, slightly different copy inside
+`HardwareOathClient.names(entry)` used by the explicit vault-to-key copy. Apple already used the
+shared `domain.OathRenamePolicy`/`OathCopyPolicy`, so the same 64-byte identifier, period-prefix and
+colon rules existed twice with different validation.
+
+Both JVM copies are deleted. `canCopy`/`copyToKey` ask `OathCopyPolicy`, and every rename path
+(`HardwareOathClient`, the desktop OATH browser, the Android activity) asks `OathRenamePolicy`. The
+golden hardware-OATH rename vectors that used to pin the JVM copy now pin the shared rule, and a new
+source guard fails if a JVM naming copy or the `^[0-9]+/` period-prefix regex comes back.
+
+The shared rule is stricter at one edge: it rejects lone surrogates and supplementary format
+characters that the JVM copy passed through as text. The golden vectors still match, so no identifier
+the clients produced before changes.
+
+Validation: 474 desktop tests passed (2 skipped), 948 Python checks (2 skipped), boundaries and
+whitespace clean. Android, Apple and hardware were not built or run here: source-level unification
+only, so chunk 5's runtime gates stay open.
+
+### Rebased branch, chunk 3a — the unlocked-vault owner is shared engine state
+
+`DesktopVaultState` was the authoritative JVM vault: it held the `EntryList`, published a
+`VaultProjection`, kept the `SessionAuthority` generation and the model revision, staged every
+persisting mutation, replaced the key after a password change, refreshed cached tokens and zeroized
+on lock. Android had no such owner — `AndroidVaultController` rebuilt `VaultProjection(entries,
+presentation)` per call — so the state machine existed once and the list ownership twice.
+
+The owner is now `VaultSessionState` in `:ui-model` (the frame layer both JVM hosts already share).
+The desktop `DesktopVaultState` is a three-line construction of it that supplies the two capabilities
+the owner does not know about: the JVM `SecretKey` type and the call that wipes it. The owner is
+generic in its key (`VaultSessionState<K : Any>` plus a `wipeKey` callback), so the frame layer still
+imports no `javax.crypto`, no clock and no toolkit API; the host supplies the clock for
+`recordUse`/`importEntries` instead of the owner reading one.
+
+`snapshot()` is deleted. It returned a private copy of the live order that hosts could resize, which
+made list ownership ambiguous; hosts now read borrowed entries through `entries()`, `entryAt`,
+`entryById`, `size` and `containsEntry`, and the live list is private to the owner. `tickTokens()`
+became `refreshTokens()` on the same owner. A guard fails if a copy-style `fun snapshot(` returns to
+the owner.
+
+Validation: 378 ui-model frame tests (7 new, covering a non-desktop key type, borrow-only reads, a
+failed write leaving the vault untouched, one wipe per key and lock-time rejection of delayed
+adoption), 474 desktop tests passed (2 skipped), 948 Python checks, sandbox checks, Compose typecheck
++ 3 headless tests, boundaries and whitespace clean. Android, Apple and hardware were not built or run
+here: the Android host still constructs its own projection until chunk 6a, and chunk 2 gates stay
+open.
+
+### Rebased branch, chunk 6a — the Android frame is projected once, and concealment is a shared rule
+
+`AndroidVaultController.composeFrame` built a new `VaultProjection(entries, presentation)` on every
+frame and then re-derived, in the host, what a concealed row may keep: it copied each card to blank
+the code, tags, artwork, counter, timings and copy affordances. The shared frame already built the
+row; the concealment rules had no owner, so the Android copy was their only statement.
+
+The projection is now a session field (`private val projection = VaultProjection(entries,
+presentation)`) and `snapshot` takes a `concealed` policy, which Android supplies as
+`{ !it.areDetailsVisible() }`. A concealed row keeps its identity, kind and placement and loses
+every protected or identifying value inside `VaultProjection`, once, for both hosts. The single
+per-host value left — the auxiliary line under a revealed row's title — is a shared rule as well
+(`VaultCards.detailLabel`).
+
+Still open in chunk 6: Android keeps deriving its `VaultFilter` per frame from the presentation
+selection plus preference toggles, still dispatches card commands itself, and keeps its async,
+revision-checked search publication instead of a session-scoped `VaultPresenter`. The desktop
+installer of a reveal change and the iOS host are unchanged by this slice.
+
+Validation: 382 ui-model frame tests (4 new: concealment drops every value, a revealed-but-concealed
+row stays hidden, a visible row beside a concealed one is untouched, the detail-label rule), 474
+desktop tests passed (2 skipped), 948 Python checks, sandbox app checks, Compose typecheck + 3
+headless tests, boundaries and whitespace clean. Android was not built or run on a device here:
+source-level and type-checked only.
+
+### Rebased branch, chunk 4a — the backup audit: the premise was stale, and the name rule had two owners
+
+Chunk 4a was written on the assumption that "Android import/restore and the Apple coordination path
+have not been reconciled". Auditing this base showed that this is no longer true, and that one real
+split remained — a small one, in the one place where a drift is silent.
+
+**Restore already has one owner.** `RestoreWorkflow` (`shared-domain/.../RestoreWorkflow.kt`) is
+instantiated and driven by all three hosts: `app/.../Utilities/VaultRestoreOperation.kt`,
+`desktop/.../control/BackupCoordinator.kt` and `ios/App/Sources/VaultStore.swift`. Each runs the same
+`start` → `decoded` → `confirm` → `beginInstall` → `installed` sequence, merges with
+`VaultRestoreMerge.plan` (the Apple adapter reads the same rule through `portableRestorePlan`) and
+lets the workflow own phases, consent and failure text. The Android decrypt-only task
+(`EncryptedRestoreTask` → `EncryptedBackupCodec.openSelected`) intentionally returns a document and
+leaves admission to the caller that holds the session; that is the workflow's first step, not a
+second policy.
+
+**Automatic backup already has one writer and one retry owner.** Android writes through
+`AutomaticBackupWorker().execute(payload, VerifiedAutomaticBackupDestination(...),
+admission = canWrite())` from `GenericBackupTask`, so provider readback, admission and buffer wiping
+are the shared contract. The desktop and Apple halves are adapters over
+`AutomaticBackupSession`/`EncryptedBackupWriter` (`DesktopAutomaticBackup.kt`,
+`shared-domain/src/iosMain/.../IosSessionAutomaticBackup.kt`), and Android's WorkManager retry state
+is `PendingBackupOwner` behind `app/.../Utilities/PendingAutomaticBackup.kt`. `AutomaticBackupSchedule`
+and the catch-up terms of `BackupAutomationPolicy` have no host caller; they are exercised only by
+their own tests.
+
+**The split that was worth closing: the name of an automatic backup.** The app assembled
+`"otp_accounts_" + UUID.randomUUID() + ".json.aes"` in `BackupHelper.backupFile` while retention
+validated that same shape separately in `core/.../BackupRetention.isPrunableName` (via the shared
+`AutomaticBackupRetention`). Two spellings of one format is exactly the drift that fails silently:
+write a file the sweep does not recognise and the folder grows by one backup per password save
+forever, with no error anywhere. The writer now asks the rule for its name —
+`BackupRetention.automaticName(uuid)`, built from `Constants.BACKUP_FILENAME_CRYPT_FORMAT` and
+returning null unless the result is prunable — so a backup that is written is always a backup that
+can be pruned. A non-UUID yields null and the task reports file-creation failure instead of writing
+an unprunable file.
+
+**What 4a did not close, stated plainly.** The `OfflineOTPKit` Swift package is still linked into the
+Apple app and still names backups with its own `BackupFileNames` port (`BackupRestore.swift`, called
+from `VaultStore.swift` for encrypted, FairEmail and Thunderbird exports) and still carries a
+`VaultRestoreMerge` copy whose `plan` no longer has a caller. That is a Swift deletion, and Swift
+cannot be built or run in this sandbox, so it stays an explicit chunk-7a target rather than a claim
+made here. `AutomaticBackupExecutor`/`BackupAutomationPolicy`'s unused scheduling leaves are also
+left in place: they are shared-module tests of rules the hosts deliberately do not use, and removing
+them is cleanup for chunk 7's dead-code pass, not a decision that changes behaviour.
+
+Validation: 433 core tests (1 new: the writer's name is the prunable name and a non-UUID is refused),
+476 desktop tests passed (2 skipped), sandbox app checks, 954 Python checks (6 new: every host runs
+the shared restore sequence and the shared merge, the Android worker is the shared worker with
+provider readback, the desktop/Apple sessions are adapters, Android retry state is the shared marker
+owner, and the automatic-backup name is spelled only by the shared rule), boundaries and whitespace
+clean. No device, emulator, desktop session or simulator ran any of this: the platform halves are
+source- and type-checked only.
+
+### Rebased branch, chunk 5b — the hardware handoff is one rule instead of five copies
+
+Chunk 5b starts from the observation that the hardware controllers "drive their own busy/result/
+reconnect transitions". Reading them, the transitions themselves are host UI (a busy flag, a
+progress dialog, a lock-first order), and moving those into common Kotlin would only rename them.
+What *was* duplicated, in five places and with a secret in each, is the handoff across the worker
+boundary:
+
+`DesktopUnlockOperation` had an `Attempt`, `DesktopHardwareEnrollment`, `DesktopHardwareCopy` and
+`DesktopHardwareOath` each had a `Work`, and `DesktopHardwareUnlock` had an `Input`. Every one of them
+re-implemented the same four rules — the worker takes the input once, the result is offered once, a
+cancellation wipes what the host still holds, and the result is taken once — plus the cleanup that
+each rule implies on every abandonment path (`fill(' ')`, `key.destroy()`, `entry.destroy()`). The
+copies had already drifted: the unlock `Attempt` released a refused result through `discard`, while
+the OATH `Work` simply returned false and let the caller walk away from it.
+
+`domain/OperationHandoff` now owns those four rules, with the host supplying only what to wipe and
+what to release, and `domain/OperationLock` (implemented by `:core`'s `JvmOperationLock`) keeping the
+common code free of any platform lock type — the same shape `AutomaticBackupMutex` already uses. A
+refused offer is released *here* rather than by the caller, because the caller is exactly the code
+that got it wrong before, and cleanup never runs under the handoff's lock, since a discard may close
+a vault. `DesktopHardwareRemoval` is untouched: it stores no secret and its object is already only an
+admission prompt.
+
+**Still open, and not claimed.** The Android activities (`HardwareKeyActivity`, 510 lines, and
+`HardwareUnlockActivity`) still drive their own `deviceBusy` flag, progress dialog, session-generation
+checks and `CommandState` cancellation; the Apple readers still use their own callbacks. Those need
+the busy/dialog envelope as well as the handoff, and Android cannot be compiled here, so they are the
+next 5b slice rather than part of this one. The non-hardware desktop operations (`DesktopFileImport`,
+`DesktopEncryptedRestore`, `DesktopEmailExport`, `DesktopArchiveExport`, `DesktopDetachedSave`,
+`DesktopPasswordChange`) still carry their own `take`/`offer` shapes with generation predicates and
+are a follow-up with the same treatment.
+
+Validation: 443 core tests (10 new handoff tests: take once, offer/deliver once, a duplicate offer is
+released, cancellation wipes the untaken input and releases the offered result, a delivered result is
+never released by a later cancel, cancellation is idempotent, a taken input is not wiped twice, a
+host-supplied lock is released on every path, redacted printing), 476 desktop tests passed (2
+skipped) with the five controllers rewired and their behaviour unchanged, 955 Python checks (a new
+guard: every desktop hardware operation uses the shared handoff and declares no private
+`take`/`offer`/`takeResult`), sandbox app checks, boundaries and whitespace clean. No key was touched:
+the handoff is exercised with fake inputs, and hardware evidence remains open in chunk 2.
+
+### Rebased branch, chunk 5b (second slice) — Android hands its hardware input to the same owner
+
+The first 5b slice moved the desktop's five `Attempt`/`Work`/`Input` copies onto
+`domain/OperationHandoff`. Android kept the same rules written by hand in its two hardware screens,
+and in the most dangerous form: a `CharArray` PIN wiped at each exit separately.
+
+`HardwareKeyActivity.runOperation` wiped `explicitPin` and destroyed the detached `Entry` in two
+places — the early `sessionReady()` return and the discovery `release` callback — and passed the PIN
+to the worker as a captured local. `HardwareUnlockActivity.unlock` did the same with `chars` and its
+own `release` callback, with the PIN live for the whole USB/NFC discovery window. Missing either
+wipe leaves a PIN in memory after the screen is gone, and neither host could be sure the worker had
+finished with the buffer it was wiping.
+
+Both now build an `OperationHandoff` over what the command owns — `CommandInput(pin, entry)` on the
+key screen, the PIN alone on the unlock screen — so a single owner decides: the worker takes the
+input once, an abandoned command's PIN is wiped and its entry destroyed, and a taken buffer is never
+wiped from under the worker that is using it. The Android `INPUT` classes are gone, so the desktop
+and the phone now relay the same four rules from the same place.
+
+**Still open.** The busy/progress envelope itself (`deviceBusy`, `BusyProgressComposeView`, the
+600-second discovery timeout and the discard of a late result) stays Android UI code, as does
+`HardwareKeyDiscovery.Operation`; those are host lifecycles, not portable decisions, but they are
+not shared either. The Swift readers keep their own callbacks, and the non-hardware desktop
+operations (`DesktopFileImport`, `DesktopEncryptedRestore`, `DesktopEmailExport`,
+`DesktopArchiveExport`, `DesktopDetachedSave`, `DesktopPasswordChange`) still carry private
+`take`/`offer` shapes.
+
+Validation: 443 core tests, 476 desktop tests passed (2 skipped), 955 Python checks (the hardware
+guard now requires both Android screens to use the shared handoff and forbids the old
+wipe-and-destroy callback pair), sandbox app checks green with the Android sources type-checked
+against the stub set, boundaries and whitespace clean. No phone, emulator or key was involved: this
+is compile-and-source evidence, and the interruption behaviour it changes is still unevidenced on
+hardware (chunk 2).
+
+### Rebased branch, chunk 6a (second slice) — the selection becomes a filter in shared code, and the frame owns the auxiliary line
+
+The first 6a slice made the Android frame read one long-lived projection and moved concealment into
+it. Two smaller host-side decisions were still in the controller.
+
+**The selection-to-filter mapping.** `composeFrame` spelled the mapping inline, once per frame, as a
+six-argument `VaultFilter(...)` whose ingredients live in two different places: query, includes, tab,
+order and tags come from `EntryListPresentation.selection()`, while `untaggedSelected` and
+`tagFunctionality` come from settings. Filling the wrong field there shows the wrong rows and no test
+would notice, because the only statement of the mapping was the one in the host. `VaultFilter.of`
+now states it once; Android passes its classification (`SEARCH_OVERRIDES_TAGS`) and the two
+preference values, and the desktop client keeps building its filter from saved preferences because it
+has no presentation selection to map — the asymmetry is in the *source*, not in the rule.
+
+**The auxiliary line.** Android attached the label under a revealed title by copying every card in
+the frame and indexing back into its own list: `projected.cards.mapIndexed { index, card -> ...
+VaultCards.detailLabel(shown[index]) }`. That index is only correct while the frame's card order
+matches the presentation's; a reorder between the two would have put one entry's SSH summary under
+another entry's title. `snapshot` now takes the rule as a policy (`detailLabel`), applies it to
+revealed, unconcealed rows, and maps "no label" to null, so the copy and the index are gone. The
+default draws nothing: the desktop renderer has never shown that line, and switching it on there is a
+visible change this environment cannot evidence, so it stays a documented gap rather than a silent
+one.
+
+**Audited, not changed.** The remaining long list in `dispatchFrameCommand` is capability routing —
+open this editor, copy this value, show this menu — and the decisions behind the affordances (`copyable`,
+`canCopyAccount`, `canEditPassword`, `canEditPassword`, move-up/down, concealment) already come from
+the shared frame. Moving the routing itself into common Kotlin would mean inventing a shared command
+enum and a host-capability interface for no correctness gain, so the open 6a items stay: Android's
+command routing, and its asynchronous, revision-checked search publication instead of a
+session-scoped `VaultPresenter`.
+
+Validation: 384 ui-model frame tests (2 new: the mapping carries every ingredient and both preference
+values, the frame attaches the label only to revealed unconcealed rows and keeps null when the rule
+yields nothing), 3 headless Compose host tests, 476 desktop tests passed (2 skipped), 955 Python
+checks (the Android frame guard now requires `VaultFilter.of(` and `detailLabel = VaultCards::detailLabel`
+and forbids copying cards), sandbox app checks green with the Android sources compiled, boundaries and
+whitespace clean. No device ran the vault screen: the Android frame is compile-and-source evidence
+only, as before.
+
+### Rebased branch, chunk 4a/5b follow-up — the rest of the desktop's worker handoffs
+
+The hardware slice left a named remainder: the non-hardware desktop operations still carried their
+own `Work`/`Credentials` classes with the same four rules. Seven of them are now on the shared owner —
+`DesktopFileImport` (a decode), `DesktopEncryptedRestore` (a decryption), `DesktopArchiveExport`,
+`DesktopEmailExport` and `DesktopEncryptedExport` (writes), `DesktopDetachedSave` (a detached save)
+and `DesktopPasswordChange` (a rekey).
+
+The interesting part is what did *not* move. Three of those operations answer two different
+questions, and they were tangled in the same private class:
+
+* **may this session still write at all?** — `InterchangeWorkflow`, keyed on the session generation,
+  with `consume`/`current` and its own cancel. That is authority, and it stays its own object;
+* **does the worker own the bytes yet?** — a one-shot buffer handoff with a wipe. That is the shared
+  `OperationHandoff`.
+
+Folding either into the other would have made a session-generation question look like a buffer
+question, so the new `Work` classes hold both and the guard pins the separation. `DesktopDetachedSave`
+keeps its `DesktopWriteGate.Lease` the same way: the lease decides whether a write may start, and the
+handoff owns the snapshot while it waits — a refused lease deliberately leaves the snapshot owned
+here so `cancel()` still destroys it.
+
+Validation: 476 desktop tests passed (2 skipped) with all seven operations rewired and their
+behaviour unchanged — the only test edit was one reflection walk, because the revocable key copy it
+checks is now inside the handoff (`work -> handoff -> held`) rather than a private field; 959 Python
+checks (4 new guards: every worker operation uses the shared handoff and keeps no `@Synchronized`
+take/offer copy, the four shared rules are intact, a refused offer is released outside the lock,
+generation authority stays separate, and restore still runs `RestoreWorkflow`), sandbox app checks,
+boundaries and whitespace clean.
+
+### Rebased branch, chunk 7a — the Swift kit inventoried, and the premise corrected
+
+Chunk 7a was written as "26 files in `ios/Sources/OfflineOTPKit` still duplicate models, crypto, backup
+and password vault logic that shared Kotlin owns", with a source-level inventory named as the
+prerequisite for deleting anything. The inventory is now in
+[the Swift kit inventory](ios-swift-kit-inventory.md), and it changes the finding.
+
+**The package is mostly not a second engine.** Reading each file's own contract and scanning its
+references across `ios/` shows 25 of the 26 are ports (`VaultCryptoProvider`, `PersistenceAdapter`,
+`VaultDocument`, `VaultProtocolAdapter`), vocabulary and constants that mirror `:core`, or byte-format
+code kept as the compatibility oracle the standalone SwiftPM tests check the Kotlin implementation
+against. `VaultCrypto` is explicit about it — "No Swift cryptographic implementation", a forwarding
+handle over Kotlin's `IosVaultCrypto` — and the app's `SharedVaultCrypto` is the adapter that supplies
+it. The entry models are projections from the shared validated-document boundary, not a native model.
+
+**One file was dead and is deleted.** `KdfParameters.swift` restated the container header bounds and
+an Argon2 parameter check; nothing in `ios/` referenced the type (one test *name* still mentions it,
+while the test body calls `VaultContainer.header`), and both the bounds and the check live in
+`PortableArgon2id` and the header code. Deleting it is the only Swift deletion this environment can
+justify without a build.
+
+**What is genuinely still Swift-owned**, and therefore still 7a's work: `VaultStore` names every
+encrypted, FairEmail and Thunderbird export through the Swift `BackupFileNames` (with `BackupWording`
+and `RestorePlan` read by `ComposeVaultHost`), `ThumbnailCatalog` holds the persisted thumbnail names
+and issuer matching, `InputPolicy` restates entry input bounds, and `VaultRestoreMerge.plan` in that
+same file has no production caller at all. `Base32` and `BoundedFileReader` are used only by tests, but
+those tests are compiled by both `ios/Package.swift` and `ios/project.yml`, so removing them means
+editing test sets and proving an Apple build.
+
+Validation: 963 Python checks — 4 new ones in `scripts/tests/test_ios_kit_inventory.py`: the document's
+table and the directory must name the same files with a role, consumers and shared owner each; the
+deleted type is gone and unreferenced (word-boundary match, so the stale test name is not a false
+positive); the kit holds no Swift cryptography or token generation and the provider is `IosVaultCrypto`;
+and the inventory keeps its explicit "cannot be deleted here" limits. No Swift was built or run: this is
+a source inventory, and it says so.
+
+### Rebased branch, chunk 5b — the handoff under contention
+
+`OperationHandoff` now carries live PINs, vault keys and detached entries on both JVM clients, so its
+rules needed evidence beyond one-call-at-a-time tests. `OperationHandoffConcurrencyTest` pins three
+invariants under real threads, 200 rounds each with eight racers released together:
+
+* **one taker** — only one thread ever receives the input, and an input a worker holds is never wiped
+  from under it;
+* **one outcome** — an offered result is either delivered once or released once, never both and never
+  neither, when `offer` and `cancel` race;
+* **idempotent cancellation** — four threads cancelling at once wipe the input at most once.
+
+A fourth test drives all four entry points against each other for 20 rounds with a ten-second future
+timeout, so a leaked lock shows up as a failure instead of a hung suite. Every assertion is an
+invariant that holds for all interleavings, which is why repetition here cannot make the test flaky:
+a failure is a real race, not a bad coin flip.
+
+Validation: 448 core tests (5 new), 963 Python checks, sandbox app checks, boundaries and whitespace
+clean. These are thread-level tests on the JVM: no real hardware, no Android runtime.
+
+### Rebased branch, 2026-11-20 — the privacy rule belongs to the frame, and the desktop could not enforce it
+
+`details_visible` is a persisted per-entry flag (`Entry.areDetailsVisible()`, written by the Android
+privacy toggle and by `EntryEditor.setDetailsVisible` on desktop). Chunk 6a moved concealment into
+`VaultProjection`, but it left the *rule* in the caller: `snapshot(concealed = { ... })` defaulted to
+"nothing is concealed" and Android passed `{ !it.areDetailsVisible() }`. Every other frame consumer —
+`VaultPresenter.frame`, and therefore both desktop hosts and `VaultSessionState` — passed nothing, so
+a row the user hid on the phone rendered in full on desktop: code, tags, artwork, counter, timings,
+copy affordances, the auxiliary line. The one statement of the rule lived in a host lambda, which is
+exactly the split this migration exists to remove.
+
+The frame now owns it. `VaultProjection.card` conceals when
+`concealed(entry) || !entry.areDetailsVisible()`, so a host policy can add rows to the concealed set
+but can never turn the entry's own hidden state off; Android's lambda is gone and the desktop hosts
+needed no change. `VaultPresenterTest` pins the desktop half end to end: a hidden entry is masked,
+the row keeps exactly one command (`reveal`), dispatching it writes `details_visible` through the
+host's `revealChanged`, and the next frame shows the code — hiding again writes the flag back. That
+path already existed in `ComposeMain`; without the frame rule it was never reached because nothing
+was ever concealed.
+
+Consequence, stated plainly: a desktop vault entry whose `details_visible` is absent or false now
+starts masked, exactly as it already did on Android, and the first reveal persists the flag. The
+test fixtures that assert on a code now say `setDetailsVisible(true)` — they describe the
+post-reveal state — while the privacy tests set the flag to false explicitly.
+
+Not shared, and not evidenced: Android's own `toggleComposeReveal` recovery path, its preference
+keys and the Compose card renderers are host code and were only type-checked here; the Apple hosts
+do not render through `VaultProjection` at all (the Swift kit and the Kotlin `iosMain` host build
+their own rows), so this change neither fixes nor breaks their masking, and no Apple or Android
+build or device run backs any of this.
+
+Validation: 386 ui-model frame tests (2 new: a hidden row is masked with no host policy and one
+cannot unmask it; the presenter's reveal-then-persist recovery), 448 core tests, 474 desktop tests
+passed (2 skipped), 963 Python checks (the two Compose guards that pinned Android's lambda now pin
+the frame's rule and Android's silence), sandbox app checks, boundaries and whitespace clean.
+
+### Rebased branch, 2026-11-20 — async search: the rules are shared, the executor is not
+
+The open item was phrased as a choice between "Android keeps its async, revision-checked search
+publication" and "a session-scoped `VaultPresenter`". Reading the code shows the premise was too
+broad: there is no second search implementation to retire.
+
+`EntryListPresentation` already owns both halves of the rule. `search()` snapshots the revision, sort
+mode and category under the presentation monitor, releases it, and collects a *borrowed* projection
+(`EntryList.getFilteredEntries` is `@Synchronized`, so a background collector cannot read a list that
+is being mutated). `publishSearch()` admits on the monitor under four conditions — same owner, same
+revision, same query, same search fields — swaps the displayed list in one assignment and closes a
+refused result. Both consumers already go through it: the shared frame
+(`VaultProjection.applyFilter`) synchronously, and Android's `EntryFilter` from an
+`android.widget.Filter` worker. Android adds only session admission on publication (`filter !== this`,
+`VaultSession.isCurrent(epoch)`, key identity) under `VaultSession.MutationLock`, because the vault
+generation and key identity are its session model, not a presentation property.
+
+**Decision: keep it that way.** Moving the executor into `ui-model` would mean shipping a thread
+abstraction into a module that has no wall clock, no `expect` and no threading, to serve exactly one
+asynchronous host — the desktop hosts and the Apple rows search synchronously on the caller's thread.
+What was missing was a statement of the boundary, plus evidence that the shared rules survive
+concurrent use, so both are now pinned.
+
+`EntryListSearchPublicationConcurrencyTest` (core, 2 tests) runs the Android shape with one writer:
+three background collectors call `search()` and close what they collect while the publisher flips
+query, refreshes tags, invalidates and publishes 200 times. Published rows must always answer the
+query that was current at publication, a result invalidated between collection and publication must
+be refused *and closed*, and the presentation must stay usable afterwards. The second test holds a
+collected result across `invalidateSearch()` + `clear()` and asserts the late result is refused and
+closed rather than adopted behind a locked vault.
+
+`test_vault_search_publication.py` (7 guards) pins the four admission conditions, that refusal closes
+before returning false, that collection happens off the monitor, that only the frame and Android
+publish, that Android's worker never mutates the presentation, that no shared module grows a
+`Filter`/`performFiltering`, and that `getFilteredEntries` stays synchronized. It was probed with an
+injected `SearchResult` construction in `ui-model` and failed, so it is not vacuous.
+
+Not evidenced: Android's `Filter` thread behaviour is unchanged and untested here — no emulator or
+device run; the concurrency tests are JVM threads over the same shared class, not the Android
+framework's worker.
+
+Validation: 450 core tests (2 new), 963 Python checks (7 new), sandbox app checks, boundaries and
+whitespace clean.
+
+### Rebased branch, 2026-11-20 — the Android discovery latch is not a handoff, and its two end-states are now driven
+
+The 5b row listed `HardwareKeyDiscovery` as a private envelope still standing next to
+`domain/OperationHandoff`. Reading it against the handoff shows it is a different object, and the
+useful work was to prove what it actually guarantees.
+
+`OperationHandoff` carries a **secret**: an input taken once, offered once, wiped on cancel, with a
+refused result released rather than adopted. The discovery's private `Operation` carries no secret at
+all. Its input is the `YubiKeyDevice` the SDK hands over, its `release` closes that device's session,
+and the secret in the Android hardware flow — the command's PIN and optional detached entry — is
+already owned by the host's `OperationHandoff<CommandInput, Unit>` inside
+`HardwareKeyActivity.runOperation`. The discovery needs three things the handoff cannot express: a
+cancellation that exists *before* any device arrives, a completion that reports failure when no
+result is ever produced (the 60-second timeout), and a device that must be released exactly once
+across the claim/no-claim split. Forcing it onto the handoff would mean inventing a synthetic input
+and a second cancellation token, so it stays a host latch — and it is now stated as one.
+
+What was missing was evidence. The existing sandbox checks covered a late result after `cancel()` and
+a session that goes invalid mid-operation, but not the two ways an operation *ends* without a worker
+result:
+
+- a 60-second timeout aborts a running operation, reports exactly one failed completion while the
+  worker still owns the device, releases nothing early, and then discards the late result and
+  releases the claimed device exactly once;
+- a second command started while the first key is mid-operation leaves exactly one completion (the
+  live one), discards the superseded result, releases both claimed devices once each — and an
+  abandoned timeout cannot resurrect the finished operation.
+
+Both are new `Checks.kt` checks. They needed one sandbox-only seam: the stub `Handler` recorded
+delayed callbacks on the instance, so a check could not reach the timeout of a handler the
+production class keeps private. The stub now also records delayed work in
+`Handler.delayedAnywhere`; nothing runs it automatically, and the real `Handler` is still never
+involved.
+
+Not evidenced: this is the sandbox stub model, not a device. The single worker thread, the SDK's
+USB/NFC callbacks and the 60-second real delay are simulated; no Android device or emulator ran, and
+the hardware paths still have no interruption evidence.
+
+Validation: 450 core tests, 474 desktop tests (2 skipped), 963 Python checks, sandbox app checks
+(2 new, plus the handler stub seam), boundaries and whitespace clean.
+
+### Rebased branch, 2026-11-20 — the OATH policy leaf finally has JVM consumers
+
+`domain/OathOperationPolicy` answers three hardware questions: may this credential be calculated
+(`period in 1..86400`, or a counter-based credential after explicit consent), which credential among
+the reconnected ones is the user's (`uniqueMatch`, -1 for absent or ambiguous), and how long a
+returned code stays valid (`codeValidity`). Only the Swift hardware reader called it. The JVM hosts
+had their own answers: `HardwareOathClient.calculate` opened the key and calculated whatever
+credential it was handed, so "a counter code needs consent" was enforced by an Android dialog and by
+a desktop dialog — never by the layer that actually advances the counter on the key — and a period
+the app cannot represent was never refused at all.
+
+`HardwareOathClient.calculate` now takes `counterConsent` and admits through
+`OathOperationPolicy().permitsCalculation` **before** it opens a session, so a refused calculation
+never touches the key. The parameter is required rather than defaulted, so each host states the
+decision: Android passes the `hotp` flag its consent prompt collected (the prompt is still the only
+path to a counter calculation there), and the desktop manager derives it from the account's own
+`OathType`, which is what its dialog already collected. `uniqueMatch` and `codeValidity` stay
+Swift-only for now and are not claimed as shared here: the JVM hosts read validity from the SDK's
+own `Credential.validFrom`/`validUntil` and re-match by device id plus revision, so swapping them
+for the policy would compare different data, not delete a copy.
+
+Evidence: a new sandbox check drives the fake OATH backend through all four cases — an unconsented
+counter code throws and leaves `OathSandbox.calculations` at zero (the counter is on the key, so a
+refused code must never advance it), a consented one calculates, a time code needs no consent, and a
+zero or 90 000-second period is refused without reaching the key. The fake `Credential` defaults to
+period 30 regardless of type, which is why the counter case states period 0 the way the SDK reports
+it. `test_hardware_oath_admission.py` (6 guards) pins the policy leaf, the admit-before-open order,
+the required parameter, every JVM call site passing six arguments with no named consent, both hosts'
+provenance for the flag, and the Apple reader still using the same leaf. The caller guard was probed
+with a five-argument call and failed, so it is not vacuous.
+
+Correction to the 6b guards: `test_vault_search_publication.py` globbed `*/src/*Main/kotlin`, which
+misses `src/main` — the source set both hosts actually keep their code in. It now scans every source
+set (excluding tests and the sandbox checks) and still reports no second publication site.
+
+Not evidenced: no Android device, emulator or Apple runtime ran. The desktop manager change compiles
+and its sandbox suite passes, but the desktop hardware path was not exercised against a real key, and
+the Android consent flow is only type-checked and driven through stubs.
+
+Validation: 450 core tests, 474 desktop tests (2 skipped), 976 Python checks (6 new), sandbox app
+checks (1 new), boundaries and whitespace clean.
+
+### Rebased branch, 2026-11-20 — a canceled hardware mutation is never silent on desktop
+
+The 5b row's remaining item is the busy/progress envelope. Auditing it host by host found one
+concrete asymmetry inside an otherwise well-covered area: the *warning a canceled hardware command
+must leave behind* was Android-only.
+
+Android's `runOperation` takes an `interruptedMessage` and the busy dialog's dismiss listener shows it
+(`hardware_delete_uncertain`, `hardware_rename_uncertain`, `hardware_hotp_uncertain`) because closing
+the dialog cancels the command, which may already have reached the key. The desktop
+`DesktopHardwareOath.dismiss` cancelled the same way and returned nothing: it closed the form, dropped
+the late result, and left the user with no way to know whether the deletion, rename or counter
+advance had happened. The result path *did* warn (`Result.Canceled` with a mutation), so only the
+dismissal path was silent.
+
+`dismiss` now returns the warning for the command it cancelled — rename, deletion and counter
+calculation each name their own uncertainty and tell the user to read the key before retrying; a list
+read or a time-based code returns null because nothing on the key can have changed. The desktop
+Compose host shows it through the same transient notice line it already uses for clipboard and
+save failures, so the form still closes in one action, which is what the Android busy dialog does
+too (it closes and repaints the page with a status line).
+
+Evidence: `dismissingACanceledCommandReportsThatTheKeyMayHaveChanged` (desktop suite, +1 test) drives
+all five cases — reversible read null, deletion and rename warnings that say the command may already
+have completed and to read the key, HOTP counter warning naming the counter, TOTP calculation null —
+and asserts the pending password is wiped in each. `test_hardware_cancel_warning.py` (4 guards) pins
+the return contract, the three kind-specific texts, the Compose host showing the notice, and Android's
+`interruptedMessage` wiring plus its three string resources.
+
+Not shared, deliberately: the wording is host copy on both sides (Android resources, desktop inline
+strings) exactly as the rest of the hardware flow's copy is; only the *rule* — a canceled command is
+reported — is now the same. The busy/progress state machines themselves stay host-owned: Android's
+dialog/`deviceBusy` lifecycle and the desktop's per-screen `busy` flags are UI orchestration over the
+shared handoff, and nothing here claims otherwise.
+
+Not evidenced: no Android device, emulator or real key. The desktop behaviour is proven by the
+desktop suite's fake worker and queue, not by a running Compose window; `ComposeMain` itself is only
+type-checked.
+
+Validation: 450 core tests, 477 desktop tests (475 passed, 2 skipped; 1 new), 980 Python checks
+(4 new), sandbox app checks, boundaries and whitespace clean.
+
+### Rebased branch, 2026-11-20 — the same silence in the seed-export form, and why the other two forms stay as they are
+
+The OATH fix exposed a second instance of the same shape, so the audit continued across every
+desktop hardware form that mutates the key:
+
+| Form | Cancels a key mutation? | Before | Now |
+| --- | --- | --- | --- |
+| OATH rename / delete / counter | yes | desktop closed silently; Android warned | desktop returns the warning (previous slice) |
+| Seed export to key | yes — writes a credential | desktop closed silently; Android has `hardware_copy_uncertain` | desktop returns the warning |
+| Passkey enrollment | yes — creates a resident credential | both hosts stay silent by design | unchanged |
+| Hardware-unlock removal | no — deletes local metadata only | both hosts stay silent | unchanged |
+| Unlock recovery | no — read-only | both hosts stay silent | unchanged |
+
+`DesktopHardwareCopy.dismiss` now returns the warning when a write was in flight ("Copy canceled. The
+account may already be written to the key; read the key before retrying. Vault unchanged."), and the
+desktop Compose host shows it through the notice line as the OATH form does. Selecting or confirming
+writes nothing, so closing at those stages returns null.
+
+Enrollment deliberately stays silent on both hosts: a resident credential the key received without
+the local envelope cannot unlock anything, and re-enrolling overwrites it, so there is no user action
+to recommend — that asymmetry with rename/delete/copy is the difference between "the key may hold
+something that matters" and "the key may hold something inert". Recording it here so the next audit
+does not re-open it as a defect.
+
+Evidence: `dismissingACanceledCopyReportsThatTheKeyMayAlreadyHaveTheAccount` (desktop suite, +1)
+covers selection, confirmation, the write, the pending password wipe and the drained canceled task;
+`test_hardware_cancel_warning.py` grew to 5 guards covering the copy form, the Compose wiring and
+Android's `hardware_copy_uncertain`.
+
+Not evidenced: no device, emulator or real key; the desktop side is the fake worker and queue of the
+desktop suite, and the Compose host is type-checked only.
+
+Validation: 450 core tests, 478 desktop tests (476 passed, 2 skipped; 1 new), 981 Python checks
+(5 guards over both forms), sandbox app checks, boundaries and whitespace clean.
+
+### Rebased branch, 2026-11-20 — a text contract for the Apple boundary that nothing here compiles
+
+Every other module in this repository is compiled by a gate in this sandbox: core, ui-model,
+desktop, the Compose hosts and the Android sources against stubs. The Apple boundary is not. The
+Swift kit and the Kotlin `iosMain` bridge (`IosVaultCrypto`, `VaultProtocol`, the OATH policies) are
+only ever built on an Apple machine, so a rename on either side of
+`ios/App/Sources/SharedVaultCrypto.swift` → `IosVaultCrypto` would surface weeks later, and a Kotlin
+signature change like this branch's `HardwareOathClient.calculate` has nothing checking whether Swift
+calls it. (That specific one is safe — no Apple file references `HardwareOathClient` — but nothing
+verified that until now.)
+
+`test_ios_kotlin_bridge_contract.py` (5 guards) is a contract table over the boundary:
+
+- the 18 `VaultCryptoProvider` requirements in `VaultCrypto.swift` must match the table exactly, so a
+  new requirement cannot be added without stating its Kotlin primitive;
+- every table entry must exist as `fun <name>(` in `IosVaultCrypto.kt` **and** be the name the Swift
+  adapter calls (`engine.<name>(`), which catches a rename on either side. Two aliases are recorded
+  deliberately: `sealWithRandomNonce` → `sealRandom` and `randomBytes` → `random`;
+- `VaultProtocol.vaultHeader`/`backupHeader`/`route` and the OATH policy calls
+  (`permitsCalculation`, `uniqueMatch`, `codeValidity`, `names`) must exist in `shared-domain` and
+  still be called from Swift;
+- the result members Swift reads (`bytes`, `failure`, `unsupportedVersion`, `keyBytes`,
+  `verifierBytes`) must still be declared on their Kotlin classes;
+- no Swift file may import `CryptoKit`/`CommonCrypto`, and the kit's "No Swift cryptographic
+  implementation" statement must stay.
+
+Probed by renaming `sealRandom` to `sealRandomNonce` in `IosVaultCrypto.kt`; the guard failed, and the
+rename was reverted from a copy rather than with `git checkout`.
+
+Stated plainly, because the distinction matters: **this is a text contract, not a build.** It cannot
+prove the framework links, that Kotlin/Native kept the export shape, that the Swift argument labels
+still type-check, or that anything runs on a device. The Apple build remains unevidenced here, and
+2/7b stays blocked rather than waived.
+
+Validation: 450 core tests, 478 desktop tests (476 passed, 2 skipped), 986 Python checks (5 new),
+sandbox app checks, boundaries and whitespace clean.
+
+### Rebased branch, 2026-11-20 — one listed OATH code rule, and why the desktop was the odd host out
+
+Found while reading the Apple kit: three hosts answered "which listed OATH code may I show?" and two
+of them disagreed. `HardwareOathClient.list` makes the key calculate every stored code in one
+command (`OathSession.calculateCodes()`), so the shared client already carries a code per account.
+The phone's page displayed each one while `Account.usableAt(clock())` said the key's window was open.
+The desktop form displayed only `request.shown == index` — the single row it had recalculated last —
+so immediately after a successful list, every live code rendered "Hidden or expired", and seeing one
+required a second device command **and** re-entering the OATH password ("re-enter per operation").
+The Apple reader is not a third opinion: `HardwareOathReader` lists credentials without calculating
+and calculates one credential on explicit request, because Swift's YubiKit calculates per credential;
+`ios-hardware.md` already documents that shape.
+
+The rule stated once, and now applied by both JVM hosts: **a listed code is displayable exactly
+while the key's validity window is open** (`Account.usableAt(now)`); no host state may add a
+per-row "was calculated here" latch. In `DesktopHardwareOath` the `Request.shown` field and its four
+assignments are gone, and `rows()` gates on `account.usableAt(now)` alone. The phone's page already
+did this; its `expiredAccounts` set is a repaint latch for a scheduled expiry alarm and only ever
+gains an index when the same `usableAt` check fails, so it agrees with the rule rather than widening
+it — that is stated here so it is not re-opened as a split.
+
+What this changes for a desktop user: after "Read / refresh accounts", every code the key returned is
+visible until it expires, the same as on the phone; "Calculate and show code" still refreshes one
+row, and a HOTP row still shows nothing until the user accepts the counter advance (listing does not
+advance a HOTP counter, and the shared `OathOperationPolicy.permitsCalculation` still admits that
+consent).
+
+Evidence: a desktop test (`listedAccountsShowTheirUsableCodeWithoutACalculateFirst`) pins usable /
+expired / HOTP rows and proves nothing is latched as the frame clock advances; the older harness
+test that asserted "every listing code is null" was retargeted, not reverted, and now asserts the new
+rule from the same fixture. `test_listed_oath_code_rule.py` pins the shared client as the source of
+the code, both hosts' gates, the Apple reader's documented per-request shape and the dialog's
+nullable code cell per row.
+
+Not evidenced, as before: the desktop window was type-checked and its controller tested headlessly,
+never displayed; the Android page compiled against stubs, never run on a device; no real key was
+touched. 2/7b stays blocked.
+
+Validation: 450 core tests, 479 desktop tests (477 passed, 2 skipped), 3 UI tests, 991 Python checks
+(5 new), sandbox app checks, boundaries and whitespace clean.
+
+### Rebased branch, 2026-11-20 — the phone's clipboard now borrows the desktop's lease
+
+While auditing what the two JVM hosts still answer differently, the clipboard turned out to be a split
+that `docs/language-security-assessment.md` had already flagged: `Tools.copyToClipboard` marked a clip
+sensitive (API 33 preview) and then forgot it, so a copied password, code or key stayed readable by
+other apps until the user copied something else or rebooted. The desktop has had an
+`ExpiringClipboard` since the Swing→Compose cutover — thirty seconds, clear only when the clipboard
+still holds this app's own value, drop the reference even when the OS clipboard is unavailable — so
+the two hosts disagreed about the lifetime of every copied secret.
+
+That class is now `:core` `Utilities/ExpiringClipboard` (its four tests moved with it and run in the
+core gate), with two deliberate shape changes:
+
+- the lifetime is stated once as `DEFAULT_TIMEOUT_MILLIS = 30_000L`, and the desktop notice that
+  promises "clears in 30s" is pinned against it;
+- `Port` gained a `clear()` with a `write("")` default, because a platform can have a real clear.
+  Android overrides it with `ClipboardManager.clearPrimaryClip()` (API 28), so the scrub leaves no
+  empty clip behind.
+
+The phone's binding is `app/.../Utilities/ClipboardLease`: one lease per process (the scrub must
+outlive whichever activity made the copy), driven by the existing `HandlerTimerScheduler`, with a
+port that keeps the sensitive marker and retargets itself per copy. `Tools.copyToClipboard` now
+delegates and no longer touches `setPrimaryClip`; the stub `ClipboardManager` gained
+`primaryClip`/`clearPrimaryClip` and `ClipData` gained plain-text items so the real API shape is what
+compiles.
+
+Evidence: the core tests (`expiresAfterThirtySecondsAndOldCallbacksCannotClearANewerCopy`,
+`expiryAndClosePreserveOtherClipboardContent`, `closeClearsMatchingValueAndFailedCopyKeepsTheOldExpiry`,
+`unavailableClipboardDoesNotPreventTerminalCleanup`) run in the sandbox, and a new `Checks.kt` check
+fires the phone's armed expiry through the stub clipboard: the clip is cleared, and a clip another app
+wrote in the meantime survives. `test_clipboard_lease.py` (6 guards) pins the single declaration, the
+single lifetime, both bindings and the documented limit.
+
+Not evidenced, stated plainly: no device was used, so the Android background-write restriction, the
+API 28 behaviour and the toast are untested; the lease drops its reference whether or not the platform
+lets it clear, and no phone string claims a scrub.
+
+### Rebased branch, 2026-11-20 — a re-key no longer leaves a key shortcut that cannot work
+
+Android has always deleted its hardware-unlock and biometric wrappers inside the preferences
+transaction that publishes new credentials, with the comment "Existing hardware/biometric wrappers
+contain the previous vault key; require re-enrollment". The desktop did not: `VaultController` +
+`DesktopPasswordChange` re-key the vault, `PasswordVault` publishes the new salt and verifier, and
+`hardware-unlock.b64` stayed on disk pointing at the previous key. After a password change the window
+still read the record (`ComposeMain` offers key unlock when `readEnvelope() != null`), so it kept
+offering a shortcut that could only fail, and the dead wrapped key kept sitting beside the vault.
+
+The rule now lives where the key actually changes, which is the credential publication path every
+password operation already goes through (create, rekey, container conversion): `PasswordVault` calls
+`settings.vaultKeyReplaced()` right after the new strings and integers are written. `KeyValueSettings`
+gained that member with an empty default — the same convention the port already uses for `keys()` —
+so adapters without wrapper records keep compiling:
+
+- the desktop adapter (`DesktopSettings`) deletes the sibling `DesktopStorage.HARDWARE_UNLOCK_FILE`
+  record, best effort, and only that file;
+- Android keeps its transactional invalidation, which must stay inside the same preference commit to
+  stay atomic with the key change; the port default is a no-op there and the guard pins the existing
+  `HardwareUnlockStore.clearOnVaultChange`/`BiometricKeyStore.clearOnVaultChange` pair.
+
+Deletion is best effort on purpose, because a stale record cannot open the vault: `readEnvelope()`
+still re-validates the envelope, and unlocking with the old key fails authentication. A file that
+cannot be deleted is refused rather than trusted.
+
+Evidence: a `:core` test drives create / open / failed rekey / completed rekey against a settings fake
+and asserts the hook fires only when credentials are actually published; a desktop test writes a real
+envelope record beside a real vault directory, changes the password, and asserts the file is gone —
+then that a refused rekey leaves it in place. Both run in the sandbox gates.
+`test_rekey_invalidates_wrappers.py` (6 guards) pins the port default, the call site, the single file
+name, the desktop adapter's delete, the absence of a second copy in `VaultController`/the rekey
+owners, and Android's transactional pair. Probed by deleting the call: the guard failed, and it was
+restored from a copy.
+
+Not evidenced: no Android device, so the prefs-transaction path is unchanged but unexecuted here; the
+desktop path is executed headlessly, never in a window.
+
+### Rebased branch, 2026-11-20 — a platform name with no catalog, and the drift it was hiding
+
+Auditing the Apple kit's preference vocabulary (`PreferencesSettings.swift`) against
+`core/.../PreferencesExport.kt` turned up two things, neither visible from either side alone:
+
+1. **`ios` is a platform name with no catalog.** Kotlin declares `PLATFORM_IOS = "ios"` and the Swift
+   kit declares the same name plus the iOS key set, but `catalogFor("ios")` returns `emptyList()`.
+   `export(…, platform = "ios")` therefore wrote a document with zero settings and reported every
+   stored key as skipped, and `import(…, platform = "ios")` applied **zero** settings and returned a
+   normal `Import` — which reads exactly like "your settings were restored". Both entry points now
+   refuse a named platform that has no catalog (`UnsupportedPlatformException(platform)`) instead of
+   exchanging nothing quietly; Android and the desktop still round-trip, and the Swift vocabulary is
+   unchanged, so adding an iOS catalog later is a matter of filling in one list.
+2. **The device-bound list was missing the iOS quick-unlock key.** The Swift kit names it
+   (`PreferencesExport.quickUnlockKey = "biometric_unlock"`, documented as device-bound) and the
+   shared `neverExported` list — whose whole purpose is to state *why* a key cannot travel — did not
+   mention it. It does now (`IOS_QUICK_UNLOCK`), which also lets a guard check every key the kit
+   writes against the shared catalog.
+
+The same audit started a wider check of the values the kit restates, because none of them is compiled
+here: `test_ios_constant_mirrors.py` (5 guards) now compares the Swift mirrors against their Kotlin
+originals for the Argon2id parameters, the KDF names, the legacy PBKDF2 bounds, the backup/container
+magic bytes, the envelope domain string, the preferences format/version/platforms and the token
+defaults. **No drift was found** — every mirrored value matches today — and the guard fails on an
+unmapped addition, so drift cannot arrive unnoticed. Probed both ways: changing
+`argon2Iterations` in Swift and adding an unmapped constant each failed, and both were reverted from
+copies.
+
+Not evidenced: Swift still does not compile here, so the guard is a text contract over unbuilt code —
+it proves the two sides agree today, not that either builds or that an iOS client exists to use them.
+
+### Rebased branch, 2026-11-20 — the hardware page's key format stops being written twice
+
+The Android OATH page builds one `PortableToolItem` key per command and parses that same key back when
+the user taps it. The format was written twice in one file: `"account:$listRevision:$index"`,
+`"delete:…"`, `"rename:…"`, `"next:…"` on the way out, and `key.split(':')` plus `parts.size != 3`,
+`parts[1].toIntOrNull() != listRevision` on the way in. A mismatch between the two is invisible — the
+row renders, the tap falls into the `else` and returns, and nothing logs or warns. Nothing in this
+repository drives that page: it needs a device, a real key and a live vault session.
+
+The vocabulary now lives in `ui-model` `HardwarePageAction`, next to the other frame-layer rules:
+the four page commands (`list`, `copy`, `enroll`, `remove`) and the four account commands
+(`account`, `delete`, `rename`, `next`), one `accountKey(revision, index, action)` constructor and one
+`parseAccountKey(key, revision)` reader that also owns the staleness rule — a key minted for an earlier
+list revision addresses a row that may no longer exist, so it is refused instead of being resolved
+against the new list. The page renders and dispatches through those two functions; the inline literals
+and the local `split(':')` are gone.
+
+Evidence: `HardwarePageActionTest` (4 tests) runs in the `compile-ui` gate and covers the round-trip
+for every account command, the stale-revision refusal, malformed and foreign keys (`""`, `account`,
+`account:1`, `account:1:2:3`, non-numeric parts, unknown prefixes, negative indices, and each primary
+command), and that the primary commands stay distinct from the account prefixes. The activity itself
+compiled in `run.sh` against the shared vocabulary. `test_hardware_page_action_keys.py` (4 guards)
+pins the vocabulary, the render/dispatch call sites, the absence of the old inline format, and that
+the pinned `ui-model` test set still includes the round-trip test.
+
+Two guards were retargeted rather than reverted: the pinned `ui-model` test-file set in
+`test_compose_ui_module.py` gained `HardwarePageActionTest.kt`, and
+`test_shared_ui_feedback.py` stopped asserting the inline key literal and now asserts the shared
+call sites — the old assertion pinned exactly the duplication this change removes.
+
+Not evidenced: the page still cannot be run here, so this proves the format round-trips and the
+staleness rule holds, not that a tap on a device reaches the key.
+
+### Rebased branch, 2026-11-20 — a hardware unlock in flight can be abandoned on every host
+
+The last 5b item is the busy envelope. It is host UI — a dialog, a `busy` flag, a progress window —
+and nothing here moves it into common Kotlin. Auditing it host by host for a difference that *matters*
+found one: **every host but the desktop lets the user give up on a hardware unlock that is waiting for
+a key.**
+
+Android's busy dialog has a Cancel action (`cancelUnlockAttempt`) that dismisses the progress window,
+cancels the discovery, wipes the PIN and returns to the form; the iOS transport dialog's
+"Cancel / back to password" action is not gated on `busy` at all. The desktop's `HardwareUnlockDialog`
+swallowed every dismissal while `busy` — both the dialog-level dismiss and the button, which was
+`enabled = !busy` — and `DesktopHardwareUnlock` had no cancel entry point. A key that is never touched,
+or a touch prompt left over from a removed key, therefore held the desktop for as long as the PC/SC
+read blocked, and the only exit was killing the application. Nothing in the sandbox could notice:
+the desktop suite drives the adapter, not the dialog.
+
+`DesktopHardwareUnlock.cancel()` now abandons the attempt in flight, with the consequences the other
+two hosts already have: the attempt's cancel token stops the protocol and withdraws a waiting touch
+prompt, the shared handoff wipes an untaken PIN, and **a canceled attempt delivers nothing**. The last
+part is new rather than implied: `recover` may already have returned a key by the time the cancel
+lands, and `open` may even have produced a loaded session, so the adapter now remembers the abandoned
+attempt and hands any result it still produces to `DesktopUnlockOperation.discard` instead of the
+host — a discarded `Loaded` destroys its entries and key, so a cancel can never install a vault and
+never shows a failure text either, which is what the phone does when its progress dialog is dismissed.
+`cancel()` returns false when no attempt is running, so a stale press cannot abandon a later one, and
+`close()` clears the marker so it cannot leak into a future attempt.
+
+The shared `HardwareUnlockDialog` gained the affordance instead of the desktop growing a second copy:
+`onCancel` defaults to `onDismiss` (the Android bridge passes `busy = false` and keeps its own
+dismissal), dismissal while busy now calls it, the dismiss button stays enabled and reads "Cancel
+attempt", and the busy line says what canceling does — the PIN is discarded, nothing is unlocked,
+password unlock stays available — so the escape is not silent. The desktop host wires it to
+`hardwareUnlock.cancel()` and closes the dialog.
+
+Evidence: three desktop tests (`DesktopHardwareUnlockTest`, +3) drive the adapter with a queued worker
+and UI dispatch — a cancel landing inside `open` leaves the recovered key destroyed, the `Loaded`
+session undelivered and the busy envelope closed (`true, false`) with nothing reported; a cancel before
+the worker runs leaves the recover function uncalled and the PIN wiped; a cancel after delivery is
+refused. Probing the drop rule (delivering the result anyway) fails the first two, and restoring the
+old dialog/wiring fails two of the new Python guards, so both halves have teeth.
+`test_hardware_busy_cancel.py` (5 guards) pins the adapter's cancel and drop rule, the dialog's
+busy-time cancel and its copy, the desktop wiring, and the Android/iOS escape hatches, so the parity
+cannot silently regress on any host.
+
+Deliberately not changed, and stated as host-owned asymmetry: the desktop's **enrollment** form still
+refuses dismissal while busy and still blocks normal window close (`HardwareEnrollmentDialog`'s
+`secondaryWarning` tells the user so and says not to force-quit). Enrollment is lock-first — the vault
+is locked before the worker starts and the local record is replaced at the end — so abandoning it
+mid-write has different consequences from abandoning a read, and Android's cancel there ends in a
+failure message rather than a return to the form. Making that match would mean re-deciding the
+lock-first order and the window-close policy together; it is not claimed here.
+
+Not evidenced: no desktop session, phone, emulator or key ran. The dialog change is composed but
+unexecuted (there is no Compose test runtime here), the desktop behaviour is proven against fakes, and
+whether a real touch prompt is actually withdrawn by the yubikit `CommandState` cancel hook is
+hardware behaviour that stays open in chunk 2.
+
+### Rebased branch, 2026-11-20 — the hardware account label is one rule instead of three spellings
+
+The label of an account a key lists is built from strings the key supplies, so it is attacker
+controlled: a bidi override in an issuer can reorder the row that a delete or rename confirmation
+names. Each host wrote that rule itself, and they had already drifted. The phone joined with `" / "`,
+trimmed, cut at 256 and fell back to the `hardware_unnamed` resource; the desktop joined with `" — "`,
+did not trim, cut at 512 and had no fallback at all (a key with a blank account name produced a
+dangling separator); the Swift hosts join `" — "` inline in the hardware seed picker twice, without
+dropping a blank part and with no character replacement or bound. The desktop's own test pinned the
+sanitising *behaviour* while the phone's pinned neither, so nothing compared the two.
+
+`ui-model` `HardwareAccountLabel` now owns the rule: drop blank parts, join with `" — "` (the separator
+the desktop and the Apple hosts already used), replace every control, U+2028, U+2029 and Unicode format
+character with a space, trim, bound to 256 characters and trim the cut so no trailing space survives.
+The empty case takes the host's text — that is copy, and it stays host-owned: the phone passes
+`R.string.hardware_unnamed`, the desktop passes its own `"Unnamed account"`. The Android page's
+`displayName` and the desktop `DesktopHardwareOath.rows` are now one call each; the phone's vault
+candidates in `openCopyChooser` go through the same function, so a picker row and a confirmation
+cannot disagree. The phone's label therefore changes from `GitHub / alice` to `GitHub — alice` and its
+desktop-side bound from 512 to 256 — the drift this removes, not a new decision.
+
+Evidence: `HardwareAccountLabelTest` (4 tests, in the `compile-ui` gate) covers the join with every
+blank shape, the control/line-separator/format character set, the bound including the trailing space a
+naive `take` leaves, and the host-supplied fallback. The existing desktop test
+`keyLabelsCannotSpoofDestructiveConfirmationWithDirectionalControls` now exercises the shared rule and
+still passes; removing the character replacement from it makes that test fail, and re-spelling the
+label in the Android page makes two of the new Python guards fail, so both halves have teeth.
+`test_hardware_account_label.py` (5 guards) pins the rule's constants and character set, both call
+sites, the pinned test file, and the Apple mirror record.
+
+Three guards were retargeted rather than reverted, because each pinned the duplication this change
+removes: the account-picker sandbox check now expects `Example  — alice  bob` and additionally asserts
+the surviving-string property (so a later separator change does not silently weaken it), the
+copy-chooser sandbox check expects `Example — alice`, and
+`test_hardware_key_wiring.py::test_uncertain_hotp_and_key_writes_are_not_misrepresented` no longer
+requires the activity to spell `Character.getType(...) == Character.FORMAT` itself — it pins the shared
+call and checks the character set where it now lives.
+
+The Apple copies are **recorded, not fixed**: `ComposeVaultHost.swift` still builds both hardware
+labels inline, which keeps a blank issuer's dangling separator and applies no replacement or bound.
+That file compiles only under Xcode, which this environment does not run, so
+`docs/ios-swift-kit-inventory.md` now lists it as a host-side copy of a shared rule, and the new guard
+asserts that the record still matches the Swift source.
+
+Not evidenced: no desktop session, phone, emulator or Apple runtime ran. The label is proven by unit
+tests and by the type-checked hosts, not by a rendered row.
+
+### Rebased branch, 2026-11-20 — a copy candidate is named by the same rule as a listed account
+
+Extracting the account label exposed the same rule's second context: the entry a user picks to export
+to the key. The phone ran the picker's labels through the account rule and showed no type; the desktop
+spelled `"$issuer — $label ($type)"` inline, so a blank issuer produced a dangling separator and a
+control or bidi character in an imported entry's issuer reached the row unsanitised — the one place
+left where nothing bounded an attacker-controlled label. Both listed the same vault, in two shapes.
+
+`HardwareAccountLabel.forCopy` now composes the candidate's label from the same account rule plus the
+entry's own protocol token (`TOTP`/`HOTP`, never a translated string), and both hosts call it. The
+phone therefore gains the type it never showed, and the desktop gains the sanitising, the blank-part
+handling and the bound it never had — one rule with one behaviour instead of two shapes that each
+looked right on its own host. The suffix is dropped for an empty type, so a host that offers a
+non-OTP candidate still gets a plain label.
+
+Evidence: `HardwareAccountLabelTest` gained a fifth test (5 now, in the `compile-ui` gate) covering the
+suffixed label, a blank issuer, the sanitising and bound carried through the suffix, an empty type, and
+the case where only the type survives (which must still name the account, not produce a bare
+`(HOTP)`). Re-spelling the desktop's inline template fails the new Python guard, which also pins both
+call sites and the host fallback copy. One sandbox check was retargeted, not reverted: the copy-chooser
+check now expects `Example — alice (TOTP)`.
+
+Not fixed, still recorded: the Apple seed picker builds its own labels inline
+(`ComposeVaultHost.swift`, two places) without a type, blank handling, replacement or bound; that is in
+the Swift kit inventory as a host-side copy of this rule and cannot be compiled here.
+
+Not evidenced: no desktop session, phone, emulator or Apple runtime ran, and no key was present.
+
+### Rebased branch, 2026-11-20 — an empty copy picker is never shown
+
+The copy-to-key picker offers the vault entries that can be written to a key, and the two JVM hosts
+disagreed about the empty set. The phone refuses to open the dialog and says no compatible TOTP or HOTP
+account exists (`hardware_no_candidates`); the desktop built the request from
+`state.entries().filter { canCopy(it) }` and opened the dialog regardless, so a vault with nothing
+copyable produced a picker with no rows — a dead end that explains nothing, and the one refusal in this
+flow the desktop did not have.
+
+`DesktopHardwareCopy.open()` now returns `OpenResult`: `OPENED`, `NOTHING_TO_COPY` when the candidate
+set is empty, and `REFUSED` when the owner is closed, the vault is locked or a request is already
+pending. The two failure cases stay distinct on purpose — a host that showed "nothing to copy" for a
+locked vault would be lying — and the request is created only after the empty check, so an empty
+`Request` can no longer be published at all. The Compose host shows the phone's sentence through the
+same transient notice line it already uses for copy warnings and clipboard failures.
+
+Evidence: a new desktop test drives all three outcomes on one owner — a NOTE-only vault yields
+`NOTHING_TO_COPY` with no pending request, adding a TOTP entry yields `OPENED` with one label, a second
+open while one is pending and an open after `lock()` both yield `REFUSED` (+1 test, 481 total).
+`test_hardware_copy_candidates.py` (3 guards) pins the enum and the order of the empty check before the
+request, the host's sentence, and that the phone still refuses with its own resource; removing the
+empty check fails the guard.
+
+Not evidenced: no desktop window, phone or key ran. The refusal is proven against a real
+`DesktopVaultState` and type-checked host code, not by clicking the button.
+
+### Rebased branch, 2026-11-20 — one "require touch" default when a seed is copied to a key
+
+A copied account either requires a touch on the key for every future code or it does not, and if it
+does not, anyone holding the key can read a code from it. The three hosts answered differently, and
+none of them said why: the desktop always required a touch and hid the choice (`requireTouch = true`
+written into its copy lambda), the Apple seed picker defaulted its toggle to on
+(`draft["hardwareSeedTouch"] ?? "true"`), and the phone's checkbox started **unchecked** — the shared
+dialog's `initialRequireTouch` defaulted to `false` — so the ordinary path on the phone produced a
+key-held account with no touch requirement at all. Two hosts treated the safe value as the default; the
+third treated it as an opt-in, in the one flow where the difference is not visible afterwards.
+
+`DEFAULT_HARDWARE_COPY_REQUIRE_TOUCH = true` now sits in `HardwareCopyDialog.kt` next to the shared copy
+notice, `initialRequireTouch` defaults to it (so the phone's checkbox starts checked and the user opts
+*out*), the desktop copies with the constant instead of its own literal, and the Android ComposeView's
+non-checkbox fallback — which hardcoded `false` for a path a future host could call — uses it too. The
+Apple toggle already defaulted to on, so nothing changes there; the guard keeps it that way.
+
+One guard was retargeted, not reverted: `test_compose_ui_module.py` pinned the desktop's
+`requireTouch = true` literal, and now pins the constant plus the desktop's use of it.
+
+Evidence: `test_hardware_copy_touch_default.py` (4 guards) pins the constant and the dialog's default,
+the phone's use of the label without an override, the desktop's constant-not-literal copy, and the
+Apple toggle's default. Reverting the dialog default to `false` and the desktop literal to `true` fails
+two of them. `compile-ui` type-checks all three JVM hosts against the change (395 frame-layer tests,
+the desktop-compose host and the Android ComposeView seam), and the desktop suite is unchanged at 481.
+
+Not evidenced: no phone, desktop window, Apple runtime or key ran. The phone's checkbox starting checked
+is source- and type-level only; whether the key actually demands a touch for such an account is hardware
+behaviour that stays open in chunk 2.
+
+### Rebased branch, 2026-11-20 — the account-name rule is one rule for every list that shows one
+
+The rule extracted for the hardware rows has three more callers, and two of them were the worst copies
+yet. The phone's Google-export import preview built its own `safeText` — it *removed* control and
+format characters instead of replacing them with a space, cut at 100 characters, and never treated
+U+2028/U+2029, which are line and paragraph separators rather than ISO control characters: a single
+imported name carrying one of them forged an extra line in the list of accounts about to be imported.
+The desktop's email and Thunderbird export pickers joined `" — "` with no character work at all, in the
+one place where a mis-read row exports the wrong account's plaintext.
+
+`HardwareAccountLabel` is now `AccountLabel`, because it no longer describes one flow: it is the display
+rule for any account name that came from outside the vault — a security key, a QR, an imported CSV. It
+gained two properties the copies needed and the rule did not have: `maxChars` (default `MAX_CHARS`, so
+the twelve-row preview can ask for 100 without spelling the rule again) and dropping a part that
+repeats the previous one (`issuer == label`, which the export pickers did with `.distinct()` and the
+hardware rows did not). The phone's preview, both desktop export pickers, the hardware page, the OATH
+rows and the copy candidates now all call it; the only host-owned thing left is the text shown when
+nothing printable survives.
+
+Behaviour that changes, deliberately: the phone's preview replaces characters instead of deleting them
+(so a name cannot be silently rewritten), treats the Unicode line separators, and shares the join with
+everything else; the export pickers gain the character replacement, the bound and the fallback they
+never had. The dedupe is new for the hardware rows too — an account the key lists as `GitHub`/`GitHub`
+now reads once.
+
+Evidence: `AccountLabelTest` (7 tests in the `compile-ui` gate, +2) adds the repeated-part case (exact
+repeat dropped, different casing kept) and the shorter-bound case, including a degenerate bound that
+must still produce a character rather than a blank row. `test_account_label.py` (8 guards, replacing
+the 5 hardware-only ones) pins the rule, all five JVM call sites, the preview's own bound, the export
+pickers' refusal to build titles themselves, the pinned test file, and the Apple mirror. Reverting the
+email picker and the preview to their old spellings fails two of the guards.
+
+Recorded, not fixed: the Swift hosts still join `" — "` inline in the hardware seed picker; the
+inventory says so and the guard keeps that statement true. The Apple app has no equivalent of the
+phone's import preview, so nothing there mirrors the separator gap.
+
+Not evidenced: no phone, desktop window or Apple runtime ran. The preview and the pickers are
+type-checked and guarded at source level; that an imported name with U+2028 really produced a forged
+line was read from the code, not reproduced on a device.
+
+### Rebased branch, 2026-11-20 — the account-name rule lives in common code
+
+The rule the previous entry put in `AccountLabel` lived in `ui-model/jvmHostMain`, which is the JVM
+host adapter source set. The Apple app has the same class of name — the Google-export import preview —
+and it had written the rule itself, in `MigrationPresentation.clean`, in common code. So there were
+still two implementations, and the one the Apple build compiles was the copy just declared obsolete.
+The preview's copy also deleted line and paragraph separators, so `alice\u2028bob` became `alicebob`
+instead of `alice bob`, and it cut at 100 characters by hand.
+
+`domain.AccountName` in `shared-domain` now owns the rule in common code (`of`, `forCopy`, `sanitize`,
+`truncate`); `AccountLabel` and its test are gone, `MigrationPresentation.preview` calls
+`AccountName.of(..., maxChars = PREVIEW_CHARS)` and its private `clean` is gone, and the six JVM call
+sites import `domain.AccountName`. Deliberate change, preview only: it now shares the repeat dedupe and
+never splits a surrogate pair at its 100-character cut. The hardware rows, OATH rows, copy candidates
+and export pickers behave as the previous entry left them.
+
+Evidence: `AccountNameTest` (8 tests) sits in `ui-model/desktopTest` because that is the test source set
+a gate here runs — `shared-domain/src/commonTest` is compiled by Gradle only, so a test there would not
+have executed. `test_account_name.py` (9 guards) pins the rule, the preview's call and the absence of a
+private cleaner, all six call sites, the pinned test file and the Apple mirror; `Checks.kt` pins
+`Example — alice bob` through the real `HardwareKeyActivity.displayName`.
+
+Not evidenced: no phone, desktop window or Apple runtime ran, and no Swift/Xcode build did. The Apple
+path is read from `VaultStore.swift`, not executed. `ComposeVaultHost.swift` still joins
+`issuer + " — " + label` inline for the hardware seed picker — recorded in
+`docs/ios-swift-kit-inventory.md`, not fixed.
+
+### Rebased branch, 2026-11-20 — a fresh vault searches every field on every host
+
+A vault that had never narrowed its search covered `label` and `issuer` on Android and
+`label`/`issuer`/`tags` on the desktop and the Apple host. Same vault, same query, different rows: the
+desktop found an entry because one of its tags matched and the phone did not, until the user opened
+the search-fields screen and noticed `tags` was not selected. Android also disagreed with itself — a
+stored value that resolved to no known field fell back to every field, while a fresh install used two.
+The Android answer came from the `settings_defaults_search_includes` resource array; the other two came
+from their field catalog. The sandbox pinned the divergence: it asserted the first-run value was
+exactly `setOf("label", "issuer")` and that the settings dialog opened with two of three boxes checked.
+
+The answer is now "every field the host offers", spelled as the catalog: `Settings.getSearchValues`
+derives its default from `Constants.SearchIncludes.values()`, `VaultFilter.DEFAULT_SEARCH_INCLUDES` is
+`Constants.SearchIncludes.values().toList()` instead of three hand-written names, the desktop fallback
+and the Apple `storedSearchIncludes` already answered with their whole catalog and stay that way. The
+Android resource array stays because `preferences.xml` renders a multi-select from it, and
+`AppPreferences` seeds first run from that array so the screen and the stored value cannot disagree —
+so the array is now pinned to the catalog rather than trusted.
+
+Behaviour that changes, deliberately: a fresh Android install searches tags by default, which is what
+the other two hosts already did, and the search-fields screen opens with every box checked. A stored
+selection is untouched; only the "never chosen" case moves.
+
+Evidence: `test_search_field_defaults.py` (8 guards) pins the catalog's three lower-case tokens to both
+the offered-values and the default array, asserts `Settings` derives instead of reading the resource
+copy, pins the shared filter and the desktop/Apple fallbacks to "every field", and pins the sandbox
+resource stub to the shipped array. The sandbox checks that failed while the divergence existed now
+assert the catalog: a fresh preference file seeds every field, and the search dialog's initial
+selection is every index. Reverting a single array item, or the derivation in `Settings`, fails a guard.
+
+Not evidenced: no phone, desktop window or Apple runtime ran, so "a tag search finds the entry on a
+fresh install" is a source-level statement about the stored defaults, not an observed search. Whether
+the Android multi-select *renders* the new default box as checked comes from `preferences.xml` plus the
+seeded value, not from a launched activity.
+
+### Rebased branch, 2026-11-20 — an imported setting means the same thing on the host that reads it
+
+The portable preferences exchange moves a document between the phone and the desktop. The phone
+stores display settings the way Android's list preferences do: lower case, and trimmed on read. The
+desktop read four of them — card layout, label display, tag rule and sort order — with
+`Enum.valueOf`, which accepts only the exact spelling. So a document exported from the phone applied
+cleanly and then read as the fallback on the desktop: `full` became `DEFAULT`, `multiline` became
+`TRUNCATE`, `and` became `OR`, `issuer` became `UNSORTED`. The import reported those keys as applied,
+because they were written; nothing told the user their card layout and tag rule had not moved, and an
+export from the desktop written in that lower case would have been dropped the same way on the next
+read. Android, for its part, had trimmed and ignored case for longer — with a comment recording the
+Turkish-locale crash that came from uppercasing `single` into `SİNGLE` before `valueOf`.
+
+`core` `PreferenceTokens` is now the one answer: `parse(values, raw, fallback)` trims, compares
+letters without a locale, and answers the fallback for an absent or unknown token;
+`parseOrNull(values, raw)` is the same rule for the stored search-field list, where an unknown entry
+has to be dropped rather than replaced by a field the user never chose. `Settings` calls it for the six
+display tokens (sort mode, card layout, tag rule, label display, both tap modes) and for that list;
+`VaultController` calls it for its four. The three Android reads that must not fall back silently — the
+encryption type, the auto-backup mode and the default backup type — deliberately keep their own
+validated read, because answering `PASSWORD` or `OFF` for a corrupt token would be a downgrade, not a
+default.
+
+Behaviour that changes, deliberately: the desktop accepts a lower-case or padded token, so an imported
+setting now takes effect; Android's six reads are unchanged in behaviour and only moved onto the shared
+rule. No stored value is rewritten on read.
+
+Evidence: `DesktopPreferenceTokenTest` (4 tests, part of the desktop suite, which moves 481 → 485)
+writes what a phone export writes — `full`, `multiline`, `and`, `issuer` — through the real
+`VaultController` and a real settings file on disk, asserts the four readers, asserts padded and
+unknown tokens still fall back, and asserts the shared parse is Turkish-safe. `test_preference_token_parsing.py`
+(7 guards) pins the shared rule, all six Android call sites, the four desktop ones, the absence of any
+other `valueOf` in `VaultController`, the three reads that must stay strict, and the pinned test;
+reverting one desktop reader to `valueOf` fails the desktop test and the guard.
+
+Not evidenced: no phone, desktop window or real preferences document ran through the UI. That a
+phone-exported file is written with lower-case tokens is read from the resource values and the seeding
+code, not from an exported file; the exchange is exercised at the controller and store level here.
+
+### Rebased branch, 2026-11-20 — a code is grouped the same way on every host
+
+One eight-digit code read three ways. The phone grouped from the right at the configured size —
+`18948850` was `18 948 850`, a Steam code `7BCDF` was `7B CDF`. The Apple host chunked the same string
+from the left — `189 488 50`, `7BC DF`. The desktop, when the user had never chosen a size, split 6-
+and 8-digit numeric codes into halves and left every other code alone — `1894 8850`, `7BCDF`. All three
+read the same portable preference (`ui_split_group_size`, `0`/`2`/`3`), so they disagreed about what
+the user had already chosen, and the desktop's "never chosen" case was a fourth rule rather than the
+default size the other two hosts use.
+
+`ui-contract` `PortableCodeFormat.grouped` is now the one rule: right-aligned chunks at the configured
+size, `DEFAULT_GROUP_SIZE` (3) when nothing was chosen, `groupSize <= 0` shown ungrouped. It also gained
+`normalizeGroupSize`, the `0`/`2`/`3`-else-default reading the three hosts each spelled themselves. The
+desktop reaches it through `TokenDisplay.group` (the halves branch and `MAX_GROUPED_DIGITS` are gone),
+the Apple host already called it and now gets the right-aligned answer, and `core` `TokenFormat` lost
+its duplicate `groupFromRight` — the Android facade `Tools.formatToken` delegates to the shared rule
+instead, so the legacy phone card and the Compose card cannot disagree either.
+
+Behaviour that changes, deliberately: an eight-digit code reads `12 345 678` on the desktop and the
+iPhone (it was `1234 5678` and `123 456 78`), a Steam or mOTP code reads `7B CDF` / `693 ae2` (it was
+`7BCDF` / `693 ae2` on the desktop and `7BC DF` on the iPhone), and a 7-digit code is now grouped
+(`1 234 567`) rather than shown whole on the desktop. The phone's rendering is unchanged, the stored
+value is untouched, and grouping still happens only on the way to the screen: the copy and speak paths
+are separate and still take the stored digits.
+
+Evidence: `PortableCodeFormatTest` (the Apple-facing table, now asserting `18 948 850` and `2K M2P`) and
+`TokenDisplayTest` (three tests replacing six) both run in the `compile-ui` gate, and the latter now
+compares the desktop's answer to the shared rule for every shape it covers, including the unchosen
+case. `Checks.kt` already pinned the Android answer — `Tools.formatToken("12345678", 3) == "12 345 678"`
+— and passes against the delegated implementation. `test_code_grouping.py` (6 guards) pins the
+right-aligned rule and the absence of `code.chunked(`, the three stored-size readers agreeing on
+`0`/`2`/`3`-else-3, the default size being 3 in the resource, the Apple fallback and the constant, the
+two Apple call sites passing `store.tokenGroupSize`, the absence of `groupFromRight`, and the pinned
+tests. `compile-ui` moves 398 → 395 frame-layer tests because three assertions became one shared
+comparison.
+
+Not evidenced: no phone, desktop window or Apple runtime ran. The Apple change is the same Kotlin
+function it already called, re-implemented in shared code, so it carries the same "not compiled here"
+caveat as the rest of the Swift-side record; nothing shows a rendered card.
+
+### Rebased branch, 2026-11-20 — a concealed code is concealed by one rule
+
+Three spellings of "hide the digits" were shipping. The JVM frame adapter pre-masked each card with
+`TokenDisplay.mask`, the render contract masked the value again with its own copy of the character, and
+the Apple adapter substituted the fixed string `"••• •••"` — six dots for *every* code, whatever its
+length or grouping. So a concealed eight-digit code read `•• ••• •••` on the phone and the desktop and
+six dots on the iPhone, and two mask characters had to be kept in step by hand.
+
+`VaultCardContent` is the only masker now: it replaces each character of the grouped code with
+`MASK_CHARACTER` (U+2022), keeps the grouping spaces so the mask has the code's own shape, and drops
+the previous code while the card is concealed. Both frame adapters pass the code and the visibility
+flag — `token = card.token, tokenVisible = card.tokenVisible` on the JVM side, `token =
+card.code.takeIf { card.hasCode }` with `tokenVisible = card.revealed && card.hasCode` on the Apple
+side — and `TokenDisplay.mask` is gone. The Apple host now hands over the grouped code whether or not
+the card is revealed, which is what the contract needs to mask it in that code's shape. Both frames
+already redact their `toString()`, and that stays pinned, because a frame now carries a concealed code
+rather than an empty string.
+
+Behaviour that changes, deliberately: a concealed card on the iPhone shows the mask of its own code
+(`•• ••• •••` for an 8-digit code, `•• •••` for a Steam code) instead of six dots; the phone and the
+desktop look the same as before. Nothing reveals earlier than it did: `tokenVisible` still comes from
+the reveal state, the renderer still greys the masked text, and accessibility descriptions are only
+attached when the token is visible.
+
+Evidence: `VaultRenderContractTest` gains three tests — the Apple adapter's mask tracks the code's shape
+for 6-, 8- and Steam-shaped codes, the frames carry the code while only the contract masks it, and a
+`PortableCard` never prints its code. The two existing concealment tests (JVM frame and portable frame)
+pass unchanged against the single rule, so `compile-ui` moves 395 → 398. `test_concealed_code.py`
+(7 guards) pins the mask character and the property that uses it, both adapters passing the code,
+the absence of `TokenDisplay.mask` and of the fixed placeholder, the Apple host's call site, and the
+pinned test. `test_compose_ui_module.py` and `test_ios_app.py` were retargeted from the two removed
+spellings to the contract's rule.
+
+Not evidenced: no phone, desktop window or Apple runtime ran, and no Swift/Xcode build did — the Apple
+card is rendered by shared Kotlin either way, and nothing here shows a rendered card on any host.
+
+### Rebased branch, 2026-11-20 — the card's action row is in one order
+
+`portableCardContent` (the Apple path) built a card's action row as Reveal, Copy, Copy account, Copy
+password, Enter PIN, Move up, Move down, Next code, Connection details, Edit. `vaultCardContent` (the
+phone and the desktop) built Copy, Copy account, Copy password, Enter PIN, Next code, Reveal, Connection
+details, Edit. The rows were exact mirrors of each other, and the test that compared them said so in
+its own code: it reversed the Apple list before asserting equality. So an iPhone card offered Reveal
+where the other two hosts offered Copy, and the same row read in the opposite order depending on the
+device — for the actions that hand over a secret, that is the difference between the primary action and
+the last one.
+
+The shared adapter now emits the row in the order the phone and the desktop already drew it, with the
+Apple-only reorder pair leading the row in place of the drag handle those two hosts use instead.
+Nothing else about the row changes: the same commands are emitted under the same conditions, and
+`dispatchVaultCardCommand` is untouched.
+
+Behaviour that changes, deliberately: on the iPhone, Copy (and the other secret-copying actions) lead
+the row and Reveal follows them, as on the other two hosts; the move pair moves from the middle of the
+row to its leading edge, where the phone's drag handle sits. No command appears or disappears.
+
+Evidence: `VaultRenderContractTest` gains one test that pins the complete order of both adapters — the
+Apple row including the move pair, the JVM row without it — and the existing comparison test drops the
+`.reversed()` it needed, so it now asserts the same sequence rather than a mirrored one. `compile-ui`
+moves 398 → 399. `test_card_action_row.py` (5 guards) pins the relative order in both adapters, the
+move pair leading the Apple row, the JVM's freedom from a move command, Reveal following Copy, and the
+comparison test no longer reversing the Apple list.
+
+Not evidenced: no phone, desktop window or Apple runtime ran. Button order is asserted on the frame
+both hosts render (the shared `VaultCardContent.actions` list), not observed on a screen.
+
+### Rebased branch, 2026-11-20 — a card's words are in one catalogue
+
+A HOTP card on the iPhone read `Counter: 42`; on the phone and the desktop it read `Counter 42`. The
+phone built that line from `VaultStrings.counterLabel`, which Android fills from a translated resource;
+the Apple host built the whole sentence in Swift, colon included, so no locale could change it. The
+label for an OTP entry with nothing to show disagreed the same way: `No code yet` on the phone, an em
+dash on the iPhone, because the Apple path never passed the contract's `noCodeLabel` and took this
+module's fallback instead. Only `PIN required` happened to agree, and it was spelled twice to get
+there.
+
+`ui-contract` now holds a `PortableCardText` catalogue with those three labels and `counter(label,
+value)`, the one format of the counter line. `VaultRenderContract`'s defaults are those constants,
+`VaultStrings`' defaults are the same constants (so Android's translated resources still override them,
+but nothing else can invent a different shape), `VaultStrings.counterText` and both adapters format
+through `PortableCardText.counter`, and the Apple host now hands over the counter's own text
+(`"\(entry.counter)"`) instead of a sentence. `ui-contract` still declares no dependencies.
+
+Behaviour that changes, deliberately: on the iPhone a HOTP card reads `Counter 42`, and an OTP entry
+with no code available says `No code yet` instead of `—`. The phone and the desktop look the same as
+before. `PortableCard.counterLabel` now carries only the counter, never a label — the field is the
+value, the catalogue is the wording.
+
+Evidence: `VaultRenderContractTest` gains `theCardsOwnWordsAreTheSameOnEveryHost`, which renders one
+HOTP card through both adapters and asserts the counter line and the no-code label match; the existing
+HOTP fixture now feeds `counterLabel = "42"`. `compile-ui` moves 399 → 400. `test_card_wording.py` (5
+guards) pins the catalogue's three constants and the single format function, both defaults delegating
+to it, both adapters formatting through it, the Apple host passing the bare counter, and the pinned
+comparison test. `test_native_compose_foundation.py` was retargeted from the old inline counter
+expression to the shared call; `scripts/kotlin-sandbox/run.sh` lists the new file, since that check
+enumerates sources instead of globbing them.
+
+Not evidenced: no phone, desktop window or Apple runtime ran, and no Swift/Xcode build did — the
+wording is asserted on the frames both adapters produce, not read off a screen.
+
+### Rebased branch, 2026-11-20 — the account offered to a security key is named by the shared rule
+
+The Apple seed-export picker built every row itself: `entry.issuer + " — " + entry.label`, twice — once
+for each candidate row and once for the "Selected account" row of the confirmation. That join was the
+last host-side copy of the account-name rule the iOS inventory still recorded, and it differed from
+`AccountName` in four ways: a blank issuer kept a dangling separator, an issuer that repeated the label
+was shown twice, a name carrying a bidi override or a line separator (a name from a key, a QR or an
+import is attacker-controlled) reached a row that names what is about to be written to a key, and
+nothing bounded the length. It also dropped the type: Android's `openCopyChooser` and the desktop's
+`DesktopHardwareCopy.Request` name candidates with `AccountName.forCopy(issuer, account, type, UNNAMED)`,
+so those pickers read `GitHub — alice (TOTP)` while the iPhone read `GitHub — alice` — on the screen
+where an HOTP copy starts advancing a counter of its own.
+
+Both rows now come from one helper, `hardwareCopyName`, which calls `AccountName.forCopy` with the
+entry's own protocol token (`EntryKind.rawValue`, the same `TOTP`/`HOTP` token `OathCopyPolicy` already
+gates the picker on) and the host's copy for a nameless entry: `Unnamed account`, the words the phone's
+`hardware_unnamed` resource and the desktop's `DesktopHardwareCopy.UNNAMED` carry.
+
+Behaviour that changes, deliberately: on the iPhone a seed-export row reads `GitHub — alice (TOTP)`; an
+issuer equal to the label is shown once; invisible characters are removed; a name longer than 256
+characters is cut at the shared bound; an entry with neither part reads `Unnamed account (TOTP)`. The
+"Selected account" row repeats the picked name, type included, so the confirmation names exactly the row
+that was tapped.
+
+Evidence: `test_account_name.py` replaces the guard that pinned the Swift join as a known mirror with
+two. The picker calls `AccountName.forCopy` with the protocol token, from one helper both rows use, and
+the raw join is gone; the iOS inventory records that delegation and the one copy that remains —
+`HardwareOathReader.Account.label`, which names the accounts read back from a key for the Calculate,
+Delete and Rename rows and still carries its own separator, character set and 512-character bound, where
+the desktop renders those rows through `AccountName.of`. No Kotlin changed, so the pinned numbers are
+unchanged: sandbox checks pass, `compile-ui` 400 + 3, `compile-desktop` 485 (483 passed, 2 skipped),
+Python 1073 (skipped 3). `AccountNameTest.aCopyCandidateNamesTheTypeTheKeyWillHold` already exercises
+the function the Apple host now calls, including the spoofed-name case.
+
+Not evidenced: no Swift/Xcode build and no iPhone ran — `ComposeVaultHost.swift` compiles only under
+Xcode, which this environment does not have, so the call's spelling is asserted by a text guard, not by
+a compiler.
+
+### Rebased branch, 2026-11-20 — the delete prompt names the entry the way every client does
+
+`VaultOperationSurfaces.deleteEntry` — the confirmation the shared Compose vault shows on all three
+hosts — named an entry by its issuer and fell back to the label, `issuer.ifEmpty { label }`. The phone's
+own prompt (`Entry.privacyTitle`), the Apple prompt (`VaultStore.displayName`) and the desktop's
+`removalConfirmationMessage` all do the opposite: the label names the entry and a blank label falls back
+to the issuer. So for an entry whose issuer and account name differ — the ordinary case — the same
+deletion asked to remove "GitHub" in the shared vault and "alice" in the prompts the rule was written
+for. When the two were reconciled in November, the shared surface was not updated, and its test pinned
+the older precedence (`…UsesIssuerThenLabel`).
+
+The surface now reads `label.ifBlank { issuer }`. The expression is spelled rather than called:
+`:ui-contract` declares no dependencies, so it cannot import the entry module that owns
+`privacyTitle()`, and adding one would invert the layering. The guard ties the three spellings together
+instead — the surface, `Entry.privacyTitle` and the Swift `displayName` — so the next host to spell it
+is caught rather than silently disagreeing.
+
+Behaviour that changes, deliberately: on an entry with both parts, the shared vault's delete prompt now
+names the account ("alice") instead of the issuer ("GitHub"), matching the phone and the iPhone. An
+entry with a blank label still names the issuer; an entry with neither still asks to remove "" exactly
+as before (that text is pinned and untouched).
+
+Evidence: `VaultOperationSurfacesTest.deleteConfirmationDoesNotInventAMissingEntryAndNamesItByTheLabel`
+pins all four combinations — both parts, blank label, blank issuer, neither — against the exact
+sentence; `test_incomplete_feature_completion.py` gains three guards (the surface's precedence and the
+absence of the old one, the same order in `privacyTitle` and in the Swift `displayName`, and the pinned
+test). Sandbox checks pass, `compile-ui` 400 + 3, `compile-desktop` 485 (483 passed, 2 skipped), Python
+1076 (skipped 3); the test counts do not move because the change extends an existing test rather than
+adding one.
+
+Not evidenced: no phone, desktop window or Apple runtime ran. The prompt is asserted on the surface both
+hosts render, not read off a screen, and the Swift `displayName` stays unbuilt (Xcode is not available
+here).
+
+### Rebased branch, 2026-11-20 — the last two host-side name copies
+
+`AccountName` has been the one rule for a name an outside source supplies since the JVM hosts and both
+import previews moved onto it, but the Apple app still spelled it twice by hand.
+
+`HardwareOathReader.Account.label` names the accounts read back **from** a key — the Calculate, Delete
+and Rename rows and the warnings that ask about them. It joined with `" — "` itself, filtered with its
+own `isUnsafeHardwareLabelCharacter` set, and cut at 512 characters, so it disagreed with the rule in
+three ways: an account whose issuer and name were the same word was shown twice, a name that was
+nothing but invisible characters rendered as an empty row title (`Calculate: `), and the bound was
+twice the shared one. The archive-export picker in `ComposeVaultHost.swift` joined the two parts itself
+too, with its own `"Password archive"` fallback.
+
+Both now call the rule. The Apple app cannot hand a Kotlin default argument across the language
+boundary, and `of`'s bound is a default argument, so `AccountName` gains `named(issuer, account,
+unnamed)`: `of` with the standard bound, added for exactly that caller and asserted to give the same
+answers rather than a second one. The key-side filter extension is deleted with its last caller.
+
+Behaviour that changes, deliberately: on the iPhone a key-side row for an account with neither part
+reads `Unnamed account` instead of an empty title; an issuer repeating the name is shown once; a name
+longer than 256 characters is cut at the shared bound; the same character policy the other hosts use
+applies instead of the Swift one. The archive-export picker keeps its `Password archive` fallback,
+passed as the host's copy.
+
+Evidence: `AccountNameTest.aHostThatCannotPassTheDefaultBoundGetsTheSameRule` pins `named` against the
+rule's own answers — join, blank part, nothing printable, the bound, and a spoofed name — so `compile-ui`
+moves 400 → 401. `test_account_name.py` gains three guards: the reader delegates and carries no join,
+character set or 512-bound of its own, the archive picker delegates and no longer tests an empty label,
+and `named` delegates to `of`. Its inventory guard now records **no** host-side copy of the rule, which
+is true for the first time. Sandbox checks pass, `compile-desktop` 485 (483 passed, 2 skipped, which
+does not compile `ui-model`'s test set), Python 1079 (skipped 3).
+
+Not evidenced: no Swift/Xcode build and no iPhone ran. The two call sites are asserted by text guards
+and the function they call by a running test; nothing here shows a key-side row or an export picker on
+a screen.
+
+### Rebased branch, 2026-11-20 — a stored label size means one thing on every host
+
+The card-label size setting (`ui_label_size_sp`, the phone's `pref_label_size_sp`) has one meaning: `0`
+is "no explicit size, use the host's default", and any other number is a size in the supported band.
+`PortableTapMode.normalizeLabelSizeSp` says exactly that, and the presenter, the shared card-display
+dialog and the Compose row parsing already read the setting through it. The three hosts' own readers
+did not.
+
+The phone clamped a stored value up to 12 *before* the shared rule saw it, so a stored `0` became an
+explicit 12 sp: the card display dialog then offered a size that is not one of its options while the
+cards rendered at the phone's default of 18. The desktop controller and the iPhone store kept their own
+band test — `raw == 0 || raw in 12..24` — which *throws away* an out-of-band value instead of clamping
+it, so a stored 7 rendered at 12 sp through the shared rule and at the host default on those two, and a
+stored 99 at 24 sp against the default. Those values arrive from an imported preferences file or an
+older build; nothing in the current UI can save them.
+
+All three readers now call the rule: the phone drops its clamp, the desktop controller and the iPhone
+store call `normalizeLabelSizeSp`. The phone keeps resolving a *saved* "default" to its own resource
+value, which is what it stores; the desktop and the iPhone keep their input validation, which rejects an
+out-of-band value from a form rather than rewriting it.
+
+Behaviour that changes, deliberately: on the phone an imported "default" (a stored `0`) now means the
+phone's default instead of an explicit 12 sp, and the dialog shows the default rather than a size its
+cards never used; on the desktop and the iPhone a stored 7 renders at 12 sp and a stored 99 at 24 sp,
+clamped, instead of silently falling back to the host default.
+
+Evidence: `DesktopCardDisplayAtomicTest.aStoredLabelSizeIsReadThroughTheSharedRule` reads six stored
+values — `0`, `18`, `14`, `7`, `99`, `-3` — through the desktop controller, so `compile-desktop` moves
+485 → 486. `VaultStoreTests.testAStoredLabelSizeIsReadThroughTheSharedRule` pins the same six on the
+iPhone; like every Swift change on this branch it is not compiled here. `test_label_size_rule.py` (6
+guards) pins the rule and its meaning, all three delegations and the absence of the two older readings,
+the two card builders still treating `0` as "use the host default", and the pinned tests themselves.
+Sandbox checks pass, `compile-ui` 401 + 3, Python 1085 (skipped 3).
+
+Not evidenced: no phone, desktop window or Apple runtime ran, and no Swift/Xcode build did — the
+desktop reading is asserted by a running test over a real settings file, the iPhone's only by a text
+guard and an unbuilt test.
+
+### Rebased branch, 2026-11-20 — the card's extra line comes from one rule
+
+A revealed card prints two things beside its title: an auxiliary line — the entry's hidden label, or an
+SSH key's connection summary — and a line for what the entry *is*: a note body, a mail address, the
+public half of a key, a password entry's site, an archive's size. The phone and the desktop decided both
+in `VaultCards`; the Apple host decided both again in Swift, and four answers came out differently.
+
+The iPhone dropped the hidden label entirely (`detailLabel` only ever held an SSH summary). It printed a
+whole public key where the other hosts print its first line, so a multi-line key body was laid into a
+single-line slot. It printed a password entry's `url` column and nothing else, so an export whose site
+lives in a `host` or `site` column — the shape the browser-CSV import produces — showed an empty line
+where the phone showed the site, and an export with no site column at all showed nothing where the
+phone names the columns it holds without printing any value. And a mail account whose address is blank
+showed nothing where the phone falls back to the account name.
+
+`PortableCardDetail` (common code, plain-string arguments) now owns all five answers: `detailLabel`,
+`sshContent`, `emailContent`, `passwordContent`, `archiveContent`. A host extracts the values from its
+own entry type and the rule decides what the line says; no entry type, list or map reaches it, so the
+Apple host — whose `Entry` is a different type entirely — can call it. `VaultCards` delegates, the Apple
+host delegates, and the Apple adapter no longer gates the auxiliary line on the reveal state twice.
+
+Behaviour that changes, deliberately: on the iPhone a revealed card with a hidden label now shows it; a
+public key is shown as its first line; a password entry's site is found in any of the usual columns and
+its column names are shown when there is none; a mail account with a blank address falls back to its
+name. The phone and the desktop are unchanged.
+
+Evidence: `PortableCardDetailTest` (5 tests, in the test set `compile-ui` runs and listed in
+`test_compose_ui_module.py`'s inventory) pins every answer including the four that differed, so
+`compile-ui` moves 401 → 406. `test_card_detail_line.py` (4 guards) pins the rule and its argument
+types, both delegations, the four Swift answers that are gone, and the pinned test. `run.sh` lists the
+new contract file, since that check enumerates sources instead of globbing them. Sandbox checks pass,
+`compile-desktop` 486 (484 passed, 2 skipped), Python 1089 (skipped 3).
+
+Not evidenced: no phone, desktop window or Apple runtime ran and no Swift/Xcode build did — the rule and
+the JVM delegation are exercised by a running test; the Apple call sites rest on a text guard.
+
+### Rebased branch, 2026-11-20 — one gate decides the card's code row
+
+Whether a card reserves its code row had a rule per adapter. The JVM one asked *is this an OTP row* —
+`detailsVisible && (kind == OTP || token != null || pinRequired || counter != null)` — and the Apple one
+asked *did a code get computed*: `hasCode || revealed && (pinRequired || counterLabel.isNotEmpty())`.
+
+Both already kept the row while a card was collapsed when there was a code to mask, which is what makes
+the concealed card read `••• •••` on every host; that does not change here. What differed were the rows
+with nothing to mask. On the phone and the desktop a collapsed HOTP or mOTP card printed its code row
+anyway — `No code yet`, or the `PIN required` hint — because the entry's kind alone was enough, so a
+hint that belongs to a revealed card appeared on a locked one. On the iPhone a revealed OTP entry whose
+code was momentarily unavailable showed nothing at all, where the other two say `No code yet` — the very
+line 8d had just given all three hosts the same words for.
+
+`VaultCardContent.showsCodeArea(hasCode, isOtp, revealed, pinRequired, hasCounter)` is that gate now:
+a card with a code keeps the row while collapsed and shows the mask, so it does not change height when
+revealed; a card with nothing to mask gets the row only once revealed, and then for a reason — an OTP
+entry with no code yet, an mOTP entry waiting for its PIN, or an HOTP counter line. The Apple card
+needed one more fact to say this (it only knew whether a code had been computed), so `PortableCard`
+gains `isOtp`, declared last so every existing positional construction still lines up, and the Apple
+host passes `entry.kind?.isOtp == true`.
+
+Behaviour that changes, deliberately: a collapsed OTP card with no code shows no code row on the phone
+and the desktop, and a collapsed mOTP card shows no `PIN required` hint — both appear when the card is
+revealed; a revealed OTP entry with no code shows `No code yet` on the iPhone instead of nothing.
+
+Evidence: `VaultRenderContractTest.bothAdaptersReserveTheCodeRowForTheSameCards` runs eight cases
+through both adapters and through the rule itself and requires all three to agree — the collapsed mask,
+the revealed code, the no-code-yet case, the PIN hint, the counter, the two collapsed cases that no
+longer show a row, and a note — so `compile-ui` moves 406 → 407. `test_code_area_gate.py` (4 guards)
+pins the rule and its expression, both adapters asking it and neither re-deriving the gate, the flag the
+Apple card needed, and the pinned test; `test_compose_ui_module.py` was retargeted from the JVM
+expression it used to pin. The concealment fixture in the adapter test now carries no token, which is
+what the projection actually produces for a concealed row. Sandbox checks pass, `compile-desktop` 486
+(484 passed, 2 skipped), Python 1093 (skipped 3).
+
+Not evidenced: no phone, desktop window or Apple runtime ran and no Swift/Xcode build did — the gate and
+both adapters are exercised by a running test; the Apple host's new argument rests on a text guard.
+
+### Rebased branch, 2026-11-20 — the prompt that named nothing, and the copy that named nothing
+
+Two ends of the same question. The desktop's confirmation asked *Remove this account from the vault?*
+and never named the entry, although the handler that accepts it resolves the same id it was opened
+with — so a request left open while the selection moved read exactly like the one the user meant. At
+the other end, `VaultStore.displayName(_:)` described itself as *the name a confirmation asks about*,
+and no confirmation called it: the iPhone deletes through the shared surface, which spells the name
+rule itself. It was kept alive by its own store test alone, so the rule existed in four places while
+only three were read, and the guards that compared them treated the dead copy as the iPhone's live
+behaviour.
+
+`VaultDeletePrompt.question(name)` in `:ui-contract` is now the one place the sentence is written —
+`Are you sure you want to remove the account "<name>"? This cannot be undone.` The shared surface asks
+it, so the iPhone's text is unchanged; the desktop's `deleteConfirmationMessage(name)` composes it with
+what confirming costs on that host (it dismisses the other forms and saves in the background, so the
+vault has to be unlocked again) and the host passes
+`vault.entryById(request.entryId)?.privacyTitle().orEmpty()` — the entry's own name rule, taken from
+the same id the deletion uses. An entry with neither label nor issuer still names nothing, which is
+what the phone's prompt was left doing; that wart is now the same wart everywhere rather than three
+different ones.
+
+The Apple copy is gone, with the store assertion that was its only caller, and the guards that had
+pinned it now pin the live path: the shared surface for iOS, `Entry.privacyTitle()` for the phone.
+
+Evidence: `VaultDialogsTest.theRemovalQuestionNamesTheEntryOnTheDesktopToo` and
+`VaultOperationSurfacesTest.theRemovalQuestionIsWrittenOnceAndNamesWhatItAsks` (so `compile-ui` moves
+407 → 409), and `test_delete_prompt_names_the_entry.py` (13 guards) which also requires that no
+production Kotlin file other than `VaultDeletePrompt.kt` spells the sentence, that the host asks with
+the id it deletes, and that `run.sh` lists the new file — the sandbox found that last one the hard way:
+`:ui-contract` sources are enumerated one by one there, and the first run failed with an unresolved
+reference until the file was added. `test_incomplete_feature_completion.py` and
+`test_native_compose_foundation.py` were retargeted from the strings that moved. Sandbox checks pass,
+`compile-desktop` 486 (484 passed, 2 skipped), Python 1110 (skipped 3).
+
+Not evidenced: no desktop window was opened, so the dialog's text is pinned by tests and text guards
+rather than read off a screen, and no Swift/Xcode build ran.
+
+### Rebased branch, 2026-11-20 — a gesture only the phone can perform still means copy
+
+The phone's tap list stores five gestures: `nothing`, `reveal`, `copy`, `copy_background` (copy the code
+and step the app aside so the code is on the clipboard and something else is in front) and
+`send_keystrokes` (type the code into the previously used app). The portable vocabulary has three,
+because no other host can drive another app — and the hosts disagreed about what to do with the two
+extra names. The phone's own Compose port mapped all three copies to `COPY`;
+`PortableTapMode.fromName`, and the iPhone store's own `storedTapMode`, treated them as *no match* and
+returned the caller's fallback.
+
+So a preferences document exported from the phone and imported on the desktop or the iPhone became a
+different gesture: a single tap that copies turned into a single tap that **reveals**, showing the
+secret where the phone deliberately puts the vault out of sight, and a double tap of `send_keystrokes`
+turned into `NOTHING` — the tap stopped doing anything at all. The import reported the key as applied,
+so nothing hinted that the gesture had changed.
+
+`PortableTapMode` now names the two spellings (`SPECIALIZED_COPY_BACKGROUND`,
+`SPECIALIZED_SEND_KEYSTROKES`) and answers `COPY` for them before it consults the three names, which is
+what the phone already did. The phone's port delegates to that rule instead of keeping its own `when`,
+the iPhone's Kotlin host already read through it, and the Swift store needed one branch of its own
+because it keeps the token as a string. A token nothing recognises — junk, a typo, a future name —
+still takes the caller's fallback, so an unreadable value cannot silently become a copy either.
+
+Evidence: `PortablePresentationTest.aStoredCopyWithAGestureThisHostCannotPerformStillCopies` reads six
+spellings (exact, lower case, padded, mixed case) through the rule with both fallbacks, checks that
+`COPY`/`REVEAL`/`NOTHING` and unknown/blank/null still behave, that the vocabulary is still three
+values, and that a `PortableVaultState` built from `copy_background`/`send_keystrokes` reads both
+gestures as a copy — so `compile-ui` moves 409 → 410. `test_tap_mode_tokens.py` (8 guards) pins the two
+constants, the order of the branch (before the name lookup, so it cannot be shadowed), the fallback, the
+unchanged vocabulary, and that each host — phone port, iPhone host, Swift store, desktop controller —
+asks the rule. Sandbox checks pass, `compile-desktop` 486 (484 passed, 2 skipped), Python 1118
+(skipped 3).
+
+Not evidenced: no Android build and no Swift/Xcode build ran; those two edits are pinned by their text
+alone.
+
+Still open, and the next chunk: the *write* side. Saving the card display dialog on the desktop or the
+iPhone stores the three-value name, so choosing `COPY` there overwrites a stored `copy_background` the
+phone would have performed. Only `AndroidPreferencesPort.resolveStoredTapToken` preserves it today.
+
+### Rebased branch, 2026-11-20 — saving a gesture does not erase the one only the phone can perform
+
+Reading the phone's two specialised copies as `COPY` was half the rule. The other half is the write:
+every host that stored a gesture wrote the three-value name it had just shown in the dialog. The
+desktop wrote `selection.tapSingle.name` inside the card display dialog's atomic `putAll` (and
+`mode.name` in the two single-key writers), and the iPhone store wrote the name its own reader had
+resolved. So opening the card display dialog on a vault imported from the phone and pressing **Save**
+replaced a stored `copy_background` with `COPY`: on the phone, the next unlock performed a plain copy
+instead of copying and stepping aside. Only the phone's `resolveStoredTapToken` kept the token.
+
+`PortableTapMode.storeToken(chosen, existing)` is that rule now, next to the reading one: a stored
+`copy_background` or `send_keystrokes` is kept — in the spelling it was found, trimmed, compared
+case-insensitively without upper-casing so no locale can rewrite a token — when the choice is a copy,
+and every other choice is stored as its own name. A missing, blank or unrecognised token is written as
+the chosen name rather than kept, so a typo cannot pin a gesture nobody performs. The phone's port
+delegates and lower-cases the result to keep its list-preference wire value; the desktop's dialog save
+and both single-key writers read the stored token first and write through the rule; the iPhone store
+does the same in Swift, where the token is a string.
+
+The gate found the second writer. The first attempt fixed only the two single-key setters, and the
+desktop test failed with `expected copy_background but was COPY`, because the dialog does not call
+them: it writes every display setting at once through `putAll`. Both paths ask the rule now, and the
+guard counts four calls rather than the two it first expected.
+
+Evidence: `PortablePresentationTest.savingAGestureKeepsTheStoredSpellingThisHostCannotPerform` covers
+the preserved spellings, the replacements, the trimmed padded token, the junk/blank/missing cases and
+the round trip back through `fromName` (so `compile-ui` moves 410 → 411);
+`DesktopCardDisplayAtomicTest.savingTheDialogKeepsAnImportedGestureThisHostCannotPerform` imports
+`copy_background`/`SEND_KEYSTROKES` into a real controller, saves the dialog, and reads the stored file
+back — then chooses `REVEAL` and watches the token change (so `compile-desktop` moves 486 → 487).
+`test_tap_mode_tokens.py` gained 5 guards (13 in all): the rule's branch and its refusal to upper-case,
+the phone's lower-cased delegation, the desktop's read-then-write on both paths, the Swift helper, and
+the pinned desktop test. Sandbox checks pass, Python 1123 (skipped 3).
+
+Not evidenced: no Android build, no Swift/Xcode build and no desktop window; the Swift edit rests on a
+text guard and the desktop's behaviour on the running test.

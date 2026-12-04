@@ -36,7 +36,7 @@ class DesktopEntryCreationTest {
                 creation.close()
                 assertTrue(transaction.submitNew(draft, { true }) {})
             })
-            assertEquals(0, borrowed!!.getSecretSize()); assertTrue(state.snapshot().isEmpty())
+            assertEquals(0, borrowed!!.getSecretSize()); assertTrue(state.entries().isEmpty())
             worker.removeAt(0).run(); ui.removeAt(0).run()
             val reopened = controller.openVault("password") as VaultController.Session.Loaded
             try {
@@ -62,7 +62,7 @@ class DesktopEntryCreationTest {
             try { creation.prepare(fresh, input.copy(label = "new"), { true }) { borrowed = it; error("handoff") } }
             catch (_: IllegalStateException) {}
             assertEquals(0, borrowed!!.getSecretSize()); assertTrue(creation.pending == null)
-            assertTrue(state.snapshot().single() === existing)
+            assertTrue(state.entries().single() === existing)
         } finally { creation.close(); state.lock() }
     }
 
@@ -123,14 +123,14 @@ class DesktopEntryCreationTest {
             assertFalse(creation.submit(request, input))
             creation.open()
             assertFalse(creation.submit(creation.pending!!, input))
-            assertEquals(1, state.snapshot().size)
-            assertTrue(state.snapshot().single().getSecretSize() > 0)
+            assertEquals(1, state.entries().size)
+            assertTrue(state.entries().single().getSecretSize() > 0)
             val reopened = controller.openVault("test-password") as VaultController.Session.Loaded
             val check = DesktopVaultState(reopened.key)
             check.load(reopened.entries)
             try {
-                assertEquals("alice", check.snapshot().single().getLabel())
-                assertEquals("Google", check.snapshot().single().getThumbnailName())
+                assertEquals("alice", check.entries().single().getLabel())
+                assertEquals("Google", check.entries().single().getThumbnailName())
             } finally { check.lock() }
         } finally { state.lock(); dir.deleteRecursively() }
     }
@@ -149,7 +149,7 @@ class DesktopEntryCreationTest {
             assertFalse(creation.submit(request, input))
             assertEquals(DesktopEntryCreation.Failure.SAVE_FAILED, request.failure)
             assertEquals(0, rejected!!.getSecretSize())
-            assertTrue(state.snapshot().isEmpty())
+            assertTrue(state.entries().isEmpty())
         } finally { creation.close(); state.lock() }
     }
 
@@ -186,7 +186,7 @@ class DesktopEntryCreationTest {
             creation.open()
             assertFalse(creation.submit(creation.pending!!, input))
             assertEquals(0, rejected!!.getSecretSize())
-            assertTrue(state.snapshot().isEmpty())
+            assertTrue(state.entries().isEmpty())
         } finally { creation.close(); state.lock() }
     }
 

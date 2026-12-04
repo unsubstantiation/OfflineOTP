@@ -30,11 +30,11 @@ class DesktopEntryReplacementTest {
             var result: DesktopEntryTransaction.Result? = null
             assertTrue(owner.submitReplacement(target, draft, { true }) { result = it })
             draft.destroy(); worker.run()
-            assertTrue(state.snapshot()[1] === target); assertTrue(target.getSecretSize() > 0)
+            assertTrue(state.entries()[1] === target); assertTrue(target.getSecretSize() > 0)
             ui.run(); assertEquals(DesktopEntryTransaction.Result.REPLACED, result)
-            assertEquals(listOf("first", "edited", "last"), state.snapshot().map { it.getLabel() })
-            assertEquals(id, state.snapshot()[1].getListId()); assertEquals(0, target.getSecretSize())
-            assertTrue(state.snapshot()[0] === first); assertTrue(state.snapshot()[2] === last)
+            assertEquals(listOf("first", "edited", "last"), state.entries().map { it.getLabel() })
+            assertEquals(id, state.entries()[1].getListId()); assertEquals(0, target.getSecretSize())
+            assertTrue(state.entries()[0] === first); assertTrue(state.entries()[2] === last)
             val reopened = controller.openVault("password") as VaultController.Session.Loaded
             try { assertEquals(listOf("first", "edited", "last"), reopened.entries.map { it.getLabel() }) }
             finally { DesktopUnlockOperation.discard(reopened) }
@@ -51,7 +51,7 @@ class DesktopEntryReplacementTest {
             assertTrue(owner.submitReplacement(target, draft, { true }) { result = it })
             worker.run(); ui.run()
             assertEquals(DesktopEntryTransaction.Result.SAVE_FAILED, result)
-            assertTrue(state.snapshot()[0] === target); assertTrue(target.getSecretSize() > 0); assertTrue(draft.getSecretSize() > 0)
+            assertTrue(state.entries()[0] === target); assertTrue(target.getSecretSize() > 0); assertTrue(draft.getSecretSize() > 0)
             state.replace(target, entry("external"))
             assertFalse(owner.submitReplacement(target, draft, { true }) {})
             assertTrue(worker.tasks.isEmpty())

@@ -119,7 +119,12 @@ class HardwareKeyWiringTest(unittest.TestCase):
         self.assertIn("interruptedMessage = if (hotp) R.string.hardware_hotp_uncertain", screen)
         self.assertIn("interruptedMessage = R.string.hardware_copy_uncertain", screen)
         self.assertIn("account.usableAt(clock())", screen)
-        self.assertIn("Character.getType(it) == Character.FORMAT.toInt()", screen)
+        # The name rule lives in `domain.AccountName` now, so this pins the call rather than a second
+        # spelling of the sanitising inside the activity; the character policy is pinned where it lives.
+        self.assertIn("AccountName.of(issuer, account, getString(R.string.hardware_unnamed))", screen)
+        record = (ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/AccountName.kt").read_text()
+        self.assertIn("CharCategory.FORMAT -> Unit", record)
+        self.assertIn("char.isHighSurrogate()", record)
         adapter = core_source("Utilities/HardwareFidoClient.kt")
         self.assertIn("toMap(SerializationType.CBOR)", adapter)
         layout = ET.parse(APP / "res/layout/activity_hardware_unlock.xml").getroot()
@@ -140,6 +145,54 @@ class HardwareKeyWiringTest(unittest.TestCase):
         database = source("Utilities/DatabaseHelper.kt")
         reset = database[database.index("fun wipeDatabase("):]
         self.assertLess(reset.index("HardwareUnlockStore.clearAfterReset"), reset.index("FileHelper.delete"))
+
+    def test_every_desktop_hardware_operation_uses_the_shared_handoff(self):
+        """One input, one result, one cancellation: five controllers used to implement it privately.
+
+        Each copy had to wipe a PIN, a vault key or a detached entry on every abandonment path and to
+        refuse a result the screen can no longer adopt. A miss there leaves a secret alive, so the
+        rules now live in `OperationHandoff` and the controllers only say what to wipe.
+        """
+        shared = (ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/OperationHandoff.kt").read_text(encoding="utf-8")
+        for rule in ("fun take(): I?", "fun offer(value: R): Boolean", "fun takeResult(): R?",
+                     "fun cancel()", "interface OperationLock"):
+            self.assertIn(rule, shared)
+        # A refused offer releases the value here, not in the host, or a late worker leaks it.
+        self.assertIn("if (!accepted) discard(value)", shared)
+        control = ROOT / "desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/control"
+        controllers = ("DesktopHardwareUnlock.kt", "DesktopHardwareEnrollment.kt", "DesktopHardwareCopy.kt",
+                       "DesktopHardwareOath.kt", "DesktopHardwareRemoval.kt", "DesktopUnlockOperation.kt")
+        for name in controllers:
+            text = (control / name).read_text(encoding="utf-8")
+            # The removal prompt stores no secret at all, so it has nothing to hand off.
+            if name == "DesktopHardwareRemoval.kt":
+                continue
+            self.assertIn("OperationHandoff", text, name)
+            self.assertNotIn("@Synchronized fun take", text, name)
+            self.assertNotIn("@Synchronized fun offer", text, name)
+            self.assertNotIn("@Synchronized fun takeResult", text, name)
+        # Both JVM clients share one lock adapter; the Apple clients will supply a Mutex adapter.
+        lock = core_source("Utilities/JvmOperationLock.kt")
+        self.assertIn("class JvmOperationLock : OperationLock", lock)
+        self.assertIn("ReentrantLock", lock)
+        # Android now hands its PIN and detached entry through the shared owner too, instead of
+        # wiping them at each exit by hand.
+        android = source("Activities/HardwareKeyActivity.kt")
+        self.assertIn("OperationHandoff<CommandInput, Unit>(", android)
+        self.assertIn("private class CommandInput(", android)
+        self.assertIn("fun release() { pin?.fill('\\u0000'); entry?.destroy() }", android)
+        self.assertIn("input.cancel()", android)
+        # The old duplicated release path is gone: no call site wipes the PIN and destroys the entry
+        # itself, and the untaken-input case no longer repeats that pair on the early return.
+        self.assertNotIn("{ explicitPin?.fill('\\u0000'); entry?.destroy() }", android)
+        self.assertNotIn("if (!sessionReady()) { explicitPin?.fill('\\u0000'); entry?.destroy(); return }", android)
+        unlock = source("Activities/HardwareUnlockActivity.kt")
+        self.assertIn("OperationHandoff<CharArray, Unit>(chars", unlock)
+        self.assertIn("{ handoff.cancel() }", unlock)
+        self.assertNotIn("{ chars.fill('\\u0000') }", unlock)
+        # The busy/progress envelope is still host UI on Android and the Swift readers still keep
+        # their own callbacks: recorded as open, not claimed.
+        self.assertIn("deviceBusy = true", android)
 
     def test_documentation_names_limits_and_password_fallback(self):
         readme = (ROOT / "README.md").read_text(encoding="utf-8")

@@ -52,13 +52,13 @@ class DesktopTokenRefreshContractTest {
         val state = DesktopVaultState(KeyGenerator.getInstance("AES").generateKey())
         state.add(entry())
         var callbacks = 0
-        ScreenTimerController(scheduler, Runnable { state.tickTokens(); callbacks++ }, Runnable {}).use { timer ->
+        ScreenTimerController(scheduler, Runnable { state.refreshTokens(); callbacks++ }, Runnable {}).use { timer ->
             timer.startTicks()
             assertTrue(scheduler.hasTickScheduled())
 
             scheduler.runOneTick()
             assertEquals(1, callbacks)
-            assertNotNull(state.snapshot()[0].getCurrentOTP())
+            assertNotNull(state.entries()[0].getCurrentOTP())
 
             // The shared controller re-arms its one-second loop after every run.
             scheduler.runOneTick()

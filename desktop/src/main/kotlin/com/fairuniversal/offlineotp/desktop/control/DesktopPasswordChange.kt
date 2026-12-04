@@ -1,6 +1,8 @@
 package com.fairuniversal.offlineotp.desktop.control
 
 import com.fairuniversal.offlineotp.Utilities.InputPolicy
+import com.fairuniversal.offlineotp.Utilities.JvmOperationLock
+import com.fairuniversal.offlineotp.domain.OperationHandoff
 import java.util.concurrent.Executor
 
 /**
@@ -13,14 +15,12 @@ class DesktopPasswordChange(private val state: DesktopVaultState, private val wo
     private val change: (String, String) -> VaultController.Session,
     private val changed: () -> Unit) : AutoCloseable {
     enum class Status { INPUT, INVALID_INPUT, WORKING, CHANGED, FAILED }
-    private class Credentials(var current: String?, var next: String?) {
-        @Synchronized fun take(): Pair<String, String>? {
-            val first = current ?: return null
-            val second = next ?: return null
-            current = null; next = null
-            return first to second
-        }
-        @Synchronized fun clear() { current = null; next = null }
+    /** One rekey: the shared handoff hands the two passwords over exactly once. */
+    private class Credentials(current: String, next: String) {
+        val handoff = OperationHandoff<Pair<String, String>, Unit>(
+            current to next, JvmOperationLock(), wipe = {})
+        fun take(): Pair<String, String>? = handoff.take()
+        fun clear() { handoff.cancel() }
         override fun toString() = "RekeyCredentials(redacted)"
     }
     var status = Status.INPUT

@@ -78,7 +78,7 @@ class DesktopEntryTransactionTest {
         val state = DesktopVaultState(loaded.key)
         val target = ManualEntryInput(type = com.fairuniversal.offlineotp.Database.Entry.OTPType.HOTP,
             label = "counter", secret = "JBSWY3DPEHPK3PXP", timing = "0").build()
-        state.add(target); assertTrue(controller.save(state.key, state.snapshot()))
+        state.add(target); assertTrue(controller.save(state.key, ArrayList(state.entries())))
         val worker = Queue(); val ui = Queue()
         val owner = DesktopEntryTransaction(state, controller.detachedSave(worker, { ui.execute(it) }), state::lock)
         try {
@@ -119,17 +119,17 @@ class DesktopEntryTransactionTest {
         val controller = VaultController(DesktopStorage.open(dir))
         val loaded = controller.createVault("password") as VaultController.Session.Loaded
         val state = DesktopVaultState(loaded.key); val target = entry("remove"); val kept = entry("keep")
-        state.add(target); state.add(kept); assertTrue(controller.save(state.key, state.snapshot()))
+        state.add(target); state.add(kept); assertTrue(controller.save(state.key, ArrayList(state.entries())))
         val worker = Queue(); val ui = Queue()
         val owner = DesktopEntryTransaction(state, controller.detachedSave(worker, { ui.execute(it) }), state::lock)
         var result: DesktopEntryTransaction.Result? = null
         try {
             assertTrue(owner.submit(target, { true }) { result = it })
-            assertEquals(2, state.snapshot().size); assertTrue(owner.busy)
+            assertEquals(2, state.entries().size); assertTrue(owner.busy)
             assertFalse(owner.submit(kept, { true }) {})
-            worker.run(); assertEquals(2, state.snapshot().size)
+            worker.run(); assertEquals(2, state.entries().size)
             ui.run(); assertEquals(DesktopEntryTransaction.Result.DELETED, result)
-            assertTrue(state.snapshot().single() === kept); assertFalse(owner.busy)
+            assertTrue(state.entries().single() === kept); assertFalse(owner.busy)
             val reopened = controller.openVault("password") as VaultController.Session.Loaded
             try { assertEquals("keep", reopened.entries.single().getLabel()) }
             finally { DesktopUnlockOperation.discard(reopened) }
@@ -145,9 +145,9 @@ class DesktopEntryTransactionTest {
             var result: DesktopEntryTransaction.Result? = null
             owner.submit(target, { true }) { result = it }; worker.run(); ui.run()
             assertEquals(DesktopEntryTransaction.Result.SAVE_FAILED, result)
-            assertTrue(state.snapshot().single() === target); assertFalse(state.isLocked)
+            assertTrue(state.entries().single() === target); assertFalse(state.isLocked)
             succeeds = true; owner.submit(target, { true }) { result = it }; worker.run(); ui.run()
-            assertEquals(DesktopEntryTransaction.Result.DELETED, result); assertTrue(state.snapshot().isEmpty())
+            assertEquals(DesktopEntryTransaction.Result.DELETED, result); assertTrue(state.entries().isEmpty())
         } finally { owner.close(); state.lock() }
     }
     @Test fun expiredOrChangedSessionLocksInsteadOfAdoptingCandidate() {
@@ -187,7 +187,7 @@ class DesktopEntryTransactionTest {
             var deleted = false
             owner.submit(target, { true }) { deleted = it == DesktopEntryTransaction.Result.DELETED }
             worker.run(); kept.updateOTPAt(120L, false); ui.run()
-            assertTrue(deleted); assertFalse(state.isLocked); assertTrue(state.snapshot().single() === kept)
+            assertTrue(deleted); assertFalse(state.isLocked); assertTrue(state.entries().single() === kept)
         } finally { owner.close(); state.lock() }
     }
 
@@ -196,7 +196,7 @@ class DesktopEntryTransactionTest {
         val controller = VaultController(DesktopStorage.open(dir))
         val loaded = controller.createVault("password") as VaultController.Session.Loaded
         val state = DesktopVaultState(loaded.key); val target = entry("target")
-        state.add(target); assertTrue(controller.save(state.key, state.snapshot()))
+        state.add(target); assertTrue(controller.save(state.key, ArrayList(state.entries())))
         val worker = Queue(); val ui = Queue()
         val owner = DesktopEntryTransaction(state, controller.detachedSave(worker, { ui.execute(it) }), state::lock)
         try {
@@ -205,7 +205,7 @@ class DesktopEntryTransactionTest {
             var threw = false
             try { ui.run() } catch (_: IllegalStateException) { threw = true }
             assertTrue(threw); assertTrue(controller.persistenceBusy)
-            assertTrue(state.snapshot().isEmpty()) // The successful disk write was adopted first.
+            assertTrue(state.entries().isEmpty()) // The successful disk write was adopted first.
             state.lock(); owner.close()
             assertFalse(controller.persistenceBusy)
             val reopened = controller.openVault("password") as VaultController.Session.Loaded

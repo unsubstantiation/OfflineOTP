@@ -104,12 +104,38 @@ data class VaultFilter(
         copy(query = "", selectedTags = emptyList(), untaggedSelected = false)
 
     companion object {
-        /** Both clients search label, issuer and tags unless the user narrows it. */
-        val DEFAULT_SEARCH_INCLUDES: List<Constants.SearchIncludes> = listOf(
-            Constants.SearchIncludes.LABEL,
-            Constants.SearchIncludes.ISSUER,
-            Constants.SearchIncludes.TAGS
+        /**
+         * The filter for a screen showing [selection], under the two preference values that change
+         * what a selection means.
+         *
+         * Android used to spell this mapping inline, once per frame, in its controller: six named
+         * arguments whose meaning (`untaggedSelected`, `tagFunctionality`) lives in settings while the
+         * rest lives in the presentation. A host that fills the wrong field silently shows the wrong
+         * rows, so the mapping gets one statement here and hosts only choose the [combination] their
+         * list has always used.
+         */
+        fun of(
+            selection: EntryListPresentation.Selection,
+            untaggedSelected: Boolean,
+            tagFunctionality: Constants.TagFunctionality,
+            combination: VaultFilterCombination
+        ): VaultFilter = VaultFilter(
+            query = selection.query,
+            searchIncludes = selection.includes,
+            category = selection.category,
+            sortMode = selection.sortMode,
+            selectedTags = selection.tags,
+            untaggedSelected = untaggedSelected,
+            tagFunctionality = tagFunctionality,
+            combination = combination
         )
+
+        /**
+         * Every client searches every field the settings screen offers unless the user narrows it.
+         * Spelled as the catalog itself: the Android resources used to answer this with a shorter
+         * list, so a fresh Android vault found a tag by name and a fresh desktop vault did not.
+         */
+        val DEFAULT_SEARCH_INCLUDES: List<Constants.SearchIncludes> = Constants.SearchIncludes.values().toList()
     }
 }
 

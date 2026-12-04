@@ -58,6 +58,7 @@ import java.util.function.Consumer
 import com.fairuniversal.offlineotp.ui.vault.VaultAppearance
 import com.fairuniversal.offlineotp.ui.vault.VaultFilter
 import com.fairuniversal.offlineotp.ui.vault.VaultFilterCombination
+import com.fairuniversal.offlineotp.ui.vault.VaultCards
 import com.fairuniversal.offlineotp.ui.vault.VaultProjection
 import com.fairuniversal.offlineotp.ui.vault.VaultStrings
 import javax.crypto.SecretKey
@@ -202,6 +203,8 @@ class AndroidVaultController(
         } ?: ((!entry.isTimeBased() && !entry.isCounterBased()) ||
             !settings.getTapToReveal() || entry.isVisible()))
     private val presentation: EntryListPresentation = EntryListPresentation(entries)
+    /** The one frame projection for this unlocked session; frames read it instead of rebuilding it. */
+    private val projection = VaultProjection(entries, presentation)
     private val persistence: EntryPersistence = EntryPersistence(context)
     private val settings: Settings = Settings(context)
     private val dialogs: EntryActionDialogs = EntryActionDialogs(context, settings)
@@ -831,40 +834,23 @@ class AndroidVaultController(
                     composeEditorView?.clearEntryEditor(); composeEditTarget = null
                 }
             }
-            val selection = presentation.selection()
-            val filter = VaultFilter(
-                query = selection.query, searchIncludes = selection.includes,
-                category = selection.category, sortMode = selection.sortMode,
-                selectedTags = selection.tags, untaggedSelected = settings.getNoTagsToggle(),
+            val filter = VaultFilter.of(
+                selection = presentation.selection(),
+                untaggedSelected = settings.getNoTagsToggle(),
                 tagFunctionality = settings.getTagFunctionality(),
                 combination = VaultFilterCombination.SEARCH_OVERRIDES_TAGS
             )
             val shown = (0 until presentation.size()).map { presentation.get(it) }
             val revealed = shown.filter { composeRevealed(it) }.map { it.getListId() }.toSet()
             val appearance = composeAppearance()
-            val projected = VaultProjection(entries, presentation).snapshot(filter, nowMillis, revealed, appearance, strings)
-            val state = projected.copy(cards = projected.cards.mapIndexed { index, card ->
-                val entry = shown[index]
-                if (!entry.areDetailsVisible()) card.copy(
-                    detailsVisible = false, token = null, previousToken = null, tags = emptyList(),
-                    thumbnailName = "", counter = null, remainingSeconds = null, progress = null, customPeriodSeconds = null,
-                    expiring = false, revealed = false, revealedContent = null, pinRequired = false,
-                    copyable = false, canCopyAccount = false, canCopyPassword = false
-                ) else card.copy(
-                    detailsVisible = true,
-                    detailLabel = entry.getHiddenLabel().ifEmpty {
-                        if (entry.isSshKey()) entry.getSshConnection()?.summary().orEmpty() else ""
-                    }.takeIf { it.isNotEmpty() && composeRevealed(entry) },
-                    copyable = entry.areDetailsVisible() && (card.copyable || entry.isNote() ||
-                        (entry.isSshKey() && entry.getSshKeys().let { it.publicKey.isNotBlank() || it.privateKey.isNotBlank() })),
-                    canEditPassword = composeRevealed(entry) &&
-                        com.fairuniversal.offlineotp.ui.vault.PasswordEntryInput.supportsAny(entry),
-                    canCopyAccount = entry.hasCopyableAccount(),
-                    canCopyPassword = entry.hasCopyablePassword(),
-                    canMoveUp = presentation.canDrag() && index > 0,
-                    canMoveDown = presentation.canDrag() && index < shown.lastIndex
-                )
-            })
+            // Concealment and the auxiliary line are applied inside the frame, so no host copies
+            // cards afterwards and no host indexes back into its own list to find the entry. The
+            // concealment rule is the entry's own hidden state, so the host passes no policy.
+            val state = projection.snapshot(
+                filter = filter, nowMillis = nowMillis, revealedIds = revealed,
+                appearance = appearance, strings = strings,
+                detailLabel = VaultCards::detailLabel
+            )
             val targets = shown.associate { it.getListId() to EntryActionTarget(it, generation) }
             return AndroidVaultFrame(state) { id, command, anchor ->
                 val target = targets[id]

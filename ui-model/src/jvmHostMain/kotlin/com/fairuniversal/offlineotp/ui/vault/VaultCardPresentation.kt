@@ -26,15 +26,20 @@ fun vaultCardContent(card: VaultCardState, strings: VaultStrings, appearance: Va
         tileSeed = card.thumbnailName.ifBlank { card.title }, thumbnailSizeDp = appearance.thumbnailSizeDp,
         scrollLabels = appearance.scrollLabels, labelSizeSp = appearance.labelSizeSp, labelMaxLines = appearance.labelMaxLines,
         verticalPaddingDp = appearance.cardVerticalPaddingDp, codeBelowIdentity = appearance.codeBelowIdentity,
-        showCodeArea = card.detailsVisible && (card.kind == VaultEntryKind.OTP || card.token != null || card.pinRequired || card.counter != null),
+        showCodeArea = VaultCardContent.showsCodeArea(
+            hasCode = card.token != null, isOtp = card.kind == VaultEntryKind.OTP, revealed = card.revealed,
+            pinRequired = card.pinRequired, hasCounter = card.counter != null
+        ),
         tags = if (card.detailsVisible) card.tags else emptyList(),
         customPeriodLabel = card.customPeriodSeconds?.takeIf { card.detailsVisible }?.let { strings.customPeriod(it) },
         detailLabel = card.detailLabel?.takeIf { card.detailsVisible }, revealedContent = card.revealedContent?.takeIf { card.detailsVisible },
         isNote = card.kind == VaultEntryKind.NOTES,
-        token = card.token?.let { if (card.tokenVisible) it else TokenDisplay.mask(it) }, tokenVisible = card.tokenVisible,
-        expiring = card.showsExpiry, previousToken = card.previousToken?.takeIf { card.tokenVisible },
+        // The render contract conceals a card that is not visible; masking here as well was a second
+        // rule with a second character to keep in step.
+        token = card.token, tokenVisible = card.tokenVisible,
+        expiring = card.showsExpiry, previousToken = card.previousToken,
         showCountdown = card.hasCountdown && card.showCountdown, progress = card.progress ?: 0f, remainingSeconds = card.remainingSeconds ?: 0,
-        pinRequired = card.pinRequired, pinRequiredLabel = strings.pinRequired, counterText = card.counter?.let { "${strings.counterLabel} $it" },
+        pinRequired = card.pinRequired, pinRequiredLabel = strings.pinRequired, counterText = card.counter?.let { strings.counterText(it.toString()) },
         noCodeLabel = strings.noCode, onTap = "tap", onDoubleTap = if (actions.onCardDoubleTap != null) "doubleTap" else null, actions = commands
     )
 }

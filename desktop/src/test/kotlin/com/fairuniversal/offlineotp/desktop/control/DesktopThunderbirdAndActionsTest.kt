@@ -51,8 +51,8 @@ class DesktopThunderbirdAndActionsTest {
             assertEquals(1, req!!.count)
             assertTrue(importer.confirm(req) { true })
             assertEquals(1, importer.importedCount)
-            assertEquals(1, state.snapshot().size)
-            assertTrue(state.snapshot().single().isEmail())
+            assertEquals(1, state.entries().size)
+            assertTrue(state.entries().single().isEmail())
 
             val pwEntry = PasswordImport.prepare(
                 "Title,URL,Username,Password,Notes\nMail,https://mail.example.org,bob@example.org,pw-secret,\n".toByteArray(),
@@ -174,7 +174,7 @@ class DesktopThunderbirdAndActionsTest {
                 revealed = true
             ) { true }
         )
-        val updatedPw = state.snapshot().first { it.isPassword() }
+        val updatedPw = state.entries().first { it.isPassword() }
         assertEquals("updated note", updatedPw.getPasswordFields().value("note"))
         assertEquals(listOf("dev", "ops"), updatedPw.getTags())
         assertEquals(validThumb, updatedPw.getThumbnailName())
@@ -190,7 +190,7 @@ class DesktopThunderbirdAndActionsTest {
                 revealed = true
             ) { true }
         )
-        val updatedArch = state.snapshot().first { it.isPasswordArchive() }
+        val updatedArch = state.entries().first { it.isPasswordArchive() }
         assertEquals("Team Archive", updatedArch.getIssuer())
         assertEquals(listOf("backup"), updatedArch.getTags())
 

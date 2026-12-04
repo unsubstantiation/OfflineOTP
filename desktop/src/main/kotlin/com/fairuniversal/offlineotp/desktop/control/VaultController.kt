@@ -110,11 +110,12 @@ class VaultController(private val vault: PasswordVault) {
      * The list order chosen last time, mirroring Android's persisted sort setting. A missing or
      * unreadable value falls back to the vault order, never to an exception.
      */
-    fun savedSortMode(): Constants.SortMode = try {
-        Constants.SortMode.valueOf(vault.preferences.getString(SORT_MODE_KEY, Constants.SortMode.UNSORTED.name))
-    } catch (_: RuntimeException) {
+    /** A value imported from the phone is lower case; `PreferenceTokens` is the one answer for that. */
+    fun savedSortMode(): Constants.SortMode = com.fairuniversal.offlineotp.Utilities.PreferenceTokens.parse(
+        Constants.SortMode.values(),
+        vault.preferences.getString(SORT_MODE_KEY, Constants.SortMode.UNSORTED.name),
         Constants.SortMode.UNSORTED
-    }
+    )
 
     /** Remembers the list order beside the vault; a write failure only loses the preference. */
     fun saveSortMode(mode: Constants.SortMode) {
@@ -161,22 +162,27 @@ class VaultController(private val vault: PasswordVault) {
         } catch (_: Exception) { false }
     }
 
-    fun savedCardLayout(): Constants.CardLayouts = try {
-        Constants.CardLayouts.valueOf(vault.preferences.getString(
-            com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_CARD_LAYOUT, Constants.CardLayouts.DEFAULT.name))
-    } catch (_: RuntimeException) { Constants.CardLayouts.DEFAULT }
+    fun savedCardLayout(): Constants.CardLayouts = com.fairuniversal.offlineotp.Utilities.PreferenceTokens.parse(
+        Constants.CardLayouts.values(),
+        vault.preferences.getString(
+            com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_CARD_LAYOUT, Constants.CardLayouts.DEFAULT.name),
+        Constants.CardLayouts.DEFAULT
+    )
 
     fun trySaveCardLayout(layout: Constants.CardLayouts): Boolean = try {
         vault.preferences.putString(com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_CARD_LAYOUT, layout.name)
         true
     } catch (_: Exception) { false }
 
-    fun savedTagFunctionality(): Constants.TagFunctionality = try {
-        Constants.TagFunctionality.valueOf(vault.preferences.getString(
-            com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_TAG_FUNCTIONALITY,
-            Constants.TagFunctionality.OR.name
-        ))
-    } catch (_: RuntimeException) { Constants.TagFunctionality.OR }
+    fun savedTagFunctionality(): Constants.TagFunctionality =
+        com.fairuniversal.offlineotp.Utilities.PreferenceTokens.parse(
+            Constants.TagFunctionality.values(),
+            vault.preferences.getString(
+                com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_TAG_FUNCTIONALITY,
+                Constants.TagFunctionality.OR.name
+            ),
+            Constants.TagFunctionality.OR
+        )
 
     fun saveTagFunctionality(functionality: Constants.TagFunctionality) {
         try {
@@ -249,12 +255,15 @@ class VaultController(private val vault: PasswordVault) {
         true
     } catch (_: Exception) { false }
 
-    fun savedLabelDisplay(): Constants.LabelDisplay = try {
-        Constants.LabelDisplay.valueOf(vault.preferences.getString(
-            com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_LABEL_DISPLAY,
-            Constants.LabelDisplay.TRUNCATE.name
-        ))
-    } catch (_: RuntimeException) { Constants.LabelDisplay.TRUNCATE }
+    fun savedLabelDisplay(): Constants.LabelDisplay =
+        com.fairuniversal.offlineotp.Utilities.PreferenceTokens.parse(
+            Constants.LabelDisplay.values(),
+            vault.preferences.getString(
+                com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_LABEL_DISPLAY,
+                Constants.LabelDisplay.TRUNCATE.name
+            ),
+            Constants.LabelDisplay.TRUNCATE
+        )
 
     fun trySaveLabelDisplay(labelDisplay: Constants.LabelDisplay): Boolean = try {
         vault.preferences.putString(
@@ -287,6 +296,16 @@ class VaultController(private val vault: PasswordVault) {
             selection.tokenGroupSize != null && selection.tokenGroupSize !in listOf(0, 2, 3)) return false
         return try {
             val settings = vault.preferences as? com.fairuniversal.offlineotp.desktop.storage.DesktopSettings ?: return false
+            // A stored gesture this host cannot perform (the phone copies in the background or sends
+            // keystrokes) keeps its spelling when the choice is a copy; the shared rule decides.
+            val tapSingle = com.fairuniversal.offlineotp.ui.portable.PortableTapMode.storeToken(
+                selection.tapSingle,
+                vault.preferences.getString(com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_TAP_SINGLE, "")
+            )
+            val tapDouble = com.fairuniversal.offlineotp.ui.portable.PortableTapMode.storeToken(
+                selection.tapDouble,
+                vault.preferences.getString(com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_TAP_DOUBLE, "")
+            )
             settings.putAll(mapOf(
                 com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_CARD_LAYOUT to (selection.layout.name).toString(),
                 com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_HIDE_ISSUER to (selection.hideIssuer).toString(),
@@ -297,8 +316,8 @@ class VaultController(private val vault: PasswordVault) {
                 com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_SHOW_THUMBNAILS to (selection.showThumbnails).toString(),
                 com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_LABEL_SIZE_SP to (selection.labelSizeSp).toString(),
                 com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_HIGHLIGHT_TOKEN to (selection.highlightExpiringTokens).toString(),
-                com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_TAP_SINGLE to (selection.tapSingle.name).toString(),
-                com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_TAP_DOUBLE to (selection.tapDouble.name).toString(),
+                com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_TAP_SINGLE to tapSingle,
+                com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_TAP_DOUBLE to tapDouble,
                 com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_HIDE_GLOBAL_TIMEOUT to (selection.hideGlobalTimeout).toString(),
                 com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_TAP_TO_REVEAL_TIMEOUT to (selection.tapToRevealTimeoutSeconds).toString(),
                 com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_THUMBNAIL_SIZE_DP to (selection.thumbnailSizeDp).toString(),
@@ -309,12 +328,14 @@ class VaultController(private val vault: PasswordVault) {
         } catch (_: Exception) { false }
     }
 
+    /** The shared rule reads a stored size: 0 is "no explicit size", anything else clamps to 12..24. */
     fun savedLabelSizeSp(): Int = try {
-        val raw = vault.preferences.getInt(
-            com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_LABEL_SIZE_SP,
-            0
+        com.fairuniversal.offlineotp.ui.portable.PortableTapMode.normalizeLabelSizeSp(
+            vault.preferences.getInt(
+                com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_LABEL_SIZE_SP,
+                0
+            )
         )
-        if (raw == 0 || raw in 12..24) raw else 0
     } catch (_: RuntimeException) { 0 }
 
     fun trySaveLabelSizeSp(sizeSp: Int): Boolean {
@@ -354,10 +375,11 @@ class VaultController(private val vault: PasswordVault) {
     } catch (_: RuntimeException) { com.fairuniversal.offlineotp.ui.portable.PortableTapMode.REVEAL }
 
     fun trySaveTapSingle(mode: com.fairuniversal.offlineotp.ui.portable.PortableTapMode): Boolean = try {
-        vault.preferences.putString(
-            com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_TAP_SINGLE,
-            mode.name
-        )
+        val key = com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_TAP_SINGLE
+        // The shared rule: choosing "copy" keeps a stored copy-in-the-background/keystrokes gesture
+        // rather than replacing it with the one this host can perform.
+        vault.preferences.putString(key, com.fairuniversal.offlineotp.ui.portable.PortableTapMode.storeToken(
+            mode, vault.preferences.getString(key, "")))
         true
     } catch (_: Exception) { false }
 
@@ -372,10 +394,9 @@ class VaultController(private val vault: PasswordVault) {
     } catch (_: RuntimeException) { com.fairuniversal.offlineotp.ui.portable.PortableTapMode.NOTHING }
 
     fun trySaveTapDouble(mode: com.fairuniversal.offlineotp.ui.portable.PortableTapMode): Boolean = try {
-        vault.preferences.putString(
-            com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_TAP_DOUBLE,
-            mode.name
-        )
+        val key = com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_TAP_DOUBLE
+        vault.preferences.putString(key, com.fairuniversal.offlineotp.ui.portable.PortableTapMode.storeToken(
+            mode, vault.preferences.getString(key, "")))
         true
     } catch (_: Exception) { false }
 

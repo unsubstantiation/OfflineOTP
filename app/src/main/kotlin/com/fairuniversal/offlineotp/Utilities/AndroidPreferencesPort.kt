@@ -165,7 +165,11 @@ fun Settings.currentCardDisplaySelection(context: Context): PortableCardDisplayS
         showIndividualCountdowns = isShowIndividualTimeoutsEnabled(),
         labelDisplay = labelDisplay,
         showThumbnails = showThumbnails,
-        labelSizeSp = PortableTapMode.normalizeLabelSizeSp(getLabelSize().coerceAtLeast(12)),
+        // 0 means "no explicit size" and anything else is clamped into the band: the shared rule,
+        // the same one the desktop client reads through. Clamping to 12 first turned an imported
+        // "default" into an explicit 12 sp, which the card display dialog then offered (12 is not
+        // even one of its options) while the cards rendered at the phone default of 18.
+        labelSizeSp = PortableTapMode.normalizeLabelSizeSp(getLabelSize()),
         highlightExpiringTokens = isHighlightTokenOptionEnabled(),
         tapSingle = toPortableTapMode(getTapSingle()),
         tapDouble = toPortableTapMode(getTapDouble()),
@@ -217,23 +221,13 @@ fun Settings.applyCardDisplaySelection(
         .commit()
 }
 
-private fun toPortableTapMode(mode: Constants.TapMode): PortableTapMode = when (mode) {
-    Constants.TapMode.NOTHING -> PortableTapMode.NOTHING
-    Constants.TapMode.REVEAL -> PortableTapMode.REVEAL
-    Constants.TapMode.COPY,
-    Constants.TapMode.COPY_BACKGROUND,
-    Constants.TapMode.SEND_KEYSTROKES -> PortableTapMode.COPY
-}
+/** The shared reading, so this host cannot answer differently from the ones that read the token. */
+private fun toPortableTapMode(mode: Constants.TapMode): PortableTapMode =
+    PortableTapMode.fromName(mode.name, PortableTapMode.NOTHING)
 
-private fun resolveStoredTapToken(chosen: PortableTapMode, existing: Constants.TapMode): String {
-    val preserveSpecializedCopy = chosen == PortableTapMode.COPY &&
-        (existing == Constants.TapMode.COPY_BACKGROUND || existing == Constants.TapMode.SEND_KEYSTROKES)
-    return if (preserveSpecializedCopy) {
-        existing.name.lowercase(Locale.ROOT)
-    } else {
-        chosen.name.lowercase(Locale.ROOT)
-    }
-}
+/** The shared rule — a specialised copy keeps its spelling — in the lower-case wire value Android stores. */
+private fun resolveStoredTapToken(chosen: PortableTapMode, existing: Constants.TapMode): String =
+    PortableTapMode.storeToken(chosen, existing.name).lowercase(Locale.ROOT)
 
 /** Keep the native ListPreference wire values while sharing the selection UI. */
 fun Settings.applyTapAction(context: Context, doubleTap: Boolean, mode: Constants.TapMode): Boolean =

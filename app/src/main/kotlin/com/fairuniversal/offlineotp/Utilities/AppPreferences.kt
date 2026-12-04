@@ -71,6 +71,8 @@ object AppPreferences {
         putString(R.string.settings_key_split_group_size, context.getString(R.string.settings_default_split_group_size))
         putString(R.string.settings_key_tag_functionality, context.getString(R.string.settings_default_tag_functionality))
         putBoolean(R.string.settings_key_minimize_on_copy, false)
+        // The array is the multi-select's own default in preferences.xml, and a guard pins it to the
+        // Constants.SearchIncludes catalog, so a new field cannot be left out of a fresh vault.
         putStringSet(R.string.settings_key_search_includes, context.resources.getStringArray(R.array.settings_defaults_search_includes).toSet())
         putBoolean(R.string.settings_key_label_highlight_token, true)
         putBoolean(R.string.settings_key_hide_global_timeout, false)

@@ -113,7 +113,6 @@ Desktop vault/settings live in `data` **inside the program folder** by default.
 Use `-Dofflineotp.home=<folder>` or `OFFLINEOTP_HOME` for a different writable location.
 See [desktop packaging](scripts/packaging/README.md).
 
-
 Build iOS on macOS with Xcode/Swift 6.2+, following [ios/README.md](ios/README.md).
 The [iOS contract](docs/ios-client-plan.md) distinguishes portable formats from legacy files.
 
@@ -134,16 +133,18 @@ substitute dependencies; they do not prove Compose rendering or native integrati
 Generate the dependency inventory with `./gradlew writeDependencyInventory`.
 
 GitHub Actions builds platform artifacts, not releases. Android/Windows/Debian have
-push/manual triggers; macOS/iOS and the separate desktop validation workflow are manual.
+push and manual triggers; macOS, iOS and the separate desktop validation workflow are
+manual, and the Kotlin/Native iOS validation workflow also runs on pull requests.
 Android signed release APKs require configured signing and the permitted branch;
 missing credentials do not produce a replacement debug release. The manual Android
-migration gate runs 51 selected tests across both flavors; it is not the full device suite.
+device gate runs 59 selected test cases across the F-Droid (API 28) and Play (API 36)
+flavors; it is not the full device suite.
 
 Artifacts include separate Android APKs, Windows x64 ZIP, Debian x64 archive and
-checksums, macOS ARM64 ZIP and `OfflineOTP-ios-unsigned.ipa`. The iOS workflow checks
-shared Kotlin tests, XCFrameworks and the unsigned device app; it does not run the
-retired standalone SwiftPM suite or simulator XCTest. A successful build is not a
-physical-device, signature-trust or App Store acceptance test.
+checksums, macOS ARM64 ZIP and `OfflineOTP-ios-unsigned.ipa`. The iOS workflow runs
+shared Kotlin and Kotlin/Native simulator tests, the app XCTest target and an unsigned
+device build; it does not run the retired standalone SwiftPM suite. A successful build
+is not a physical-device, signature-trust or App Store acceptance test.
 
 See [release signing](docs/release-signing.md) and
 [release checklist](docs/shared-migration-release.md). Signing/distribution for iOS

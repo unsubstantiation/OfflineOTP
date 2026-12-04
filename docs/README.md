@@ -30,6 +30,7 @@ history for removed batch journals rather than treating them as active instructi
 - [Shared UI ownership](shared-ui-ownership.md)
 - [Shared-code consolidation plan](shared-code-migration.md)
 - [iOS Kotlin cutover — in progress](ios-kotlin-cutover.md)
+- [Swift kit inventory (chunk 7a)](ios-swift-kit-inventory.md)
 - [Native validation handoff](shared-ui-native-validation.md)
 - [Dependency refresh and validation limits](dependency-refresh.md)
 - [Shared Compose device-verification checklist](shared-ui-device-checklist.md)

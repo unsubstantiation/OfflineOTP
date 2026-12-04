@@ -66,15 +66,15 @@ class DesktopEncryptedRestoreTest {
             assertFalse(restore.submit(request, "backup-password") { true })
             worker.run(); ui.run()
             assertEquals(2, request.count)
-            assertEquals(1, state.snapshot().size)
+            assertEquals(1, state.entries().size)
             // An edit while decoding must be preserved by merge, not overwritten by a snapshot.
             assertTrue(EntryEditor(controller, state).add(entry("added meanwhile")))
             assertTrue(restore.confirm(request, false) { true })
             assertEquals(1, restore.restoredCount)
-            assertTrue(state.snapshot().any { it === existing })
-            assertEquals(listOf("imported", "existing", "added meanwhile"), state.snapshot().map { it.getLabel() })
+            assertTrue(state.entries().any { it === existing })
+            assertEquals(listOf("imported", "existing", "added meanwhile"), state.entries().map { it.getLabel() })
             val reopened = controller.openVault("vault-password") as VaultController.Session.Loaded
-            try { assertEquals(state.snapshot().map { it.getLabel() }, reopened.entries.map { it.getLabel() }) }
+            try { assertEquals(state.entries().map { it.getLabel() }, reopened.entries.map { it.getLabel() }) }
             finally { DesktopUnlockOperation.discard(reopened) }
         } finally { restore.close(); backupEntries.forEach { it.destroy() }; state.lock(); dir.deleteRecursively() }
     }
@@ -92,7 +92,7 @@ class DesktopEncryptedRestoreTest {
             restore.open(File("unused")); val request = restore.pending!!
             restore.submit(request, "p") { true }; worker.run(); ui.run()
             assertTrue(restore.confirm(request, true) { true })
-            assertEquals(listOf("replacement"), state.snapshot().map { it.getLabel() })
+            assertEquals(listOf("replacement"), state.entries().map { it.getLabel() })
             val reopened = controller.openVault("vault-password") as VaultController.Session.Loaded
             try { assertEquals(listOf("replacement"), reopened.entries.map { it.getLabel() }) }
             finally { DesktopUnlockOperation.discard(reopened) }
@@ -187,7 +187,7 @@ class DesktopEncryptedRestoreTest {
             dir.deleteRecursively(); dir.writeText("not a directory")
             assertFalse(restore.confirm(request, true) { true })
             assertTrue(request.failed)
-            assertTrue(state.snapshot().single() === existing)
+            assertTrue(state.entries().single() === existing)
             assertEquals("old", existing.getLabel())
             assertTrue(request.count == null)
         } finally { restore.close(); state.lock(); dir.deleteRecursively() }

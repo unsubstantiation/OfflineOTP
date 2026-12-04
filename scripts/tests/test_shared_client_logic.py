@@ -15,6 +15,9 @@ ROOT = Path(__file__).resolve().parents[2]
 APP = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp"
 DESKTOP = ROOT / "desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop"
 CORE = ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp"
+# The unlocked-vault owner is shared engine state, so these guards follow it into :ui-model.
+SESSION = (ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault"
+           / "VaultSessionState.kt")
 
 
 def sources(root):
@@ -43,18 +46,18 @@ class SharedClientLogicTest(unittest.TestCase):
         self.assertIn("EntryUsage.recordUse(", text(APP / "View/AndroidVaultController.kt"))
         # Desktop now stamps through the common proposal owner; Android keeps the shared helper.
         self.assertIn("state.recordUse(", text(DESKTOP / "control/EntryEditor.kt"))
-        self.assertIn("entryCommits.recordUse(", text(DESKTOP / "control/DesktopVaultState.kt"))
+        self.assertIn("entryCommits.recordUse(", text(SESSION))
         # New and imported entries are stamped through the shared helper as well.
         self.assertIn("EntryUsage.markImported(", text(APP / "View/AndroidVaultController.kt"))
         # The manual-entry dialogs stamp through EntryDraft.create(..., newEntry = true).
         self.assertIn("EntryDraft.create(", text(APP / "Dialogs/ManualEntryDialog.kt"))
         # Desktop import stamping is staged by the common proposal owner.
         self.assertIn("state.importEntries(", text(DESKTOP / "control/EntryEditor.kt"))
-        self.assertIn("entryCommits.importEntries(", text(DESKTOP / "control/DesktopVaultState.kt"))
+        self.assertIn("entryCommits.importEntries(", text(SESSION))
         # The HOTP advance and its ceiling are shared, not re-derived per client.
         self.assertIn("EntryUsage.advanceHotp(", text(APP / "View/AndroidVaultController.kt"))
         # Desktop stages the advance in the common owner; the ceiling itself is defined once.
-        self.assertIn("entryCommits.advanceCounter(", text(DESKTOP / "control/DesktopVaultState.kt"))
+        self.assertIn("entryCommits.advanceCounter(", text(SESSION))
         self.assertIn("CounterAdvance.next(", text(CORE / "Utilities/EntryUsage.kt"))
         self.assertIn("state.advanceCounter(", text(DESKTOP / "control/EntryEditor.kt"))
         self.assertIn("state.deleteEntry(", text(DESKTOP / "control/EntryEditor.kt"))
@@ -67,9 +70,13 @@ class SharedClientLogicTest(unittest.TestCase):
                 self.assertNotIn("Long.MAX_VALUE - 1", body,
                                  f"{path}: the HOTP ceiling belongs to EntryUsage")
 
-    def test_swing_confirmation_keeps_entry_identity(self):
+    def test_delayed_confirmation_keeps_entry_identity(self):
         editor = text(DESKTOP / "control/EntryEditor.kt")
-        self.assertIn("state.snapshot().none { it === entry }", editor)
+        # A confirmation that arrives late must still refer to the live instance, not a reused row.
+        self.assertIn("!state.containsEntry(entry)", editor)
+        self.assertNotIn("snapshot()", editor)
+        # The owner hands out borrowed reads only: no copy that a host could treat as its own list.
+        self.assertNotIn("fun snapshot(", text(SESSION))
 
     def test_the_tag_rule_and_tag_order_are_shared(self):
         self.assertIn("EntryTagFilter.matches(", text(CORE / "Database/EntryList.kt"))
@@ -80,8 +87,8 @@ class SharedClientLogicTest(unittest.TestCase):
         # The vault keeps no selection of its own: it publishes the shared projection and the
         # presenter applies one VaultFilter to it, so there is a single filter owner.
         self.assertIn("val projection: VaultProjection get() = filteredProjection",
-                      text(DESKTOP / "control/DesktopVaultState.kt"))
-        self.assertNotIn("applyFilter(", text(DESKTOP / "control/DesktopVaultState.kt"))
+                      text(SESSION))
+        self.assertNotIn("applyFilter(", text(SESSION))
         # The presenter applies a selection when it changes; a vault mutation invalidates the
         # rows and the projection re-applies that same last selection once, on the next frame.
         presenter = text(ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/"
@@ -92,7 +99,7 @@ class SharedClientLogicTest(unittest.TestCase):
         self.assertNotIn("projection.applyFilter(filter)", presenter)
         self.assertIn("fun invalidate()", projection)
         self.assertIn("appliedFilter?.let { applyFilter(it) }", projection)
-        self.assertNotIn("EntryTagFilter", text(DESKTOP / "control/DesktopVaultState.kt"))
+        self.assertNotIn("EntryTagFilter", text(SESSION))
         # The desktop combination is a value the host passes to the shared presenter.
         self.assertIn("VaultFilterCombination.SEARCH_AND_TAGS",
                       text(ROOT / "desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/"
@@ -102,6 +109,22 @@ class SharedClientLogicTest(unittest.TestCase):
         for root in (APP, DESKTOP):
             self.assertNotIn("containsAll(", joined(root),
                              "the tag selection rule belongs to EntryTagFilter.matches")
+
+    def test_hardware_oath_naming_has_one_implementation(self):
+        # The YKOATH rename rule (period prefix, colon rules, 64-byte id) and the explicit-copy
+        # admission live in shared-domain; the JVM clients call them instead of keeping a copy.
+        client = text(CORE / "Utilities/HardwareOathClient.kt")
+        self.assertIn("OathCopyPolicy().names(", client)
+        self.assertIn("OathRenamePolicy().names(", client)
+        self.assertIn("OathRenamePolicy().names(",
+                      text(DESKTOP / "control/DesktopHardwareOath.kt"))
+        self.assertIn("OathRenamePolicy().names(",
+                      text(APP / "Activities/HardwareKeyActivity.kt"))
+        self.assertFalse((CORE / "Utilities/HardwareOathRenamePolicy.kt").exists(),
+                         "the JVM rename rule belongs to shared-domain OathRenamePolicy")
+        for root in (CORE, DESKTOP, APP):
+            self.assertNotIn("^[0-9]+/", joined(root),
+                             "the period-prefix rule belongs to OathRenamePolicy")
 
     def test_both_clients_use_the_shared_category_mapping(self):
         self.assertIn("EntryListPresentation.categoryOf(", text(APP / "Activities/MainActivity.kt"))

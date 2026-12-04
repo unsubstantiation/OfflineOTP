@@ -2,6 +2,8 @@ package com.fairuniversal.offlineotp.desktop.control
 
 import com.fairuniversal.offlineotp.Database.Entry
 import com.fairuniversal.offlineotp.desktop.storage.ExclusiveExportFile
+import com.fairuniversal.offlineotp.Utilities.JvmOperationLock
+import com.fairuniversal.offlineotp.domain.OperationHandoff
 import java.io.File
 import java.nio.file.FileAlreadyExistsException
 import java.util.concurrent.Executor
@@ -19,13 +21,15 @@ class DesktopArchiveExport(private val state: DesktopVaultState, private val wor
             internal set
         internal var file: File? = null
     }
-    private class Work(private var bytes: ByteArray?, generation: Long) {
+    /** One write: [delivery] decides whether this session may still write, the handoff owns the bytes. */
+    private class Work(bytes: ByteArray, generation: Long) {
         private val delivery = com.fairuniversal.offlineotp.domain.InterchangeWorkflow(generation).also { check(it.preview(0)) }
-        @Synchronized fun take(generation: Long, ready: Boolean): ByteArray? {
+        val handoff = OperationHandoff<ByteArray, Unit>(bytes, JvmOperationLock(), wipe = { it.fill(0) })
+        fun take(generation: Long, ready: Boolean): ByteArray? {
             if (!delivery.consume(generation, ready)) { cancel(); return null }
-            return bytes.also { bytes = null }
+            return handoff.take()
         }
-        @Synchronized fun cancel() { delivery.cancel(); bytes?.fill(0); bytes = null }
+        fun cancel() { delivery.cancel(); handoff.cancel() }
     }
 
     var pending: Request? = null
@@ -35,13 +39,13 @@ class DesktopArchiveExport(private val state: DesktopVaultState, private val wor
     private fun current(request: Request) = !closed && !state.isLocked && pending === request
     fun open(active: () -> Boolean): Boolean {
         if (closed || state.isLocked || pending != null || !active()) return false
-        val entries = state.snapshot().filter { it.isPasswordArchive() }
+        val entries = state.entries().filter { it.isPasswordArchive() }
         if (!active() || closed || state.isLocked || pending != null) return false
         pending = Request(entries); changed(); return true
     }
     fun openForEntry(entryId: Long, file: File, active: () -> Boolean): Boolean {
         if (closed || state.isLocked || pending != null || !active()) return false
-        val entry = state.snapshot().firstOrNull { it.getListId() == entryId && it.isPasswordArchive() } ?: return false
+        val entry = state.entries().firstOrNull { it.getListId() == entryId && it.isPasswordArchive() } ?: return false
         if (!active() || closed || state.isLocked || pending != null) return false
         val request = Request(listOf(entry))
         request.selected = 0
@@ -64,7 +68,7 @@ class DesktopArchiveExport(private val state: DesktopVaultState, private val wor
         if (!current(request) || request.status != Status.CONFIRM || !active() || !current(request)) return false
         val file = request.file ?: return false
         val entry = request.entries.getOrNull(request.selected) ?: return false
-        if (state.snapshot().none { it === entry }) { dismiss(request); return false }
+        if (!state.containsEntry(entry)) { dismiss(request); return false }
         val bytes = try { entry.exportPasswordArchive() } catch (_: Exception) {
             request.status = Status.FAILED; changed(); return false
         }

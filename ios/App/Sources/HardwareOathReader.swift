@@ -22,9 +22,12 @@ final class HardwareOathReader {
             .init(deviceID: credential.deviceId, rawID: credential.id.base64EncodedString(), account: credential.name,
                   issuer: credential.issuer, type: Int64(credential.type.code), period: Int64(period))
         }
+        /// The name the Calculate, Delete and Rename rows offer: the shared rule the desktop client
+        /// renders the same rows with (`AccountName.of`), not a Swift join with its own character set
+        /// and bound. `named` is the entry point for hosts that cannot pass the rule's default bound.
         var label: String {
-            String([credential.issuer, credential.name].compactMap { $0 }.filter { !$0.isEmpty }
-                .joined(separator: " — ").filter { !$0.isNewline && !$0.isUnsafeHardwareLabelCharacter }.prefix(512))
+            AccountName.shared.named(issuer: credential.issuer, account: credential.name,
+                                     unnamed: "Unnamed account")
         }
     }
     struct Rename {
@@ -102,16 +105,5 @@ final class HardwareOathReader {
                 completion(nil, rename != nil ? "Rename did not report success. It may already have completed or the key may not support renaming. Read the key before retrying; no automatic retry was made. Vault unchanged." : deleteConfirmed ? "Deletion did not report success. It may already have completed; read the key before retrying. No automatic retry was made. Vault unchanged." : "OATH operation failed, timed out or was cancelled. Check key identity, OATH password, touch and transport support. No automatic retry was made. If calculating HOTP, its counter may already have advanced.")
             }
         })
-    }
-}
-
-private extension Character {
-    var isUnsafeHardwareLabelCharacter: Bool {
-        unicodeScalars.contains {
-            switch $0.properties.generalCategory {
-            case .control, .format, .lineSeparator, .paragraphSeparator: return true
-            default: return false
-            }
-        }
     }
 }

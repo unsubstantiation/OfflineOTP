@@ -1,5 +1,6 @@
 package com.fairuniversal.offlineotp.ui.vault
 
+import com.fairuniversal.offlineotp.ui.portable.VaultDeletePrompt
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -93,5 +94,19 @@ class VaultDialogsTest {
         val cancelled = dialogs.pending!!
         dialogs.dismiss(cancelled)
         assertFalse(dialogs.isCurrent(cancelled))
+    }
+
+    @Test fun theRemovalQuestionNamesTheEntryOnTheDesktopToo() {
+        // The dialog asked about "this account", so a request left open while the selection moved
+        // could not be told from the one the user meant. It asks the shared question now, and adds
+        // only what is different here: confirming dismisses the other forms and saves in the
+        // background, so the vault has to be unlocked again.
+        val message = deleteConfirmationMessage("alice")
+        assertTrue(message.startsWith(VaultDeletePrompt.question("alice") + " "))
+        assertTrue(message.contains("Make sure you have another way to sign in."))
+        assertTrue(message.contains("dismisses other forms and saves in the background"))
+        assertFalse(message.contains("Remove this account from the vault?"))
+        // An entry with neither label nor issuer names nothing, as the phone's prompt does.
+        assertTrue(deleteConfirmationMessage("").startsWith("Are you sure you want to remove the account \"\"?"))
     }
 }

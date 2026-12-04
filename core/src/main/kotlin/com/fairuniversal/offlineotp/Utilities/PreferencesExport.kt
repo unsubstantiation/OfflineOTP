@@ -110,7 +110,12 @@ object PreferencesExport {
         "auth_iterations" to "the vault's KDF parameters belong to the vault",
         "auth_memory_kib" to "the vault's KDF parameters belong to the vault",
         "auth_parallelism" to "the vault's KDF parameters belong to the vault",
-        UI_USED_TOKENS_SHOWN to "a one-install dialog acknowledgement"
+        UI_USED_TOKENS_SHOWN to "a one-install dialog acknowledgement",
+
+        // The iOS client's key for the same device-bound concept. It is listed here even though the
+        // iOS exchange is not implemented yet, so the shared code states the reason rather than
+        // leaving the Swift mirror (`PreferencesExport.quickUnlockKey`) unexplained.
+        IOS_QUICK_UNLOCK to "the iOS quick-unlock flag is bound to this device's key store"
     )
 
     /**
@@ -269,6 +274,27 @@ object PreferencesExport {
     /** Desktop key for the inactivity lock delay. Mirrors `VaultSettingsKeys.UI_INACTIVITY_LOCK_SECONDS`. */
     const val UI_INACTIVITY_LOCK_SECONDS = "ui_inactivity_lock_seconds"
 
+    /** The iOS client's quick-unlock flag (`VaultStore.biometricSettingKey`); device-bound. */
+    const val IOS_QUICK_UNLOCK = "biometric_unlock"
+
+    /**
+     * A platform name this build knows but has no shared catalog for — `ios` today. The Swift kit
+     * declares the same name and its preference keys, but the exchange itself is shared Kotlin, so an
+     * "ios" document can neither be written nor read here yet.
+     */
+    class UnsupportedPlatformException(val platform: String) :
+        IllegalArgumentException("Preferences are not exchanged for $platform yet")
+
+    /**
+     * Refuse a named platform that has no catalog instead of exchanging nothing quietly: an empty
+     * catalog makes an export report every stored key as skipped and an import apply zero settings
+     * while still returning success, which reads exactly like "your settings were restored".
+     */
+    @JvmStatic
+    fun requireExchangeable(platform: String) {
+        if (catalogFor(platform).isEmpty()) throw UnsupportedPlatformException(platform)
+    }
+
     /** The catalog for [platform]; an unknown platform has none, so nothing can be exported for it. */
     @JvmStatic
     fun catalogFor(platform: String): List<Setting> = when (platform) {
@@ -394,6 +420,7 @@ object PreferencesExport {
     @JvmStatic
     @JvmOverloads
     fun export(port: SettingsPort, includeSecrets: Boolean, platform: String = PLATFORM_ANDROID): Export {
+        requireExchangeable(platform)
         val settings = JSONObject()
         var written = 0
         var secrets = false
@@ -440,6 +467,7 @@ object PreferencesExport {
     @JvmStatic
     @JvmOverloads
     fun import(bytes: ByteArray, port: SettingsPort, platform: String = PLATFORM_ANDROID): Import {
+        requireExchangeable(platform)
         if (bytes.isEmpty() || bytes.size > MAX_BYTES) throw InvalidPreferencesException("Invalid size")
         val text = try {
             Charsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT)

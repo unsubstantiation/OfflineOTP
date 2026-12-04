@@ -10,8 +10,10 @@ import org.junit.Test
 /** Replaces the former Swift CodeFormatTests with executable shared-code coverage. */
 class PortableCodeFormatTest {
     @Test fun groupingRetainsNumericSteamAndMotpCharacters() {
-        for ((code, expected) in listOf("324550" to "324 550", "18948850" to "189 488 50",
-            "12345" to "123 45", "123" to "123", "2KM2P" to "2KM 2P", "693ae2" to "693 ae2")) {
+        // Right-aligned at the configured size, which is what the phone already did: the Apple host
+        // used to chunk from the left, so `18948850` read `189 488 50` here and `18 948 850` there.
+        for ((code, expected) in listOf("324550" to "324 550", "18948850" to "18 948 850",
+            "12345" to "12 345", "123" to "123", "2KM2P" to "2K M2P", "693ae2" to "693 ae2")) {
             assertEquals(expected, PortableCodeFormat.grouped(code, 3))
         }
         for (code in listOf("324550", "2KM2P", "693ae2", "1", "", "123456789")) {

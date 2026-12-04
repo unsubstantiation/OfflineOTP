@@ -12,6 +12,7 @@ import com.fairuniversal.offlineotp.ui.unlock.HardwareEnrollmentDialog
 import com.fairuniversal.offlineotp.desktop.control.DesktopEntryTransaction
 import com.fairuniversal.offlineotp.desktop.control.DesktopHardwareRemoval
 import com.fairuniversal.offlineotp.desktop.control.DesktopHardwareCopy
+import com.fairuniversal.offlineotp.ui.vault.DEFAULT_HARDWARE_COPY_REQUIRE_TOUCH
 import com.fairuniversal.offlineotp.ui.vault.HardwareCopyDialog
 import com.fairuniversal.offlineotp.desktop.control.DesktopHardwareOath
 import com.fairuniversal.offlineotp.desktop.control.HardwareKeyManager
@@ -35,6 +36,7 @@ import com.fairuniversal.offlineotp.desktop.control.DesktopEmailExport
 import com.fairuniversal.offlineotp.desktop.control.DesktopPreferencesExport
 import com.fairuniversal.offlineotp.desktop.control.DesktopLinScpImport
 import com.fairuniversal.offlineotp.ui.vault.LinScpImportDialog
+import com.fairuniversal.offlineotp.ui.vault.deleteConfirmationMessage
 import com.fairuniversal.offlineotp.desktop.control.DesktopEmailImport
 import com.fairuniversal.offlineotp.desktop.control.DesktopThunderbirdImport
 import com.fairuniversal.offlineotp.desktop.control.DesktopThunderbirdExport
@@ -74,7 +76,7 @@ import com.fairuniversal.offlineotp.desktop.control.EntryEditor
 import com.fairuniversal.offlineotp.desktop.control.DesktopUnlockOperation
 import com.fairuniversal.offlineotp.desktop.control.DesktopEntryMove
 import com.fairuniversal.offlineotp.desktop.control.DesktopEntryCopy
-import com.fairuniversal.offlineotp.desktop.control.ExpiringClipboard
+import com.fairuniversal.offlineotp.Utilities.ExpiringClipboard
 import com.fairuniversal.offlineotp.ui.vault.EntryCopyDialog
 import com.fairuniversal.offlineotp.ui.vault.EntryConfirmationDialog
 import com.fairuniversal.offlineotp.ui.vault.HideableDialog
@@ -409,14 +411,19 @@ private fun DesktopUnlockContent(controller: VaultController, location: DesktopS
     )
     if (hardwareDialog) HardwareUnlockDialog(busy = busy, error = failure,
         onSubmit = { pin -> if (!busy && storageAvailable()) { failure = null; hardwareUnlock.submit(pin) } else pin.fill(' ') },
-        onDismiss = { if (!busy) { hardwareDialog = false; failure = null } })
+        onDismiss = { if (!busy) { hardwareDialog = false; failure = null } },
+        onCancel = {
+            // Abandoning a wait the key may never answer is what the phone's busy dialog and the iOS
+            // transport dialog both allow; anything the worker still recovers is discarded there.
+            if (hardwareUnlock.cancel()) { hardwareDialog = false; failure = null }
+        })
 }
 
 @Composable
 private fun VaultContent(controller: VaultController, vault: DesktopVaultState, window: java.awt.Window, location: DesktopStorageLocation, onEnrollHardware: (() -> Boolean, () -> Unit, java.util.concurrent.Executor) -> Unit, onChangePassword: (() -> Boolean, () -> Unit) -> Unit, onLock: () -> Unit, onOpenAbout: () -> Unit = {}) {
     val strings = VaultStrings.English
     fun reconciledSelectedTags(rule: Constants.TagFunctionality = controller.savedTagFunctionality()): List<String> {
-        val available = vault.snapshot().flatMapTo(LinkedHashSet()) { it.getTags() }
+        val available = vault.entries().flatMapTo(LinkedHashSet()) { it.getTags() }
         val stored = controller.savedSelectedTags().filter { it in available }
         return if (rule == Constants.TagFunctionality.SINGLE && stored.size > 1) stored.take(1) else stored
     }
@@ -454,7 +461,10 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
     val hardwareCopy = remember(vault) { DesktopHardwareCopy(vault, exportWorker,
         { task -> EventQueue.invokeLater(task) }, { revision++ }, copy = { pin, entry, token ->
             val manager = HardwareKeyManager(PcscHardwareDiscovery(), DesktopHardwareUnlockStore(java.io.File(location.dataDirectory)))
-            try { manager.copyEntryToKey(pin?.takeIf { it.isNotEmpty() }, entry, requireTouch = true, token = token) } finally { manager.close() }
+            // This host hides the require-touch checkbox, so it copies with the shared default rather
+            // than a literal of its own.
+            try { manager.copyEntryToKey(pin?.takeIf { it.isNotEmpty() }, entry,
+                requireTouch = DEFAULT_HARDWARE_COPY_REQUIRE_TOUCH, token = token) } finally { manager.close() }
         }) }
     val hardwareOath = remember(vault) { DesktopHardwareOath(vault, exportWorker,
         { task -> EventQueue.invokeLater(task) }, { revision++ },
@@ -660,11 +670,11 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
                 onLock()
             },
             onChange = { revision++ },
-            initialRevealedIds = vault.snapshot().filter { it.areDetailsVisible() }.map { it.getListId() }.toSet(),
+            initialRevealedIds = vault.entries().filter { it.areDetailsVisible() }.map { it.getListId() }.toSet(),
             revealChanged = { id, visible ->
                 if (vault.isLocked || lifetimeHolder[0]?.checkActive() == false) false
                 else {
-                    val target = vault.snapshot().firstOrNull { it.getListId() == id }
+                    val target = vault.entryById(id)
                     val saved = target != null && EntryEditor(controller, vault).setDetailsVisible(target, visible)
                     if (!saved && !vault.isLocked) copyNotice = "The visibility change could not be saved."
                     saved
@@ -906,7 +916,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
                 dialogs.pending?.let { dialogs.dismiss(it) }
                 autoLock.pending?.let { autoLock.dismiss(it) }
                 copyNotice = null; moveFailed = false
-                if (vault.snapshot().none { it.isSshKey() || it.isPassword() }) {
+                if (vault.entries().none { it.isSshKey() || it.isPassword() }) {
                     copyNotice = "No SSH keys or password entries are available to export as a LinSCP vault."
                 } else {
                     try {
@@ -1037,7 +1047,11 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
         }, removeHardwareUnlock = {
             if (lifetime.checkActive()) hardwareRemoval.open()
         }, hardwareCopy = {
-            if (lifetime.checkActive() && hardwareOath.pending == null) hardwareCopy.open()
+            if (lifetime.checkActive() && hardwareOath.pending == null) {
+                // An empty picker is not a state the phone ever shows, so this one is not either.
+                if (hardwareCopy.open() == DesktopHardwareCopy.OpenResult.NOTHING_TO_COPY)
+                    copyNotice = "No compatible TOTP or HOTP accounts are available to copy."
+            }
         }, hardwareOath = {
             if (lifetime.checkActive() && hardwareCopy.pending == null) hardwareOath.open()
         }, storageLocation = {
@@ -1172,7 +1186,10 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
                 else -> null
             }, onSelect = { index -> hardwareCopy.select(request, index, lifetime::checkActive) },
             onSubmit = { pin -> hardwareCopy.submit(request, pin, lifetime::checkActive) },
-            onDismiss = { hardwareCopy.dismiss(request) })
+            onDismiss = {
+                // A canceled copy may already have written the credential to the key.
+                hardwareCopy.dismiss(request)?.let { warning -> copyNotice = warning; revision++ }
+            })
     }
     hardwareOath.pending?.let { request ->
         val rows = hardwareOath.rows(request, now)
@@ -1181,7 +1198,11 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
             onSubmit = { pin, index -> hardwareOath.submit(request, pin, index, lifetime::checkActive) },
             onRename = { pin, index, issuer, name -> hardwareOath.rename(request, pin, index, issuer, name, lifetime::checkActive) },
             onDelete = { pin, index -> hardwareOath.submit(request, pin, index, deleteConfirmed = true, active = lifetime::checkActive) },
-            onDismiss = { hardwareOath.dismiss(request) },
+            onDismiss = {
+                // Canceling a command that may already have reached the key must leave a trace,
+                // exactly as the Android busy dialog's interruption message does.
+                hardwareOath.dismiss(request)?.let { warning -> copyNotice = warning; revision++ }
+            },
             onCopyCode = { index ->
                 if (lifetime.checkActive() && !vault.isLocked && hardwareOath.pending === request) {
                     val liveCode = hardwareOath.rows(request, System.currentTimeMillis()).getOrNull(index)?.code
@@ -1381,7 +1402,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
         onDecodeSelected = { password, format, variant -> restorer.submitSelected(restoreRequest, password, format, variant, lifetime::checkActive) },
         onConfirm = { replace ->
             if (restorer.confirm(restoreRequest, replace, lifetime::checkActive)) {
-                presenter.syncRevealedIds(vault.snapshot().filter { it.areDetailsVisible() }.map { it.getListId() }.toSet())
+                presenter.syncRevealedIds(vault.entries().filter { it.areDetailsVisible() }.map { it.getListId() }.toSet())
                 revision++
             }
         }, onDismiss = { restorer.dismiss(restoreRequest) })
@@ -1561,7 +1582,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
         dismissLabel = "Close", onConfirm = { preferencesExporter.dismiss() }, onDismiss = { preferencesExporter.dismiss() }) }
     val linScpExportRequest = linScpExporter.pending
     if (linScpExportRequest != null) {
-        val candidates = remember(linScpExportRequest) { vault.snapshot().filter { it.isSshKey() || it.isPassword() }.map { it.getListId() to "[${if (it.isSshKey()) "Key" else "Session"}] ${it.getLabel()}" } }
+        val candidates = remember(linScpExportRequest) { vault.entries().filter { it.isSshKey() || it.isPassword() }.map { it.getListId() to "[${if (it.isSshKey()) "Key" else "Session"}] ${it.getLabel()}" } }
         com.fairuniversal.offlineotp.ui.vault.LinScpExportDialog(
             inputKey = linScpExportRequest, choices = candidates.map { it.second }, busy = linScpExportRequest.busy,
             error = linScpExportRequest.failure?.let { "Export failed ($it). No entries were removed. Check the selection, password and destination; a partial file may remain." },
@@ -2061,12 +2082,14 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
             strings = com.fairuniversal.offlineotp.ui.vault.VaultDialogStrings(
                 pinTitle = "Enter PIN (unlock again after saving)",
                 counterMessage = "Advance the counter only when the service asks for the next code. Unnecessary advances can put the account out of sync. Confirming dismisses other forms and saves in the background; unlock again afterwards to continue.",
-                deleteMessage = "Remove this account from the vault? This cannot be undone. Make sure you have another way to sign in. Confirming dismisses other forms and saves in the background; unlock again afterwards to continue."),
+                // The entry the request names, not "this account": the confirm handler deletes by the
+                // same id, so the prompt and the write agree on what disappears.
+                deleteMessage = deleteConfirmationMessage(vault.entryById(request.entryId)?.privacyTitle().orEmpty())),
             onDismiss = { dialogs.dismiss(request) },
             onConfirm = {
                 if (request.kind == VaultDialogKind.DELETE || request.kind == VaultDialogKind.COUNTER) {
                     if (dialogs.isCurrent(request) && lifetime.checkActive() && !transactionMode) {
-                        val target = vault.snapshot().firstOrNull { it.getListId() == request.entryId }
+                        val target = vault.entryById(request.entryId)
                         if (target != null) {
                             transactionMode = true
                             quiesceForTransaction()
@@ -2082,7 +2105,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
             },
             onPinSubmit = { pin ->
                 if (dialogs.isCurrent(request) && request.kind == VaultDialogKind.PIN && lifetime.checkActive() && !transactionMode) {
-                    val target = vault.snapshot().firstOrNull { it.getListId() == request.entryId }
+                    val target = vault.entryById(request.entryId)
                     if (target != null) {
                         transactionMode = true
                         quiesceForTransaction()

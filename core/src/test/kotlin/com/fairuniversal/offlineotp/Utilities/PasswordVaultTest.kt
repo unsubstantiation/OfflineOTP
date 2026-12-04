@@ -32,6 +32,27 @@ class PasswordVaultTest {
     }
 
     @Test
+    fun publishingNewCredentialsInvalidatesWrappersHoldingThePreviousKey() {
+        // A hardware-unlock envelope (or biometric wrapper) beside the vault wraps the old key;
+        // the shared publication path is the one place that knows the key just changed.
+        val settings = RekeyRecordingSettings()
+        val vault = PasswordVault(InMemoryByteStore(), InMemoryByteStore(), settings)
+        assertEquals(VaultWriteResult.Saved, vault.create(password))
+        val afterCreate = settings.replacements
+        assertTrue("creating a vault publishes its credentials", afterCreate >= 1)
+
+        assertTrue(vault.open(password) is PasswordVault.Open.Unlocked)
+        assertEquals("opening must not invalidate wrappers", afterCreate, settings.replacements)
+
+        assertTrue(vault.changePassword("wrong password", "next password") is PasswordVault.ReKey.Failed)
+        assertEquals("a refused rekey changes nothing", afterCreate, settings.replacements)
+
+        assertTrue(vault.changePassword(password, "next password") is PasswordVault.ReKey.Changed)
+        assertTrue("a completed rekey invalidates wrappers", settings.replacements > afterCreate)
+        assertTrue(vault.open("next password") is PasswordVault.Open.Unlocked)
+    }
+
+    @Test
     fun createProvisionsAnEmptyVaultAndOpensIt() {
         val (vaultFile, _, vault) = newHarness()
         assertFalse(vault.isInitialized())
@@ -549,6 +570,18 @@ class PasswordVaultTest {
         override fun delete() {
             bytes = null
         }
+    }
+
+    /** Settings that record the rekey hook, so the publication path is observable. */
+    private class RekeyRecordingSettings : KeyValueSettings {
+        private val delegate = InMemorySettings()
+        var replacements = 0
+        override fun getString(key: String, default: String) = delegate.getString(key, default)
+        override fun putString(key: String, value: String) = delegate.putString(key, value)
+        override fun getInt(key: String, default: Int) = delegate.getInt(key, default)
+        override fun putInt(key: String, value: Int) = delegate.putInt(key, value)
+        override fun remove(key: String) = delegate.remove(key)
+        override fun vaultKeyReplaced() { replacements++ }
     }
 
     private class InMemorySettings : KeyValueSettings {

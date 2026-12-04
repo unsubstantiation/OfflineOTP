@@ -27,7 +27,7 @@ class DesktopEmailDetailsTest {
             assertTrue(details.toggleSecrets(request, true))
             assertFalse(details.rows(request, true)!!.any { it.value.contains("secret") })
             details.dismiss(request)
-            assertTrue(state.snapshot().single() === entry)
+            assertTrue(state.entries().single() === entry)
             assertTrue(entry.getSecretSize() > 0)
         } finally { details.close(); state.lock() }
     }

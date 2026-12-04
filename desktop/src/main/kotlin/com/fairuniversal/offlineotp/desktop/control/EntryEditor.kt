@@ -27,7 +27,7 @@ class EntryEditor(
 
     /** On a failed write, keep the item concealed in memory even if disk still says revealed. */
     fun setDetailsVisible(entry: Entry, visible: Boolean): Boolean {
-        if (state.snapshot().none { it === entry }) return false
+        if (!state.containsEntry(entry)) return false
         return state.commitDetails(entry.getListId(), visible) { proposed ->
             controller.save(state.key, proposed)
         }
@@ -44,16 +44,15 @@ class EntryEditor(
 
     /** Saves a deduplicated batch once before publishing it to the UI. Consumes incoming entries. */
     fun importEntries(incoming: List<Entry>): Int? = try {
-        state.importEntries(ArrayList(incoming)) { proposed -> controller.save(state.key, proposed) }
+        state.importEntries(ArrayList(incoming), System.currentTimeMillis()) { proposed -> controller.save(state.key, proposed) }
     } finally {
-        // Only entries published into the state are retained.
-        val owned = state.snapshot()
-        incoming.forEach { entry -> if (owned.none { it === entry }) entry.destroy() }
+        // Only entries the owner adopted are retained; every other instance is wiped here.
+        incoming.forEach { entry -> if (!state.containsEntry(entry)) entry.destroy() }
     }
 
     /** Common stages detached tag edits; failed persistence leaves the live tags untouched. */
     fun setTags(entry: Entry, tags: List<String>): Boolean {
-        if (!entry.areDetailsVisible() || state.snapshot().none { it === entry }) return false
+        if (!entry.areDetailsVisible() || !state.containsEntry(entry)) return false
         return state.setTags(entry.getListId(), tags) { proposed -> controller.save(state.key, proposed) }
     }
 
@@ -64,7 +63,7 @@ class EntryEditor(
     }
 
     fun replace(existing: Entry, replacement: Entry): Boolean {
-        if (state.snapshot().none { it === existing }) return false
+        if (!state.containsEntry(existing)) return false
         replacement.preserveExtensionFieldsFrom(existing)
         return state.commitReplace(existing, replacement) { proposed ->
             controller.save(state.key, proposed)
@@ -85,13 +84,13 @@ class EntryEditor(
     }
 
     fun removeAt(position: Int): Boolean {
-        val entry = state.snapshot().getOrNull(position) ?: return false
+        val entry = state.entryAt(position) ?: return false
         return remove(entry)
     }
 
     /** A delayed confirmation must still refer to the same live entry, not a reused row/id. */
     fun remove(entry: Entry): Boolean {
-        if (state.snapshot().none { it === entry }) return false
+        if (!state.containsEntry(entry)) return false
         return state.deleteEntry(entry.getListId()) { remaining -> controller.save(state.key, remaining) }
     }
 
@@ -140,7 +139,7 @@ class EntryEditor(
     /** Copy credentials from a live unlocked entry; Hide/Reveal controls visual display only. */
     fun copyRevealed(entry: Entry, field: CopyField, revealed: Boolean): TokenCopyResult {
         @Suppress("UNUSED_PARAMETER") val ignoredReveal = revealed
-        if (state.isLocked || state.snapshot().none { it === entry }) return TokenCopyResult.Unavailable
+        if (state.isLocked || !state.containsEntry(entry)) return TokenCopyResult.Unavailable
         val text = when (field) {
             CopyField.TOKEN_OR_NOTE -> when {
                 entry.isNote() -> entry.getNote()
@@ -162,14 +161,14 @@ class EntryEditor(
 
     /** Copies the [index]-th password candidate from [Entry.passwordChoicesToCopy] (e.g. multi-identity email). */
     fun copyPasswordChoice(entry: Entry, index: Int): TokenCopyResult {
-        if (state.isLocked || state.snapshot().none { it === entry }) return TokenCopyResult.Unavailable
+        if (state.isLocked || !state.containsEntry(entry)) return TokenCopyResult.Unavailable
         val text = entry.passwordChoicesToCopy().getOrNull(index)?.second.orEmpty()
         return if (text.isEmpty()) TokenCopyResult.Unavailable else recordCopy(entry, text)
     }
 
     private fun recordCopy(entry: Entry, token: String): TokenCopyResult {
-        if (state.isLocked || state.snapshot().none { it === entry }) return TokenCopyResult.Unavailable
-        val saved = state.recordUse(entry.getListId()) { proposed -> controller.save(state.key, proposed) }
+        if (state.isLocked || !state.containsEntry(entry)) return TokenCopyResult.Unavailable
+        val saved = state.recordUse(entry.getListId(), System.currentTimeMillis()) { proposed -> controller.save(state.key, proposed) }
         return if (saved) TokenCopyResult.Copied(token) else TokenCopyResult.PersistenceFailed
     }
 
@@ -179,7 +178,7 @@ class EntryEditor(
      * entries, at the [Long] counter ceiling, or when the vault write fails.
      */
     fun advanceHotp(entry: Entry): Boolean {
-        if (!entry.areDetailsVisible() || state.snapshot().none { it === entry }) return false
+        if (!entry.areDetailsVisible() || !state.containsEntry(entry)) return false
         // Share stable-id validation, the counter ceiling and detached proposal commit with Compose.
         return state.advanceCounter(entry.getListId()) { proposed -> controller.save(state.key, proposed) }
     }

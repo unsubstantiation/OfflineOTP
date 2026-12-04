@@ -36,13 +36,13 @@ class DesktopEntryEditing(private val state: DesktopVaultState, private val repl
     }
     private fun openInternal(id: Long, emailMode: EmailMode) {
         if (closed || state.isLocked) return
-        val target = state.snapshot().firstOrNull { it.getListId() == id } ?: return
+        val target = state.entries().firstOrNull { it.getListId() == id } ?: return
         if (!target.isEmail() && !PasswordEntryInput.supportsAny(target) && target.getType() !in EntryDraft.offerableTypes()) return
         if (emailMode != EmailMode.FULL && !target.isEmail()) return
         pending = Request(target, emailMode)
     }
     private fun current(request: Request): Boolean = !closed && !state.isLocked && pending === request &&
-        state.snapshot().any { it === request.target }
+        state.entries().any { it === request.target }
     fun canShowQr(request: Request): Boolean =
         current(request) && QrCodeImage.payloadFor(request.target) != null
     fun initialInput(request: Request): ManualEntryInput? =
@@ -124,7 +124,7 @@ class DesktopEntryEditing(private val state: DesktopVaultState, private val repl
             if (active() && requestActive(request)) request.failure = Failure.SAVE_FAILED
             return false
         } finally {
-            if (state.snapshot().none { it === replacement }) replacement.destroy()
+            if (!state.containsEntry(replacement)) replacement.destroy()
         }
     }
 }

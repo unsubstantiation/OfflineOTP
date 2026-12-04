@@ -17,12 +17,12 @@ class DesktopEmailDetails(private val state: DesktopVaultState) {
     fun open(id: Long, revealed: Boolean) {
         pending = null
         if (closed || state.isLocked || !revealed) return
-        val entry = state.snapshot().firstOrNull { it.getListId() == id && it.isEmail() } ?: return
+        val entry = state.entries().firstOrNull { it.getListId() == id && it.isEmail() } ?: return
         pending = Request(entry)
     }
     private fun valid(request: Request, revealed: Boolean): Boolean {
         val valid = !closed && !state.isLocked && pending === request && revealed &&
-            state.snapshot().any { it === request.target }
+            state.entries().any { it === request.target }
         if (!valid && pending === request) dismiss(request)
         return valid
     }

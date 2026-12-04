@@ -23,20 +23,23 @@ class VaultProjectionTest {
 
     // EntryList assigns the stable list ids when an entry is added, so tests read them back from
     // the frame instead of inventing positions or ids of their own.
+    // The persisted `details_visible` flag defaults to false, and the frame now treats a false flag
+    // as concealed, so a fixture that asserts on a code has to say the row is visible — exactly as a
+    // real vault does after the first reveal. Privacy tests set the flag back to false explicitly.
     private fun totp(issuer: String = "GitHub", label: String = "alice", tags: List<String> = emptyList()) =
         Entry(
             Entry.OTPType.TOTP, secret, 30, 6, issuer, label,
             TokenCalculator.HashAlgorithm.SHA1, ArrayList(tags)
-        )
+        ).apply { setDetailsVisible(true) }
 
     private fun hotp(issuer: String = "Bank", label: String = "alice") =
         Entry(
             Entry.OTPType.HOTP, secret, 1L, 6, issuer, label,
             TokenCalculator.HashAlgorithm.SHA1, ArrayList()
-        ).apply { setCounter(1L) }
+        ).apply { setCounter(1L); setDetailsVisible(true) }
 
     private fun note(label: String = "Recovery", body: String = "backup codes") =
-        Entry(Entry.OTPType.NOTE, body, label, label, ArrayList(), "")
+        Entry(Entry.OTPType.NOTE, body, label, label, ArrayList(), "").apply { setDetailsVisible(true) }
 
     private fun projectionOf(vararg entries: Entry): VaultProjection {
         val list = EntryList()
@@ -94,7 +97,7 @@ class VaultProjectionTest {
         val motp = Entry(
             Entry.OTPType.MOTP, secret, 30, 6, "Router", "admin",
             TokenCalculator.HashAlgorithm.SHA1, ArrayList()
-        )
+        ).apply { setDetailsVisible(true) }
         val card = projectionOf(motp).snapshot(VaultFilter(), nowMillis = 0L).cards.single()
         assertTrue(card.pinRequired)
         assertNull(card.token)
@@ -271,7 +274,7 @@ class VaultProjectionTest {
         val archive = com.fairuniversal.offlineotp.Database.Entry.passwordArchive(
             "vault.kdbx",
             "archive-secret-data".toByteArray()
-        )
+        ).apply { setDetailsVisible(true) }
         try {
             val hidden = projectionOf(archive).snapshot(VaultFilter(), nowMillis = 0L)
             assertEquals(null, hidden.cards.single().revealedContent)
@@ -357,5 +360,142 @@ class VaultProjectionTest {
         assertEquals("Add", custom.addEntryTitle(EntryListPresentation.Category.OTP))
         assertEquals("New password", custom.addEntryTitle(EntryListPresentation.Category.PASSWORDS))
         assertEquals("New email", custom.addEntryTitle(EntryListPresentation.Category.EMAILS))
+    }
+
+    @Test
+    fun aConcealedRowKeepsIdentityAndPlacementAndLosesEveryValue() {
+        val tagged = totp(tags = listOf("work")).apply { setThumbnailName("github"); setDetailsVisible(false) }
+        val hidden = hotp().apply { setDetailsVisible(false) }
+        val state = projectionOf(tagged, hidden).snapshot(
+            VaultFilter(), nowMillis = 5_000L, concealed = { !it.areDetailsVisible() }
+        )
+        val card = state.cards.single { it.id == tagged.getListId() }
+        assertFalse(card.detailsVisible)
+        assertNull(card.token)
+        assertNull(card.previousToken)
+        assertNull(card.counter)
+        assertNull(card.remainingSeconds)
+        assertNull(card.progress)
+        assertNull(card.customPeriodSeconds)
+        assertNull(card.revealedContent)
+        assertNull(card.detailLabel)
+        assertFalse(card.revealed)
+        assertFalse(card.expiring)
+        assertFalse(card.copyable)
+        assertFalse(card.canCopyAccount)
+        assertFalse(card.canCopyPassword)
+        assertFalse(card.canEditPassword)
+        assertEquals(emptyList<String>(), card.tags)
+        assertEquals("", card.thumbnailName)
+        // Identity the list still needs: the kind and the stable id.
+        assertEquals(VaultEntryKind.OTP, card.kind)
+        assertEquals(tagged.getListId(), card.id)
+    }
+
+    @Test
+    fun aConcealedRowDoesNotBecomeVisibleJustBecauseTheHostRevealedIt() {
+        val entry = totp().apply { setDetailsVisible(false) }
+        val state = projectionOf(entry).snapshot(
+            VaultFilter(), nowMillis = 5_000L,
+            revealedIds = setOf(entry.getListId()), concealed = { !it.areDetailsVisible() }
+        )
+        val card = state.cards.single()
+        assertFalse(card.revealed)
+        assertNull(card.token)
+        assertNull(card.revealedContent)
+    }
+
+    @Test
+    fun aVisibleRowKeepsItsValuesWhenAnotherRowIsConcealed() {
+        val open = totp().apply { setDetailsVisible(true) }
+        val closed = totp(label = "bob").apply { setDetailsVisible(false) }
+        val state = projectionOf(open, closed).snapshot(
+            VaultFilter(), nowMillis = 5_000L,
+            revealedIds = setOf(open.getListId(), closed.getListId()),
+            concealed = { !it.areDetailsVisible() }
+        )
+        val shown = state.cards.single { it.id == open.getListId() }
+        assertTrue(shown.detailsVisible)
+        assertTrue(shown.revealed)
+        assertNotNull(shown.token)
+        assertTrue(state.cards.single { it.id == closed.getListId() }.token == null)
+    }
+
+    @Test
+    fun aHiddenEntryIsMaskedWithoutAnyHostPolicy() {
+        // The rule used to live only in Android's `concealed` lambda, so the desktop client rendered
+        // an entry hidden on the phone in full: code, tags, artwork and copy affordances. The frame
+        // now owns it, and a host policy can add to it but never turn it off.
+        val hidden = totp(label = "alice").apply {
+            setHiddenLabel("alice@example.com"); setDetailsVisible(false)
+        }
+        val hiddenState = projectionOf(hidden).snapshot(
+            VaultFilter(), nowMillis = 5_000L, revealedIds = setOf(hidden.getListId())
+        )
+        val masked = hiddenState.cards.single()
+        assertFalse(masked.detailsVisible)
+        assertNull(masked.token)
+        assertNull(masked.previousToken)
+        assertNull(masked.detailLabel)
+        assertNull(masked.revealedContent)
+        assertFalse(masked.revealed)
+        assertFalse(masked.copyable)
+        assertFalse(masked.canCopyAccount)
+        assertFalse(masked.canEditPassword)
+        assertEquals(emptyList<String>(), masked.tags)
+        assertEquals("", masked.thumbnailName)
+        // An explicit host policy of "nothing is concealed" cannot unmask it either.
+        val defeated = projectionOf(hidden).snapshot(
+            VaultFilter(), nowMillis = 5_000L, revealedIds = setOf(hidden.getListId()),
+            concealed = { false }
+        ).cards.single()
+        assertFalse(defeated.detailsVisible)
+        assertNull(defeated.token)
+        // A visible entry beside it is untouched, so the rule is per row.
+        val open = totp(issuer = "GitLab", label = "bob")
+        val both = projectionOf(hidden, open).snapshot(VaultFilter(), nowMillis = 5_000L)
+        assertTrue(both.cards.single { it.id == open.getListId() }.detailsVisible)
+        assertNotNull(both.cards.single { it.id == open.getListId() }.token)
+    }
+
+    @Test
+    fun theFrameAttachesTheDetailLabelOnlyToRevealedRows() {
+        val open = totp(label = "alice").apply {
+            setHiddenLabel("alice@example.com"); setDetailsVisible(true)
+        }
+        val closed = totp(label = "bob").apply {
+            setHiddenLabel("bob@example.com"); setDetailsVisible(false)
+        }
+        val state = projectionOf(open, closed).snapshot(
+            VaultFilter(), nowMillis = 5_000L,
+            revealedIds = setOf(open.getListId(), closed.getListId()),
+            concealed = { !it.areDetailsVisible() },
+            detailLabel = VaultCards::detailLabel
+        )
+        // A revealed row carries the shared rule's line; the host no longer copies cards to add it.
+        assertEquals("alice@example.com", state.cards.single { it.id == open.getListId() }.detailLabel)
+        // A concealed row keeps no auxiliary line even when it is in the revealed set.
+        assertNull(state.cards.single { it.id == closed.getListId() }.detailLabel)
+        // A revealed row whose rule yields nothing keeps null rather than an empty string.
+        val plain = totp(label = "carol")
+        val plainState = projectionOf(plain).snapshot(
+            VaultFilter(), nowMillis = 5_000L, revealedIds = setOf(plain.getListId()),
+            detailLabel = VaultCards::detailLabel
+        )
+        assertNull(plainState.cards.single().detailLabel)
+    }
+
+    @Test
+    fun theDetailLabelRuleCoversHiddenLabelsAndSshSummaries() {
+        val plain = totp()
+        assertEquals("", VaultCards.detailLabel(plain))
+        plain.setHiddenLabel("alice@example.com")
+        assertEquals("alice@example.com", VaultCards.detailLabel(plain))
+        val key = ManualEntryInput(
+            type = Entry.OTPType.SSH_KEY, label = "Server", secret = "private key",
+            publicKey = "public key",
+            sshHost = "host.example.com", sshPort = "2222", sshUser = "deploy"
+        ).build()
+        assertTrue(VaultCards.detailLabel(key).contains("host.example.com"))
     }
 }

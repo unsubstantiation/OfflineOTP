@@ -1,5 +1,6 @@
 package com.fairuniversal.offlineotp.desktop.control
 
+import com.fairuniversal.offlineotp.Utilities.ExpiringClipboard
 import com.fairuniversal.offlineotp.Database.Entry
 import com.fairuniversal.offlineotp.Utilities.ScreenTimerController
 import com.fairuniversal.offlineotp.desktop.storage.DesktopStorage
@@ -130,7 +131,7 @@ class DesktopEntryCopyTest {
             val reopened = h.controller.openVault("test-password") as VaultController.Session.Loaded
             val persisted = DesktopVaultState(reopened.key)
             persisted.load(reopened.entries)
-            try { assertEquals(frequency + 1, persisted.snapshot().single().getUsedFrequency()) }
+            try { assertEquals(frequency + 1, persisted.entries().single().getUsedFrequency()) }
             finally { persisted.lock() }
         } finally { h.close() }
     }

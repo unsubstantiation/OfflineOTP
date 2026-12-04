@@ -45,6 +45,47 @@ class DesktopCardDisplayAtomicTest {
             assertTrue(controller.savedHideIssuer()); assertEquals(20, controller.savedLabelSizeSp())
         } finally { dir.deleteRecursively() }
     }
+    @Test fun savingTheDialogKeepsAnImportedGestureThisHostCannotPerform() {
+        // A preferences document from the phone stores `copy_background`: copy the code and step aside.
+        // The desktop can only copy, but saving its display dialog must not replace the token with
+        // `COPY` — that would take the phone's gesture away the next time the same vault opens there.
+        val dir = Files.createTempDirectory("tap-token-").toFile()
+        try {
+            val storage = DesktopStorage.open(dir)
+            storage.preferences.putString(PreferencesExport.UI_TAP_SINGLE, "copy_background")
+            storage.preferences.putString(PreferencesExport.UI_TAP_DOUBLE, "SEND_KEYSTROKES")
+            val controller = VaultController(storage)
+            assertEquals(PortableTapMode.COPY, controller.savedTapSingle())
+            assertEquals(PortableTapMode.COPY, controller.savedTapDouble())
+            assertTrue(controller.trySaveCardDisplaySelection(selection().copy(
+                tapSingle = PortableTapMode.COPY, tapDouble = PortableTapMode.COPY)))
+            assertEquals("copy_background", storage.preferences.getString(PreferencesExport.UI_TAP_SINGLE, ""))
+            assertEquals("SEND_KEYSTROKES", storage.preferences.getString(PreferencesExport.UI_TAP_DOUBLE, ""))
+            // Choosing something else is a real change and replaces the stored gesture.
+            assertTrue(controller.trySaveCardDisplaySelection(selection().copy(
+                tapSingle = PortableTapMode.REVEAL, tapDouble = PortableTapMode.REVEAL)))
+            assertEquals("REVEAL", storage.preferences.getString(PreferencesExport.UI_TAP_SINGLE, ""))
+            assertEquals("REVEAL", storage.preferences.getString(PreferencesExport.UI_TAP_DOUBLE, ""))
+            assertEquals(PortableTapMode.REVEAL, VaultController(DesktopStorage.open(dir)).savedTapSingle())
+        } finally { dir.deleteRecursively() }
+    }
+
+    @Test fun aStoredLabelSizeIsReadThroughTheSharedRule() {
+        // The setting is either 0 ("no explicit size") or a size in the supported band; an imported or
+        // older value outside the band is clamped, as the phone and the iPhone now read it, instead of
+        // being thrown away.
+        val dir = Files.createTempDirectory("label-size-").toFile()
+        try {
+            val storage = DesktopStorage.open(dir)
+            val controller = VaultController(storage)
+            val key = PreferencesExport.UI_LABEL_SIZE_SP
+            for ((stored, read) in listOf(0 to 0, 18 to 18, 14 to 14, 7 to 12, 99 to 24, -3 to 0)) {
+                storage.preferences.putInt(key, stored)
+                assertEquals("stored $stored", read, controller.savedLabelSizeSp())
+            }
+        } finally { dir.deleteRecursively() }
+    }
+
     @Test fun atomicCallbackNeverFallsBackToIndividualWritesAndChecksLifetimeAfterCommit() {
         val state = DesktopVaultState(javax.crypto.spec.SecretKeySpec(ByteArray(32), "AES"))
         var fail = true; var batches = 0; var applied = 0

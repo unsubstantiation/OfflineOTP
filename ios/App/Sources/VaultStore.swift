@@ -712,9 +712,12 @@ public final class VaultStore: ObservableObject {
         return raw != "false"
     }
 
+    /// The shared rule reads a stored label size: `0` (or a missing or negative value) means "no
+    /// explicit size" and anything else is clamped into the supported band of 12 to 24 sp. This used to
+    /// reset an out-of-band value to 0 instead, so a size an import or an older build had left at 7 or
+    /// 99 disappeared here while the phone and the desktop clamped it.
     private static func storedLabelSizeSp(_ raw: Int?) -> Int {
-        guard let raw, raw == 0 || (12...24).contains(raw) else { return 0 }
-        return raw
+        Int(PortableTapMode.companion.normalizeLabelSizeSp(value: Int32(clamping: raw ?? 0)))
     }
 
     private static func storedThumbnailSizeDp(_ raw: Int?) -> Int {
@@ -733,11 +736,26 @@ public final class VaultStore: ObservableObject {
     }
 
     private static func storedTapMode(_ raw: String?, fallback: String) -> String {
-        guard let candidate = raw?.uppercased(),
-              ["NOTHING", "REVEAL", "COPY"].contains(candidate) else {
-            return fallback
-        }
+        guard let candidate = raw?.uppercased() else { return fallback }
+        // The phone's two further copy gestures — copy in the background, send keystrokes to the
+        // previous app — are copies this host cannot perform. `PortableTapMode.fromName` reads them
+        // as COPY for every host that shares it; treating them as unknown here is what made an
+        // imported copy-on-tap reveal the code instead.
+        if candidate == "COPY_BACKGROUND" || candidate == "SEND_KEYSTROKES" { return "COPY" }
+        guard ["NOTHING", "REVEAL", "COPY"].contains(candidate) else { return fallback }
         return candidate
+    }
+
+    /// The token to persist for a chosen gesture: `COPY` keeps a stored gesture this host cannot
+    /// perform (the phone's copy-in-the-background and keystroke send), as `PortableTapMode.storeToken`
+    /// does for the other hosts.
+    private static func storedTapToken(_ chosen: String, existing: String?) -> String {
+        guard let current = existing?.uppercased() else { return chosen }
+        if chosen == "COPY", current == "COPY_BACKGROUND" || current == "SEND_KEYSTROKES",
+           let existing, !existing.isEmpty {
+            return existing
+        }
+        return chosen
     }
 
     private static func storedTokenGroupSize(_ raw: Int?) -> Int {
@@ -884,14 +902,16 @@ public final class VaultStore: ObservableObject {
     public func setTapSingle(_ mode: String) {
         let resolved = VaultStore.storedTapMode(mode, fallback: "REVEAL")
         tapSingle = resolved
-        settings.setString(VaultStore.tapSingleSettingKey, resolved)
+        settings.setString(VaultStore.tapSingleSettingKey,
+            VaultStore.storedTapToken(resolved, existing: settings.string(VaultStore.tapSingleSettingKey)))
     }
 
     /// Persists the double-tap card action (`NOTHING`, `REVEAL`, or `COPY`).
     public func setTapDouble(_ mode: String) {
         let resolved = VaultStore.storedTapMode(mode, fallback: "NOTHING")
         tapDouble = resolved
-        settings.setString(VaultStore.tapDoubleSettingKey, resolved)
+        settings.setString(VaultStore.tapDoubleSettingKey,
+            VaultStore.storedTapToken(resolved, existing: settings.string(VaultStore.tapDoubleSettingKey)))
     }
 
     /// Persists whether issuer titles stay concealed on unrevealed rows (`ui_hide_issuer`).
@@ -2136,15 +2156,6 @@ public final class VaultStore: ObservableObject {
         }
         guard add(entry) else { return .rejected("NOT_ADDED") }
         return .added
-    }
-
-    /// The name a confirmation asks about: the label, or the issuer when the label is blank — the
-    /// rule both other clients use when they name an entry in a prompt.
-    public static func displayName(_ entry: Entry) -> String {
-        let label = entry.label.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !label.isEmpty { return label }
-        let issuer = entry.issuer.trimmingCharacters(in: .whitespacesAndNewlines)
-        return issuer.isEmpty ? "this entry" : issuer
     }
 
     /// The folder this store reads and writes, for the diagnostics line on the lock screen.

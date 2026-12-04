@@ -7,6 +7,7 @@ import com.fairuniversal.offlineotp.Utilities.TokenCalculator
 import com.fairuniversal.offlineotp.View.EntryListPresentation
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -322,14 +323,16 @@ class VaultPresenterTest {
         presenter.lock()
     }
 
+    // `details_visible` defaults to false and the shared frame now conceals such a row, so the
+    // fixtures behind the reveal/copy/rollover tests start visible, the state those tests describe.
     private fun totp(issuer: String, label: String, tags: List<String> = emptyList()) =
         Entry(
             Entry.OTPType.TOTP, secret, 30, 6, issuer, label,
             TokenCalculator.HashAlgorithm.SHA1, ArrayList(tags)
-        )
+        ).apply { setDetailsVisible(true) }
 
     private fun note(label: String = "Recovery", body: String = "backup codes") =
-        Entry(Entry.OTPType.NOTE, body, "Notes", label, ArrayList(), "")
+        Entry(Entry.OTPType.NOTE, body, "Notes", label, ArrayList(), "").apply { setDetailsVisible(true) }
 
     private class Harness(
         list: EntryList,
@@ -361,6 +364,54 @@ class VaultPresenterTest {
         val list = EntryList()
         for (entry in entries) list.addEntry(entry, false)
         return Harness(list, initialFilter)
+    }
+
+    @Test
+    fun aRowHiddenOnThePhoneIsMaskedUntilTheDesktopRevealsItAndPersistsTheChoice() {
+        // End-to-end for the desktop host: the frame conceals a row whose `details_visible` is
+        // false, and the row's only remaining command must actually work — the desktop host
+        // persists visibility through `revealChanged`, so one reveal writes the flag and the frame
+        // then shows the code. Before the frame owned the rule the desktop showed such a row in
+        // full; without this path it would show a Reveal button that does nothing.
+        val hidden = totp("GitHub", "alice").apply { setDetailsVisible(false) }
+        val list = EntryList().apply { addEntry(hidden, false) }
+        val writes = ArrayList<Pair<Long, Boolean>>()
+        val presenter = VaultPresenter(
+            projection = VaultProjection(list, EntryListPresentation(list)),
+            initialFilter = VaultFilter(combination = VaultFilterCombination.SEARCH_AND_TAGS),
+            copyCode = { },
+            sortSelected = { },
+            lockVault = { },
+            onChange = { },
+            revealChanged = { id, visible ->
+                writes.add(id to visible)
+                val target = list.getEntries().firstOrNull { it.getListId() == id }
+                if (target == null) false else {
+                    target.setDetailsVisible(visible); true
+                }
+            }
+        )
+        val concealed = presenter.frame(1_000L).cards.single()
+        assertFalse(concealed.detailsVisible)
+        assertNull(concealed.token)
+        val actions = presenter.actions()
+        val commands = vaultCardContent(concealed, VaultStrings.English, VaultAppearance(), actions)
+        // A concealed row offers no value-bearing command, and keeps exactly one way back.
+        assertEquals(listOf("reveal"), commands.actions.map { it.key })
+
+        dispatchVaultCardCommand(concealed, "reveal", actions)
+        assertEquals(listOf(hidden.getListId() to true), writes)
+        assertTrue(hidden.areDetailsVisible())
+        val shown = presenter.frame(2_000L).cards.single()
+        assertTrue(shown.detailsVisible)
+        assertTrue(shown.revealed)
+        assertNotNull(shown.token)
+
+        // Hiding again writes the flag back, so the choice the desktop made is the one the phone reads.
+        dispatchVaultCardCommand(shown, "reveal", actions)
+        assertEquals(listOf(hidden.getListId() to true, hidden.getListId() to false), writes)
+        assertFalse(hidden.areDetailsVisible())
+        assertFalse(presenter.frame(3_000L).cards.single().detailsVisible)
     }
 
     @Test
@@ -509,7 +560,7 @@ class VaultPresenterTest {
         assertTrue(harness.copied.isEmpty())
         // An mOTP entry with no PIN is the other case: it has a token slot but nothing copyable.
         val motp = Entry(Entry.OTPType.MOTP, secret, 30, 6, "mOTP", "pinned",
-            TokenCalculator.HashAlgorithm.SHA1, ArrayList()).apply { updateOTPAt(0L, true) }
+            TokenCalculator.HashAlgorithm.SHA1, ArrayList()).apply { updateOTPAt(0L, true); setDetailsVisible(true) }
         val pinned = harnessOf(motp)
         val card = pinned.presenter.frame(0L).cards.single()
         assertTrue(card.pinRequired)

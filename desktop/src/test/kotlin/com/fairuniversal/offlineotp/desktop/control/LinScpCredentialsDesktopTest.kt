@@ -44,7 +44,7 @@ class LinScpCredentialsDesktopTest {
         assertTrue(editor.add(sshEntry))
 
         val exportedBytes = LinScpCredentials.exportVault(
-            state.snapshot(),
+            state.entries(),
             "linscp-interchange-pass"
         )
 
@@ -60,7 +60,7 @@ class LinScpCredentialsDesktopTest {
                 exportedBytes
             )
         )
-        val restoredEntries = state2.snapshot()
+        val restoredEntries = state2.entries()
         assertEquals(2, restoredEntries.size)
         assertTrue(restoredEntries.any { it.isSshKey() && it.getLabel() == "Router Key" })
         assertTrue(restoredEntries.any { it.isPassword() && it.getLabel() == "Core Router" })

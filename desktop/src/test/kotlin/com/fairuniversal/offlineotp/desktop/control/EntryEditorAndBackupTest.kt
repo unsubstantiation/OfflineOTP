@@ -71,7 +71,7 @@ class EntryEditorAndBackupTest {
         val other = VaultController(DesktopStorage.open(Files.createTempDirectory("privacy-backup-").toFile()))
         val otherState = DesktopVaultState((other.createVault(password) as VaultController.Session.Loaded).key)
         assertEquals(3, BackupCoordinator(other, otherState).restoreEncrypted(password, backup))
-        assertEquals(listOf(false, true, true), otherState.snapshot().map { it.areDetailsVisible() })
+        assertEquals(listOf(false, true, true), otherState.entries().map { it.areDetailsVisible() })
         assertTrue(BlockedVaultDirectory.block(dir))
         try {
             assertFalse(editor.setDetailsVisible(otp, true))
@@ -99,9 +99,9 @@ class EntryEditorAndBackupTest {
         val reopened = VaultController(DesktopStorage.open(dir)).openVault(password) as VaultController.Session.Loaded
         assertEquals("secret", reopened.entries[0].getPasswordFields().value("password"))
         assertTrue(csv.contentEquals(reopened.entries[1].exportPasswordArchive()))
-        assertEquals(EntryEditor.TokenCopyResult.Unavailable, editor.copyPassword(state.snapshot()[0]))
-        assertTrue(editor.setDetailsVisible(state.snapshot()[0], true))
-        assertEquals("secret", (editor.copyPassword(state.snapshot()[0]) as EntryEditor.TokenCopyResult.Copied).token)
+        assertEquals(EntryEditor.TokenCopyResult.Unavailable, editor.copyPassword(state.entries()[0]))
+        assertTrue(editor.setDetailsVisible(state.entries()[0], true))
+        assertEquals("secret", (editor.copyPassword(state.entries()[0]) as EntryEditor.TokenCopyResult.Copied).token)
         val vaultFile = File(dir, Constants.FILENAME_DATABASE)
         assertFalse(String(vaultFile.readBytes(), Charsets.ISO_8859_1).contains("secret"))
         assertTrue(BlockedVaultDirectory.block(dir))
@@ -110,7 +110,7 @@ class EntryEditorAndBackupTest {
                 "name,url,username,password\nother,https://other.test,bob,newsecret\n".toByteArray(),
                 "other.csv", com.fairuniversal.offlineotp.Utilities.PasswordImport.Mode.INDIVIDUAL)
             assertEquals(null, editor.importEntries(more))
-            assertEquals(2, state.snapshot().size)
+            assertEquals(2, state.entries().size)
         } finally { assertTrue(BlockedVaultDirectory.restore(dir)) }
     }
 
@@ -162,7 +162,7 @@ class EntryEditorAndBackupTest {
         assertTrue(editor.add(entry("Issuer A", "alice")))
         assertTrue(editor.add(entry("Issuer B", "bob")))
         assertTrue(editor.removeAt(0))
-        assertEquals(1, state.snapshot().size)
+        assertEquals(1, state.entries().size)
 
         val reopened = VaultController(DesktopStorage.open(dir)).openVault(password)
                 as VaultController.Session.Loaded
@@ -178,7 +178,7 @@ class EntryEditorAndBackupTest {
         assertTrue(editor.add(original))
         val replacement = entry("Issuer A", "alice-renamed")
         assertTrue(editor.replace(original, replacement))
-        assertEquals("alice-renamed", state.snapshot().single().getLabel())
+        assertEquals("alice-renamed", state.entries().single().getLabel())
         val reopened = VaultController(DesktopStorage.open(dir)).openVault(password)
                 as VaultController.Session.Loaded
         assertEquals("alice-renamed", reopened.entries.single().getLabel())
@@ -194,17 +194,17 @@ class EntryEditorAndBackupTest {
         // The default is a merge (Android's "Replace existing entries" switch starts off), so a
         // vault restored from its own backup gains nothing and keeps its entries.
         assertEquals(0, coordinator.restoreEncrypted(password, blob))
-        assertEquals(1, state.snapshot().size)
+        assertEquals(1, state.entries().size)
         assertEquals(1, coordinator.restoreEncrypted(password, blob, replace = true))
-        assertEquals(1, state.snapshot().size)
-        assertEquals("Issuer", state.snapshot()[0].getIssuer())
+        assertEquals(1, state.entries().size)
+        assertEquals("Issuer", state.entries()[0].getIssuer())
     }
 
     @Test
     fun headerlessPre063BackupIsRejectedWithoutChangingTheVault() {
         val (dir, controller, state) = harness()
         assertTrue(EntryEditor(controller, state).add(entry("Existing", "alice")))
-        val before = VaultJson.entriesToString(state.snapshot())
+        val before = VaultJson.entriesToString(state.entries())
         val vaultFile = File(dir, Constants.FILENAME_DATABASE)
         val beforeBytes = vaultFile.readBytes()
         val document = VaultJson.entriesToString(listOf(entry("Old backup", "bob")))
@@ -224,7 +224,7 @@ class EntryEditorAndBackupTest {
             // Authentication as a current-format backup must fail; there is no legacy fallback.
         }
 
-        assertEquals(before, VaultJson.entriesToString(state.snapshot()))
+        assertEquals(before, VaultJson.entriesToString(state.entries()))
         assertTrue("a failed restore rewrote the vault", beforeBytes.contentEquals(vaultFile.readBytes()))
         val reopened = controller.openVault(password) as VaultController.Session.Loaded
         assertEquals(before, VaultJson.entriesToString(reopened.entries))
@@ -247,8 +247,8 @@ class EntryEditorAndBackupTest {
         val other = VaultController(DesktopStorage.open(otherDir))
         val otherState = DesktopVaultState((other.createVault(password) as VaultController.Session.Loaded).key)
         assertEquals(1, BackupCoordinator(other, otherState).restoreEncrypted(password, backup))
-        assertEquals(publicKey, otherState.snapshot().single().getSshKeys().publicKey)
-        assertEquals(privateKey, otherState.snapshot().single().getSshKeys().privateKey)
+        assertEquals(publicKey, otherState.entries().single().getSshKeys().publicKey)
+        assertEquals(privateKey, otherState.entries().single().getSshKeys().privateKey)
     }
 
     @Test
@@ -274,13 +274,13 @@ class EntryEditorAndBackupTest {
         val other = VaultController(DesktopStorage.open(otherDir))
         val otherState = DesktopVaultState((other.createVault(password) as VaultController.Session.Loaded).key)
         assertEquals(2, BackupCoordinator(other, otherState).restoreEncrypted(password, backup))
-        val restored = otherState.snapshot().first { it.getLabel() == "Server" }.getSshConnection()!!
+        val restored = otherState.entries().first { it.getLabel() == "Server" }.getSshConnection()!!
         assertEquals("server.example", restored.host)
         assertEquals(2222, restored.port)
         assertEquals("alice", restored.username)
         assertEquals("s3cret", restored.password)
         assertEquals("alice@server.example:2222", restored.summary())
-        val plain = otherState.snapshot().first { it.getLabel() == "Other" }
+        val plain = otherState.entries().first { it.getLabel() == "Other" }
         assertEquals(null, plain.getSshConnection())
     }
 
@@ -313,8 +313,8 @@ class EntryEditorAndBackupTest {
             assertFalse(editor.add(added))
             assertFalse(editor.replace(original, replacement))
             assertFalse(editor.removeAt(0))
-            assertEquals(1, state.snapshot().size)
-            assertEquals("original", state.snapshot().single().getNote())
+            assertEquals(1, state.entries().size)
+            assertEquals("original", state.entries().single().getNote())
         } finally {
             assertTrue(BlockedVaultDirectory.restore(dir))
         }
@@ -338,7 +338,7 @@ class EntryEditorAndBackupTest {
         val other = VaultController(DesktopStorage.open(otherDir))
         val otherState = DesktopVaultState((other.createVault(password) as VaultController.Session.Loaded).key)
         assertEquals(1, BackupCoordinator(other, otherState).restoreEncrypted(password, backup))
-        assertEquals(note.getNote(), otherState.snapshot().single().getNote())
+        assertEquals(note.getNote(), otherState.entries().single().getNote())
     }
 
     @Test
@@ -381,7 +381,7 @@ class EntryEditorAndBackupTest {
         val coordinator = BackupCoordinator(controller, state)
         val document = VaultJson.entriesToString(listOf(entry("Imported", "bob")))
         val encrypted = EncryptedBackupCodec.seal(password, document)
-        val before = VaultJson.entriesToString(state.snapshot())
+        val before = VaultJson.entriesToString(state.entries())
 
         assertTrue(BlockedVaultDirectory.block(dir))
         try {
@@ -391,7 +391,7 @@ class EntryEditorAndBackupTest {
                     restore()
                     throw AssertionError("restore unexpectedly succeeded")
                 } catch (expected: IllegalStateException) {
-                    assertEquals(before, VaultJson.entriesToString(state.snapshot()))
+                    assertEquals(before, VaultJson.entriesToString(state.entries()))
                 }
             }
         } finally {
@@ -406,13 +406,13 @@ class EntryEditorAndBackupTest {
         val (_, controller, state) = harness()
         assertTrue(EntryEditor(controller, state).add(entry("Existing", "alice")))
         val coordinator = BackupCoordinator(controller, state)
-        val before = VaultJson.entriesToString(state.snapshot())
+        val before = VaultJson.entriesToString(state.entries())
         for (document in listOf("[]", "not json")) {
             try {
                 coordinator.restoreEncrypted(password, EncryptedBackupCodec.seal(password, document))
                 throw AssertionError("invalid backup accepted")
             } catch (expected: RuntimeException) {
-                assertEquals(before, VaultJson.entriesToString(state.snapshot()))
+                assertEquals(before, VaultJson.entriesToString(state.entries()))
             }
         }
     }
@@ -421,7 +421,7 @@ class EntryEditorAndBackupTest {
     fun duplicateAccountIdentitiesAreRejectedWithoutLosingEitherVault() {
         val (_, controller, state) = harness()
         assertTrue(EntryEditor(controller, state).add(entry("Existing", "alice")))
-        val before = VaultJson.entriesToString(state.snapshot())
+        val before = VaultJson.entriesToString(state.entries())
         val first = entry("Duplicate", "bob")
         val second = entry("Duplicate", "bob")
         first.setUsedFrequency(1)
@@ -433,7 +433,7 @@ class EntryEditorAndBackupTest {
         } catch (expected: IllegalArgumentException) {
             assertEquals("Backup contains duplicate accounts", expected.message)
         }
-        assertEquals(before, VaultJson.entriesToString(state.snapshot()))
+        assertEquals(before, VaultJson.entriesToString(state.entries()))
         val reopened = controller.openVault(password) as VaultController.Session.Loaded
         assertEquals(before, VaultJson.entriesToString(reopened.entries))
     }
@@ -466,7 +466,7 @@ class EntryEditorAndBackupTest {
 
         assertEquals(BackupCoordinator.ImportResult.NotRecognized,
             coordinator.importQrImage(ByteArray(8)))
-        assertEquals(0, state.snapshot().size)
+        assertEquals(0, state.entries().size)
     }
 
     @Test
@@ -499,7 +499,7 @@ class EntryEditorAndBackupTest {
         assertTrue(blocked is BackupCoordinator.ImportResult.DuplicateIssuerRejected)
         assertEquals("Example",
             (blocked as BackupCoordinator.ImportResult.DuplicateIssuerRejected).issuer)
-        assertEquals(1, state.snapshot().size)
+        assertEquals(1, state.entries().size)
 
         // The allowing policy imports the second account under the same issuer.
         val allowing = BackupCoordinator(controller, state,
@@ -507,7 +507,7 @@ class EntryEditorAndBackupTest {
             duplicateIssuerPolicy = BackupCoordinator.DuplicateIssuerPolicy { true })
         val result = allowing.importQrImage(ByteArray(8))
         assertEquals(1, (result as BackupCoordinator.ImportResult.Imported).count)
-        assertEquals(2, state.snapshot().size)
+        assertEquals(2, state.entries().size)
     }
 
     @Test
@@ -522,7 +522,7 @@ class EntryEditorAndBackupTest {
             assertEquals(BackupCoordinator.ImportResult.PersistenceFailed,
                 coordinator.importQrImage(ByteArray(8)))
             // The rolled-back in-memory state must not diverge from the untouched vault.
-            assertEquals(0, state.snapshot().size)
+            assertEquals(0, state.entries().size)
         } finally {
             assertTrue(BlockedVaultDirectory.restore(dir))
         }
@@ -543,7 +543,7 @@ class EntryEditorAndBackupTest {
         assertTrue(first is BackupCoordinator.ImportResult.MigrationPart)
         assertEquals(1, (first as BackupCoordinator.ImportResult.MigrationPart).received)
         assertEquals(2, first.expected)
-        assertEquals(0, state.snapshot().size) // nothing committed for a partial batch
+        assertEquals(0, state.entries().size) // nothing committed for a partial batch
 
         // A non-migration QR cannot join an open batch (Android parity).
         assertEquals(
@@ -553,7 +553,7 @@ class EntryEditorAndBackupTest {
 
         val done = coordinator.importQrImage(ByteArray(8))
         assertEquals(2, (done as BackupCoordinator.ImportResult.Imported).count)
-        assertEquals(listOf("first", "second"), state.snapshot().map { it.getLabel() })
+        assertEquals(listOf("first", "second"), state.entries().map { it.getLabel() })
     }
 
     @Test
@@ -571,7 +571,7 @@ class EntryEditorAndBackupTest {
 
         coordinator.cancelMigrationImport()
         assertFalse(coordinator.migrationInProgress())
-        assertEquals(0, state.snapshot().size)
+        assertEquals(0, state.entries().size)
     }
 
     /** Returns fixed decoded text once per image, like scanning successive image files. */
@@ -723,7 +723,7 @@ class EntryEditorAndBackupTest {
             assertTrue(BlockedVaultDirectory.block(dir))
             try {
                 assertFalse(editor.remove(second))
-                assertEquals(2, state.snapshot().size)
+                assertEquals(2, state.entries().size)
                 assertEquals("Alpha", second.getIssuer())
             } finally { assertTrue(BlockedVaultDirectory.restore(dir)) }
             state.ui().search("alice")
@@ -731,7 +731,7 @@ class EntryEditorAndBackupTest {
             assertFalse(editor.remove(second))
             val reopened = controller.openVault(password) as VaultController.Session.Loaded
             assertEquals(listOf("Zebra"), reopened.entries.map { it.getIssuer() })
-            assertEquals(listOf(first), state.snapshot())
+            assertEquals(listOf(first), state.entries())
         } finally { dir.deleteRecursively() }
     }
 
@@ -750,7 +750,7 @@ class EntryEditorAndBackupTest {
             assertFalse(editor.advanceHotp(detached))
             assertFalse(editor.remove(detached))
             assertEquals(4L, live.getCounter())
-            assertEquals(1, state.snapshot().size)
+            assertEquals(1, state.entries().size)
             state.lock()
             assertFalse(editor.advanceHotp(live))
             assertFalse(editor.remove(live))
@@ -799,24 +799,24 @@ class EntryEditorAndBackupTest {
             assertTrue(controller.save(state.key, loaded))
             state.load(loaded)
             assertEquals(com.fairuniversal.offlineotp.Utilities.InputPolicy.MAX_ENTRIES,
-                state.snapshot().size)
+                state.entries().size)
 
             // One more manual entry is refused, and the vault keeps its size.
             val extra = entry("Overflow", "overflow")
             assertFalse(editor.add(extra))
             extra.destroy()
             assertEquals(com.fairuniversal.offlineotp.Utilities.InputPolicy.MAX_ENTRIES,
-                state.snapshot().size)
+                state.entries().size)
 
             // An import that would exceed the ceiling is rejected as a whole, not truncated.
             val batch = arrayListOf(entry("Batch", "one"), entry("Batch", "two"))
             assertEquals(null, editor.importEntries(batch))
             assertEquals(com.fairuniversal.offlineotp.Utilities.InputPolicy.MAX_ENTRIES,
-                state.snapshot().size)
+                state.entries().size)
             // Nothing from the rejected batch was published, so it owns (and wipes) its entries.
-            assertEquals(0, batch.count { candidate -> state.snapshot().any { it === candidate } })
+            assertEquals(0, batch.count { candidate -> state.entries().any { it === candidate } })
         } finally {
-            state.snapshot().forEach { it.destroy() }
+            state.entries().forEach { it.destroy() }
             dir.deleteRecursively()
         }
     }
@@ -829,14 +829,14 @@ class EntryEditorAndBackupTest {
             val before = System.currentTimeMillis()
             val incoming = arrayListOf(entry("New", "one"))
             assertEquals(1, editor.importEntries(incoming))
-            val imported = state.snapshot().single()
+            val imported = state.entries().single()
             // Android sets last-used for an imported entry so a "last used" list leads with it.
             assertTrue(imported.getLastUsed() >= before)
             assertTrue(imported.getLastUsed() <= System.currentTimeMillis())
             state.ui().sort(Constants.SortMode.LAST_USED)
             assertEquals("one", state.ui().rows().get(0).getLabel())
         } finally {
-            state.snapshot().forEach { it.destroy() }
+            state.entries().forEach { it.destroy() }
             dir.deleteRecursively()
         }
     }
@@ -867,7 +867,7 @@ class EntryEditorAndBackupTest {
             assertFalse(editor.move(0, 1))
             val stillSorted = controller.openVault(password) as VaultController.Session.Loaded
             assertEquals(listOf("bob", "charlie"), stillSorted.entries.map { it.getLabel() })
-        } finally { state.snapshot().forEach { it.destroy() }; dir.deleteRecursively() }
+        } finally { state.entries().forEach { it.destroy() }; dir.deleteRecursively() }
     }
 
     @Test
@@ -885,8 +885,8 @@ class EntryEditorAndBackupTest {
             // Merging (the default) adds only the new entry, first, and keeps the existing one's
             // metadata, as Android's merge branch does.
             assertEquals(1, BackupCoordinator(controller, state).restoreEncrypted(password, backup))
-            assertEquals(listOf("bob", "alice"), state.snapshot().map { it.getLabel() })
-            val kept = state.snapshot().first { it.getLabel() == "alice" }
+            assertEquals(listOf("bob", "alice"), state.entries().map { it.getLabel() })
+            val kept = state.entries().first { it.getLabel() == "alice" }
             assertEquals(1_234L, kept.getLastUsed())
             assertEquals(9L, kept.getUsedFrequency())
             val reopened = controller.openVault(password) as VaultController.Session.Loaded
@@ -895,8 +895,8 @@ class EntryEditorAndBackupTest {
             // A replace installs the document as-is and zeroizes the entry it dropped.
             assertEquals(2, BackupCoordinator(controller, state)
                 .restoreEncrypted(password, backup, replace = true))
-            assertEquals(listOf("alice", "bob"), state.snapshot().map { it.getLabel() })
-        } finally { state.snapshot().forEach { it.destroy() }; dir.deleteRecursively() }
+            assertEquals(listOf("alice", "bob"), state.entries().map { it.getLabel() })
+        } finally { state.entries().forEach { it.destroy() }; dir.deleteRecursively() }
     }
 
 }

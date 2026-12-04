@@ -5,9 +5,9 @@ Each one was code that existed but did not reach the user as documented:
 * **Android's removal prompt erased the entry's name when the label was blank.** The dialog asked
   *Are you sure you want to remove the account "%1$s"?* with `entry.getLabel()`, so an entry whose
   identity is its issuer — the normal case for a scanned account — asked to remove the account "".
-  The desktop (`removalConfirmationMessage`) and iOS (`VaultStore.displayName`) prompts already
-  fall back to the issuer; Android's now shares `Entry.privacyTitle()`, so all three name the entry
-  the same way.
+  The desktop and iOS ask the shared question (`VaultDeletePrompt.question`), which
+  falls back to the issuer; Android's now shares `Entry.privacyTitle()`, so all three name the entry
+  the same way. The Apple store's own copy of the rule named no prompt and is gone.
 
 * **iOS kept per-tag counts that no view showed.** `VaultStore.tagCounts(for:)` existed (and is
   used for `tags(for:)` ordering), but `TagStrip` rendered a bare `TagChip(title: tag)`, so the
@@ -64,10 +64,73 @@ class AndroidRemovalPromptNamesTheEntryTest(unittest.TestCase):
         entry = ENTRY.read_text(encoding="utf-8")
         self.assertIn("fun privacyTitle(): String = label.ifBlank { issuer }", entry)
 
-    def test_the_other_clients_already_fall_back_to_the_issuer(self):
-        ios = (ROOT / "ios/App/Sources/VaultStore.swift").read_text(encoding="utf-8")
-        self.assertIn("public static func displayName(_ entry: Entry) -> String", ios)
-        self.assertIn('return issuer.isEmpty ? "this entry" : issuer', ios)
+    def test_the_other_clients_fall_back_to_the_issuer_too(self):
+        surfaces = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultOperationSurfaces.kt").read_text(encoding="utf-8")
+        self.assertIn("val name = label.ifBlank { issuer }", surfaces)
+        dialogs = (ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultDialogs.kt").read_text(encoding="utf-8")
+        self.assertIn("VaultDeletePrompt.question(name)", dialogs)
+
+
+class IosDeletePromptHasNoCopyOfTheRuleTest(unittest.TestCase):
+    """The Apple client's delete prompt is the shared surface, so its Swift copy named nothing.
+
+    `VaultStore.displayName(_:)` documented itself as *the name a confirmation asks about*, but no
+    confirmation called it: iOS shows the shared vault and deletes through the shared surface. It was
+    kept alive only by its own store test, so the rule existed in four places while three were read —
+    and the guards that compared them treated the dead copy as the iPhone's live behaviour.
+    """
+
+    def test_the_apple_store_no_longer_names_entries(self):
+        store = (ROOT / "ios/App/Sources/VaultStore.swift").read_text(encoding="utf-8")
+        self.assertNotIn("displayName(_ entry: Entry)", store)
+
+    def test_no_swift_file_names_an_entry_for_a_prompt(self):
+        for path in sorted((ROOT / "ios").rglob("*.swift")):
+            text = path.read_text(encoding="utf-8")
+            self.assertNotIn("VaultStore.displayName", text, path)
+            self.assertNotIn("Are you sure you want to remove the account", text, path)
+
+    def test_the_store_test_no_longer_calls_it(self):
+        tests = (ROOT / "ios/App/Tests/VaultStoreTests.swift").read_text(encoding="utf-8")
+        self.assertNotIn("displayName", tests)
+
+    def test_the_host_deletes_through_the_shared_surface(self):
+        # The iPhone's dialog is the shared one, and its text is the surface's own sentence.
+        host = (ROOT / "ui-foundation/src/iosMain/kotlin/com/fairuniversal/offlineotp/ui/vault/PortableVaultViewController.kt").read_text(encoding="utf-8")
+        self.assertIn('"delete" -> SharedVaultEntryDialog(', host)
+        self.assertIn('deleteMessage = row("info")?.title ?: dialog.message,', host)
+        self.assertNotIn("Are you sure you want to remove the account", host)
+
+
+class SharedDeletePromptNamesTheEntryTheSameWayTest(unittest.TestCase):
+    """The Compose delete surface had the opposite precedence to the phone's own prompt.
+
+    `VaultOperationSurfaces.deleteEntry` named an entry by its issuer and fell back to the label, so
+    the shared vault — the one all three hosts now render — asked to remove "GitHub" for an entry the
+    phone's own dialog, `Entry.privacyTitle` and the Apple `displayName` call "alice". The label names
+    the entry; a blank label falls back to the issuer.
+
+    `:ui-contract` declares no dependencies, so the surface cannot import the entry module and has to
+    spell the rule; this guard is what keeps the spellings in step.
+    """
+
+    def test_the_shared_surface_prefers_the_label(self):
+        surfaces = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultOperationSurfaces.kt").read_text(encoding="utf-8")
+        self.assertIn("val name = label.ifBlank { issuer }", surfaces)
+        self.assertNotIn("val name = issuer.ifEmpty { label }", surfaces)
+
+    def test_the_phone_and_the_shared_surface_agree(self):
+        self.assertIn("fun privacyTitle(): String = label.ifBlank { issuer }",
+                      ENTRY.read_text(encoding="utf-8"))
+        surfaces = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultOperationSurfaces.kt").read_text(encoding="utf-8")
+        self.assertLess(surfaces.index("val name = label.ifBlank { issuer }"),
+                        surfaces.index('VaultDeletePrompt.question(name)'))
+
+    def test_the_surface_test_pins_the_order(self):
+        pinned = (ROOT / "ui-model/src/desktopTest/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultOperationSurfacesTest.kt").read_text(encoding="utf-8")
+        self.assertIn("deleteConfirmationDoesNotInventAMissingEntryAndNamesItByTheLabel", pinned)
+        self.assertIn('prompt("Issuer", "Account")', pinned)
+        self.assertNotIn('UsesIssuerThenLabel', pinned)
 
 
 class IosTagChipsShowCountsTest(unittest.TestCase):

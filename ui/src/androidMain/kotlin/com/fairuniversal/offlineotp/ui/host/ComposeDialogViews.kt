@@ -917,7 +917,8 @@ class HardwareCopyComposeView(
         selecting = false
     }
 
-    fun confirmSelected(pin: CharArray = CharArray(0), requireTouch: Boolean = false) {
+    fun confirmSelected(pin: CharArray = CharArray(0),
+                        requireTouch: Boolean = com.fairuniversal.offlineotp.ui.vault.DEFAULT_HARDWARE_COPY_REQUIRE_TOUCH) {
         if (selecting || selectedIndex !in labels.indices) {
             pin.fill('\u0000')
             return
@@ -936,7 +937,8 @@ class HardwareCopyComposeView(
                 confirming = !selecting && selectedIndex in labels.indices,
                 message = null,
                 onSelect = ::selectEntry,
-                onSubmit = { pin -> confirmSelected(pin, requireTouch = false) },
+                // The checkbox path below owns the choice; this fallback copies with the shared default.
+                onSubmit = { pin -> confirmSelected(pin) },
                 onDismiss = onDismiss,
                 transportNotice = transportNotice,
                 requireTouchLabel = requireTouchLabel,

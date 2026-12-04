@@ -27,6 +27,7 @@ ANDROID_STRINGS = ROOT / "app/src/main/res/values/strings_main.xml"
 
 # Frame/model files: no Compose, no platform, testable on a plain JVM.
 FRAME_FILES = {
+    "vault/HardwarePageAction.kt",
     "vault/TokenDisplay.kt",
     "vault/VaultCardState.kt",
     "vault/VaultUiState.kt",
@@ -316,7 +317,10 @@ class FrameLayerBoundaryTest(unittest.TestCase):
     def test_hardware_copy_requires_explicit_seed_export_and_touch(self):
         host = (ROOT / "desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt").read_text()
         dialog = (UI_FOUNDATION / "vault/HardwareCopyDialog.kt").read_text()
-        self.assertIn("requireTouch = true", host)
+        # The desktop hides the choice and copies with the shared default instead of a literal of
+        # its own; the default itself is pinned by test_hardware_copy_touch_default.py.
+        self.assertIn("requireTouch = DEFAULT_HARDWARE_COPY_REQUIRE_TOUCH", host)
+        self.assertIn("const val DEFAULT_HARDWARE_COPY_REQUIRE_TOUCH = true", dialog)
         self.assertIn("hardwareCopy.submit(request, pin, lifetime::checkActive)", host)
         self.assertIn("hardwareCopy.select(request, index, lifetime::checkActive)", host)
         self.assertGreaterEqual(host.count("hardwareCopy.close()"), 2)
@@ -380,8 +384,8 @@ class FrameLayerBoundaryTest(unittest.TestCase):
     def test_projection_tests_live_with_the_frame_layer(self):
         names = {path.name for path in kotlin_files(MODEL_TEST)}
         self.assertEqual(
-            {"EntryDragTargetTest.kt", "TokenDisplayTest.kt", "PortableCodeFormatTest.kt", "PortableSurfaceNavigationTest.kt", "VaultPreferenceSurfacesTest.kt", "VaultOperationSurfacesTest.kt", "VaultPreferenceSubmissionTest.kt", "VaultFileImportSubmissionTest.kt", "VaultOtpFieldSubmissionTest.kt", "VaultPasswordSubmissionTest.kt", "VaultEmailPasswordsSubmissionTest.kt", "VaultEmailEditSubmissionTest.kt", "VaultEmailSettingsSubmissionTest.kt", "VaultEmailAccountSubmissionTest.kt", "VaultEntrySubmissionTest.kt", "VaultRekeySubmissionTest.kt", "VaultRestoreSubmissionTest.kt", "NewVaultRestoreSubmissionTest.kt", "VaultEmailExportSubmissionTest.kt", "VaultLinScpExportSubmissionTest.kt", "VaultLinScpImportSubmissionTest.kt", "VaultPayloadImportSubmissionTest.kt", "VaultFileArrivalSubmissionTest.kt", "VaultFilePreviewSubmissionTest.kt", "VaultAutomaticBackupSubmissionTest.kt", "VaultAutomaticBackupResumeSubmissionTest.kt", "VaultProjectionTest.kt", "VaultFilterTest.kt",
-             "VaultCardsTest.kt", "VaultPresenterTest.kt", "VaultDialogsTest.kt", "VaultFrameHostTest.kt", "VaultClockTest.kt", "VaultAppearanceTest.kt", "ManualEntryInputTest.kt", "EmailEntryInputTest.kt", "EmailEditInputTest.kt", "EmailPasswordInputTest.kt", "EmailSettingsInputTest.kt", "PasswordEntryInputTest.kt", "VaultToolsTest.kt", "PortablePresentationTest.kt", "VaultRenderContractTest.kt"}, names
+            {"EntryDragTargetTest.kt", "TokenDisplayTest.kt", "PortableCodeFormatTest.kt", "PortableSurfaceNavigationTest.kt", "VaultPreferenceSurfacesTest.kt", "VaultOperationSurfacesTest.kt", "VaultPreferenceSubmissionTest.kt", "VaultFileImportSubmissionTest.kt", "VaultOtpFieldSubmissionTest.kt", "VaultPasswordSubmissionTest.kt", "VaultEmailPasswordsSubmissionTest.kt", "VaultEmailEditSubmissionTest.kt", "VaultEmailSettingsSubmissionTest.kt", "VaultEmailAccountSubmissionTest.kt", "VaultEntrySubmissionTest.kt", "VaultRekeySubmissionTest.kt", "VaultRestoreSubmissionTest.kt", "NewVaultRestoreSubmissionTest.kt", "VaultEmailExportSubmissionTest.kt", "VaultLinScpExportSubmissionTest.kt", "VaultLinScpImportSubmissionTest.kt", "VaultPayloadImportSubmissionTest.kt", "VaultFileArrivalSubmissionTest.kt", "VaultFilePreviewSubmissionTest.kt", "VaultAutomaticBackupSubmissionTest.kt", "VaultAutomaticBackupResumeSubmissionTest.kt", "VaultProjectionTest.kt", "VaultSessionStateTest.kt", "VaultFilterTest.kt",
+             "VaultCardsTest.kt", "VaultPresenterTest.kt", "VaultDialogsTest.kt", "VaultFrameHostTest.kt", "VaultClockTest.kt", "VaultAppearanceTest.kt", "ManualEntryInputTest.kt", "EmailEntryInputTest.kt", "EmailEditInputTest.kt", "EmailPasswordInputTest.kt", "EmailSettingsInputTest.kt", "PasswordEntryInputTest.kt", "VaultToolsTest.kt", "PortablePresentationTest.kt", "VaultRenderContractTest.kt", "HardwarePageActionTest.kt", "AccountNameTest.kt", "PortableCardDetailTest.kt"}, names
         )
         # A host that paints one row at a time (the Swing table) asks for a single card; the same
         # per-entry rules must therefore be reachable without building a frame.
@@ -415,7 +419,7 @@ class FrameLayerBoundaryTest(unittest.TestCase):
         card = (MODEL_MAIN / "vault/VaultCardState.kt").read_text(encoding="utf-8")
         components = (UI_MAIN / "vault/VaultComponents.kt").read_text(encoding="utf-8") + card_render_chain()
         self.assertIn("val tokenVisible: Boolean get() = token != null && revealed", card)
-        self.assertIn("if (card.tokenVisible) it else TokenDisplay.mask(it)", components)
+        self.assertIn("token = card.token, tokenVisible = card.tokenVisible", components)
 
     def test_secret_bearing_state_redacts_its_diagnostics(self):
         card = (MODEL_MAIN / "vault/VaultCardState.kt").read_text(encoding="utf-8")
@@ -594,7 +598,7 @@ class ComposeUiWiringTest(unittest.TestCase):
                            "hideCountdownWhenMasked = settings.getTapToReveal()"):
             self.assertIn(expression, controller)
         tools = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/Tools.kt").read_text()
-        self.assertIn("TokenFormat.groupFromRight(s, chunkSize)", tools)
+        self.assertIn("PortableCodeFormat.grouped(it, chunkSize)", tools)
         widgets = (UI_MAIN / "vault/VaultComponents.kt").read_text() + card_render_chain()
         self.assertIn("card.hasCountdown && card.showCountdown", widgets)
 
@@ -613,10 +617,24 @@ class ComposeUiWiringTest(unittest.TestCase):
 
     def test_android_frame_bridge_keeps_async_publication_and_live_identity_checks(self):
         controller = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/View/AndroidVaultController.kt").read_text()
-        self.assertIn("VaultProjection(entries, presentation).snapshot(", controller)
+        # One projection per unlocked session, and the concealment rule is the shared one: the frame
+        # is read, never rebuilt per call, Android applies no filter of its own here, and the entry's
+        # own hidden state is applied by the frame rather than by this host's lambda.
+        self.assertIn("private val projection = VaultProjection(entries, presentation)", controller)
+        self.assertIn("concealed(entry) || !entry.areDetailsVisible()",
+                      (MODEL_MAIN / "vault/VaultProjection.kt").read_text())
+        self.assertNotIn("concealed =", controller)
+        self.assertIn("detailLabel = VaultCards::detailLabel", controller)
+        self.assertNotIn("VaultProjection(entries, presentation).snapshot(", controller)
         self.assertNotIn(".applyFilter(", controller)
+        # The selection-to-filter mapping and the auxiliary line are the frame's now: Android picks
+        # its combination and passes the shared label rule instead of naming six fields or copying
+        # every card afterwards.
+        self.assertIn("VaultFilter.of(", controller)
         self.assertIn("presentation.selection()", controller)
         self.assertIn("VaultFilterCombination.SEARCH_OVERRIDES_TAGS", controller)
+        self.assertIn("detailLabel = VaultCards::detailLabel", controller)
+        self.assertNotIn("copy(cards =", controller)
         self.assertIn("target.resolve(entries, generation)", controller)
         self.assertIn("!VaultSession.isCurrent(generation)", controller)
         self.assertIn('cardActions.onCopyButtonClicked("", position)', controller)
@@ -671,7 +689,9 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertNotIn("strings.deleteAction", widgets)
         self.assertIn("card.detailsVisible && card.canCopyAccount && actions.onCopyAccount != null", widgets)
         self.assertIn("card.detailsVisible && card.canCopyPassword && actions.onCopyPassword != null", widgets)
-        self.assertIn("card.kind == VaultEntryKind.OTP || card.token != null || card.pinRequired || card.counter != null", widgets)
+        # One gate decides the code row for both adapters (see `test_code_area_gate.py`).
+        self.assertIn("showCodeArea = VaultCardContent.showsCodeArea(", widgets)
+        self.assertNotIn("card.kind == VaultEntryKind.OTP || card.token != null", widgets)
         adapter = (UI_MAIN / "vault/ManualEntryDialog.kt").read_text()
         form = (UI_FOUNDATION / "vault/SharedManualEntryDialog.kt").read_text()
         self.assertIn("SharedManualEntryDialog(", adapter)
@@ -715,7 +735,7 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertIn("initialRevealedIds: Set<Long> = emptySet()", presenter)
         self.assertIn("revealChanged: ((Long, Boolean) -> Boolean)? = null", presenter)
         desktop_main = (ROOT / "desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt").read_text()
-        self.assertIn("initialRevealedIds = vault.snapshot().filter { it.areDetailsVisible() }.map { it.getListId() }.toSet()", desktop_main)
+        self.assertIn("initialRevealedIds = vault.entries().filter { it.areDetailsVisible() }.map { it.getListId() }.toSet()", desktop_main)
         self.assertIn("EntryEditor(controller, vault).setDetailsVisible(target, visible)", desktop_main)
         android_ctrl = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/View/AndroidVaultController.kt").read_text()
         self.assertIn("persistComposeRevealKey(", android_ctrl)
@@ -746,7 +766,11 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertIn("strings.customPeriod(it)", widgets)
         self.assertIn("Text(text = customPeriodLabel", shared_widgets)
         controller = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/View/AndroidVaultController.kt").read_text()
-        self.assertIn("customPeriodSeconds = null", controller)
+        # The masking itself lives in the shared frame, so no host copies cards to hide a period and
+        # no host passes a concealment lambda that could disagree with the frame's own rule.
+        self.assertNotIn("concealed = {", controller)
+        self.assertIn("customPeriodSeconds = null", (MODEL_MAIN / "vault/VaultProjection.kt").read_text())
+        self.assertNotIn("customPeriodSeconds = null", controller)
 
     def test_legacy_card_renderer_is_test_only(self):
         app = ROOT / "app/src/main/kotlin"

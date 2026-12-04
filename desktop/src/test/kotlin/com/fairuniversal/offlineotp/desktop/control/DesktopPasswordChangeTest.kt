@@ -37,7 +37,7 @@ class DesktopPasswordChangeTest {
         val owner = DesktopPasswordChange(state, worker, ui::execute, state::lock, controller::changePassword, {})
         try {
             assertTrue(owner.submit("old-password", "new-password", "new-password") { true })
-            assertTrue(state.isLocked); assertTrue(state.snapshot().isEmpty())
+            assertTrue(state.isLocked); assertTrue(state.entries().isEmpty())
             assertFalse(owner.submit("old-password", "other", "other") { true })
             worker.run(); assertEquals(DesktopPasswordChange.Status.WORKING, owner.status)
             ui.run(); assertEquals(DesktopPasswordChange.Status.CHANGED, owner.status)

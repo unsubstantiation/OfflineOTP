@@ -202,6 +202,33 @@ class PreferencesExportTest {
         assertEquals(PreferencesExport.catalog.size, PreferencesExport.catalog.map { it.key }.toSet().size)
     }
 
+    private fun refusalOnExport(port: FakePort, platform: String): String =
+        try { PreferencesExport.export(port, includeSecrets = false, platform = platform); "" }
+        catch (error: PreferencesExport.UnsupportedPlatformException) { error.platform }
+
+    private fun refusalOnImport(bytes: ByteArray, port: FakePort, platform: String): String =
+        try { PreferencesExport.import(bytes, port, platform); "" }
+        catch (error: PreferencesExport.UnsupportedPlatformException) { error.platform }
+
+    @Test
+    fun aNamedPlatformWithoutACatalogIsRefusedInsteadOfExchangingNothing() {
+        // `ios` is a platform name the Swift kit declares, but the shared exchange has no catalog for
+        // it: an empty catalog would export zero keys and import zero settings while reporting success.
+        val port = full()
+        val document = PreferencesExport.export(port, includeSecrets = false,
+            platform = PreferencesExport.PLATFORM_ANDROID).bytes
+        for (platform in listOf(PreferencesExport.PLATFORM_IOS, "windows", "")) {
+            assertEquals(platform, refusalOnExport(port, platform))
+            assertEquals(platform, refusalOnImport(document, port, platform))
+        }
+        // Both implemented platforms still exchange, so this is a named-platform refusal, not a blanket one.
+        assertTrue(PreferencesExport.export(port, includeSecrets = false,
+            platform = PreferencesExport.PLATFORM_ANDROID).keysWritten > 0)
+        val desktop = String(PreferencesExport.export(port, includeSecrets = false,
+            platform = PreferencesExport.PLATFORM_DESKTOP).bytes)
+        assertTrue(desktop, desktop.contains("\"platform\":\"${PreferencesExport.PLATFORM_DESKTOP}\""))
+    }
+
     @Test
     fun aFileAddressedToAnotherClientIsRefusedInsteadOfHalfApplied() {
         // The desktop's stored keys are not Android's: applying an Android document there would

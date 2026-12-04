@@ -64,6 +64,18 @@ interface KeyValueSettings {
      * less precise.
      */
     fun keys(): Set<String> = emptySet()
+
+    /**
+     * The vault key was replaced: new credentials were published beside this record, so anything
+     * stored next to the vault that wraps the *previous* key is dead and must not be offered again
+     * — the FIDO2 hardware-unlock envelope, a biometric wrapper, a keychain item.
+     *
+     * Defaulted to nothing, like [keys], so an adapter with no such records keeps compiling. The
+     * desktop properties adapter deletes its sibling envelope here; Android's equivalent
+     * invalidation happens inside the preferences transaction that publishes the same credentials
+     * (`Settings.commitVaultSettings`). One rule, two platform-shaped places to carry it out.
+     */
+    fun vaultKeyReplaced() {}
 }
 
 /**

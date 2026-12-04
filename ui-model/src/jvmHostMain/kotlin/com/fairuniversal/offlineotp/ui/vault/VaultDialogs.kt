@@ -1,5 +1,7 @@
 package com.fairuniversal.offlineotp.ui.vault
 
+import com.fairuniversal.offlineotp.ui.portable.VaultDeletePrompt
+
 /** Only identity and action kind cross the dialog boundary; never a card, entry or PIN. */
 enum class VaultDialogKind { PIN, COUNTER, DELETE }
 
@@ -50,6 +52,17 @@ class VaultDialogs(private val onChange: () -> Unit = {}) {
         onChange()
     }
 }
+
+/**
+ * The desktop's removal question: the shared one, so the entry is named, plus what confirming costs on
+ * this host — it dismisses the other forms and saves in the background, so the vault has to be unlocked
+ * again. The dialog used to ask about "this account", which named nothing: a request left open while
+ * the selection moved could not be told from the one the user meant.
+ */
+fun deleteConfirmationMessage(name: String): String =
+    VaultDeletePrompt.question(name) +
+        " Make sure you have another way to sign in. Confirming dismisses other forms and saves in " +
+        "the background; unlock again afterwards to continue."
 
 /** Hosts can supply localized wording without reimplementing dialog selection or retry states. */
 data class VaultDialogStrings(

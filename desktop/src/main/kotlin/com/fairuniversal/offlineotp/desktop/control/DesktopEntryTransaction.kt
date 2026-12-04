@@ -67,12 +67,12 @@ class DesktopEntryTransaction(private val state: DesktopVaultState, private val 
 
     fun submit(target: Entry, kind: Kind, active: () -> Boolean, completed: (Result) -> Unit): Boolean {
         if (closed || pending || state.isLocked) return false
-        if (kind == Kind.ADD && (ownedDraft !== target || state.snapshot().contains(target))) return false
-        if (kind == Kind.REPLACE && (ownedDraft == null || state.snapshot().any { it !== target && it == ownedDraft })) return false
+        if (kind == Kind.ADD && (ownedDraft !== target || state.entries().contains(target))) return false
+        if (kind == Kind.REPLACE && (ownedDraft == null || state.entries().any { it !== target && it == ownedDraft })) return false
         if (kind == Kind.SET_PIN && (ownedPin == null || target.getType() != Entry.OTPType.MOTP)) return false
         if (kind == Kind.ADVANCE_COUNTER && (!target.isCounterBased() || target.getCounter() < 0 ||
                 target.getCounter() >= EntryUsage.MAX_COUNTER)) return false
-        val source = state.snapshot()
+        val source = state.entries()
         val index = if (kind == Kind.ADD) -1 else source.indexOfFirst { it === target }
         if (kind != Kind.ADD && index < 0) return false
         val sourceDocument = try { VaultJson.entriesToString(source) } catch (_: Exception) { return false }
@@ -92,7 +92,7 @@ class DesktopEntryTransaction(private val state: DesktopVaultState, private val 
         } catch (_: Exception) { null } ?: return false
 
         fun unchanged(): Boolean = try {
-            VaultJson.entriesToString(state.snapshot()) == sourceDocument
+            VaultJson.entriesToString(state.entries()) == sourceDocument
         } catch (_: Exception) { false }
 
         fun authorized(): Boolean {

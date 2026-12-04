@@ -19,7 +19,7 @@ class DesktopAutomaticBackup(
     private val worker: Executor,
     private val dispatch: (Runnable) -> Unit,
     private val changed: () -> Unit,
-    private val snapshot: () -> String = { VaultJson.entriesToString(state.snapshot()) },
+    private val snapshot: () -> String = { VaultJson.entriesToString(state.entries()) },
     private val seal: (String, String) -> ByteArray = EncryptedBackupCodec::seal,
     private val rawSnapshot: ((javax.crypto.SecretKey) -> ByteArray)? = null
 ) {

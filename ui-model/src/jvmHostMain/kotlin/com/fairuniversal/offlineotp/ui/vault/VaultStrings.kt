@@ -1,6 +1,7 @@
 package com.fairuniversal.offlineotp.ui.vault
 
 import com.fairuniversal.offlineotp.Utilities.Constants
+import com.fairuniversal.offlineotp.ui.portable.PortableCardText
 import com.fairuniversal.offlineotp.View.EntryListPresentation
 
 /**
@@ -71,11 +72,12 @@ data class VaultStrings(
     val entryActions: String = "Account actions",
     val deleteAction: String = "Delete",
     val enterPin: String = "Enter PIN",
-    val pinRequired: String = "PIN required",
+    val pinRequired: String = PortableCardText.PIN_REQUIRED,
     val expiringLabel: String = "Expiring",
-    val counterLabel: String = "Counter",
+    val counterLabel: String = PortableCardText.COUNTER,
     val nextCode: String = "Next code",
-    val noCode: String = "No code yet",
+    val noCode: String = PortableCardText.NO_CODE,
+
     val unlockTitle: String = "Unlock OfflineOTP",
     val passwordLabel: String = "Vault password",
     val unlockAction: String = "Unlock",
@@ -92,6 +94,9 @@ data class VaultStrings(
     /** Host formatting preserves localized units and number formatting (Android's existing resource). */
     val customPeriod: (Int) -> String = { seconds -> "$seconds s" }
 ) {
+    /** The counter line: the same label, space and value the Apple adapter builds. */
+    fun counterText(value: String): String = PortableCardText.counter(counterLabel, value)
+
     /**
      * Tab label for one category, in `EntryListPresentation.Category` order.
      *

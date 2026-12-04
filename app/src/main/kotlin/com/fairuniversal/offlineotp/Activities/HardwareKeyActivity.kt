@@ -14,11 +14,15 @@ import com.fairuniversal.offlineotp.Utilities.DatabaseHelper
 import com.fairuniversal.offlineotp.Utilities.HardwareFidoClient
 import com.fairuniversal.offlineotp.Utilities.HardwareKeyDiscovery
 import com.fairuniversal.offlineotp.Utilities.HardwareOathClient
+import com.fairuniversal.offlineotp.domain.AccountName
+import com.fairuniversal.offlineotp.ui.vault.HardwarePageAction
 import com.fairuniversal.offlineotp.Utilities.HardwareUnlockEnvelope
 import com.fairuniversal.offlineotp.Utilities.HardwareUnlockStore
+import com.fairuniversal.offlineotp.Utilities.JvmOperationLock
 import com.fairuniversal.offlineotp.Utilities.Tools
 import com.fairuniversal.offlineotp.Utilities.VaultReadResult
 import com.fairuniversal.offlineotp.Utilities.VaultSession
+import com.fairuniversal.offlineotp.domain.OperationHandoff
 import com.fairuniversal.offlineotp.ui.host.HardwareKeysComposeView
 import com.fairuniversal.offlineotp.ui.portable.PortableToolGroup
 import com.fairuniversal.offlineotp.ui.portable.PortableToolItem
@@ -80,21 +84,21 @@ class HardwareKeyActivity : BaseActivity() {
             val name = displayName(account.credential.issuer.orEmpty(), account.credential.accountName)
             val code = account.code?.takeIf { index !in expiredAccounts && account.usableAt(clock()) }
             buildList {
-                add(PortableToolItem("account:$listRevision:$index", "$name\n${code ?: getString(R.string.hardware_calculate)}", enabled = enabled))
-                add(PortableToolItem("delete:$listRevision:$index", getString(R.string.hardware_delete_account, name), enabled = enabled))
-                add(PortableToolItem("rename:$listRevision:$index", getString(R.string.hardware_rename_account, name), enabled = enabled))
+                add(PortableToolItem(HardwarePageAction.accountKey(listRevision, index), "$name\n${code ?: getString(R.string.hardware_calculate)}", enabled = enabled))
+                add(PortableToolItem(HardwarePageAction.accountKey(listRevision, index, HardwarePageAction.Account.DELETE), getString(R.string.hardware_delete_account, name), enabled = enabled))
+                add(PortableToolItem(HardwarePageAction.accountKey(listRevision, index, HardwarePageAction.Account.RENAME), getString(R.string.hardware_rename_account, name), enabled = enabled))
                 if (code != null && account.credential.oathType == com.yubico.yubikit.oath.OathType.HOTP)
-                    add(PortableToolItem("next:$listRevision:$index", getString(R.string.hardware_hotp_next), enabled = enabled))
+                    add(PortableToolItem(HardwarePageAction.accountKey(listRevision, index, HardwarePageAction.Account.NEXT), getString(R.string.hardware_hotp_next), enabled = enabled))
             }
         }.orEmpty()
         page.render(
             title = getString(R.string.hardware_title), introduction = getString(R.string.hardware_intro),
             passwordLabel = getString(R.string.hardware_oath_password_hint),
             groups = listOf(PortableToolGroup("", listOf(
-                PortableToolItem("list", getString(R.string.hardware_list), enabled = enabled),
-                PortableToolItem("copy", getString(R.string.hardware_copy), enabled = enabled),
-                PortableToolItem("enroll", getString(R.string.hardware_enroll), enabled = enabled),
-                PortableToolItem("remove", getString(R.string.hardware_remove), enabled = enabled)
+                PortableToolItem(HardwarePageAction.LIST, getString(R.string.hardware_list), enabled = enabled),
+                PortableToolItem(HardwarePageAction.COPY, getString(R.string.hardware_copy), enabled = enabled),
+                PortableToolItem(HardwarePageAction.ENROLL, getString(R.string.hardware_enroll), enabled = enabled),
+                PortableToolItem(HardwarePageAction.REMOVE, getString(R.string.hardware_remove), enabled = enabled)
             )), PortableToolGroup(getString(R.string.hardware_list), accounts)),
             status = hardwareStatus, busy = deviceBusy)
     }
@@ -103,22 +107,23 @@ class HardwareKeyActivity : BaseActivity() {
         try {
             if (!sessionReady() || deviceBusy || composeDialog != null || dialog != null) return
             when (key) {
-                "list" -> listAccounts(typedPassword.copyOf())
-                "copy" -> chooseAccount()
-                "enroll" -> confirmEnrollment()
-                "remove" -> confirmRemoval()
+                HardwarePageAction.LIST -> listAccounts(typedPassword.copyOf())
+                HardwarePageAction.COPY -> chooseAccount()
+                HardwarePageAction.ENROLL -> confirmEnrollment()
+                HardwarePageAction.REMOVE -> confirmRemoval()
                 else -> {
-                    val parts = key.split(':')
-                    if (parts.size != 3 || parts[1].toIntOrNull() != listRevision) return
-                    val index = parts[2].toIntOrNull() ?: return
+                    // The key format and the staleness rule belong to the shared vocabulary; a tap
+                    // that cannot be parsed here is one the page did not render.
+                    val target = HardwarePageAction.parseAccountKey(key, listRevision) ?: return
+                    val index = target.index
                     val accounts = listed ?: return
                     val account = accounts.items.getOrNull(index) ?: return
-                    when (parts[0]) {
-                        "delete" -> confirmAccountDeletion(accounts.deviceId, account, listRevision)
-                        "rename" -> confirmAccountRename(accounts.deviceId, account, listRevision)
-                        "next" -> if (account.credential.oathType == com.yubico.yubikit.oath.OathType.HOTP)
+                    when (target.action) {
+                        HardwarePageAction.Account.DELETE -> confirmAccountDeletion(accounts.deviceId, account, listRevision)
+                        HardwarePageAction.Account.RENAME -> confirmAccountRename(accounts.deviceId, account, listRevision)
+                        HardwarePageAction.Account.NEXT -> if (account.credential.oathType == com.yubico.yubikit.oath.OathType.HOTP)
                             confirmHotp(accounts.deviceId, account, listRevision, typedPassword.copyOf())
-                        "account" -> {
+                        HardwarePageAction.Account.ACCOUNT -> {
                             val code = account.code?.takeIf { index !in expiredAccounts && account.usableAt(clock()) }
                             if (code != null) Tools.copyToClipboard(this, code)
                             else if (account.credential.oathType == com.yubico.yubikit.oath.OathType.HOTP)
@@ -178,15 +183,24 @@ class HardwareKeyActivity : BaseActivity() {
         hardwarePage?.clear()
     }
 
+    /** A command's PIN buffer and optional detached entry, released together on every path. */
+    private class CommandInput(val pin: CharArray?, val entry: Entry?) {
+        fun release() { pin?.fill('\u0000'); entry?.destroy() }
+        override fun toString(): String = "CommandInput(redacted)"
+    }
+
     /** The operation owns its PIN and optional entry until completion/cancellation. */
     private fun <T> runOperation(protocol: HardwareKeyDiscovery.Protocol, entry: Entry? = null,
                                  explicitPin: CharArray? = null,
                                  work: (YubiKeyDevice, CharArray?, () -> Boolean) -> T,
                                  discard: (T) -> Unit = {}, cancelWork: () -> Unit = {},
                                  interruptedMessage: Int? = null, finished: (T?, Boolean) -> Unit) {
-        if (!sessionReady()) { explicitPin?.fill('\u0000'); entry?.destroy(); return }
+        // The shared handoff owns the release: the worker takes the command's input once, and a
+        // device that never reaches the worker has its PIN wiped and its entry destroyed here.
+        val input = OperationHandoff<CommandInput, Unit>(CommandInput(explicitPin, entry), JvmOperationLock(),
+            wipe = { it.release() })
+        if (!sessionReady()) { input.cancel(); return }
         dismissComposeDialog()
-        val pin = explicitPin?.takeIf { it.isNotEmpty() }
         val progress = BusyProgressComposeView(
             activity = this,
             title = getString(R.string.hardware_title),
@@ -209,8 +223,11 @@ class HardwareKeyActivity : BaseActivity() {
         deviceBusy = true
         publishHardwarePage()
         progress.show()
-        discovery.start(protocol, { device, permitted -> work(device, pin, permitted) }, discard,
-            { explicitPin?.fill('\u0000'); entry?.destroy() }, cancelWork) { result, success ->
+        discovery.start(protocol, { device, permitted ->
+            val taken = input.take()
+            if (taken == null) throw IllegalStateException("Canceled")
+            try { work(device, taken.pin?.takeIf { it.isNotEmpty() }, permitted) } finally { taken.release() }
+        }, discard, { input.cancel() }, cancelWork) { result, success ->
             if (dialog === progress) dialog = null
             progress.dismiss()
             deviceBusy = false
@@ -264,9 +281,9 @@ class HardwareKeyActivity : BaseActivity() {
                 val ownsPrompt = composeDialog === view
                 dismissComposeDialog(view)
                 if (!ownsPrompt || revision != listRevision || !sessionReady()) pin.fill('\u0000')
-                else if (com.fairuniversal.offlineotp.Utilities.HardwareOathRenamePolicy.names(
+                else if (com.fairuniversal.offlineotp.domain.OathRenamePolicy().names(
                         account.credential.oathType == com.yubico.yubikit.oath.OathType.HOTP,
-                        account.credential.period, issuer, name) == null) {
+                        account.credential.period.toLong(), issuer, name) == null) {
                     pin.fill('\u0000'); showHardwareStatus(R.string.hardware_rename_invalid)
                 } else {
                     renderAccounts(HardwareOathClient.Accounts(deviceId, emptyList()))
@@ -336,7 +353,10 @@ class HardwareKeyActivity : BaseActivity() {
             }
         }
         runOperation(HardwareKeyDiscovery.Protocol.OATH, explicitPin = pin,
-            work = { device, pin, permitted -> HardwareOathClient.calculate(device, pin, deviceId, account.credential, permitted) },
+            // A counter-based code is only calculated after the consent prompt above.
+            work = { device, pin, permitted ->
+                HardwareOathClient.calculate(device, pin, deviceId, account.credential, hotp, permitted)
+            },
             interruptedMessage = if (hotp) R.string.hardware_hotp_uncertain else null) { result, success ->
             if (!success || result == null) {
                 if (hotp) showUncertain(R.string.hardware_hotp_uncertain) else showFailure()
@@ -367,7 +387,10 @@ class HardwareKeyActivity : BaseActivity() {
             showHardwareStatus(R.string.hardware_no_candidates)
             return
         }
-        val names = candidates.map { displayName(it.getIssuer(), it.getLabel()) }
+        val names = candidates.map {
+            AccountName.forCopy(it.getIssuer(), it.getLabel(), it.getType().toString(),
+                getString(R.string.hardware_unnamed))
+        }
         lateinit var copyView: HardwareCopyComposeView
         copyView = HardwareCopyComposeView(
             activity = this,
@@ -474,9 +497,7 @@ class HardwareKeyActivity : BaseActivity() {
 
     /** Account labels may come from a key or QR; controls must not reorder or spoof the picker. */
     private fun displayName(issuer: String, account: String): String =
-        listOf(issuer, account).filter(String::isNotBlank).joinToString(" / ")
-            .map { if (it.isISOControl() || it == '\u2028' || it == '\u2029' || Character.getType(it) == Character.FORMAT.toInt()) ' ' else it }
-            .joinToString("").trim().take(256).ifEmpty { getString(R.string.hardware_unnamed) }
+        AccountName.of(issuer, account, getString(R.string.hardware_unnamed))
 
     private fun showFailure() = showHardwareStatus(R.string.hardware_failed)
 

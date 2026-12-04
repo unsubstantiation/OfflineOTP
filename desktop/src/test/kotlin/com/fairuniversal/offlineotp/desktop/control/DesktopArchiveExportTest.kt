@@ -37,7 +37,7 @@ class DesktopArchiveExportTest {
             assertFalse(target.exists()); assertTrue(worker.tasks.isEmpty())
             assertFalse(export.confirm(request) { false })
             assertTrue(export.confirm(request) { true }); assertFalse(export.confirm(request) { true })
-            state.snapshot().first { it.isPasswordArchive() }.destroy()
+            state.entries().first { it.isPasswordArchive() }.destroy()
             worker.run(); ui.run()
             assertEquals(DesktopArchiveExport.Status.SAVED, request.status)
             assertTrue(content.contentEquals(target.readBytes()))
@@ -51,7 +51,7 @@ class DesktopArchiveExportTest {
             export.open { true }; val next = export.pending!!
             assertFalse(export.choose(old, 0, File("unused")) { true })
             export.choose(next, 0, File("unused")) { true }
-            val original = state.snapshot().first { it.isPasswordArchive() }
+            val original = state.entries().first { it.isPasswordArchive() }
             state.replace(original, Entry.passwordArchive(original.getLabel(), content))
             assertFalse(export.confirm(next) { true }); assertTrue(export.pending == null)
             export.open { true }; val third = export.pending!!
@@ -108,8 +108,8 @@ class DesktopArchiveExportTest {
         val dir = Files.createTempDirectory("archive-single-").toFile()
         val export = DesktopArchiveExport(state, worker, ui::execute, {})
         try {
-            val archive = state.snapshot().first { it.isPasswordArchive() }
-            val nonArchive = state.snapshot().first { !it.isPasswordArchive() }
+            val archive = state.entries().first { it.isPasswordArchive() }
+            val nonArchive = state.entries().first { !it.isPasswordArchive() }
             val target = File(dir, "single.bin")
             assertFalse(export.openForEntry(nonArchive.getListId(), target) { true })
             assertFalse(export.openForEntry(archive.getListId(), target) { false })

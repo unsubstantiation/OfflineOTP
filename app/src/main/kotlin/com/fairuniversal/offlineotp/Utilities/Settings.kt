@@ -554,30 +554,34 @@ open class Settings(private val context: Context) {
 
     open fun getSortMode(): Constants.SortMode {
         val modeStr = getString(R.string.settings_key_sort_mode, Constants.SortMode.UNSORTED.toString())
-        return Constants.SortMode.values().firstOrNull { it.name.equals(modeStr.trim(), ignoreCase = true) }
-            ?: Constants.SortMode.UNSORTED
+        return PreferenceTokens.parse(Constants.SortMode.values(), modeStr, Constants.SortMode.UNSORTED)
     }
 
     open fun setSortMode(value: Constants.SortMode) {
         setString(R.string.settings_key_sort_mode, value.toString())
     }
 
+    /**
+     * The fields a search covers. A vault that has never narrowed this search covers every field the
+     * settings screen offers — the same answer the desktop and the Apple host give, where this used to
+     * be a resource copy of the list that omitted `tags`. The catalog is [Constants.SearchIncludes]
+     * itself, so a field added to the enum cannot be left out of the default again.
+     */
     open fun getSearchValues(): List<Constants.SearchIncludes> {
         val stringValues = getStringSet(
             R.string.settings_key_search_includes,
-            HashSet(context.resources.getStringArray(R.array.settings_defaults_search_includes).asList())
+            Constants.SearchIncludes.values().map { it.name.lowercase() }.toSet()
         )
 
         val values = stringValues.mapNotNull { value ->
-            Constants.SearchIncludes.values().firstOrNull { it.name.equals(value.trim(), ignoreCase = true) }
+            PreferenceTokens.parseOrNull(Constants.SearchIncludes.values(), value)
         }.distinct()
         return values.ifEmpty { Constants.SearchIncludes.values().toList() }
     }
 
     open fun getCardLayout(): Constants.CardLayouts {
         val stringValue = getString(R.string.settings_key_card_layout, R.string.settings_default_card_layout)
-        return Constants.CardLayouts.values().firstOrNull { it.name.equals(stringValue.trim(), ignoreCase = true) }
-            ?: Constants.CardLayouts.DEFAULT
+        return PreferenceTokens.parse(Constants.CardLayouts.values(), stringValue, Constants.CardLayouts.DEFAULT)
     }
 
     open fun getBackupAsk(): Boolean {
@@ -722,9 +726,9 @@ open class Settings(private val context: Context) {
     open fun getTagFunctionality(): Constants.TagFunctionality {
         val tagFunctionality = getString(R.string.settings_key_tag_functionality, R.string.settings_default_tag_functionality)
         // Locale.ROOT: uppercase(Turkish) turns the stored token "single" into "SİNGLE", which
-        // valueOf() rejects, so the settings/entry screens crashed for Turkish users.
-        return Constants.TagFunctionality.values().firstOrNull { it.name.equals(tagFunctionality.trim(), ignoreCase = true) }
-            ?: Constants.TagFunctionality.OR
+        // valueOf() rejects, so the settings/entry screens crashed for Turkish users. The shared
+        // parse compares without a locale, which is why it is the one both hosts call.
+        return PreferenceTokens.parse(Constants.TagFunctionality.values(), tagFunctionality, Constants.TagFunctionality.OR)
     }
 
     open fun getScreenshotsEnabled(): Boolean {
@@ -822,14 +826,12 @@ open class Settings(private val context: Context) {
 
     open fun getTapSingle(): Constants.TapMode {
         val singleTap = getString(R.string.settings_key_tap_single, R.string.settings_default_tap_single)
-        return Constants.TapMode.values().firstOrNull { it.name.equals(singleTap.trim(), ignoreCase = true) }
-            ?: Constants.TapMode.NOTHING
+        return PreferenceTokens.parse(Constants.TapMode.values(), singleTap, Constants.TapMode.NOTHING)
     }
 
     open fun getTapDouble(): Constants.TapMode {
         val doubleTap = getString(R.string.settings_key_tap_double, R.string.settings_default_tap_double)
-        return Constants.TapMode.values().firstOrNull { it.name.equals(doubleTap.trim(), ignoreCase = true) }
-            ?: Constants.TapMode.NOTHING
+        return PreferenceTokens.parse(Constants.TapMode.values(), doubleTap, Constants.TapMode.NOTHING)
     }
 
     open fun setBackupLocation(uri: Uri) {
@@ -868,8 +870,7 @@ open class Settings(private val context: Context) {
 
     open fun getLabelDisplay(): Constants.LabelDisplay {
         val labelDisplay = getString(R.string.settings_key_label_display, R.string.settings_default_label_display)
-        return Constants.LabelDisplay.values().firstOrNull { it.name.equals(labelDisplay.trim(), ignoreCase = true) }
-            ?: Constants.LabelDisplay.TRUNCATE
+        return PreferenceTokens.parse(Constants.LabelDisplay.values(), labelDisplay, Constants.LabelDisplay.TRUNCATE)
     }
 
     open fun getShowPrevToken(): Boolean {

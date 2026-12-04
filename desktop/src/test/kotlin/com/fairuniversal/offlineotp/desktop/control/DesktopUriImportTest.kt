@@ -25,11 +25,11 @@ class DesktopUriImportTest {
         importer.open(); val request = importer.pending!!
         assertTrue(importer.submit(request, uri("alice"), false) { true })
         assertFalse(importer.submit(request, uri("bob"), false) { true })
-        assertEquals(1, state.snapshot().size)
+        assertEquals(1, state.entries().size)
         assertTrue(request.message!!.contains("issuer already exists"))
         assertTrue(importer.submit(request, uri("bob"), true) { true })
         assertFalse(importer.submit(request, uri("bob"), true) { true })
-        assertEquals(2, state.snapshot().size)
+        assertEquals(2, state.entries().size)
         val reopened = controller.openVault("test-password") as VaultController.Session.Loaded
         try { assertEquals(listOf("alice", "bob"), reopened.entries.map { it.getLabel() }) }
         finally { DesktopUnlockOperation.discard(reopened) }
@@ -46,7 +46,7 @@ class DesktopUriImportTest {
         assertFalse(importer.submit(current, uri("locked"), true) { true })
         importer.close(); importer.open()
         assertTrue(importer.pending == null)
-        assertTrue(state.snapshot().isEmpty())
+        assertTrue(state.entries().isEmpty())
     }
     @Test fun invalidAndOversizedPayloadsDoNotEchoInputOrChangeVault() = harness { _, state, importer, _ ->
         importer.open(); val request = importer.pending!!
@@ -54,30 +54,30 @@ class DesktopUriImportTest {
             assertFalse(importer.submit(request, value, false) { true })
             assertFalse(request.message!!.contains("private-invalid-value"))
             assertFalse(request.message!!.contains("not-valid!"))
-            assertTrue(state.snapshot().isEmpty())
+            assertTrue(state.entries().isEmpty())
         }
     }
     @Test fun multipartImportBuffersRejectsOtherPayloadsAndCancelsWithoutSaving() = harness { _, state, importer, _ ->
         importer.open(); val request = importer.pending!!
         assertFalse(importer.submit(request, migrationUri(0, "first"), true) { true })
         assertTrue(request.collecting)
-        assertTrue(state.snapshot().isEmpty())
+        assertTrue(state.entries().isEmpty())
         assertFalse(importer.submit(request, uri("stray"), true) { true })
         assertFalse(importer.submit(request, migrationUri(0, "first"), true) { true })
         importer.dismiss(request); importer.open(); val fresh = importer.pending!!
         assertFalse(fresh.collecting)
         assertFalse(importer.submit(fresh, migrationUri(1, "second"), true) { true })
-        assertTrue(state.snapshot().isEmpty()) // Canceled part zero was not reused.
+        assertTrue(state.entries().isEmpty()) // Canceled part zero was not reused.
         // Changing the caller flag midway must not change the batch's original allow policy.
         assertTrue(importer.submit(fresh, migrationUri(0, "first"), false) { true })
-        assertEquals(2, state.snapshot().size)
+        assertEquals(2, state.entries().size)
         assertFalse(fresh.collecting)
     }
     @Test fun failedPersistenceRollsBackAndReportsFailure() = harness { _, state, importer, dir ->
         importer.open(); val request = importer.pending!!
         dir.deleteRecursively(); dir.writeText("not a directory")
         assertFalse(importer.submit(request, uri("alice"), true) { true })
-        assertTrue(state.snapshot().isEmpty())
+        assertTrue(state.entries().isEmpty())
         assertTrue(request.message!!.contains("Could not save"))
     }
     @Test fun expiryAfterCommittedImportSuppressesMessageButPreservesDiskWrite() = harness { controller, state, importer, _ ->
@@ -96,20 +96,20 @@ class DesktopUriImportTest {
         assertTrue(importer.pending == null); assertTrue(request.message == null)
         importer.open(); val fresh = importer.pending!!
         assertFalse(importer.submit(fresh, migrationUri(1, "second"), true) { true })
-        assertTrue(state.snapshot().isEmpty()); assertTrue(fresh.collecting)
+        assertTrue(state.entries().isEmpty()); assertTrue(fresh.collecting)
     }
     @Test fun reentrantGuardCannotAuthorizeOldRequestOrOverwriteNewMessage() = harness { _, state, importer, _ ->
         importer.open(); val old = importer.pending!!
         assertFalse(importer.submit(old, uri("not saved"), true) {
             importer.dismiss(old); importer.open(); true
         })
-        assertTrue(state.snapshot().isEmpty())
+        assertTrue(state.entries().isEmpty())
         val next = importer.pending!!; var checks = 0
         assertFalse(importer.submit(next, uri("saved"), true) {
             if (++checks == 2) { importer.dismiss(next); importer.open() }
             true
         })
-        assertEquals(1, state.snapshot().size)
+        assertEquals(1, state.entries().size)
         assertTrue(importer.pending !== next); assertTrue(importer.pending!!.message == null)
     }
     @Test fun failedPersistenceChecksPostWriteExpiry() = harness { _, state, importer, dir ->
@@ -117,7 +117,7 @@ class DesktopUriImportTest {
         dir.deleteRecursively(); dir.writeText("not a directory")
         assertFalse(importer.submit(request, uri("alice"), true) { ++checks == 1 })
         assertEquals(2, checks); assertTrue(importer.pending == null)
-        assertTrue(request.message == null); assertTrue(state.snapshot().isEmpty())
+        assertTrue(request.message == null); assertTrue(state.entries().isEmpty())
     }
 
     private fun migrationUri(partIndex: Int, label: String): String {

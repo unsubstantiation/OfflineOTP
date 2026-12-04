@@ -52,7 +52,10 @@ class SecretWidgetStateTest(unittest.TestCase):
         for legacy in ("EditText", "String(typedPin)", "pin.setText", "findViewById"):
             self.assertNotIn(legacy, activity)
         self.assertIn("unlock(typedPin.copyOf())", activity)
-        self.assertIn("chars.fill", activity)
+        # The PIN buffer is owned by the shared handoff (wiped by it if never taken) and wiped by
+        # the worker that took it, rather than by an ad-hoc wipe at each exit of this activity.
+        self.assertIn("OperationHandoff<CharArray, Unit>(chars", activity)
+        self.assertIn("supplied.fill(", activity)
 
     def test_secret_inputs_do_not_save_view_state(self):
         problems = []

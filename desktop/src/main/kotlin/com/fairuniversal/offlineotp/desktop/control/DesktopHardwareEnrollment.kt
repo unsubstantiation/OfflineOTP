@@ -1,6 +1,8 @@
 package com.fairuniversal.offlineotp.desktop.control
 
 import com.fairuniversal.offlineotp.Utilities.InputPolicy
+import com.fairuniversal.offlineotp.Utilities.JvmOperationLock
+import com.fairuniversal.offlineotp.domain.OperationHandoff
 import java.util.concurrent.Executor
 import javax.crypto.SecretKey
 
@@ -17,13 +19,13 @@ class DesktopHardwareEnrollment(private val state: DesktopVaultState, private va
         @Synchronized override fun destroy() { bytes?.fill(0); bytes = null }
         @Synchronized override fun isDestroyed() = bytes == null
     }
-    private class Work(private var key: OwnedKey?, private var pin: CharArray?) {
+    /** One enrollment: the native cancel token plus the shared one-shot key/PIN handoff. */
+    private class Work(pin: CharArray, key: OwnedKey) {
         val token = HardwareKeyManager.CancelToken()
-        @Synchronized fun take(): Pair<OwnedKey, CharArray>? {
-            val k = key ?: return null; val p = pin ?: return null
-            key = null; pin = null; return k to p
-        }
-        @Synchronized fun cancel() { token.cancel(); key?.destroy(); key = null; pin?.fill(' '); pin = null }
+        val handoff = OperationHandoff<Pair<OwnedKey, CharArray>, HardwareKeyManager.Result<Unit>>(
+            key to pin, JvmOperationLock(),
+            wipe = { (owned, password) -> owned.destroy(); password.fill(' ') })
+        fun cancel() { token.cancel(); handoff.cancel() }
     }
     var status = Status.INPUT
         private set
@@ -37,7 +39,7 @@ class DesktopHardwareEnrollment(private val state: DesktopVaultState, private va
         val key = try { OwnedKey(state.key.encoded ?: error("Unexportable key")) } catch (_: Exception) {
             pin.fill(' '); status = Status.FAILED; changed(); return false
         }
-        val task = Work(key, pin); work = task; status = Status.WORKING
+        val task = Work(pin, key); work = task; status = Status.WORKING
         try { lockSession() } catch (_: Exception) {
             task.cancel(); work = null; if (!closed) { status = Status.FAILED; changed() }; return false
         }
@@ -47,7 +49,7 @@ class DesktopHardwareEnrollment(private val state: DesktopVaultState, private va
         changed()
         try {
             worker.execute {
-                val input = task.take() ?: return@execute
+                val input = task.handoff.take() ?: return@execute
                 val result = try {
                     if (task.token.isCanceled()) HardwareKeyManager.Result.Canceled
                     else enroll(input.second.takeIf { it.isNotEmpty() }, input.first, task.token)

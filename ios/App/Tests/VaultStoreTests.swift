@@ -234,7 +234,6 @@ final class VaultStoreTests: XCTestCase {
 
         XCTAssertTrue(store.remove(at: 0))
         XCTAssertEqual(store.entries.map(\.label), ["bob"])
-        XCTAssertEqual(VaultStore.displayName(store.entries[0]), "bob")
     }
 
     // MARK: - Usage
@@ -1092,6 +1091,18 @@ final class VaultStoreTests: XCTestCase {
         XCTAssertEqual("COPY", reopened.tapSingle)
         XCTAssertEqual(60, reopened.tapToRevealTimeoutSeconds)
         XCTAssertEqual(2, reopened.tokenGroupSize)
+    }
+
+    @MainActor
+    func testAStoredLabelSizeIsReadThroughTheSharedRule() throws {
+        // 0 is "no explicit size" and anything else clamps into the supported band -- the rule the
+        // desktop client and the shared card-display dialog read the setting with. This used to reset an
+        // out-of-band value to 0, so a size left at 7 or 99 by an import vanished on this host alone.
+        let settings = PropertyListSettings(url: directory.appendingPathComponent(VaultStore.settingsFilename))
+        for (stored, read) in [(0, 0), (18, 18), (14, 14), (7, 12), (99, 24), (-3, 0)] {
+            settings.setInteger(VaultStore.labelSizeSpSettingKey, stored)
+            XCTAssertEqual(read, VaultStore(directory: directory).labelSizeSp, "stored \(stored)")
+        }
     }
 
     @MainActor

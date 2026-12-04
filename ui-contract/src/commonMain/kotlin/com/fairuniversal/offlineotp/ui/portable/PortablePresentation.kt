@@ -36,7 +36,13 @@ data class PortableCard(
     val counterLabel: String = "",
     val isEmail: Boolean = false,
     /** Opaque identity supplied by native owners, stable across display reordering. */
-    val stableId: Long = index.toLong()
+    val stableId: Long = index.toLong(),
+    /**
+     * An OTP row (TOTP, HOTP, mOTP or Steam), whether or not a code is available yet. The card needs
+     * this to keep its code row when there is nothing to mask yet; declared last so every existing
+     * positional construction still lines up.
+     */
+    val isOtp: Boolean = false
 ) {
     constructor(
         index: Int,
@@ -59,7 +65,9 @@ data class PortableCard(
         detailLabel: String,
         revealedContent: String,
         isNote: Boolean,
-        pinRequired: Boolean
+        pinRequired: Boolean,
+        /** Declared last so every existing positional construction still lines up. */
+        isOtp: Boolean = false
     ) : this(
         index = index,
         title = title,
@@ -81,6 +89,7 @@ data class PortableCard(
         detailLabel = detailLabel,
         revealedContent = revealedContent,
         isNote = isNote,
+        isOtp = isOtp,
         pinRequired = pinRequired,
         periodSeconds = 30,
         showCountdown = true,
@@ -710,6 +719,13 @@ enum class PortableTapMode {
         val LABEL_SIZE_OPTIONS: List<Int> = listOf(0, 14, 16, 18, 20, 24)
         val REVEAL_TIMEOUT_OPTIONS: List<Int> = listOf(0, 15, 30, 60, 120)
 
+        /**
+         * The one reading of a stored label size: `0` (or a missing, negative or unreadable value)
+         * means "no explicit size — use the host's default", and any other number is clamped into the
+         * supported band. Every host that reads the setting goes through it; it used to be four
+         * readings, two of which clamped and two of which threw an out-of-band value away, and the
+         * phone clamped a stored `0` up to 12 sp first so its dialog offered a size its cards never used.
+         */
         fun normalizeLabelSizeSp(value: Int): Int =
             if (value <= 0) 0 else value.coerceIn(12, 24)
 
@@ -719,9 +735,40 @@ enum class PortableTapMode {
         fun revealTimeoutLabel(seconds: Int): String =
             if (seconds <= 0) "Stay visible until hidden" else "${seconds}s"
 
+        /**
+         * The one reading of a stored tap token.
+         *
+         * The phone stores two copy gestures this vocabulary has no name for: copying in the
+         * background so the vault can step aside, and sending the code to the previously used app as
+         * keystrokes. Both are a copy. Reading them as *no match* turned an imported copy-on-tap into
+         * a reveal-on-tap on the other two hosts — the secret shown where the phone hides the app —
+         * and made a double-tap of `SEND_KEYSTROKES` do nothing at all.
+         */
         fun fromName(raw: String?, fallback: PortableTapMode = NOTHING): PortableTapMode {
             val normalized = raw?.trim()?.uppercase() ?: return fallback
+            if (normalized == SPECIALIZED_COPY_BACKGROUND || normalized == SPECIALIZED_SEND_KEYSTROKES) return COPY
             return values().firstOrNull { it.name == normalized } ?: fallback
+        }
+
+        /** Stored spellings the phone uses for a copy; no other host can perform them. */
+        const val SPECIALIZED_COPY_BACKGROUND = "COPY_BACKGROUND"
+        const val SPECIALIZED_SEND_KEYSTROKES = "SEND_KEYSTROKES"
+
+        /**
+         * What to store after the user picks a gesture in the shared card display dialog.
+         *
+         * A host that cannot perform the phone's two specialised copies still has to keep their
+         * spelling. Picking "copy" on the desktop is the same intent as the phone's copy-in-the-
+         * background, so writing `COPY` over a stored `copy_background` would take that gesture away
+         * the next time the same vault is opened on the phone. Every other choice is stored as its own
+         * name. The comparison is case-insensitive without upper-casing, so no locale can rewrite a
+         * token.
+         */
+        fun storeToken(chosen: PortableTapMode, existing: String?): String {
+            val current = existing?.trim()
+            val specialized = current != null && (current.equals(SPECIALIZED_COPY_BACKGROUND, ignoreCase = true) ||
+                current.equals(SPECIALIZED_SEND_KEYSTROKES, ignoreCase = true))
+            return if (chosen == COPY && specialized) current else chosen.name
         }
     }
 }

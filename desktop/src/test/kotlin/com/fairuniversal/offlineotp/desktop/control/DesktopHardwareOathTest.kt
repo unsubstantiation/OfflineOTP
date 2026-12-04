@@ -1,12 +1,15 @@
 package com.fairuniversal.offlineotp.desktop.control
 
 import com.fairuniversal.offlineotp.Utilities.HardwareOathClient
+import com.yubico.yubikit.oath.OathType
 import com.yubico.yubikit.oath.credentialFixture
 import java.util.concurrent.Executor
 import java.util.concurrent.RejectedExecutionException
 import javax.crypto.spec.SecretKeySpec
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -123,6 +126,63 @@ class DesktopHardwareOathTest {
         } finally { owner.close(); state.lock() }
     }
 
+    @Test fun dismissingACanceledCommandReportsThatTheKeyMayHaveChanged() {
+        val state = state(); val worker = Queue(); val ui = Queue()
+        val totp = HardwareOathClient.Account(credentialFixture("open"), null, 0)
+        val hotp = HardwareOathClient.Account(credentialFixture("counter", OathType.HOTP), null, 0)
+        var accounts = listOf(totp)
+        val owner = DesktopHardwareOath(state, worker, ui::execute, {}, { _, _ ->
+            HardwareKeyManager.Result.Ok(HardwareOathClient.Accounts("key", accounts))
+        }, { _, _, account, _ -> HardwareKeyManager.Result.Ok(account) },
+            rename = { _, _, _, _, _, _ -> HardwareKeyManager.Result.Ok(Unit) },
+            delete = { _, _, _, _ -> HardwareKeyManager.Result.Ok(Unit) })
+        fun listed(): DesktopHardwareOath.Request {
+            owner.open(); val request = owner.pending!!
+            assertTrue(owner.submit(request, charArrayOf(), null) { true })
+            worker.run(); ui.run(); return request
+        }
+        // A canceled command may leave a task queued (or none, once the cancel already retired it);
+        // flushing whatever is left keeps the fake queues honest between cases.
+        fun flush() {
+            while (worker.tasks.isNotEmpty()) worker.run()
+            while (ui.tasks.isNotEmpty()) ui.run()
+        }
+        try {
+            // Reading the list is reversible, so closing during it must warn about nothing.
+            owner.open(); val reading = owner.pending!!
+            assertTrue(owner.submit(reading, charArrayOf(), null) { true })
+            assertNull("closing during a reversible read warned about the key", owner.dismiss(reading))
+            flush()
+
+            val deletion = listed(); val pin = charArrayOf('x')
+            assertTrue(owner.submit(deletion, pin, 0, deleteConfirmed = true) { true })
+            val deleted = requireNotNull(owner.dismiss(deletion)) { "closing during a deletion said nothing" }
+            assertTrue("the deletion warning does not say the key may have changed: $deleted",
+                "may already have completed" in deleted && "read the key" in deleted)
+            assertTrue(pin.all { it == ' ' }); assertNull(owner.pending)
+            flush()
+
+            val rename = listed()
+            assertTrue(owner.rename(rename, charArrayOf(), 0, "", "new") { true })
+            assertNotNull("closing during a rename said nothing", owner.dismiss(rename))
+            flush()
+
+            accounts = listOf(hotp)
+            val counter = listed(); val counterPin = charArrayOf('y')
+            assertTrue(owner.submit(counter, counterPin, 0) { true })
+            val advanced = requireNotNull(owner.dismiss(counter)) { "closing during a counter calculation said nothing" }
+            assertTrue("the counter warning does not mention the counter: $advanced", "counter" in advanced.lowercase())
+            assertTrue(counterPin.all { it == ' ' })
+            flush()
+
+            accounts = listOf(totp)
+            val time = listed()
+            assertTrue(owner.submit(time, charArrayOf(), 0) { true })
+            assertNull("closing during a time-based code warned about a counter", owner.dismiss(time))
+            flush()
+        } finally { owner.close(); state.lock() }
+    }
+
     @Test fun operationsUseWorkerWipePinAndRequireCurrentRequest() {
         val state = state(); val worker = Queue(); val ui = Queue(); var calls = 0
         val owner = DesktopHardwareOath(state, worker, ui::execute, {}, { pin, _ ->
@@ -167,6 +227,29 @@ class DesktopHardwareOathTest {
                 assertFalse(request.message.orEmpty().contains("secret provider"))
             } finally { owner.close(); state.lock() }
         }
+    }
+    @Test fun listedAccountsShowTheirUsableCodeWithoutACalculateFirst() {
+        // The list command already had the key calculate these codes, and the phone displays them,
+        // so this form may not hide all but one row until that row is recalculated.
+        val state = state(); val worker = Queue(); val ui = Queue(); val now = 1_000L
+        val live = HardwareOathClient.Account(credentialFixture("issuer:live"), "111111", now + 5_000)
+        val stale = HardwareOathClient.Account(credentialFixture("issuer:stale"), "222222", now - 1)
+        val hotp = HardwareOathClient.Account(credentialFixture("issuer:hotp", OathType.HOTP), null, 0)
+        val owner = DesktopHardwareOath(state, worker, ui::execute, {}, { _, _ ->
+            HardwareKeyManager.Result.Ok(HardwareOathClient.Accounts("device", listOf(live, stale, hotp)))
+        }, { _, _, _, _ -> error("Listing must not calculate a second time") })
+        try {
+            owner.open(); val request = owner.pending!!
+            owner.submit(request, charArrayOf(), null) { true }; worker.run(); ui.run()
+            val rows = owner.rows(request, now)
+            assertEquals(3, rows.size)
+            assertEquals("111111", rows[0].code)
+            assertNull("an expired code is not shown", rows[1].code)
+            assertNull("a HOTP code waits for the counter consent", rows[2].code)
+            // Nothing is latched: the rule is the key's window against the frame's clock.
+            assertNull(owner.rows(request, now + 6_000)[0].code)
+            assertEquals("111111", owner.rows(request, now + 4_999)[0].code)
+        } finally { owner.close(); state.lock() }
     }
     @Test fun staleDeliveryAndExpiredSubmissionCannotPublish() {
         val state = state(); val worker = Queue(); val ui = Queue()

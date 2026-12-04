@@ -4,6 +4,8 @@ import com.fairuniversal.offlineotp.Database.VaultJson
 import com.fairuniversal.offlineotp.Utilities.EncryptedBackupCodec
 import com.fairuniversal.offlineotp.Utilities.InputPolicy
 import com.fairuniversal.offlineotp.desktop.storage.EncryptedBackupFile
+import com.fairuniversal.offlineotp.Utilities.JvmOperationLock
+import com.fairuniversal.offlineotp.domain.OperationHandoff
 import java.io.File
 import java.nio.file.FileAlreadyExistsException
 import java.util.concurrent.Executor
@@ -16,7 +18,7 @@ class DesktopEncryptedExport(
     private val changed: () -> Unit,
     private val seal: (String, String) -> ByteArray = EncryptedBackupCodec::seal,
     private val write: (File, ByteArray) -> Unit = EncryptedBackupFile::writeNew,
-    private val snapshot: () -> String = { VaultJson.entriesToString(state.snapshot()) },
+    private val snapshot: () -> String = { VaultJson.entriesToString(state.entries()) },
     private val plainSeal: ((String) -> ByteArray)? = null,
     private val rawSnapshot: ((javax.crypto.SecretKey) -> ByteArray)? = null,
     private val migrateSnapshot: ((String, javax.crypto.SecretKey, () -> Boolean) -> ByteArray)? = null
@@ -33,16 +35,17 @@ class DesktopEncryptedExport(
         override fun close() { key?.fill(0) }
         override fun toString() = "BackupInput(redacted)"
     }
-    private class Work(private var input: Input?, generation: Long) {
+    /** One export: [delivery] decides whether this session may still write, the handoff owns [Input]. */
+    private class Work(input: Input, generation: Long) {
         private val delivery = com.fairuniversal.offlineotp.domain.InterchangeWorkflow(generation).also { check(it.preview(0)) }
-        private var cancelled = false
-        @Synchronized fun take(generation: Long, ready: Boolean): Input? {
+        private val handoff = OperationHandoff<Input, Unit>(input, JvmOperationLock(), wipe = { it.close() })
+        fun take(generation: Long, ready: Boolean): Input? {
             if (!delivery.consume(generation, ready)) { cancel(); return null }
-            return input.also { input = null }
+            return handoff.take()
         }
-        @Synchronized fun cancel() { delivery.cancel(); cancelled = true; input?.close(); input = null }
+        fun cancel() { delivery.cancel(); handoff.cancel() }
         // Cancellation before this point suppresses the write. Once writing starts it may finish.
-        @Synchronized fun claimWrite(generation: Long, ready: Boolean): Boolean = !cancelled && delivery.current(generation, ready)
+        fun claimWrite(generation: Long, ready: Boolean): Boolean = !handoff.isCanceled() && delivery.current(generation, ready)
     }
     var pending: Request? = null
         private set

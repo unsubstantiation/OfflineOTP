@@ -142,6 +142,7 @@ import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.drawable.Drawable
 import android.content.ActivityNotFoundException
+import android.content.ClipData
 import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.content.pm.PackageInfo
@@ -1003,7 +1004,7 @@ private class SettingsResources(
             R.array.settings_values_theme_mode -> arrayOf("auto", "manual")
             R.array.settings_entries_theme -> arrayOf("Light", "Dark", "Black")
             R.array.settings_values_theme -> arrayOf("light", "dark", "black")
-            R.array.settings_defaults_search_includes -> arrayOf("label", "issuer")
+            R.array.settings_defaults_search_includes -> arrayOf("label", "issuer", "tags")
             R.array.settings_entries_tap -> arrayOf("Nothing", "Reveal/Hide", "Copy", "Copy and go to background", "Share as keystrokes")
             else -> emptyArray()
         }
@@ -2957,8 +2958,10 @@ fun main() {
             { "number default lost integer type" })
         expect(store.getString(context.getString(R.string.settings_key_auto_backup_keep), "missing") == "0",
             { "list default lost string type" })
-        expect(store.getStringSet(context.getString(R.string.settings_key_search_includes), emptySet()) == setOf("label", "issuer"),
-            { "multi-select defaults changed" })
+        // Every field the settings screen offers, which is what the desktop and Apple hosts search too.
+        expect(store.getStringSet(context.getString(R.string.settings_key_search_includes), emptySet()) ==
+            Constants.SearchIncludes.values().map { it.name.lowercase() }.toSet(),
+            { "a fresh vault must search every field the settings screen offers" })
         expect(store.getBoolean(context.getString(R.string.settings_key_relock_screen_off), false), { "boolean default missing" })
         store.edit().remove(context.getString(R.string.settings_key_relock_screen_off)).commit()
         preferences.setDefaultValues(context, R.xml.preferences, false)
@@ -7054,6 +7057,27 @@ fun main() {
         expect(!stillFresh.canGoForward(), { "an unfinished slide must not become completable" })
     }
 
+    check("a phone copy is armed to expire and never erases another app's clip") {
+        // The rule itself is :core ExpiringClipboard; this proves the phone is wired to it, which a
+        // source guard alone could not show.
+        val host = AboutHost()
+        Handler.delayedAnywhere.clear()
+        try {
+            Tools.copyToClipboard(host, "123456")
+            expect(host.clipboard.primaryClip != null, { "the copy wrote no clip" })
+            expect(Handler.delayedAnywhere.size == 1, { "the copy armed no expiry" })
+            Handler.delayedAnywhere.toList().forEach { it.run() }
+            expect(host.clipboard.primaryClip == null, { "the expiry left this app's clip on the clipboard" })
+
+            Handler.delayedAnywhere.clear()
+            Tools.copyToClipboard(host, "123456")
+            host.clipboard.setPrimaryClip(ClipData.newPlainText("other", "user replacement"))
+            Handler.delayedAnywhere.toList().forEach { it.run() }
+            expect(host.clipboard.primaryClip?.getItemAt(0)?.text?.toString() == "user replacement",
+                    { "the expiry erased another app's clip" })
+        } finally { Handler.delayedAnywhere.clear() }
+    }
+
     check("copied tokens are marked sensitive and the screenshot policy follows the setting") {
         val host = AboutHost()
         Tools.copyToClipboard(host, "123456")
@@ -7195,6 +7219,98 @@ fun main() {
         }
     }
 
+    check("a hardware discovery timeout completes once and discards the late worker result") {
+        Handler.posted.clear()
+        Handler.delayedAnywhere.clear()
+        val device = object : com.yubico.yubikit.core.YubiKeyDevice {
+            override fun <T> openConnection(type: Class<T>): T = throw UnsupportedOperationException("fake device")
+        }
+        val discovery = HardwareKeyDiscovery(android.app.Activity()) { true }
+        val started = CountDownLatch(1)
+        val unblock = CountDownLatch(1)
+        val released = AtomicInteger(0)
+        val discarded = AtomicInteger(0)
+        val completed = AtomicInteger(0)
+        val wrong = AtomicInteger(0)
+        try {
+            discovery.start(HardwareKeyDiscovery.Protocol.OATH, { _, _ ->
+                started.countDown()
+                unblock.await(5, TimeUnit.SECONDS)
+                byteArrayOf(9)
+            }, { value -> value.fill(0); discarded.incrementAndGet() },
+                { released.incrementAndGet() }, {}) { value, success ->
+                completed.incrementAndGet()
+                if (value != null || success) wrong.incrementAndGet()
+            }
+            val timeout = Handler.delayedAnywhere.lastOrNull()
+            expect(timeout != null, { "starting a discovery queued no timeout" })
+            com.yubico.yubikit.android.YubiKitManager.usbCallback!!(device)
+            expect(started.await(5, TimeUnit.SECONDS), { "fake worker never started" })
+            timeout!!.run()
+            // The timeout ends the operation while the worker still owns the device.
+            expect(completed.get() == 1 && wrong.get() == 0, { "the timeout did not report one failed operation" })
+            expect(released.get() == 0, { "the timeout released a device the worker still owns" })
+            unblock.countDown()
+            awaitQueuedDelivery()
+            drainMainThreadDeliveries()
+            expect(completed.get() == 1 && wrong.get() == 0, { "the timed-out operation was completed twice" })
+            expect(discarded.get() == 1, { "the late result was kept after the timeout" })
+            expect(released.get() == 1, { "the claimed device was not released exactly once" })
+        } finally {
+            unblock.countDown()
+            discovery.close()
+            Handler.posted.clear()
+        }
+    }
+
+    check("a second hardware discovery supersedes the first and only the live one completes") {
+        Handler.posted.clear()
+        Handler.delayedAnywhere.clear()
+        fun fakeDevice() = object : com.yubico.yubikit.core.YubiKeyDevice {
+            override fun <T> openConnection(type: Class<T>): T = throw UnsupportedOperationException("fake device")
+        }
+        val discovery = HardwareKeyDiscovery(android.app.Activity()) { true }
+        val firstStarted = CountDownLatch(1)
+        val unblockFirst = CountDownLatch(1)
+        val released = AtomicInteger(0)
+        val discarded = AtomicInteger(0)
+        val completed = AtomicInteger(0)
+        val delivered = java.util.concurrent.ConcurrentLinkedQueue<String>()
+        try {
+            discovery.start(HardwareKeyDiscovery.Protocol.OATH, { _, _ ->
+                firstStarted.countDown()
+                unblockFirst.await(5, TimeUnit.SECONDS)
+                "first"
+            }, { discarded.incrementAndGet() }, { released.incrementAndGet() }, {}) { value, _ ->
+                completed.incrementAndGet(); delivered.add(value ?: "none")
+            }
+            com.yubico.yubikit.android.YubiKitManager.usbCallback!!(fakeDevice())
+            expect(firstStarted.await(5, TimeUnit.SECONDS), { "the first worker never started" })
+            // A new command starts while the first key is mid-operation. Both operations share the
+            // discovery's single worker, so the second task waits behind the first one.
+            discovery.start(HardwareKeyDiscovery.Protocol.FIDO, { _, _ -> "second" },
+                { discarded.incrementAndGet() }, { released.incrementAndGet() }, {}) { value, _ ->
+                completed.incrementAndGet(); delivered.add(value ?: "none")
+            }
+            com.yubico.yubikit.android.YubiKitManager.usbCallback!!(fakeDevice())
+            unblockFirst.countDown()
+            awaitQueuedDelivery()
+            drainMainThreadDeliveries()
+            expect(completed.get() == 1 && delivered.peek() == "second",
+                { "only the live operation may complete: $delivered" })
+            expect(discarded.get() == 1, { "the superseded result was kept: ${discarded.get()}" })
+            expect(released.get() == 2, { "each claimed device must be released exactly once: ${released.get()}" })
+            // An abandoned timeout must not resurrect a finished operation.
+            Handler.delayedAnywhere.toList().forEach { it.run() }
+            expect(completed.get() == 1, { "a stale timeout completed a finished operation" })
+        } finally {
+            unblockFirst.countDown()
+            discovery.close()
+            Handler.posted.clear()
+            Handler.delayedAnywhere.clear()
+        }
+    }
+
     check("OATH wrapper refuses duplicates and canceled writes or HOTP calculations in the fake backend") {
         val fake = com.yubico.yubikit.oath.OathSandbox
         fake.reset()
@@ -7218,13 +7334,13 @@ fun main() {
             expect(entry.getSecret()?.any { it != 0.toByte() } == true, { "copy damaged the app entry" })
             val account = com.yubico.yubikit.oath.Credential(byteArrayOf(1), com.yubico.yubikit.oath.OathType.HOTP)
             expectThrows(IllegalArgumentException::class.java) {
-                HardwareOathClient.calculate(device, null, "different-device", account) { true }
+                HardwareOathClient.calculate(device, null, "different-device", account, true) { true }
             }
             expectThrows(IllegalStateException::class.java) {
-                HardwareOathClient.calculate(device, null, "fake-device", account) { false }
+                HardwareOathClient.calculate(device, null, "fake-device", account, true) { false }
             }
             expect(fake.calculations == 0, { "stale HOTP advanced" })
-            HardwareOathClient.calculate(device, null, "fake-device", account) { true }
+            HardwareOathClient.calculate(device, null, "fake-device", account, true) { true }
             expect(fake.calculations == 1, { "authorized HOTP did not calculate" })
             fake.locked = true
             expectThrows(IllegalArgumentException::class.java) { HardwareOathClient.copyToKey(device, null, entry, false) { true } }
@@ -7322,9 +7438,46 @@ fun main() {
                 { "list dropped a code boundary" })
             expect(!listed.single { it.credential === hotp }.usableAt(1_500), { "a null HOTP became usable" })
             fake.calculatedCode = com.yubico.yubikit.oath.Code("654321", 3_000L, 4_000L)
-            val calculated = HardwareOathClient.calculate(device, null, "fake-device", totp) { true }
+            val calculated = HardwareOathClient.calculate(device, null, "fake-device", totp, false) { true }
             expect(!calculated.usableAt(2_999) && calculated.usableAt(3_000) && !calculated.usableAt(4_000),
                 { "calculate dropped a code boundary" })
+        } finally { fake.reset() }
+    }
+
+    check("OATH calculation admits counter consent and representable periods through the shared policy") {
+        val fake = com.yubico.yubikit.oath.OathSandbox
+        fake.reset()
+        val device = object : com.yubico.yubikit.core.YubiKeyDevice {
+            override fun <T> openConnection(type: Class<T>): T = type.cast(
+                object : com.yubico.yubikit.core.smartcard.SmartCardConnection { override fun close() {} })!!
+        }
+        // The SDK reports a counter-based credential with period 0; the simple fake constructor
+        // defaults to 30, so the period is stated here rather than inherited from the default.
+        val hotp = com.yubico.yubikit.oath.Credential(byteArrayOf(1),
+            com.yubico.yubikit.oath.OathType.HOTP, "Example", "counter", 0)
+        val totp = com.yubico.yubikit.oath.Credential(byteArrayOf(2), com.yubico.yubikit.oath.OathType.TOTP)
+        val zeroPeriod = com.yubico.yubikit.oath.Credential(byteArrayOf(3),
+            com.yubico.yubikit.oath.OathType.TOTP, "Example", "zero", 0)
+        val tooLong = com.yubico.yubikit.oath.Credential(byteArrayOf(4),
+            com.yubico.yubikit.oath.OathType.TOTP, "Example", "long", 90_000)
+        try {
+            // The counter lives on the key: a refused calculation must never advance it.
+            expectThrows(IllegalArgumentException::class.java) {
+                HardwareOathClient.calculate(device, null, "fake-device", hotp, false) { true }
+            }
+            expect(fake.calculations == 0, { "an unconsented counter code reached the key" })
+            HardwareOathClient.calculate(device, null, "fake-device", hotp, true) { true }
+            expect(fake.calculations == 1, { "a consented counter code did not calculate" })
+            HardwareOathClient.calculate(device, null, "fake-device", totp, false) { true }
+            expect(fake.calculations == 2, { "a time code needed counter consent" })
+            // A period the app cannot represent is refused even without a counter.
+            expectThrows(IllegalArgumentException::class.java) {
+                HardwareOathClient.calculate(device, null, "fake-device", zeroPeriod, false) { true }
+            }
+            expectThrows(IllegalArgumentException::class.java) {
+                HardwareOathClient.calculate(device, null, "fake-device", tooLong, false) { true }
+            }
+            expect(fake.calculations == 2, { "a refused code still reached the key" })
         } finally { fake.reset() }
     }
 
@@ -7385,7 +7538,13 @@ fun main() {
         val name = activity.javaClass.getDeclaredMethod("displayName", String::class.java, String::class.java)
         name.isAccessible = true
         val result = name.invoke(activity, "Example\u202e", "alice\n\u200fbob") as String
-        expect(result == "Example  / alice  bob", { "unsafe label characters were not sanitized" })
+        // The join, the character set and the bound come from `domain.AccountName`, which removes an
+        // invisible format character (a bidi override is not a word break) and turns a line separator
+        // into a space. This pins both the result and the property.
+        expect(result == "Example — alice bob", { "unsafe label characters were not sanitized" })
+        expect(result.none {
+            it.isISOControl() || it == '\u2028' || it == '\u2029' || Character.getType(it) == Character.FORMAT.toInt()
+        }, { "unsafe label characters survived sanitizing" })
         expect((name.invoke(activity, "", "") as String).isNotEmpty(), { "blank labels were not named" })
     }
 
@@ -8080,10 +8239,11 @@ fun main() {
     }
 
     check("the removal prompt names an entry the way every client does") {
-        // Android, desktop (removalConfirmationMessage) and iOS (VaultStore.displayName) all ask
-        // "remove the account \"<name>\"?" and all name it by the label, or by the issuer when the
-        // label is blank. The shared rule is Entry.privacyTitle(); the adapter must use it, because
-        // getLabel() alone asked to remove the account "" for a scanned entry.
+        // Android, desktop (removalConfirmationMessage) and iOS (the shared delete surface, spelled in
+        // VaultOperationSurfaces.deleteEntry) all ask "remove the account \"<name>\"?" and all name it by
+        // the label, or by the issuer when the label is blank. The shared rule is Entry.privacyTitle();
+        // the adapter must use it, because getLabel() alone asked to remove the account "" for a scanned
+        // entry.
         fun totp(issuer: String, label: String): Entry =
             Entry(Entry.OTPType.TOTP, ENTRY_SEED, 30, 6, issuer, label,
                 TokenCalculator.HashAlgorithm.SHA1, arrayListOf())
@@ -8561,7 +8721,7 @@ fun main() {
             expect(nonCopyable.getSecret()?.all { it == 0.toByte() } != false, { "non-copyable candidate secret was not destroyed immediately" })
             val copyView = hwActivity.composeDialog as? com.fairuniversal.offlineotp.ui.host.HardwareCopyComposeView
                 ?: throw AssertionError("expected HardwareCopyComposeView on HardwareKeyActivity")
-            expect(copyView.labels == listOf("Example / alice") && copyView.selecting,
+            expect(copyView.labels == listOf("Example — alice (TOTP)") && copyView.selecting,
                 { "HardwareCopyComposeView must list only OATH-copyable entries, got ${copyView.labels}" })
             copyView.selectEntry(0)
             expect(!copyView.selecting && copyView.selectedIndex == 0,
@@ -8905,8 +9065,8 @@ fun main() {
             openSearchFields.invoke(activity)
             val searchDialog = searchFieldsField.get(activity) as? com.fairuniversal.offlineotp.ui.host.MultiChoiceSelectionComposeView
                 ?: throw AssertionError("expected MultiChoiceSelectionComposeView for search fields")
-            expect(searchDialog.initialSelected == setOf(0, 1),
-                { "expected default LABEL+ISSUER initial selection, got ${searchDialog.initialSelected}" })
+            expect(searchDialog.initialSelected == Constants.SearchIncludes.values().indices.toSet(),
+                { "a fresh vault must offer every search field, got ${searchDialog.initialSelected}" })
             searchDialog.confirmSelection(setOf(0, 2))
             expect(searchDialog.dismissals > 0 && searchFieldsField.get(activity) == null,
                 { "confirming search fields did not close MultiChoiceSelectionComposeView" })

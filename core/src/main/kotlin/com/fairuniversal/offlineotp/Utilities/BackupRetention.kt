@@ -48,6 +48,19 @@ object BackupRetention {
     fun isPrunableName(name: String?): Boolean = name != null &&
         com.fairuniversal.offlineotp.domain.AutomaticBackupRetention().providerName(name)
 
+    /**
+     * The one name an automatic password-encrypted backup may use.
+     *
+     * The writer asks for it and the prune rule validates it, so the two cannot drift into a state
+     * where files are written with a shape retention never recognises — the failure that would grow
+     * the folder without bound. Returns null when [uuid] is not a UUID, rather than writing a file
+     * this policy would then refuse to consider.
+     */
+    @JvmStatic
+    fun automaticName(uuid: String): String? =
+        String.format(java.util.Locale.ROOT, Constants.BACKUP_FILENAME_CRYPT_FORMAT, uuid)
+            .takeIf { isPrunableName(it) }
+
     @JvmStatic
     fun plan(documents: List<Candidate>, keep: Int): List<String> =
         com.fairuniversal.offlineotp.domain.AutomaticBackupRetention().providerPlan(documents.map {

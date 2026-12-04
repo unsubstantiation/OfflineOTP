@@ -1,5 +1,6 @@
 package com.fairuniversal.offlineotp.ui.vault
 
+import com.fairuniversal.offlineotp.ui.portable.PortableCodeFormat
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -12,34 +13,30 @@ import org.junit.Test
 class TokenDisplayTest {
 
     @Test
-    fun sixDigitCodesSplitIntoHalves() {
+    fun anUnchosenSizeStillMeansTheDefaultSize() {
+        // A fresh desktop used to split 6- and 8-digit codes into halves and leave other codes whole,
+        // which disagreed with the phone and the iPhone about the same code.
         assertEquals("123 456", TokenDisplay.group("123456"))
+        assertEquals("12 345 678", TokenDisplay.group("12345678"))
+        assertEquals("1 234 567", TokenDisplay.group("1234567"))
+        assertEquals("7B CDF", TokenDisplay.group("7BCDF"))
+        assertEquals("1 234", TokenDisplay.group("1234"))
     }
 
     @Test
-    fun eightDigitCodesSplitIntoHalves() {
-        assertEquals("1234 5678", TokenDisplay.group("12345678"))
-    }
-
-    @Test
-    fun sevenDigitCodesStayWhole() {
-        assertEquals("1234567", TokenDisplay.group("1234567"))
-    }
-
-    @Test
-    fun steamAlphabetCodesStayWhole() {
-        assertEquals("7BCDF", TokenDisplay.group("7BCDF"))
-        assertEquals("BCD7F", TokenDisplay.group("BCD7F"))
-    }
-
-    @Test
-    fun shortCodesStayWhole() {
-        assertEquals("1234", TokenDisplay.group("1234"))
-    }
-
-    @Test
-    fun groupingCanBeTurnedOff() {
+    fun theConfiguredSizeWinsAndZeroMeansUngrouped() {
+        assertEquals("1234 5678", TokenDisplay.group("12345678", chunkSize = 4))
+        assertEquals("12 34 56", TokenDisplay.group("123456", chunkSize = 2))
+        assertEquals("12345678", TokenDisplay.group("12345678", chunkSize = 0))
         assertEquals("123456", TokenDisplay.group("123456", group = false))
+    }
+
+    @Test
+    fun everyHostGroupsTheSameCodeTheSameWay() {
+        for (code in listOf("123456", "1234567", "12345678", "7BCDF", "693ae2", "1", "")) {
+            assertEquals(PortableCodeFormat.grouped(code, PortableCodeFormat.DEFAULT_GROUP_SIZE),
+                TokenDisplay.group(code))
+        }
     }
 
     @Test
