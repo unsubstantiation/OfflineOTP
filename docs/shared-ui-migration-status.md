@@ -5539,3 +5539,46 @@ Not evidenced: no Android build, no device, no desktop window. The snapshot coun
 sentences: a paragraph and a label count the same, and text assembled by interpolation counts once. It
 also cannot separate prose from punctuation — the allowlist is a progress ledger, not a proof of
 translation coverage.
+
+### Chunk 10d, 2026-11-20 — the largest shared form, and a sharper count (R1, fourth slice)
+
+`SharedPasswordEntryDialog` is one composable serving three screens — add, password edit, archive edit —
+and it held 27 visible literals and no value at all: the titles, the three "switch to another form"
+links, every field label, the two reveal buttons, the two "blank keeps the stored value" notes that exist
+because a stored password is never preloaded, the archive-size line, the artwork row, the edit-mode
+actions, the saving state and both failure messages. It now takes `SharedPasswordEntryStrings` (36
+members, three of them formatters): `archiveSize(bytes)`, `secretFieldLabel(name)` for the parenthetical
+added to a stored column name, and `artworkLine(summary)` because the summary it prefixes is itself
+translated.
+
+Android does not render this form — it has its own entry screens — so, like the automatic-backup prompt,
+this value has no Android face. `PasswordEntryDialog` (the JVM seam the desktop uses) and the Kotlin/
+Native host pass nothing and render the defaults; the guard asserts the seam keeps passing nothing, so
+the day a face is added it is added deliberately.
+
+**The count got sharper again, and the number went up before it went down.** The snapshot guard's pattern
+required `text = "…"` on the same line as the call, so `ForestTextAction(\n text = "x",` — the shape most
+of the older dialogs use — was invisible to it. Widening the pattern to allow the argument on the next
+line showed 183 call sites in 32 files, not 160 in 31; `AboutDialog` (13 not 10), `SharedCardLayoutDialog`
+(20 not 13) and `SharedManualEntryDialog` (15 not 12) were each undercounted, and `SharedVaultComponents`
+had not appeared at all. That is the second correction in two slices, and the lesson is the same one: a
+grep-shaped metric measures the grep, not the surface. The guard now carries the wider pattern.
+
+After this slice: **156 visible literals in 31 files**, `SharedPasswordEntryDialog` off the table
+entirely. `SharedCardLayoutDialog` (20), `SharedManualEntryDialog` (15), `AboutDialog` (13) and
+`UriImportDialog` (10) are the next four.
+
+Guards: `test_shared_password_entry_strings.py` is new, 8 tests (no literal, every field referenced, the
+three formatters take their data, the value is a `data class` defaulting to English, no Android source
+builds it by hand, the JVM seam still passes nothing). `test_shared_prose_literals.py` keeps the widened
+pattern and the new table. Six older tests asserted the English text rather than the rule —
+`test_build_unification.py`, three in `test_compose_ui_module.py`, `test_portable_surface_navigation.py`
+and `test_retention_and_password_export.py` — and now read the value or the call.
+
+Evidence: `compile-ui` 411 (+3 harness), `compile-desktop` 487 (485 pass, 2 skipped), `run.sh` "All
+sandbox checks passed.", Python **1206** (3 skipped, +8).
+
+Not evidenced: no Android build, no device, no desktop window, no iPhone. The form has three layout modes
+and this slice changed no layout, but nothing here proves the longer strings fit in a dialog on a phone
+or that the archive-size sentence reads correctly when a translation moves the number. And the count is
+still call sites, not sentences.

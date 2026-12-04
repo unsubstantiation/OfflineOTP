@@ -104,9 +104,15 @@ confirmations *are* Android-reachable (`HardwareOathDeleteComposeView`,
 
 Chunk 10c did the first-run restore (8 messages, into `BackupDialogStrings`, now 54 fields) and the
 LinSCP export prompt (12 messages, new `LinScpExportStrings`, with `AndroidLinScpExportStrings` behind
-it). The narrow count is now **10 in 4 files**; the wide count is **160 in 31 files**, now pinned by
-`scripts/tests/test_shared_prose_literals.py` as a table that may only shrink, so the blind spot cannot
-come back. The `compose_*` roster is **182** names, still with **no** `values-*` translation for any of
+it). Chunk 10d did the largest shared form, `SharedPasswordEntryDialog`, which had no value at all: 27
+messages into a new `SharedPasswordEntryStrings` (36 members, three formatters). That form is not
+rendered on Android, so — like the automatic-backup prompt — the value has no Android face yet and the
+desktop and the Kotlin/Native host render the defaults.
+
+The wide count has been corrected twice. It counts call sites whose text argument may sit on the next
+line (`ForestTextAction(` + newline + `text = "…"`), which the first version missed: before 10d it was
+**183 in 32 files**, and after 10d it is **156 in 31 files**. The table in
+`scripts/tests/test_shared_prose_literals.py` is the work list and may only shrink. The `compose_*` roster is **182** names, still with **no** `values-*` translation for any of
 them.
 
 The rest of R1 is therefore two jobs, not one: finishing ~31 shared dialogs that have no wording value

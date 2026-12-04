@@ -1365,7 +1365,7 @@ class ComposeUiWiringTest(unittest.TestCase):
 
         password_edit = (UI_FOUNDATION / "vault/SharedPasswordEntryDialog.kt").read_text(encoding="utf-8")
         self.assertIn("onExportArchive: (() -> Unit)? = null", password_edit)
-        self.assertIn('text = "Export archive"', password_edit)
+        self.assertIn("text = strings.exportArchive,", password_edit)
 
     def test_cross_platform_manage_tags_password_details_and_portable_sort_bar_parity(self):
         shared_screen = (UI_FOUNDATION / "vault/SharedVaultScreen.kt").read_text(encoding="utf-8")
@@ -1387,12 +1387,15 @@ class ComposeUiWiringTest(unittest.TestCase):
         ):
             src = (UI_FOUNDATION / rel).read_text(encoding="utf-8")
             self.assertIn("onManageTags: (() -> Unit)? = null", src)
-            expected = "text = strings.manageTags" if "Email" in rel else 'text = "Manage tags"'
+            # The email and password forms take the word from a value; the manual form still carries
+            # the literal, which `test_shared_prose_literals.py` pins as remaining work.
+            expected = ('text = strings.manageTags' if "Manual" not in rel
+                        else 'text = "Manage tags",')
             self.assertIn(expected, src)
 
         password_edit = (UI_FOUNDATION / "vault/SharedPasswordEntryDialog.kt").read_text(encoding="utf-8")
         self.assertIn("onViewDetails: (() -> Unit)? = null", password_edit)
-        self.assertIn('text = "View details"', password_edit)
+        self.assertIn('text = strings.viewDetails', password_edit)
 
         desktop_actions = (ROOT / "desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/control/DesktopEntryActions.kt").read_text(encoding="utf-8")
         self.assertIn("PASSWORD_DETAILS", desktop_actions)
@@ -1514,9 +1517,9 @@ class ComposeUiWiringTest(unittest.TestCase):
     def test_unified_entry_creation_supports_website_passwords_artwork_and_empty_state_cta(self):
         shared_pw = (UI_FOUNDATION / "vault/SharedPasswordEntryDialog.kt").read_text(encoding="utf-8")
         self.assertIn("editing: Boolean = true", shared_pw)
-        self.assertIn('!editing -> "Add password"', shared_pw)
-        self.assertIn('text = if (editing) "Save" else "Add"', shared_pw)
-        self.assertIn('text = "OTP, note, or key"', shared_pw)
+        self.assertIn("!editing -> strings.addTitle", shared_pw)
+        self.assertIn("text = if (editing) strings.save else strings.add,", shared_pw)
+        self.assertIn("text = strings.switchToManual,", shared_pw)
 
         shared_manual = (UI_FOUNDATION / "vault/SharedManualEntryDialog.kt").read_text(encoding="utf-8")
         self.assertIn("onSwitchToPassword: (() -> Unit)? = null", shared_manual)

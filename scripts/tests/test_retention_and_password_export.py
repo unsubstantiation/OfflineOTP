@@ -148,8 +148,8 @@ class BrowserPasswordExportTest(unittest.TestCase):
         self.assertIn("password = password.ifEmpty { null }", model)
         self.assertIn("SharedPasswordEntryDialog(", adapter_dialog)
         self.assertIn("PasswordVisualTransformation()", dialog)
-        self.assertIn("Show password", dialog)
-        self.assertIn('text = "Delete"', dialog)
+        self.assertIn("strings.showPassword", dialog)
+        self.assertIn("text = strings.delete,", dialog)
         self.assertIn("view.ownsPasswordEditor(initial)", adapter)
         self.assertFalse((APP / "Dialogs/PasswordEntryEditDialog.kt").exists())
 

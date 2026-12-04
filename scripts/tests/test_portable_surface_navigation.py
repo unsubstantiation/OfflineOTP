@@ -57,7 +57,7 @@ class PortableSurfaceNavigationTest(unittest.TestCase):
         self.assertIn('operationSurfaces.passwordCreate(draft: draft, catalog:', host)
         picker = (ROOT / 'ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedPasswordEntryDialog.kt').read_text()
         self.assertIn('enabled = !busy && !pickingThumbnail', picker)
-        self.assertIn('if (busy) Text(text = "Saving…")', picker)
+        self.assertIn('if (busy) Text(text = strings.saving)', picker)
 
     def test_general_editor_uses_common_submit_and_domain_blank_field_rules(self):
         host = (ROOT / 'ios/App/Sources/ComposeVaultHost.swift').read_text()

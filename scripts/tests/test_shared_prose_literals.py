@@ -26,18 +26,20 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 SHARED = ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui"
 
-# Both call forms, because both are visible text: `Text("x")` / `ForestTextAction("x")` and the
-# named-argument form the older dialogs use.
-LITERAL = re.compile(r'(Text\(text = "|Text\("|ForestTextAction\(text = "|ForestTextAction\(")')
+# Both call forms, because both are visible text: `Text("x")` / `ForestTextAction("x")`, and the
+# named-argument form — `Text(text = "x")`, and the same argument on the next line, which is how the
+# older dialogs write `ForestTextAction(\n    text = "x",`. That second shape is why the first version
+# of this count (and the audit's) read low.
+LITERAL = re.compile(r'(?:Text|ForestTextAction)\(\s*(?:text\s*=\s*)?"', re.S)
 
 REMAINING = {
     "unlock/HardwareTransportDialog.kt": 7,
     "unlock/HardwareUnlockDialog.kt": 1,
     "unlock/SharedSetupShell.kt": 1,
     "unlock/SharedUnlockScreen.kt": 4,
-    "vault/AboutDialog.kt": 10,
+    "vault/AboutDialog.kt": 13,
     "vault/ArchiveExportDialog.kt": 5,
-    "vault/AutoLockDialog.kt": 3,
+    "vault/AutoLockDialog.kt": 4,
     "vault/CameraCaptureDialog.kt": 6,
     "vault/EmailChoiceField.kt": 1,
     "vault/EmailImportDialog.kt": 6,
@@ -51,14 +53,14 @@ REMAINING = {
     "vault/PortableVaultScreen.kt": 6,
     "vault/PreferencesExportDialog.kt": 1,
     "vault/PreferencesImportDialog.kt": 6,
-    "vault/SharedCardLayoutDialog.kt": 13,
+    "vault/SharedCardLayoutDialog.kt": 20,
     "vault/SharedEmailAccountDialog.kt": 6,
     "vault/SharedEmailDetailsDialog.kt": 5,
     "vault/SharedEntryPinDialog.kt": 1,
-    "vault/SharedManualEntryDialog.kt": 12,
-    "vault/SharedPasswordEntryDialog.kt": 19,
+    "vault/SharedManualEntryDialog.kt": 15,
     "vault/SharedPasswordImportDialog.kt": 6,
     "vault/SharedThumbnailPickerDialog.kt": 5,
+    "vault/SharedVaultComponents.kt": 1,
     "vault/SharedVaultScreen.kt": 1,
     "vault/StorageLocationDialog.kt": 3,
     "vault/UriImportDialog.kt": 10,

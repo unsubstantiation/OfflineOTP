@@ -30,7 +30,7 @@ class BuildUnificationTest(unittest.TestCase):
         self.assertIn('BrowserPasswordCsv.MAX_FIELD_CHARS', adapter)
         self.assertIn('SharedPasswordEntryDialog(', adapter)
         self.assertIn('verticalScroll(rememberScrollState())', form)
-        self.assertIn('Show password', form)
+        self.assertIn('if (revealPassword) strings.hidePassword else strings.showPassword', form)
         self.assertNotIn('rememberSaveable', form)
 
     def test_native_password_policy_and_shared_contract_are_wired(self):
