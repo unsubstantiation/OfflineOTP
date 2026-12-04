@@ -63,8 +63,10 @@ class BuildUnificationTest(unittest.TestCase):
 
     def test_restore_mode_labels_remain_explicit(self):
         mode = (ROOT / 'ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/RestoreModeDialog.kt').read_text()
-        self.assertIn('else "Merge", enabled = !busy', mode)
-        self.assertIn('else "Replace all current entries", enabled = !busy', mode)
+        # The labels are explicit — the selected one says so — and now come from the host-resolved value.
+        self.assertIn('else strings.merge, enabled = !busy', mode)
+        self.assertIn('else strings.replaceAllCurrent, enabled = !busy', mode)
+        self.assertIn("strings.replaceSelected", mode)
 
     def test_auto_lock_custom_values_remain_visible_on_ios_and_desktop(self):
         swift = (ROOT / 'ios/App/Sources/ComposeVaultHost.swift').read_text()

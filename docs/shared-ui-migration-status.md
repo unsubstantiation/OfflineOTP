@@ -5341,3 +5341,54 @@ Python 1155 (3 skipped, +3 over 9b's 1152, plus the two retargeted/extended ones
 Not evidenced: no Android build, no device, no desktop window; the number's position in a translated
 sentence is designed for, not observed. `values/strings_compose.xml` is now 95 entries with no
 `values-*` translations yet — the pruning pass and the translation pass are separate work.
+
+### Chunk 9d, 2026-11-20 — the restore flow, the longest copy in the app
+
+The restore surface is the opposite of the email dialogs in kind: few fields, very long sentences, and
+most of them normative. The legacy-format warning, the plaintext warning and the replace-everything
+warning are the text a user is most likely to misread, and all of it was English in every language.
+The slice covered three files that belong together because they call each other:
+
+- `EncryptedRestoreDialog.kt` — the restore editor, the source-format picker and its encoding choices;
+- `RestoreModeDialog.kt` — the merge/replace selection and the picker-first dialog Android shows;
+- the shared entry point those two use, `FullBackupFormatSelection`, now also used by the first-run
+  restore dialog, which forwards a value it accepts.
+
+`BackupDialogStrings` (34 messages) follows the same boundary rule as `EmailDialogStrings`:
+`:ui-foundation` may not import `:ui-model`, so the messages live beside the dialogs with the English
+text as the default and the host resolves them. Two messages carry a variable — `Backup contains
+%1$d entries.` and `%1$s — selected` — and one of them is the only place the app has ever had to say
+"selected" in a list, so the marker itself became translatable rather than a suffix glued in Kotlin.
+`decodeDescription` became nullable: a host that passes nothing gets the sentence that matches the
+flow it opened (single file, or format picker), instead of every host inheriting the picker's wording.
+
+Wiring: `EncryptedRestorePasswordComposeView` and `RestoreModeComposeView` take a value; `BackupActivity`
+and `IntroScreenActivity` pass `AndroidBackupDialogStrings.of(this)`. The intro screen's password hint
+was an English literal in the Activity — it is now `compose_backup_intro_password_hint`, so the last
+hand-written sentence in that call site is gone.
+
+Two findings recorded while measuring, not fixed here:
+
+- `RestoreModeComposeView` has **no construction site anywhere in the repository** — not in `app/`, not
+  in `androidTest/`, not in the sandbox source lists. It is a host view for a dialog the Android app
+  never opens, and `RestoreModeSelection` (the shared composable) is what both real flows use. It is
+  wired like its live sibling so that it cannot drift, but whether it should exist is a P7 question.
+- `IntroScreenActivity` still builds a warning by interpolation at line 1108:
+  `"Use at most ${InputPolicy.MAX_TEXT_CHARS} characters."` — an English sentence assembled in Kotlin
+  next to messages that now come from resources. It belongs to the same rule and is the next slice's
+  first item.
+
+Guards: `test_backup_dialog_strings.py` (13) — fields ≡ mapped fields; every resource exists and its
+English equals the default; the two variable messages carry their placeholder on the resource side and
+their fixed text on the Kotlin side; no visible literal in either dialog; both host views forward a
+value; both Activities pass one; the intro hint is a resource and its sentence is unchanged; no app
+source constructs the value by hand. Four older guards that pinned the literals were retargeted
+(`test_build_unification`, `test_compose_ui_module`, `test_first_run_backup_restore`,
+`test_shared_ui_feedback`).
+
+Evidence: `compile-ui` 411, `compile-desktop` 487 (485 pass, 2 skipped), `run.sh` all checks passed,
+Python 1168 (3 skipped, +13). `ui-foundation`'s `Text("` literals are down from 79 at the audit to 50.
+
+Not evidenced: no Android build, no device; the desktop keeps the defaults deliberately and the iPhone
+until the cutover. Nothing here proves the long warnings fit in a dialog on a small screen in a
+language that expands the text — that needs a device.

@@ -1,0 +1,63 @@
+package com.fairuniversal.offlineotp.ui.vault
+
+/**
+ * Wording for the shared restore dialogs, resolved by whichever host renders them.
+ *
+ * Same boundary as [EmailDialogStrings]: `:ui-foundation` may not depend on `:ui-model`, so the
+ * messages live beside the dialogs with the English text as the default, and a host with translations
+ * resolves them (Android: `AndroidBackupDialogStrings.of(context)`). The defaults are the text these
+ * dialogs used to hard-code, so a host without resources — desktop, the previews, the Kotlin/Native
+ * host for now — renders exactly what it did before.
+ *
+ * The backup copy is the part of the UI a translator most needs and the part that reads worst in
+ * another language: the legacy-format warning and the plaintext warning are long, normative sentences,
+ * and `Backup contains 12 entries.` puts the count inside the sentence. That count is a formatter for
+ * the same reason the email section numbers are.
+ */
+data class BackupDialogStrings(
+    // The restore editor.
+    val restoreTitle: String = "Restore full backup",
+    /** Shown when the dialog opened a single file; the format-picker flow uses [decodeSelectedDescription]. */
+    val decodeDescription: String = "Open the selected full backup. You will confirm before entries are changed.",
+    /** Shown when the dialog also offers the source-format picker. */
+    val decodeSelectedDescription: String = "Choose the source format. You will confirm before entries are changed.",
+    val vaultCopyPasswordHint: String = "Use the vault recovery password used when this file was copied.",
+    val exportPasswordHint: String = "Use the password chosen when exporting this backup. Plaintext andOTP JSON needs no password.",
+    val backupPasswordField: String = "Backup password",
+    /** @param count the number of entries the decrypted backup holds. */
+    val entryCount: (Int) -> String = { count -> "Backup contains $count entries." },
+    val decrypting: String = "Decrypting…",
+    val restoreFailure: String = "Could not restore the backup. Check the password, file and vault storage, then try again.",
+    val openBackup: String = "Open backup",
+    val replaceAllEntries: String = "Replace all entries",
+    val mergeEntries: String = "Merge entries",
+    val cancel: String = "Cancel",
+
+    // The source-format picker shared with the first-run restore.
+    val sourceFormatTitle: String = "Backup source format",
+    val formatVaultCopy: String = "1. Vault file copy (current)",
+    val formatPreviousPortable: String = "2. Previous OfflineOTP portable backup",
+    val formatAndOtp: String = "3. andOTP portable backup",
+    /** @param title the format's own title, so a language can mark the selection differently. */
+    val selected: (String) -> String = { title -> "$title — selected" },
+    val andOtpEncodingTitle: String = "andOTP backup encoding",
+    val encodingEncrypted: String = "Password-encrypted (andOTP 0.6.3 and later)",
+    val encodingPlain: String = "Unencrypted JSON",
+    val encodingPre063: String = "Legacy encrypted (before andOTP 0.6.3)",
+    val pre063Warning: String = "Legacy recovery only: this old format uses an unsalted SHA-256 password key. Nothing will be written in this format. Never retry this option automatically after a newer-format failure.",
+    val plainWarning: String = "This file contains unencrypted secrets. Keep it private and remove unneeded plaintext copies after verifying recovery.",
+
+    // Merge or replace, in both the decoded-preview path and the picker-first path.
+    val mergeDisclosure: String = "Merge keeps current entries and adds entries not already present.",
+    val mergeSelected: String = "Selected: Merge",
+    val merge: String = "Merge",
+    val replaceSelected: String = "Selected: Replace all current entries",
+    val replaceAllCurrent: String = "Replace all current entries",
+    val replaceWarning: String = "Warning: Restore will delete all current entries and replace them with this backup.",
+
+    // The picker-first dialog Android shows before its file chooser.
+    val modeTitle: String = "Restore backup",
+    val modeBody: String = "Choose how to restore, then select a backup file. Nothing changes until the backup has been decrypted and validated.",
+    val chooseToReplace: String = "Choose backup to replace entries",
+    val chooseToMerge: String = "Choose backup to merge"
+)

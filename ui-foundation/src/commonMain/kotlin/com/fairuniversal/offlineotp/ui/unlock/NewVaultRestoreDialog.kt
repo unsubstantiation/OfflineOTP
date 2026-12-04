@@ -29,7 +29,10 @@ fun NewVaultRestoreDialog(
     allowChooseBackup: Boolean = true,
     onRestore: (backupPassword: String, newVaultPassword: String, confirmation: String) -> Unit,
     onDismiss: () -> Unit,
-    onRestoreSelected: ((String, String, String, String, String) -> Unit)? = null
+    onRestoreSelected: ((String, String, String, String, String) -> Unit)? = null,
+    /** Forwarded to the shared format picker; this dialog's own wording is still English. */
+    strings: com.fairuniversal.offlineotp.ui.vault.BackupDialogStrings =
+        com.fairuniversal.offlineotp.ui.vault.BackupDialogStrings()
 ) {
     var format by remember { mutableStateOf("vault-copy") }
     var variant by remember { mutableStateOf("encrypted") }
@@ -47,7 +50,7 @@ fun NewVaultRestoreDialog(
         title = { Text("Restore a vault from backup") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                if (onRestoreSelected != null) com.fairuniversal.offlineotp.ui.vault.FullBackupFormatSelection(format, variant, busy) { selected, encoding ->
+                if (onRestoreSelected != null) com.fairuniversal.offlineotp.ui.vault.FullBackupFormatSelection(format, variant, busy, strings) { selected, encoding ->
                     format = selected; variant = encoding; backupPassword = ""
                 }
                 Text("Choose a full backup, enter its backup password, then choose a new password for this machine's vault. This restores all backup entries into a new vault; no merge choice is needed.")

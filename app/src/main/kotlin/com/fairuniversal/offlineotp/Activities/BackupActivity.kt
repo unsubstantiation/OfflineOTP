@@ -33,6 +33,7 @@ import com.fairuniversal.offlineotp.ui.host.BiometricEnableComposeView
 import com.fairuniversal.offlineotp.ui.host.BackupOverviewComposeView
 import com.fairuniversal.offlineotp.ui.portable.PortableToolGroup
 import com.fairuniversal.offlineotp.ui.portable.PortableToolItem
+import com.fairuniversal.offlineotp.ui.AndroidBackupDialogStrings
 import com.fairuniversal.offlineotp.ui.host.ComposeDialogHost
 import com.fairuniversal.offlineotp.ui.host.CheckboxConfirmationComposeView
 import com.fairuniversal.offlineotp.domain.RestoreWorkflow
@@ -744,6 +745,7 @@ open class BackupActivity : BackgroundTaskActivity<BackupTaskResult>() {
         pwDialog = EncryptedRestorePasswordComposeView(
             activity = this,
             decodeDescription = getString(R.string.backup_label_crypt),
+            strings = AndroidBackupDialogStrings.of(this),
             onDecode = { newPassword ->
                 passwordSubmitted = true
                 waitingForPassword = false

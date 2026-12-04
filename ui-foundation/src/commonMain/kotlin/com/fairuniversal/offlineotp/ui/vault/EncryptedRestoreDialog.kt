@@ -16,54 +16,57 @@ fun EncryptedRestoreDialog(inputKey: Any, busy: Boolean, count: Int?, failed: Bo
                            onDecode: (String) -> Unit, onConfirm: (Boolean) -> Unit, onDismiss: () -> Unit,
                            onDecodeSelected: ((String, String, String) -> Unit)? = null,
                            errorText: String? = null,
-                           decodeDescription: String = "Open the selected full backup. You will confirm before entries are changed.") {
+                           decodeDescription: String? = null,
+                           strings: BackupDialogStrings = BackupDialogStrings()) {
     var password by remember(inputKey) { mutableStateOf("") }
     var format by remember(inputKey) { mutableStateOf("vault-copy") }
     var variant by remember(inputKey) { mutableStateOf("encrypted") }
     var replace by remember(inputKey, count) { mutableStateOf(false) }
     fun dismiss() { password = ""; onDismiss() }
-    AlertDialog(onDismissRequest = { dismiss() }, title = { Text(text = "Restore full backup") },
+    AlertDialog(onDismissRequest = { dismiss() }, title = { Text(text = strings.restoreTitle) },
         text = { ScrollableDialogBody {
             if (count == null) {
-                if (onDecodeSelected != null) FullBackupFormatSelection(format, variant, busy) { selected, encoding ->
+                if (onDecodeSelected != null) FullBackupFormatSelection(format, variant, busy, strings) { selected, encoding ->
                     format = selected; variant = encoding; password = ""
                 }
-                Text(text = decodeDescription)
-                Text(if (format == "vault-copy") "Use the vault recovery password used when this file was copied." else "Use the password chosen when exporting this backup. Plaintext andOTP JSON needs no password.")
+                Text(text = decodeDescription ?: if (onDecodeSelected != null) strings.decodeSelectedDescription else strings.decodeDescription)
+                Text(if (format == "vault-copy") strings.vaultCopyPasswordHint else strings.exportPasswordHint)
                 if (!(onDecodeSelected != null && format == "andotp" && variant == "plain")) OutlinedTextField(value = password,
                     onValueChange = { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) password = it },
-                    enabled = !busy, singleLine = true, label = { Text(text = "Backup password") },
+                    enabled = !busy, singleLine = true, label = { Text(text = strings.backupPasswordField) },
                     visualTransformation = PasswordVisualTransformation())
             } else {
-                Text(text = "Backup contains $count entries.")
-                RestoreModeSelection(replace = replace, busy = busy, onReplaceChange = { replace = it })
+                Text(text = strings.entryCount(count))
+                RestoreModeSelection(replace = replace, busy = busy, strings = strings, onReplaceChange = { replace = it })
             }
-            if (busy) Text(text = "Decrypting…")
-            if (failed) SharedStatusMessage(errorText ?: "Could not restore the backup. Check the password, file and vault storage, then try again.")
+            if (busy) Text(text = strings.decrypting)
+            if (failed) SharedStatusMessage(errorText ?: strings.restoreFailure)
         } },
-        confirmButton = { ForestTextAction(text = if (count == null) "Open backup" else if (replace) "Replace all entries" else "Merge entries",
+        confirmButton = { ForestTextAction(text = if (count == null) strings.openBackup else if (replace) strings.replaceAllEntries else strings.mergeEntries,
             enabled = !busy && (count != null || password.isNotEmpty() || onDecodeSelected != null && format == "andotp" && variant == "plain"), onClick = {
                 if (count != null) onConfirm(replace)
                 else { val text = password; password = ""; if (onDecodeSelected != null) onDecodeSelected(text, format, variant) else onDecode(text) }
             }) },
-        dismissButton = { ForestTextAction(text = "Cancel", onClick = { dismiss() }) })
+        dismissButton = { ForestTextAction(text = strings.cancel, onClick = { dismiss() }) })
 }
 
 /** Stable wire identifiers shared with native codecs. Three source families, no trial decryption. */
 @Composable
-fun FullBackupFormatSelection(format: String, variant: String, busy: Boolean, onSelect: (String, String) -> Unit) {
-    Text("Backup source format")
-    listOf("vault-copy" to "1. Vault file copy (current)", "offlineotp" to "2. Previous OfflineOTP portable backup",
-        "andotp" to "3. andOTP portable backup").forEach { (id, title) ->
-        ForestTextAction(if (format == id) "$title — selected" else title, enabled = !busy, onClick = { onSelect(id, "encrypted") })
+fun FullBackupFormatSelection(format: String, variant: String, busy: Boolean,
+                              strings: BackupDialogStrings = BackupDialogStrings(),
+                              onSelect: (String, String) -> Unit) {
+    Text(strings.sourceFormatTitle)
+    listOf("vault-copy" to strings.formatVaultCopy, "offlineotp" to strings.formatPreviousPortable,
+        "andotp" to strings.formatAndOtp).forEach { (id, title) ->
+        ForestTextAction(if (format == id) strings.selected(title) else title, enabled = !busy, onClick = { onSelect(id, "encrypted") })
     }
     if (format == "andotp") {
-        Text("andOTP backup encoding")
-        listOf("encrypted" to "Password-encrypted (andOTP 0.6.3 and later)", "plain" to "Unencrypted JSON",
-            "pre063" to "Legacy encrypted (before andOTP 0.6.3)").forEach { (id, title) ->
-            ForestTextAction(if (variant == id) "$title — selected" else title, enabled = !busy, onClick = { onSelect(format, id) })
+        Text(strings.andOtpEncodingTitle)
+        listOf("encrypted" to strings.encodingEncrypted, "plain" to strings.encodingPlain,
+            "pre063" to strings.encodingPre063).forEach { (id, title) ->
+            ForestTextAction(if (variant == id) strings.selected(title) else title, enabled = !busy, onClick = { onSelect(format, id) })
         }
-        if (variant == "pre063") Text("Legacy recovery only: this old format uses an unsalted SHA-256 password key. Nothing will be written in this format. Never retry this option automatically after a newer-format failure.")
-        if (variant == "plain") Text("This file contains unencrypted secrets. Keep it private and remove unneeded plaintext copies after verifying recovery.")
+        if (variant == "pre063") Text(strings.pre063Warning)
+        if (variant == "plain") Text(strings.plainWarning)
     }
 }

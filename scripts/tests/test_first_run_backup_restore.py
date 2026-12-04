@@ -19,7 +19,10 @@ class FirstRunBackupRestoreTest(unittest.TestCase):
         self.assertIn("EncryptedBackupCodec.open(secret, bytes)", task)
         self.assertIn("DatabaseHelper.stringToEntries(document)", task)
         activity = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/IntroScreenActivity.kt").read_text()
-        self.assertIn("Your selected Android vault authentication remains unchanged", activity)
+        # The hint moved into the resources so it is translated; the sentence is unchanged.
+        self.assertIn("decodeDescription = getString(R.string.compose_backup_intro_password_hint)", activity)
+        strings = (ROOT / "app/src/main/res/values/strings_compose.xml").read_text()
+        self.assertIn("Your selected Android vault authentication remains unchanged", strings)
         self.assertIn("FinishIntroTask(resolvedContext, encryptionType, authMethod, password, androidSyncEnabled, initialEntries)", activity)
         finish = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Tasks/FinishIntroTask.kt").read_text()
         self.assertIn("changeVaultEncryptionWithContainer", finish)

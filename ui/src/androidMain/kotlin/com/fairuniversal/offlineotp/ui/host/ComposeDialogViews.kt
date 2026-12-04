@@ -29,6 +29,7 @@ import com.fairuniversal.offlineotp.ui.vault.CheckboxConfirmationDialog
 import com.fairuniversal.offlineotp.ui.vault.EmailDetailsDialog
 import com.fairuniversal.offlineotp.ui.vault.EmailImportDialog
 import com.fairuniversal.offlineotp.ui.vault.EmailPasswordDialog
+import com.fairuniversal.offlineotp.ui.vault.BackupDialogStrings
 import com.fairuniversal.offlineotp.ui.vault.EmailDialogStrings
 import com.fairuniversal.offlineotp.ui.vault.EmailPasswordInput
 import com.fairuniversal.offlineotp.ui.vault.EmailSettingsDialog
@@ -658,8 +659,9 @@ class EncryptedRestorePasswordComposeView(
     activity: Activity,
     private val onDecode: (String) -> Unit,
     private val onDismiss: () -> Unit,
-    private val decodeDescription: String = "Choose the source format. You will confirm before entries are changed.",
-    private val onDecodeSelected: ((String, String, String) -> Unit)? = null
+    private val decodeDescription: String? = null,
+    private val onDecodeSelected: ((String, String, String) -> Unit)? = null,
+    private val strings: BackupDialogStrings = BackupDialogStrings()
 ) : ComposeDialogHost(activity) {
 
     init {
@@ -680,7 +682,8 @@ class EncryptedRestorePasswordComposeView(
                 } },
                 onConfirm = {},
                 onDismiss = onDismiss,
-                decodeDescription = decodeDescription
+                decodeDescription = decodeDescription,
+                strings = strings
             )
         }
     }
@@ -1272,7 +1275,8 @@ class PreferencesExportComposeView(
 class RestoreModeComposeView(
     activity: Activity,
     private val onConfirm: (Boolean) -> Unit,
-    private val onDismiss: () -> Unit
+    private val onDismiss: () -> Unit,
+    private val strings: BackupDialogStrings = BackupDialogStrings()
 ) : ComposeDialogHost(activity) {
     init {
         setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
@@ -1282,7 +1286,7 @@ class RestoreModeComposeView(
     override fun Content() {
         ForestTheme {
             com.fairuniversal.offlineotp.ui.vault.RestoreModeDialog(
-                inputKey = this, onConfirm = onConfirm, onDismiss = onDismiss
+                inputKey = this, onConfirm = onConfirm, onDismiss = onDismiss, strings = strings
             )
         }
     }

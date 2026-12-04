@@ -1011,7 +1011,7 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertIn("mutableStateOf(false)", form)
         self.assertIn("PasswordVisualTransformation()", form)
         self.assertNotIn("rememberSaveable", form)
-        self.assertIn("Replace all entries", form)
+        self.assertIn("strings.replaceAllEntries", form)
         self.assertIn('val text = password; password = "";', form)
         self.assertIn('onDecodeSelected(text, format, variant)', form)
         self.assertIn('else onDecode(text)', form)
