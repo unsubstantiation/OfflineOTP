@@ -533,7 +533,9 @@ class NativeComposeFoundationTest(unittest.TestCase):
 
         shared_manual = (COMMON / 'com/fairuniversal/offlineotp/ui/vault/SharedManualEntryDialog.kt').read_text(encoding='utf-8')
         self.assertIn('onSwitchToUriImport: (() -> Unit)? = null', shared_manual)
-        self.assertIn('Import otpauth:// link', shared_manual)
+        self.assertIn('text = strings.switchToUriImport', shared_manual)
+        shared_manual_wording = (COMMON / 'com/fairuniversal/offlineotp/ui/vault/SharedManualEntryStrings.kt').read_text(encoding='utf-8')
+        self.assertIn('val switchToUriImport: String = "Import otpauth:// link"', shared_manual_wording)
 
         ui_manual = (ROOT / 'ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/ManualEntryDialog.kt').read_text(encoding='utf-8')
         self.assertIn('onSwitchToUriImport: (() -> Unit)? = null', ui_manual)

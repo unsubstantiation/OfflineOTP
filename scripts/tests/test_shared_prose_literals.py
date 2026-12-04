@@ -30,7 +30,7 @@ SHARED = ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineot
 # named-argument form — `Text(text = "x")`, and the same argument on the next line, which is how the
 # older dialogs write `ForestTextAction(\n    text = "x",`. That second shape is why the first version
 # of this count (and the audit's) read low.
-LITERAL = re.compile(r'(?:Text|ForestTextAction)\(\s*(?:text\s*=\s*)?"', re.S)
+LITERAL = re.compile(r'(?:Text|ForestTextAction|EntryInputField)\(\s*(?:text\s*=\s*|label\s*=\s*)?"', re.S)
 
 REMAINING = {
     "unlock/HardwareTransportDialog.kt": 7,
@@ -56,7 +56,6 @@ REMAINING = {
     "vault/SharedEmailAccountDialog.kt": 6,
     "vault/SharedEmailDetailsDialog.kt": 5,
     "vault/SharedEntryPinDialog.kt": 1,
-    "vault/SharedManualEntryDialog.kt": 15,
     "vault/SharedPasswordImportDialog.kt": 6,
     "vault/SharedThumbnailPickerDialog.kt": 5,
     "vault/SharedVaultComponents.kt": 1,

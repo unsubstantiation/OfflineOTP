@@ -131,9 +131,9 @@ class FrameLayerBoundaryTest(unittest.TestCase):
         manual_adapter = (UI_MAIN / "vault/ManualEntryDialog.kt").read_text()
         manual = (UI_FOUNDATION / "vault/SharedManualEntryDialog.kt").read_text()
         self.assertIn("SharedManualEntryDialog(", manual_adapter)
-        self.assertIn('text = "Delete"', manual)
-        self.assertIn('text = "Show QR code"', manual)
-        self.assertIn('text = "Share as keystrokes"', manual)
+        self.assertIn('text = strings.delete,', manual)
+        self.assertIn('text = strings.showQrCode', manual)
+        self.assertIn("text = strings.shareKeystrokes", manual)
         host = (COMPOSE_HOST / "ComposeMain.kt").read_text()
         self.assertIn("dialogs.open(VaultDialogKind.DELETE, entryId)", host)
         wording = (MODEL_MAIN / "vault/VaultDialogs.kt").read_text()
@@ -703,9 +703,9 @@ class ComposeUiWiringTest(unittest.TestCase):
         adapter = (UI_MAIN / "vault/ManualEntryDialog.kt").read_text()
         form = (UI_FOUNDATION / "vault/SharedManualEntryDialog.kt").read_text()
         self.assertIn("SharedManualEntryDialog(", adapter)
-        self.assertIn('if (note) "Hidden Note"', form)
-        self.assertIn('EntryInputField("Account"', form)
-        self.assertIn('"Password", input.hiddenLabel', form)
+        self.assertIn('if (note) strings.hiddenNoteField', form)
+        self.assertIn('EntryInputField(strings.accountField', form)
+        self.assertIn('strings.passwordField, input.hiddenLabel', form)
         self.assertIn("for (type in PORTABLE_OTP_KINDS)", form)
         android = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Dialogs/ManualEntryDialog.kt").read_text()
         self.assertIn("if (type == Entry.OTPType.NOTE) R.string.label_hidden_note", android)
@@ -994,13 +994,17 @@ class ComposeUiWiringTest(unittest.TestCase):
 
     def test_optional_secret_removal_is_explicit_edit_only_and_undoable(self):
         form = (UI_FOUNDATION / "vault/SharedManualEntryDialog.kt").read_text()
-        self.assertIn("Removal choices apply only when you Save", form)
+        wording = (UI_FOUNDATION / "vault/SharedManualEntryStrings.kt").read_text(encoding="utf-8")
+        self.assertIn("Removal choices apply only when you Save", wording)
         for flag in ("clearPin", "clearHiddenLabel", "clearSshPassword"):
             self.assertIn(f"if (!input.{flag}) EntryInputField", form)
             self.assertIn(f"{flag} = !input.{flag}", form)
-        self.assertIn("Will remove PIN — undo", form)
-        self.assertIn("Will remove SSH password — undo", form)
-        self.assertIn("Will remove Password — undo", form)
+        self.assertIn('val undoRemovePin: String = "Will remove PIN — undo"', wording)
+        self.assertIn('val undoRemoveSshPassword: String = "Will remove SSH password — undo"', wording)
+        self.assertIn('val undoRemovePassword: String = "Will remove Password — undo"', wording)
+        self.assertIn("strings.undoRemovePin", form)
+        self.assertIn("strings.undoRemoveSshPassword", form)
+        self.assertIn("strings.undoRemovePassword", form)
 
     def test_encrypted_restore_requires_confirmation_and_lifetime_checks(self):
         host = (COMPOSE_HOST / "ComposeMain.kt").read_text()
@@ -1389,8 +1393,7 @@ class ComposeUiWiringTest(unittest.TestCase):
             self.assertIn("onManageTags: (() -> Unit)? = null", src)
             # The email and password forms take the word from a value; the manual form still carries
             # the literal, which `test_shared_prose_literals.py` pins as remaining work.
-            expected = ('text = strings.manageTags' if "Manual" not in rel
-                        else 'text = "Manage tags",')
+            expected = "text = strings.manageTags"
             self.assertIn(expected, src)
 
         password_edit = (UI_FOUNDATION / "vault/SharedPasswordEntryDialog.kt").read_text(encoding="utf-8")
@@ -1496,7 +1499,7 @@ class ComposeUiWiringTest(unittest.TestCase):
 
         shared_manual = (UI_FOUNDATION / "vault/SharedManualEntryDialog.kt").read_text(encoding="utf-8")
         self.assertIn("onViewDetails: (() -> Unit)? = null", shared_manual)
-        self.assertIn('ForestTextAction(text = "View details", onClick = viewDetails)', shared_manual)
+        self.assertIn("ForestTextAction(text = strings.viewDetails, onClick = viewDetails)", shared_manual)
 
         main_activity = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/MainActivity.kt").read_text(encoding="utf-8")
         self.assertIn("onViewEmailDetails = { published.perform(it.id, AndroidCardCommand.EMAIL_DETAILS) }", main_activity)
@@ -1523,7 +1526,7 @@ class ComposeUiWiringTest(unittest.TestCase):
 
         shared_manual = (UI_FOUNDATION / "vault/SharedManualEntryDialog.kt").read_text(encoding="utf-8")
         self.assertIn("onSwitchToPassword: (() -> Unit)? = null", shared_manual)
-        self.assertIn('ForestTextAction(text = "Website password"', shared_manual)
+        self.assertIn("ForestTextAction(text = strings.switchToPassword", shared_manual)
 
         shared_email = (UI_FOUNDATION / "vault/SharedEmailAccountDialog.kt").read_text(encoding="utf-8")
         self.assertIn("thumbnailNames: List<String> = emptyList()", shared_email)

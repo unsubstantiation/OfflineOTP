@@ -119,8 +119,10 @@ Migrating them is a separate decision about a module other surfaces read.
 
 The wide count has been corrected twice. It counts call sites whose text argument may sit on the next
 line (`ForestTextAction(` + newline + `text = "…"`), which the first version missed: before 10d it was
-**183 in 32 files**, after 10d **156 in 31**, after 10e **136 in 30**. The table in
-`scripts/tests/test_shared_prose_literals.py` is the work list and may only shrink. The `compose_*` roster is **182** names, still with **no** `values-*` translation for any of
+**183 in 32 files**, after 10d **156 in 31**, after 10e **136 in 30**, after 10f **121 in 29** (the
+manual-entry form, 27 messages, of which twelve were written as `EntryInputField("Issuer", …)` — a shape
+the pattern now covers). The table in `scripts/tests/test_shared_prose_literals.py` is the work list and
+may only shrink. The `compose_*` roster is **182** names, still with **no** `values-*` translation for any of
 them.
 
 The rest of R1 is therefore two jobs, not one: finishing ~31 shared dialogs that have no wording value

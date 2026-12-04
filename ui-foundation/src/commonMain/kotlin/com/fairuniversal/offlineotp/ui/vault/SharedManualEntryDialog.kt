@@ -48,12 +48,13 @@ fun SharedManualEntryDialog(
     onManageTags: (() -> Unit)? = null,
     onViewDetails: (() -> Unit)? = null,
     onDelete: (() -> Unit)? = null,
-    busy: Boolean = false
+    busy: Boolean = false,
+    strings: SharedManualEntryStrings = SharedManualEntryStrings()
 ) {
     var input by remember(inputKey) { mutableStateOf(initial) }
     var pickingThumbnail by remember(inputKey) { mutableStateOf(false) }
     val canChooseArtwork = artworkPicker != null || thumbnailNames.isNotEmpty()
-    val unchangedArtworkLabel = if (editing) "Keep current artwork" else "Automatic from issuer"
+    val unchangedArtworkLabel = if (editing) strings.keepCurrentArtwork else strings.automaticFromIssuer
     fun dismiss() {
         pickingThumbnail = false
         input = PortableEntryDraft()
@@ -61,7 +62,7 @@ fun SharedManualEntryDialog(
     }
     AlertDialog(
         onDismissRequest = { dismiss() },
-        title = { Text(text = if (editing) "Edit entry" else "Add entry") },
+        title = { Text(text = if (editing) strings.editTitle else strings.addTitle) },
         text = {
             if (pickingThumbnail && artworkPicker != null) {
                 artworkPicker(
@@ -71,16 +72,14 @@ fun SharedManualEntryDialog(
                 )
             } else Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                 submitNotice?.let { Text(text = it) }
-                Text(text = "Type: ${if (input.kind == "SSH_KEY") "Keys" else input.kind}")
+                Text(text = strings.typeLine(if (input.kind == "SSH_KEY") strings.keysKind else input.kind))
                 if (editing) {
-                    Text(
-                        text = "Stored note and OTP fields are shown for editing. Changing OTP type clears the secret and timing; re-enter them for the new type. Leave fields blank to keep stored values. Removal choices apply only when you Save."
-                    )
+                    Text(text = strings.editingNote)
                 }
                 if (!editing) {
                     for (type in PORTABLE_OFFERABLE_KINDS) {
                         ForestTextAction(
-                            text = if (type == "SSH_KEY") "Keys" else type,
+                            text = if (type == "SSH_KEY") strings.keysKind else type,
                             enabled = input.kind != type,
                             onClick = {
                                 input = PortableEntryDraft(
@@ -98,19 +97,19 @@ fun SharedManualEntryDialog(
                         )
                     }
                     if (onSwitchToPassword != null) {
-                        ForestTextAction(text = "Website password", onClick = {
+                        ForestTextAction(text = strings.switchToPassword, onClick = {
                             input = PortableEntryDraft()
                             onSwitchToPassword()
                         })
                     }
                     if (onSwitchToEmail != null) {
-                        ForestTextAction(text = "Email account", onClick = {
+                        ForestTextAction(text = strings.switchToEmail, onClick = {
                             input = PortableEntryDraft()
                             onSwitchToEmail()
                         })
                     }
                     if (onSwitchToUriImport != null) {
-                        ForestTextAction(text = "Import otpauth:// link", onClick = {
+                        ForestTextAction(text = strings.switchToUriImport, onClick = {
                             input = PortableEntryDraft()
                             onSwitchToUriImport()
                         })
@@ -135,25 +134,25 @@ fun SharedManualEntryDialog(
                         )
                     }
                 }
-                EntryInputField("Issuer", input.issuer, limit = PortableInputBounds.MAX_TEXT_CHARS) {
+                EntryInputField(strings.issuerField, input.issuer, limit = PortableInputBounds.MAX_TEXT_CHARS) {
                     input = input.copy(issuer = it)
                 }
-                EntryInputField("Account", input.label, limit = PortableInputBounds.MAX_TEXT_CHARS) {
+                EntryInputField(strings.accountField, input.label, limit = PortableInputBounds.MAX_TEXT_CHARS) {
                     input = input.copy(label = it)
                 }
                 if (canChooseArtwork) {
                     val artworkSummary = input.thumbnail.ifEmpty {
-                        if (editing) "Keep current" else "Automatic from issuer"
+                        if (editing) strings.keepCurrent else strings.automaticFromIssuer
                     }
-                    Text(text = "Artwork: $artworkSummary")
-                    ForestTextAction(text = "Choose artwork", onClick = { pickingThumbnail = true })
+                    Text(text = strings.artworkLine(artworkSummary))
+                    ForestTextAction(text = strings.chooseArtwork, onClick = { pickingThumbnail = true })
                 }
                 val note = input.kind == "NOTE"
                 val ssh = input.kind == "SSH_KEY"
                 EntryInputField(
-                    label = if (note) "Hidden Note" else if (ssh) {
-                        if (editing) "New private key (blank keeps stored)" else "Private key"
-                    } else "Secret",
+                    label = if (note) strings.hiddenNoteField else if (ssh) {
+                        if (editing) strings.newPrivateKeyField else strings.privateKeyField
+                    } else strings.secretField,
                     value = if (ssh) input.privateKey else input.secret,
                     masked = !note && (!editing || ssh),
                     multiline = note || ssh,
@@ -162,20 +161,20 @@ fun SharedManualEntryDialog(
                     input = if (ssh) input.copy(privateKey = next) else input.copy(secret = next)
                 }
                 if (input.kind == "TOTP" || input.kind == "HOTP" || (editing && input.kind == "STEAM")) {
-                    EntryInputField("Digits", input.digits, limit = 2) {
+                    EntryInputField(strings.digitsField, input.digits, limit = 2) {
                         input = input.copy(digits = it)
                     }
                     if (input.kind == "HOTP") {
-                        EntryInputField("Counter", input.counter, limit = 20) {
+                        EntryInputField(strings.counterField, input.counter, limit = 20) {
                             input = input.copy(counter = it)
                         }
                     } else {
-                        EntryInputField("Period (seconds)", input.period, limit = 20) {
+                        EntryInputField(strings.periodField, input.period, limit = 20) {
                             input = input.copy(period = it)
                         }
                     }
                     if (input.kind == "TOTP" || input.kind == "HOTP") {
-                        Text(text = "Algorithm: ${input.algorithm}")
+                        Text(text = strings.algorithmLine(input.algorithm))
                         for (algorithm in PORTABLE_HASH_ALGORITHMS) {
                             ForestTextAction(
                                 text = algorithm,
@@ -186,17 +185,17 @@ fun SharedManualEntryDialog(
                     }
                 }
                 if (input.kind == "MOTP") {
-                    Text(text = "mOTP uses six digits, ten-second steps and MD5; these are protocol-defined.")
+                    Text(text = strings.motpNote)
                 }
                 if (!note && !ssh) {
                     if (editing) {
                         ForestTextAction(
-                            text = if (input.clearHiddenLabel) "Will remove Password — undo" else "Remove stored Password",
+                            text = if (input.clearHiddenLabel) strings.undoRemovePassword else strings.removePassword,
                             onClick = { input = input.copy(hiddenLabel = "", clearHiddenLabel = !input.clearHiddenLabel) }
                         )
                     }
                     if (!input.clearHiddenLabel) EntryInputField(
-                        "Password", input.hiddenLabel, masked = !editing, limit = PortableInputBounds.MAX_TEXT_CHARS
+                        strings.passwordField, input.hiddenLabel, masked = !editing, limit = PortableInputBounds.MAX_TEXT_CHARS
                     ) {
                         input = input.copy(hiddenLabel = it)
                     }
@@ -204,44 +203,44 @@ fun SharedManualEntryDialog(
                 if (input.kind == "MOTP") {
                     if (editing) {
                         ForestTextAction(
-                            text = if (input.clearPin) "Will remove PIN — undo" else "Remove stored PIN",
+                            text = if (input.clearPin) strings.undoRemovePin else strings.removePin,
                             onClick = { input = input.copy(pin = "", clearPin = !input.clearPin) }
                         )
                     }
                     if (!input.clearPin) EntryInputField(
-                        "PIN (optional)", input.pin, masked = !editing, limit = PortableInputBounds.MAX_TAG_CHARS
+                        strings.pinField, input.pin, masked = !editing, limit = PortableInputBounds.MAX_TAG_CHARS
                     ) {
                         input = input.copy(pin = it)
                     }
                 }
                 if (ssh) {
-                    EntryInputField("Public key", input.publicKey, multiline = true) {
+                    EntryInputField(strings.publicKeyField, input.publicKey, multiline = true) {
                         input = input.copy(publicKey = it)
                     }
-                    EntryInputField("Host (optional)", input.sshHost, limit = PortableInputBounds.MAX_TEXT_CHARS) {
+                    EntryInputField(strings.sshHostField, input.sshHost, limit = PortableInputBounds.MAX_TEXT_CHARS) {
                         input = input.copy(sshHost = it)
                     }
-                    EntryInputField("Port (optional)", input.sshPort, limit = 5) {
+                    EntryInputField(strings.sshPortField, input.sshPort, limit = 5) {
                         input = input.copy(sshPort = it)
                     }
-                    EntryInputField("Username (optional)", input.sshUsername, limit = PortableInputBounds.MAX_TEXT_CHARS) {
+                    EntryInputField(strings.sshUsernameField, input.sshUsername, limit = PortableInputBounds.MAX_TEXT_CHARS) {
                         input = input.copy(sshUsername = it)
                     }
                     if (editing) {
                         ForestTextAction(
-                            text = if (input.clearSshPassword) "Will remove SSH password — undo" else "Remove stored SSH password",
+                            text = if (input.clearSshPassword) strings.undoRemoveSshPassword else strings.removeSshPassword,
                             onClick = { input = input.copy(sshPassword = "", clearSshPassword = !input.clearSshPassword) }
                         )
                     }
                     if (!input.clearSshPassword) EntryInputField(
-                        if (editing) "New SSH password (blank keeps stored)" else "Password (optional)",
+                        if (editing) strings.newSshPasswordField else strings.sshPasswordField,
                         input.sshPassword, masked = true, limit = PortableInputBounds.MAX_TEXT_CHARS
                     ) {
                         input = input.copy(sshPassword = it)
                     }
                 }
                 EntryInputField(
-                    "Tags (one per line)",
+                    strings.tagsField,
                     input.tags,
                     multiline = true,
                     limit = PortableInputBounds.MAX_TAGS * (PortableInputBounds.MAX_TAG_CHARS + 1)
@@ -251,7 +250,7 @@ fun SharedManualEntryDialog(
                 if (editing) {
                     onManageTags?.let { manageTags ->
                         ForestTextAction(
-                            text = "Manage tags",
+                            text = strings.manageTags,
                             onClick = {
                                 input = PortableEntryDraft()
                                 manageTags()
@@ -259,17 +258,17 @@ fun SharedManualEntryDialog(
                         )
                     }
                     onShowQrCode?.let { showQr ->
-                        ForestTextAction(text = "Show QR code", onClick = showQr)
+                        ForestTextAction(text = strings.showQrCode, onClick = showQr)
                     }
                     onShareKeystrokes?.let { shareKeys ->
-                        ForestTextAction(text = "Share as keystrokes", onClick = shareKeys)
+                        ForestTextAction(text = strings.shareKeystrokes, onClick = shareKeys)
                     }
                     onViewDetails?.let { viewDetails ->
-                        ForestTextAction(text = "View details", onClick = viewDetails)
+                        ForestTextAction(text = strings.viewDetails, onClick = viewDetails)
                     }
                     onDelete?.let { deleteEntry ->
                         ForestTextAction(
-                            text = "Delete",
+                            text = strings.delete,
                             color = ForestPalette.warning,
                             onClick = {
                                 input = PortableEntryDraft()
@@ -282,13 +281,13 @@ fun SharedManualEntryDialog(
             }
         },
         confirmButton = {
-            ForestTextAction(text = if (busy) "Saving…" else "Save", enabled = !busy && !pickingThumbnail, onClick = {
+            ForestTextAction(text = if (busy) strings.saving else strings.save, enabled = !busy && !pickingThumbnail, onClick = {
                 val submitted = input
                 input = input.withoutSecrets()
                 onSubmit(submitted)
             })
         },
-        dismissButton = { ForestTextAction(text = "Cancel", onClick = { dismiss() }) }
+        dismissButton = { ForestTextAction(text = strings.cancel, onClick = { dismiss() }) }
     )
     if (pickingThumbnail && artworkPicker == null && thumbnailNames.isNotEmpty()) {
         SharedThumbnailPickerDialog(

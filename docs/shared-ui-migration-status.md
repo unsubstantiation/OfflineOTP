@@ -5619,3 +5619,39 @@ sandbox checks passed.", Python **1214** (3 skipped, +8).
 Not evidenced: no Android build, no device, no desktop window. Settings screens are where translations
 overflow worst — eight toggles and five option lists in one scrollable dialog — and nothing here shows the
 German or Japanese strings fit. The count is still call sites.
+
+### Chunk 10f, 2026-11-20 — the OTP / note / SSH-key entry form (R1, sixth slice)
+
+`SharedManualEntryDialog` is the third entry form and the most conditional: a type line, the edit-mode
+note, twelve field labels, three "remove stored secret" actions with their undo labels, the mOTP and
+algorithm lines, the artwork row and the edit-mode action row. It held 15 literals by the module's count
+and 27 by the truth — twelve of them were written as `EntryInputField("Issuer", …)`, which is a third way
+of spelling visible text and which the module-wide pattern did not look at either.
+
+It now takes `SharedManualEntryStrings` (38 members, two formatters: `typeLine(kind)` and
+`algorithmLine(hash)`). Protocol vocabulary stays data — `TOTP`, `HOTP`, `STEAM`, `MOTP`, `NOTE`,
+`SSH_KEY`, `SHA1`/`SHA256`/`SHA512` remain literals — and only `SSH_KEY` is renamed, to `Keys`, because
+that one is a word rather than a protocol name. The three removal actions are six separate fields
+(`removePassword`/`undoRemovePassword`, `removePin`/`undoRemovePin`,
+`removeSshPassword`/`undoRemoveSshPassword`) rather than one template: they name different secrets, and a
+translation may need a different object for each.
+
+The module-wide pattern now includes `EntryInputField(` and its `label =` form, so this shape cannot hide
+again. That is the third widening of the same measurement in six slices, and the counts in this log are
+only comparable within a slice that used the same pattern — which is why the snapshot table, not the
+number, is the work list.
+
+After this slice: **121 visible literals in 29 files**. Next: `AboutDialog` (13), `UriImportDialog` (10),
+`HardwareTransportDialog` (7), `LinScpImportDialog` (7).
+
+Guards: `test_manual_entry_strings.py` is new, 7 tests (no visible literal and no non-protocol quoted
+prose, every field referenced, the three removal pairs stay separate, the value is defaulted, no Android
+source builds it). Seven older assertions across `test_compose_ui_module.py` and
+`test_native_compose_foundation.py` read the English and now read the value or the call.
+
+Evidence: `compile-ui` 411 (+3 harness), `compile-desktop` 487 (485 pass, 2 skipped), `run.sh` "All
+sandbox checks passed.", Python **1221** (3 skipped, +7).
+
+Not evidenced: no Android build, no device, no desktop window. This is the most conditional screen in the
+shared set — six kinds, three modes — and nothing here shows a translated set of labels fits beside its
+input, or that the edit-mode note stays readable when it grows by a third.
