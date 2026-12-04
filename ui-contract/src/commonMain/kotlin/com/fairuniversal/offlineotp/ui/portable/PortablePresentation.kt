@@ -710,6 +710,13 @@ enum class PortableTapMode {
         val LABEL_SIZE_OPTIONS: List<Int> = listOf(0, 14, 16, 18, 20, 24)
         val REVEAL_TIMEOUT_OPTIONS: List<Int> = listOf(0, 15, 30, 60, 120)
 
+        /**
+         * The one reading of a stored label size: `0` (or a missing, negative or unreadable value)
+         * means "no explicit size — use the host's default", and any other number is clamped into the
+         * supported band. Every host that reads the setting goes through it; it used to be four
+         * readings, two of which clamped and two of which threw an out-of-band value away, and the
+         * phone clamped a stored `0` up to 12 sp first so its dialog offered a size its cards never used.
+         */
         fun normalizeLabelSizeSp(value: Int): Int =
             if (value <= 0) 0 else value.coerceIn(12, 24)
 

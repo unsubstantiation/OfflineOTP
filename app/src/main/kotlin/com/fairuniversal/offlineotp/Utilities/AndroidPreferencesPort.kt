@@ -165,7 +165,11 @@ fun Settings.currentCardDisplaySelection(context: Context): PortableCardDisplayS
         showIndividualCountdowns = isShowIndividualTimeoutsEnabled(),
         labelDisplay = labelDisplay,
         showThumbnails = showThumbnails,
-        labelSizeSp = PortableTapMode.normalizeLabelSizeSp(getLabelSize().coerceAtLeast(12)),
+        // 0 means "no explicit size" and anything else is clamped into the band: the shared rule,
+        // the same one the desktop client reads through. Clamping to 12 first turned an imported
+        // "default" into an explicit 12 sp, which the card display dialog then offered (12 is not
+        // even one of its options) while the cards rendered at the phone default of 18.
+        labelSizeSp = PortableTapMode.normalizeLabelSizeSp(getLabelSize()),
         highlightExpiringTokens = isHighlightTokenOptionEnabled(),
         tapSingle = toPortableTapMode(getTapSingle()),
         tapDouble = toPortableTapMode(getTapDouble()),

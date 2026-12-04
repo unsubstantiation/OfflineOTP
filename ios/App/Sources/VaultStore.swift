@@ -712,9 +712,12 @@ public final class VaultStore: ObservableObject {
         return raw != "false"
     }
 
+    /// The shared rule reads a stored label size: `0` (or a missing or negative value) means "no
+    /// explicit size" and anything else is clamped into the supported band of 12 to 24 sp. This used to
+    /// reset an out-of-band value to 0 instead, so a size an import or an older build had left at 7 or
+    /// 99 disappeared here while the phone and the desktop clamped it.
     private static func storedLabelSizeSp(_ raw: Int?) -> Int {
-        guard let raw, raw == 0 || (12...24).contains(raw) else { return 0 }
-        return raw
+        Int(PortableTapMode.companion.normalizeLabelSizeSp(value: Int32(clamping: raw ?? 0)))
     }
 
     private static func storedThumbnailSizeDp(_ raw: Int?) -> Int {

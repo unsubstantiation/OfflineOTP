@@ -4963,3 +4963,41 @@ does not compile `ui-model`'s test set), Python 1079 (skipped 3).
 Not evidenced: no Swift/Xcode build and no iPhone ran. The two call sites are asserted by text guards
 and the function they call by a running test; nothing here shows a key-side row or an export picker on
 a screen.
+
+### Rebased branch, 2026-11-20 — a stored label size means one thing on every host
+
+The card-label size setting (`ui_label_size_sp`, the phone's `pref_label_size_sp`) has one meaning: `0`
+is "no explicit size, use the host's default", and any other number is a size in the supported band.
+`PortableTapMode.normalizeLabelSizeSp` says exactly that, and the presenter, the shared card-display
+dialog and the Compose row parsing already read the setting through it. The three hosts' own readers
+did not.
+
+The phone clamped a stored value up to 12 *before* the shared rule saw it, so a stored `0` became an
+explicit 12 sp: the card display dialog then offered a size that is not one of its options while the
+cards rendered at the phone's default of 18. The desktop controller and the iPhone store kept their own
+band test — `raw == 0 || raw in 12..24` — which *throws away* an out-of-band value instead of clamping
+it, so a stored 7 rendered at 12 sp through the shared rule and at the host default on those two, and a
+stored 99 at 24 sp against the default. Those values arrive from an imported preferences file or an
+older build; nothing in the current UI can save them.
+
+All three readers now call the rule: the phone drops its clamp, the desktop controller and the iPhone
+store call `normalizeLabelSizeSp`. The phone keeps resolving a *saved* "default" to its own resource
+value, which is what it stores; the desktop and the iPhone keep their input validation, which rejects an
+out-of-band value from a form rather than rewriting it.
+
+Behaviour that changes, deliberately: on the phone an imported "default" (a stored `0`) now means the
+phone's default instead of an explicit 12 sp, and the dialog shows the default rather than a size its
+cards never used; on the desktop and the iPhone a stored 7 renders at 12 sp and a stored 99 at 24 sp,
+clamped, instead of silently falling back to the host default.
+
+Evidence: `DesktopCardDisplayAtomicTest.aStoredLabelSizeIsReadThroughTheSharedRule` reads six stored
+values — `0`, `18`, `14`, `7`, `99`, `-3` — through the desktop controller, so `compile-desktop` moves
+485 → 486. `VaultStoreTests.testAStoredLabelSizeIsReadThroughTheSharedRule` pins the same six on the
+iPhone; like every Swift change on this branch it is not compiled here. `test_label_size_rule.py` (6
+guards) pins the rule and its meaning, all three delegations and the absence of the two older readings,
+the two card builders still treating `0` as "use the host default", and the pinned tests themselves.
+Sandbox checks pass, `compile-ui` 401 + 3, Python 1085 (skipped 3).
+
+Not evidenced: no phone, desktop window or Apple runtime ran, and no Swift/Xcode build did — the
+desktop reading is asserted by a running test over a real settings file, the iPhone's only by a text
+guard and an unbuilt test.

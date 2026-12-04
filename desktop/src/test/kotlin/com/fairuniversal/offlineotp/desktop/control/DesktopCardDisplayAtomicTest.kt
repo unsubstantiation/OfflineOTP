@@ -45,6 +45,22 @@ class DesktopCardDisplayAtomicTest {
             assertTrue(controller.savedHideIssuer()); assertEquals(20, controller.savedLabelSizeSp())
         } finally { dir.deleteRecursively() }
     }
+    @Test fun aStoredLabelSizeIsReadThroughTheSharedRule() {
+        // The setting is either 0 ("no explicit size") or a size in the supported band; an imported or
+        // older value outside the band is clamped, as the phone and the iPhone now read it, instead of
+        // being thrown away.
+        val dir = Files.createTempDirectory("label-size-").toFile()
+        try {
+            val storage = DesktopStorage.open(dir)
+            val controller = VaultController(storage)
+            val key = PreferencesExport.UI_LABEL_SIZE_SP
+            for ((stored, read) in listOf(0 to 0, 18 to 18, 14 to 14, 7 to 12, 99 to 24, -3 to 0)) {
+                storage.preferences.putInt(key, stored)
+                assertEquals("stored $stored", read, controller.savedLabelSizeSp())
+            }
+        } finally { dir.deleteRecursively() }
+    }
+
     @Test fun atomicCallbackNeverFallsBackToIndividualWritesAndChecksLifetimeAfterCommit() {
         val state = DesktopVaultState(javax.crypto.spec.SecretKeySpec(ByteArray(32), "AES"))
         var fail = true; var batches = 0; var applied = 0

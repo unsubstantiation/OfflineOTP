@@ -318,12 +318,14 @@ class VaultController(private val vault: PasswordVault) {
         } catch (_: Exception) { false }
     }
 
+    /** The shared rule reads a stored size: 0 is "no explicit size", anything else clamps to 12..24. */
     fun savedLabelSizeSp(): Int = try {
-        val raw = vault.preferences.getInt(
-            com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_LABEL_SIZE_SP,
-            0
+        com.fairuniversal.offlineotp.ui.portable.PortableTapMode.normalizeLabelSizeSp(
+            vault.preferences.getInt(
+                com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_LABEL_SIZE_SP,
+                0
+            )
         )
-        if (raw == 0 || raw in 12..24) raw else 0
     } catch (_: RuntimeException) { 0 }
 
     fun trySaveLabelSizeSp(sizeSp: Int): Boolean {
