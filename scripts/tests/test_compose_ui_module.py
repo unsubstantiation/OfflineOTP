@@ -281,7 +281,9 @@ class FrameLayerBoundaryTest(unittest.TestCase):
         self.assertIn("archiveExporter.choose(request, index, target, lifetime::checkActive)", host)
         self.assertGreaterEqual(host.count("archiveExporter.close()"), 2)
         self.assertIn('picker.file = "password-archive.bin"', picker)
-        self.assertIn("exact imported bytes", dialog)
+        self.assertIn("exact imported bytes",
+                      (UI_FOUNDATION / "vault/ArchiveExportStrings.kt").read_text())
+        self.assertIn("Text(text = strings.note)", dialog)
         self.assertIn("No encryption is added", host)
 
     def test_rekey_host_blocks_unlock_and_exit_and_uses_ephemeral_masked_form(self):

@@ -6153,3 +6153,43 @@ checks passed.", Python **1354** (3 skipped, +9), R stub up to date.
 
 Not evidenced: no Android build, no device, no desktop window. Nothing renders the picker, so the 240 dp list
 and the search field are unmeasured in any locale, and the Kotlin/Native host still takes English defaults.
+
+## Chunk 10u — the password-archive chooser
+
+`ArchiveExportDialog` is the last dialog opened from two places — the vault overflow menu and the empty export
+state — so it was also the last place where the same English was written once and rendered from two hosts.
+`ArchiveExportStrings` carries its five messages (`title`, `note`, `empty`, `archiveLine`, `cancel`), and
+`ArchiveExportComposeView` gained the value so both `MainActivity` openers resolve it from
+`AndroidArchiveExportStrings`.
+
+**The archive line is a formatter, and that mattered here.** The old code built the row label in Kotlin:
+
+```kotlin
+ForestTextAction(text = "Archive ${index + 1}: $label", onClick = { onSelect(index) })
+```
+
+That fixes three things a translation may want to move: the word "Archive", the colon, and the order of the
+number and the stored label. `archiveLine(index + 1, label)` now fills `%1$d` and `%2$s`, and the shared
+default keeps the old wording exactly so nothing shifts for hosts that pass no value. The `+ 1` stays at the
+call site: the dialog selects by zero-based index and the message is one-based, and moving that adjustment into
+the string would put arithmetic in a translator's hands.
+
+The note is the longest text in the shared UI — a three-clause warning about hidden archives, no encryption,
+and untrusted spreadsheet formulas. It is now one message in one place instead of a string literal inside an
+`AlertDialog`'s `text` slot, which also means the security caveat is translated alongside the buttons rather
+than being the one paragraph that stays English on a localized device.
+
+One older guard needed retargeting: `test_compose_ui_module.py` asserted that `"exact imported bytes"` appeared
+in `ArchiveExportDialog.kt`, i.e. that the security promise was written in the view. It now asserts the
+promise lives in `ArchiveExportStrings.kt` and that the view renders `strings.note` — the narrower true
+invariant.
+
+After this slice: **35 visible + 22 hidden = 57** prose literals in 18 files; `compose_*` roster **295 → 298**
+(three new, the cancel button reuses `compose_cancel`).
+
+Evidence: `compile-ui` 411, `compile-desktop` 487 (485 pass, 2 skipped), `run.sh` "All sandbox checks passed.",
+Python **1364** (3 skipped, +10), R stub up to date.
+
+Not evidenced: no Android build, no device, no desktop window. The desktop and Kotlin/Native hosts still take
+the English default, and nothing renders the note against a real dialog height in any language — the
+three-clause warning is the text most likely to overflow once it is translated into a longer language.

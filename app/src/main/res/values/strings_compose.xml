@@ -364,4 +364,9 @@
     <string name="compose_thumbnail_picker_back">Back without changing artwork</string>
     <string name="compose_thumbnail_picker_saving">Saving…</string>
     <string name="compose_thumbnail_picker_close">Close</string>
+    <!-- The shared password-archive export chooser (`ArchiveExportStrings`). -->
+    <string name="compose_archive_export_title">Export password archive</string>
+    <string name="compose_archive_export_note">Choose one stored archive. Hidden and filtered-out archives are included. Export restores the exact imported bytes, without encryption, conversion or sanitization. Treat exported contents as untrusted data; do not execute spreadsheet formulas or scripts.</string>
+    <string name="compose_archive_export_empty">No password archives to export.</string>
+    <string name="compose_archive_export_line">Archive %1$d: %2$s</string>
 </resources>

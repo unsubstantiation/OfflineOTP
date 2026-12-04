@@ -136,7 +136,8 @@ narrow list had no entry for them and neither was ever scheduled. Both now take 
 Kotlin/Native host given the seam it lacked. After 10r took `PasswordChangeDialog` (3 visible, 9 hidden — the largest single file in the corrected
 census) and 10s took `PortableVaultScreen` (6 visible, 8 hidden, including seven accessibility descriptions),
 10t took `SharedThumbnailPickerDialog` (5 visible, 2 hidden, plus the four dialogs that embed it),
-the surface is **62 prose literals in 19 files (40 visible, 22 hidden)**.
+10u took `ArchiveExportDialog` (5 visible),
+the surface is **57 prose literals in 18 files (35 visible, 22 hidden)**.
 
 **Chunk 10p completed that measurement.** The second table in `test_shared_prose_literals.py`
 (`ARGUMENT_PROSE`) counts the literals the wide pattern cannot see — helper arguments, `?:` fallbacks,

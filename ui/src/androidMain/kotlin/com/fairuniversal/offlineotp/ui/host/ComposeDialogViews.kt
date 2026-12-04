@@ -21,6 +21,7 @@ import com.fairuniversal.offlineotp.ui.theme.ForestTheme
 import com.fairuniversal.offlineotp.ui.unlock.HardwareEnrollmentDialog
 import com.fairuniversal.offlineotp.ui.vault.AboutStrings
 import com.fairuniversal.offlineotp.ui.vault.ArchiveExportDialog
+import com.fairuniversal.offlineotp.ui.vault.ArchiveExportStrings
 import com.fairuniversal.offlineotp.ui.vault.AutoLockDialog
 import com.fairuniversal.offlineotp.ui.vault.AutoLockOptions
 import com.fairuniversal.offlineotp.ui.vault.BackupDialogStrings
@@ -895,7 +896,8 @@ class ArchiveExportComposeView(
     activity: Activity,
     private val labels: List<String>,
     private val onSelect: (Int) -> Unit,
-    private val onDismiss: () -> Unit
+    private val onDismiss: () -> Unit,
+    private val strings: ArchiveExportStrings
 ) : ComposeDialogHost(activity) {
 
     init {
@@ -908,7 +910,8 @@ class ArchiveExportComposeView(
             ArchiveExportDialog(
                 labels = labels,
                 onSelect = onSelect,
-                onDismiss = onDismiss
+                onDismiss = onDismiss,
+                strings = strings
             )
         }
     }

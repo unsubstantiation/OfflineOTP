@@ -14,6 +14,7 @@ import com.fairuniversal.offlineotp.ui.vault.VaultEntryKind
 import com.fairuniversal.offlineotp.ui.AndroidEmailDialogStrings
 import com.fairuniversal.offlineotp.ui.AndroidEmailImportStrings
 import com.fairuniversal.offlineotp.ui.AndroidUriImportStrings
+import com.fairuniversal.offlineotp.ui.AndroidArchiveExportStrings
 import com.fairuniversal.offlineotp.ui.AndroidPasswordChangeStrings
 import com.fairuniversal.offlineotp.ui.AndroidSharedThumbnailPickerStrings
 import com.fairuniversal.offlineotp.ui.AndroidSharedEmailAccountStrings
@@ -1413,6 +1414,7 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
         }
         host = ArchiveExportComposeView(this,
             labels = archives.map { it.getLabel().ifBlank { "passwords.bin" } },
+            strings = AndroidArchiveExportStrings.of(this),
             onSelect = { index ->
                 closeHost()
                 if (VaultSession.isCurrent(generation) && VaultSession.getKey() != null && !isFinishing()) {
@@ -2734,6 +2736,7 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
                 archiveHost = ArchiveExportComposeView(
                     activity = this,
                     labels = archives.map { it.getLabel().ifBlank { "passwords.bin" } },
+                    strings = AndroidArchiveExportStrings.of(this),
                     onSelect = { index ->
                         closeArchiveHost()
                         if (!VaultSession.isCurrent(generation) || VaultSession.getKey() == null) return@ArchiveExportComposeView
