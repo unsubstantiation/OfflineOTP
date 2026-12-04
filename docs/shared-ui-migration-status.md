@@ -5392,3 +5392,38 @@ Python 1168 (3 skipped, +13). `ui-foundation`'s `Text("` literals are down from 
 Not evidenced: no Android build, no device; the desktop keeps the defaults deliberately and the iPhone
 until the cutover. Nothing here proves the long warnings fit in a dialog on a small screen in a
 language that expands the text — that needs a device.
+
+### Chunk 10a, 2026-11-20 — the export flow finishes the backup surface (R1, first slice)
+
+The audit's R1 said localisation is half done. The first slice is the one Android actually shows: the
+export prompt, which shares `BackupDialogStrings` with the restore editor already translated. Twelve
+more messages — the full-vault-copy note, the migration note, "Migrate and save full vault copy", the
+separate-export lead-in, "Working… Cancel or lock stops pending work" — so the backup surface now has
+one wording value with no hole in it, and the export editor contains no visible literal.
+
+Two details worth their own line. `title` and `description` became nullable: a host that passes nothing
+gets the catalogue's sentence instead of inheriting an English constructor default, which is how every
+other dialog on this surface already behaves. And the two messages that only *look* like they belong to
+restore — `Backup password` and `Cancel` — are reused from the same value rather than duplicated, so a
+translator is not asked for two copies of the same word.
+
+Wiring: `EncryptedExportComposeView` takes a value; `BackupActivity` resolves
+`AndroidBackupDialogStrings.of(this)` at both prompts (the guard counts two call sites, so a third
+prompt added without wording fails). The desktop, which has no resources, keeps the defaults and
+renders the same text byte for byte.
+
+Guards: `test_backup_dialog_strings.py` 13 → 15 — the export editor joins the no-literal test, every
+host view on the surface (three now) must forward a value, and the Activity must resolve the wording
+twice. `test_portable_vault_container_wiring.py`'s migration assertion was retargeted from the literal
+to `strings.currentRecoveryPassword`.
+
+Evidence: `compile-ui` 411, `compile-desktop` 487 (485 pass, 2 skipped), `run.sh` all checks passed,
+Python 1170 (3 skipped, +2).
+
+`ui-foundation`'s `Text("…")` literals: 79 at the old audit, 50 at the new one, **46 now** — the
+remaining eight files are `AutomaticBackupDialog` (12), `HardwareOathDialog` (10), `LinScpExportDialog`
+(7), `NewVaultRestoreDialog` (7), `CameraCaptureDialog` (4), `HardwareTransportDialog` (4),
+`EmailChoiceField` (1) and `SharedSetupShell` (1).
+
+Not evidenced: no Android build, no device. Also recorded, not fixed: of the 140 `compose_*` names, 0
+have `values-*` translations yet, and 69 string names remain unreferenced — R1's second and third parts.

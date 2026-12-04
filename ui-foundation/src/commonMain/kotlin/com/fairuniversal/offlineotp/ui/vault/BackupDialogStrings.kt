@@ -55,6 +55,20 @@ data class BackupDialogStrings(
     val replaceAllCurrent: String = "Replace all current entries",
     val replaceWarning: String = "Warning: Restore will delete all current entries and replace them with this backup.",
 
+    // The export dialog. `cancel` and `backupPasswordField` are shared with the restore editor above.
+    val exportTitle: String = "Export encrypted backup",
+    val exportDescription: String = "Protect the full vault with a backup password. It cannot be recovered if forgotten. Existing files will not be overwritten.",
+    val fullVaultCopyNote: String = "Full vault copy: copies the saved encrypted vault file unchanged. Recover it using the vault recovery password, not a separate backup password. Includes all saved entries, not device settings or local unlock credentials. Legacy vaults must be migrated first.",
+    val saveFullVaultCopy: String = "Save full vault copy",
+    val migrateLegacyFirst: String = "Migrate a legacy password vault first",
+    val migrateNote: String = "Enter the current vault password. Migration preserves the password and entries, keeps original bytes in the local rollback file, and makes future full-file copies independently recoverable. A device-only vault must first be switched to password authentication and password encryption in Settings. Cancel stops pending work; an atomic promotion already started may finish.",
+    val currentRecoveryPassword: String = "Current vault recovery password",
+    val migrateAndSave: String = "Migrate and save full vault copy",
+    val orSeparateExport: String = "Or create a separate password-encrypted export:",
+    val confirmPasswordField: String = "Confirm password",
+    val exportWorking: String = "Working… Cancel or lock stops pending work; a file write already started may finish.",
+    val exportAction: String = "Export",
+
     // The picker-first dialog Android shows before its file chooser.
     val modeTitle: String = "Restore backup",
     val modeBody: String = "Choose how to restore, then select a backup file. Nothing changes until the backup has been decrypted and validated.",

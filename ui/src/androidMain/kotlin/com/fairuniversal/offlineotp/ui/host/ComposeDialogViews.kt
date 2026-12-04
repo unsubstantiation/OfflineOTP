@@ -740,7 +740,8 @@ class EncryptedExportComposeView(
     private val onConfirm: (String) -> String?,
     private val onDismiss: () -> Unit,
     private val onSnapshot: (() -> Unit)? = null,
-    private val onMigrateAndSnapshot: ((String) -> Unit)? = null
+    private val onMigrateAndSnapshot: ((String) -> Unit)? = null,
+    private val strings: BackupDialogStrings = BackupDialogStrings()
 ) : ComposeDialogHost(activity) {
 
     private var errorMessage by mutableStateOf<String?>(null)
@@ -765,7 +766,8 @@ class EncryptedExportComposeView(
                 },
                 onDismiss = onDismiss,
                 onSnapshot = onSnapshot?.let { callback -> { if (dismissals == 0) callback() } },
-                onMigrateAndSnapshot = onMigrateAndSnapshot?.let { callback -> { password -> if (dismissals == 0) callback(password) } }
+                onMigrateAndSnapshot = onMigrateAndSnapshot?.let { callback -> { password -> if (dismissals == 0) callback(password) } },
+                strings = strings
             )
         }
     }

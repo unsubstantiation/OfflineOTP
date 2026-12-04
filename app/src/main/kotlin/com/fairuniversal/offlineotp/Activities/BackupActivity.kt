@@ -797,6 +797,7 @@ open class BackupActivity : BackgroundTaskActivity<BackupTaskResult>() {
             pwDialog = EncryptedExportComposeView(
                 activity = this,
                 minPasswordLength = Constants.AUTH_MIN_PASSWORD_LENGTH,
+                strings = AndroidBackupDialogStrings.of(this),
                 tooShortMessage = getString(
                     R.string.settings_label_short_password,
                     Constants.AUTH_MIN_PASSWORD_LENGTH

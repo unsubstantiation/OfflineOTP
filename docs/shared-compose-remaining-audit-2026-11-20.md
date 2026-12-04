@@ -85,11 +85,18 @@ silent about them, so every shared screen is now *able* to be translated and sti
 same tree, **69 of 744** unique string names are referenced by nothing (`about_*` dominates; the About
 screen moved to the shared catalogue).
 
-**Status:** gap. **What completion means:** no prose literal inside a shared Composable that a host
-could have supplied; every `compose_*` name either translated or explicitly marked
-`translatable="false"` with a reason; the 69 dead names deleted. **Exit gate:** a check that fails on
-`Text("…")` in `ui-foundation` outside an allowlist, plus a locale-coverage report that names missing
-keys per language.
+**Status:** gap — narrowed since this page was written. Chunk 10a moved the export prompt into
+`BackupDialogStrings` (12 messages, `title`/`description` now nullable), so the count above is 46 in 8
+files and `BackupDialogStrings` is 46 fields with no hole in the backup surface. The remaining files are
+`AutomaticBackupDialog` (12), `HardwareOathDialog` (10), `LinScpExportDialog` (7),
+`NewVaultRestoreDialog` (7), `CameraCaptureDialog` (4), `HardwareTransportDialog` (4),
+`EmailChoiceField` (1) and `SharedSetupShell` (1); the `compose_*` roster is 140 names, still with no
+`values-*` translations.
+
+**What completion means:** no prose literal inside a shared Composable that a host could have supplied;
+every `compose_*` name either translated or explicitly marked `translatable="false"` with a reason; the
+69 dead names deleted. **Exit gate:** a check that fails on `Text("…")` in `ui-foundation` outside an
+allowlist, plus a locale-coverage report that names missing keys per language.
 
 ## R2 — iOS is still a Swift application hosting one Compose view
 

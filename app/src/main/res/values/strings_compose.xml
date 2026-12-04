@@ -187,4 +187,16 @@
     <string name="compose_backup_choose_to_replace">Choose backup to replace entries</string>
     <string name="compose_backup_choose_to_merge">Choose backup to merge</string>
     <string name="compose_backup_intro_password_hint">Enter the password used to encrypt this backup. Your selected Android vault authentication remains unchanged.</string>
+    <string name="compose_backup_export_title">Export encrypted backup</string>
+    <string name="compose_backup_export_description">Protect the full vault with a backup password. It cannot be recovered if forgotten. Existing files will not be overwritten.</string>
+    <string name="compose_backup_full_vault_copy_note">Full vault copy: copies the saved encrypted vault file unchanged. Recover it using the vault recovery password, not a separate backup password. Includes all saved entries, not device settings or local unlock credentials. Legacy vaults must be migrated first.</string>
+    <string name="compose_backup_save_full_vault_copy">Save full vault copy</string>
+    <string name="compose_backup_migrate_legacy_first">Migrate a legacy password vault first</string>
+    <string name="compose_backup_migrate_note">Enter the current vault password. Migration preserves the password and entries, keeps original bytes in the local rollback file, and makes future full-file copies independently recoverable. A device-only vault must first be switched to password authentication and password encryption in Settings. Cancel stops pending work; an atomic promotion already started may finish.</string>
+    <string name="compose_backup_current_recovery_password">Current vault recovery password</string>
+    <string name="compose_backup_migrate_and_save">Migrate and save full vault copy</string>
+    <string name="compose_backup_or_separate_export">Or create a separate password-encrypted export:</string>
+    <string name="compose_backup_confirm_password_field">Confirm password</string>
+    <string name="compose_backup_export_working">Working… Cancel or lock stops pending work; a file write already started may finish.</string>
+    <string name="compose_backup_export_action">Export</string>
 </resources>
