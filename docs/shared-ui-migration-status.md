@@ -4893,3 +4893,37 @@ the function the Apple host now calls, including the spoofed-name case.
 Not evidenced: no Swift/Xcode build and no iPhone ran — `ComposeVaultHost.swift` compiles only under
 Xcode, which this environment does not have, so the call's spelling is asserted by a text guard, not by
 a compiler.
+
+### Rebased branch, 2026-11-20 — the delete prompt names the entry the way every client does
+
+`VaultOperationSurfaces.deleteEntry` — the confirmation the shared Compose vault shows on all three
+hosts — named an entry by its issuer and fell back to the label, `issuer.ifEmpty { label }`. The phone's
+own prompt (`Entry.privacyTitle`), the Apple prompt (`VaultStore.displayName`) and the desktop's
+`removalConfirmationMessage` all do the opposite: the label names the entry and a blank label falls back
+to the issuer. So for an entry whose issuer and account name differ — the ordinary case — the same
+deletion asked to remove "GitHub" in the shared vault and "alice" in the prompts the rule was written
+for. When the two were reconciled in November, the shared surface was not updated, and its test pinned
+the older precedence (`…UsesIssuerThenLabel`).
+
+The surface now reads `label.ifBlank { issuer }`. The expression is spelled rather than called:
+`:ui-contract` declares no dependencies, so it cannot import the entry module that owns
+`privacyTitle()`, and adding one would invert the layering. The guard ties the three spellings together
+instead — the surface, `Entry.privacyTitle` and the Swift `displayName` — so the next host to spell it
+is caught rather than silently disagreeing.
+
+Behaviour that changes, deliberately: on an entry with both parts, the shared vault's delete prompt now
+names the account ("alice") instead of the issuer ("GitHub"), matching the phone and the iPhone. An
+entry with a blank label still names the issuer; an entry with neither still asks to remove "" exactly
+as before (that text is pinned and untouched).
+
+Evidence: `VaultOperationSurfacesTest.deleteConfirmationDoesNotInventAMissingEntryAndNamesItByTheLabel`
+pins all four combinations — both parts, blank label, blank issuer, neither — against the exact
+sentence; `test_incomplete_feature_completion.py` gains three guards (the surface's precedence and the
+absence of the old one, the same order in `privacyTitle` and in the Swift `displayName`, and the pinned
+test). Sandbox checks pass, `compile-ui` 400 + 3, `compile-desktop` 485 (483 passed, 2 skipped), Python
+1076 (skipped 3); the test counts do not move because the change extends an existing test rather than
+adding one.
+
+Not evidenced: no phone, desktop window or Apple runtime ran. The prompt is asserted on the surface both
+hosts render, not read off a screen, and the Swift `displayName` stays unbuilt (Xcode is not available
+here).

@@ -111,7 +111,12 @@ class VaultOperationSurfaces {
     /** Null means no current entry; rendering never authorizes deletion or invents an identity. */
     fun deleteEntry(issuer: String?, label: String): PortableSurfaceState {
         if (issuer == null) return PortableSurfaceState("delete", "Delete", emptyList(), confirmLabel = "Delete")
-        val name = issuer.ifEmpty { label }
+        // The label names the entry; a blank label falls back to the issuer. This surface named the
+        // issuer first, so the same entry was removed as "GitHub" here and as "alice" in the phone's
+        // own prompt — `Entry.privacyTitle` and the Apple `displayName` have always preferred the
+        // label. The expression is spelled rather than called because `:ui-contract` declares no
+        // dependencies and so cannot import the entry module; a guard pins all three spellings.
+        val name = label.ifBlank { issuer }
         return form("delete", "Delete account?", "", listOf(
             info("info", "Are you sure you want to remove the account \"$name\"? This cannot be undone.")
         ), "Delete")

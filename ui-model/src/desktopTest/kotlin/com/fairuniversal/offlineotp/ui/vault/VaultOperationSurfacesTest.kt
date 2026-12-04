@@ -93,11 +93,23 @@ class VaultOperationSurfacesTest {
         assertTrue(state.interactiveRows.isEmpty())
     }
 
-    @Test fun deleteConfirmationDoesNotInventAMissingEntryAndUsesIssuerThenLabel() {
+    @Test fun deleteConfirmationDoesNotInventAMissingEntryAndNamesItByTheLabel() {
         assertTrue(screens.deleteEntry(null, "ignored").sections.isEmpty())
         assertEquals("Delete", screens.deleteEntry(null, "ignored").title)
-        assertTrue(screens.deleteEntry("Issuer", "Account").sections.single().rows.single().title.contains("Issuer"))
-        assertTrue(screens.deleteEntry("", "Account").sections.single().rows.single().title.contains("Account"))
+        // The label names the entry and a blank label falls back to the issuer, as `Entry.privacyTitle`
+        // and the Apple `displayName` do; naming the issuer first made the same entry read differently
+        // here than in the phone's own prompt.
+        val prompt = { issuer: String?, label: String ->
+            screens.deleteEntry(issuer, label).sections.single().rows.single().title
+        }
+        assertEquals("Are you sure you want to remove the account \"Account\"? This cannot be undone.",
+            prompt("Issuer", "Account"))
+        assertEquals("Are you sure you want to remove the account \"Issuer\"? This cannot be undone.",
+            prompt("Issuer", ""))
+        assertEquals("Are you sure you want to remove the account \"Account\"? This cannot be undone.",
+            prompt("", "Account"))
+        assertEquals("Are you sure you want to remove the account \"\"? This cannot be undone.",
+            prompt("", ""))
         assertEquals("Delete", screens.deleteEntry("Issuer", "Account").confirmLabel)
     }
 

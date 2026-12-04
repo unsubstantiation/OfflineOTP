@@ -70,6 +70,38 @@ class AndroidRemovalPromptNamesTheEntryTest(unittest.TestCase):
         self.assertIn('return issuer.isEmpty ? "this entry" : issuer', ios)
 
 
+class SharedDeletePromptNamesTheEntryTheSameWayTest(unittest.TestCase):
+    """The Compose delete surface had the opposite precedence to the phone's own prompt.
+
+    `VaultOperationSurfaces.deleteEntry` named an entry by its issuer and fell back to the label, so
+    the shared vault — the one all three hosts now render — asked to remove "GitHub" for an entry the
+    phone's own dialog, `Entry.privacyTitle` and the Apple `displayName` call "alice". The label names
+    the entry; a blank label falls back to the issuer.
+
+    `:ui-contract` declares no dependencies, so the surface cannot import the entry module and has to
+    spell the rule; this guard is what keeps the spellings in step.
+    """
+
+    def test_the_shared_surface_prefers_the_label(self):
+        surfaces = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultOperationSurfaces.kt").read_text(encoding="utf-8")
+        self.assertIn("val name = label.ifBlank { issuer }", surfaces)
+        self.assertNotIn("val name = issuer.ifEmpty { label }", surfaces)
+
+    def test_the_phone_the_surface_and_the_apple_prompt_agree(self):
+        self.assertIn("fun privacyTitle(): String = label.ifBlank { issuer }",
+                      ENTRY.read_text(encoding="utf-8"))
+        ios = (ROOT / "ios/App/Sources/VaultStore.swift").read_text(encoding="utf-8")
+        body = function_body(ios, "public static func displayName(_ entry: Entry) -> String")
+        self.assertIn("if !label.isEmpty { return label }", body)
+        self.assertLess(body.index("if !label.isEmpty { return label }"), body.index("return issuer"))
+
+    def test_the_surface_test_pins_the_order(self):
+        pinned = (ROOT / "ui-model/src/desktopTest/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultOperationSurfacesTest.kt").read_text(encoding="utf-8")
+        self.assertIn("deleteConfirmationDoesNotInventAMissingEntryAndNamesItByTheLabel", pinned)
+        self.assertIn('prompt("Issuer", "Account")', pinned)
+        self.assertNotIn('UsesIssuerThenLabel', pinned)
+
+
 class IosTagChipsShowCountsTest(unittest.TestCase):
     def setUp(self):
         self.list_view = IOS_LIST.read_text(encoding="utf-8")
