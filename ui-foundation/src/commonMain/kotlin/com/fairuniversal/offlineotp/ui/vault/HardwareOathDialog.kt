@@ -27,7 +27,8 @@ fun HardwareOathDialog(
     onDismiss: () -> Unit,
     onCopyCode: ((Int) -> Unit)? = null,
     onDelete: ((CharArray, Int) -> Unit)? = null,
-    onRename: ((CharArray, Int, String, String) -> Unit)? = null
+    onRename: ((CharArray, Int, String, String) -> Unit)? = null,
+    strings: HardwareOathDialogStrings = HardwareOathDialogStrings()
 ) {
     var renaming by remember(inputKey, labels) { mutableStateOf<Int?>(null) }
     var deleting by remember(inputKey, labels) { mutableStateOf<Int?>(null) }
@@ -36,93 +37,97 @@ fun HardwareOathDialog(
     val selected = deleting
     if (selected != null && onDelete != null) {
         HardwareOathDeleteDialog(inputKey = inputKey to selected, label = labels.getOrNull(selected).orEmpty(),
-            busy = busy, onConfirm = { password -> deleting = null; onDelete(password, selected) },
+            busy = busy, strings = strings,
+            onConfirm = { password -> deleting = null; onDelete(password, selected) },
             onDismiss = { deleting = null; pin = "" })
         return
     }
     val renameIndex = renaming
     if (renameIndex != null && onRename != null) {
         HardwareOathRenameDialog(inputKey = inputKey to renameIndex, label = labels.getOrNull(renameIndex).orEmpty(), busy = busy,
+            strings = strings,
             onConfirm = { password, issuer, name -> renaming = null; onRename(password, renameIndex, issuer, name) },
             onDismiss = { renaming = null; pin = "" })
         return
     }
-    AlertDialog(onDismissRequest = { pin = ""; onDismiss() }, title = { Text(text = "OATH security key") },
+    AlertDialog(onDismissRequest = { pin = ""; onDismiss() }, title = { Text(text = strings.title) },
         text = { Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-            Text(text = "Connect one PC/SC-compatible key. No secrets are imported into the vault. Enter the OATH password if configured (not the FIDO PIN). Calculating HOTP advances the key counter and cannot be undone. Touch the key if required. Cancellation cannot undo an already-issued device command.")
+            Text(text = strings.introNote)
             OutlinedTextField(value = pin, onValueChange = { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) pin = it }, enabled = !busy,
-                singleLine = true, label = { Text(text = "OATH password (optional; re-enter per operation)") }, visualTransformation = PasswordVisualTransformation())
-            if (busy) Text(text = "Waiting for security key…")
+                singleLine = true, label = { Text(text = strings.passwordField) }, visualTransformation = PasswordVisualTransformation())
+            if (busy) Text(text = strings.waiting)
             if (message != null) Text(text = message)
             if (deleting == null) labels.forEachIndexed { index, label ->
                 val currentCode = codes.getOrNull(index)
                 Text(text = label)
-                Text(text = currentCode ?: "Hidden or expired")
+                Text(text = currentCode ?: strings.hiddenOrExpired)
                 if (currentCode != null && onCopyCode != null) {
-                    ForestTextAction(text = "Copy code", enabled = !busy, onClick = { onCopyCode(index) })
+                    ForestTextAction(text = strings.copyCode, enabled = !busy, onClick = { onCopyCode(index) })
                 }
-                ForestTextAction(text = if (counters.getOrNull(index) == true) "Advance HOTP counter and show code" else "Calculate and show code",
+                ForestTextAction(text = if (counters.getOrNull(index) == true) strings.advanceHotp else strings.calculate,
                     enabled = !busy, onClick = { submit(index) })
-                if (onRename != null) ForestTextAction("Rename this account…", enabled = !busy, onClick = { renaming = index; pin = "" })
-                if (onDelete != null) ForestTextAction("Delete this account…", enabled = !busy, onClick = { deleting = index; pin = "" })
+                if (onRename != null) ForestTextAction(strings.renameAccount, enabled = !busy, onClick = { renaming = index; pin = "" })
+                if (onDelete != null) ForestTextAction(strings.deleteAccount, enabled = !busy, onClick = { deleting = index; pin = "" })
             }
-        } }, confirmButton = { ForestTextAction(text = "Read / refresh accounts", enabled = !busy && deleting == null, onClick = { submit(null) }) },
-        dismissButton = { ForestTextAction(text = "Close", onClick = { pin = ""; onDismiss() }) })
+        } }, confirmButton = { ForestTextAction(text = strings.readRefresh, enabled = !busy && deleting == null, onClick = { submit(null) }) },
+        dismissButton = { ForestTextAction(text = strings.close, onClick = { pin = ""; onDismiss() }) })
 }
 
 /** Same explicit, account-bound destructive confirmation on Android and desktop. */
 @Composable
 fun HardwareOathDeleteDialog(inputKey: Any, label: String, busy: Boolean = false,
+                             strings: HardwareOathDialogStrings = HardwareOathDialogStrings(),
                              onConfirm: (CharArray) -> Unit, onDismiss: () -> Unit) {
     var accepting by remember(inputKey) { mutableStateOf(true) }
     var confirmation by remember(inputKey) { mutableStateOf("") }
     var pin by remember(inputKey) { mutableStateOf("") }
     AlertDialog(onDismissRequest = { accepting = false; pin = ""; confirmation = ""; onDismiss() },
-        title = { Text("Delete security-key account") },
+        title = { Text(strings.deleteTitle) },
         text = { Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-            Text("Permanently delete $label from this security key? This cannot be undone. The vault entry is not removed. Make sure you have another way to sign in. A started deletion may finish after cancellation; read the key before retrying any uncertain result.")
+            Text(strings.deleteNote(label))
             OutlinedTextField(value = pin, onValueChange = { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) pin = it },
-                enabled = !busy, singleLine = true, label = { Text("OATH password (re-enter if configured; not FIDO PIN)") },
+                enabled = !busy, singleLine = true, label = { Text(strings.deletePasswordField) },
                 visualTransformation = PasswordVisualTransformation())
             OutlinedTextField(value = confirmation, onValueChange = { if (it.length <= 6) confirmation = it },
-                enabled = !busy, singleLine = true, label = { Text("Type DELETE to confirm") })
+                enabled = !busy, singleLine = true, label = { Text(strings.deleteConfirmField) })
         } }, confirmButton = {
-            ForestTextAction("Permanently delete account", enabled = !busy && confirmation == "DELETE", onClick = {
+            ForestTextAction(strings.deleteAction, enabled = !busy && confirmation == "DELETE", onClick = {
                 if (accepting && !busy && confirmation == "DELETE") {
                     accepting = false
                     val password = pin.toCharArray(); pin = ""; confirmation = ""; onConfirm(password)
                 }
             })
-        }, dismissButton = { ForestTextAction("Cancel", onClick = { accepting = false; pin = ""; confirmation = ""; onDismiss() }) })
+        }, dismissButton = { ForestTextAction(strings.cancel, onClick = { accepting = false; pin = ""; confirmation = ""; onDismiss() }) })
 }
 
 
 @Composable
 fun HardwareOathRenameDialog(inputKey: Any, label: String, busy: Boolean = false,
+                             strings: HardwareOathDialogStrings = HardwareOathDialogStrings(),
                              onConfirm: (CharArray, String, String) -> Unit, onDismiss: () -> Unit) {
     var accepting by remember(inputKey) { mutableStateOf(true) }
     var issuer by remember(inputKey) { mutableStateOf("") }
     var name by remember(inputKey) { mutableStateOf("") }
     var confirmation by remember(inputKey) { mutableStateOf("") }
     var pin by remember(inputKey) { mutableStateOf("") }
-    AlertDialog(onDismissRequest = { accepting = false; pin = ""; onDismiss() }, title = { Text("Rename security-key account") },
+    AlertDialog(onDismissRequest = { accepting = false; pin = ""; onDismiss() }, title = { Text(strings.renameTitle) },
         text = { Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-            Text("Rename $label on the key only. Enter the full new account name and optional issuer; blank issuer removes it. Secret, counter, period and vault are unchanged. Requires a key supporting OATH rename (YubiKey 5.3 or later). Existing account IDs are never overwritten. Cancellation cannot undo an issued command; read the key before retrying an uncertain result.")
+            Text(strings.renameNote(label))
             OutlinedTextField(value = issuer, onValueChange = { if (it.length <= 64) issuer = it }, enabled = !busy,
-                singleLine = true, label = { Text("New issuer (optional)") })
+                singleLine = true, label = { Text(strings.newIssuerField) })
             OutlinedTextField(value = name, onValueChange = { if (it.length <= 64) name = it }, enabled = !busy,
-                singleLine = true, label = { Text("New account name") })
+                singleLine = true, label = { Text(strings.newNameField) })
             OutlinedTextField(value = pin, onValueChange = { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) pin = it },
-                enabled = !busy, singleLine = true, label = { Text("OATH password (re-enter if configured)") },
+                enabled = !busy, singleLine = true, label = { Text(strings.renamePasswordField) },
                 visualTransformation = PasswordVisualTransformation())
             OutlinedTextField(value = confirmation, onValueChange = { if (it.length <= 6) confirmation = it }, enabled = !busy,
-                singleLine = true, label = { Text("Type RENAME to confirm") })
+                singleLine = true, label = { Text(strings.renameConfirmField) })
         } }, confirmButton = {
-            ForestTextAction("Rename on key", enabled = !busy && name.isNotEmpty() && confirmation == "RENAME", onClick = {
+            ForestTextAction(strings.renameAction, enabled = !busy && name.isNotEmpty() && confirmation == "RENAME", onClick = {
                 if (accepting && !busy && name.isNotEmpty() && confirmation == "RENAME") {
                     accepting = false
                     val password = pin.toCharArray(); pin = ""; confirmation = ""; onConfirm(password, issuer, name)
                 }
             })
-        }, dismissButton = { ForestTextAction("Cancel", onClick = { accepting = false; pin = ""; onDismiss() }) })
+        }, dismissButton = { ForestTextAction(strings.cancel, onClick = { accepting = false; pin = ""; onDismiss() }) })
 }

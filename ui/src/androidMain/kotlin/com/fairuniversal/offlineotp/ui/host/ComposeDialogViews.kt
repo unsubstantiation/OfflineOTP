@@ -22,15 +22,15 @@ import com.fairuniversal.offlineotp.ui.unlock.HardwareEnrollmentDialog
 import com.fairuniversal.offlineotp.ui.vault.ArchiveExportDialog
 import com.fairuniversal.offlineotp.ui.vault.AutoLockDialog
 import com.fairuniversal.offlineotp.ui.vault.AutoLockOptions
+import com.fairuniversal.offlineotp.ui.vault.BackupDialogStrings
 import com.fairuniversal.offlineotp.ui.vault.BiometricEnableDialog
 import com.fairuniversal.offlineotp.ui.vault.BusyProgressDialog
 import com.fairuniversal.offlineotp.ui.vault.CardLayoutDialog
 import com.fairuniversal.offlineotp.ui.vault.CheckboxConfirmationDialog
 import com.fairuniversal.offlineotp.ui.vault.EmailDetailsDialog
+import com.fairuniversal.offlineotp.ui.vault.EmailDialogStrings
 import com.fairuniversal.offlineotp.ui.vault.EmailImportDialog
 import com.fairuniversal.offlineotp.ui.vault.EmailPasswordDialog
-import com.fairuniversal.offlineotp.ui.vault.BackupDialogStrings
-import com.fairuniversal.offlineotp.ui.vault.EmailDialogStrings
 import com.fairuniversal.offlineotp.ui.vault.EmailPasswordInput
 import com.fairuniversal.offlineotp.ui.vault.EmailSettingsDialog
 import com.fairuniversal.offlineotp.ui.vault.EmailSettingsInput
@@ -41,6 +41,7 @@ import com.fairuniversal.offlineotp.ui.vault.EntryCopyDialog
 import com.fairuniversal.offlineotp.ui.vault.EntryCounterDialog
 import com.fairuniversal.offlineotp.ui.vault.EntryDetailsDialog
 import com.fairuniversal.offlineotp.ui.vault.HardwareCopyDialog
+import com.fairuniversal.offlineotp.ui.vault.HardwareOathDialogStrings
 import com.fairuniversal.offlineotp.ui.vault.HideableDialog
 import com.fairuniversal.offlineotp.ui.vault.MultiChoiceSelectionDialog
 import com.fairuniversal.offlineotp.ui.vault.PasswordChangeDialog
@@ -1836,24 +1837,26 @@ class SetupShellComposeView(context: android.content.Context, pager: android.vie
 /** Android lifetime adapter; confirmation and password fields live in common Compose. */
 class HardwareOathDeleteComposeView(activity: Activity, private val label: String,
                                     private val onConfirm: (CharArray) -> Unit,
-                                    private val onDismiss: () -> Unit) : ComposeDialogHost(activity) {
+                                    private val onDismiss: () -> Unit,
+                                    private val strings: HardwareOathDialogStrings) : ComposeDialogHost(activity) {
     init { setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow) }
     @Composable override fun Content() {
         ForestTheme {
             com.fairuniversal.offlineotp.ui.vault.HardwareOathDeleteDialog(
-                inputKey = this, label = label, onConfirm = onConfirm, onDismiss = onDismiss)
+                inputKey = this, label = label, onConfirm = onConfirm, onDismiss = onDismiss, strings = strings)
         }
     }
 }
 
 class HardwareOathRenameComposeView(activity: Activity, private val label: String,
                                     private val onConfirm: (CharArray, String, String) -> Unit,
-                                    private val onDismiss: () -> Unit) : ComposeDialogHost(activity) {
+                                    private val onDismiss: () -> Unit,
+                                    private val strings: HardwareOathDialogStrings) : ComposeDialogHost(activity) {
     init { setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow) }
     @Composable override fun Content() {
         ForestTheme {
             com.fairuniversal.offlineotp.ui.vault.HardwareOathRenameDialog(
-                inputKey = this, label = label, onConfirm = onConfirm, onDismiss = onDismiss)
+                inputKey = this, label = label, onConfirm = onConfirm, onDismiss = onDismiss, strings = strings)
         }
     }
 }

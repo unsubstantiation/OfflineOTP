@@ -199,4 +199,28 @@
     <string name="compose_backup_confirm_password_field">Confirm password</string>
     <string name="compose_backup_export_working">Working… Cancel or lock stops pending work; a file write already started may finish.</string>
     <string name="compose_backup_export_action">Export</string>
+    <!-- The shared OATH security-key dialogs (`HardwareOathDialogStrings`). -->
+    <string name="compose_oath_title">OATH security key</string>
+    <string name="compose_oath_intro_note">Connect one PC/SC-compatible key. No secrets are imported into the vault. Enter the OATH password if configured (not the FIDO PIN). Calculating HOTP advances the key counter and cannot be undone. Touch the key if required. Cancellation cannot undo an already-issued device command.</string>
+    <string name="compose_oath_password_field">OATH password (optional; re-enter per operation)</string>
+    <string name="compose_oath_waiting">Waiting for security key…</string>
+    <string name="compose_oath_hidden_or_expired">Hidden or expired</string>
+    <string name="compose_oath_copy_code">Copy code</string>
+    <string name="compose_oath_advance_hotp">Advance HOTP counter and show code</string>
+    <string name="compose_oath_calculate">Calculate and show code</string>
+    <string name="compose_oath_rename_account">Rename this account…</string>
+    <string name="compose_oath_delete_account">Delete this account…</string>
+    <string name="compose_oath_read_refresh">Read / refresh accounts</string>
+    <string name="compose_oath_delete_title">Delete security-key account</string>
+    <string name="compose_oath_delete_note">Permanently delete %1$s from this security key? This cannot be undone. The vault entry is not removed. Make sure you have another way to sign in. A started deletion may finish after cancellation; read the key before retrying any uncertain result.</string>
+    <string name="compose_oath_delete_password_field">OATH password (re-enter if configured; not FIDO PIN)</string>
+    <string name="compose_oath_delete_confirm_field">Type DELETE to confirm</string>
+    <string name="compose_oath_delete_action">Permanently delete account</string>
+    <string name="compose_oath_rename_title">Rename security-key account</string>
+    <string name="compose_oath_rename_note">Rename %1$s on the key only. Enter the full new account name and optional issuer; blank issuer removes it. Secret, counter, period and vault are unchanged. Requires a key supporting OATH rename (YubiKey 5.3 or later). Existing account IDs are never overwritten. Cancellation cannot undo an issued command; read the key before retrying an uncertain result.</string>
+    <string name="compose_oath_new_issuer_field">New issuer (optional)</string>
+    <string name="compose_oath_new_name_field">New account name</string>
+    <string name="compose_oath_rename_password_field">OATH password (re-enter if configured)</string>
+    <string name="compose_oath_rename_confirm_field">Type RENAME to confirm</string>
+    <string name="compose_oath_rename_action">Rename on key</string>
 </resources>

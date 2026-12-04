@@ -85,13 +85,21 @@ silent about them, so every shared screen is now *able* to be translated and sti
 same tree, **69 of 744** unique string names are referenced by nothing (`about_*` dominates; the About
 screen moved to the shared catalogue).
 
-**Status:** gap — narrowed since this page was written. Chunk 10a moved the export prompt into
-`BackupDialogStrings` (12 messages, `title`/`description` now nullable), so the count above is 46 in 8
-files and `BackupDialogStrings` is 46 fields with no hole in the backup surface. The remaining files are
-`AutomaticBackupDialog` (12), `HardwareOathDialog` (10), `LinScpExportDialog` (7),
-`NewVaultRestoreDialog` (7), `CameraCaptureDialog` (4), `HardwareTransportDialog` (4),
-`EmailChoiceField` (1) and `SharedSetupShell` (1); the `compose_*` roster is 140 names, still with no
-`values-*` translations.
+**Status:** gap — narrowed since this page was written, twice. Chunk 10a moved the export prompt into
+`BackupDialogStrings` (12 messages, `title`/`description` now nullable, 46 fields, no hole in the backup
+surface); chunk 10b moved the other two prompt surfaces into values of their own —
+`AutomaticBackupDialogStrings` (12 messages, 20 members: three formatters, so a translation may move the
+`Encryption:`/`Destination:`/`Periodic interval:` word order) and `HardwareOathDialogStrings` (10
+messages across the account list, the delete and the rename confirmations, 25 members, two of them
+account-label formatters). The list is desktop-only, so its value has no Android face; the two
+confirmations *are* Android-reachable (`HardwareOathDeleteComposeView`,
+`HardwareOathRenameComposeView`), so `AndroidHardwareOathDialogStrings` maps all 25 fields to
+`compose_oath_*` resources resolved in `HardwareKeyActivity`.
+
+The count above is now **24 in 6 files** — 46 minus the export slice's 12 and this one's 10 — and the
+`compose_*` roster is **163** names, still with **no** `values-*` translation for any of them. Those two
+facts are the rest of R1: populating the 32 locales needs a translation source, and marking names
+`translatable="false"` needs a decision about which ones are prose.
 
 **What completion means:** no prose literal inside a shared Composable that a host could have supplied;
 every `compose_*` name either translated or explicitly marked `translatable="false"` with a reason; the

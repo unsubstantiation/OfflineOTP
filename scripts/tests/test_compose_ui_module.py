@@ -311,14 +311,15 @@ class FrameLayerBoundaryTest(unittest.TestCase):
     def test_hardware_oath_ui_has_explicit_counter_action_and_lifetime_guard(self):
         host = (ROOT / "desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt").read_text()
         dialog = (UI_FOUNDATION / "vault/HardwareOathDialog.kt").read_text()
+        wording = (UI_FOUNDATION / "vault/HardwareOathDialogStrings.kt").read_text()
         self.assertIn("hardwareOath.submit(request, pin, index, lifetime::checkActive)", host)
         self.assertIn("onCopyCode = { index ->", host)
         self.assertIn("clipboard.copy(liveCode)", host)
         self.assertGreaterEqual(host.count("hardwareOath.close()"), 2)
-        self.assertIn("Advance HOTP counter and show code", dialog)
-        self.assertIn("not the FIDO PIN", dialog)
+        self.assertIn("val advanceHotp: String = \"Advance HOTP counter and show code\"", wording)
+        self.assertIn("not the FIDO PIN", wording)
         self.assertIn("pin.toCharArray(); pin =", dialog)
-        self.assertIn('text = "Copy code"', dialog)
+        self.assertIn("text = strings.copyCode", dialog)
         self.assertNotIn("rememberSaveable", dialog)
 
     def test_hardware_copy_requires_explicit_seed_export_and_touch(self):

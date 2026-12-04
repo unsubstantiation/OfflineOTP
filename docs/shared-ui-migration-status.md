@@ -5427,3 +5427,56 @@ remaining eight files are `AutomaticBackupDialog` (12), `HardwareOathDialog` (10
 
 Not evidenced: no Android build, no device. Also recorded, not fixed: of the 140 `compose_*` names, 0
 have `values-*` translations yet, and 69 string names remain unreferenced — R1's second and third parts.
+
+### Chunk 10b, 2026-11-20 — the automatic-backup and OATH prompts take their words from the host (R1, second slice)
+
+Twenty-two more messages left `ui-foundation`, in two values that follow the same rule as
+`BackupDialogStrings`: the English text is the default beside the dialog, and a host with translations
+resolves a value.
+
+`AutomaticBackupDialogStrings` (12 messages, 20 members) is desktop-only — Android draws its automatic
+backup settings natively, so the shared Compose prompt has no second host — and the desktop has no
+resource bundle, so on that surface this buys readiness, not a visible change. Three of its members are
+formatters: `Encryption: …`, `Destination: …` and `Periodic interval: N minutes. Retain up to M
+automatic backups.` The third is why the formatters exist — two numbers in fixed English positions is
+exactly the shape a translation may need to change. The first takes an already-translated *kind*
+(`vault recovery password (exact file copy)` / `backup password`) so only the `Encryption:` prefix is
+fixed.
+
+`HardwareOathDialogStrings` (10 messages, 25 members) spans three composables, and the split is not the
+one the audit assumed: the account list is desktop-only, but the delete and rename confirmations **are**
+Android-reachable (`HardwareOathDeleteComposeView`, `HardwareOathRenameComposeView` from
+`HardwareKeyActivity`). So this value gets a face: `AndroidHardwareOathDialogStrings` maps all 25 fields
+to 23 new `compose_oath_*` resources (plus the existing `compose_close_tools` and `button_cancel`, which
+are reused rather than duplicated), and the two messages that name the account are formatters taking the
+label, so a translation may put the name where its grammar wants it.
+
+Wiring: the three OATH composables and the automatic-backup dialog each take
+`strings = …DialogStrings()` as a defaulted last parameter; the list dialog threads its value into the
+two confirmations; the two Android host views take the value last and forward it; `HardwareKeyActivity`
+resolves `AndroidHardwareOathDialogStrings.of(this)` at both prompts. `AndroidHardwareOathDialogStrings.kt`
+also joins the sandbox's `APP_SOURCES` in `run.sh`, which is what makes `run.sh` type-check it and what
+lets the R stub pick up the 23 new ids.
+
+Guards: a new module, `test_oath_and_automatic_backup_strings.py`, 14 tests — no visible literal in the
+four composables, every field of both values referenced (so a message cannot be added and quietly stay
+English), every OATH field mapped with an existing resource reading the same in English, the two
+label messages carrying `%1$s`, both host views and both Activity call sites resolving a value, and the
+automatic-backup prompt staying desktop-only (no Android face exists, and one that resolved nothing must
+not appear). Three older tests were retargeted where they pinned the literal rather than the rule:
+`test_listed_oath_code_rule.py` and `test_compose_ui_module.py` now read the message from the value, and
+`test_ios_app.py` asserts the `Destination:` sentence in `AutomaticBackupDialogStrings` while the dialog
+asserts the call.
+
+Evidence: `compile-ui` 411 (+3 harness), `compile-desktop` 487 (485 pass, 2 skipped), `run.sh` "All
+sandbox checks passed.", Python **1184** (3 skipped, +14).
+
+`ui-foundation`'s `Text("…")` literals: 79 at the old audit, 50 at the new one, 46 after 10a, **24 now**
+in six files — `NewVaultRestoreDialog` (7), `LinScpExportDialog` (7), `CameraCaptureDialog` (4),
+`HardwareTransportDialog` (4), `EmailChoiceField` (1), `SharedSetupShell` (1). The `compose_*` roster is
+**163** names.
+
+Not evidenced: no Android build, no device, no desktop window. The new resources are checked as names
+and as English text, not as rendered strings; nothing here shows a translation actually fits. Still
+recorded, not fixed: 0 of the 163 `compose_*` names have a `values-*` translation, and the 69
+unreferenced string names stand.

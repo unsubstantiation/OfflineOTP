@@ -258,7 +258,9 @@ class IosAppTest(unittest.TestCase):
         self.assertIn("initialFolder = automaticBackupFolder", compose)
         self.assertIn("initialMinutes = automaticBackupMinutes, initialRetention = automaticBackupRetention", compose)
         dialog = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/AutomaticBackupDialog.kt").read_text()
-        self.assertIn('Text("Destination: $initialFolder")', dialog)
+        self.assertIn("Text(strings.destinationLine(initialFolder))", dialog)
+        wording = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/AutomaticBackupDialogStrings.kt").read_text()
+        self.assertIn('"Destination: $folder"', wording)
         self.assertIn('var password by remember(inputKey) { mutableStateOf("") }', dialog)
         self.assertIn('var confirmation by remember(inputKey) { mutableStateOf("") }', dialog)
 
