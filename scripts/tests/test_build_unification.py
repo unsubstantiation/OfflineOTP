@@ -103,7 +103,8 @@ class BuildUnificationTest(unittest.TestCase):
 
         swift_host = (ROOT / 'ios/App/Sources/ComposeVaultHost.swift').read_text()
         email_dialog = (ROOT / 'ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedEmailSettingsDialog.kt').read_text()
-        self.assertIn('Add SMTP identity', email_dialog)
+        # The add-identity affordance, whose words now come from the host-resolved value.
+        self.assertIn('ForestTextAction(strings.addIdentity', email_dialog)
         self.assertIn('PasswordVisualTransformation()', email_dialog)
         self.assertIn('input = input.withoutSecrets()', email_dialog)
         self.assertIn('controller.beginEmailSettings(', swift_host)

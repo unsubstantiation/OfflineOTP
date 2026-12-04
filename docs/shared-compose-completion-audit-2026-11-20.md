@@ -65,18 +65,19 @@ Apple `.strings` table. Exit gate: a guard that fails when a `@Composable` in `u
 contains a user-facing literal, plus a `values-*/` pruning pass for the 65 dead names. Do this
 *before* more screens move, or the catalogue double in size twice.
 
-**Status, 2026-11-20 (chunks 9a–9b).** The Android face exists: `AndroidVaultStrings.of(context)` maps
+**Status, 2026-11-20 (chunks 9a–9c).** The Android face exists: `AndroidVaultStrings.of(context)` maps
 all 86 catalogue fields (ten tab/sort labels included, which were hard-coded in the data class until
 now) onto resources, 46 of them named in the new `values/strings_compose.xml`, and `MainActivity` asks
 it in both places instead of hand-copying sixteen fields. Guards: `test_android_vault_strings.py`
-(14). The shared email editors followed the `UnlockStrings` precedent, since `:ui-foundation` may not
-depend on `:ui-model`: `EmailDialogStrings` (30 messages, three of them formatters) is resolved by
-`AndroidEmailDialogStrings.of(context)`, and both dialogs are free of visible literals — 15 more guards
-in `test_email_dialog_strings.py`. What remains of this item is the part neither value reaches — the
+(14). The three shared email editors followed the `UnlockStrings` precedent, since `:ui-foundation`
+may not depend on `:ui-model`: `EmailDialogStrings` (51 messages, eighteen of them formatters so a
+number or a section title can move) is resolved by `AndroidEmailDialogStrings.of(context)`, and all
+three dialogs are free of visible literals — 18 more guards in `test_email_dialog_strings.py`. The
+iPhone still renders them with the defaults, which a test now pins so the change is deliberate. What remains of this item is the part neither value reaches — the
 rest of the `ui-foundation` literals (the multi-identity settings editor, the manual-entry and
 password editors, the vault dialogs), the 65 dead `values-*/` names, and the iPhone's catalogue face,
 which belongs to the iOS cutover (P2). Evidence and gate numbers:
-`shared-ui-migration-status.md`, "Chunk 9a" and "Chunk 9b".
+`shared-ui-migration-status.md`, "Chunk 9a", "9b" and "9c".
 
 ## P2 — iOS is still a Swift application hosting a Compose view
 

@@ -48,5 +48,34 @@ data class EmailDialogStrings(
     val encryptionField: String = "Encryption",
     val protocolField: String = "Protocol",
     val yes: String = "Yes",
-    val no: String = "No"
+    val no: String = "No",
+
+    // The multi-identity settings editor. Seven of these take the section title, because the stored
+    // editor is built out of numbered sections ("Outgoing #2") and a language may not lead with it.
+    val settingsTitle: String = "Edit email settings",
+    val accountDisplayName: String = "Account display name",
+    val incomingSection: String = "Incoming",
+    /** @param number the identity's 1-based number; the first outgoing identity has no `#` in English. */
+    val outgoingTitle: (Int) -> String = { number ->
+        if (number == 1) "Outgoing" else "Outgoing #$number"
+    },
+    val markedForRemoval: (String) -> String = { title ->
+        "$title marked for removal; Save deletes this identity and its credential."
+    },
+    val undoRemoval: String = "Undo removal",
+    val primaryTitle: (String) -> String = { title -> "$title [Primary]" },
+    val makePrimary: (Int) -> String = { number -> "Make SMTP #$number primary" },
+    val removeOnSave: (Int) -> String = { number -> "Remove SMTP #$number on Save" },
+    val senderDisplayName: (String) -> String = { title -> "$title sender display name" },
+    val senderAddress: (String) -> String = { title -> "$title sender email address" },
+    val newOutgoing: (Int) -> String = { number -> "New outgoing #$number" },
+    val makeNewPrimary: (Int) -> String = { number -> "Make new SMTP #$number primary" },
+    val discardNew: (Int) -> String = { number -> "Discard new SMTP #$number" },
+    val passwordFor: (String) -> String = { title -> "$title password" },
+    val addIdentity: String = "Add SMTP identity",
+    val settingsFailure: String = "Could not save email settings. Check server, port and storage; original retained.",
+    val serverField: (String) -> String = { title -> "$title server" },
+    val portField: (String) -> String = { title -> "$title port" },
+    val usernameField: (String) -> String = { title -> "$title username" },
+    val authTypeField: (String) -> String = { title -> "$title authentication type ID" }
 )

@@ -130,4 +130,26 @@
     <string name="compose_email_hide_password">Hide password</string>
     <string name="compose_email_encryption_field">Encryption</string>
     <string name="compose_email_protocol_field">Protocol</string>
+    <string name="compose_email_settings_title">Edit email settings</string>
+    <string name="compose_email_account_display_name">Account display name</string>
+    <string name="compose_email_incoming_section">Incoming</string>
+    <string name="compose_email_outgoing_title_first">Outgoing</string>
+    <string name="compose_email_outgoing_title">Outgoing #%1$d</string>
+    <string name="compose_email_marked_for_removal">%1$s marked for removal; Save deletes this identity and its credential.</string>
+    <string name="compose_email_undo_removal">Undo removal</string>
+    <string name="compose_email_primary_title">%1$s [Primary]</string>
+    <string name="compose_email_make_primary">Make SMTP #%1$d primary</string>
+    <string name="compose_email_remove_on_save">Remove SMTP #%1$d on Save</string>
+    <string name="compose_email_sender_display_name">%1$s sender display name</string>
+    <string name="compose_email_sender_address">%1$s sender email address</string>
+    <string name="compose_email_new_outgoing">New outgoing #%1$d</string>
+    <string name="compose_email_make_new_primary">Make new SMTP #%1$d primary</string>
+    <string name="compose_email_discard_new">Discard new SMTP #%1$d</string>
+    <string name="compose_email_password_for">%1$s password</string>
+    <string name="compose_email_add_identity">Add SMTP identity</string>
+    <string name="compose_email_settings_failure">Could not save email settings. Check server, port and storage; original retained.</string>
+    <string name="compose_email_server_field">%1$s server</string>
+    <string name="compose_email_port_field">%1$s port</string>
+    <string name="compose_email_username_field">%1$s username</string>
+    <string name="compose_email_auth_type_field">%1$s authentication type ID</string>
 </resources>

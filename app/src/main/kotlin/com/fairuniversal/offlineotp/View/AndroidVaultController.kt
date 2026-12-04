@@ -571,6 +571,7 @@ class AndroidVaultController(
         val dialog = EmailSettingsComposeView(
             activity = activity,
             initial = initial,
+            strings = AndroidEmailDialogStrings.of(activity),
             onSubmit = { input ->
                 synchronized(VaultSession.MutationLock) {
                     val actual = target.resolve(entries, VaultSession.generation())

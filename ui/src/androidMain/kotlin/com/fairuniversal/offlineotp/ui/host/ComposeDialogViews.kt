@@ -425,7 +425,8 @@ class EmailSettingsComposeView(
     activity: Activity,
     private val initial: EmailSettingsInput,
     private val onSubmit: (EmailSettingsInput) -> String?,
-    private val onDismiss: () -> Unit
+    private val onDismiss: () -> Unit,
+    private val strings: EmailDialogStrings = EmailDialogStrings()
 ) : ComposeDialogHost(activity) {
 
     init {
@@ -441,6 +442,7 @@ class EmailSettingsComposeView(
                 initial = initial,
                 failed = errorText != null,
                 errorText = errorText,
+                strings = strings,
                 onSubmit = { input ->
                     val error = onSubmit(input)
                     if (error == null) onDismiss() else errorText = error

@@ -45,6 +45,24 @@ FORMATTERS = {
                            "compose_email_outgoing_credential"],
     "identityTitle": ["SMTP identity #", "compose_email_identity_title"],
     "artworkLabel": ["Artwork: ", "compose_email_artwork"],
+    # The multi-identity settings editor: the section title travels, and the number travels.
+    "outgoingTitle": ["Outgoing", "Outgoing #", "compose_email_outgoing_title_first",
+                      "compose_email_outgoing_title"],
+    "markedForRemoval": ["marked for removal; Save deletes this identity and its credential.",
+                         "compose_email_marked_for_removal"],
+    "primaryTitle": ["[Primary]", "compose_email_primary_title"],
+    "makePrimary": ["Make SMTP #", "primary", "compose_email_make_primary"],
+    "removeOnSave": ["Remove SMTP #", "on Save", "compose_email_remove_on_save"],
+    "senderDisplayName": ["sender display name", "compose_email_sender_display_name"],
+    "senderAddress": ["sender email address", "compose_email_sender_address"],
+    "newOutgoing": ["New outgoing #", "compose_email_new_outgoing"],
+    "makeNewPrimary": ["Make new SMTP #", "primary", "compose_email_make_new_primary"],
+    "discardNew": ["Discard new SMTP #", "compose_email_discard_new"],
+    "passwordFor": ["password", "compose_email_password_for"],
+    "serverField": ["server", "compose_email_server_field"],
+    "portField": ["port", "compose_email_port_field"],
+    "usernameField": ["username", "compose_email_username_field"],
+    "authTypeField": ["authentication type ID", "compose_email_auth_type_field"],
 }
 
 
@@ -98,10 +116,19 @@ class EmailDialogStringsParityTest(unittest.TestCase):
                     self.assertIn(part, res, part)
                 else:
                     self.assertIn(part, block.group(0), "%s default lost %r" % (field, part))
-        # The two numbered resources carry a placeholder, so a translation can move the number.
+        # The numbered resources carry a placeholder, so a translation can move the number, and the
+        # section ones carry the title, so it does not have to lead the sentence.
         self.assertEqual("Outgoing #%1$d password / token", res["compose_email_outgoing_credential"])
         self.assertEqual("SMTP identity #%1$d", res["compose_email_identity_title"])
         self.assertEqual("Artwork: %1$s", res["compose_email_artwork"])
+        self.assertEqual("Outgoing #%1$d", res["compose_email_outgoing_title"])
+        self.assertEqual("Make SMTP #%1$d primary", res["compose_email_make_primary"])
+        self.assertEqual("Remove SMTP #%1$d on Save", res["compose_email_remove_on_save"])
+        self.assertEqual("%1$s marked for removal; Save deletes this identity and its credential.",
+                         res["compose_email_marked_for_removal"])
+        self.assertEqual("%1$s [Primary]", res["compose_email_primary_title"])
+        self.assertEqual("%1$s server", res["compose_email_server_field"])
+        self.assertEqual("%1$s authentication type ID", res["compose_email_auth_type_field"])
 
 
 class NoLiteralSurvivesTest(unittest.TestCase):
@@ -119,6 +146,17 @@ class NoLiteralSurvivesTest(unittest.TestCase):
         self.assertIn("Text(strings.editTitle)", text)
         self.assertIn("strings.identityTitle(index + 1)", text)
         self.assertIn("strings.artworkLabel(input.thumbnail.ifEmpty { strings.keepCurrent })", text)
+
+    def test_the_settings_dialog_has_no_visible_literal(self):
+        text = (FOUNDATION / "SharedEmailSettingsDialog.kt").read_text(encoding="utf-8")
+        self.assertNotIn('Text("', text)
+        self.assertNotIn('ForestTextAction("', text)
+        self.assertIn("Text(strings.settingsTitle)", text)
+        self.assertIn("strings.outgoingTitle(index + 1)", text)
+        self.assertIn("strings.newOutgoing(combinedIndex + 1)", text)
+        self.assertIn("strings.markedForRemoval(title)", text)
+        self.assertIn("strings.senderDisplayName(title)", text)
+        self.assertIn("strings.serverField(title)", text)
 
     def test_the_choosers_use_the_strings_value_too(self):
         text = EDIT_DIALOG.read_text(encoding="utf-8")
@@ -151,21 +189,43 @@ class TheHostsResolveTheStringsTest(unittest.TestCase):
 
     def test_the_password_host_view_forwards_them(self):
         hosts = HOST_VIEWS.read_text(encoding="utf-8")
-        self.assertIn("private val strings: EmailDialogStrings = EmailDialogStrings()", hosts)
-        self.assertIn("strings = strings,", hosts)
+        self.assertEqual(2, hosts.count("private val strings: EmailDialogStrings = EmailDialogStrings()"))
+        self.assertEqual(2, hosts.count("strings = strings,"))
+
+    def test_the_settings_wrapper_forwards_it_too(self):
+        wrapper = (UI_WRAPPERS / "EmailSettingsDialog.kt").read_text(encoding="utf-8")
+        self.assertIn("strings: EmailDialogStrings = EmailDialogStrings()", wrapper)
+        self.assertIn("strings = strings", wrapper)
 
     def test_the_app_builds_them_from_resources(self):
         self.assertIn("AndroidEmailDialogStrings.of(", ACTIVITY.read_text(encoding="utf-8"))
         self.assertIn("emailStrings = AndroidEmailDialogStrings.of(this)",
                       ACTIVITY.read_text(encoding="utf-8"))
-        self.assertIn("strings = AndroidEmailDialogStrings.of(activity)",
-                      CONTROLLER.read_text(encoding="utf-8"))
+        controller = CONTROLLER.read_text(encoding="utf-8")
+        self.assertEqual(2, controller.count("strings = AndroidEmailDialogStrings.of(activity)"))
 
     def test_the_mapper_is_the_only_android_construction(self):
         for path in sorted((ROOT / "app/src/main/kotlin").rglob("*.kt")):
             if path == MAPPER:
                 continue
             self.assertNotIn("EmailDialogStrings(", path.read_text(encoding="utf-8"), path)
+
+
+class TheIphoneStillShowsDefaultsTest(unittest.TestCase):
+    """Pinned, not celebrated: the iPhone renders these dialogs with the English defaults.
+
+    `PortableVaultViewController` is Kotlin/Native and has no resource bundle; giving it a face of
+    `EmailDialogStrings` is part of the iOS cutover, and this test is here so that change is deliberate
+    rather than a silent regression in wording.
+    """
+
+    def test_ios_calls_the_three_dialogs_without_a_resolved_value(self):
+        ios = (ROOT / "ui-foundation/src/iosMain/kotlin/com/fairuniversal/offlineotp/ui/vault/"
+                      "PortableVaultViewController.kt").read_text(encoding="utf-8")
+        for name in ("SharedEmailEditDialog(", "SharedEmailPasswordDialog(", "SharedEmailSettingsDialog("):
+            start = ios.index(name)
+            block = ios[start:ios.index("\n            )", start)]
+            self.assertNotIn("strings =", block, name)
 
 
 class ReusedResourcesTest(unittest.TestCase):

@@ -5298,3 +5298,46 @@ their raw keys — that mapping needs a decision, not a rename.
 Next slices of the same rule: `SharedEmailSettingsDialog` (15 literals, the multi-identity editor),
 the manual-entry and password editors (which still carry "Manage tags", "View details",
 "Export archive"), and then the vault's remaining dialogs.
+
+### Chunk 9c, 2026-11-20 — the multi-identity email editor, where the number is part of the sentence
+
+The settings editor was the last of the three email dialogs and the one with the hardest wording: 15
+literals, and unlike the other two, the section titles are not fixed text. `Outgoing #2`,
+`Make SMTP #3 primary`, `Remove SMTP #2 on Save`, `Discard new SMTP #4`, `Outgoing #2 sender display
+name`, `Outgoing #2 server` — the number sits in the middle of the English sentence in every one of
+them, so a language that puts the number last could not be served by concatenation.
+
+`EmailDialogStrings` grew 21 fields, seven of them formatters: the section title and the identity
+number travel as parameters (`outgoingTitle(number)`, `markedForRemoval(title)`,
+`primaryTitle(title)`, `makePrimary(number)`, `removeOnSave(number)`, `senderDisplayName(title)`,
+`senderAddress(title)`, `newOutgoing(number)`, `makeNewPrimary(number)`, `discardNew(number)`,
+`passwordFor(title)`, `serverField(title)`, `portField(title)`, `usernameField(title)`,
+`authTypeField(title)`), and each resource carries the placeholder (`%1$d`, `%1$s`) where the variable
+goes. The value is now 51 messages; the settings dialog contains no visible literal at all.
+
+Protocol names stay untranslated on purpose: `IMAP`, `POP`, `SSL`, `STARTTLS` are protocol identifiers, and
+the row that shows them brackets the selected one. "None" is the one word in that row that is really a
+word, and it is still a literal — recorded here rather than quietly fixed, because translating it means
+deciding whether the value is a label or a protocol constant.
+
+Wiring needed one more host: `EmailSettingsDialog` (wrapper) → `EmailSettingsComposeView` (Android
+host, new `strings` parameter) → `AndroidVaultController.openEmailSettingsEditor`, which now passes
+`AndroidEmailDialogStrings.of(activity)` in both of its email editors rather than one.
+
+The iPhone renders all three dialogs from `PortableVaultViewController` with the defaults, because
+Kotlin/Native has no resource bundle. That is now *pinned* by a test that reads the three call blocks
+and asserts no `strings =` — so giving the iPhone its face is a deliberate change in the iOS cutover,
+not a silent wording regression.
+
+Guards: `test_email_dialog_strings.py` now 18 — the new formatters are checked for their fixed text on
+both sides (Kotlin default and resource) and for the placeholder in the resource; the settings dialog
+joined the "no visible literal" test; the two host classes must both forward a value, and the
+controller must pass it in both editors. `test_build_unification.py`'s add-identity assertion was
+retargeted from the literal to `strings.addIdentity`.
+
+Evidence: `compile-ui` 411, `compile-desktop` 487 (485 pass, 2 skipped), `run.sh` all checks passed,
+Python 1155 (3 skipped, +3 over 9b's 1152, plus the two retargeted/extended ones counted there).
+
+Not evidenced: no Android build, no device, no desktop window; the number's position in a translated
+sentence is designed for, not observed. `values/strings_compose.xml` is now 95 entries with no
+`values-*` translations yet — the pruning pass and the translation pass are separate work.
