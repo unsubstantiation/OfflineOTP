@@ -5153,3 +5153,40 @@ alone.
 Still open, and the next chunk: the *write* side. Saving the card display dialog on the desktop or the
 iPhone stores the three-value name, so choosing `COPY` there overwrites a stored `copy_background` the
 phone would have performed. Only `AndroidPreferencesPort.resolveStoredTapToken` preserves it today.
+
+### Rebased branch, 2026-11-20 — saving a gesture does not erase the one only the phone can perform
+
+Reading the phone's two specialised copies as `COPY` was half the rule. The other half is the write:
+every host that stored a gesture wrote the three-value name it had just shown in the dialog. The
+desktop wrote `selection.tapSingle.name` inside the card display dialog's atomic `putAll` (and
+`mode.name` in the two single-key writers), and the iPhone store wrote the name its own reader had
+resolved. So opening the card display dialog on a vault imported from the phone and pressing **Save**
+replaced a stored `copy_background` with `COPY`: on the phone, the next unlock performed a plain copy
+instead of copying and stepping aside. Only the phone's `resolveStoredTapToken` kept the token.
+
+`PortableTapMode.storeToken(chosen, existing)` is that rule now, next to the reading one: a stored
+`copy_background` or `send_keystrokes` is kept — in the spelling it was found, trimmed, compared
+case-insensitively without upper-casing so no locale can rewrite a token — when the choice is a copy,
+and every other choice is stored as its own name. A missing, blank or unrecognised token is written as
+the chosen name rather than kept, so a typo cannot pin a gesture nobody performs. The phone's port
+delegates and lower-cases the result to keep its list-preference wire value; the desktop's dialog save
+and both single-key writers read the stored token first and write through the rule; the iPhone store
+does the same in Swift, where the token is a string.
+
+The gate found the second writer. The first attempt fixed only the two single-key setters, and the
+desktop test failed with `expected copy_background but was COPY`, because the dialog does not call
+them: it writes every display setting at once through `putAll`. Both paths ask the rule now, and the
+guard counts four calls rather than the two it first expected.
+
+Evidence: `PortablePresentationTest.savingAGestureKeepsTheStoredSpellingThisHostCannotPerform` covers
+the preserved spellings, the replacements, the trimmed padded token, the junk/blank/missing cases and
+the round trip back through `fromName` (so `compile-ui` moves 410 → 411);
+`DesktopCardDisplayAtomicTest.savingTheDialogKeepsAnImportedGestureThisHostCannotPerform` imports
+`copy_background`/`SEND_KEYSTROKES` into a real controller, saves the dialog, and reads the stored file
+back — then chooses `REVEAL` and watches the token change (so `compile-desktop` moves 486 → 487).
+`test_tap_mode_tokens.py` gained 5 guards (13 in all): the rule's branch and its refusal to upper-case,
+the phone's lower-cased delegation, the desktop's read-then-write on both paths, the Swift helper, and
+the pinned desktop test. Sandbox checks pass, Python 1123 (skipped 3).
+
+Not evidenced: no Android build, no Swift/Xcode build and no desktop window; the Swift edit rests on a
+text guard and the desktop's behaviour on the running test.

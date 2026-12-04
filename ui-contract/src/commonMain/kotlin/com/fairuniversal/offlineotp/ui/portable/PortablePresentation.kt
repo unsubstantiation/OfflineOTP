@@ -753,6 +753,23 @@ enum class PortableTapMode {
         /** Stored spellings the phone uses for a copy; no other host can perform them. */
         const val SPECIALIZED_COPY_BACKGROUND = "COPY_BACKGROUND"
         const val SPECIALIZED_SEND_KEYSTROKES = "SEND_KEYSTROKES"
+
+        /**
+         * What to store after the user picks a gesture in the shared card display dialog.
+         *
+         * A host that cannot perform the phone's two specialised copies still has to keep their
+         * spelling. Picking "copy" on the desktop is the same intent as the phone's copy-in-the-
+         * background, so writing `COPY` over a stored `copy_background` would take that gesture away
+         * the next time the same vault is opened on the phone. Every other choice is stored as its own
+         * name. The comparison is case-insensitive without upper-casing, so no locale can rewrite a
+         * token.
+         */
+        fun storeToken(chosen: PortableTapMode, existing: String?): String {
+            val current = existing?.trim()
+            val specialized = current != null && (current.equals(SPECIALIZED_COPY_BACKGROUND, ignoreCase = true) ||
+                current.equals(SPECIALIZED_SEND_KEYSTROKES, ignoreCase = true))
+            return if (chosen == COPY && specialized) current else chosen.name
+        }
     }
 }
 

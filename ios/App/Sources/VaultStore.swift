@@ -746,6 +746,18 @@ public final class VaultStore: ObservableObject {
         return candidate
     }
 
+    /// The token to persist for a chosen gesture: `COPY` keeps a stored gesture this host cannot
+    /// perform (the phone's copy-in-the-background and keystroke send), as `PortableTapMode.storeToken`
+    /// does for the other hosts.
+    private static func storedTapToken(_ chosen: String, existing: String?) -> String {
+        guard let current = existing?.uppercased() else { return chosen }
+        if chosen == "COPY", current == "COPY_BACKGROUND" || current == "SEND_KEYSTROKES",
+           let existing, !existing.isEmpty {
+            return existing
+        }
+        return chosen
+    }
+
     private static func storedTokenGroupSize(_ raw: Int?) -> Int {
         guard let raw, [0, 2, 3].contains(raw) else { return 3 }
         return raw
@@ -890,14 +902,16 @@ public final class VaultStore: ObservableObject {
     public func setTapSingle(_ mode: String) {
         let resolved = VaultStore.storedTapMode(mode, fallback: "REVEAL")
         tapSingle = resolved
-        settings.setString(VaultStore.tapSingleSettingKey, resolved)
+        settings.setString(VaultStore.tapSingleSettingKey,
+            VaultStore.storedTapToken(resolved, existing: settings.string(VaultStore.tapSingleSettingKey)))
     }
 
     /// Persists the double-tap card action (`NOTHING`, `REVEAL`, or `COPY`).
     public func setTapDouble(_ mode: String) {
         let resolved = VaultStore.storedTapMode(mode, fallback: "NOTHING")
         tapDouble = resolved
-        settings.setString(VaultStore.tapDoubleSettingKey, resolved)
+        settings.setString(VaultStore.tapDoubleSettingKey,
+            VaultStore.storedTapToken(resolved, existing: settings.string(VaultStore.tapDoubleSettingKey)))
     }
 
     /// Persists whether issuer titles stay concealed on unrevealed rows (`ui_hide_issuer`).

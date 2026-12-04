@@ -388,6 +388,35 @@ class PortablePresentationTest {
     }
 
     @Test
+    fun savingAGestureKeepsTheStoredSpellingThisHostCannotPerform() {
+        // Reading the phone's specialised copies as `COPY` is only half the rule: the dialog's Save must
+        // not write `COPY` over the stored token, or the gesture the user chose on the phone is gone the
+        // next time that vault is opened there.
+        fun store(chosen: PortableTapMode, existing: String?) = PortableTapMode.storeToken(chosen, existing)
+        for (stored in listOf("copy_background", "COPY_BACKGROUND", "send_keystrokes", "SEND_KEYSTROKES")) {
+            assertEquals(stored, store(PortableTapMode.COPY, stored))
+        }
+        // Padding is not part of the token, so a padded one is stored trimmed.
+        assertEquals("send_keystrokes", store(PortableTapMode.COPY, " send_keystrokes "))
+        assertEquals("resolveStoredTapToken keeps the wire spelling",
+            "copy_background", PortableTapMode.storeToken(PortableTapMode.COPY, "COPY_BACKGROUND").lowercase())
+        // Any other choice replaces it: the user picked something else this time.
+        assertEquals("REVEAL", store(PortableTapMode.REVEAL, "copy_background"))
+        assertEquals("NOTHING", store(PortableTapMode.NOTHING, "copy_background"))
+        assertEquals("COPY", store(PortableTapMode.COPY, "COPY"))
+        assertEquals("COPY", store(PortableTapMode.COPY, "reveal"))
+        // A missing, blank or unrecognised token is written as the chosen name rather than kept.
+        assertEquals("COPY", store(PortableTapMode.COPY, null))
+        assertEquals("COPY", store(PortableTapMode.COPY, ""))
+        assertEquals("COPY", store(PortableTapMode.COPY, "   "))
+        assertEquals("COPY", store(PortableTapMode.COPY, "copy_backgrounds"))
+        assertEquals("COPY", store(PortableTapMode.COPY, "SEND_KEYS"))
+        // Round trip: what a host stores, another host reads back as a copy.
+        val storedByAnotherHost = store(PortableTapMode.COPY, "copy_background")
+        assertEquals(PortableTapMode.COPY, PortableTapMode.fromName(storedByAnotherHost))
+    }
+
+    @Test
     fun portableBrandArtworkAndVectorParserMatchCoreCatalogAndEnforcePrivacy() {
         val concealed = card(revealed = false).copy(mark = "GitHub", concealedTitle = "alice@example.com")
         assertEquals("alice@example.com", concealed.visibleMark(hideIssuer = true))

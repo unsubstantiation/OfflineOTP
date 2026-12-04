@@ -225,15 +225,9 @@ fun Settings.applyCardDisplaySelection(
 private fun toPortableTapMode(mode: Constants.TapMode): PortableTapMode =
     PortableTapMode.fromName(mode.name, PortableTapMode.NOTHING)
 
-private fun resolveStoredTapToken(chosen: PortableTapMode, existing: Constants.TapMode): String {
-    val preserveSpecializedCopy = chosen == PortableTapMode.COPY &&
-        (existing == Constants.TapMode.COPY_BACKGROUND || existing == Constants.TapMode.SEND_KEYSTROKES)
-    return if (preserveSpecializedCopy) {
-        existing.name.lowercase(Locale.ROOT)
-    } else {
-        chosen.name.lowercase(Locale.ROOT)
-    }
-}
+/** The shared rule — a specialised copy keeps its spelling — in the lower-case wire value Android stores. */
+private fun resolveStoredTapToken(chosen: PortableTapMode, existing: Constants.TapMode): String =
+    PortableTapMode.storeToken(chosen, existing.name).lowercase(Locale.ROOT)
 
 /** Keep the native ListPreference wire values while sharing the selection UI. */
 fun Settings.applyTapAction(context: Context, doubleTap: Boolean, mode: Constants.TapMode): Boolean =

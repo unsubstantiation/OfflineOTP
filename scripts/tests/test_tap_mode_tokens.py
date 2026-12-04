@@ -56,6 +56,60 @@ class TheRuleReadsThePhoneOnlyGesturesAsACopyTest(unittest.TestCase):
     COPY;""", self.contract)
 
 
+class SavingAGestureKeepsTheStoredSpellingTest(unittest.TestCase):
+    """Reading the specialised copies as `COPY` is only half of it.
+
+    The card display dialog writes back what the user chose. On the desktop that was `mode.name`, so
+    opening the dialog on a vault imported from the phone and pressing Save replaced a stored
+    `copy_background` with `COPY` — the phone's gesture was gone the next time that vault was opened
+    there, with nothing said. `PortableTapMode.storeToken` keeps a stored specialised copy when the
+    choice is a copy, and every host that writes the token asks it.
+    """
+
+    def setUp(self):
+        self.contract = CONTRACT.read_text(encoding="utf-8")
+
+    def test_the_rule_keeps_only_a_specialised_copy(self):
+        body = self.contract.split("fun storeToken(", 1)[1].split("\n        }", 1)[0]
+        self.assertIn("if (chosen == COPY && specialized) current else chosen.name", body)
+        self.assertIn("current.equals(SPECIALIZED_COPY_BACKGROUND, ignoreCase = true)", body)
+        # No upper-casing: a locale must not be able to rewrite the token it is comparing.
+        self.assertNotIn("uppercase", body)
+
+    def test_the_phone_port_keeps_its_wire_case(self):
+        port = ANDROID_PORT.read_text(encoding="utf-8")
+        self.assertIn("PortableTapMode.storeToken(chosen, existing.name).lowercase(Locale.ROOT)", port)
+        self.assertNotIn("preserveSpecializedCopy", port)
+
+    def test_the_desktop_writes_through_the_rule_and_reads_what_is_stored(self):
+        controller = (ROOT / "desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/control/VaultController.kt").read_text(encoding="utf-8")
+        # Two writers reach the token: the one-key saves and the card display dialog's atomic putAll.
+        self.assertEqual(4, controller.count("PortableTapMode.storeToken("))
+        dialog = controller.split("fun trySaveCardDisplaySelection(", 1)[1].split("} catch", 1)[0]
+        self.assertIn("UI_TAP_SINGLE to tapSingle", dialog)
+        self.assertIn("UI_TAP_DOUBLE to tapDouble", dialog)
+        self.assertNotIn("selection.tapSingle.name", dialog)
+        self.assertNotIn("selection.tapDouble.name", dialog)
+        for writer, key in (("trySaveTapSingle", "UI_TAP_SINGLE"), ("trySaveTapDouble", "UI_TAP_DOUBLE")):
+            body = controller.split("fun %s(" % writer, 1)[1].split("} catch", 1)[0]
+            self.assertIn("val key = com.fairuniversal.offlineotp.Utilities.PreferencesExport.%s" % key, body)
+            self.assertIn('vault.preferences.getString(key, "")))', body)
+            self.assertNotIn("mode.name", body)
+
+    def test_the_iphone_reads_the_stored_token_before_it_writes(self):
+        store = IOS_STORE.read_text(encoding="utf-8")
+        self.assertIn("private static func storedTapToken(_ chosen: String, existing: String?) -> String", store)
+        self.assertIn("if chosen == \"COPY\", current == \"COPY_BACKGROUND\" || current == \"SEND_KEYSTROKES\"",
+                      store)
+        for key in ("tapSingleSettingKey", "tapDoubleSettingKey"):
+            self.assertIn("VaultStore.storedTapToken(resolved, existing: settings.string(VaultStore.%s))" % key, store)
+
+    def test_the_desktop_test_pins_the_round_trip(self):
+        pinned = (ROOT / "desktop/src/test/kotlin/com/fairuniversal/offlineotp/desktop/control/DesktopCardDisplayAtomicTest.kt").read_text(encoding="utf-8")
+        self.assertIn("fun savingTheDialogKeepsAnImportedGestureThisHostCannotPerform()", pinned)
+        self.assertIn('assertEquals("copy_background", storage.preferences.getString(PreferencesExport.UI_TAP_SINGLE, ""))', pinned)
+
+
 class EveryHostCallsThatRuleTest(unittest.TestCase):
     def test_the_phone_port_delegates(self):
         port = ANDROID_PORT.read_text(encoding="utf-8")

@@ -296,6 +296,16 @@ class VaultController(private val vault: PasswordVault) {
             selection.tokenGroupSize != null && selection.tokenGroupSize !in listOf(0, 2, 3)) return false
         return try {
             val settings = vault.preferences as? com.fairuniversal.offlineotp.desktop.storage.DesktopSettings ?: return false
+            // A stored gesture this host cannot perform (the phone copies in the background or sends
+            // keystrokes) keeps its spelling when the choice is a copy; the shared rule decides.
+            val tapSingle = com.fairuniversal.offlineotp.ui.portable.PortableTapMode.storeToken(
+                selection.tapSingle,
+                vault.preferences.getString(com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_TAP_SINGLE, "")
+            )
+            val tapDouble = com.fairuniversal.offlineotp.ui.portable.PortableTapMode.storeToken(
+                selection.tapDouble,
+                vault.preferences.getString(com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_TAP_DOUBLE, "")
+            )
             settings.putAll(mapOf(
                 com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_CARD_LAYOUT to (selection.layout.name).toString(),
                 com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_HIDE_ISSUER to (selection.hideIssuer).toString(),
@@ -306,8 +316,8 @@ class VaultController(private val vault: PasswordVault) {
                 com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_SHOW_THUMBNAILS to (selection.showThumbnails).toString(),
                 com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_LABEL_SIZE_SP to (selection.labelSizeSp).toString(),
                 com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_HIGHLIGHT_TOKEN to (selection.highlightExpiringTokens).toString(),
-                com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_TAP_SINGLE to (selection.tapSingle.name).toString(),
-                com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_TAP_DOUBLE to (selection.tapDouble.name).toString(),
+                com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_TAP_SINGLE to tapSingle,
+                com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_TAP_DOUBLE to tapDouble,
                 com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_HIDE_GLOBAL_TIMEOUT to (selection.hideGlobalTimeout).toString(),
                 com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_TAP_TO_REVEAL_TIMEOUT to (selection.tapToRevealTimeoutSeconds).toString(),
                 com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_THUMBNAIL_SIZE_DP to (selection.thumbnailSizeDp).toString(),
@@ -365,10 +375,11 @@ class VaultController(private val vault: PasswordVault) {
     } catch (_: RuntimeException) { com.fairuniversal.offlineotp.ui.portable.PortableTapMode.REVEAL }
 
     fun trySaveTapSingle(mode: com.fairuniversal.offlineotp.ui.portable.PortableTapMode): Boolean = try {
-        vault.preferences.putString(
-            com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_TAP_SINGLE,
-            mode.name
-        )
+        val key = com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_TAP_SINGLE
+        // The shared rule: choosing "copy" keeps a stored copy-in-the-background/keystrokes gesture
+        // rather than replacing it with the one this host can perform.
+        vault.preferences.putString(key, com.fairuniversal.offlineotp.ui.portable.PortableTapMode.storeToken(
+            mode, vault.preferences.getString(key, "")))
         true
     } catch (_: Exception) { false }
 
@@ -383,10 +394,9 @@ class VaultController(private val vault: PasswordVault) {
     } catch (_: RuntimeException) { com.fairuniversal.offlineotp.ui.portable.PortableTapMode.NOTHING }
 
     fun trySaveTapDouble(mode: com.fairuniversal.offlineotp.ui.portable.PortableTapMode): Boolean = try {
-        vault.preferences.putString(
-            com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_TAP_DOUBLE,
-            mode.name
-        )
+        val key = com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_TAP_DOUBLE
+        vault.preferences.putString(key, com.fairuniversal.offlineotp.ui.portable.PortableTapMode.storeToken(
+            mode, vault.preferences.getString(key, "")))
         true
     } catch (_: Exception) { false }
 
