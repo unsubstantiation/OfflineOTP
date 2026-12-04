@@ -50,7 +50,6 @@ REMAINING = {
     "vault/SharedEmailAccountDialog.kt": 6,
     "vault/SharedEmailDetailsDialog.kt": 5,
     "vault/SharedEntryPinDialog.kt": 1,
-    "vault/SharedPasswordImportDialog.kt": 6,
     "vault/SharedThumbnailPickerDialog.kt": 5,
     "vault/SharedVaultComponents.kt": 1,
     "vault/SharedVaultScreen.kt": 1,

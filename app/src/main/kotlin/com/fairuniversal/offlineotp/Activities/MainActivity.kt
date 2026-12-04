@@ -14,6 +14,7 @@ import com.fairuniversal.offlineotp.ui.vault.VaultEntryKind
 import com.fairuniversal.offlineotp.ui.AndroidEmailDialogStrings
 import com.fairuniversal.offlineotp.ui.AndroidEmailImportStrings
 import com.fairuniversal.offlineotp.ui.AndroidUriImportStrings
+import com.fairuniversal.offlineotp.ui.AndroidSharedPasswordImportStrings
 import com.fairuniversal.offlineotp.ui.AndroidLinScpExportStrings
 import com.fairuniversal.offlineotp.ui.AndroidLinScpImportStrings
 import com.fairuniversal.offlineotp.ui.AndroidVaultStrings
@@ -2367,7 +2368,8 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
                     }
                 }
             },
-            onDismiss = cleanup
+            onDismiss = cleanup,
+            strings = AndroidSharedPasswordImportStrings.of(this)
         ).apply {
             isSaveEnabled = false
         }

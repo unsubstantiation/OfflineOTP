@@ -303,4 +303,17 @@
     <string name="compose_preferences_import_apply_detail">Apply updates the current sort, card layout and auto-lock timeout when included. A file may disable auto-lock; import only preferences you trust.</string>
     <string name="compose_preferences_import_failure">Could not import preferences. Check the file\'s %1$s format, size and storage. Cancel to select another file.</string>
     <string name="compose_preferences_import_apply_action">Apply settings</string>
+    <!-- The shared browser/password-file import (`SharedPasswordImportStrings`). -->
+    <string name="compose_password_import_title">Import password file</string>
+    <string name="compose_password_import_note">Browser export files contain plaintext passwords. Importing does not delete or protect the source file. Maximum file size: 4 MiB.</string>
+    <string name="compose_password_import_individual">Individual credentials</string>
+    <string name="compose_password_import_individual_selected">Selected: Individual credentials</string>
+    <string name="compose_password_import_archive">Keep original file</string>
+    <string name="compose_password_import_archive_selected">Selected: Keep original file</string>
+    <string name="compose_password_import_modes_note">Keep original file stores its bytes as one encrypted vault entry, not editable individual passwords.</string>
+    <string name="compose_password_import_reading">Reading password file…</string>
+    <string name="compose_password_import_ready">%1$d items ready. Import merges them into the current vault; identical entries are skipped. No current entries will be replaced.</string>
+    <string name="compose_password_import_failure">Could not import the file. Check the format, file size, vault capacity and storage, then retry.</string>
+    <string name="compose_password_import_read_action">Read file</string>
+    <string name="compose_password_import_import_action">Import</string>
 </resources>

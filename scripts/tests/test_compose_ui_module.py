@@ -959,8 +959,10 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertIn("PasswordImport.Mode.INDIVIDUAL", adapter)
         self.assertIn("PasswordImport.Mode.ARCHIVE", adapter)
         self.assertIn("SharedPasswordImportDialog(", adapter)
-        self.assertIn("does not delete or protect the source file", form)
-        self.assertIn("No current entries will be replaced", form)
+        wording = (UI_FOUNDATION / "vault/SharedPasswordImportStrings.kt").read_text()
+        self.assertIn("does not delete or protect the source file", wording)
+        self.assertIn("No current entries will be replaced", wording)
+        self.assertIn("strings.readyLine(count)", form)
 
     def test_password_edit_clears_drafts_and_checks_live_reveal(self):
         host = (COMPOSE_HOST / "ComposeMain.kt").read_text()

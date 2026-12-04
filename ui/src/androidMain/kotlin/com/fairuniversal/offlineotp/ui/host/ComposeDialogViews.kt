@@ -53,6 +53,7 @@ import com.fairuniversal.offlineotp.ui.vault.PreferencesImportDialog
 import com.fairuniversal.offlineotp.ui.vault.PreferencesImportStrings
 import com.fairuniversal.offlineotp.ui.vault.QrCodeDialog
 import com.fairuniversal.offlineotp.ui.vault.SharedEntryPinDialog
+import com.fairuniversal.offlineotp.ui.vault.SharedPasswordImportStrings
 import com.fairuniversal.offlineotp.ui.vault.StorageLocationDialog
 import com.fairuniversal.offlineotp.ui.vault.TagsDialog
 import com.fairuniversal.offlineotp.ui.vault.ThumbnailPickerDialog
@@ -822,7 +823,8 @@ class PasswordImportComposeView(
     activity: Activity,
     private val onRead: (PasswordImport.Mode) -> Int?,
     private val onConfirm: () -> Boolean,
-    private val onDismiss: () -> Unit
+    private val onDismiss: () -> Unit,
+    private val strings: SharedPasswordImportStrings
 ) : ComposeDialogHost(activity) {
 
     init {
@@ -852,7 +854,8 @@ class PasswordImportComposeView(
                 onConfirm = {
                     if (!onConfirm()) failed = true
                 },
-                onDismiss = onDismiss
+                onDismiss = onDismiss,
+                strings = strings
             )
         }
     }

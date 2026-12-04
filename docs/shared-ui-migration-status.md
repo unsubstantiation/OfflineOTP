@@ -5908,3 +5908,34 @@ checks passed.", Python **1294** (3 skipped, +12), R stub up to date.
 
 Not evidenced: no Android build, no device. The count line has two placeholders (`%1$d`, `%2$d`); nothing
 here shows a translation keeps both numbers in a sensible order, and nothing renders the dialog.
+
+### Chunk 10n, 2026-11-20 — the browser/password-file import (R1, fourteenth slice)
+
+`SharedPasswordImportDialog` is opened by `PasswordImportComposeView` from the vault, through the thin
+`:ui` adapter `PasswordImportDialog` that maps `PasswordImport.Mode` onto the portable enum. Thirteen
+messages, now `SharedPasswordImportStrings` with `AndroidSharedPasswordImportStrings` behind it, and the
+value is threaded through all three layers.
+
+**The two modes are four names, not two plus a prefix.** "Selected: Individual credentials" and "Selected:
+Keep original file" are their own fields rather than an English `"Selected: "` glued onto the translated
+noun. A language that marks selection with a suffix, a case change or a different word order cannot express
+that with a prefix — and gluing one on in code is precisely the failure this migration exists to prevent.
+The guard fails if the quadruple collapses or if a prefix is built in code.
+
+Everything else is the shape the earlier slices established: a `%1$d` count formatter, one failure message
+(the remedies are a list and a host cannot show three quarters of one), `Read file`/`Import`/`Cancel` with
+the last reusing `compose_cancel`.
+
+One correction to a habit: the working anchor `onDismiss = cleanup` in `MainActivity` is **not unique** —
+the FairEmail import has the same tail — so the anchor has to include the following
+`pending.host = view` lines. The assertion-guarded scripts caught it as a count mismatch rather than a
+wrong edit, which is the reason they assert before they write.
+
+After this slice: **60 visible literals in 21 files**; `compose_*` roster **237 → 249**.
+
+Evidence: `compile-ui` 411 (+3 harness), `compile-desktop` 487 (485 pass, 2 skipped), `run.sh` "All sandbox
+checks passed.", Python **1304** (3 skipped, +10), R stub up to date.
+
+Not evidenced: no Android build, no device. Nothing renders the dialog; and nothing checks that the archive
+mode's explanation matches what `PasswordImport.prepare` actually stores — that is the parser's contract,
+not this value's.
