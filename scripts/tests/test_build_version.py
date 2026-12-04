@@ -47,7 +47,9 @@ class BuildVersionTest(unittest.TestCase):
         self.assertIn('AboutNavigation(onAbout = { showAbout = true })', host)
         self.assertNotIn('Menu("Help")', host)
         self.assertIn('version = buildVersion', host)
-        self.assertIn('Version: $version', (ROOT / 'ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/AboutDialog.kt').read_text())
+        self.assertIn('strings.versionLine(version)', (ROOT / 'ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/AboutDialog.kt').read_text())
+        self.assertIn('val versionLine: (String) -> String = { version -> "Version: $version" }',
+                      (ROOT / 'ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/AboutStrings.kt').read_text())
         for platform in ("windows", "macos", "debian"):
             workflow = (ROOT / f".github/workflows/{platform}.yml").read_text()
             self.assertIn(":desktop-compose:packageDesktop", workflow)

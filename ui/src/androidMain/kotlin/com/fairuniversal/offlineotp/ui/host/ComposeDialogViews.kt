@@ -19,6 +19,7 @@ import com.fairuniversal.offlineotp.ui.portable.PortableCardDisplaySelection
 import com.fairuniversal.offlineotp.ui.portable.PortableCardLayout
 import com.fairuniversal.offlineotp.ui.theme.ForestTheme
 import com.fairuniversal.offlineotp.ui.unlock.HardwareEnrollmentDialog
+import com.fairuniversal.offlineotp.ui.vault.AboutStrings
 import com.fairuniversal.offlineotp.ui.vault.ArchiveExportDialog
 import com.fairuniversal.offlineotp.ui.vault.AutoLockDialog
 import com.fairuniversal.offlineotp.ui.vault.AutoLockOptions
@@ -1771,7 +1772,8 @@ class AboutScreenComposeView(
     private val extraLinks: List<com.fairuniversal.offlineotp.ui.vault.AboutLink>,
     private val onOpenLink: (String) -> Boolean,
     private val onVersionTap: () -> Unit,
-    private val onClose: () -> Unit
+    private val onClose: () -> Unit,
+    private val strings: AboutStrings
 ) : AbstractComposeView(activity) {
     private var closed = false
     private var notice by mutableStateOf("")
@@ -1794,7 +1796,7 @@ class AboutScreenComposeView(
                 com.fairuniversal.offlineotp.ui.vault.ForestTextAction(text = "Back", onClick = onClose)
                 com.fairuniversal.offlineotp.ui.vault.AboutContent(
                     version = version, onOpenLink = onOpenLink, libraries = libraries,
-                    extraLinks = extraLinks, onVersionTap = onVersionTap)
+                    extraLinks = extraLinks, onVersionTap = onVersionTap, strings = strings)
             }
             }
         }

@@ -69,8 +69,14 @@ class AboutSectionTest(unittest.TestCase):
         dialog = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/AboutDialog.kt").read_text()
         self.assertIn('verticalScroll(rememberScrollState())', dialog)
         self.assertIn('onOpenLink(link.url)', dialog)
-        for field in ("description", "copyright", "attribution", "links", "thumbnailDisclaimer"):
+        for field in ("copyright", "attribution", "links"):
             self.assertIn("AboutInfo." + field, dialog)
+        # `description` and the disclaimer paragraphs now come from `AboutStrings`, which defaults to the
+        # generated `AboutInfo` values and lets the Android face resolve translated resources.
+        wording = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/AboutStrings.kt").read_text()
+        self.assertIn("val description: String = AboutInfo.description", wording)
+        self.assertIn("val thumbnailDisclaimer: List<String> = AboutInfo.thumbnailDisclaimer", wording)
+        self.assertIn("strings.thumbnailDisclaimer.forEach", dialog)
         swift = (ROOT / "ios/App/Sources/ComposeVaultHost.swift").read_text()
         self.assertIn('case "about":', swift)
         self.assertIn('PortableRow("aboutLink:website"', (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultPreferenceSurfaces.kt').read_text())

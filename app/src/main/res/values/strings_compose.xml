@@ -243,4 +243,16 @@
     <string name="compose_linscp_confirm_field">Confirm password</string>
     <string name="compose_linscp_working">Writing… Cancel stops pending work; a write already started may finish.</string>
     <string name="compose_linscp_action">Export</string>
+    <!-- The shared About screen (`AboutStrings`). Five reused names live in `strings_about.xml`; these are the chrome it owns. -->
+    <string name="compose_about_title">About OfflineOTP</string>
+    <string name="compose_about_cryptography_line">Cryptography: %1$s</string>
+    <string name="compose_about_cryptography_value">Argon2id + AES-256-GCM</string>
+    <string name="compose_about_network_line">Network access: %1$s</string>
+    <string name="compose_about_network_value">None (100% offline)</string>
+    <string name="compose_about_version_line">Version: %1$s</string>
+    <string name="compose_about_build_time_line">Build time: %1$s</string>
+    <string name="compose_about_build_time_value">AKST (UTC−09:00)</string>
+    <string name="compose_about_link_failed">Could not open the external browser. Link: %1$s</string>
+    <string name="compose_about_third_party_note">Third-party libraries retain their own licenses. Switch to the Libraries tab above for open-source dependency notices; exact native artifacts vary by platform.</string>
+    <string name="compose_about_libraries_intro">Open-source components and license notices across OfflineOTP:</string>
 </resources>

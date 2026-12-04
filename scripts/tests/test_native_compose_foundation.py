@@ -678,8 +678,8 @@ class NativeComposeFoundationTest(unittest.TestCase):
         self.assertIn('if (usedTokensHideForever && lifetime.checkActive())', desktop_main)
 
         about_dialog = (COMMON / 'com/fairuniversal/offlineotp/ui/vault/AboutDialog.kt').read_text(encoding='utf-8')
-        self.assertIn('SharedVaultTab(label = "About"', about_dialog)
-        self.assertIn('SharedVaultTab(label = "Libraries"', about_dialog)
+        self.assertIn('SharedVaultTab(label = strings.aboutTab', about_dialog)
+        self.assertIn('SharedVaultTab(label = strings.librariesTab', about_dialog)
         self.assertIn('PortableLibraryCatalog.bundled', about_dialog)
 
     def test_ios_and_portable_foundation_support_website_password_creation_and_mode_switching(self):

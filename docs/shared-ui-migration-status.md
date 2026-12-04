@@ -5655,3 +5655,50 @@ sandbox checks passed.", Python **1221** (3 skipped, +7).
 Not evidenced: no Android build, no device, no desktop window. This is the most conditional screen in the
 shared set — six kinds, three modes — and nothing here shows a translated set of labels fits beside its
 input, or that the edit-mode note stays readable when it grows by a third.
+
+### Chunk 10g, 2026-11-20 — the About screen, and the first value that revives real translations (R1, seventh slice)
+
+`AboutContent` is drawn on the desktop, on the Kotlin/Native host, and — through `AboutScreenComposeView`
+— on Android. It held 13 visible literals: the two tabs, the four label:value lines, the credits and
+disclaimer headings, the link-failure line, two notes and the title. It now takes `AboutStrings`
+(18 members, four line formatters).
+
+**This is the first slice where a value lands on translations that already exist.** The About content is
+generated (`shared/about/content.json` → `AboutInfo` and `strings_about.xml`), and Android has shipped
+that content translated for thirty-two locales since long before the Compose screen — but the shared
+screen read `AboutInfo`'s English constants, so a translated About was only reachable from the native
+screen. `AndroidAboutStrings` therefore maps five fields to names that are already translated
+(`about_tab_about`, `about_tab_libraries`, `about_description`, `about_title_authors`,
+`about_title_thumbnail_disclaimer`) and the four disclaimer paragraphs to
+`about_thumbnails_disclaimer_no1..4`. Eleven new `compose_about_*` names cover only the chrome the shared
+screen owns, and `close` reuses `compose_close_tools`.
+
+That is worth stating plainly because it changes what the migration buys on this screen: the About screen
+becomes genuinely translated on Android today, not merely translatable. The guard asserts the mapping
+still points at those names, that they exist, and that they are defined in a locale file — a name that is
+only in the base catalogue would be a fresh English key wearing a revival's clothes.
+
+Two things stayed as data on purpose. `AboutInfo.description` and the disclaimer paragraphs remain the
+value's defaults (so the desktop and iOS render exactly what they rendered before), and the copyright,
+attribution and the twelve links stay in `AboutInfo` — they are a generated catalogue, not dialog chrome.
+
+Wiring: `AboutScreenComposeView` takes the value and `AboutActivity` resolves
+`AndroidAboutStrings.of(this)`; `AboutNavigation` takes it *before* the content lambda, because three
+callers use trailing-lambda syntax and putting the parameter last broke them at compile time — the
+sandbox caught it. The harness call in `Checks.kt` passes the English defaults explicitly, since the
+sandbox has no resources.
+
+After this slice: **108 visible literals in 28 files**. Next: `UriImportDialog` (10),
+`HardwareTransportDialog` (7), `LinScpImportDialog` (7), `CameraCaptureDialog` (6).
+
+Guards: `test_about_strings.py` is new, 7 tests (the reused names, their existence, a locale actually
+defines them, no literal in the screen, all three entries take the value, the host view and Activity
+forward it). The snapshot table loses `AboutDialog`. Four older assertions now read the value or the call:
+`test_about_section.py`, `test_build_version.py`, `test_native_compose_foundation.py` (twice).
+
+Evidence: `compile-ui` 411 (+3 harness), `compile-desktop` 487 (485 pass, 2 skipped), `run.sh` "All
+sandbox checks passed.", Python **1228** (3 skipped, +7).
+
+Not evidenced: no Android build, no device, no desktop window. Nothing here proves that a locale defines
+*all five* reused names (the fallback to `values/` is Android's), nor that the longer translated About
+text still fits the 380 dp scroll box. The count is still call sites.

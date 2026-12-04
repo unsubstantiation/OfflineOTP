@@ -34,7 +34,8 @@ fun AboutContent(
     onOpenLink: (String) -> Boolean,
     libraries: List<PortableLibraryNotice> = PortableLibraryCatalog.bundled,
     extraLinks: List<AboutLink> = emptyList(),
-    onVersionTap: (() -> Unit)? = null
+    onVersionTap: (() -> Unit)? = null,
+    strings: AboutStrings = AboutStrings()
 ) {
     var selectedTab by remember { mutableStateOf(0) }
     var failedLink by remember { mutableStateOf<String?>(null) }
@@ -44,31 +45,31 @@ fun AboutContent(
             modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            SharedVaultTab(label = "About", selected = selectedTab == 0, onClick = { selectedTab = 0 })
-            SharedVaultTab(label = "Libraries", selected = selectedTab == 1, onClick = { selectedTab = 1 })
+            SharedVaultTab(label = strings.aboutTab, selected = selectedTab == 0, onClick = { selectedTab = 0 })
+            SharedVaultTab(label = strings.librariesTab, selected = selectedTab == 1, onClick = { selectedTab = 1 })
         }
         Column(
             modifier = Modifier.heightIn(max = 380.dp).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             if (selectedTab == 0) {
-                Text(text = AboutInfo.description, style = ForestType.body, color = ForestPalette.textPrimary)
-                Text(text = "Cryptography: Argon2id + AES-256-GCM", style = ForestType.label, color = ForestPalette.textSecondary)
-                Text(text = "Network access: None (100% offline)", style = ForestType.label, color = ForestPalette.textSecondary)
+                Text(text = strings.description, style = ForestType.body, color = ForestPalette.textPrimary)
+                Text(text = strings.cryptographyLine(strings.cryptographyValue), style = ForestType.label, color = ForestPalette.textSecondary)
+                Text(text = strings.networkLine(strings.networkValue), style = ForestType.label, color = ForestPalette.textSecondary)
                 if (onVersionTap == null) {
-                    Text(text = "Version: $version", style = ForestType.label, color = ForestPalette.accent)
+                    Text(text = strings.versionLine(version), style = ForestType.label, color = ForestPalette.accent)
                 } else {
                     TextButton(onClick = onVersionTap) {
-                        Text(text = "Version: $version", style = ForestType.label, color = ForestPalette.accent)
+                        Text(text = strings.versionLine(version), style = ForestType.label, color = ForestPalette.accent)
                     }
                 }
-                Text(text = "Build time: AKST (UTC−09:00)", style = ForestType.label, color = ForestPalette.textSecondary)
+                Text(text = strings.buildTimeLine(strings.buildTimeValue), style = ForestType.label, color = ForestPalette.textSecondary)
                 Text(text = AboutInfo.copyright, style = ForestType.body, color = ForestPalette.textPrimary)
                 Text(text = AboutInfo.attribution, style = ForestType.body, color = ForestPalette.textSecondary)
                 (AboutInfo.links + extraLinks).forEach { link ->
                     if (link.id == "author1") {
                         Spacer(modifier = Modifier.height(4.dp))
-                        Text(text = "Credits", style = ForestType.label, color = ForestPalette.accent)
+                        Text(text = strings.credits, style = ForestType.label, color = ForestPalette.accent)
                     }
                     TextButton(onClick = { failedLink = if (onOpenLink(link.url)) null else link.url }) {
                         Text(text = link.label, style = ForestType.label, color = ForestPalette.accent)
@@ -76,24 +77,24 @@ fun AboutContent(
                 }
                 failedLink?.let {
                     Text(
-                        text = "Could not open the external browser. Link: $it",
+                        text = strings.linkFailed(it),
                         style = ForestType.label,
                         color = ForestPalette.warning
                     )
                 }
                 Spacer(modifier = Modifier.height(4.dp))
-                Text(text = "Thumbnail disclaimer", style = ForestType.label, color = ForestPalette.accent)
-                AboutInfo.thumbnailDisclaimer.forEach {
+                Text(text = strings.thumbnailDisclaimerHeading, style = ForestType.label, color = ForestPalette.accent)
+                strings.thumbnailDisclaimer.forEach {
                     Text(text = it, style = ForestType.label, color = ForestPalette.textSecondary)
                 }
                 Text(
-                    text = "Third-party libraries retain their own licenses. Switch to the Libraries tab above for open-source dependency notices; exact native artifacts vary by platform.",
+                    text = strings.thirdPartyNote,
                     style = ForestType.label,
                     color = ForestPalette.textHint
                 )
             } else {
                 Text(
-                    text = "Open-source components and license notices across OfflineOTP:",
+                    text = strings.librariesIntro,
                     style = ForestType.body,
                     color = ForestPalette.textSecondary
                 )
@@ -116,22 +117,24 @@ fun AboutDialog(
     version: String,
     onDismiss: () -> Unit,
     onOpenLink: (String) -> Boolean,
-    libraries: List<PortableLibraryNotice> = PortableLibraryCatalog.bundled
+    libraries: List<PortableLibraryNotice> = PortableLibraryCatalog.bundled,
+    strings: AboutStrings = AboutStrings()
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(text = "About OfflineOTP", style = ForestType.title, color = ForestPalette.textPrimary) },
-        text = { AboutContent(version = version, onOpenLink = onOpenLink, libraries = libraries) },
-        confirmButton = { ForestTextAction(text = "Close", onClick = onDismiss) }
+        title = { Text(text = strings.title, style = ForestType.title, color = ForestPalette.textPrimary) },
+        text = { AboutContent(version = version, onOpenLink = onOpenLink, libraries = libraries, strings = strings) },
+        confirmButton = { ForestTextAction(text = strings.close, onClick = onDismiss) }
     )
 }
 
 /** Direct navigation, outside the vault: available both before and after unlock. */
 @Composable
-fun AboutNavigation(onAbout: () -> Unit, content: @Composable () -> Unit) {
+fun AboutNavigation(onAbout: () -> Unit, strings: AboutStrings = AboutStrings(),
+                    content: @Composable () -> Unit) {
     Column(Modifier.fillMaxSize()) {
         Row(modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
-            ForestTextAction(text = "About", onClick = onAbout, contentDescription = "About OfflineOTP")
+            ForestTextAction(text = strings.aboutTab, onClick = onAbout, contentDescription = strings.title)
         }
         Box(Modifier.weight(1f)) { content() }
     }

@@ -10150,7 +10150,8 @@ fun main() {
 
     check("About feedback replacement and close reject stale dismissal and publication") {
         val page = com.fairuniversal.offlineotp.ui.host.AboutScreenComposeView(
-            android.app.Activity(), "fixture", emptyList(), emptyList(), { true }, {}, {})
+            android.app.Activity(), "fixture", emptyList(), emptyList(), { true }, {}, {},
+            com.fairuniversal.offlineotp.ui.vault.AboutStrings())
         val field = page.javaClass.getDeclaredField("notice\$delegate").apply { isAccessible = true }
         fun message() = (field.get(page) as androidx.compose.runtime.MutableState<String>).value
         val old = page.showNotice("Copied")

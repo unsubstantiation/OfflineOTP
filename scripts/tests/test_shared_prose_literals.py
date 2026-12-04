@@ -37,7 +37,6 @@ REMAINING = {
     "unlock/HardwareUnlockDialog.kt": 1,
     "unlock/SharedSetupShell.kt": 1,
     "unlock/SharedUnlockScreen.kt": 4,
-    "vault/AboutDialog.kt": 13,
     "vault/ArchiveExportDialog.kt": 5,
     "vault/AutoLockDialog.kt": 4,
     "vault/CameraCaptureDialog.kt": 6,
