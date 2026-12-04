@@ -354,4 +354,14 @@
     <string name="compose_password_change_done">Done</string>
     <string name="compose_password_change_submit_locked">Lock and change password</string>
     <string name="compose_password_change_submit">Change vault password</string>
+    <!-- The shared artwork picker (`SharedThumbnailPickerStrings`). -->
+    <string name="compose_thumbnail_picker_title">Choose artwork</string>
+    <string name="compose_thumbnail_picker_search">Search artwork</string>
+    <string name="compose_thumbnail_picker_automatic">Automatic (from issuer)</string>
+    <string name="compose_thumbnail_picker_default_note">Default uses a letter tile.</string>
+    <string name="compose_thumbnail_picker_no_match">No matching artwork</string>
+    <string name="compose_thumbnail_picker_selected">%1$s (selected)</string>
+    <string name="compose_thumbnail_picker_back">Back without changing artwork</string>
+    <string name="compose_thumbnail_picker_saving">Saving…</string>
+    <string name="compose_thumbnail_picker_close">Close</string>
 </resources>

@@ -77,8 +77,12 @@ class SharedPasswordEntryStringsTest(unittest.TestCase):
     def test_the_host_seam_still_passes_nothing(self):
         # The desktop has no resource bundle; if this seam ever needs a value it must come from
         # resources, and this test is the reminder to add the face at the same time.
+        # The seam may now pass a *picker* value (the artwork picker is a separate shared component);
+        # what it still must not do is build or pass wording for the password form itself.
         seam = HOST_SEAM.read_text(encoding="utf-8")
-        self.assertNotIn("strings =", seam)
+        self.assertIn("strings = pickerStrings", seam)
+        self.assertNotIn("strings = SharedPasswordEntryStrings", seam)
+        self.assertNotIn("SharedPasswordEntryStrings(", seam)
 
 
 if __name__ == "__main__":

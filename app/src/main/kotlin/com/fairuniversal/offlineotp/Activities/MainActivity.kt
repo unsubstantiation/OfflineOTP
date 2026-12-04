@@ -15,6 +15,7 @@ import com.fairuniversal.offlineotp.ui.AndroidEmailDialogStrings
 import com.fairuniversal.offlineotp.ui.AndroidEmailImportStrings
 import com.fairuniversal.offlineotp.ui.AndroidUriImportStrings
 import com.fairuniversal.offlineotp.ui.AndroidPasswordChangeStrings
+import com.fairuniversal.offlineotp.ui.AndroidSharedThumbnailPickerStrings
 import com.fairuniversal.offlineotp.ui.AndroidSharedEmailAccountStrings
 import com.fairuniversal.offlineotp.ui.AndroidSharedPasswordImportStrings
 import com.fairuniversal.offlineotp.ui.AndroidLinScpExportStrings
@@ -1956,7 +1957,8 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
                 emailStrings = AndroidEmailDialogStrings.of(this),
                 linScpStrings = AndroidLinScpExportStrings.of(this),
                 linScpImportStrings = AndroidLinScpImportStrings.of(this),
-                emailAccountStrings = AndroidSharedEmailAccountStrings.of(this)
+                emailAccountStrings = AndroidSharedEmailAccountStrings.of(this),
+                pickerStrings = AndroidSharedThumbnailPickerStrings.of(this)
             )
             composeVaultView = view
             composeVaultGeneration = generation

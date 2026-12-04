@@ -10,7 +10,8 @@ internal fun ThumbnailPicker(
     artwork: VaultArtwork?,
     unchangedLabel: String,
     onSelect: (String?) -> Unit,
-    onCancel: () -> Unit
+    onCancel: () -> Unit,
+    strings: SharedThumbnailPickerStrings = SharedThumbnailPickerStrings()
 ) {
     SharedThumbnailPickerContent(
         selected = selected.orEmpty(),
@@ -18,7 +19,8 @@ internal fun ThumbnailPicker(
         unchangedLabel = unchangedLabel,
         onSelect = { chosen -> onSelect(chosen.ifEmpty { null }) },
         onCancel = onCancel,
-        artwork = artwork
+        artwork = artwork,
+        strings = strings
     )
 }
 
@@ -30,16 +32,18 @@ fun ThumbnailPickerDialog(
     artwork: VaultArtwork?,
     unchangedLabel: String,
     onSelect: (String?) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    strings: SharedThumbnailPickerStrings = SharedThumbnailPickerStrings()
 ) {
     SharedThumbnailPickerDialog(
         title = title,
         selected = selected.orEmpty(),
         catalogNames = ThumbnailCatalog.NAMES,
         unchangedLabel = unchangedLabel,
-        dismissLabel = "Cancel",
+        dismissLabel = strings.close,
         onSelect = { chosen -> onSelect(chosen.ifEmpty { null }) },
         onDismiss = onDismiss,
-        artwork = artwork
+        artwork = artwork,
+        strings = strings
     )
 }

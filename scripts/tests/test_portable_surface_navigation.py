@@ -149,7 +149,7 @@ class PortableSurfaceNavigationTest(unittest.TestCase):
         self.assertIn('busy = dialog.busy', artwork)
         self.assertIn('message = dialog.message', artwork)
         picker = (ROOT / 'ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedThumbnailPickerDialog.kt').read_text()
-        for marker in ['enabled = !busy', '.clickable(enabled = enabled)', 'if (message.isNotEmpty())', 'if (busy) Text(text = "Saving…")']:
+        for marker in ['enabled = !busy', '.clickable(enabled = enabled)', 'if (message.isNotEmpty())', 'if (busy) Text(text = strings.saving)']:
             self.assertIn(marker, picker)
 
     def test_deletion_submission_is_shared_and_missing_identity_cannot_authorize_removal(self):

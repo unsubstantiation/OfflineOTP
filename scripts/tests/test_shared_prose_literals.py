@@ -60,7 +60,6 @@ REMAINING = {
     "vault/PreferencesExportDialog.kt": 1,
     "vault/SharedEmailDetailsDialog.kt": 5,
     "vault/SharedEntryPinDialog.kt": 1,
-    "vault/SharedThumbnailPickerDialog.kt": 5,
     "vault/SharedVaultComponents.kt": 1,
     "vault/SharedVaultScreen.kt": 1,
     "vault/StorageLocationDialog.kt": 3,
@@ -88,7 +87,6 @@ ARGUMENT_PROSE = {
     "vault/LinScpExportDialog.kt": 1,
     "vault/LinScpImportDialog.kt": 1,
     "vault/PreferencesExportDialog.kt": 2,
-    "vault/SharedThumbnailPickerDialog.kt": 2,
     "vault/SharedVaultComponents.kt": 1,
     "vault/StorageLocationDialog.kt": 4,
 }

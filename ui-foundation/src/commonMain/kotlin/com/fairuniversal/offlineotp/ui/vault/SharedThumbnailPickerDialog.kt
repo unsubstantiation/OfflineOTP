@@ -34,12 +34,13 @@ import com.fairuniversal.offlineotp.ui.theme.ForestPalette
 fun SharedThumbnailPickerContent(
     selected: String = "",
     catalogNames: List<String>,
-    unchangedLabel: String = "Automatic (from issuer)",
+    unchangedLabel: String? = null,
     onSelect: (String) -> Unit,
     onCancel: (() -> Unit)? = null,
     artwork: VaultArtwork? = null,
     enabled: Boolean = true,
-    iconContent: (@Composable (String) -> Unit)? = null
+    iconContent: (@Composable (String) -> Unit)? = null,
+    strings: SharedThumbnailPickerStrings = SharedThumbnailPickerStrings()
 ) {
     var query by remember { mutableStateOf("") }
     val trimmed = query.trim()
@@ -53,13 +54,13 @@ fun SharedThumbnailPickerContent(
             enabled = enabled,
             onValueChange = { if (it.length <= PortableInputBounds.MAX_TAG_CHARS) query = it },
             singleLine = true,
-            label = { Text(text = "Search artwork") },
+            label = { Text(text = strings.searchField) },
             modifier = Modifier.fillMaxWidth()
         )
-        ForestTextAction(text = unchangedLabel, enabled = enabled, onClick = { onSelect("") })
-        Text(text = "Default uses a letter tile.")
+        ForestTextAction(text = unchangedLabel ?: strings.automatic, enabled = enabled, onClick = { onSelect("") })
+        Text(text = strings.defaultNote)
         if (filtered.isEmpty()) {
-            Text(text = "No matching artwork")
+            Text(text = strings.noMatch)
         }
         // Explicit height avoids nesting an unbounded scrollable inside AlertDialog content.
         LazyColumn(modifier = Modifier.height(240.dp)) {
@@ -78,14 +79,14 @@ fun SharedThumbnailPickerContent(
                         SharedCatalogArtworkIcon(name = name, artwork = artwork)
                     }
                     Text(
-                        text = if (name == selected) "$name (selected)" else name,
+                        text = if (name == selected) strings.selectedName(name) else name,
                         color = if (name == selected) ForestPalette.accent else ForestPalette.textPrimary
                     )
                 }
             }
         }
         onCancel?.let { cancel ->
-            ForestTextAction(text = "Back without changing artwork", onClick = cancel)
+            ForestTextAction(text = strings.backAction, onClick = cancel)
         }
     }
 }
@@ -93,24 +94,25 @@ fun SharedThumbnailPickerContent(
 /** Standalone dialog wrapper around [SharedThumbnailPickerContent] across Android, Desktop and iOS. */
 @Composable
 fun SharedThumbnailPickerDialog(
-    title: String = "Choose artwork",
+    title: String? = null,
     selected: String = "",
     catalogNames: List<String>,
-    unchangedLabel: String = "Automatic (from issuer)",
+    unchangedLabel: String? = null,
     onSelect: (String) -> Unit,
     onDismiss: () -> Unit,
-    dismissLabel: String = "Close",
+    dismissLabel: String? = null,
     artwork: VaultArtwork? = null,
     busy: Boolean = false,
     message: String = "",
-    iconContent: (@Composable (String) -> Unit)? = null
+    iconContent: (@Composable (String) -> Unit)? = null,
+    strings: SharedThumbnailPickerStrings = SharedThumbnailPickerStrings()
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(text = title) },
+        title = { Text(text = title ?: strings.title) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (busy) Text(text = "Saving…")
+                if (busy) Text(text = strings.saving)
                 if (message.isNotEmpty()) Text(text = message, color = ForestPalette.warning)
                 SharedThumbnailPickerContent(
                     selected = selected,
@@ -119,10 +121,11 @@ fun SharedThumbnailPickerDialog(
                     onSelect = onSelect,
                     artwork = artwork,
                     enabled = !busy,
-                    iconContent = iconContent
+                    iconContent = iconContent,
+                    strings = strings
                 )
             }
         },
-        confirmButton = { ForestTextAction(text = dismissLabel, onClick = onDismiss) }
+        confirmButton = { ForestTextAction(text = dismissLabel ?: strings.close, onClick = onDismiss) }
     )
 }

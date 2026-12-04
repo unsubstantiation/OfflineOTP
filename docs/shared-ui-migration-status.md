@@ -6115,3 +6115,41 @@ checks passed.", Python **1345** (3 skipped, +6), R stub up to date.
 
 Not evidenced: no iOS build, no device, no VoiceOver session. Nothing renders the screen, so a translated
 description that reads badly aloud is a risk this file cannot measure — only one that reads in English.
+
+### Chunk 10t, 2026-11-20 — the artwork picker, and five callers that had to forward it (R1, twentieth slice)
+
+`SharedThumbnailPickerDialog` / `SharedThumbnailPickerContent` is the searchable artwork picker. Its chrome —
+the search field, the "default uses a letter tile" note, the empty-result line, the "(selected)" marker and
+the back action — was English, and so were the standalone dialog's title, busy line and dismiss button.
+`SharedThumbnailPickerStrings` (10 members) covers all of it, with `AndroidSharedThumbnailPickerStrings`
+behind it.
+
+Two shapes worth keeping:
+
+* **the `(selected)` marker is a formatter.** `selectedName(name)` passes the name to a `%1$s` placeholder, so
+  a language can put the marker before the noun, after it, or express it with a different word. The old code
+  concatenated `" (selected)"`;
+* **the dismiss button gets its own name, not `compose_cancel`.** The shared default is "Close" while the
+  `:ui` adapter had hard-coded "Cancel"; borrowing the generic Cancel key would have silently changed the
+  shared default's meaning on Android only. The adapter now reads the value.
+
+**The forwarding was the real work.** The picker is embedded rather than opened: the manual-entry, password
+and both email forms each pass an `artworkPicker` lambda, so a translated picker inside an untranslated form
+would have been worse than no change at all. `pickerStrings` is now a parameter of all four embedding
+dialogs and of the `:ui` `ThumbnailPicker` adapter, and `VaultComposeView` passes one value to all four call
+sites. The adapter's own `unchangedLabel` split ("Keep current artwork" / "Automatic from issuer") moved into
+the value as well.
+
+Two older guards needed retargeting, both for good reasons: `test_portable_surface_navigation.py` asserted the
+"Saving…" literal, and `test_shared_password_entry_strings.py` asserted that the password adapter passes *no*
+`strings =` at all — written before the picker existed. It now asserts the narrower truth: the adapter forwards
+the picker value and still does not build wording for the password form.
+
+After this slice: **40 visible + 22 hidden = 62** prose literals in 19 files; `compose_*` roster **285 → 295**
+(eight new, one reused: `compose_email_keep_current_artwork`).
+
+Evidence: `compile-ui` 411 (+3 harness), `compile-desktop` 487 (485 pass, 2 skipped), `run.sh` "All sandbox
+checks passed.", Python **1354** (3 skipped, +9), R stub up to date.
+
+Not evidenced: no Android build, no device, no desktop window. Nothing renders the picker, so the 240 dp list
+and the search field are unmeasured in any locale, and the Kotlin/Native host still takes English defaults.

@@ -13,6 +13,7 @@ fun EmailEntryDialog(
     error: String?,
     onSubmit: (EmailEntryInput) -> Unit,
     onDismiss: () -> Unit,
+    pickerStrings: SharedThumbnailPickerStrings = SharedThumbnailPickerStrings(),
     submitNotice: String? = null,
     artwork: VaultArtwork? = null,
     onSwitchToManual: (() -> Unit)? = null,
@@ -30,6 +31,7 @@ fun EmailEntryDialog(
         artwork = artwork,
         artworkPicker = { selected, onSelect, onCancel ->
             ThumbnailPicker(
+                strings = pickerStrings,
                 selected = selected.ifEmpty { null },
                 artwork = artwork,
                 unchangedLabel = strings.automatic,

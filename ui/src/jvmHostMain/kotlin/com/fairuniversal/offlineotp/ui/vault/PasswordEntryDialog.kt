@@ -13,6 +13,7 @@ fun PasswordEntryDialog(
     failed: Boolean,
     onSubmit: (PasswordEntryInput) -> Unit,
     onDismiss: () -> Unit,
+    pickerStrings: SharedThumbnailPickerStrings = SharedThumbnailPickerStrings(),
     editing: Boolean = true,
     errorText: String? = null,
     submitNotice: String? = null,
@@ -25,7 +26,7 @@ fun PasswordEntryDialog(
     onExportArchive: (() -> Unit)? = null,
     onDelete: (() -> Unit)? = null
 ) {
-    val unchangedLabel = if (editing) "Keep current artwork" else "Automatic from issuer"
+    val unchangedLabel = if (editing) pickerStrings.keepCurrentArtwork else pickerStrings.automatic
     SharedPasswordEntryDialog(
         inputKey = inputKey,
         initial = PortablePasswordEditDraft(
@@ -51,6 +52,7 @@ fun PasswordEntryDialog(
         artwork = artwork,
         artworkPicker = { selected, onSelect, onCancel ->
             ThumbnailPicker(
+                strings = pickerStrings,
                 selected = selected.ifEmpty { null },
                 artwork = artwork,
                 unchangedLabel = unchangedLabel,
