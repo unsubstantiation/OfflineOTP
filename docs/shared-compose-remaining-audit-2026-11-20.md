@@ -85,7 +85,13 @@ silent about them, so every shared screen is now *able* to be translated and sti
 same tree, **69 of 744** unique string names are referenced by nothing (`about_*` dominates; the About
 screen moved to the shared catalogue).
 
-**Status:** gap — narrowed since this page was written, twice. Chunk 10a moved the export prompt into
+**Status:** gap — narrowing, and larger than the evidence above says. Read the next paragraph before
+the count: the 50-literal table and every later number were `grep -c 'Text("'`, which is only one of
+the two call forms. The older shared dialogs write `Text(text = "…")`, and none of those were counted,
+so the real remaining surface was never 50 — measured properly it was 160 call sites in 31 files after
+chunk 10c, 156 of them in files with no wording value at all.
+
+Narrowed since this page was written, three times. Chunk 10a moved the export prompt into
 `BackupDialogStrings` (12 messages, `title`/`description` now nullable, 46 fields, no hole in the backup
 surface); chunk 10b moved the other two prompt surfaces into values of their own —
 `AutomaticBackupDialogStrings` (12 messages, 20 members: three formatters, so a translation may move the
@@ -96,10 +102,16 @@ confirmations *are* Android-reachable (`HardwareOathDeleteComposeView`,
 `HardwareOathRenameComposeView`), so `AndroidHardwareOathDialogStrings` maps all 25 fields to
 `compose_oath_*` resources resolved in `HardwareKeyActivity`.
 
-The count above is now **24 in 6 files** — 46 minus the export slice's 12 and this one's 10 — and the
-`compose_*` roster is **163** names, still with **no** `values-*` translation for any of them. Those two
-facts are the rest of R1: populating the 32 locales needs a translation source, and marking names
-`translatable="false"` needs a decision about which ones are prose.
+Chunk 10c did the first-run restore (8 messages, into `BackupDialogStrings`, now 54 fields) and the
+LinSCP export prompt (12 messages, new `LinScpExportStrings`, with `AndroidLinScpExportStrings` behind
+it). The narrow count is now **10 in 4 files**; the wide count is **160 in 31 files**, now pinned by
+`scripts/tests/test_shared_prose_literals.py` as a table that may only shrink, so the blind spot cannot
+come back. The `compose_*` roster is **182** names, still with **no** `values-*` translation for any of
+them.
+
+The rest of R1 is therefore two jobs, not one: finishing ~31 shared dialogs that have no wording value
+yet (the snapshot table is the work list), and only then populating the 32 locales — which needs a
+translation source — plus a decision on which names are prose and which are data (`translatable="false"`).
 
 **What completion means:** no prose literal inside a shared Composable that a host could have supplied;
 every `compose_*` name either translated or explicitly marked `translatable="false"` with a reason; the

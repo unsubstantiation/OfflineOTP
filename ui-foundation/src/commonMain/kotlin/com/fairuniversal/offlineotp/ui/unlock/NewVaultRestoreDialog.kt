@@ -30,7 +30,7 @@ fun NewVaultRestoreDialog(
     onRestore: (backupPassword: String, newVaultPassword: String, confirmation: String) -> Unit,
     onDismiss: () -> Unit,
     onRestoreSelected: ((String, String, String, String, String) -> Unit)? = null,
-    /** Forwarded to the shared format picker; this dialog's own wording is still English. */
+    /** This dialog's wording and the shared format picker's: the first-run screen is one surface. */
     strings: com.fairuniversal.offlineotp.ui.vault.BackupDialogStrings =
         com.fairuniversal.offlineotp.ui.vault.BackupDialogStrings()
 ) {
@@ -47,25 +47,25 @@ fun NewVaultRestoreDialog(
     }
     AlertDialog(
         onDismissRequest = { if (!busy) dismiss() },
-        title = { Text("Restore a vault from backup") },
+        title = { Text(strings.newVaultTitle) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 if (onRestoreSelected != null) com.fairuniversal.offlineotp.ui.vault.FullBackupFormatSelection(format, variant, busy, strings) { selected, encoding ->
                     format = selected; variant = encoding; backupPassword = ""
                 }
-                Text("Choose a full backup, enter its backup password, then choose a new password for this machine's vault. This restores all backup entries into a new vault; no merge choice is needed.")
+                Text(strings.newVaultNote)
                 if (allowChooseBackup) TextButton(onClick = onChooseBackup, enabled = !busy) {
-                    Text("Choose full backup…")
+                    Text(strings.chooseFullBackup)
                 }
-                Text(backupName ?: "No backup selected", modifier = Modifier.padding(vertical = 6.dp))
+                Text(backupName ?: strings.noBackupSelected, modifier = Modifier.padding(vertical = 6.dp))
                 if (!(onRestoreSelected != null && format == "andotp" && variant == "plain")) OutlinedTextField(backupPassword, { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) backupPassword = it }, enabled = !busy,
-                    label = { Text("Backup password") }, singleLine = true,
+                    label = { Text(strings.backupPasswordField) }, singleLine = true,
                     visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(newPassword, { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) newPassword = it }, enabled = !busy,
-                    label = { Text("New vault password") }, singleLine = true,
+                    label = { Text(strings.newVaultPasswordField) }, singleLine = true,
                     visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(confirmation, { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) confirmation = it }, enabled = !busy,
-                    label = { Text("Confirm new vault password") }, singleLine = true,
+                    label = { Text(strings.confirmNewVaultPasswordField) }, singleLine = true,
                     visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
                 com.fairuniversal.offlineotp.ui.vault.SharedStatusMessage(error, modifier = Modifier.padding(top = 8.dp))
             }
@@ -76,7 +76,7 @@ fun NewVaultRestoreDialog(
             if (onRestoreSelected != null) onRestoreSelected(backup, password, confirm, format, variant)
             else onRestore(backup, password, confirm)
         }, enabled = !busy && backupName != null && (backupPassword.isNotEmpty() || onRestoreSelected != null && format == "andotp" && variant == "plain")
-            && newPassword.isNotEmpty() && newPassword == confirmation) { Text("Restore") } },
-        dismissButton = { TextButton(enabled = !busy, onClick = { dismiss() }) { Text(if (busy) "Restoring…" else "Cancel") } }
+            && newPassword.isNotEmpty() && newPassword == confirmation) { Text(strings.newVaultRestore) } },
+        dismissButton = { TextButton(enabled = !busy, onClick = { dismiss() }) { Text(if (busy) strings.restoring else strings.cancel) } }
     )
 }

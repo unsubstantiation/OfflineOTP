@@ -223,4 +223,24 @@
     <string name="compose_oath_rename_password_field">OATH password (re-enter if configured)</string>
     <string name="compose_oath_rename_confirm_field">Type RENAME to confirm</string>
     <string name="compose_oath_rename_action">Rename on key</string>
+    <!-- The first-run restore (`BackupDialogStrings`) and the LinSCP export prompt (`LinScpExportStrings`). -->
+    <string name="compose_backup_new_vault_title">Restore a vault from backup</string>
+    <string name="compose_backup_new_vault_note">Choose a full backup, enter its backup password, then choose a new password for this machine\'s vault. This restores all backup entries into a new vault; no merge choice is needed.</string>
+    <string name="compose_backup_new_vault_choose">Choose full backup…</string>
+    <string name="compose_backup_new_vault_none_selected">No backup selected</string>
+    <string name="compose_backup_new_vault_password_field">New vault password</string>
+    <string name="compose_backup_new_vault_confirm_field">Confirm new vault password</string>
+    <string name="compose_backup_new_vault_action">Restore</string>
+    <string name="compose_backup_new_vault_restoring">Restoring…</string>
+    <string name="compose_linscp_title">Export LinSCP Key/Sessions</string>
+    <string name="compose_linscp_choices_note">Choose keys and sessions. Select referenced keys too if the session needs them.</string>
+    <string name="compose_linscp_nothing">No SSH keys or sessions are available to export.</string>
+    <string name="compose_linscp_plain_option">Export without a password (plain text)</string>
+    <string name="compose_linscp_plain_warning">Warning: Exported secrets will be accessible by software on your device.</string>
+    <string name="compose_linscp_plain_write_note">Saved as .json, never .aes. Existing files are not overwritten.</string>
+    <string name="compose_linscp_encrypted_write_note">Encrypted with Argon2id and AES-256-GCM (.json.aes).</string>
+    <string name="compose_linscp_password_field">Export password</string>
+    <string name="compose_linscp_confirm_field">Confirm password</string>
+    <string name="compose_linscp_working">Writing… Cancel stops pending work; a write already started may finish.</string>
+    <string name="compose_linscp_action">Export</string>
 </resources>

@@ -12,6 +12,7 @@ import com.fairuniversal.offlineotp.ui.vault.VaultActions
 import com.fairuniversal.offlineotp.ui.vault.VaultAppearance
 import com.fairuniversal.offlineotp.ui.vault.VaultEntryKind
 import com.fairuniversal.offlineotp.ui.AndroidEmailDialogStrings
+import com.fairuniversal.offlineotp.ui.AndroidLinScpExportStrings
 import com.fairuniversal.offlineotp.ui.AndroidVaultStrings
 import com.fairuniversal.offlineotp.ui.host.VaultToolsComposeView
 import com.fairuniversal.offlineotp.ui.host.StorageLocationComposeView
@@ -1945,7 +1946,8 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
             container.removeAllViews()
             view = VaultComposeView(
                 this, strings, VaultActions(), appearance, AndroidIssuerArtwork(this)::load,
-                emailStrings = AndroidEmailDialogStrings.of(this)
+                emailStrings = AndroidEmailDialogStrings.of(this),
+                linScpStrings = AndroidLinScpExportStrings.of(this)
             )
             composeVaultView = view
             composeVaultGeneration = generation

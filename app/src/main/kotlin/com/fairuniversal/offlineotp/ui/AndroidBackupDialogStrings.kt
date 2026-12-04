@@ -11,6 +11,8 @@ import com.fairuniversal.offlineotp.ui.vault.BackupDialogStrings
  * default, because `:ui-foundation` may not depend on `:ui-model`. This resolves them from the
  * resources, so the restore flow — the longest, most normative copy in the app — is translated.
  *
+ * The first-run restore (`NewVaultRestoreDialog`) shares this value, so its eight messages are here too.
+ *
  * Two fields reuse existing names (`button_cancel`, and the restore editor's `Backup password`); the
  * rest are `compose_backup_*` in
  * `values/strings_compose.xml`. The count and the "— selected" marker carry `%1$d`/`%1$s` so a
@@ -69,7 +71,16 @@ object AndroidBackupDialogStrings {
             modeTitle = res.getString(R.string.compose_backup_mode_title),
             modeBody = res.getString(R.string.compose_backup_mode_body),
             chooseToReplace = res.getString(R.string.compose_backup_choose_to_replace),
-            chooseToMerge = res.getString(R.string.compose_backup_choose_to_merge)
+            chooseToMerge = res.getString(R.string.compose_backup_choose_to_merge),
+
+            newVaultTitle = res.getString(R.string.compose_backup_new_vault_title),
+            newVaultNote = res.getString(R.string.compose_backup_new_vault_note),
+            chooseFullBackup = res.getString(R.string.compose_backup_new_vault_choose),
+            noBackupSelected = res.getString(R.string.compose_backup_new_vault_none_selected),
+            newVaultPasswordField = res.getString(R.string.compose_backup_new_vault_password_field),
+            confirmNewVaultPasswordField = res.getString(R.string.compose_backup_new_vault_confirm_field),
+            newVaultRestore = res.getString(R.string.compose_backup_new_vault_action),
+            restoring = res.getString(R.string.compose_backup_new_vault_restoring)
         )
     }
 }

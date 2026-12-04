@@ -40,7 +40,9 @@ class VaultComposeView(
     private val appearance: VaultAppearance = VaultAppearance(),
     artworkLoader: ((String) -> Bitmap?)? = null,
     /** Wording for the shared email editor this view opens; a host with translations passes its own. */
-    private val emailStrings: EmailDialogStrings = EmailDialogStrings()
+    private val emailStrings: EmailDialogStrings = EmailDialogStrings(),
+    /** Wording for the shared LinSCP export prompt; the same rule as [emailStrings]. */
+    private val linScpStrings: LinScpExportStrings = LinScpExportStrings()
 ) : AbstractComposeView(context) {
 
     private val artwork: VaultArtwork? = artworkLoader?.let { loader ->
@@ -292,7 +294,7 @@ class VaultComposeView(
         }
         val export = linScpExport
         if (export != null) ForestTheme {
-            LinScpExportDialog(export.key, export.choices, busy = false, error = editError,
+            LinScpExportDialog(export.key, export.choices, busy = false, error = editError, strings = linScpStrings,
                 onSubmit = { selected, plainText, password, confirmation ->
                     if (ownsLinScpExport(export.key)) {
                         val failure = export.submit(selected, plainText, password, confirmation)

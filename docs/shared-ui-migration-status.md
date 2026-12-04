@@ -5480,3 +5480,62 @@ Not evidenced: no Android build, no device, no desktop window. The new resources
 and as English text, not as rendered strings; nothing here shows a translation actually fits. Still
 recorded, not fixed: 0 of the 163 `compose_*` names have a `values-*` translation, and the 69
 unreferenced string names stand.
+
+### Chunk 10c, 2026-11-20 — the first-run restore and the LinSCP export prompt, and a measurement that was too kind (R1, third slice)
+
+Fourteen more messages left `ui-foundation`, and one assumption did not survive contact with the code.
+
+The work first. `NewVaultRestoreDialog` — the "restore a vault from backup" screen that decrypts a backup
+and gives the new machine its own password — already received `BackupDialogStrings` so the shared format
+picker could be translated; it used that value for the picker and kept its own nine messages in English.
+It now uses the same value for everything, so one screen has one wording: eight new fields (title, the
+"no merge choice is needed" note, `Choose full backup…`, `No backup selected`, two password labels,
+`Restore`, `Restoring…`), with `backupPasswordField` and `cancel` reused rather than duplicated. That
+value is now 54 fields.
+
+`LinScpExportDialog` had no value at all, so it got one: `LinScpExportStrings`, twelve members for the
+plaintext opt-in, the write-format pair (`.json, never .aes` / `Argon2id and AES-256-GCM`), the password
+fields, the "Writing… Cancel stops pending work" caveat, `Export` and `Cancel`. `plainWarning` defaults
+to the existing `LINSCP_PLAIN_WARNING` constant instead of restating the sentence, so the module still
+holds one copy of the warning. `LinScpChoices` — shared by the import and export prompts — takes the
+value too, so the "select referenced keys too" note travels with it.
+
+Wiring: `AndroidBackupDialogStrings` gained the eight mappings; `AndroidLinScpExportStrings` is new and
+maps all twelve fields to `compose_linscp_*` (cancel reuses `button_cancel`, so 19 new resource names in
+total); `VaultComposeView` gained `linScpStrings` beside `emailStrings` and `MainActivity` resolves it.
+Both new Kotlin files joined `run.sh`'s source lists, so the seam type-checks them and the R stub picked
+up the ids.
+
+Guards: `test_backup_dialog_strings.py` 15 → 17 (the first-run dialog joins the no-literal test and must
+take the shared value); `test_linscp_export_strings.py` is new, 9 tests (parity, the
+`LINSCP_PLAIN_WARNING` single-copy rule, no literal, every field referenced, both composables take the
+value, the host view and Activity resolve one, no hand-built value in Android sources). Four older
+tests pinned the English rather than the rule and were retargeted at the value:
+`test_first_run_backup_restore.py` and `test_native_compose_foundation.py` now assert the default in
+`BackupDialogStrings` and the `Text(strings.…)` call in the dialog. The resource comparison in
+`test_backup_dialog_strings.py` also learned that Android escapes the apostrophe (`machine\'s`), because
+this slice is the first to move a message containing one.
+
+**The measurement.** Every count in this log and in the audit was `grep -c 'Text("'`. That is one of two
+call forms: the older shared dialogs write `Text(text = "…")` and `ForestTextAction(text = "…")`, and
+none of those were counted. Measured properly, **160 visible literals in 31 files** remain in
+`ui-foundation` — 156 of them in files that have no wording value at all
+(`SharedPasswordEntryDialog` 19, `SharedCardLayoutDialog` 13, `SharedManualEntryDialog` 12,
+`UriImportDialog` 10, `AboutDialog` 10, …). The narrow count after this slice is 10 in four files
+(`NewVaultRestoreDialog` and `LinScpExportDialog` are clear); the wide count is 160 in 31.
+
+So R1's first half is not nearly done, and the three slices so far finished the tail of the newest call
+style rather than the bulk of the module. To stop the blind spot recurring, the wide count is now a
+snapshot guard: `test_shared_prose_literals.py` lists all 31 files with their literal counts and fails on
+a new literal in an unlisted file, on growth in a listed one, and on a stale entry. It may only shrink.
+
+Evidence: `compile-ui` 411 (+3 harness), `compile-desktop` 487 (485 pass, 2 skipped), `run.sh` "All
+sandbox checks passed.", Python **1198** (3 skipped, +14).
+
+`compose_*` roster: 182 names, still 0 `values-*` translations. The remaining wide-work order is the one
+the snapshot table suggests — largest dialogs first, since each brings its own value and its own face.
+
+Not evidenced: no Android build, no device, no desktop window. The snapshot counts call sites, not
+sentences: a paragraph and a label count the same, and text assembled by interpolation counts once. It
+also cannot separate prose from punctuation — the allowlist is a progress ledger, not a proof of
+translation coverage.

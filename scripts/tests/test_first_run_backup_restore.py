@@ -35,8 +35,10 @@ class FirstRunBackupRestoreTest(unittest.TestCase):
 
     def test_restore_dialog_is_shared_for_desktop_and_ios(self):
         dialog = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/unlock/NewVaultRestoreDialog.kt").read_text()
-        self.assertIn("New vault password", dialog)
-        self.assertIn("no merge choice is needed", dialog)
+        wording = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/BackupDialogStrings.kt").read_text()
+        self.assertIn('val newVaultPasswordField: String = "New vault password"', wording)
+        self.assertIn("no merge choice is needed", wording)
+        self.assertIn("Text(strings.newVaultPasswordField)", dialog)
         self.assertIn("NewVaultRestoreDialog(", (ROOT / "desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt").read_text())
         self.assertIn("NewVaultRestoreDialog(", (ROOT / "ui-foundation/src/iosMain/kotlin/com/fairuniversal/offlineotp/ui/unlock/NewVaultRestoreViewController.kt").read_text())
 

@@ -56,7 +56,8 @@ def resources():
     for path in sorted(VALUES.glob("*.xml")):
         for match in re.finditer(r'<string name="([a-z0-9_]+)"[^>]*>(.*?)</string>',
                                  path.read_text(encoding="utf-8"), re.S):
-            found[match.group(1)] = match.group(2)
+            # Android resources escape the apostrophe; compare the reader's text, not the writer's.
+            found[match.group(1)] = match.group(2).replace("\\'", "'")
     return found
 
 
@@ -114,6 +115,23 @@ class NoLiteralSurvivesTest(unittest.TestCase):
         self.assertEqual(2, activity.count("AndroidBackupDialogStrings.of(this)"),
                          "both the restore and the export prompt must resolve the wording")
         self.assertIn("strings = AndroidBackupDialogStrings.of(this),", activity)
+
+    def test_the_first_run_restore_has_no_visible_literal(self):
+        text = (VAULT / ".." / "unlock" / "NewVaultRestoreDialog.kt").resolve().read_text(encoding="utf-8")
+        self.assertNotIn('Text("', text)
+        self.assertNotIn('TextButton(onClick = onChooseBackup, enabled = !busy) {\n                    Text("', text)
+        for field in ("newVaultTitle", "newVaultNote", "chooseFullBackup", "noBackupSelected",
+                      "newVaultPasswordField", "confirmNewVaultPasswordField", "newVaultRestore",
+                      "restoring"):
+            self.assertIn("strings." + field, text,
+                          "BackupDialogStrings.%s is never used by the first-run restore" % field)
+        self.assertIn("Text(strings.backupPasswordField)", text)
+        self.assertIn("Text(if (busy) strings.restoring else strings.cancel)", text)
+
+    def test_the_first_run_restore_takes_the_shared_value(self):
+        text = (VAULT / ".." / "unlock" / "NewVaultRestoreDialog.kt").resolve().read_text(encoding="utf-8")
+        self.assertIn("strings: com.fairuniversal.offlineotp.ui.vault.BackupDialogStrings", text)
+        self.assertIn("strings)", text)
 
     def test_the_mode_selection_and_dialog_have_no_visible_literal(self):
         text = MODE.read_text(encoding="utf-8")
