@@ -5190,3 +5190,64 @@ the pinned desktop test. Sandbox checks pass, Python 1123 (skipped 3).
 
 Not evidenced: no Android build, no Swift/Xcode build and no desktop window; the Swift edit rests on a
 text guard and the desktop's behaviour on the running test.
+
+### Chunk 9a, 2026-11-20 — the shared screen speaks the user's language (Android face of the catalogue)
+
+The audit's first item was right and its premise was wrong. `VaultStrings` *had* documented the
+contract — "hosts therefore pass this value in (Android from its string resources…)" — but nothing on
+Android did. `MainActivity.publishComposeVault()` built `VaultStrings.English.copy(...)` with sixteen
+fields copied by hand, so the other seventy, and every string the shared components read directly,
+fell back to the English defaults. `VaultComposeView`'s usage example even named an
+`AndroidVaultStrings.of(context)`; no such class existed. In a build with thirty-two `values-*`
+directories, every shared screen was English-only.
+
+Two things made this a one-file fix rather than a second abstraction. The catalogue is already a
+`VaultStrings` data class whose fields are the message set — the missing piece was the mapping — and
+the tab labels and the sort menu were the only user-facing words still hard-coded *inside* it
+(`categoryTitle` returned `"OTP"`, `sortTitle` returned `"Unsorted"`), invisible to any host that
+localised the rest.
+
+- `VaultStrings` gained ten fields (`categoryOtp`…`sortMostUsed`) and both `when` bodies now answer
+  fields, so the tab strip and the sort menu translate with everything else. The defaults are the same
+  text, so the screens whose hosts have no resources (desktop, the iPhone's portable state) render
+  byte-identical output.
+- `AndroidVaultStrings.of(context)` maps all 86 string fields and `customPeriod` (→
+  `format_custom_period`, `%d s`) onto resources. 84 names were already used by the app
+  (`app_name`, `button_add`, `privacy_reveal`, `tab_*`, `menu_sort_*`, …); the 46 the shared layer
+  introduced that had no name were added to a new `values/strings_compose.xml`, every one prefixed
+  `compose_`, with the catalogue's English as the value — so a locale without them falls back to
+  exactly what the app showed before.
+- `MainActivity` asks the mapper in both places (the vault screen and the tools menu) and the tools
+  entry's state-bearing label comes from `AndroidVaultStrings.backupTimestamp(context, enabled)`
+  instead of a literal `"Timestamp backup filenames: On"`.
+
+Guards: `scripts/tests/test_android_vault_strings.py` (14). The catalogue's field set and the
+mapper's must be equal (a new field without a resource fails, rather than silently reverting to
+English); every mapped `R.string` name must exist; the English text of each resource must equal the
+catalogue default (a drifted translation is a different sentence); `customPeriod` must go through
+`format_custom_period`; the ten tab/sort fields must map to `tab_*`/`menu_sort_*`; no source under
+`app/src/main` may construct the catalogue by hand (`VaultStrings()`, `.English`, `VaultStrings(`); the
+Activity must ask the mapper and must no longer contain the sixteen-field list or the backup literal.
+Three existing guards were retargeted rather than deleted: the two tab/sort parity checks now resolve
+the field through the catalogue (same assertion, new shape) and the custom-period check reads the
+mapper. The sandbox R stub was regenerated, which is what `test_checked_in_r_stub_is_fresh` asks for.
+
+Evidence: `compile-ui` 411 (unchanged — the `:ui-model` change compiles under the existing tests),
+`compile-desktop` 487 (485 pass, 2 skipped), `scripts/kotlin-sandbox/run.sh` all checks passed,
+Python 1137 (3 skipped, +14).
+
+The sandbox caught two things a text guard could not, which is the argument for it existing: the new
+mapper had to be added to `run.sh`'s explicit `APP_SOURCES` list (it compiles `app/…` sources one by
+one), and it needed `import com.fairuniversal.offlineotp.R` — the real build gets `R` in the app's own
+package, but the file lives in `…offlineotp.ui`, so the import is required there too. The stub
+`Resources` also gained the platform's `getString(id, vararg formatArgs)` overload, without which the
+period format could not compile at all.
+
+Not evidenced: no Android build ran and no device rendered a translated screen. The mapping's
+correctness rests on the resource names, their English text and the call sites being checked —
+nothing here proves that, say, `compose_tag_rule_any` reads well in Thai.
+
+Still open from the audit's P1: the ~400 literals inside `ui-foundation` composables (a separate,
+larger chunk — the catalogue cannot translate a string the component hard-codes), the 65 unreferenced
+`values-*/` names, and the iPhone's own face of the catalogue, which travels in the portable state the
+Swift host builds and belongs to the iOS cutover.

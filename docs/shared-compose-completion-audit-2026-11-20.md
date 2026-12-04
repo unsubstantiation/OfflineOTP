@@ -65,6 +65,15 @@ Apple `.strings` table. Exit gate: a guard that fails when a `@Composable` in `u
 contains a user-facing literal, plus a `values-*/` pruning pass for the 65 dead names. Do this
 *before* more screens move, or the catalogue double in size twice.
 
+**Status, 2026-11-20 (chunk 9a).** The Android face exists: `AndroidVaultStrings.of(context)` maps
+all 86 catalogue fields (ten tab/sort labels included, which were hard-coded in the data class until
+now) onto resources, 46 of them named in the new `values/strings_compose.xml`, and `MainActivity` asks
+it in both places instead of hand-copying sixteen fields. Guards: `test_android_vault_strings.py`
+(14). What remains of this item is the part the catalogue cannot reach — the ~400 literals inside the
+`ui-foundation` composables, the 65 dead `values-*/` names, and the iPhone's catalogue face, which
+belongs to the iOS cutover (P2). Evidence and gate numbers:
+`shared-ui-migration-status.md`, "Chunk 9a".
+
 ## P2 — iOS is still a Swift application hosting a Compose view
 
 **Evidence.** `ios/App/Sources` is 27 Swift files / 7,897 lines; `ios/Sources/OfflineOTPKit` is

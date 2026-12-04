@@ -1,0 +1,167 @@
+"""The shared wording catalogue is actually translated on the platform that has translations.
+
+`VaultStrings` (`:ui-model`) carries English defaults so previews, tests and hosts without resources
+render complete sentences — its own documentation said *"hosts therefore pass this value in (Android
+from its string resources…)"*. That was never true: `MainActivity` hand-copied sixteen fields with
+`.copy(...)` and the other seventy fell back to the English defaults, so every string the shared vault
+screen shows was English while the app shipped thirty-two `values-*` translations that nothing read.
+`VaultComposeView`'s usage comment named an `AndroidVaultStrings.of(context)` that did not exist.
+
+`AndroidVaultStrings.of(context)` exists now and maps every field, including the tab labels and the
+sort menu that used to be hard-coded inside the data class, onto the resources. These guards keep it
+that way: a catalogue field added without a resource fails here instead of silently reverting to
+English, a mapped resource whose English text drifts from the default fails (that is how a translation
+starts meaning something else), and no Android source may build the catalogue by hand again.
+
+What this does not prove: the mapping is Kotlin for the Android host, which no gate in this sandbox
+compiles, and nothing here renders a translated screen. The resource names, their English text and the
+call sites are checked; the layout is not.
+"""
+import re
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+CATALOGUE = ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultStrings.kt"
+CARD_TEXT = ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableCardText.kt"
+MAPPER = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/ui/AndroidVaultStrings.kt"
+COMPOSE_STRINGS = ROOT / "app/src/main/res/values/strings_compose.xml"
+VALUES = ROOT / "app/src/main/res/values"
+ANDROID_MAIN = ROOT / "app/src/main/kotlin"
+IOS_HOST = ROOT / "ui-foundation/src/iosMain/kotlin/com/fairuniversal/offlineotp/ui/vault/PortableVaultViewController.kt"
+
+TAB_SORT = {
+    "categoryOtp": "tab_otp", "categoryNotes": "tab_notes", "categoryKeys": "tab_ssh_keys",
+    "categoryPasswords": "tab_passwords", "categoryEmail": "tab_email",
+    "sortUnsorted": "menu_sort_none", "sortIssuer": "menu_sort_issuer", "sortLabel": "menu_sort_label",
+    "sortLastUsed": "menu_sort_last_used", "sortMostUsed": "menu_sort_most_used",
+}
+
+
+def catalogue_defaults():
+    """field -> English text, resolving the `PortableCardText` constants the catalogue reuses."""
+    card = dict(re.findall(r'const val (\w+) = "([^"]*)"', CARD_TEXT.read_text(encoding="utf-8")))
+    by_name = {"PIN_REQUIRED": "pinRequired", "COUNTER": "counterLabel", "NO_CODE": "noCode"}
+    defaults = {}
+    text = CATALOGUE.read_text(encoding="utf-8")
+    for match in re.finditer(r'val (\w+): String = (?:PortableCardText\.(\w+)|"([^"]*)")', text):
+        field, const, literal = match.group(1), match.group(2), match.group(3)
+        defaults[field] = card[const] if const else literal
+    return defaults
+
+
+def resources():
+    """name -> (English text, defining file)."""
+    found = {}
+    for path in sorted(VALUES.glob("*.xml")):
+        for match in re.finditer(r'<string name="([^"]+)"[^>]*>(.*?)</string>',
+                                 path.read_text(encoding="utf-8"), re.S):
+            found[match.group(1)] = (match.group(2), path.name)
+    return found
+
+
+def mapped_fields():
+    text = MAPPER.read_text(encoding="utf-8")
+    return dict(re.findall(r'(\w+) = res\.getString\(R\.string\.(\w+)\)', text))
+
+
+class AndroidCatalogueIsCompleteTest(unittest.TestCase):
+    def setUp(self):
+        self.defaults = catalogue_defaults()
+        self.mapped = mapped_fields()
+        self.res = resources()
+
+    def test_the_catalogue_has_fields_to_map(self):
+        self.assertGreater(len(self.defaults), 80, "the catalogue parser found too few fields")
+
+    def test_every_catalogue_field_has_a_resource(self):
+        self.assertEqual(sorted(self.defaults), sorted(self.mapped),
+                         "a field was added to VaultStrings without a resource in AndroidVaultStrings")
+
+    def test_every_mapped_resource_exists(self):
+        for field, name in sorted(self.mapped.items()):
+            self.assertIn(name, self.res, "%s maps to R.string.%s, which no values file defines" % (field, name))
+
+    def test_the_english_text_agrees_with_the_catalogue(self):
+        # A resource whose English drifts from the default is a translation that means something else.
+        for field, name in sorted(self.mapped.items()):
+            self.assertEqual(self.defaults[field], self.res[name][0], field)
+
+    def test_the_period_format_is_translatable(self):
+        self.assertIn("customPeriod = { seconds -> res.getString(R.string.format_custom_period, seconds) }",
+                      MAPPER.read_text(encoding="utf-8"))
+        self.assertEqual("%d s", self.res["format_custom_period"][0])
+
+    def test_the_tab_and_sort_labels_come_from_resources_too(self):
+        for field, name in sorted(TAB_SORT.items()):
+            self.assertEqual(name, self.mapped.get(field), field)
+            self.assertEqual(self.defaults[field], self.res[name][0], field)
+
+
+class TheHostsUseTheMapperTest(unittest.TestCase):
+    def test_the_mapper_is_the_only_place_the_catalogue_is_built(self):
+        for path in sorted(ANDROID_MAIN.rglob("*.kt")):
+            if path == MAPPER:
+                continue  # the mapper is where the catalogue is built
+            text = path.read_text(encoding="utf-8")
+            self.assertNotIn("VaultStrings()", text, path)
+            self.assertNotIn("VaultStrings.English", text, path)
+            self.assertNotIn("VaultStrings(\n", text, path)
+
+    def test_the_vault_screen_and_the_tools_menu_ask_the_mapper(self):
+        activity = (ANDROID_MAIN / "com/fairuniversal/offlineotp/Activities/MainActivity.kt").read_text(encoding="utf-8")
+        self.assertIn("val strings = AndroidVaultStrings.of(this)", activity)
+        self.assertIn("AndroidVaultStrings.of(this).copy(", activity)
+        self.assertIn("AndroidVaultStrings.backupTimestamp(", activity)
+        # The hand-copied sixteen-field list is gone.
+        self.assertNotIn("copyContent = getString(R.string.compose_copy_content)", activity)
+        self.assertNotIn('"Timestamp backup filenames: On"', activity)
+
+    def test_the_backup_timestamp_label_is_a_resource(self):
+        mapper = MAPPER.read_text(encoding="utf-8")
+        self.assertIn("fun backupTimestamp(context: Context, enabled: Boolean): String", mapper)
+        self.assertIn("R.string.compose_backup_timestamp_on", mapper)
+        self.assertIn("R.string.compose_backup_timestamp_off", mapper)
+        compose = COMPOSE_STRINGS.read_text(encoding="utf-8")
+        self.assertIn('<string name="compose_backup_timestamp_on">Timestamp backup filenames: On</string>',
+                      compose)
+        self.assertIn('<string name="compose_backup_timestamp_off">Timestamp backup filenames: Off</string>',
+                      compose)
+
+
+class TheSharedStringsFileTest(unittest.TestCase):
+    def test_it_declares_no_name_twice(self):
+        names = re.findall(r'<string name="([a-z0-9_]+)"', COMPOSE_STRINGS.read_text(encoding="utf-8"))
+        self.assertEqual(sorted(names), sorted(set(names)))
+
+    def test_every_new_name_is_prefixed_or_an_existing_shared_one(self):
+        # `compose_*` names belong to the shared layer; the rest were already Android's own.
+        names = [name for name in re.findall(r'<string name="([^"]+)"', COMPOSE_STRINGS.read_text(encoding="utf-8"))
+                 if re.fullmatch(r"[a-z0-9_]+", name)]
+        self.assertGreater(len(names), 40)
+        for name in names:
+            self.assertTrue(name.startswith("compose_"), name)
+
+    def test_the_file_is_translatable(self):
+        self.assertTrue(COMPOSE_STRINGS.name.endswith(".xml"))
+        self.assertIn("values-<lang>/strings_compose.xml", COMPOSE_STRINGS.read_text(encoding="utf-8"))
+        # Android only picks values-<lang>/strings_compose.xml up; the English file must stay in values/.
+        self.assertEqual("values", COMPOSE_STRINGS.parent.name)
+
+
+class HostsWithoutResourcesSaySoTest(unittest.TestCase):
+    """Desktop and the iPhone still render the English catalogue; that is a decision, not a bug."""
+
+    def test_the_catalogue_keeps_english_defaults(self):
+        catalogue = CATALOGUE.read_text(encoding="utf-8")
+        self.assertIn("val English: VaultStrings = VaultStrings()", catalogue)
+        self.assertIn("Hosts therefore pass this value in", catalogue)
+
+    def test_ios_renders_portable_state_not_the_catalogue(self):
+        # The iPhone's strings arrive inside the portable state the Swift host builds, so localising
+        # them is part of the iOS cutover, not of this mapper.
+        self.assertNotIn("VaultStrings", IOS_HOST.read_text(encoding="utf-8"))
+
+
+if __name__ == "__main__":
+    unittest.main()

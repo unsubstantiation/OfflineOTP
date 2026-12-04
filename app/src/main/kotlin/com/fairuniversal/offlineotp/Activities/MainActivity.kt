@@ -11,7 +11,7 @@ import com.fairuniversal.offlineotp.ui.vault.VaultComposeView
 import com.fairuniversal.offlineotp.ui.vault.VaultActions
 import com.fairuniversal.offlineotp.ui.vault.VaultAppearance
 import com.fairuniversal.offlineotp.ui.vault.VaultEntryKind
-import com.fairuniversal.offlineotp.ui.vault.VaultStrings
+import com.fairuniversal.offlineotp.ui.AndroidVaultStrings
 import com.fairuniversal.offlineotp.ui.host.VaultToolsComposeView
 import com.fairuniversal.offlineotp.ui.host.StorageLocationComposeView
 import com.fairuniversal.offlineotp.ui.host.ArchiveExportComposeView
@@ -1330,10 +1330,16 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
         ).guarded {
             VaultSession.isCurrent(generation) && VaultSession.getKey() != null && !isFinishing()
         }
-        host = VaultToolsComposeView(this, actions, VaultStrings().copy(
-            backupTimestamp = if (settings!!.getIsAppendingDateTimeToBackups())
-                "Timestamp backup filenames: On" else "Timestamp backup filenames: Off"
-        ), closeHost)
+        host = VaultToolsComposeView(
+            this,
+            actions,
+            AndroidVaultStrings.of(this).copy(
+                backupTimestamp = AndroidVaultStrings.backupTimestamp(
+                    this, settings!!.getIsAppendingDateTimeToBackups()
+                )
+            ),
+            closeHost
+        )
         toolsPrompt = host
         host.show()
     }
@@ -1919,24 +1925,9 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
     private fun publishComposeVault() {
         val container = findViewById<FrameLayout>(R.id.cardList) ?: return
         val controller = adapter ?: return
-        val strings = VaultStrings.English.copy(
-            addEntry = getString(R.string.button_add),
-            addEmailEntry = getString(R.string.email_add_title),
-            customPeriod = { seconds -> getString(R.string.format_custom_period, seconds) },
-            copyAction = getString(R.string.button_card_copy),
-            copyContent = getString(R.string.compose_copy_content),
-            copyAccount = getString(R.string.compose_copy_account),
-            copyPassword = getString(R.string.compose_copy_password),
-            privacyReveal = getString(R.string.privacy_reveal),
-            privacyHide = getString(R.string.privacy_hide),
-            moveUp = getString(R.string.compose_move_up),
-            moveDown = getString(R.string.compose_move_down),
-            revealAction = getString(R.string.compose_reveal_token),
-            hideAction = getString(R.string.compose_hide_token),
-            enterPin = getString(R.string.menu_popup_establish_pin),
-            entryActions = getString(R.string.compose_account_actions),
-            nextCode = getString(R.string.compose_next_code)
-        )
+        // Every field the shared screen shows, from the resources that carry the translations; this
+        // used to hand-copy sixteen of them and leave the rest English.
+        val strings = AndroidVaultStrings.of(this)
         val published = controller.composeFrame(System.currentTimeMillis(), strings)
         if (published == null) {
             composeVaultView?.clear()

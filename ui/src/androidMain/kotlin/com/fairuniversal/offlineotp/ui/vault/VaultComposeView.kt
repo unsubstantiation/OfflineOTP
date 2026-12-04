@@ -29,7 +29,7 @@ import com.fairuniversal.offlineotp.ui.theme.ForestTheme
  * Stage 2 usage (see docs/compose-unified-ui-plan.md):
  *
  * ```
- * val view = VaultComposeView(context, strings = AndroidVaultStrings.of(context), actions = actions)
+ * val view = VaultComposeView(context, strings = hostStrings, actions = actions)
  * view.render(projection.snapshot(filter, nowMillis, revealedIds, appearance))
  * ```
  */

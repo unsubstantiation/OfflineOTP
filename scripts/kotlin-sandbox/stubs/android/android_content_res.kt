@@ -38,6 +38,9 @@ open class Resources {
     /** Recognisable placeholder; the settings checks override it with their own values. */
     open fun getString(id: Int): String = "res:$id"
 
+    /** The platform's format overload; the placeholder keeps the id, as the plain form does. */
+    open fun getString(id: Int, vararg formatArgs: Any?): String = "res:$id"
+
     /** Empty by default: no XML array is read by this harness. */
     open fun getStringArray(id: Int): Array<String> = emptyArray()
 

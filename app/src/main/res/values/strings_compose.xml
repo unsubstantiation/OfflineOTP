@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The Android face of the shared wording catalogue (`VaultStrings` in `:ui-model`).
+
+  Every string the shared Compose vault screen shows is named here or in `strings_main.xml`, and
+  `AndroidVaultStrings.of(context)` maps the catalogue onto them, so the screen is rendered in the
+  user's language instead of the English defaults the catalogue carries for previews, tests and hosts
+  without resources. An entry here is translatable: add `<string name="...">` to
+  `values-<lang>/strings_compose.xml`. A locale without the entry falls back to the English text
+  below, which is exactly what every host displayed before this file existed.
+-->
+<resources>
+    <!-- The tools entry carries its state in the label; these are the two forms the tools menu shows. -->
+    <string name="compose_backup_timestamp_on">Timestamp backup filenames: On</string>
+    <string name="compose_backup_timestamp_off">Timestamp backup filenames: Off</string>
+    <!-- aboutApp -->
+    <string name="compose_about_app">About OfflineOTP</string>
+    <!-- addPasswordEntry -->
+    <string name="compose_add_password_entry">Add password</string>
+    <!-- automaticBackup -->
+    <string name="compose_automatic_backup">Automatic encrypted backups…</string>
+    <!-- backupTimestamp -->
+    <string name="compose_backup_timestamp">Timestamp backup filenames</string>
+    <!-- backupTools -->
+    <string name="compose_backup_tools">Encrypted backups</string>
+    <!-- clearFilters -->
+    <string name="compose_clear_filters">Clear</string>
+    <!-- closeTools -->
+    <string name="compose_close_tools">Close</string>
+    <!-- counterLabel -->
+    <string name="compose_counter_label">Counter</string>
+    <!-- deleteAction -->
+    <string name="compose_delete_action">Delete</string>
+    <!-- emailDetails -->
+    <string name="compose_email_details">Connection details</string>
+    <!-- emptyDescription -->
+    <string name="compose_empty_description">Add an account and it will appear in this tab.</string>
+    <!-- emptyTabDescription -->
+    <string name="compose_empty_tab_description">Entries of this kind appear here.</string>
+    <!-- emptyTabTitle -->
+    <string name="compose_empty_tab_title">Nothing in this tab</string>
+    <!-- emptyTitle -->
+    <string name="compose_empty_title">No entries yet</string>
+    <!-- enrollHardwareUnlock -->
+    <string name="compose_enroll_hardware_unlock">Enroll hardware unlock</string>
+    <!-- entriesSuffix -->
+    <string name="compose_entries_suffix">entries</string>
+    <!-- expiringLabel -->
+    <string name="compose_expiring_label">Expiring</string>
+    <!-- exportArchives -->
+    <string name="compose_export_archives">Export password archive (plaintext)</string>
+    <!-- exportEmail -->
+    <string name="compose_export_email">Export FairEmail accounts (plaintext)</string>
+    <!-- exportEncrypted -->
+    <string name="compose_export_encrypted">Export encrypted backup</string>
+    <!-- exportPasswords -->
+    <string name="compose_export_passwords">Export browser passwords (plaintext)</string>
+    <!-- exportPreferences -->
+    <string name="compose_export_preferences">Export preferences</string>
+    <!-- exportThunderbird -->
+    <string name="compose_export_thunderbird">Export Thunderbird CSV (plaintext)</string>
+    <!-- hardwareCopy -->
+    <string name="compose_hardware_copy">Copy OTP to security key</string>
+    <!-- hardwareOath -->
+    <string name="compose_hardware_oath">OATH security key</string>
+    <!-- importPasswords -->
+    <string name="compose_import_passwords">Import password file</string>
+    <!-- importPreferences -->
+    <string name="compose_import_preferences">Import preferences</string>
+    <!-- importThunderbird -->
+    <string name="compose_import_thunderbird">Import Thunderbird CSV</string>
+    <!-- importUri -->
+    <string name="compose_import_uri">Import OTP URI / QR image</string>
+    <!-- lockAction -->
+    <string name="compose_lock_action">Lock</string>
+    <!-- noCode -->
+    <string name="compose_no_code">No code yet</string>
+    <!-- noMatchesDescription -->
+    <string name="compose_no_matches_description">No entry matches the current search and tag filter.</string>
+    <!-- noMatchesTitle -->
+    <string name="compose_no_matches_title">No matches</string>
+    <!-- passwordLabel -->
+    <string name="compose_password_label">Vault password</string>
+    <!-- pinRequired -->
+    <string name="compose_pin_required">PIN required</string>
+    <!-- removeHardwareUnlock -->
+    <string name="compose_remove_hardware_unlock">Remove local hardware unlock</string>
+    <!-- restoreEncrypted -->
+    <string name="compose_restore_encrypted">Restore encrypted backup</string>
+    <!-- searchHint -->
+    <string name="compose_search_hint">Search vault</string>
+    <!-- settingsTools -->
+    <string name="compose_settings_tools">Display and security</string>
+    <!-- storageLocation -->
+    <string name="compose_storage_location">Portable storage location</string>
+    <!-- tagChipUntagged -->
+    <string name="compose_tag_chip_untagged">Untagged</string>
+    <!-- tagRuleAll -->
+    <string name="compose_tag_rule_all">Rule: All tags</string>
+    <!-- tagRuleAny -->
+    <string name="compose_tag_rule_any">Rule: Any tag</string>
+    <!-- tagRuleSingle -->
+    <string name="compose_tag_rule_single">Rule: One tag</string>
+    <!-- unlockTitle -->
+    <string name="compose_unlock_title">Unlock OfflineOTP</string>
+    <!-- unlocking -->
+    <string name="compose_unlocking">Unlocking…</string>
+</resources>

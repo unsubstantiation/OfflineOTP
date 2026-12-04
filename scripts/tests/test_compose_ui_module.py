@@ -70,12 +70,19 @@ def android_strings():
 
 
 def kotlin_label_map(constant_function):
-    """The `case -> "label"` pairs inside one `when` in VaultStrings.kt."""
+    """The `case -> label` pairs inside one `when` in VaultStrings.kt, labels resolved.
+
+    The tab and sort labels became catalogue fields so a host can translate them: the `when` now
+    answers `-> categoryOtp` and the wording is `val categoryOtp = "OTP"`, which the Android mapper
+    points at `tab_otp`. Resolving the field keeps these parity checks about the text the user sees.
+    """
     source = (MODEL_MAIN / "vault/VaultStrings.kt").read_text(encoding="utf-8")
     start = source.index(f"fun {constant_function}(")
     body = source[start:]
     body = body[:body.index("\n    }")]
-    return {key: label for key, label in re.findall(r"(\w+)\s*->\s*\"([^\"]*)\"", body)}
+    defaults = dict(re.findall(r'val (\w+): String = "([^"]*)"', source))
+    pairs = re.findall(r"(\w+)\s*->\s*(?:\"([^\"]*)\"|(\w+))", body)
+    return {key: (literal or defaults[field]) for key, literal, field in pairs}
 
 
 # Chunk 9: assertions follow adapters into the sole portable card/list renderer.
@@ -758,8 +765,9 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertIn('<integer name="settings_default_auth_inactivity_delay">600</integer>', android_values)
 
     def test_shared_custom_period_uses_android_localization_and_privacy_gating(self):
-        activity = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/MainActivity.kt").read_text()
-        self.assertIn("getString(R.string.format_custom_period, seconds)", activity)
+        # The period unit is formatted by the catalogue's Android face, not by the Activity.
+        mapper = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/ui/AndroidVaultStrings.kt").read_text()
+        self.assertIn("getString(R.string.format_custom_period, seconds)", mapper)
         widgets = (UI_MAIN / "vault/VaultComponents.kt").read_text() + card_render_chain()
         shared_widgets = (UI_FOUNDATION / "vault/SharedVaultComponents.kt").read_text() + card_render_chain()
         self.assertIn("card.customPeriodSeconds?.takeIf { card.detailsVisible }", widgets)
