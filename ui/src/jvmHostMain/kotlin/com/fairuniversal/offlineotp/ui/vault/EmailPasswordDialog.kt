@@ -16,7 +16,8 @@ fun EmailPasswordDialog(
     failed: Boolean,
     onSubmit: (EmailPasswordInput) -> Unit,
     onDismiss: () -> Unit,
-    errorText: String? = null
+    errorText: String? = null,
+    strings: EmailDialogStrings = EmailDialogStrings()
 ) {
     var input by remember(inputKey) { mutableStateOf(initial.withoutSecrets()) }
     SharedEmailPasswordDialog(
@@ -24,6 +25,7 @@ fun EmailPasswordDialog(
         initial = PortableEmailPasswordDraft(incoming = input.incoming, outgoing = input.outgoing),
         failed = failed,
         errorText = errorText,
+        strings = strings,
         visualTransformation = PasswordVisualTransformation(),
         onSubmit = { draft ->
             val submitted = EmailPasswordInput(incoming = draft.incoming, outgoing = draft.outgoing)

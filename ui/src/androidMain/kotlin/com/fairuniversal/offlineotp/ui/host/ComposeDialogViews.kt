@@ -29,6 +29,7 @@ import com.fairuniversal.offlineotp.ui.vault.CheckboxConfirmationDialog
 import com.fairuniversal.offlineotp.ui.vault.EmailDetailsDialog
 import com.fairuniversal.offlineotp.ui.vault.EmailImportDialog
 import com.fairuniversal.offlineotp.ui.vault.EmailPasswordDialog
+import com.fairuniversal.offlineotp.ui.vault.EmailDialogStrings
 import com.fairuniversal.offlineotp.ui.vault.EmailPasswordInput
 import com.fairuniversal.offlineotp.ui.vault.EmailSettingsDialog
 import com.fairuniversal.offlineotp.ui.vault.EmailSettingsInput
@@ -455,7 +456,8 @@ class EmailPasswordComposeView(
     activity: Activity,
     private val initial: EmailPasswordInput,
     private val onSubmit: (EmailPasswordInput) -> String?,
-    private val onDismiss: () -> Unit
+    private val onDismiss: () -> Unit,
+    private val strings: EmailDialogStrings = EmailDialogStrings()
 ) : ComposeDialogHost(activity) {
 
     init {
@@ -471,6 +473,7 @@ class EmailPasswordComposeView(
                 initial = initial,
                 failed = errorText != null,
                 errorText = errorText,
+                strings = strings,
                 onSubmit = { input ->
                     val error = onSubmit(input)
                     if (error == null) onDismiss() else errorText = error

@@ -38,7 +38,8 @@ fun SharedEmailEditDialog(
     onManageTags: (() -> Unit)? = null,
     onViewDetails: (() -> Unit)? = null,
     onDelete: (() -> Unit)? = null,
-    busy: Boolean = false
+    busy: Boolean = false,
+    strings: EmailDialogStrings = EmailDialogStrings()
 ) {
     var input by remember(inputKey) { mutableStateOf(initial) }
     var pickingThumbnail by remember(inputKey) { mutableStateOf(false) }
@@ -50,7 +51,7 @@ fun SharedEmailEditDialog(
     }
     AlertDialog(
         onDismissRequest = { dismiss() },
-        title = { Text("Edit email entry") },
+        title = { Text(strings.editTitle) },
         text = {
             if (pickingThumbnail && artworkPicker != null) {
                 artworkPicker(
@@ -63,19 +64,19 @@ fun SharedEmailEditDialog(
                 )
             } else Column(Modifier.verticalScroll(rememberScrollState())) {
                 Text(PortableInputBounds.EMAIL_EDIT_WARNING)
-                SharedEmailEditText("Issuer", input.issuer, !busy) { if (!busy) input = input.copy(issuer = it) }
-                SharedEmailEditText("Account", input.label, !busy) { if (!busy) input = input.copy(label = it) }
-                SharedEmailEditText("Password", input.hiddenLabel, !busy) { if (!busy) input = input.copy(hiddenLabel = it) }
-                SharedEmailEditText("Tags (one per line)", input.tags, !busy) { if (!busy) input = input.copy(tags = it) }
+                SharedEmailEditText(strings.issuer, input.issuer, !busy) { if (!busy) input = input.copy(issuer = it) }
+                SharedEmailEditText(strings.account, input.label, !busy) { if (!busy) input = input.copy(label = it) }
+                SharedEmailEditText(strings.passwordField, input.hiddenLabel, !busy) { if (!busy) input = input.copy(hiddenLabel = it) }
+                SharedEmailEditText(strings.tagsField, input.tags, !busy) { if (!busy) input = input.copy(tags = it) }
                 if (canChooseArtwork) {
-                    Text("Artwork: ${input.thumbnail.ifEmpty { "Keep current" }}")
-                    ForestTextAction("Choose artwork", enabled = !busy, onClick = { pickingThumbnail = true })
+                    Text(strings.artworkLabel(input.thumbnail.ifEmpty { strings.keepCurrent }))
+                    ForestTextAction(strings.chooseArtwork, enabled = !busy, onClick = { pickingThumbnail = true })
                 }
-                SharedEmailRecordFields("Incoming account", input.account, !busy) {
+                SharedEmailRecordFields(strings, strings.incomingAccount, input.account, !busy) {
                     if (!busy) input = input.copy(account = it)
                 }
                 input.identities.forEachIndexed { index, fields ->
-                    SharedEmailRecordFields("SMTP identity #${index + 1}", fields, !busy) { updated ->
+                    SharedEmailRecordFields(strings, strings.identityTitle(index + 1), fields, !busy) { updated ->
                         if (!busy) input = input.copy(
                             identities = input.identities.mapIndexed { i, old ->
                                 if (i == index) updated else old
@@ -85,7 +86,7 @@ fun SharedEmailEditDialog(
                 }
                 if (onManageTags != null) {
                     ForestTextAction(
-                        text = "Manage tags",
+                        text = strings.manageTags,
                         enabled = !busy,
                         onClick = {
                             input = PortableEmailEditDraft()
@@ -95,7 +96,7 @@ fun SharedEmailEditDialog(
                 }
                 if (onViewDetails != null) {
                     ForestTextAction(
-                        text = "View details",
+                        text = strings.viewDetails,
                         enabled = !busy,
                         onClick = {
                             input = PortableEmailEditDraft()
@@ -105,7 +106,7 @@ fun SharedEmailEditDialog(
                 }
                 if (onDelete != null) {
                     ForestTextAction(
-                        text = "Delete",
+                        text = strings.deleteAction,
                         enabled = !busy,
                         color = ForestPalette.warning,
                         onClick = {
@@ -118,21 +119,21 @@ fun SharedEmailEditDialog(
             }
         },
         confirmButton = {
-            ForestTextAction(if (busy) "Saving…" else "Save", enabled = !busy && !pickingThumbnail, onClick = {
+            ForestTextAction(if (busy) strings.saving else strings.save, enabled = !busy && !pickingThumbnail, onClick = {
                 val submitted = input
                 input = input.withoutSecrets()
                 onSubmit(submitted)
             })
         },
         dismissButton = {
-            ForestTextAction("Cancel", onClick = { dismiss() })
+            ForestTextAction(strings.cancel, onClick = { dismiss() })
         }
     )
     if (pickingThumbnail && artworkPicker == null && thumbnailNames.isNotEmpty()) {
         SharedThumbnailPickerDialog(
             selected = input.thumbnail,
             catalogNames = thumbnailNames,
-            unchangedLabel = "Keep current artwork",
+            unchangedLabel = strings.keepCurrentArtwork,
             artwork = artwork,
             onSelect = { chosen ->
                 if (!busy) input = input.copy(thumbnail = chosen.ifEmpty { initial.thumbnail })
@@ -145,6 +146,7 @@ fun SharedEmailEditDialog(
 
 @Composable
 private fun SharedEmailRecordFields(
+    strings: EmailDialogStrings,
     title: String,
     fields: List<PortableEmailField>,
     enabled: Boolean,
@@ -156,30 +158,30 @@ private fun SharedEmailRecordFields(
             change(PortableEmailField.updated(fields, index, value))
         }
         when {
-            field.name == "encryption" -> EmailChoiceField("Encryption", field.value, EMAIL_ENCRYPTION_OPTIONS, enabled, ::update)
-            field.name == "protocol" -> EmailChoiceField("Protocol", field.value, EMAIL_PROTOCOL_OPTIONS, enabled, ::update)
+            field.name == "encryption" -> EmailChoiceField(strings.encryptionField, field.value, EMAIL_ENCRYPTION_OPTIONS, enabled, ::update)
+            field.name == "protocol" -> EmailChoiceField(strings.protocolField, field.value, EMAIL_PROTOCOL_OPTIONS, enabled, ::update)
             field.kind == PortableEmailField.KIND_BOOLEAN -> EmailChoiceField(
                 field.name,
                 field.value,
-                listOf("true" to "Yes", "false" to "No"),
+                listOf("true" to strings.yes, "false" to strings.no),
                 enabled,
                 ::update
             )
             field.name == "password" -> {
                 var show by remember { mutableStateOf(false) }
                 if (show) {
-                    SharedEmailEditText("Password / token", field.value, enabled, ::update)
+                    SharedEmailEditText(strings.passwordToken, field.value, enabled, ::update)
                 } else {
                     OutlinedTextField(
                         enabled = enabled,
                         value = field.value,
                         onValueChange = { if (it.length <= PortableInputBounds.MAX_EMAIL_BYTES) update(it) },
-                        label = { Text("Password / token") },
+                        label = { Text(strings.passwordToken) },
                         visualTransformation = PasswordVisualTransformation()
                     )
                 }
                 ForestTextAction(
-                    if (show) "Hide password" else "Show password",
+                    if (show) strings.hidePassword else strings.showPassword,
                     enabled = enabled,
                     onClick = { show = !show }
                 )

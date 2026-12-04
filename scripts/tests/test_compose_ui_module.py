@@ -614,7 +614,7 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertNotIn("EntriesCardAdapter", activity)
         self.assertNotIn("RecyclerView", activity)
         self.assertNotIn("touchHelperCallback", activity)
-        self.assertIn("VaultComposeView(this", activity)
+        self.assertIn("VaultComposeView(\n                this, strings, VaultActions()", activity)
         self.assertIn("view.render(published.state, VaultActions(", activity)
         self.assertIn("composeVaultGeneration != generation", activity)
         self.assertIn("val appearance = controller.composeAppearance()", activity)
@@ -1358,7 +1358,9 @@ class ComposeUiWiringTest(unittest.TestCase):
 
         email_edit = (UI_FOUNDATION / "vault/SharedEmailEditDialog.kt").read_text(encoding="utf-8")
         self.assertIn("onViewDetails: (() -> Unit)? = null", email_edit)
-        self.assertIn('text = "View details"', email_edit)
+        # The email editor takes its action words from `EmailDialogStrings`; the other two still
+        # carry the literal, which is why they are the next slices of this work.
+        self.assertIn("text = strings.viewDetails", email_edit)
 
         password_edit = (UI_FOUNDATION / "vault/SharedPasswordEntryDialog.kt").read_text(encoding="utf-8")
         self.assertIn("onExportArchive: (() -> Unit)? = null", password_edit)
@@ -1384,7 +1386,8 @@ class ComposeUiWiringTest(unittest.TestCase):
         ):
             src = (UI_FOUNDATION / rel).read_text(encoding="utf-8")
             self.assertIn("onManageTags: (() -> Unit)? = null", src)
-            self.assertIn('text = "Manage tags"', src)
+            expected = "text = strings.manageTags" if "Email" in rel else 'text = "Manage tags"'
+            self.assertIn(expected, src)
 
         password_edit = (UI_FOUNDATION / "vault/SharedPasswordEntryDialog.kt").read_text(encoding="utf-8")
         self.assertIn("onViewDetails: (() -> Unit)? = null", password_edit)

@@ -38,7 +38,9 @@ class VaultComposeView(
     private val strings: VaultStrings,
     actions: VaultActions,
     private val appearance: VaultAppearance = VaultAppearance(),
-    artworkLoader: ((String) -> Bitmap?)? = null
+    artworkLoader: ((String) -> Bitmap?)? = null,
+    /** Wording for the shared email editor this view opens; a host with translations passes its own. */
+    private val emailStrings: EmailDialogStrings = EmailDialogStrings()
 ) : AbstractComposeView(context) {
 
     private val artwork: VaultArtwork? = artworkLoader?.let { loader ->
@@ -394,7 +396,7 @@ class VaultComposeView(
                         if (failure == null) clearEntryEditor() else editError = failure
                     }
                 }
-            }, onDismiss = { clearEntryEditor() }, artwork = artwork, onManageTags = email.onManageTags, onViewDetails = email.onViewDetails, onDelete = email.onDelete)
+            }, onDismiss = { clearEntryEditor() }, artwork = artwork, onManageTags = email.onManageTags, onViewDetails = email.onViewDetails, onDelete = email.onDelete, strings = emailStrings)
         }
         val password = passwordEditor
         if (password != null) ForestTheme {

@@ -40,6 +40,7 @@ import com.fairuniversal.offlineotp.Utilities.VaultSession
 import com.fairuniversal.offlineotp.Utilities.VaultWriteResult
 import com.fairuniversal.offlineotp.ui.host.ComposeDialogHost
 import com.fairuniversal.offlineotp.ui.host.EmailDetailsComposeView
+import com.fairuniversal.offlineotp.ui.AndroidEmailDialogStrings
 import com.fairuniversal.offlineotp.ui.host.EmailPasswordComposeView
 import com.fairuniversal.offlineotp.ui.host.EmailSettingsComposeView
 import com.fairuniversal.offlineotp.ui.host.EntryCopyComposeView
@@ -608,6 +609,7 @@ class AndroidVaultController(
         val dialog = EmailPasswordComposeView(
             activity = activity,
             initial = initial,
+            strings = AndroidEmailDialogStrings.of(activity),
             onSubmit = { input ->
                 synchronized(VaultSession.MutationLock) {
                     val actual = target.resolve(entries, VaultSession.generation())

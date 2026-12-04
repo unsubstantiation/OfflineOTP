@@ -5251,3 +5251,50 @@ Still open from the audit's P1: the ~400 literals inside `ui-foundation` composa
 larger chunk — the catalogue cannot translate a string the component hard-codes), the 65 unreferenced
 `values-*/` names, and the iPhone's own face of the catalogue, which travels in the portable state the
 Swift host builds and belongs to the iOS cutover.
+
+### Chunk 9b, 2026-11-20 — the shared email editor takes its words from the host, not from literals
+
+`ui-foundation` cannot see `VaultStrings`: the module's own build file says so in its first line
+("No dependency on :core, :ui-model or :ui"), and that boundary is what keeps it buildable as a native
+framework for iOS. The consequence was that its dialogs hard-coded every word. The two email editors
+were the worst offenders a user actually meets — the vault's email entry editor and its password/token
+editor — at 25 English literals between them, in an app that ships thirty-two translations.
+
+The module already had the pattern for this (`UnlockStrings`: a small data class declared beside the
+screens, English defaults, resolved by the host), so the email dialogs got the same one rather than a
+new dependency: `EmailDialogStrings`, 30 messages including three formatters. The formatters matter
+more than they look — `Outgoing #2 password / token` and `SMTP identity #1` put the number in an
+English position, so the number travels as a parameter and the resource owns the surrounding text.
+
+- Both dialogs now read every visible word from `strings.*`; no `Text("` and no
+  `ForestTextAction("` literal is left in either file. The picker's "keep current artwork" label, the
+  yes/no choice field, the show/hide password toggle and the artwork line moved with them.
+- The wrappers in `:ui` forward a value (`EmailEditDialog`, `EmailPasswordDialog`, the
+  `EmailPasswordComposeView` host, and `VaultComposeView`'s new `emailStrings` parameter, appended
+  after `artworkLoader` so no positional call site changed).
+- `AndroidEmailDialogStrings.of(context)` is the Android face, beside `AndroidVaultStrings`. Six of its
+  thirty fields reuse resources the app already had (`button_save`, `button_cancel`, `label_issuer`,
+  `label_label`, `yes`, `no`) instead of copying the English; the other twenty-four are
+  `compose_email_*` names in `values/strings_compose.xml`, with the format ones carrying `%1$d`/`%1$s`.
+- Desktop and the previews keep `EmailDialogStrings()` — same text as before, byte for byte.
+
+Guards: `scripts/tests/test_email_dialog_strings.py` (15). Fields ≡ mapped fields; every mapped
+resource exists and its English still equals the default; each formatter's fixed text survives both
+in the Kotlin default and in the resource, which must carry a placeholder; the two dialogs contain no
+visible literal; the wrappers and both app call sites forward a resolved value and no other app source
+constructs `EmailDialogStrings(`; the six reused names stay reused. Three older guards that had pinned
+the literals were retargeted, not deleted — one of them now distinguishes the email editor (converted)
+from the manual-entry and password editors (still literal, and the next slices).
+
+Evidence: `compile-ui` 411, `compile-desktop` 487 (485 pass, 2 skipped), `run.sh` all checks passed,
+Python 1152 (3 skipped, +15). The sandbox again earned its keep: `EmailDialogStrings.kt` had to be
+added to `APP_SOURCES` before the jvmHostMain wrappers would compile, and the R stub was regenerated.
+
+Not evidenced: no Android build, no device, no desktop window. The wording is checked as text and as
+resource names; nothing here proves the dialog *looks* right in a right-to-left language, and the
+`field.name` labels that come straight from the stored data (`host`, `port`, `username`) still render
+their raw keys — that mapping needs a decision, not a rename.
+
+Next slices of the same rule: `SharedEmailSettingsDialog` (15 literals, the multi-identity editor),
+the manual-entry and password editors (which still carry "Manage tags", "View details",
+"Export archive"), and then the vault's remaining dialogs.

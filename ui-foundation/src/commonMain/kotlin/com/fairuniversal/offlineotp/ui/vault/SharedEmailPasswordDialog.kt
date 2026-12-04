@@ -29,6 +29,7 @@ fun SharedEmailPasswordDialog(
     failed: Boolean,
     errorText: String? = null,
     busy: Boolean = false,
+    strings: EmailDialogStrings = EmailDialogStrings(),
     visualTransformation: VisualTransformation = PasswordVisualTransformation(),
     onSubmit: (PortableEmailPasswordDraft) -> Unit,
     onDismiss: () -> Unit
@@ -40,16 +41,16 @@ fun SharedEmailPasswordDialog(
     }
     AlertDialog(
         onDismissRequest = { dismiss() },
-        title = { Text("Change email passwords / tokens") },
+        title = { Text(strings.passwordTitle) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Text(PortableInputBounds.EMAIL_EDIT_WARNING)
-                Text("Leave a field blank to keep its stored credential.")
-                SharedCredentialField("Incoming password / token", input.incoming, visualTransformation, !busy) {
+                Text(strings.passwordHint)
+                SharedCredentialField(strings.incomingCredential, input.incoming, visualTransformation, !busy) {
                     input = input.copy(incoming = it)
                 }
                 input.outgoing.forEachIndexed { index, value ->
-                    val label = if (index == 0) "Outgoing password / token" else "Outgoing #${index + 1} password / token"
+                    val label = strings.outgoingCredential(index + 1)
                     SharedCredentialField(label, value, visualTransformation, !busy) { next ->
                         input = input.copy(
                             outgoing = input.outgoing.mapIndexed { i, old -> if (i == index) next else old }
@@ -57,18 +58,18 @@ fun SharedEmailPasswordDialog(
                     }
                 }
                 val failureMessage = errorText
-                    ?: if (failed) "Could not save email credentials. Original entry retained; re-enter changes to retry." else null
+                    ?: if (failed) strings.passwordFailure else null
                 SharedStatusMessage(failureMessage)
             }
         },
         confirmButton = {
-            ForestTextAction(if (busy) "Saving…" else "Save", enabled = !busy, onClick = {
+            ForestTextAction(if (busy) strings.saving else strings.save, enabled = !busy, onClick = {
                 val submitted = input
                 input = input.withoutSecrets(); onSubmit(submitted)
             })
         },
         dismissButton = {
-            ForestTextAction("Cancel", onClick = { dismiss() })
+            ForestTextAction(strings.cancel, onClick = { dismiss() })
         }
     )
 }

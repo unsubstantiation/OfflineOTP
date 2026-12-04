@@ -105,4 +105,29 @@
     <string name="compose_unlock_title">Unlock OfflineOTP</string>
     <!-- unlocking -->
     <string name="compose_unlocking">Unlocking…</string>
+    <!-- The shared email dialogs (`EmailDialogStrings`). -->
+    <string name="compose_email_saving">Saving…</string>
+    <string name="compose_email_password_title">Change email passwords / tokens</string>
+    <string name="compose_email_password_hint">Leave a field blank to keep its stored credential.</string>
+    <string name="compose_email_incoming_credential">Incoming password / token</string>
+    <string name="compose_email_password_failure">Could not save email credentials. Original entry retained; re-enter changes to retry.</string>
+    <string name="compose_email_outgoing_credential_first">Outgoing password / token</string>
+    <string name="compose_email_outgoing_credential">Outgoing #%1$d password / token</string>
+    <string name="compose_email_edit_title">Edit email entry</string>
+    <string name="compose_email_password_field">Password</string>
+    <string name="compose_email_tags_field">Tags (one per line)</string>
+    <string name="compose_email_artwork">Artwork: %1$s</string>
+    <string name="compose_email_keep_current">Keep current</string>
+    <string name="compose_email_keep_current_artwork">Keep current artwork</string>
+    <string name="compose_email_choose_artwork">Choose artwork</string>
+    <string name="compose_email_incoming_account">Incoming account</string>
+    <string name="compose_email_identity_title">SMTP identity #%1$d</string>
+    <string name="compose_email_manage_tags">Manage tags</string>
+    <string name="compose_email_view_details">View details</string>
+    <string name="compose_email_delete_action">Delete</string>
+    <string name="compose_email_password_token">Password / token</string>
+    <string name="compose_email_show_password">Show password</string>
+    <string name="compose_email_hide_password">Hide password</string>
+    <string name="compose_email_encryption_field">Encryption</string>
+    <string name="compose_email_protocol_field">Protocol</string>
 </resources>
