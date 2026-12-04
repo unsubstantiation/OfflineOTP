@@ -5582,3 +5582,40 @@ Not evidenced: no Android build, no device, no desktop window, no iPhone. The fo
 and this slice changed no layout, but nothing here proves the longer strings fit in a dialog on a phone
 or that the archive-size sentence reads correctly when a translation moves the number. And the count is
 still call sites, not sentences.
+
+### Chunk 10e, 2026-11-20 — the card-layout settings, and two words that live in another module (R1, fifth slice)
+
+`SharedCardLayoutDialog` is the densest shared settings surface — layout, label display, label size, token
+grouping, both tap gestures, the auto-hide delay, the thumbnail size and eight toggles — and every word of
+it was English. It now takes `SharedCardLayoutStrings` (38 members, four formatters: `sp(value)`,
+`dp(value)`, `seconds(value)` and `selected(label)`).
+
+The option words are shared rather than repeated: `Default` labels the layout, the label size and the
+grouping; `Nothing`, `Reveal or hide` and `Copy token` label both the single- and the double-tap lists.
+One field each, so a translator is asked once per word and cannot make the four copies disagree.
+
+**The finding.** Two of the labels this dialog shows are not written in the dialog at all:
+`PortableTapMode.revealTimeoutLabel` returns `Stay visible until hidden` / `12s`, and
+`PortableCardLayout.thumbnailSizeLabel` returns `Default` / `18 dp`. Both live in `:ui-contract`, which
+other screens also read, so no `ui-foundation` value could reach them. This slice splits the two jobs:
+the contract keeps the **normalisation** (`normalizeThumbnailSizeDp`), the dialog supplies the **words**
+(`strings.dp`, `strings.stayVisible`, `strings.seconds`). The defaults are byte-identical to what the
+helpers returned, and the guard records that the helpers still answer English for their other callers —
+recorded, not fixed, because migrating them changes a module other surfaces depend on and is its own
+decision. If someone does migrate them, the guard fails and the record has to be updated.
+
+After this slice: **136 visible literals in 30 files**. The next four are `SharedManualEntryDialog` (15),
+`AboutDialog` (13), `UriImportDialog` (10) and `HardwareTransportDialog` (7).
+
+Guards: `test_card_layout_strings.py` is new, 8 tests (no literal and no quoted prose in the dialog, every
+field referenced, the formatters take their numbers, the contract helpers still answer English and are no
+longer called for labels, no Android source builds the value). `test_shared_prose_literals.py` loses
+`SharedCardLayoutDialog` from the table. One older test asserted `ForestTextAction(text = "Save"` and now
+reads `strings.save`.
+
+Evidence: `compile-ui` 411 (+3 harness), `compile-desktop` 487 (485 pass, 2 skipped), `run.sh` "All
+sandbox checks passed.", Python **1214** (3 skipped, +8).
+
+Not evidenced: no Android build, no device, no desktop window. Settings screens are where translations
+overflow worst — eight toggles and five option lists in one scrollable dialog — and nothing here shows the
+German or Japanese strings fit. The count is still call sites.

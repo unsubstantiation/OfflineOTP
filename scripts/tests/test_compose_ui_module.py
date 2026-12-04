@@ -917,7 +917,7 @@ class ComposeUiWiringTest(unittest.TestCase):
         form = (UI_FOUNDATION / "vault/SharedCardLayoutDialog.kt").read_text()
         self.assertIn("Constants.CardLayouts.values()", adapter)
         self.assertIn("SharedCardLayoutDialog(", adapter)
-        self.assertIn('ForestTextAction(text = "Save"', form)
+        self.assertIn('ForestTextAction(text = strings.save', form)
 
     def test_email_details_rechecks_reveal_and_password_edit_is_reachable(self):
         host = (COMPOSE_HOST / "ComposeMain.kt").read_text()

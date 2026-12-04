@@ -64,7 +64,8 @@ fun SharedCardLayoutDialog(
     minimizeOnCopy: Boolean? = null,
     onSaveSelection: ((PortableCardDisplaySelection) -> Unit)? = null,
     busy: Boolean = false,
-    error: String? = null
+    error: String? = null,
+    strings: SharedCardLayoutStrings = SharedCardLayoutStrings()
 ) {
     var selected by remember(inputKey) { mutableStateOf(current) }
     var hideIssuerChecked by remember(inputKey) { mutableStateOf(hideIssuer == true) }
@@ -90,41 +91,41 @@ fun SharedCardLayoutDialog(
     var minimizeOnCopyChecked by remember(inputKey) { mutableStateOf(minimizeOnCopy == true) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(text = "Card layout") },
+        title = { Text(text = strings.title) },
         text = {
             ScrollableDialogBody {
-                Text(text = "Choose the Compose vault card layout. Saving keeps your current filter and revealed entries.")
+                Text(text = strings.note)
                 for (layout in PortableCardLayout.values()) {
                     val label = when (layout) {
-                        PortableCardLayout.DEFAULT -> "Default"
-                        PortableCardLayout.COMPACT -> "Compact"
-                        PortableCardLayout.FULL -> "Full"
+                        PortableCardLayout.DEFAULT -> strings.defaultOption
+                        PortableCardLayout.COMPACT -> strings.compact
+                        PortableCardLayout.FULL -> strings.full
                     }
                     ForestTextAction(
-                        text = if (selected == layout) "Selected: $label" else label,
+                        text = if (selected == layout) strings.selected(label) else label,
                         onClick = { selected = layout }
                     )
                 }
                 if (labelDisplay != null) {
                     Text(
-                        text = "Label display",
+                        text = strings.labelDisplay,
                         modifier = Modifier.padding(top = 8.dp)
                     )
                     for (mode in PortableLabelDisplay.values()) {
                         val label = when (mode) {
-                            PortableLabelDisplay.TRUNCATE -> "Truncate"
-                            PortableLabelDisplay.SCROLL -> "Scroll"
-                            PortableLabelDisplay.MULTILINE -> "Multiline"
+                            PortableLabelDisplay.TRUNCATE -> strings.truncate
+                            PortableLabelDisplay.SCROLL -> strings.scroll
+                            PortableLabelDisplay.MULTILINE -> strings.multiline
                         }
                         ForestTextAction(
-                            text = if (selectedLabelDisplay == mode) "Selected: $label" else label,
+                            text = if (selectedLabelDisplay == mode) strings.selected(label) else label,
                             onClick = { selectedLabelDisplay = mode }
                         )
                     }
                 }
                 if (labelSizeSp != null) {
                     Text(
-                        text = "Label size",
+                        text = strings.labelSize,
                         modifier = Modifier.padding(top = 8.dp)
                     )
                     val sizeOptions = buildList {
@@ -134,68 +135,68 @@ fun SharedCardLayoutDialog(
                         }
                     }.sorted()
                     for (size in sizeOptions) {
-                        val label = if (size <= 0) "Default" else "$size sp"
+                        val label = if (size <= 0) strings.defaultOption else strings.sp(size)
                         ForestTextAction(
-                            text = if (selectedLabelSizeSp == size) "Selected: $label" else label,
+                            text = if (selectedLabelSizeSp == size) strings.selected(label) else label,
                             onClick = { selectedLabelSizeSp = size }
                         )
                     }
                 }
                 if (onSaveDisplay != null || onSaveCardDisplay != null || onSaveFullDisplay != null || onSaveCompleteDisplay != null || onSaveSelection != null) {
                     Text(
-                        text = "Token grouping",
+                        text = strings.tokenGrouping,
                         modifier = Modifier.padding(top = 8.dp)
                     )
                     val groupOptions = buildList<Pair<Int?, String>> {
-                        if (allowDefaultGrouping) add(null to "Default")
-                        add(0 to "Don't split")
-                        add(2 to "After two characters")
-                        add(3 to "After three characters")
+                        if (allowDefaultGrouping) add(null to strings.defaultOption)
+                        add(0 to strings.dontSplit)
+                        add(2 to strings.afterTwo)
+                        add(3 to strings.afterThree)
                     }
                     for ((size, label) in groupOptions) {
                         ForestTextAction(
-                            text = if (selectedGroupSize == size) "Selected: $label" else label,
+                            text = if (selectedGroupSize == size) strings.selected(label) else label,
                             onClick = { selectedGroupSize = size }
                         )
                     }
                 }
                 if (tapSingle != null) {
                     Text(
-                        text = "Single tap on card",
+                        text = strings.singleTap,
                         modifier = Modifier.padding(top = 8.dp)
                     )
                     for (mode in PortableTapMode.values()) {
                         val label = when (mode) {
-                            PortableTapMode.NOTHING -> "Nothing"
-                            PortableTapMode.REVEAL -> "Reveal or hide"
-                            PortableTapMode.COPY -> "Copy token"
+                            PortableTapMode.NOTHING -> strings.nothing
+                            PortableTapMode.REVEAL -> strings.revealOrHide
+                            PortableTapMode.COPY -> strings.copyToken
                         }
                         ForestTextAction(
-                            text = if (selectedTapSingle == mode) "Selected: $label" else label,
+                            text = if (selectedTapSingle == mode) strings.selected(label) else label,
                             onClick = { selectedTapSingle = mode }
                         )
                     }
                 }
                 if (tapDouble != null) {
                     Text(
-                        text = "Double tap on card",
+                        text = strings.doubleTap,
                         modifier = Modifier.padding(top = 8.dp)
                     )
                     for (mode in PortableTapMode.values()) {
                         val label = when (mode) {
-                            PortableTapMode.NOTHING -> "Nothing"
-                            PortableTapMode.REVEAL -> "Reveal or hide"
-                            PortableTapMode.COPY -> "Copy token"
+                            PortableTapMode.NOTHING -> strings.nothing
+                            PortableTapMode.REVEAL -> strings.revealOrHide
+                            PortableTapMode.COPY -> strings.copyToken
                         }
                         ForestTextAction(
-                            text = if (selectedTapDouble == mode) "Selected: $label" else label,
+                            text = if (selectedTapDouble == mode) strings.selected(label) else label,
                             onClick = { selectedTapDouble = mode }
                         )
                     }
                 }
                 if (tapToRevealTimeoutSeconds != null) {
                     Text(
-                        text = "Auto-hide revealed codes",
+                        text = strings.autoHide,
                         modifier = Modifier.padding(top = 8.dp)
                     )
                     val timeoutOptions = buildList {
@@ -205,9 +206,9 @@ fun SharedCardLayoutDialog(
                         }
                     }.sorted()
                     for (seconds in timeoutOptions) {
-                        val label = PortableTapMode.revealTimeoutLabel(seconds)
+                        val label = if (seconds <= 0) strings.stayVisible else strings.seconds(seconds)
                         ForestTextAction(
-                            text = if (selectedRevealTimeoutSeconds == seconds) "Selected: $label" else label,
+                            text = if (selectedRevealTimeoutSeconds == seconds) strings.selected(label) else label,
                             onClick = { selectedRevealTimeoutSeconds = seconds }
                         )
                     }
@@ -225,7 +226,7 @@ fun SharedCardLayoutDialog(
                             checked = hideIssuerChecked,
                             onCheckedChange = { hideIssuerChecked = it }
                         )
-                        Text(text = "Hide issuer label on cards")
+                        Text(text = strings.hideIssuer)
                     }
                 }
                 if (showPreviousToken != null) {
@@ -241,7 +242,7 @@ fun SharedCardLayoutDialog(
                             checked = showPreviousChecked,
                             onCheckedChange = { showPreviousChecked = it }
                         )
-                        Text(text = "Show previous code when revealed")
+                        Text(text = strings.showPrevious)
                     }
                 }
                 if (showIndividualCountdowns != null) {
@@ -257,7 +258,7 @@ fun SharedCardLayoutDialog(
                             checked = showIndividualChecked,
                             onCheckedChange = { showIndividualChecked = it }
                         )
-                        Text(text = "Show individual countdown timers")
+                        Text(text = strings.individualCountdowns)
                     }
                 }
                 if (showThumbnails != null) {
@@ -273,12 +274,12 @@ fun SharedCardLayoutDialog(
                             checked = showThumbnailsChecked,
                             onCheckedChange = { showThumbnailsChecked = it }
                         )
-                        Text(text = "Show entry thumbnails")
+                        Text(text = strings.showThumbnails)
                     }
                 }
                 if (thumbnailSizeDp != null && showThumbnailsChecked) {
                     Text(
-                        text = "Thumbnail size",
+                        text = strings.thumbnailSize,
                         modifier = Modifier.padding(top = 8.dp)
                     )
                     val thumbSizeOptions = buildList {
@@ -288,9 +289,10 @@ fun SharedCardLayoutDialog(
                         }
                     }.sorted()
                     for (dpValue in thumbSizeOptions) {
-                        val label = PortableCardLayout.thumbnailSizeLabel(dpValue)
+                        val sizeDp = PortableCardLayout.normalizeThumbnailSizeDp(dpValue)
+                        val label = if (sizeDp <= 0) strings.defaultOption else strings.dp(sizeDp)
                         ForestTextAction(
-                            text = if (selectedThumbnailSizeDp == dpValue) "Selected: $label" else label,
+                            text = if (selectedThumbnailSizeDp == dpValue) strings.selected(label) else label,
                             onClick = { selectedThumbnailSizeDp = dpValue }
                         )
                     }
@@ -308,7 +310,7 @@ fun SharedCardLayoutDialog(
                             checked = highlightExpiringChecked,
                             onCheckedChange = { highlightExpiringChecked = it }
                         )
-                        Text(text = "Highlight expiring codes")
+                        Text(text = strings.highlightExpiring)
                     }
                 }
                 if (hideGlobalTimeout != null) {
@@ -324,7 +326,7 @@ fun SharedCardLayoutDialog(
                             checked = hideGlobalTimeoutChecked,
                             onCheckedChange = { hideGlobalTimeoutChecked = it }
                         )
-                        Text(text = "Hide global timeout bar")
+                        Text(text = strings.hideGlobalBar)
                     }
                 }
                 if (focusSearchOnStart != null) {
@@ -340,7 +342,7 @@ fun SharedCardLayoutDialog(
                             checked = focusSearchChecked,
                             onCheckedChange = { focusSearchChecked = it }
                         )
-                        Text(text = "Focus search on unlock")
+                        Text(text = strings.focusSearch)
                     }
                 }
                 if (minimizeOnCopy != null) {
@@ -356,15 +358,15 @@ fun SharedCardLayoutDialog(
                             checked = minimizeOnCopyChecked,
                             onCheckedChange = { minimizeOnCopyChecked = it }
                         )
-                        Text(text = "Minimize window after copying")
+                        Text(text = strings.minimizeOnCopy)
                     }
                 }
-                if (failed) SharedStatusMessage(error ?: "Could not save the layout. The current layout has not changed.")
-                if (busy) Text(text = "Saving…")
+                if (failed) SharedStatusMessage(error ?: strings.saveFailed)
+                if (busy) Text(text = strings.saving)
             }
         },
         confirmButton = {
-            ForestTextAction(text = "Save", enabled = !busy, onClick = {
+            ForestTextAction(text = strings.save, enabled = !busy, onClick = {
                 when {
                     onSaveSelection != null -> onSaveSelection(
                         PortableCardDisplaySelection(
@@ -421,6 +423,6 @@ fun SharedCardLayoutDialog(
                 }
             })
         },
-        dismissButton = { ForestTextAction(text = "Cancel", onClick = onDismiss) }
+        dismissButton = { ForestTextAction(text = strings.cancel, onClick = onDismiss) }
     )
 }
