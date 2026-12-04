@@ -50,6 +50,7 @@ import com.fairuniversal.offlineotp.ui.vault.PasswordChangeDialog
 import com.fairuniversal.offlineotp.ui.vault.PasswordExportDialog
 import com.fairuniversal.offlineotp.ui.vault.PasswordImportDialog
 import com.fairuniversal.offlineotp.ui.vault.PreferencesImportDialog
+import com.fairuniversal.offlineotp.ui.vault.PreferencesImportStrings
 import com.fairuniversal.offlineotp.ui.vault.QrCodeDialog
 import com.fairuniversal.offlineotp.ui.vault.SharedEntryPinDialog
 import com.fairuniversal.offlineotp.ui.vault.StorageLocationDialog
@@ -701,7 +702,8 @@ class PreferencesImportComposeView(
     private val skipped: Int,
     private val applyDetail: String,
     private val onConfirm: () -> Unit,
-    private val onDismiss: () -> Unit
+    private val onDismiss: () -> Unit,
+    private val strings: PreferencesImportStrings
 ) : ComposeDialogHost(activity) {
 
     private var consumed = false
@@ -731,7 +733,8 @@ class PreferencesImportComposeView(
                 onConfirm = ::confirm,
                 onDismiss = ::cancel,
                 platformName = "Android",
-                applyDetail = applyDetail
+                applyDetail = applyDetail,
+                strings = strings
             )
         }
     }

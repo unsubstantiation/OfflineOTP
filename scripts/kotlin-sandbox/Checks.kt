@@ -9999,7 +9999,8 @@ fun main() {
         var imports = 0
         var cancellations = 0
         fun prompt() = com.fairuniversal.offlineotp.ui.host.PreferencesImportComposeView(
-            android.app.Activity(), 1, 0, "Apply", { imports++ }, { cancellations++ })
+            android.app.Activity(), 1, 0, "Apply", { imports++ }, { cancellations++ },
+            com.fairuniversal.offlineotp.ui.vault.PreferencesImportStrings())
         val accepted = prompt()
         accepted.confirm(); accepted.confirm(); accepted.cancel()
         expect(imports == 1 && cancellations == 0, { "import confirmation replayed" })

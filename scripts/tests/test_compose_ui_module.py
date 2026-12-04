@@ -834,7 +834,9 @@ class ComposeUiWiringTest(unittest.TestCase):
             self.assertIn(f"plan.contains(PreferencesExport.{key})", host)
         self.assertIn("preferencesImporter.close()", host)
         form = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/PreferencesImportDialog.kt").read_text()
-        self.assertIn("A file may disable auto-lock", form)
+        self.assertIn("A file may disable auto-lock",
+                      (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/PreferencesImportStrings.kt").read_text())
+        self.assertIn("applyDetail ?: strings.applyDetail", form)
         self.assertIn("enabled = !busy && count != null && !failed", form)
         self.assertIn('platformName: String = "desktop"', form)
 

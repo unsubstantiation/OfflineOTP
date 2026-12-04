@@ -5875,3 +5875,36 @@ checks passed.", Python **1282** (3 skipped, +10), R stub up to date.
 Not evidenced: no Android build, no device. Nothing renders the dialog in a locale. The retry path that
 keeps the staged bytes alive until a successful read is a host concern with its own checks — this value
 changes none of it.
+
+### Chunk 10m, 2026-11-20 — the preferences import confirmation (R1, thirteenth slice)
+
+`PreferencesImportDialog` confirms a portable-preferences file before applying it: a title, the "only these
+settings" note, the reading line, the counted plan, the apply detail, the failure line, `Apply settings` and
+`Cancel`. Eight messages, now `PreferencesImportStrings` with `AndroidPreferencesImportStrings` behind it.
+
+Three things stayed *outside* the value and each has a reason:
+
+* the **platform name is an argument** to two formatters (`onlyLine(platformName)`,
+  `failureLine(platformName)`), because a preferences file is addressed to one client and only the host
+  knows which;
+* the **apply detail stays the host's** when it has one. Android resolves its own translated
+  `preferences_import_question_detail`, and iOS carries different settings (no card layout) so its own
+  wording is correct there. The dialog's parameter became `String?`, and the value's copy is the fallback;
+* **`failureText` still wins**, for a host that can name the problem safely.
+
+That third point is what made this slice cheap: the dialog already had the host-override shape, so moving
+the fallbacks into a value needed no new plumbing — only `?: strings.*` at the two places the override is
+consulted.
+
+Two sandbox hits, both from this slice's own edits rather than the migration rule: an import block
+rewritten by script ate the `/**` that opened the host file's KDoc, and `Checks.kt` built
+`PreferencesImportComposeView` positionally, so the new parameter had to go in by hand. Both were caught by
+the Kotlin gate, which is now the only place either could have been.
+
+After this slice: **66 visible literals in 22 files**; `compose_*` roster **230 → 237**.
+
+Evidence: `compile-ui` 411 (+3 harness), `compile-desktop` 487 (485 pass, 2 skipped), `run.sh` "All sandbox
+checks passed.", Python **1294** (3 skipped, +12), R stub up to date.
+
+Not evidenced: no Android build, no device. The count line has two placeholders (`%1$d`, `%2$d`); nothing
+here shows a translation keeps both numbers in a sensible order, and nothing renders the dialog.

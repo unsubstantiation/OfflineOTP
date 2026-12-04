@@ -47,7 +47,6 @@ REMAINING = {
     "vault/PasswordExportDialog.kt": 5,
     "vault/PortableVaultScreen.kt": 6,
     "vault/PreferencesExportDialog.kt": 1,
-    "vault/PreferencesImportDialog.kt": 6,
     "vault/SharedEmailAccountDialog.kt": 6,
     "vault/SharedEmailDetailsDialog.kt": 5,
     "vault/SharedEntryPinDialog.kt": 1,

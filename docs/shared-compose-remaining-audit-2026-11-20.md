@@ -125,7 +125,7 @@ the pattern now covers), after 10g **108 in 28** (About), after 10h **98 in 27**
 the first value with no Android face — Android's transport prompt is native, so no resource was added),
 after 10j **84 in 25** (the LinSCP import prompt), after 10k **78 in 24** (the camera capture prompt,
 the second value with no Android face — Android's scanner is native), after 10l **72 in 23** (the FairEmail
-backup import).
+backup import), after 10m **66 in 22** (the preferences import confirmation).
 
 A separate gap was found and closed alongside 10j: six shared files were compiled by no Kotlin gate at
 all, four of them dialogs (`CameraCaptureDialog`, `NewVaultRestoreDialog`, `AutomaticBackupDialog`,

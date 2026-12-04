@@ -295,4 +295,12 @@
     <string name="compose_email_import_failure">Could not import the backup. Check the password, format, file size, vault capacity and storage. Re-enter the password to retry.</string>
     <string name="compose_email_import_read_action">Read backup</string>
     <string name="compose_email_import_import_action">Import</string>
+    <!-- The shared portable-preferences import (`PreferencesImportStrings`). -->
+    <string name="compose_preferences_import_title">Import preferences</string>
+    <string name="compose_preferences_import_only">Only %1$s portable settings are imported. Vault entries, passwords and authentication material are not changed. Settings absent from the file keep their current values.</string>
+    <string name="compose_preferences_import_reading">Reading preferences…</string>
+    <string name="compose_preferences_import_ready">%1$d settings ready; %2$d unknown or disallowed settings skipped.</string>
+    <string name="compose_preferences_import_apply_detail">Apply updates the current sort, card layout and auto-lock timeout when included. A file may disable auto-lock; import only preferences you trust.</string>
+    <string name="compose_preferences_import_failure">Could not import preferences. Check the file\'s %1$s format, size and storage. Cancel to select another file.</string>
+    <string name="compose_preferences_import_apply_action">Apply settings</string>
 </resources>

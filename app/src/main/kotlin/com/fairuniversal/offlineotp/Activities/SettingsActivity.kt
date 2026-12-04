@@ -89,6 +89,7 @@ import com.fairuniversal.offlineotp.ui.host.ComposeDialogHost
 import com.fairuniversal.offlineotp.ui.host.DeleteConfirmationComposeView
 import com.fairuniversal.offlineotp.ui.host.PreferencesExportComposeView
 import com.fairuniversal.offlineotp.ui.host.EntryDetailsComposeView
+import com.fairuniversal.offlineotp.ui.AndroidPreferencesImportStrings
 import com.fairuniversal.offlineotp.ui.host.PreferencesImportComposeView
 import com.fairuniversal.offlineotp.ui.host.StorageLocationComposeView
 
@@ -1765,6 +1766,7 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
             count = preview.applied,
             skipped = preview.unknownKeys.size + preview.refusedKeys.size,
             applyDetail = getString(R.string.preferences_import_question_detail),
+            strings = AndroidPreferencesImportStrings.of(this),
             onConfirm = {
                 val owned = settingsConfirmationPrompt === dialogRef
                 if (owned && overviewSessionReady() && canGoBack && VaultSession.isCurrent(generation)) {
