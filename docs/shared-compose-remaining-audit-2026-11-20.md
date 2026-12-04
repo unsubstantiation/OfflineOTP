@@ -129,6 +129,14 @@ backup import), after 10m **66 in 22** (the preferences import confirmation), af
 browser/password-file import, whose two modes are four names rather than a glued-on "Selected: " prefix),
 after 10o **54 in 20** (the email-account form).
 
+**Chunk 10p completed that measurement.** The second table in `test_shared_prose_literals.py`
+(`ARGUMENT_PROSE`) counts the literals the wide pattern cannot see — helper arguments, `?:` fallbacks,
+default arguments, list items — and the corrected surface is **107 prose literals in 26 files**: 54 visible
+and 53 hidden. Two files (`HardwareEnrollmentDialog`, `SharedVaultEntryDialog`) had no entry in the narrow
+table at all and carry twelve messages between them. Every "remaining" figure above is therefore a lower
+bound; the direction of travel is true, the magnitude was not. The work list is now the pair of tables, and
+both may only shrink.
+
 A caution about this number, found in 10o: the wide count matches `Text(`, `ForestTextAction(` and
 `EntryInputField(` only, so a dialog whose labels are arguments to a private `SharedEmailField("…")`
 helper counts as six while carrying thirty-two strings. Chunk 10o moved the number by six and removed

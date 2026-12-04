@@ -5978,3 +5978,49 @@ checks passed.", Python **1314** (3 skipped, +10), R stub up to date.
 
 Not evidenced: no Android build, no device. Nothing renders the form, so "Incoming authentication type
 (FairEmail numeric ID)" — the longest label — is unmeasured against the dialog width in any locale.
+
+### Chunk 10p, 2026-11-20 — measuring the literals the census could not see (R1, sixteenth slice)
+
+No dialog was migrated in this chunk. It fixes the measurement first, because 10o proved the measurement was
+wrong in a way that flattered the work.
+
+The wide count matches three call forms: `Text("…")`, `Text(text = "…")` / `ForestTextAction(text = …)`, and
+`EntryInputField(label = …)`. English also reaches the screen through a **fourth** shape that matches none
+of them: a label handed to a private helper (`SharedEmailField("Account name (optional)", …)`), a
+`?: "fallback"`, a default argument, or an item in a list of sentences. Chunk 10o's email form was recorded
+as six literals and carried thirty-two; almost all of the difference was this shape.
+
+`test_shared_prose_literals.py` now carries a second table, `ARGUMENT_PROSE`, counting prose-looking
+literals — three words or more, with a space, not a URL — after subtracting everything the narrow pattern
+already counts. It obeys the same rule as the first: a file that appears unlisted fails, and a listed file
+may only shrink. AboutInfo.kt is excluded because it is a generated catalogue, not dialog chrome.
+
+**The corrected number is 107 prose literals in 26 files:**
+
+| file | visible | hidden |
+| --- | --- | --- |
+| `PasswordChangeDialog` | 3 | 9 |
+| `PortableVaultScreen` | 6 | 8 |
+| `HardwareEnrollmentDialog` | 0 | 7 |
+| `HardwareUnlockDialog` | 1 | 6 |
+| `SharedEmailDetailsDialog` | 5 | 0 |
+| `PasswordExportDialog` | 5 | 0 |
+| `ArchiveExportDialog` | 5 | 0 |
+| `SharedThumbnailPickerDialog` | 5 | 2 |
+| `SharedVaultEntryDialog` | 0 | 5 |
+| `StorageLocationDialog` | 3 | 4 |
+| others (16 files) | 21 | 8 |
+
+Two consequences worth stating plainly. First, **`HardwareEnrollmentDialog` and `SharedVaultEntryDialog` were
+invisible to the work list**: seven and five messages with no entry in the narrow table at all. Second, the
+"remaining" figures in every earlier chunk log were lower bounds, not counts — the trend they show is real,
+the magnitude was not.
+
+After this chunk: **54 visible + 53 hidden = 107**; `compose_*` unchanged at **273**.
+
+Evidence: `run.sh` "All sandbox checks passed." (no Kotlin changed), Python **1317** (3 skipped, +3), R stub
+up to date.
+
+Not evidenced: the heuristic. A two-word message ("Keep current") is not counted, so the true total is
+slightly higher; an English-looking data token of three words would be counted, so it may be slightly lower.
+No Android build, no device.

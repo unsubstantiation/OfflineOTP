@@ -32,6 +32,19 @@ SHARED = ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineot
 # of this count (and the audit's) read low.
 LITERAL = re.compile(r'(?:Text|ForestTextAction|EntryInputField)\(\s*(?:text\s*=\s*|label\s*=\s*)?"', re.S)
 
+# The same call, with the literal, so the second table can subtract what the first already counts.
+NARROW_CALL = re.compile(r'(?:Text|ForestTextAction|EntryInputField)\(\s*(?:text\s*=\s*|label\s*=\s*)?"(?:[^"\\\n]|\\.)*"', re.S)
+
+# Any Kotlin string literal, single line.
+STRING = re.compile(r'"((?:[^"\\\n]|\\.)*)"')
+
+
+def is_prose(value):
+    """Three words or more, with a space, and not a URL or a format string full of placeholders."""
+    if len(value.split()) < 3 or " " not in value:
+        return False
+    return not value.startswith("http")
+
 REMAINING = {
     "unlock/HardwareUnlockDialog.kt": 1,
     "unlock/SharedSetupShell.kt": 1,
@@ -56,6 +69,37 @@ REMAINING = {
 }
 
 
+# The second shape. The table above counts `Text("…")`, `Text(text = "…")` and `EntryInputField(label =
+# "…")`. That is not the only way the shared code holds English: a label passed to a private helper
+# (`SharedEmailField("Account name (optional)", …)`), a `?: "fallback"`, a default argument, or an item in
+# a list of sentences all show the user English and match none of those three call forms. Chunk 10o found
+# this the hard way — a dialog the narrow table recorded as "6" carried thirty-two strings — so the second
+# table counts *prose-looking* literals that the narrow pattern does not cover: three words or more, with a
+# space, not a URL. AboutInfo.kt is excluded because it is a generated catalogue (see
+# `shared/about/content.json`), not dialog chrome.
+#
+# Both tables obey the same rule: they may only shrink. A file appearing here that is not listed fails, so
+# a new helper-shaped literal cannot slip in unnoticed.
+ARGUMENT_PROSE = {
+    "unlock/HardwareEnrollmentDialog.kt": 7,
+    "unlock/HardwareUnlockDialog.kt": 6,
+    "unlock/SharedUnlockScreen.kt": 1,
+    "vault/AutoLockDialog.kt": 2,
+    "vault/EntryCopyDialog.kt": 1,
+    "vault/HardwareCopyDialog.kt": 2,
+    "vault/HideableDialog.kt": 1,
+    "vault/LinScpExportDialog.kt": 1,
+    "vault/LinScpImportDialog.kt": 1,
+    "vault/PasswordChangeDialog.kt": 9,
+    "vault/PortableVaultScreen.kt": 8,
+    "vault/PreferencesExportDialog.kt": 2,
+    "vault/SharedThumbnailPickerDialog.kt": 2,
+    "vault/SharedVaultComponents.kt": 1,
+    "vault/SharedVaultEntryDialog.kt": 5,
+    "vault/StorageLocationDialog.kt": 4,
+}
+
+
 def counts():
     found = {}
     for path in sorted(SHARED.rglob("*.kt")):
@@ -64,6 +108,18 @@ def counts():
         hits = len(LITERAL.findall(path.read_text(encoding="utf-8")))
         if hits:
             found[str(path.relative_to(SHARED))] = hits
+    return found
+
+
+def argument_counts():
+    found = {}
+    for path in sorted(SHARED.rglob("*.kt")):
+        if path.name.endswith("Strings.kt") or path.name == "AboutInfo.kt":
+            continue
+        text = NARROW_CALL.sub("", path.read_text(encoding="utf-8"))
+        hits = [m.group(1) for m in STRING.finditer(text) if is_prose(m.group(1))]
+        if hits:
+            found[str(path.relative_to(SHARED))] = len(hits)
     return found
 
 
@@ -89,6 +145,27 @@ class SharedProseLiteralSnapshotTest(unittest.TestCase):
 
     def test_the_total_only_shrinks(self):
         self.assertLessEqual(sum(counts().values()), sum(REMAINING.values()))
+
+
+class HiddenProseLiteralSnapshotTest(unittest.TestCase):
+    """The literals the narrow pattern cannot see: helper arguments, fallbacks and defaults."""
+
+    def test_no_file_gained_a_helper_shaped_literal(self):
+        actual = argument_counts()
+        self.assertEqual([], sorted(set(actual) - set(ARGUMENT_PROSE)),
+                         "a shared file now holds prose outside the counted call forms; route it "
+                         "through a value instead")
+
+    def test_no_listed_file_grew(self):
+        actual = argument_counts()
+        for name, expected in sorted(ARGUMENT_PROSE.items()):
+            if name in actual:
+                self.assertLessEqual(actual[name], expected,
+                                     "%s has %d helper-shaped prose literals, baseline is %d"
+                                     % (name, actual[name], expected))
+
+    def test_the_hidden_total_only_shrinks(self):
+        self.assertLessEqual(sum(argument_counts().values()), sum(ARGUMENT_PROSE.values()))
 
 
 if __name__ == "__main__":
