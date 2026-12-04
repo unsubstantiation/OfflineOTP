@@ -44,7 +44,6 @@ REMAINING = {
     "vault/EntryConfirmationDialog.kt": 1,
     "vault/EntryCounterDialog.kt": 1,
     "vault/HardwareCopyDialog.kt": 4,
-    "vault/LinScpImportDialog.kt": 7,
     "vault/MultiChoiceSelectionDialog.kt": 1,
     "vault/PasswordChangeDialog.kt": 3,
     "vault/PasswordExportDialog.kt": 5,

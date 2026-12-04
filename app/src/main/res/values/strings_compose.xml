@@ -272,4 +272,18 @@
     <string name="compose_uri_import_collecting_note">Issuer policy is fixed for this batch. Cancel discards all buffered parts.</string>
     <string name="compose_uri_import_action">Import</string>
     <string name="compose_uri_import_close_batch">Close / cancel batch</string>
+    <!-- The shared LinSCP import prompt (`LinScpImportStrings`), and the first shared `Cancel`. -->
+    <string name="compose_lin_scp_import_title">Import LinSCP Key/Sessions</string>
+    <string name="compose_lin_scp_import_note">Read an encrypted vault, backup bundle or sessions.ini (maximum 16 MiB). Source and key files remain unchanged.</string>
+    <string name="compose_lin_scp_import_key_selected">Session master-key file selected.</string>
+    <string name="compose_lin_scp_import_key_prompt">Select sessions.key if this session file needs an external master key.</string>
+    <string name="compose_lin_scp_import_choose_key">Choose sessions.key</string>
+    <string name="compose_lin_scp_import_clear_key">Clear key selection</string>
+    <string name="compose_lin_scp_import_reading">Reading LinSCP credentials…</string>
+    <string name="compose_lin_scp_import_ready">%1$d entries ready. Import merges them into the current vault; identical entries are skipped. No current entries are replaced.</string>
+    <string name="compose_lin_scp_import_read_failed">Could not read the file. Check the password, key file, format and size. Re-enter the password to retry.</string>
+    <string name="compose_lin_scp_import_save_failed">Could not save the selected entries. Check vault capacity and storage, then retry or cancel.</string>
+    <string name="compose_lin_scp_import_read_action">Read file</string>
+    <string name="compose_lin_scp_import_import_action">Import</string>
+    <string name="compose_cancel">Cancel</string>
 </resources>

@@ -5780,3 +5780,44 @@ sandbox checks passed." (including the newly compiled transport dialog), Python 
 Not evidenced: no Android build, no Xcode, no device. The iOS sheet is not rendered by any gate here, so
 nothing shows the long note fits it; and no test can compare Android's native prompt to this value, because
 Android never renders this value at all.
+
+### Chunk 10j, 2026-11-20 — the LinSCP import prompt, and closing the gate's blind spots (R1, tenth slice)
+
+`LinScpImportDialog` is opened twice by `VaultComposeView` — read a file, then pick entries — so its
+thirteen messages were English on a phone: the title, the format note, both master-key lines, both key
+actions, the reading line, the count line, both failures, `Read file`, `Import` and `Cancel`. It now takes
+`LinScpImportStrings` with `AndroidLinScpImportStrings` behind it.
+
+Three decisions worth keeping:
+
+* the **field label stays the host's** (`secretLabel`). The host knows whether it is asking for a vault
+  password, a backup password or a base64 key — `MainActivity` already passes a translated label — and
+  moving it into the value would have made four hosts wrong to fix one;
+* the **count line is a formatter** (`readyLine(count)`), resolved through
+  `getString(R.string.…, count)` with a `%1$d` placeholder, so the number can move in translation instead
+  of being glued on in English;
+* `compose_cancel` is the first **generic** `Cancel` in the roster rather than a per-dialog
+  `compose_lin_scp_import_cancel`. There is no screen where the shared `Cancel` needs local wording.
+
+**The gate gap, closed.** The hardware slice showed one dialog no Kotlin gate compiled; the audit found
+six such files. Four now compile in `run.sh` for the first time (`SharedIntroScreen`,
+`NewVaultRestoreDialog`, `CameraCaptureDialog`, `AutomaticBackupDialogStrings`). Two cannot: they read
+`PortableAutomaticBackupPolicy` and `portableCardContent` from `:ui-model`, which `ui-foundation` may not
+depend on, and the JVM sandbox cannot resolve those types at all. Those two are named, with their reason,
+in `test_shared_sources_are_compiled.py` — which asserts that every shared file is either compiled or
+excluded, that an excluded file that starts compiling fails, and that the exclusion list stays at two.
+Adding a shared file without listing it is now a test failure instead of a quietly unchecked file.
+
+After this slice: **84 visible literals in 25 files**; `compose_*` roster **209 → 222**.
+
+Guards: `test_lin_scp_import_strings.py` is new, 12 tests (parity including the formatter, placeholder in
+the resource, the two failures stay two, the label stays the host's, both steps share one value, no
+hand-built value); `test_shared_sources_are_compiled.py` is new, 5 tests.
+
+Evidence: `compile-ui` 411 (+3 harness), `compile-desktop` 487 (485 pass, 2 skipped), `run.sh` "All
+sandbox checks passed." on a freshly bootstrapped toolchain, Python **1266** (3 skipped, +17), R stub up to
+date.
+
+Not evidenced: no Android build, no device, no desktop window. Nothing renders the dialog in a locale, so a
+translated count line — a number inside a sentence with three clauses — is a plural-and-length risk this
+chunk measures not at all. And the two excluded files are still compiled by nothing in any gate here.
