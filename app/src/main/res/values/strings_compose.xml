@@ -255,4 +255,21 @@
     <string name="compose_about_link_failed">Could not open the external browser. Link: %1$s</string>
     <string name="compose_about_third_party_note">Third-party libraries retain their own licenses. Switch to the Libraries tab above for open-source dependency notices; exact native artifacts vary by platform.</string>
     <string name="compose_about_libraries_intro">Open-source components and license notices across OfflineOTP:</string>
+    <!-- The shared OTP-URI import prompt (`UriImportStrings`). -->
+    <string name="compose_uri_import_title">Import OTP URI</string>
+    <string name="compose_uri_import_note">Paste an otpauth:// URI or each part of an otpauth-migration:// export. Import saves accounts to this vault.</string>
+    <string name="compose_uri_import_scan_camera">Scan QR code…</string>
+    <string name="compose_uri_import_choose_image">Import QR code image…</string>
+    <string name="compose_uri_import_camera_busy">Capturing one camera frame… Close to cancel.</string>
+    <string name="compose_uri_import_reading_image">Reading QR image…</string>
+    <string name="compose_uri_import_image_ready">A QR payload is ready (hidden). Choose Import to validate and save it.</string>
+    <string name="compose_uri_import_discard_image">Discard image payload</string>
+    <string name="compose_uri_import_camera_failed">Could not capture a QR code. Check the camera device, FFmpeg installation and camera permissions, position the QR code, then retry. Image/URI import remains available.</string>
+    <string name="compose_uri_import_image_failed">Could not read a supported QR image. Check the image and its size.</string>
+    <string name="compose_uri_import_field">Secret OTP URI</string>
+    <string name="compose_uri_import_allow_additional">Additional accounts for existing issuers: allowed</string>
+    <string name="compose_uri_import_exclude_additional">Additional accounts for existing issuers: excluded</string>
+    <string name="compose_uri_import_collecting_note">Issuer policy is fixed for this batch. Cancel discards all buffered parts.</string>
+    <string name="compose_uri_import_action">Import</string>
+    <string name="compose_uri_import_close_batch">Close / cancel batch</string>
 </resources>

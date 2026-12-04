@@ -19,35 +19,34 @@ fun UriImportDialog(inputKey: Any, message: String?, collecting: Boolean,
                     onChooseImage: (() -> Unit)? = null, onDiscardImage: () -> Unit = {},
                     onImportImage: (Boolean) -> Unit = {},
                     onScanCamera: (() -> Unit)? = null,
-                    cameraInput: Boolean = false) {
+                    cameraInput: Boolean = false,
+                    strings: UriImportStrings = UriImportStrings()) {
     var uri by remember(inputKey) { mutableStateOf("") }
     var allowAdditional by remember(inputKey) { mutableStateOf(false) }
     fun dismiss() { uri = ""; onDismiss() }
-    AlertDialog(onDismissRequest = { dismiss() }, title = { Text(text = "Import OTP URI") },
+    AlertDialog(onDismissRequest = { dismiss() }, title = { Text(text = strings.title) },
         text = { ScrollableDialogBody {
-            Text(text = "Paste an otpauth:// URI or each part of an otpauth-migration:// export. Import saves accounts to this vault.")
-            onScanCamera?.let { scan -> ForestTextAction(text = "Scan QR code…", enabled = !imageBusy,
+            Text(text = strings.note)
+            onScanCamera?.let { scan -> ForestTextAction(text = strings.scanCamera, enabled = !imageBusy,
                 onClick = { uri = ""; scan() }) }
-            onChooseImage?.let { choose -> ForestTextAction(text = "Import QR code image…", enabled = !imageBusy,
+            onChooseImage?.let { choose -> ForestTextAction(text = strings.chooseImage, enabled = !imageBusy,
                 onClick = { uri = ""; choose() }) }
-            if (imageBusy) Text(text = if (cameraInput) "Capturing one camera frame… Close to cancel." else "Reading QR image…")
+            if (imageBusy) Text(text = if (cameraInput) strings.cameraBusy else strings.readingImage)
             if (imageReady) {
-                Text(text = "A QR payload is ready (hidden). Choose Import to validate and save it.")
-                ForestTextAction(text = "Discard image payload", onClick = onDiscardImage)
+                Text(text = strings.imageReadyNote)
+                ForestTextAction(text = strings.discardImage, onClick = onDiscardImage)
             }
-            if (imageFailed) SharedStatusMessage(if (cameraInput)
-                "Could not capture a QR code. Check the camera device, FFmpeg installation and camera permissions, position the QR code, then retry. Image/URI import remains available."
-                else "Could not read a supported QR image. Check the image and its size.")
+            if (imageFailed) SharedStatusMessage(if (cameraInput) strings.cameraFailed else strings.imageFailed)
             OutlinedTextField(value = uri, enabled = !imageBusy && !imageReady, onValueChange = { if (it.length <= PortableInputBounds.MAX_URI_CHARS) uri = it },
-                label = { Text(text = "Secret OTP URI") }, visualTransformation = PasswordVisualTransformation())
-            ForestTextAction(text = if (allowAdditional) "Additional accounts for existing issuers: allowed" else "Additional accounts for existing issuers: excluded",
+                label = { Text(text = strings.uriField) }, visualTransformation = PasswordVisualTransformation())
+            ForestTextAction(text = if (allowAdditional) strings.allowAdditional else strings.excludeAdditional,
                 enabled = !collecting, onClick = { allowAdditional = !allowAdditional })
-            if (collecting) Text(text = "Issuer policy is fixed for this batch. Cancel discards all buffered parts.")
+            if (collecting) Text(text = strings.collectingNote)
             if (message != null) Text(text = message)
         } },
-        confirmButton = { ForestTextAction(text = "Import", enabled = !imageBusy && (imageReady || uri.isNotBlank()), onClick = {
+        confirmButton = { ForestTextAction(text = strings.importAction, enabled = !imageBusy && (imageReady || uri.isNotBlank()), onClick = {
             if (imageReady) { uri = ""; onImportImage(allowAdditional) }
             else { val submitted = uri; uri = ""; onSubmit(submitted, allowAdditional) }
         }) },
-        dismissButton = { ForestTextAction(text = "Close / cancel batch", onClick = { dismiss() }) })
+        dismissButton = { ForestTextAction(text = strings.closeCancelBatch, onClick = { dismiss() }) })
 }

@@ -60,7 +60,6 @@ REMAINING = {
     "vault/SharedVaultComponents.kt": 1,
     "vault/SharedVaultScreen.kt": 1,
     "vault/StorageLocationDialog.kt": 3,
-    "vault/UriImportDialog.kt": 10,
 }
 
 

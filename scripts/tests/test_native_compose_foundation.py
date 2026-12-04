@@ -199,7 +199,9 @@ class NativeComposeFoundationTest(unittest.TestCase):
         strings = (ROOT / 'ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultStrings.kt').read_text()
         self.assertIn('Import OTP URI / QR image', strings)
         dialog = (ROOT / 'ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/UriImportDialog.kt').read_text()
-        self.assertIn('Import QR code image…', dialog)
+        self.assertIn('text = strings.chooseImage', dialog)
+        self.assertIn('val chooseImage: String = "Import QR code image…"',
+                      (ROOT / 'ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/UriImportStrings.kt').read_text())
         self.assertIn('onChooseImage?.let', dialog)
         host = (ROOT / 'desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt').read_text()
         self.assertIn('VaultStrings', host)

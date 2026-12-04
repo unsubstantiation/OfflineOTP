@@ -55,6 +55,7 @@ import com.fairuniversal.offlineotp.ui.vault.StorageLocationDialog
 import com.fairuniversal.offlineotp.ui.vault.TagsDialog
 import com.fairuniversal.offlineotp.ui.vault.ThumbnailPickerDialog
 import com.fairuniversal.offlineotp.ui.vault.UriImportDialog
+import com.fairuniversal.offlineotp.ui.vault.UriImportStrings
 import com.fairuniversal.offlineotp.ui.vault.VaultArtwork
 
 /**
@@ -781,7 +782,8 @@ class UriImportComposeView(
     private val onChooseImage: (() -> Unit)? = null,
     private val onSubmit: (uri: String, allowAdditional: Boolean) -> String?,
     private val onDismiss: () -> Unit,
-    private val onScanCamera: (() -> Unit)? = null
+    private val onScanCamera: (() -> Unit)? = null,
+    private val strings: UriImportStrings
 ) : ComposeDialogHost(activity) {
 
     private var statusMessage by mutableStateOf<String?>(null)
@@ -803,7 +805,8 @@ class UriImportComposeView(
                 onSubmit = { uri, allowAdditional ->
                     statusMessage = onSubmit(uri, allowAdditional)
                 },
-                onDismiss = onDismiss
+                onDismiss = onDismiss,
+                strings = strings
             )
         }
     }

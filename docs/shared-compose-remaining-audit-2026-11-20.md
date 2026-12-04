@@ -121,14 +121,18 @@ The wide count has been corrected twice. It counts call sites whose text argumen
 line (`ForestTextAction(` + newline + `text = "…"`), which the first version missed: before 10d it was
 **183 in 32 files**, after 10d **156 in 31**, after 10e **136 in 30**, after 10f **121 in 29** (the
 manual-entry form, 27 messages, of which twelve were written as `EntryInputField("Issuer", …)` — a shape
-the pattern now covers), after 10g **108 in 28** (About).
+the pattern now covers), after 10g **108 in 28** (About), after 10h **98 in 27** (the URI import prompt).
 
 One result deserves its own line in this section: the About slice is the first to land a value on
 translations that already exist. `AndroidAboutStrings` maps five fields to the generated, already
 translated `about_*` names and the four disclaimer paragraphs to `about_thumbnails_disclaimer_no1..4`, so
 the shared About screen is translated on Android today rather than merely translatable. The same trick
-applies to any other generated family — `about_*` is not the only one — and is worth checking before the
-next slice invents a `compose_*` name. The table in `scripts/tests/test_shared_prose_literals.py` is the
+applies to any other family — `about_*` is not the only one. Chunk 10h turned that lead into a census:
+scanning every base string name against every source that could read it leaves 68 names nothing reads, of
+which **16 are dormant** (translated into ~30 locales, read by nothing — roughly 480 finished translations
+no screen shows) and **52 are dead** (base catalogue only). `scripts/tests/test_unreferenced_strings.py`
+pins both lists, so R1's third part ("the dead names deleted") now has a ledger and a size, and the dormant
+ones are revival candidates rather than deletions. The table in `scripts/tests/test_shared_prose_literals.py` is the
 work list and may only shrink. The `compose_*` roster is **182** names, still with **no** `values-*` translation for any of
 them.
 

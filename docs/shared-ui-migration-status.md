@@ -5702,3 +5702,46 @@ sandbox checks passed.", Python **1228** (3 skipped, +7).
 Not evidenced: no Android build, no device, no desktop window. Nothing here proves that a locale defines
 *all five* reused names (the fallback to `values/` is Android's), nor that the longer translated About
 text still fits the 380 dp scroll box. The count is still call sites.
+
+### Chunk 10h, 2026-11-20 — the URI import prompt, and a census of the strings nothing reads (R1, eighth slice)
+
+`UriImportDialog` is opened from the vault's add menu on Android, so its sixteen messages were English on
+a phone screen: the paste note, both QR entry points, the two "busy" lines, the ready payload note, the
+discard action, the two failure messages, the masked URI field, the issuer-policy toggle in both states,
+the batch note, `Import` and `Close / cancel batch`. It now takes `UriImportStrings` with a full Android
+face in `AndroidUriImportStrings`.
+
+Three pairs look like one message and are deliberately not: the allowed/excluded states of the issuer
+toggle, the camera and image failures, and the two busy lines. Each has its own grammar and its own
+remedy, and the guard fails if someone collapses them into a template later.
+
+**The census.** R1's third part is "the dead names deleted", which first requires knowing what is dead.
+Scanning every base string name against every source that could reference it (Kotlin, Java, layouts,
+menus, Swift, the shared modules) leaves **68 names nothing reads**, and they split two ways:
+
+- **16 are dormant**, not dead: they are translated into about thirty locales each — `about_label_version`,
+  `about_label_changelist`… the `about_*` label family, mostly — and no screen reads them. Deleting those
+  would throw away ~480 finished translations. The About slice showed the fix: point a screen back at them.
+- **52 are dead**: base catalogue only, nothing reads them, mostly preference keys
+  (`settings_key_*`) and `about_*` labels that the generator no longer emits a consumer for.
+
+`test_unreferenced_strings.py` pins both lists, 5 tests: an unreferenced name that is not in a table
+fails, a pinned name that becomes referenced again fails, a dormant name that loses its translations fails,
+and a dead name that gains them fails. The census is now a ledger rather than a footnote, and R1's third
+part has a work list with a size.
+
+After this slice: **98 visible literals in 27 files**; the `compose_*` roster is **209** names.
+
+Guards: `test_uri_import_strings.py` is new, 9 tests (parity, resources exist and agree in English, the
+three pairs stay separate, no literal, every field referenced, the host view and Activity forward a value,
+no hand-built value in Android sources); `test_unreferenced_strings.py` is new, 5 tests. Three older
+assertions read the English and now read the value or the call: `test_compose_ui_module.py` (twice) and
+`test_native_compose_foundation.py`.
+
+Evidence: `compile-ui` 411 (+3 harness), `compile-desktop` 487 (485 pass, 2 skipped), `run.sh` "All
+sandbox checks passed.", Python **1242** (3 skipped, +14).
+
+Not evidenced: no Android build, no device. The reference scan is heuristic — it cannot see a resource
+alias or a `@string/` name assembled by concatenation, and it globs a fixed list of source roots — so
+**DEAD is a candidate list, not a licence to delete in bulk**. Nothing here proves a translation fits: the
+camera failure message is the longest string in this dialog and the widest on a phone.

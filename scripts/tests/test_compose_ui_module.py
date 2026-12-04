@@ -978,8 +978,11 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertIn("onImportImage = { allow ->", host)
         form = (UI_FOUNDATION / "vault/UriImportDialog.kt").read_text()
         self.assertIn("enabled = !imageBusy && !imageReady", form)
-        self.assertIn("Discard image payload", form)
-        self.assertIn("Choose Import to validate and save it", form)
+        wording = (UI_FOUNDATION / "vault/UriImportStrings.kt").read_text(encoding="utf-8")
+        self.assertIn('val discardImage: String = "Discard image payload"', wording)
+        self.assertIn("Choose Import to validate and save it", wording)
+        self.assertIn("strings.discardImage", form)
+        self.assertIn("strings.imageReadyNote", form)
 
     def test_uri_import_bounds_masks_and_clears_seed_payloads(self):
         host = (COMPOSE_HOST / "ComposeMain.kt").read_text()
@@ -1464,7 +1467,7 @@ class ComposeUiWiringTest(unittest.TestCase):
 
         uri_dialog = (UI_FOUNDATION / "vault/UriImportDialog.kt").read_text(encoding="utf-8")
         self.assertIn("onScanCamera: (() -> Unit)? = null", uri_dialog)
-        self.assertIn('"Scan QR code…"', uri_dialog)
+        self.assertIn("text = strings.scanCamera", uri_dialog)
 
         compose_views = (ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt").read_text(encoding="utf-8")
         self.assertIn("private val onScanCamera: (() -> Unit)? = null", compose_views)

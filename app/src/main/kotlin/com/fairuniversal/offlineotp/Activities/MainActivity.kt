@@ -12,6 +12,7 @@ import com.fairuniversal.offlineotp.ui.vault.VaultActions
 import com.fairuniversal.offlineotp.ui.vault.VaultAppearance
 import com.fairuniversal.offlineotp.ui.vault.VaultEntryKind
 import com.fairuniversal.offlineotp.ui.AndroidEmailDialogStrings
+import com.fairuniversal.offlineotp.ui.AndroidUriImportStrings
 import com.fairuniversal.offlineotp.ui.AndroidLinScpExportStrings
 import com.fairuniversal.offlineotp.ui.AndroidVaultStrings
 import com.fairuniversal.offlineotp.ui.host.VaultToolsComposeView
@@ -2915,6 +2916,7 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
         }
         val dialog = UriImportComposeView(
             activity = this,
+            strings = AndroidUriImportStrings.of(this),
             onChooseImage = {
                 if (migrationCollector != null) {
                     handingOffToMigrationConfirm = true
