@@ -33,7 +33,6 @@ SHARED = ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineot
 LITERAL = re.compile(r'(?:Text|ForestTextAction|EntryInputField)\(\s*(?:text\s*=\s*|label\s*=\s*)?"', re.S)
 
 REMAINING = {
-    "unlock/HardwareTransportDialog.kt": 7,
     "unlock/HardwareUnlockDialog.kt": 1,
     "unlock/SharedSetupShell.kt": 1,
     "unlock/SharedUnlockScreen.kt": 4,

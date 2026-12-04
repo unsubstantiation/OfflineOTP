@@ -101,8 +101,8 @@ class IosAppTest(unittest.TestCase):
 
     def test_hardware_transport_capabilities_are_separate_and_native_dependencies_are_noticed(self):
         dialog = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/unlock/HardwareTransportDialog.kt").read_text()
-        self.assertIn('"Use NFC", enabled = !busy && nfcAvailable', dialog)
-        self.assertIn('"Use USB-C", enabled = !busy && usbAvailable', dialog)
+        self.assertIn("strings.useNfc, enabled = !busy && nfcAvailable", dialog)
+        self.assertIn("strings.useUsb, enabled = !busy && usbAvailable", dialog)
         self.assertIn("if (busy || (if (usb) !usbAvailable else !nfcAvailable)) return", dialog)
         host = app_sources()["ComposeUnlockHost.swift"]
         self.assertIn("nfcAvailable: HardwareNativeOperation.supportsNFC", host)

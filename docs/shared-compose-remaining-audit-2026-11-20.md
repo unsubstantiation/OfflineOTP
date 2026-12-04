@@ -121,7 +121,8 @@ The wide count has been corrected twice. It counts call sites whose text argumen
 line (`ForestTextAction(` + newline + `text = "…"`), which the first version missed: before 10d it was
 **183 in 32 files**, after 10d **156 in 31**, after 10e **136 in 30**, after 10f **121 in 29** (the
 manual-entry form, 27 messages, of which twelve were written as `EntryInputField("Issuer", …)` — a shape
-the pattern now covers), after 10g **108 in 28** (About), after 10h **98 in 27** (the URI import prompt).
+the pattern now covers), after 10g **108 in 28** (About), after 10h **98 in 27** (the URI import prompt), after 10i **91 in 26** (the hardware transport handoff,
+the first value with no Android face — Android's transport prompt is native, so no resource was added).
 
 One result deserves its own line in this section: the About slice is the first to land a value on
 translations that already exist. `AndroidAboutStrings` maps five fields to the generated, already

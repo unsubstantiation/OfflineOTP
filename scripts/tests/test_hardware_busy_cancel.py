@@ -67,8 +67,11 @@ class HardwareBusyCancelGuardTest(unittest.TestCase):
         self.assertIn("private fun cancelUnlockAttempt(expected: ComposeDialogHost)", ANDROID_UNLOCK.read_text())
         # iOS: the transport dialog's cancel is not gated on busy.
         transport = TRANSPORT_DIALOG.read_text()
-        self.assertIn('ForestTextAction("Cancel / back to password", onClick = { pin = ""; onCancel() })',
+        q = chr(34)
+        self.assertIn("ForestTextAction(strings.cancel, onClick = { pin = " + q + q + "; onCancel() })",
                       transport)
+        self.assertIn("val cancel: String",
+                      (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/unlock/HardwareTransportStrings.kt").read_text())
         self.assertIn("onCancel = { if (active) actions.hardwareCancel() }", IOS_UNLOCK.read_text())
 
 

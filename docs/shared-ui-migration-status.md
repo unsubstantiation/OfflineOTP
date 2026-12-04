@@ -5745,3 +5745,38 @@ Not evidenced: no Android build, no device. The reference scan is heuristic — 
 alias or a `@string/` name assembled by concatenation, and it globs a fixed list of source roots — so
 **DEAD is a candidate list, not a licence to delete in bulk**. Nothing here proves a translation fits: the
 camera failure message is the longest string in this dialog and the widest on a phone.
+
+### Chunk 10i, 2026-11-20 — the hardware transport handoff, and the first value with no Android face (R1, ninth slice)
+
+`HardwareTransportDialog` is the FIDO2 transport handoff: pick NFC or USB-C, optionally type the key's
+PIN, watch the "waiting" line, cancel back to the password form. Seven literals plus the two availability
+pairs, the PIN field, the note, `Use NFC` and `Use USB-C`. It takes `HardwareTransportStrings` (11 members).
+
+**This slice has no Android face, and that is the point.** Only the Kotlin/Native unlock host opens this
+dialog (`UnlockViewController`); Android keeps its own native transport prompt, so there is no
+`AndroidHardwareTransportStrings` and no `compose_*` name was added — asking for sixteen translated strings
+for a dialog Android never shows would be work with no screen behind it. The parameters exist anyway, so a
+host that does translate can pass its own wording and the strings need not be hunted down again the day
+Android's native prompt is retired.
+
+The guard pins that arrangement rather than leaving it a silent difference: it fails if an
+`AndroidHardwareTransportStrings` appears, if any Android source builds the value, if the iOS host starts
+passing one, and if the four availability fields collapse into two.
+
+`HardwareTransportDialog.kt` was also not compiled by the sandbox at all — it lived only in `iosMain`-adjacent
+territory and no Kotlin gate ever saw it. Both new files are in `run.sh` now, so the JVM sandbox compiles
+the dialog for the first time and the "no literals" claim is measured rather than assumed.
+
+Three older assertions read the English and now read the value: `test_hardware_busy_cancel.py` (the cancel
+is still not gated on busy — the check now pairs the call with the field's default), `test_ios_app.py`
+(twice).
+
+After this slice: **91 visible literals in 26 files**; `compose_*` stays at **209**, the first slice since
+10a that adds no resource name.
+
+Evidence: `compile-ui` 411 (+3 harness), `compile-desktop` 487 (485 pass, 2 skipped), `run.sh` "All
+sandbox checks passed." (including the newly compiled transport dialog), Python **1249** (3 skipped, +7).
+
+Not evidenced: no Android build, no Xcode, no device. The iOS sheet is not rendered by any gate here, so
+nothing shows the long note fits it; and no test can compare Android's native prompt to this value, because
+Android never renders this value at all.

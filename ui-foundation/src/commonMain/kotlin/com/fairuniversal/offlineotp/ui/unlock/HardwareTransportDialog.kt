@@ -14,22 +14,23 @@ import com.fairuniversal.offlineotp.ui.portable.PortableInputBounds
 /** Explicit transport and PIN handoff; no key material or transport authority belongs to Compose. */
 @Composable
 fun HardwareTransportDialog(busy: Boolean, error: String?, nfcAvailable: Boolean, usbAvailable: Boolean,
-    onSubmit: (String, Boolean) -> Unit, onCancel: () -> Unit) {
+    onSubmit: (String, Boolean) -> Unit, onCancel: () -> Unit,
+    strings: HardwareTransportStrings = HardwareTransportStrings()) {
     var pin by remember { mutableStateOf("") }
     fun submit(usb: Boolean) {
         if (busy || (if (usb) !usbAvailable else !nfcAvailable)) return
         val value = pin; pin = ""; onSubmit(value, usb)
     }
-    AlertDialog(onDismissRequest = { pin = ""; onCancel() }, title = { Text("Unlock with enrolled security key") },
+    AlertDialog(onDismissRequest = { pin = ""; onCancel() }, title = { Text(strings.title) },
         text = { com.fairuniversal.offlineotp.ui.vault.ScrollableDialogBody {
-            Text("Use the enrolled FIDO2 PRF key and verify with its PIN or built-in user verification. The PIN is not an OATH password. No automatic PIN retry is made. Password unlock remains available.")
+            Text(strings.note)
             OutlinedTextField(value = pin, onValueChange = { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) pin = it },
-                enabled = !busy, singleLine = true, label = { Text("FIDO PIN (optional for built-in UV)") }, visualTransformation = PasswordVisualTransformation())
-            Text(if (nfcAvailable) "NFC transport available; requires a compatible PRF key." else "NFC transport unavailable on this device.")
-            Text(if (usbAvailable) "USB-C smart-card transport available; key compatibility is checked on connection." else "USB-C smart-card transport unavailable on this device.")
-            if (busy) Text("Waiting for security key…")
+                enabled = !busy, singleLine = true, label = { Text(strings.pinField) }, visualTransformation = PasswordVisualTransformation())
+            Text(if (nfcAvailable) strings.nfcAvailable else strings.nfcUnavailable)
+            Text(if (usbAvailable) strings.usbAvailable else strings.usbUnavailable)
+            if (busy) Text(strings.waiting)
             com.fairuniversal.offlineotp.ui.vault.SharedStatusMessage(error)
-            com.fairuniversal.offlineotp.ui.vault.ForestTextAction("Use NFC", enabled = !busy && nfcAvailable, onClick = { submit(false) })
-            com.fairuniversal.offlineotp.ui.vault.ForestTextAction("Use USB-C", enabled = !busy && usbAvailable, onClick = { submit(true) })
-        } }, confirmButton = {}, dismissButton = { com.fairuniversal.offlineotp.ui.vault.ForestTextAction("Cancel / back to password", onClick = { pin = ""; onCancel() }) })
+            com.fairuniversal.offlineotp.ui.vault.ForestTextAction(strings.useNfc, enabled = !busy && nfcAvailable, onClick = { submit(false) })
+            com.fairuniversal.offlineotp.ui.vault.ForestTextAction(strings.useUsb, enabled = !busy && usbAvailable, onClick = { submit(true) })
+        } }, confirmButton = {}, dismissButton = { com.fairuniversal.offlineotp.ui.vault.ForestTextAction(strings.cancel, onClick = { pin = ""; onCancel() }) })
 }
