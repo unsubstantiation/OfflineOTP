@@ -735,10 +735,24 @@ enum class PortableTapMode {
         fun revealTimeoutLabel(seconds: Int): String =
             if (seconds <= 0) "Stay visible until hidden" else "${seconds}s"
 
+        /**
+         * The one reading of a stored tap token.
+         *
+         * The phone stores two copy gestures this vocabulary has no name for: copying in the
+         * background so the vault can step aside, and sending the code to the previously used app as
+         * keystrokes. Both are a copy. Reading them as *no match* turned an imported copy-on-tap into
+         * a reveal-on-tap on the other two hosts — the secret shown where the phone hides the app —
+         * and made a double-tap of `SEND_KEYSTROKES` do nothing at all.
+         */
         fun fromName(raw: String?, fallback: PortableTapMode = NOTHING): PortableTapMode {
             val normalized = raw?.trim()?.uppercase() ?: return fallback
+            if (normalized == SPECIALIZED_COPY_BACKGROUND || normalized == SPECIALIZED_SEND_KEYSTROKES) return COPY
             return values().firstOrNull { it.name == normalized } ?: fallback
         }
+
+        /** Stored spellings the phone uses for a copy; no other host can perform them. */
+        const val SPECIALIZED_COPY_BACKGROUND = "COPY_BACKGROUND"
+        const val SPECIALIZED_SEND_KEYSTROKES = "SEND_KEYSTROKES"
     }
 }
 

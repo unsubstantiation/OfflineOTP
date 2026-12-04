@@ -5113,3 +5113,43 @@ reference until the file was added. `test_incomplete_feature_completion.py` and
 
 Not evidenced: no desktop window was opened, so the dialog's text is pinned by tests and text guards
 rather than read off a screen, and no Swift/Xcode build ran.
+
+### Rebased branch, 2026-11-20 — a gesture only the phone can perform still means copy
+
+The phone's tap list stores five gestures: `nothing`, `reveal`, `copy`, `copy_background` (copy the code
+and step the app aside so the code is on the clipboard and something else is in front) and
+`send_keystrokes` (type the code into the previously used app). The portable vocabulary has three,
+because no other host can drive another app — and the hosts disagreed about what to do with the two
+extra names. The phone's own Compose port mapped all three copies to `COPY`;
+`PortableTapMode.fromName`, and the iPhone store's own `storedTapMode`, treated them as *no match* and
+returned the caller's fallback.
+
+So a preferences document exported from the phone and imported on the desktop or the iPhone became a
+different gesture: a single tap that copies turned into a single tap that **reveals**, showing the
+secret where the phone deliberately puts the vault out of sight, and a double tap of `send_keystrokes`
+turned into `NOTHING` — the tap stopped doing anything at all. The import reported the key as applied,
+so nothing hinted that the gesture had changed.
+
+`PortableTapMode` now names the two spellings (`SPECIALIZED_COPY_BACKGROUND`,
+`SPECIALIZED_SEND_KEYSTROKES`) and answers `COPY` for them before it consults the three names, which is
+what the phone already did. The phone's port delegates to that rule instead of keeping its own `when`,
+the iPhone's Kotlin host already read through it, and the Swift store needed one branch of its own
+because it keeps the token as a string. A token nothing recognises — junk, a typo, a future name —
+still takes the caller's fallback, so an unreadable value cannot silently become a copy either.
+
+Evidence: `PortablePresentationTest.aStoredCopyWithAGestureThisHostCannotPerformStillCopies` reads six
+spellings (exact, lower case, padded, mixed case) through the rule with both fallbacks, checks that
+`COPY`/`REVEAL`/`NOTHING` and unknown/blank/null still behave, that the vocabulary is still three
+values, and that a `PortableVaultState` built from `copy_background`/`send_keystrokes` reads both
+gestures as a copy — so `compile-ui` moves 409 → 410. `test_tap_mode_tokens.py` (8 guards) pins the two
+constants, the order of the branch (before the name lookup, so it cannot be shadowed), the fallback, the
+unchanged vocabulary, and that each host — phone port, iPhone host, Swift store, desktop controller —
+asks the rule. Sandbox checks pass, `compile-desktop` 486 (484 passed, 2 skipped), Python 1118
+(skipped 3).
+
+Not evidenced: no Android build and no Swift/Xcode build ran; those two edits are pinned by their text
+alone.
+
+Still open, and the next chunk: the *write* side. Saving the card display dialog on the desktop or the
+iPhone stores the three-value name, so choosing `COPY` there overwrites a stored `copy_background` the
+phone would have performed. Only `AndroidPreferencesPort.resolveStoredTapToken` preserves it today.

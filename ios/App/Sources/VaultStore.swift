@@ -736,10 +736,13 @@ public final class VaultStore: ObservableObject {
     }
 
     private static func storedTapMode(_ raw: String?, fallback: String) -> String {
-        guard let candidate = raw?.uppercased(),
-              ["NOTHING", "REVEAL", "COPY"].contains(candidate) else {
-            return fallback
-        }
+        guard let candidate = raw?.uppercased() else { return fallback }
+        // The phone's two further copy gestures — copy in the background, send keystrokes to the
+        // previous app — are copies this host cannot perform. `PortableTapMode.fromName` reads them
+        // as COPY for every host that shares it; treating them as unknown here is what made an
+        // imported copy-on-tap reveal the code instead.
+        if candidate == "COPY_BACKGROUND" || candidate == "SEND_KEYSTROKES" { return "COPY" }
+        guard ["NOTHING", "REVEAL", "COPY"].contains(candidate) else { return fallback }
         return candidate
     }
 
