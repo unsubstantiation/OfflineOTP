@@ -133,8 +133,9 @@ after 10o **54 in 20** (the email-account form).
 `SharedVaultEntryDialog` were both fully parameterised — English only as `String = "…"` defaults — so the
 narrow list had no entry for them and neither was ever scheduled. Both now take a value
 (`HardwareEnrollmentStrings`, `SharedVaultEntryStrings`) with nullable overrides, Android unchanged, and the
-Kotlin/Native host given the seam it lacked. The surface is now **95 prose literals in 24 files
-(54 visible, 41 hidden)**.
+Kotlin/Native host given the seam it lacked. The surface is now **83 prose literals in 22 files
+(51 visible, 32 hidden)** after 10r took `PasswordChangeDialog` (3 visible, 9 hidden) — the largest single
+file in the corrected census.
 
 **Chunk 10p completed that measurement.** The second table in `test_shared_prose_literals.py`
 (`ARGUMENT_PROSE`) counts the literals the wide pattern cannot see — helper arguments, `?:` fallbacks,

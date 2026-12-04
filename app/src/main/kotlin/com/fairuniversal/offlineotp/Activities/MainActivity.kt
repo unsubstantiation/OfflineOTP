@@ -14,6 +14,7 @@ import com.fairuniversal.offlineotp.ui.vault.VaultEntryKind
 import com.fairuniversal.offlineotp.ui.AndroidEmailDialogStrings
 import com.fairuniversal.offlineotp.ui.AndroidEmailImportStrings
 import com.fairuniversal.offlineotp.ui.AndroidUriImportStrings
+import com.fairuniversal.offlineotp.ui.AndroidPasswordChangeStrings
 import com.fairuniversal.offlineotp.ui.AndroidSharedEmailAccountStrings
 import com.fairuniversal.offlineotp.ui.AndroidSharedPasswordImportStrings
 import com.fairuniversal.offlineotp.ui.AndroidLinScpExportStrings
@@ -1578,6 +1579,7 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
             activity = this,
             maxFieldChars = InputPolicy.MAX_TEXT_CHARS,
             requiresUnlock = false,
+            strings = AndroidPasswordChangeStrings.of(this),
             onSubmit = { current, next, confirmation ->
                 val dialog = host
                 val activeKey = VaultSession.getKey()

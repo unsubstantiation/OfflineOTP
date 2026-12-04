@@ -341,4 +341,17 @@
     <string name="compose_email_account_section_outgoing">Outgoing</string>
     <string name="compose_email_account_encryption">%1$s encryption</string>
     <string name="compose_email_account_automatic">Automatic from issuer</string>
+    <!-- The shared vault-password change (`PasswordChangeStrings`). -->
+    <string name="compose_password_change_title">Change vault password</string>
+    <string name="compose_password_change_note_locked">Submitting locks the vault. You must unlock again afterwards. Once started, the password change cannot be canceled; unlock and normal window close are blocked until it finishes. Do not force-quit during this operation. Existing backup files keep their own passwords.</string>
+    <string name="compose_password_change_note_rekey">Re-encrypts the vault with a fresh random salt. Keep the application open until the change finishes. Existing backup files keep their own passwords.</string>
+    <string name="compose_password_change_busy">Changing password… Keep the application open.</string>
+    <string name="compose_password_change_current">Current vault password</string>
+    <string name="compose_password_change_next">New vault password</string>
+    <string name="compose_password_change_confirm">Confirm new password</string>
+    <string name="compose_password_change_invalid">Enter the current password and a different nonempty new password with matching confirmation. Re-enter all fields to retry.</string>
+    <string name="compose_password_change_done_unlock">Return to unlock</string>
+    <string name="compose_password_change_done">Done</string>
+    <string name="compose_password_change_submit_locked">Lock and change password</string>
+    <string name="compose_password_change_submit">Change vault password</string>
 </resources>

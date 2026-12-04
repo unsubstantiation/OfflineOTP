@@ -6057,3 +6057,30 @@ checks passed.", Python **1329** (3 skipped, +12), R stub up to date.
 Not evidenced: no iOS build, no Android build, no device, no desktop window. The two post-enrollment status
 lines the desktop host computes ("Enrollment saved…", "Enrollment did not report success…") live in
 `ComposeMain.kt` and remain English — host-owned text this chunk did not move.
+
+### Chunk 10r, 2026-11-20 — the vault-password change, the biggest single file (R1, eighteenth slice)
+
+`PasswordChangeDialog` carried twelve messages — three visible literals and nine hidden ones, which made it
+the largest single file in the corrected census. It now takes `PasswordChangeStrings` with
+`AndroidPasswordChangeStrings` behind it.
+
+**Two pairs are pairs, not one message with a suffix.** The dialog means different things depending on
+whether the change locks the vault (desktop, Kotlin/Native) or re-encrypts under the open session
+(Android's settings path, `requiresUnlock = false`): the note changes, and so do the submit label and the
+post-result button. All three are separate fields, and the guard fails if any collapses.
+
+`invalid` stays one message although it lists four conditions (current password present, new password
+present, new differs, confirmation matches). The form is refused wholesale and the remedy is "re-enter all
+fields"; splitting it would hand a host fragments of a sentence to assemble.
+
+One deliberate asymmetry in the face: Android only ever renders the `rekey` branch, but
+`AndroidPasswordChangeStrings` maps the locked branch too. A face that mapped only the branch a host happens
+to use would break the day another host is wired to it — and the desktop and iOS hosts *do* lock.
+
+After this slice: **51 visible + 32 hidden = 83** prose literals in 22 files; `compose_*` roster **273 → 285**.
+
+Evidence: `compile-ui` 411 (+3 harness), `compile-desktop` 487 (485 pass, 2 skipped), `run.sh` "All sandbox
+checks passed.", Python **1339** (3 skipped, +10), R stub up to date.
+
+Not evidenced: no Android build, no device. Nothing renders either mode, so the long locked-vault note — the
+longest paragraph in the vault dialogs — is unmeasured against the dialog height.

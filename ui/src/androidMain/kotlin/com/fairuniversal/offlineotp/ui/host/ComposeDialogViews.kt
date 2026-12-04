@@ -47,6 +47,7 @@ import com.fairuniversal.offlineotp.ui.vault.HardwareOathDialogStrings
 import com.fairuniversal.offlineotp.ui.vault.HideableDialog
 import com.fairuniversal.offlineotp.ui.vault.MultiChoiceSelectionDialog
 import com.fairuniversal.offlineotp.ui.vault.PasswordChangeDialog
+import com.fairuniversal.offlineotp.ui.vault.PasswordChangeStrings
 import com.fairuniversal.offlineotp.ui.vault.PasswordExportDialog
 import com.fairuniversal.offlineotp.ui.vault.PasswordImportDialog
 import com.fairuniversal.offlineotp.ui.vault.PreferencesImportDialog
@@ -1168,7 +1169,8 @@ class PasswordChangeComposeView(
     private val maxFieldChars: Int = InputPolicy.MAX_TEXT_CHARS,
     private val requiresUnlock: Boolean = false,
     private val onSubmit: (String, String, String) -> Unit,
-    private val onDismiss: () -> Unit
+    private val onDismiss: () -> Unit,
+    private val strings: PasswordChangeStrings
 ) : ComposeDialogHost(activity) {
 
     var busy: Boolean by mutableStateOf(false)
@@ -1218,7 +1220,8 @@ class PasswordChangeComposeView(
                 requiresUnlock = requiresUnlock,
                 errorText = errorText,
                 onSubmit = onSubmit,
-                onDismiss = { if (!busy) onDismiss() }
+                onDismiss = { if (!busy) onDismiss() },
+                strings = strings
             )
         }
     }
