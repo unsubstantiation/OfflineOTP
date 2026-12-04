@@ -5939,3 +5939,42 @@ checks passed.", Python **1304** (3 skipped, +10), R stub up to date.
 Not evidenced: no Android build, no device. Nothing renders the dialog; and nothing checks that the archive
 mode's explanation matches what `PasswordImport.prepare` actually stores — that is the parser's contract,
 not this value's.
+
+### Chunk 10o, 2026-11-20 — the email-account form, the largest value in the migration (R1, fifteenth slice)
+
+`SharedEmailAccountDialog` holds more words than any other dialog here: four mode switches, sixteen field
+labels, the artwork trio and the buttons — plus, in the adapter, the label the thumbnail picker shows. It
+now takes `SharedEmailAccountStrings` (32 members), threaded through the `:ui` adapter `EmailEntryDialog`
+into `VaultComposeView`, with `AndroidSharedEmailAccountStrings` behind it.
+
+Note that the census said "6": the wide count only matches `Text(`, `ForestTextAction(` and
+`EntryInputField(`, and this form's labels are arguments to a private `SharedEmailField("…")` helper. So the
+number that moved (60 → 54) understates what was done here by about twenty-six strings. That gap is worth
+knowing before anyone treats the census as a measure of remaining work rather than a measure of one shape
+of literal.
+
+Three shapes, each pinned:
+
+* the **password labels are pairs** (`incomingPassword` / `incomingPasswordStored`). In edit mode the field
+  means "blank keeps stored"; the old code appended an English `" (blank keeps stored)"` to the label, which
+  a language that cannot put a parenthetical there could not express;
+* **`encryptionLine`** takes the section name, so "Incoming encryption" and "Outgoing encryption" share one
+  pattern and a translator sets the word order once instead of twice;
+* **`keepCurrent` and `automatic`** stay separate — "keep the stored thumbnail" and "pick one from the
+  issuer" are different choices, and the form shows each in a different mode.
+
+**Seven names were reused rather than added**: `compose_email_tags_field`, `compose_email_artwork`,
+`compose_email_keep_current`, `compose_email_keep_current_artwork`, `compose_email_choose_artwork`,
+`compose_email_saving`, plus the long-standing `button_save` and `compose_cancel`. Only 24 names are new;
+the guard asserts those exact reuses so a later pass cannot "tidy" them into duplicates.
+
+`EMAIL_EDIT_WARNING` deliberately stays in `PortableInputBounds`: the desktop and iOS hosts already read it
+from there, and copying it into this value would let the two drift.
+
+After this slice: **54 visible literals in 20 files**; `compose_*` roster **249 → 273**.
+
+Evidence: `compile-ui` 411 (+3 harness), `compile-desktop` 487 (485 pass, 2 skipped), `run.sh` "All sandbox
+checks passed.", Python **1314** (3 skipped, +10), R stub up to date.
+
+Not evidenced: no Android build, no device. Nothing renders the form, so "Incoming authentication type
+(FairEmail numeric ID)" — the longest label — is unmeasured against the dialog width in any locale.

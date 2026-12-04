@@ -316,4 +316,29 @@
     <string name="compose_password_import_failure">Could not import the file. Check the format, file size, vault capacity and storage, then retry.</string>
     <string name="compose_password_import_read_action">Read file</string>
     <string name="compose_password_import_import_action">Import</string>
+    <!-- The shared email-account form (`SharedEmailAccountStrings`). -->
+    <string name="compose_email_account_title_add">Add email account</string>
+    <string name="compose_email_account_title_edit">Edit email account</string>
+    <string name="compose_email_account_switch_manual">OTP, note, or key</string>
+    <string name="compose_email_account_switch_password">Website password</string>
+    <string name="compose_email_account_switch_uri">Import otpauth:// link</string>
+    <string name="compose_email_account_name">Account name (optional)</string>
+    <string name="compose_email_account_address">Email address</string>
+    <string name="compose_email_account_protocol">Incoming protocol</string>
+    <string name="compose_email_account_incoming_host">Incoming host</string>
+    <string name="compose_email_account_incoming_port">Incoming port (1–65535)</string>
+    <string name="compose_email_account_incoming_auth">Incoming authentication type (FairEmail numeric ID)</string>
+    <string name="compose_email_account_incoming_user">Incoming username</string>
+    <string name="compose_email_account_incoming_password">Incoming password</string>
+    <string name="compose_email_account_incoming_password_stored">Incoming password (blank keeps stored)</string>
+    <string name="compose_email_account_outgoing_host">Outgoing SMTP host</string>
+    <string name="compose_email_account_outgoing_port">Outgoing port (1–65535)</string>
+    <string name="compose_email_account_outgoing_auth">Outgoing authentication type (FairEmail numeric ID)</string>
+    <string name="compose_email_account_outgoing_user">Outgoing username</string>
+    <string name="compose_email_account_outgoing_password">Outgoing password</string>
+    <string name="compose_email_account_outgoing_password_stored">Outgoing password (blank keeps stored)</string>
+    <string name="compose_email_account_section_incoming">Incoming</string>
+    <string name="compose_email_account_section_outgoing">Outgoing</string>
+    <string name="compose_email_account_encryption">%1$s encryption</string>
+    <string name="compose_email_account_automatic">Automatic from issuer</string>
 </resources>

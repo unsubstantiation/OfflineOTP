@@ -17,7 +17,8 @@ fun EmailEntryDialog(
     artwork: VaultArtwork? = null,
     onSwitchToManual: (() -> Unit)? = null,
     onSwitchToPassword: (() -> Unit)? = null,
-    onSwitchToUriImport: (() -> Unit)? = null
+    onSwitchToUriImport: (() -> Unit)? = null,
+    strings: SharedEmailAccountStrings = SharedEmailAccountStrings()
 ) {
     SharedEmailAccountDialog(
         inputKey = inputKey,
@@ -31,7 +32,7 @@ fun EmailEntryDialog(
             ThumbnailPicker(
                 selected = selected.ifEmpty { null },
                 artwork = artwork,
-                unchangedLabel = "Automatic from issuer",
+                unchangedLabel = strings.automatic,
                 onSelect = { chosen -> onSelect(chosen.orEmpty()) },
                 onCancel = onCancel
             )
@@ -62,6 +63,7 @@ fun EmailEntryDialog(
                 )
             )
         },
-        onDismiss = onDismiss
+        onDismiss = onDismiss,
+        strings = strings
     )
 }

@@ -44,7 +44,9 @@ class VaultComposeView(
     /** Wording for the shared LinSCP export prompt; the same rule as [emailStrings]. */
     private val linScpStrings: LinScpExportStrings = LinScpExportStrings(),
     /** Wording for the shared LinSCP import prompt; the same rule as [emailStrings]. */
-    private val linScpImportStrings: LinScpImportStrings = LinScpImportStrings()
+    private val linScpImportStrings: LinScpImportStrings = LinScpImportStrings(),
+    /** Wording for the shared email-account form; the same rule as [emailStrings]. */
+    private val emailAccountStrings: SharedEmailAccountStrings = SharedEmailAccountStrings()
 ) : AbstractComposeView(context) {
 
     private val artwork: VaultArtwork? = artworkLoader?.let { loader ->
@@ -346,7 +348,8 @@ class VaultComposeView(
                         }
                     }
                 },
-                onDismiss = { clearEntryEditor() }
+                onDismiss = { clearEntryEditor() },
+                strings = emailAccountStrings
             )
         }
         val creatingPassword = passwordCreation

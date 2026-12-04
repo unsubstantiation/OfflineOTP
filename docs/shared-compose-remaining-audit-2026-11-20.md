@@ -126,7 +126,14 @@ the first value with no Android face — Android's transport prompt is native, s
 after 10j **84 in 25** (the LinSCP import prompt), after 10k **78 in 24** (the camera capture prompt,
 the second value with no Android face — Android's scanner is native), after 10l **72 in 23** (the FairEmail
 backup import), after 10m **66 in 22** (the preferences import confirmation), after 10n **60 in 21** (the
-browser/password-file import, whose two modes are four names rather than a glued-on "Selected: " prefix).
+browser/password-file import, whose two modes are four names rather than a glued-on "Selected: " prefix),
+after 10o **54 in 20** (the email-account form).
+
+A caution about this number, found in 10o: the wide count matches `Text(`, `ForestTextAction(` and
+`EntryInputField(` only, so a dialog whose labels are arguments to a private `SharedEmailField("…")`
+helper counts as six while carrying thirty-two strings. Chunk 10o moved the number by six and removed
+about thirty-two literals. Treat the total as a measure of one shape of literal — the shape that kept
+reappearing — not as a share of the remaining work.
 
 A separate gap was found and closed alongside 10j: six shared files were compiled by no Kotlin gate at
 all, four of them dialogs (`CameraCaptureDialog`, `NewVaultRestoreDialog`, `AutomaticBackupDialog`,

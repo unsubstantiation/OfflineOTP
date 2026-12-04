@@ -1537,7 +1537,7 @@ class ComposeUiWiringTest(unittest.TestCase):
 
         shared_email = (UI_FOUNDATION / "vault/SharedEmailAccountDialog.kt").read_text(encoding="utf-8")
         self.assertIn("thumbnailNames: List<String> = emptyList()", shared_email)
-        self.assertIn('ForestTextAction(text = "Choose artwork"', shared_email)
+        self.assertIn("ForestTextAction(text = strings.chooseArtwork", shared_email)
         self.assertIn("onSwitchToPassword: (() -> Unit)? = null", shared_email)
 
         manual_adapter = (UI_MAIN / "vault/ManualEntryDialog.kt").read_text(encoding="utf-8")
