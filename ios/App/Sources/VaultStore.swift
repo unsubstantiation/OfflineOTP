@@ -2141,15 +2141,6 @@ public final class VaultStore: ObservableObject {
         return .added
     }
 
-    /// The name a confirmation asks about: the label, or the issuer when the label is blank — the
-    /// rule both other clients use when they name an entry in a prompt.
-    public static func displayName(_ entry: Entry) -> String {
-        let label = entry.label.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !label.isEmpty { return label }
-        let issuer = entry.issuer.trimmingCharacters(in: .whitespacesAndNewlines)
-        return issuer.isEmpty ? "this entry" : issuer
-    }
-
     /// The folder this store reads and writes, for the diagnostics line on the lock screen.
     private var hardwareRecordURL: URL { directory.appendingPathComponent("hardware-unlock.b64") }
     var hasHardwareUnlockRecord: Bool { FileManager.default.fileExists(atPath: hardwareRecordURL.path) }

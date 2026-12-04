@@ -234,7 +234,6 @@ final class VaultStoreTests: XCTestCase {
 
         XCTAssertTrue(store.remove(at: 0))
         XCTAssertEqual(store.entries.map(\.label), ["bob"])
-        XCTAssertEqual(VaultStore.displayName(store.entries[0]), "bob")
     }
 
     // MARK: - Usage

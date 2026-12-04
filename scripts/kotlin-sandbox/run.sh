@@ -298,6 +298,7 @@ APP_SOURCES=(
     "$ROOT/ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableCardDetail.kt"
     "$ROOT/ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortablePresentation.kt"
     "$ROOT/ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultRenderContract.kt"
+    "$ROOT/ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultDeletePrompt.kt"
     "$ROOT/ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableThumbnailAssets.kt"
     "$ROOT/ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableVectorDocument.kt"
     "$ROOT/ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/AutoLockOptions.kt"

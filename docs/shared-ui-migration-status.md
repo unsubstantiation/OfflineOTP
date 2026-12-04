@@ -5076,3 +5076,40 @@ what the projection actually produces for a concealed row. Sandbox checks pass, 
 
 Not evidenced: no phone, desktop window or Apple runtime ran and no Swift/Xcode build did — the gate and
 both adapters are exercised by a running test; the Apple host's new argument rests on a text guard.
+
+### Rebased branch, 2026-11-20 — the prompt that named nothing, and the copy that named nothing
+
+Two ends of the same question. The desktop's confirmation asked *Remove this account from the vault?*
+and never named the entry, although the handler that accepts it resolves the same id it was opened
+with — so a request left open while the selection moved read exactly like the one the user meant. At
+the other end, `VaultStore.displayName(_:)` described itself as *the name a confirmation asks about*,
+and no confirmation called it: the iPhone deletes through the shared surface, which spells the name
+rule itself. It was kept alive by its own store test alone, so the rule existed in four places while
+only three were read, and the guards that compared them treated the dead copy as the iPhone's live
+behaviour.
+
+`VaultDeletePrompt.question(name)` in `:ui-contract` is now the one place the sentence is written —
+`Are you sure you want to remove the account "<name>"? This cannot be undone.` The shared surface asks
+it, so the iPhone's text is unchanged; the desktop's `deleteConfirmationMessage(name)` composes it with
+what confirming costs on that host (it dismisses the other forms and saves in the background, so the
+vault has to be unlocked again) and the host passes
+`vault.entryById(request.entryId)?.privacyTitle().orEmpty()` — the entry's own name rule, taken from
+the same id the deletion uses. An entry with neither label nor issuer still names nothing, which is
+what the phone's prompt was left doing; that wart is now the same wart everywhere rather than three
+different ones.
+
+The Apple copy is gone, with the store assertion that was its only caller, and the guards that had
+pinned it now pin the live path: the shared surface for iOS, `Entry.privacyTitle()` for the phone.
+
+Evidence: `VaultDialogsTest.theRemovalQuestionNamesTheEntryOnTheDesktopToo` and
+`VaultOperationSurfacesTest.theRemovalQuestionIsWrittenOnceAndNamesWhatItAsks` (so `compile-ui` moves
+407 → 409), and `test_delete_prompt_names_the_entry.py` (13 guards) which also requires that no
+production Kotlin file other than `VaultDeletePrompt.kt` spells the sentence, that the host asks with
+the id it deletes, and that `run.sh` lists the new file — the sandbox found that last one the hard way:
+`:ui-contract` sources are enumerated one by one there, and the first run failed with an unresolved
+reference until the file was added. `test_incomplete_feature_completion.py` and
+`test_native_compose_foundation.py` were retargeted from the strings that moved. Sandbox checks pass,
+`compile-desktop` 486 (484 passed, 2 skipped), Python 1110 (skipped 3).
+
+Not evidenced: no desktop window was opened, so the dialog's text is pinned by tests and text guards
+rather than read off a screen, and no Swift/Xcode build ran.

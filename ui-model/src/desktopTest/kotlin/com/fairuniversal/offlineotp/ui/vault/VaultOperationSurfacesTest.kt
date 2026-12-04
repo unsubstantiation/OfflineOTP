@@ -1,5 +1,6 @@
 package com.fairuniversal.offlineotp.ui.vault
 
+import com.fairuniversal.offlineotp.ui.portable.VaultDeletePrompt
 import com.fairuniversal.offlineotp.ui.portable.VaultOperationSurfaces
 import com.fairuniversal.offlineotp.ui.portable.VaultLinScpSurfaces
 import com.fairuniversal.offlineotp.ui.portable.PortableInterchangeCandidate
@@ -97,8 +98,8 @@ class VaultOperationSurfacesTest {
         assertTrue(screens.deleteEntry(null, "ignored").sections.isEmpty())
         assertEquals("Delete", screens.deleteEntry(null, "ignored").title)
         // The label names the entry and a blank label falls back to the issuer, as `Entry.privacyTitle`
-        // and the Apple `displayName` do; naming the issuer first made the same entry read differently
-        // here than in the phone's own prompt.
+        // does; naming the issuer first made the same entry read differently here than in the phone's
+        // own prompt.
         val prompt = { issuer: String?, label: String ->
             screens.deleteEntry(issuer, label).sections.single().rows.single().title
         }
@@ -110,6 +111,18 @@ class VaultOperationSurfacesTest {
             prompt("", "Account"))
         assertEquals("Are you sure you want to remove the account \"\"? This cannot be undone.",
             prompt("", ""))
+    }
+
+    @Test fun theRemovalQuestionIsWrittenOnceAndNamesWhatItAsks() {
+        // The desktop's own dialog builds this question plus what confirming costs there, and the
+        // shared surface renders it as is; the words live in one place so the three hosts cannot drift.
+        assertEquals("Are you sure you want to remove the account \"Account\"? This cannot be undone.",
+            VaultDeletePrompt.question("Account"))
+        assertEquals(VaultDeletePrompt.question("Issuer"),
+            screens.deleteEntry("Issuer", "").sections.single().rows.single().title)
+        assertEquals(1, VaultDeletePrompt.question("alice").split("alice").size - 1)
+        assertEquals(VaultDeletePrompt.question(""),
+            screens.deleteEntry("", "").sections.single().rows.single().title)
         assertEquals("Delete", screens.deleteEntry("Issuer", "Account").confirmLabel)
     }
 

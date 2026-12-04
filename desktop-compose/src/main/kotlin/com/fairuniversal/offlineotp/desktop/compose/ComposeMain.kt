@@ -36,6 +36,7 @@ import com.fairuniversal.offlineotp.desktop.control.DesktopEmailExport
 import com.fairuniversal.offlineotp.desktop.control.DesktopPreferencesExport
 import com.fairuniversal.offlineotp.desktop.control.DesktopLinScpImport
 import com.fairuniversal.offlineotp.ui.vault.LinScpImportDialog
+import com.fairuniversal.offlineotp.ui.vault.deleteConfirmationMessage
 import com.fairuniversal.offlineotp.desktop.control.DesktopEmailImport
 import com.fairuniversal.offlineotp.desktop.control.DesktopThunderbirdImport
 import com.fairuniversal.offlineotp.desktop.control.DesktopThunderbirdExport
@@ -2081,7 +2082,9 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
             strings = com.fairuniversal.offlineotp.ui.vault.VaultDialogStrings(
                 pinTitle = "Enter PIN (unlock again after saving)",
                 counterMessage = "Advance the counter only when the service asks for the next code. Unnecessary advances can put the account out of sync. Confirming dismisses other forms and saves in the background; unlock again afterwards to continue.",
-                deleteMessage = "Remove this account from the vault? This cannot be undone. Make sure you have another way to sign in. Confirming dismisses other forms and saves in the background; unlock again afterwards to continue."),
+                // The entry the request names, not "this account": the confirm handler deletes by the
+                // same id, so the prompt and the write agree on what disappears.
+                deleteMessage = deleteConfirmationMessage(vault.entryById(request.entryId)?.privacyTitle().orEmpty())),
             onDismiss = { dialogs.dismiss(request) },
             onConfirm = {
                 if (request.kind == VaultDialogKind.DELETE || request.kind == VaultDialogKind.COUNTER) {

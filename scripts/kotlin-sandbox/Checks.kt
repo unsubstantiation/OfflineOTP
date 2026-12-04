@@ -8239,10 +8239,11 @@ fun main() {
     }
 
     check("the removal prompt names an entry the way every client does") {
-        // Android, desktop (removalConfirmationMessage) and iOS (VaultStore.displayName) all ask
-        // "remove the account \"<name>\"?" and all name it by the label, or by the issuer when the
-        // label is blank. The shared rule is Entry.privacyTitle(); the adapter must use it, because
-        // getLabel() alone asked to remove the account "" for a scanned entry.
+        // Android, desktop (removalConfirmationMessage) and iOS (the shared delete surface, spelled in
+        // VaultOperationSurfaces.deleteEntry) all ask "remove the account \"<name>\"?" and all name it by
+        // the label, or by the issuer when the label is blank. The shared rule is Entry.privacyTitle();
+        // the adapter must use it, because getLabel() alone asked to remove the account "" for a scanned
+        // entry.
         fun totp(issuer: String, label: String): Entry =
             Entry(Entry.OTPType.TOTP, ENTRY_SEED, 30, 6, issuer, label,
                 TokenCalculator.HashAlgorithm.SHA1, arrayListOf())
