@@ -69,13 +69,16 @@ census's own bug: `quote != '"'` desynchronised the quote scanner, which now ski
 *Evidence:* `literals_by_file()` reports 22 literals, `JUSTIFIED` 22, none unexplained or stale; sandbox
 green; the empty state and the countdown print the same text as before.
 
-**S3 — Retire the device tests for the renderer production dropped** (G1).
+**S3 — Bound the device-test surface the Compose cutover left behind** (G1) — **landed as a measurement.**
 `EntriesCardAdapter`, `EntryViewHolder` and the three `component_card_*` layouts survive only in
-`app/src/androidTest`, from a view renderer no shipping path instantiates. Delete them together with a
-guard that no `androidTest` file references a layout no production file uses.
-*Exit gate:* layouts referenced == layouts present; `androidTest` scan green; **unverifiable** in the sense
-that only a device run proves nothing else depended on it — the chunk says so in its commit message
-instead of claiming coverage it does not have.
+`app/src/androidTest` — and in `Checks.kt`, which instantiates both and reflects on the view holder, so
+they are compiled by the sandbox too. `test_device_test_surface.py` now names the three test-only layouts
+with a reason each and fails if the set grows, if a layout stops being referenced anywhere, or if the
+retired renderer reappears in production.
+*Why not delete them:* the only verifier of a device test is a device run, and this workspace has none.
+Removing two instrumentation tests, their adapter, three layouts and two `Checks.kt` blocks, then calling
+it green because Python still passes, is exactly the claim this page exists to prevent. It stays named
+here so the next reader knows the set is bounded, not invisible.
 
 **S4 — Give the iPhone the same string seam the other hosts have** (B1, B2 — 349 literals).
 Introduce a Swift-side value mirroring `VaultStrings` and a way to assign the contract's `*Strings`
