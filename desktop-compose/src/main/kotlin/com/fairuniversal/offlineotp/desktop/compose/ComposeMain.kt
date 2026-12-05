@@ -37,6 +37,7 @@ import com.fairuniversal.offlineotp.ui.vault.SharedEmailDetailsStrings
 import com.fairuniversal.offlineotp.ui.vault.AutoLockStrings
 import com.fairuniversal.offlineotp.ui.vault.HardwareCopyStrings
 import com.fairuniversal.offlineotp.ui.vault.StorageLocationStrings
+import com.fairuniversal.offlineotp.ui.unlock.HardwareUnlockStrings
 import com.fairuniversal.offlineotp.desktop.control.DesktopEmailExport
 import com.fairuniversal.offlineotp.desktop.control.DesktopPreferencesExport
 import com.fairuniversal.offlineotp.desktop.control.DesktopLinScpImport
@@ -175,6 +176,7 @@ private val emailDetailsStrings = SharedEmailDetailsStrings()
 private val autoLockStrings = AutoLockStrings()
 private val hardwareCopyStrings = HardwareCopyStrings()
 private val storageLocationStrings = StorageLocationStrings()
+private val hardwareUnlockStrings = HardwareUnlockStrings()
 
 @Composable
 private fun ApplicationScope.ComposeVaultApp(controller: VaultController, location: DesktopStorageLocation) {
@@ -434,7 +436,8 @@ private fun DesktopUnlockContent(controller: VaultController, location: DesktopS
             // Abandoning a wait the key may never answer is what the phone's busy dialog and the iOS
             // transport dialog both allow; anything the worker still recovers is discarded there.
             if (hardwareUnlock.cancel()) { hardwareDialog = false; failure = null }
-        })
+        },
+        strings = hardwareUnlockStrings)
 }
 
 @Composable

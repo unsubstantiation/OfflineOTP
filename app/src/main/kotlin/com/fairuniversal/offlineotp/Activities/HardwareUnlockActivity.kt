@@ -16,6 +16,7 @@ import com.fairuniversal.offlineotp.Utilities.VaultReadResult
 import com.fairuniversal.offlineotp.Utilities.VaultSession
 import com.fairuniversal.offlineotp.domain.OperationHandoff
 import com.fairuniversal.offlineotp.ui.host.HardwareUnlockComposeView
+import com.fairuniversal.offlineotp.ui.AndroidHardwareUnlockStrings
 import com.fairuniversal.offlineotp.ui.host.BusyProgressComposeView
 import com.fairuniversal.offlineotp.ui.host.ComposeDialogHost
 import javax.crypto.spec.SecretKeySpec
@@ -52,6 +53,7 @@ class HardwareUnlockActivity : BaseActivity() {
             pinLabel = getString(R.string.hardware_fido_pin_hint),
             confirmLabel = getString(R.string.hardware_unlock_button),
             error = unlockError,
+            strings = AndroidHardwareUnlockStrings.of(this),
             onSubmit = { typedPin ->
                 if (unlockForm === host && foreground && sessionReady() && !isFinishing()) {
                     closeUnlockForm()

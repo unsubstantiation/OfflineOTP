@@ -9493,9 +9493,11 @@ fun main() {
         var submissions = 0
         var cancellations = 0
         var supplied = ""
+        // The harness passes the shared English value: this activity is never attached, so it has no resources.
         fun host() = com.fairuniversal.offlineotp.ui.host.HardwareUnlockComposeView(
             activity, "USB/NFC", "FIDO PIN", "Unlock", null,
-            { pin -> submissions++; supplied = String(pin) }, { cancellations++ })
+            { pin -> submissions++; supplied = String(pin) }, { cancellations++ },
+            com.fairuniversal.offlineotp.ui.unlock.HardwareUnlockStrings())
         val first = host()
         val pin = "123456".toCharArray()
         first.submitPin(pin)

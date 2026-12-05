@@ -49,14 +49,20 @@ class HardwareBusyCancelGuardTest(unittest.TestCase):
         self.assertIn("onCancel: () -> Unit = onDismiss", self.dialog)
         self.assertIn('AlertDialog(onDismissRequest = { pin = ""; if (busy) onCancel() else onDismiss() }',
                       self.dialog)
-        self.assertIn("if (busy) cancelBusyLabel else dismissLabel", self.dialog)
+        self.assertIn("if (busy) cancelBusyLabel ?: strings.cancelBusy else dismissLabel ?: strings.dismiss",
+                      self.dialog)
         # The two former ways of swallowing a dismissal while busy.
         self.assertNotIn('if (!busy) { pin = ""; onDismiss() }', self.dialog)
         self.assertNotIn("dismissButton = { TextButton(enabled = !busy", self.dialog)
-        # The busy line says what canceling does, so the affordance is not a silent escape.
-        self.assertIn("cancelBusyLabel: String = \"Cancel attempt\"", self.dialog)
-        self.assertIn("Cancel abandons this attempt", self.dialog)
-        self.assertIn("nothing is unlocked", self.dialog)
+        # The busy line says what canceling does, so the affordance is not a silent escape. The words live in
+        # the value; the dialog renders `strings.busyNotice`.
+        wording = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/unlock/"
+                          "HardwareUnlockStrings.kt").read_text()
+        self.assertIn('val cancelBusy: String = "Cancel attempt"', wording)
+        self.assertIn("Cancel abandons this attempt", wording)
+        self.assertIn("nothing is unlocked", wording)
+        self.assertIn("strings.cancelBusy", self.dialog)
+        self.assertIn("busyNotice ?: strings.busyNotice", self.dialog)
 
     def test_the_desktop_host_wires_the_cancel_to_the_adapter(self):
         self.assertIn("if (hardwareUnlock.cancel()) { hardwareDialog = false; failure = null }", self.compose)

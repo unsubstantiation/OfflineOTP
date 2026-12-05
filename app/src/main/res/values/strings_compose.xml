@@ -398,4 +398,11 @@
     <!-- The shared storage-location dialog (`StorageLocationStrings`). -->
     <string name="compose_storage_location_current">Current data directory (opened at startup)</string>
     <string name="compose_storage_location_managed">Managed filenames (not all files necessarily exist)</string>
+    <!-- The shared FIDO2 PRF unlock form (`HardwareUnlockStrings`). -->
+    <string name="compose_hardware_unlock_title">Unlock with security key</string>
+    <string name="compose_hardware_unlock_transport">Connect the FIDO2 PRF key enrolled for this data directory. PC/SC transport is required. Enter its FIDO PIN if needed and touch the key when prompted. This does not enroll a new key; password unlock remains available.</string>
+    <string name="compose_hardware_unlock_confirm">Unlock with enrolled key</string>
+    <string name="compose_hardware_unlock_back">Back to password</string>
+    <string name="compose_hardware_unlock_cancel">Cancel attempt</string>
+    <string name="compose_hardware_unlock_busy">Waiting for security key… Cancel abandons this attempt: the PIN is discarded, nothing is unlocked, and password unlock stays available.</string>
 </resources>

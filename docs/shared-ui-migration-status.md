@@ -6458,3 +6458,51 @@ Python **1430** (3 skipped, +12), R stub up to date.
 Not evidenced: no Android build, no device, no Xcode, no desktop window. The Android dialog title is still the
 shorter "Storage location" (`settings_title_storage_location`) while the shared default is "Portable storage
 location"; that difference predates this slice and is left alone.
+
+## Chunk 10ab — the FIDO2 PRF unlock form
+
+Seven strings, and six of them were in the parameter list. This dialog is the reason the second census table
+exists: the narrow pattern counts prose inside `Text(...)` calls, and ten of this dialog's eleven lines were
+defaults in the signature —
+
+```kotlin
+transportNotice: String = "Connect the FIDO2 PRF key…",
+pinLabel: String = "FIDO PIN (optional)",
+confirmLabel: String = "Unlock with enrolled key",
+dismissLabel: String = "Back to password",
+cancelBusyLabel: String = "Cancel attempt",
+busyNotice: String = "Waiting for security key… Cancel abandons this attempt: the PIN is " +
+    "discarded, nothing is unlocked, and password unlock stays available."
+```
+
+All six were invisible to the narrow table; only the title literal was not. `HardwareUnlockStrings` now holds
+all seven, and the parameters stay as nullable overrides because the phone genuinely says different things: it
+passes `hardware_unlock_notice` + `hardware_connect` as one two-paragraph notice and
+`hardware_unlock_button` ("Unlock with security key") as the confirm label, where the shared default says
+"Unlock with enrolled key".
+
+**A concatenation had to be joined.** `busyNotice` was built from two string literals joined across a line break
+in the middle of a sentence. A translator cannot be asked to make two halves meet at a fixed point, so it is one
+message now — and the guard asserts no `" +` split survives.
+
+**The PIN label was reused, not created:** `hardware_fido_pin_hint` already reads exactly "FIDO PIN (optional)"
+and is translated, so creating `compose_hardware_unlock_pin` would have been a second name for one string on the
+same platform.
+
+Two older guards moved with the words: `test_hardware_busy_cancel.py` asserted `cancelBusyLabel: String =
+"Cancel attempt"` and the busy sentence inside the dialog, and `test_shared_ui_feedback.py` asserted
+`Text(text = transportNotice)`. Both now point at the value and at the null-tolerant render.
+
+Adding a required `strings` to `HardwareUnlockComposeView` also broke the sandbox harness, which constructs that
+view positionally with an unattached activity. `Checks.kt` now passes the shared English value explicitly with a
+comment saying why it cannot resolve resources there.
+
+After this slice: **9 visible + 11 hidden = 20** prose literals in 15 files; `compose_*` roster **322 → 328**
+(six new, the PIN label reused).
+
+Evidence: `compile-ui` 411, `compile-desktop` 487 (485 pass, 2 skipped), `run.sh` "All sandbox checks passed.",
+Python **1441** (3 skipped, +11), R stub up to date.
+
+Not evidenced: no Android build, no device, no desktop window. The busy state is unreachable in the desktop unit
+tests, so "Cancel attempt" replacing "Back to password" is verified as source and as a rendered string, never as
+a press on a real key wait.

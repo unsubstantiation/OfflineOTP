@@ -46,7 +46,6 @@ def is_prose(value):
     return not value.startswith("http")
 
 REMAINING = {
-    "unlock/HardwareUnlockDialog.kt": 1,
     "unlock/SharedSetupShell.kt": 1,
     "vault/EmailChoiceField.kt": 1,
     "vault/EntryConfirmationDialog.kt": 1,
@@ -71,7 +70,6 @@ REMAINING = {
 # Both tables obey the same rule: they may only shrink. A file appearing here that is not listed fails, so
 # a new helper-shaped literal cannot slip in unnoticed.
 ARGUMENT_PROSE = {
-    "unlock/HardwareUnlockDialog.kt": 6,
     "vault/EntryCopyDialog.kt": 1,
     "vault/HardwareCopyDialog.kt": 1,
     "vault/HideableDialog.kt": 1,

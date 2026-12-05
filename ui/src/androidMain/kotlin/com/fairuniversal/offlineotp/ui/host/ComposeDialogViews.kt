@@ -27,6 +27,7 @@ import com.fairuniversal.offlineotp.ui.vault.AutoLockOptions
 import com.fairuniversal.offlineotp.ui.vault.AutoLockStrings
 import com.fairuniversal.offlineotp.ui.vault.HardwareCopyStrings
 import com.fairuniversal.offlineotp.ui.vault.StorageLocationStrings
+import com.fairuniversal.offlineotp.ui.unlock.HardwareUnlockStrings
 import com.fairuniversal.offlineotp.ui.vault.BackupDialogStrings
 import com.fairuniversal.offlineotp.ui.vault.BiometricEnableDialog
 import com.fairuniversal.offlineotp.ui.vault.BusyProgressDialog
@@ -1459,12 +1460,13 @@ class HardwareKeysComposeView(
 /** Android transport seam for the same FIDO PIN form used by Desktop. */
 class HardwareUnlockComposeView(
     activity: Activity,
-    private val transportNotice: String,
-    private val pinLabel: String,
-    private val confirmLabel: String,
+    private val transportNotice: String? = null,
+    private val pinLabel: String? = null,
+    private val confirmLabel: String? = null,
     private val error: String?,
     private val onSubmit: (CharArray) -> Unit,
-    private val onDismiss: () -> Unit
+    private val onDismiss: () -> Unit,
+    private val strings: HardwareUnlockStrings
 ) : ComposeDialogHost(activity) {
     private var active = true
 
@@ -1496,7 +1498,8 @@ class HardwareUnlockComposeView(
             com.fairuniversal.offlineotp.ui.unlock.HardwareUnlockDialog(
                 busy = false, error = error, inputKey = this,
                 transportNotice = transportNotice, pinLabel = pinLabel, confirmLabel = confirmLabel,
-                onSubmit = ::submitPin, onDismiss = ::cancelToPassword
+                onSubmit = ::submitPin, onDismiss = ::cancelToPassword,
+                strings = strings
             )
         }
     }

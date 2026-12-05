@@ -145,7 +145,8 @@ census) and 10s took `PortableVaultScreen` (6 visible, 8 hidden, including seven
 Android face because no Android host renders it),
 10aa took `StorageLocationDialog` (3 visible + 2 hidden; the three portable-folder paragraphs stay as a shared
 constant the value reuses, recorded deliberately),
-the surface is **27 prose literals in 16 files (10 visible, 17 hidden)**.
+10ab took `HardwareUnlockDialog` (1 visible + 6 hidden — the table that exists because of this file),
+the surface is **20 prose literals in 15 files (9 visible, 11 hidden)**.
 
 `AutoLockOptions.label` (`ui-contract`) is outside both tables and still returns English durations with a
 hand-written plural; the same is true of `PortableInputBounds.EMAIL_EDIT_WARNING`. The next slice on the dialog
