@@ -38,7 +38,7 @@ Two rules for this page, because the last one taught them:
 | A2 | Nothing stops the next sentence from landing outside a catalogue | **closed**: the ledger is per literal with a reason, and the file-level ceilings are 0 | same |
 | B1 | The iPhone has no localisation plumbing at all | **0** `NSLocalizedString`, **0** `.lproj`; **349** Swift multi-word literals across 27 files (`ComposeVaultHost` 220, `VaultStore` 81, `BiometricUnlock` 21, `ComposeUnlockHost` 10, `HardwareOathReader` 9, `HardwareFidoReader` 4) | text guards only; real proof needs the iOS build |
 | B2 | No host assigns any `*Strings` value the contract now accepts | **0** assignments in `app/src/main` and `ios/App` | text scan |
-| C1 | Android's Compose string file is not translated while the rest is | 32 locale dirs; `strings_settings` and `strings_backup` have 30 translations each; `strings_compose` **0** of its 348 keys | catalogue parity scan |
+| C1 | Android's Compose string file is not translated while the rest is | 32 locale dirs; `strings_settings` and `strings_backup` have 30 translations each; `strings_compose` **0** of its 347 keys (plus 9 `compose_*` keys in `strings_main`) | catalogue parity scan |
 | D1 | Shared UI modules have no tests of their own | `ui-contract` (34 files / 5,965 lines) and `ui-foundation` (116 files / 10,198 lines): **0** test source sets. `ui-model/src/desktopTest` holds 411 `@Test`s | needs Gradle |
 | E1 | Two vault composition roots | `PortableVaultScreen` (1 caller, `iosMain`) vs `VaultScreen` (2 callers) | unverifiable (no Compose build) |
 | F1 | Host orchestration still large | `MainActivity` 3,525 lines; `AndroidVaultController` 2,202; `SettingsActivity` 1,908; `ComposeDialogViews` 1,895; `ComposeMain` 2,161 | unverifiable |
