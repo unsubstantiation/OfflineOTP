@@ -65,8 +65,21 @@ class UiFeatureReachabilityTest(unittest.TestCase):
         presenter = (MODEL / 'VaultPresenter.kt').read_text().split('fun actions(', 1)[1].split('): VaultActions', 1)[0]
         supplied = set(re.findall(r'(\w+): \(\(\) -> Unit\)\?', presenter))
         desktop = (ROOT / 'desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt').read_text()
-        frame = desktop.split('actions = presenter.actions(', 1)[1].split('appearance = presenter.appearance', 1)[0]
+        frame = desktop.split('val vaultActions = presenter.actions(', 1)[1].split('appearance = presenter.appearance', 1)[0]
         self.assertEqual(set(), supplied - set(re.findall(r'\b(\w+)\s*=', frame)))
+
+    def test_desktop_opens_a_real_settings_page_over_the_vault(self):
+        desktop = (ROOT / 'desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt').read_text()
+        self.assertIn('openSettings = {', desktop)
+        self.assertIn('secondaryPage = VaultSecondaryPage.SETTINGS', desktop)
+        self.assertIn('VaultSecondaryScreen(page = page, actions = vaultActions, strings = effectiveStrings', desktop)
+        self.assertIn('onBack = { secondaryPage = null }', desktop)
+        page = (ROOT / 'ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultSecondaryScreen.kt').read_text()
+        # Rows, sections and their order come from the inventory, never from a list written here.
+        self.assertIn('VaultSurfaceCatalogue.rows(SurfacePage.TOOLS, SurfaceHost.DESKTOP)', page)
+        self.assertIn('VaultTool.available(actions)', page)
+        self.assertNotIn('PortableToolItem(key = "', page)
+        self.assertIn('onBack = onBack', page)
 
     def test_ios_top_level_tool_actions_have_host_dispatch_cases(self):
         host = (ROOT / 'ios/App/Sources/ComposeVaultHost.swift').read_text()

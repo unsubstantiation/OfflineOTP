@@ -124,6 +124,8 @@ import com.fairuniversal.offlineotp.ui.vault.VaultFilter
 import com.fairuniversal.offlineotp.ui.vault.VaultFilterCombination
 import com.fairuniversal.offlineotp.ui.vault.VaultProjection
 import com.fairuniversal.offlineotp.ui.vault.VaultScreen
+import com.fairuniversal.offlineotp.ui.vault.VaultSecondaryPage
+import com.fairuniversal.offlineotp.ui.vault.VaultSecondaryScreen
 import com.fairuniversal.offlineotp.ui.vault.VaultStrings
 import com.fairuniversal.offlineotp.ui.vault.rememberNowMillis
 
@@ -559,6 +561,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
     var usedTokensHideForever by remember(vault) { mutableStateOf(false) }
     var moveFailed by remember(vault) { mutableStateOf(false) }
     var copyNotice by remember(vault) { mutableStateOf<String?>(null) }
+    var secondaryPage by remember(vault) { mutableStateOf<VaultSecondaryPage?>(null) }
     val creation = remember(vault) { DesktopEntryCreation(vault) }
     val emailDetails = remember(vault) { DesktopEmailDetails(vault) }
     val editing = remember(vault) { DesktopEntryEditing(vault, EntryEditor(controller, vault)::replace) }
@@ -849,306 +852,315 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
         )
     }
 
-    VaultScreen(
-        state = state,
-        strings = effectiveStrings,
-        actions = presenter.actions(copyEntry = { card ->
-            autoLock.pending?.let { autoLock.dismiss(it) }
+    val vaultActions = presenter.actions(copyEntry = { card ->
+        autoLock.pending?.let { autoLock.dismiss(it) }
+        creation.pending?.let { creation.dismiss(it) }
+        emailDetails.pending?.let { emailDetails.dismiss(it) }; editing.pending?.let { editing.dismiss(it) }
+        entryActions.pending?.let { entryActions.dismiss(it) }
+        dialogs.pending?.let { dialogs.dismiss(it) }
+        copyNotice = null
+        val request = copier.open(copyFrame, card, presenter.isRevealed(card.id))
+        if (request == null) copyNotice = "No copyable value is available for this entry."
+        else if (request.fields.size == 1 && card.kind != VaultEntryKind.SSH_KEYS && card.kind != VaultEntryKind.EMAILS) performCopy(request, request.fields.single())
+        revision++
+    }, copyAccount = { card ->
+        autoLock.pending?.let { autoLock.dismiss(it) }
+        creation.pending?.let { creation.dismiss(it) }
+        emailDetails.pending?.let { emailDetails.dismiss(it) }; editing.pending?.let { editing.dismiss(it) }
+        entryActions.pending?.let { entryActions.dismiss(it) }
+        dialogs.pending?.let { dialogs.dismiss(it) }
+        copyNotice = null
+        val request = copier.openAccount(copyFrame, card)
+        if (request == null) copyNotice = "No copyable account is available for this entry."
+        else performCopy(request, EntryEditor.CopyField.ACCOUNT)
+        revision++
+    }, copyPassword = { card ->
+        autoLock.pending?.let { autoLock.dismiss(it) }
+        creation.pending?.let { creation.dismiss(it) }
+        emailDetails.pending?.let { emailDetails.dismiss(it) }; editing.pending?.let { editing.dismiss(it) }
+        entryActions.pending?.let { entryActions.dismiss(it) }
+        dialogs.pending?.let { dialogs.dismiss(it) }
+        copyNotice = null
+        val request = copier.openPassword(copyFrame, card)
+        if (request == null) copyNotice = "No copyable password is available for this entry."
+        else if (request.fields.size == 1) performCopy(request, request.fields.single())
+        revision++
+    }, viewEmailDetails = { card ->
+        autoLock.pending?.let { autoLock.dismiss(it) }
+        creation.pending?.let { creation.dismiss(it) }
+        editing.pending?.let { editing.dismiss(it) }
+        entryActions.pending?.let { entryActions.dismiss(it) }
+        copier.pending?.let { copier.dismiss(it) }
+        dialogs.pending?.let { dialogs.dismiss(it) }
+        copyNotice = null
+        if (lifetime.checkActive()) emailDetails.open(card.id, presenter.isRevealed(card.id))
+        revision++
+    }, moveEntry = { card, delta ->
+        autoLock.pending?.let { autoLock.dismiss(it) }
+        val moved = mover.move(moveFrame, card, delta, lifetime::checkActive)
+        if (lifetime.checkActive() && !vault.isLocked) {
+            moveFailed = !moved
+            revision++
+        }
+        revision++
+    }, configureAutoLock = {
+        creation.pending?.let { creation.dismiss(it) }
+        emailDetails.pending?.let { emailDetails.dismiss(it) }; editing.pending?.let { editing.dismiss(it) }
+        entryActions.pending?.let { entryActions.dismiss(it) }
+        copier.pending?.let { copier.dismiss(it) }
+        dialogs.pending?.let { dialogs.dismiss(it) }
+        copyNotice = null; moveFailed = false
+        if (lifetime.checkActive()) autoLock.open()
+        revision++
+    }, exportEncrypted = {
+        if (!vault.isLocked && exporter.pending == null && linScpExporter.pending == null && restorer.pending == null && uriImporter.pending == null && passwordImporter.pending == null && emailImporter.pending == null && thunderbirdImporter.pending == null && linScpImporter.pending == null && lifetime.checkActive()) {
             creation.pending?.let { creation.dismiss(it) }
             emailDetails.pending?.let { emailDetails.dismiss(it) }; editing.pending?.let { editing.dismiss(it) }
             entryActions.pending?.let { entryActions.dismiss(it) }
+            copier.pending?.let { copier.dismiss(it) }
             dialogs.pending?.let { dialogs.dismiss(it) }
-            copyNotice = null
-            val request = copier.open(copyFrame, card, presenter.isRevealed(card.id))
-            if (request == null) copyNotice = "No copyable value is available for this entry."
-            else if (request.fields.size == 1 && card.kind != VaultEntryKind.SSH_KEYS && card.kind != VaultEntryKind.EMAILS) performCopy(request, request.fields.single())
-            revision++
-        }, copyAccount = { card ->
             autoLock.pending?.let { autoLock.dismiss(it) }
+            copyNotice = null; moveFailed = false
+            try {
+                val target = DesktopSavePicker.encryptedBackup(window, controller.savedBackupAppendDateTime())
+                // Native modal pickers run a nested event loop: auto-lock may fire while open.
+                if (target != null && lifetime.checkActive() && !vault.isLocked) exporter.open(target)
+            } catch (_: Exception) { copyNotice = "The backup destination could not be selected." }
+            revision++
+        }
+    }, exportLinScp = {
+        if (!vault.isLocked && exporter.pending == null && linScpExporter.pending == null && restorer.pending == null && uriImporter.pending == null && passwordImporter.pending == null && emailImporter.pending == null && thunderbirdImporter.pending == null && linScpImporter.pending == null && lifetime.checkActive()) {
             creation.pending?.let { creation.dismiss(it) }
             emailDetails.pending?.let { emailDetails.dismiss(it) }; editing.pending?.let { editing.dismiss(it) }
             entryActions.pending?.let { entryActions.dismiss(it) }
+            copier.pending?.let { copier.dismiss(it) }
             dialogs.pending?.let { dialogs.dismiss(it) }
-            copyNotice = null
-            val request = copier.openAccount(copyFrame, card)
-            if (request == null) copyNotice = "No copyable account is available for this entry."
-            else performCopy(request, EntryEditor.CopyField.ACCOUNT)
-            revision++
-        }, copyPassword = { card ->
             autoLock.pending?.let { autoLock.dismiss(it) }
+            copyNotice = null; moveFailed = false
+            if (vault.entries().none { it.isSshKey() || it.isPassword() }) {
+                copyNotice = "No SSH keys or password entries are available to export as a LinSCP vault."
+            } else {
+                try {
+                    val target = DesktopSavePicker.linScpExport(window)
+                    // Native modal pickers run a nested event loop: auto-lock may fire while open.
+                    if (target != null && lifetime.checkActive() && !vault.isLocked) { linScpSelectedIds = emptySet(); linScpExporter.open(target) }
+                } catch (_: Exception) { copyNotice = "The backup destination could not be selected." }
+            }
+            revision++
+        }
+    }, restoreEncrypted = {
+        if (restorer.pending == null && exporter.pending == null && linScpExporter.pending == null && uriImporter.pending == null && passwordImporter.pending == null && emailImporter.pending == null && thunderbirdImporter.pending == null && linScpImporter.pending == null && lifetime.checkActive()) {
             creation.pending?.let { creation.dismiss(it) }
             emailDetails.pending?.let { emailDetails.dismiss(it) }; editing.pending?.let { editing.dismiss(it) }
             entryActions.pending?.let { entryActions.dismiss(it) }
+            copier.pending?.let { copier.dismiss(it) }
             dialogs.pending?.let { dialogs.dismiss(it) }
-            copyNotice = null
-            val request = copier.openPassword(copyFrame, card)
-            if (request == null) copyNotice = "No copyable password is available for this entry."
-            else if (request.fields.size == 1) performCopy(request, request.fields.single())
-            revision++
-        }, viewEmailDetails = { card ->
             autoLock.pending?.let { autoLock.dismiss(it) }
+            copyNotice = null; moveFailed = false
+            try {
+                val source = DesktopSavePicker.openEncryptedBackup(window)
+                if (source != null && lifetime.checkActive() && !vault.isLocked) restorer.open(source)
+            } catch (_: Exception) { copyNotice = "The backup source could not be selected." }
+            revision++
+        }
+    }, importUri = {
+        if (restorer.pending == null && exporter.pending == null && linScpExporter.pending == null && passwordImporter.pending == null && emailImporter.pending == null && thunderbirdImporter.pending == null && linScpImporter.pending == null && lifetime.checkActive()) {
+            creation.pending?.let { creation.dismiss(it) }
+            emailDetails.pending?.let { emailDetails.dismiss(it) }; editing.pending?.let { editing.dismiss(it) }
+            entryActions.pending?.let { entryActions.dismiss(it) }
+            copier.pending?.let { copier.dismiss(it) }
+            dialogs.pending?.let { dialogs.dismiss(it) }
+            autoLock.pending?.let { autoLock.dismiss(it) }
+            copyNotice = null; moveFailed = false
+            uriImporter.open(); revision++
+        }
+    }, importPasswords = {
+        if (passwordImporter.pending == null && uriImporter.pending == null && restorer.pending == null && exporter.pending == null && linScpExporter.pending == null && emailImporter.pending == null && thunderbirdImporter.pending == null && linScpImporter.pending == null && lifetime.checkActive()) {
+            creation.pending?.let { creation.dismiss(it) }
+            emailDetails.pending?.let { emailDetails.dismiss(it) }; editing.pending?.let { editing.dismiss(it) }
+            entryActions.pending?.let { entryActions.dismiss(it) }
+            copier.pending?.let { copier.dismiss(it) }
+            dialogs.pending?.let { dialogs.dismiss(it) }
+            autoLock.pending?.let { autoLock.dismiss(it) }
+            copyNotice = null; moveFailed = false
+            try {
+                val file = DesktopSavePicker.openPasswordFile(window)
+                if (file != null && lifetime.checkActive() && !vault.isLocked) passwordImporter.open(file)
+            } catch (_: Exception) { copyNotice = "The password file could not be selected." }
+            revision++
+        }
+    }, importEmail = {
+        if (passwordImporter.pending == null && uriImporter.pending == null && restorer.pending == null && exporter.pending == null && linScpExporter.pending == null && emailImporter.pending == null && thunderbirdImporter.pending == null && linScpImporter.pending == null && lifetime.checkActive()) {
+            creation.pending?.let { creation.dismiss(it) }
+            emailDetails.pending?.let { emailDetails.dismiss(it) }; editing.pending?.let { editing.dismiss(it) }
+            entryActions.pending?.let { entryActions.dismiss(it) }
+            copier.pending?.let { copier.dismiss(it) }
+            dialogs.pending?.let { dialogs.dismiss(it) }
+            autoLock.pending?.let { autoLock.dismiss(it) }
+            copyNotice = null; moveFailed = false
+            try {
+                val file = DesktopSavePicker.openEmailBackup(window)
+                if (file != null && lifetime.checkActive() && !vault.isLocked) emailImporter.open(file)
+            } catch (_: Exception) { copyNotice = "The FairEmail backup could not be selected." }
+            revision++
+        }
+    }, importThunderbird = {
+        if (passwordImporter.pending == null && uriImporter.pending == null && restorer.pending == null && exporter.pending == null && linScpExporter.pending == null && emailImporter.pending == null && thunderbirdImporter.pending == null && linScpImporter.pending == null && lifetime.checkActive()) {
+            creation.pending?.let { creation.dismiss(it) }
+            emailDetails.pending?.let { emailDetails.dismiss(it) }; editing.pending?.let { editing.dismiss(it) }
+            entryActions.pending?.let { entryActions.dismiss(it) }
+            copier.pending?.let { copier.dismiss(it) }
+            dialogs.pending?.let { dialogs.dismiss(it) }
+            autoLock.pending?.let { autoLock.dismiss(it) }
+            copyNotice = null; moveFailed = false
+            try {
+                val file = DesktopSavePicker.openThunderbirdCsv(window)
+                if (file != null && lifetime.checkActive() && !vault.isLocked) {
+                    thunderbirdImporter.openAndRead(file, lifetime::checkActive)
+                }
+            } catch (_: Exception) { copyNotice = "The Thunderbird CSV file could not be selected." }
+            revision++
+        }
+    }, importLinScp = {
+        if (passwordImporter.pending == null && uriImporter.pending == null && restorer.pending == null && exporter.pending == null && linScpExporter.pending == null && emailImporter.pending == null && thunderbirdImporter.pending == null && linScpImporter.pending == null && lifetime.checkActive()) {
+            creation.pending?.let { creation.dismiss(it) }
+            emailDetails.pending?.let { emailDetails.dismiss(it) }; editing.pending?.let { editing.dismiss(it) }
+            entryActions.pending?.let { entryActions.dismiss(it) }
+            copier.pending?.let { copier.dismiss(it) }
+            dialogs.pending?.let { dialogs.dismiss(it) }
+            autoLock.pending?.let { autoLock.dismiss(it) }
+            copyNotice = null; moveFailed = false
+            try {
+                val file = DesktopSavePicker.openLinScpBackup(window)
+                if (file != null && lifetime.checkActive() && !vault.isLocked) linScpImporter.open(file)
+            } catch (_: Exception) { copyNotice = "The LinSCP file could not be selected." }
+            revision++
+        }
+
+    }, configureLayout = {
+        if (lifetime.checkActive()) {
             creation.pending?.let { creation.dismiss(it) }
             editing.pending?.let { editing.dismiss(it) }
-            entryActions.pending?.let { entryActions.dismiss(it) }
+            emailDetails.pending?.let { emailDetails.dismiss(it) }
             copier.pending?.let { copier.dismiss(it) }
             dialogs.pending?.let { dialogs.dismiss(it) }
-            copyNotice = null
-            if (lifetime.checkActive()) emailDetails.open(card.id, presenter.isRevealed(card.id))
-            revision++
-        }, moveEntry = { card, delta ->
             autoLock.pending?.let { autoLock.dismiss(it) }
-            val moved = mover.move(moveFrame, card, delta, lifetime::checkActive)
-            if (lifetime.checkActive() && !vault.isLocked) {
-                moveFailed = !moved
-                revision++
-            }
-            revision++
-        }, configureAutoLock = {
+            showSearchFields = false
+            copyNotice = null; moveFailed = false
+            layoutSettings.open(); revision++
+        }
+    }, configureSearchFields = {
+        if (lifetime.checkActive()) {
             creation.pending?.let { creation.dismiss(it) }
-            emailDetails.pending?.let { emailDetails.dismiss(it) }; editing.pending?.let { editing.dismiss(it) }
+            editing.pending?.let { editing.dismiss(it) }
+            emailDetails.pending?.let { emailDetails.dismiss(it) }
             entryActions.pending?.let { entryActions.dismiss(it) }
+            layoutSettings.pending?.let { layoutSettings.dismiss(it) }
             copier.pending?.let { copier.dismiss(it) }
             dialogs.pending?.let { dialogs.dismiss(it) }
+            autoLock.pending?.let { autoLock.dismiss(it) }
             copyNotice = null; moveFailed = false
-            if (lifetime.checkActive()) autoLock.open()
+            showSearchFields = true; revision++
+        }
+    }, enrollHardwareUnlock = {
+        if (lifetime.checkActive() && hardwareRemoval.pending == null && hardwareCopy.pending == null && hardwareOath.pending == null)
+            onEnrollHardware(lifetime::checkActive, presenter::lock, exportWorker)
+    }, removeHardwareUnlock = {
+        if (lifetime.checkActive()) hardwareRemoval.open()
+    }, hardwareCopy = {
+        if (lifetime.checkActive() && hardwareOath.pending == null) {
+            // An empty picker is not a state the phone ever shows, so this one is not either.
+            if (hardwareCopy.open() == DesktopHardwareCopy.OpenResult.NOTHING_TO_COPY)
+                copyNotice = "No compatible TOTP or HOTP accounts are available to copy."
+        }
+    }, hardwareOath = {
+        if (lifetime.checkActive() && hardwareCopy.pending == null) hardwareOath.open()
+    }, storageLocation = {
+        if (lifetime.checkActive()) {
+            creation.pending?.let { creation.dismiss(it) }
+            editing.pending?.let { editing.dismiss(it) }
+            emailDetails.pending?.let { emailDetails.dismiss(it) }
+            showStorageLocation = true
+        }
+    }, changePassword = {
+        if (lifetime.checkActive()) onChangePassword(lifetime::checkActive, presenter::lock)
+    }, exportArchives = {
+        if (lifetime.checkActive() && archiveExporter.pending == null) {
+            creation.pending?.let { creation.dismiss(it) }
+            editing.pending?.let { editing.dismiss(it) }
+            emailDetails.pending?.let { emailDetails.dismiss(it) }
+            if (!archiveExporter.open(lifetime::checkActive) && lifetime.checkActive()) copyNotice = "Could not prepare password archives for export."
+        }
+    }, exportPasswords = {
+        if (lifetime.checkActive() && passwordExporter.pending == null) {
+            creation.pending?.let { creation.dismiss(it) }
+            editing.pending?.let { editing.dismiss(it) }
+            emailDetails.pending?.let { emailDetails.dismiss(it) }
+            if (!passwordExporter.open(lifetime::checkActive) && lifetime.checkActive()) copyNotice = "Could not prepare browser passwords for export."
+        }
+    }, exportEmail = {
+        if (lifetime.checkActive() && emailExporter.pending == null) {
+            creation.pending?.let { creation.dismiss(it) }
+            editing.pending?.let { editing.dismiss(it) }
+            emailDetails.pending?.let { emailDetails.dismiss(it) }
+            entryActions.pending?.let { entryActions.dismiss(it) }
+            if (!emailExporter.openSelective(lifetime::checkActive) && lifetime.checkActive()) {
+                copyNotice = "No FairEmail accounts are available to export."
+            }
+        }
+    }, exportThunderbird = {
+        if (lifetime.checkActive() && thunderbirdExporter.pending == null) {
+            creation.pending?.let { creation.dismiss(it) }
+            editing.pending?.let { editing.dismiss(it) }
+            emailDetails.pending?.let { emailDetails.dismiss(it) }
+            entryActions.pending?.let { entryActions.dismiss(it) }
+            if (!thunderbirdExporter.open(lifetime::checkActive) && lifetime.checkActive()) {
+                copyNotice = "No email or password entries are available to export as Thunderbird CSV."
+            }
+        }
+    }, exportPreferences = {
+        if (lifetime.checkActive() && preferencesExporter.status != DesktopPreferencesExport.Status.WRITING) {
+            showPreferencesExport = true
+        }
+    }, importPreferences = {
+        if (lifetime.checkActive() && preferencesImporter.pending == null) {
+            layoutSettings.pending?.let { layoutSettings.dismiss(it) }
+            autoLock.pending?.let { autoLock.dismiss(it) }
+            try {
+                val source = DesktopSavePicker.openPreferences(window)
+                if (source != null && lifetime.checkActive() && !vault.isLocked) preferencesImporter.open(source, lifetime::checkActive)
+            } catch (_: Exception) { copyNotice = "The preferences file could not be selected." }
+        }
+    }, toggleBackupTimestamp = {
+        if (lifetime.checkActive() && !vault.isLocked) {
+            val next = !controller.savedBackupAppendDateTime()
+            if (!controller.trySaveBackupAppendDateTime(next)) {
+                copyNotice = "Could not save backup filename setting."
+            }
             revision++
-        }, exportEncrypted = {
-            if (!vault.isLocked && exporter.pending == null && linScpExporter.pending == null && restorer.pending == null && uriImporter.pending == null && passwordImporter.pending == null && emailImporter.pending == null && thunderbirdImporter.pending == null && linScpImporter.pending == null && lifetime.checkActive()) {
-                creation.pending?.let { creation.dismiss(it) }
-                emailDetails.pending?.let { emailDetails.dismiss(it) }; editing.pending?.let { editing.dismiss(it) }
-                entryActions.pending?.let { entryActions.dismiss(it) }
-                copier.pending?.let { copier.dismiss(it) }
-                dialogs.pending?.let { dialogs.dismiss(it) }
-                autoLock.pending?.let { autoLock.dismiss(it) }
-                copyNotice = null; moveFailed = false
-                try {
-                    val target = DesktopSavePicker.encryptedBackup(window, controller.savedBackupAppendDateTime())
-                    // Native modal pickers run a nested event loop: auto-lock may fire while open.
-                    if (target != null && lifetime.checkActive() && !vault.isLocked) exporter.open(target)
-                } catch (_: Exception) { copyNotice = "The backup destination could not be selected." }
-                revision++
-            }
-        }, exportLinScp = {
-            if (!vault.isLocked && exporter.pending == null && linScpExporter.pending == null && restorer.pending == null && uriImporter.pending == null && passwordImporter.pending == null && emailImporter.pending == null && thunderbirdImporter.pending == null && linScpImporter.pending == null && lifetime.checkActive()) {
-                creation.pending?.let { creation.dismiss(it) }
-                emailDetails.pending?.let { emailDetails.dismiss(it) }; editing.pending?.let { editing.dismiss(it) }
-                entryActions.pending?.let { entryActions.dismiss(it) }
-                copier.pending?.let { copier.dismiss(it) }
-                dialogs.pending?.let { dialogs.dismiss(it) }
-                autoLock.pending?.let { autoLock.dismiss(it) }
-                copyNotice = null; moveFailed = false
-                if (vault.entries().none { it.isSshKey() || it.isPassword() }) {
-                    copyNotice = "No SSH keys or password entries are available to export as a LinSCP vault."
-                } else {
-                    try {
-                        val target = DesktopSavePicker.linScpExport(window)
-                        // Native modal pickers run a nested event loop: auto-lock may fire while open.
-                        if (target != null && lifetime.checkActive() && !vault.isLocked) { linScpSelectedIds = emptySet(); linScpExporter.open(target) }
-                    } catch (_: Exception) { copyNotice = "The backup destination could not be selected." }
-                }
-                revision++
-            }
-        }, restoreEncrypted = {
-            if (restorer.pending == null && exporter.pending == null && linScpExporter.pending == null && uriImporter.pending == null && passwordImporter.pending == null && emailImporter.pending == null && thunderbirdImporter.pending == null && linScpImporter.pending == null && lifetime.checkActive()) {
-                creation.pending?.let { creation.dismiss(it) }
-                emailDetails.pending?.let { emailDetails.dismiss(it) }; editing.pending?.let { editing.dismiss(it) }
-                entryActions.pending?.let { entryActions.dismiss(it) }
-                copier.pending?.let { copier.dismiss(it) }
-                dialogs.pending?.let { dialogs.dismiss(it) }
-                autoLock.pending?.let { autoLock.dismiss(it) }
-                copyNotice = null; moveFailed = false
-                try {
-                    val source = DesktopSavePicker.openEncryptedBackup(window)
-                    if (source != null && lifetime.checkActive() && !vault.isLocked) restorer.open(source)
-                } catch (_: Exception) { copyNotice = "The backup source could not be selected." }
-                revision++
-            }
-        }, importUri = {
-            if (restorer.pending == null && exporter.pending == null && linScpExporter.pending == null && passwordImporter.pending == null && emailImporter.pending == null && thunderbirdImporter.pending == null && linScpImporter.pending == null && lifetime.checkActive()) {
-                creation.pending?.let { creation.dismiss(it) }
-                emailDetails.pending?.let { emailDetails.dismiss(it) }; editing.pending?.let { editing.dismiss(it) }
-                entryActions.pending?.let { entryActions.dismiss(it) }
-                copier.pending?.let { copier.dismiss(it) }
-                dialogs.pending?.let { dialogs.dismiss(it) }
-                autoLock.pending?.let { autoLock.dismiss(it) }
-                copyNotice = null; moveFailed = false
-                uriImporter.open(); revision++
-            }
-        }, importPasswords = {
-            if (passwordImporter.pending == null && uriImporter.pending == null && restorer.pending == null && exporter.pending == null && linScpExporter.pending == null && emailImporter.pending == null && thunderbirdImporter.pending == null && linScpImporter.pending == null && lifetime.checkActive()) {
-                creation.pending?.let { creation.dismiss(it) }
-                emailDetails.pending?.let { emailDetails.dismiss(it) }; editing.pending?.let { editing.dismiss(it) }
-                entryActions.pending?.let { entryActions.dismiss(it) }
-                copier.pending?.let { copier.dismiss(it) }
-                dialogs.pending?.let { dialogs.dismiss(it) }
-                autoLock.pending?.let { autoLock.dismiss(it) }
-                copyNotice = null; moveFailed = false
-                try {
-                    val file = DesktopSavePicker.openPasswordFile(window)
-                    if (file != null && lifetime.checkActive() && !vault.isLocked) passwordImporter.open(file)
-                } catch (_: Exception) { copyNotice = "The password file could not be selected." }
-                revision++
-            }
-        }, importEmail = {
-            if (passwordImporter.pending == null && uriImporter.pending == null && restorer.pending == null && exporter.pending == null && linScpExporter.pending == null && emailImporter.pending == null && thunderbirdImporter.pending == null && linScpImporter.pending == null && lifetime.checkActive()) {
-                creation.pending?.let { creation.dismiss(it) }
-                emailDetails.pending?.let { emailDetails.dismiss(it) }; editing.pending?.let { editing.dismiss(it) }
-                entryActions.pending?.let { entryActions.dismiss(it) }
-                copier.pending?.let { copier.dismiss(it) }
-                dialogs.pending?.let { dialogs.dismiss(it) }
-                autoLock.pending?.let { autoLock.dismiss(it) }
-                copyNotice = null; moveFailed = false
-                try {
-                    val file = DesktopSavePicker.openEmailBackup(window)
-                    if (file != null && lifetime.checkActive() && !vault.isLocked) emailImporter.open(file)
-                } catch (_: Exception) { copyNotice = "The FairEmail backup could not be selected." }
-                revision++
-            }
-        }, importThunderbird = {
-            if (passwordImporter.pending == null && uriImporter.pending == null && restorer.pending == null && exporter.pending == null && linScpExporter.pending == null && emailImporter.pending == null && thunderbirdImporter.pending == null && linScpImporter.pending == null && lifetime.checkActive()) {
-                creation.pending?.let { creation.dismiss(it) }
-                emailDetails.pending?.let { emailDetails.dismiss(it) }; editing.pending?.let { editing.dismiss(it) }
-                entryActions.pending?.let { entryActions.dismiss(it) }
-                copier.pending?.let { copier.dismiss(it) }
-                dialogs.pending?.let { dialogs.dismiss(it) }
-                autoLock.pending?.let { autoLock.dismiss(it) }
-                copyNotice = null; moveFailed = false
-                try {
-                    val file = DesktopSavePicker.openThunderbirdCsv(window)
-                    if (file != null && lifetime.checkActive() && !vault.isLocked) {
-                        thunderbirdImporter.openAndRead(file, lifetime::checkActive)
-                    }
-                } catch (_: Exception) { copyNotice = "The Thunderbird CSV file could not be selected." }
-                revision++
-            }
-        }, importLinScp = {
-            if (passwordImporter.pending == null && uriImporter.pending == null && restorer.pending == null && exporter.pending == null && linScpExporter.pending == null && emailImporter.pending == null && thunderbirdImporter.pending == null && linScpImporter.pending == null && lifetime.checkActive()) {
-                creation.pending?.let { creation.dismiss(it) }
-                emailDetails.pending?.let { emailDetails.dismiss(it) }; editing.pending?.let { editing.dismiss(it) }
-                entryActions.pending?.let { entryActions.dismiss(it) }
-                copier.pending?.let { copier.dismiss(it) }
-                dialogs.pending?.let { dialogs.dismiss(it) }
-                autoLock.pending?.let { autoLock.dismiss(it) }
-                copyNotice = null; moveFailed = false
-                try {
-                    val file = DesktopSavePicker.openLinScpBackup(window)
-                    if (file != null && lifetime.checkActive() && !vault.isLocked) linScpImporter.open(file)
-                } catch (_: Exception) { copyNotice = "The LinSCP file could not be selected." }
-                revision++
-            }
-
-        }, configureLayout = {
-            if (lifetime.checkActive()) {
-                creation.pending?.let { creation.dismiss(it) }
-                editing.pending?.let { editing.dismiss(it) }
-                emailDetails.pending?.let { emailDetails.dismiss(it) }
-                copier.pending?.let { copier.dismiss(it) }
-                dialogs.pending?.let { dialogs.dismiss(it) }
-                autoLock.pending?.let { autoLock.dismiss(it) }
-                showSearchFields = false
-                copyNotice = null; moveFailed = false
-                layoutSettings.open(); revision++
-            }
-        }, configureSearchFields = {
-            if (lifetime.checkActive()) {
-                creation.pending?.let { creation.dismiss(it) }
-                editing.pending?.let { editing.dismiss(it) }
-                emailDetails.pending?.let { emailDetails.dismiss(it) }
-                entryActions.pending?.let { entryActions.dismiss(it) }
-                layoutSettings.pending?.let { layoutSettings.dismiss(it) }
-                copier.pending?.let { copier.dismiss(it) }
-                dialogs.pending?.let { dialogs.dismiss(it) }
-                autoLock.pending?.let { autoLock.dismiss(it) }
-                copyNotice = null; moveFailed = false
-                showSearchFields = true; revision++
-            }
-        }, enrollHardwareUnlock = {
-            if (lifetime.checkActive() && hardwareRemoval.pending == null && hardwareCopy.pending == null && hardwareOath.pending == null)
-                onEnrollHardware(lifetime::checkActive, presenter::lock, exportWorker)
-        }, removeHardwareUnlock = {
-            if (lifetime.checkActive()) hardwareRemoval.open()
-        }, hardwareCopy = {
-            if (lifetime.checkActive() && hardwareOath.pending == null) {
-                // An empty picker is not a state the phone ever shows, so this one is not either.
-                if (hardwareCopy.open() == DesktopHardwareCopy.OpenResult.NOTHING_TO_COPY)
-                    copyNotice = "No compatible TOTP or HOTP accounts are available to copy."
-            }
-        }, hardwareOath = {
-            if (lifetime.checkActive() && hardwareCopy.pending == null) hardwareOath.open()
-        }, storageLocation = {
-            if (lifetime.checkActive()) {
-                creation.pending?.let { creation.dismiss(it) }
-                editing.pending?.let { editing.dismiss(it) }
-                emailDetails.pending?.let { emailDetails.dismiss(it) }
-                showStorageLocation = true
-            }
-        }, changePassword = {
-            if (lifetime.checkActive()) onChangePassword(lifetime::checkActive, presenter::lock)
-        }, exportArchives = {
-            if (lifetime.checkActive() && archiveExporter.pending == null) {
-                creation.pending?.let { creation.dismiss(it) }
-                editing.pending?.let { editing.dismiss(it) }
-                emailDetails.pending?.let { emailDetails.dismiss(it) }
-                if (!archiveExporter.open(lifetime::checkActive) && lifetime.checkActive()) copyNotice = "Could not prepare password archives for export."
-            }
-        }, exportPasswords = {
-            if (lifetime.checkActive() && passwordExporter.pending == null) {
-                creation.pending?.let { creation.dismiss(it) }
-                editing.pending?.let { editing.dismiss(it) }
-                emailDetails.pending?.let { emailDetails.dismiss(it) }
-                if (!passwordExporter.open(lifetime::checkActive) && lifetime.checkActive()) copyNotice = "Could not prepare browser passwords for export."
-            }
-        }, exportEmail = {
-            if (lifetime.checkActive() && emailExporter.pending == null) {
-                creation.pending?.let { creation.dismiss(it) }
-                editing.pending?.let { editing.dismiss(it) }
-                emailDetails.pending?.let { emailDetails.dismiss(it) }
-                entryActions.pending?.let { entryActions.dismiss(it) }
-                if (!emailExporter.openSelective(lifetime::checkActive) && lifetime.checkActive()) {
-                    copyNotice = "No FairEmail accounts are available to export."
-                }
-            }
-        }, exportThunderbird = {
-            if (lifetime.checkActive() && thunderbirdExporter.pending == null) {
-                creation.pending?.let { creation.dismiss(it) }
-                editing.pending?.let { editing.dismiss(it) }
-                emailDetails.pending?.let { emailDetails.dismiss(it) }
-                entryActions.pending?.let { entryActions.dismiss(it) }
-                if (!thunderbirdExporter.open(lifetime::checkActive) && lifetime.checkActive()) {
-                    copyNotice = "No email or password entries are available to export as Thunderbird CSV."
-                }
-            }
-        }, exportPreferences = {
-            if (lifetime.checkActive() && preferencesExporter.status != DesktopPreferencesExport.Status.WRITING) {
-                showPreferencesExport = true
-            }
-        }, importPreferences = {
-            if (lifetime.checkActive() && preferencesImporter.pending == null) {
-                layoutSettings.pending?.let { layoutSettings.dismiss(it) }
-                autoLock.pending?.let { autoLock.dismiss(it) }
-                try {
-                    val source = DesktopSavePicker.openPreferences(window)
-                    if (source != null && lifetime.checkActive() && !vault.isLocked) preferencesImporter.open(source, lifetime::checkActive)
-                } catch (_: Exception) { copyNotice = "The preferences file could not be selected." }
-            }
-        }, toggleBackupTimestamp = {
-            if (lifetime.checkActive() && !vault.isLocked) {
-                val next = !controller.savedBackupAppendDateTime()
-                if (!controller.trySaveBackupAppendDateTime(next)) {
-                    copyNotice = "Could not save backup filename setting."
-                }
-                revision++
-            }
-        }, automaticBackup = { if (lifetime.checkActive() && !vault.isLocked) showAutomaticBackup = true }, openAbout = {
-            if (lifetime.checkActive() && !vault.isLocked) {
-                onOpenAbout()
-            }
-        }),
-        appearance = presenter.appearance,
-        artwork = artwork,
-        toast = if (automaticBackup.failed) automaticBackup.message else copyNotice.orEmpty(),
-        onDismissToast = { if (automaticBackup.failed) automaticBackup.dismissNotice() else copyNotice = null }
-    )
+        }
+    }, automaticBackup = { if (lifetime.checkActive() && !vault.isLocked) showAutomaticBackup = true }, openSettings = {
+        if (lifetime.checkActive() && !vault.isLocked) secondaryPage = VaultSecondaryPage.SETTINGS
+    }, openAbout = {
+        if (lifetime.checkActive() && !vault.isLocked) {
+            onOpenAbout()
+        }
+    })
+    val page = secondaryPage
+    if (page != null) {
+        VaultSecondaryScreen(page = page, actions = vaultActions, strings = effectiveStrings,
+            onBack = { secondaryPage = null })
+    } else {
+        VaultScreen(
+            state = state,
+            strings = effectiveStrings,
+            actions = vaultActions,
+            appearance = presenter.appearance,
+            artwork = artwork,
+            toast = if (automaticBackup.failed) automaticBackup.message else copyNotice.orEmpty(),
+            onDismissToast = { if (automaticBackup.failed) automaticBackup.dismissNotice() else copyNotice = null }
+        )
+    }
     if (showAutomaticBackup) com.fairuniversal.offlineotp.ui.vault.AutomaticBackupDialog(
         inputKey = automaticBackup, initialFolder = automaticBackupFolder,
         vaultCopyEnabled = automaticBackup.vaultCopy, initialVaultCopy = automaticVaultCopyMode,

@@ -7006,3 +7006,35 @@ Not evidenced: the same limitation as the previous slice — no Kotlin compiler 
 environment, so the two edited activities and the new `ui-contract` file were verified by source review and the
 Python guards only. `VaultSurfaceCatalogue.kt` is added to the `scripts/kotlin-sandbox/run.sh` source list (it
 depends on nothing but the standard library); the sandbox itself was not run.
+
+## The desktop window gets a real settings page
+
+Desktop had no settings page: `SETTINGS` sat in the tools bar with a null callback, so the row was hidden and
+the window's settings were a 27-row bar of operations. It now asks its presenter for `openSettings`, and while
+that page is open it draws the shared body — `SharedVaultToolsScreen` — instead of the vault screen, with the
+shared `SharedPageNavigation` Back above it. Android and iOS are unchanged: a host that reaches the body some
+other way leaves `onBack` null and gets no Back control.
+
+The page's rows are not written anywhere: `VaultSecondaryPage.SETTINGS` names five `VaultSurfaceCatalogue`
+sections (security, vault, hardware, backup policy, preferences) and the page asks the inventory for their rows
+in order, drops any key `VaultTool.available` does not offer this host, and takes its labels from the
+`VaultTool` labels the bar already used. That is why the page shows the ten desktop rows the bar drew before —
+storage location, change password, card layout, search fields, auto-lock, backup timestamp, preferences
+export/import, and the hardware-key rows — and nothing it cannot dispatch.
+
+Its words are defaults on `VaultSettingsStrings` (`title`, the new `description`, the section headings, the new
+`backupPolicySection`), which is the existing home for settings wording, so the JVM adapter still holds no
+user-visible English — the prose census in `test_host_prose_literals.py` caught the first draft that did, and it
+is unchanged at an empty allowlist.
+
+Evidence: Python **1576** (3 skipped, 360 subtests), including a new check that the host opens the page from the
+tools bar, renders `VaultSecondaryScreen` with Back, and that the page file reads its rows from
+`VaultSurfaceCatalogue.rows(SurfacePage.TOOLS, SurfaceHost.DESKTOP)` rather than listing `PortableToolItem`s.
+
+Still open on the desktop side: the *backups* page. It needs a navigation row of its own (`VaultTool.BACKUPS`,
+which Android would then answer with its existing `BackupActivity`), so it lands with the Android side of the
+same row rather than as a second ad-hoc entry point.
+
+Not evidenced: as before, no Kotlin compiler or Android SDK, so `ComposeMain`, the presenter signature change
+and the two new/edited shared files were verified by source review and the Python guards. The edited files are
+listed in `scripts/kotlin-sandbox/run.sh`; the sandbox was not run.

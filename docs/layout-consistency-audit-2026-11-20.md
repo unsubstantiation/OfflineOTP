@@ -247,7 +247,12 @@ plus `PYTHONPATH=/tmp/deps python3 -m pytest scripts/tests -q`.
    which is what the shared page body in step 4 removes.
 4. **One secondary-surface frame (F2, F5).** Desktop and Android render the shared page body
    (`SharedVaultToolsScreen` + `SharedPageNavigation`); iOS keeps its sheet but uses the same body
-   composable. About becomes `AboutContent` inside that frame everywhere.
+   composable. About becomes `AboutContent` inside that frame everywhere. *Partly landed:* the body
+   accepts an optional `onBack` and draws the shared navigation, and desktop now opens a real
+   settings page over the vault through it (`VaultSecondaryPage.SETTINGS`, rows and order from the
+   inventory). Remaining: the desktop backups page — which needs the `VaultTool.BACKUPS` navigation
+   row, and Android then answers that row with its existing `BackupActivity` — plus Android's own
+   frame and About.
 5. **One vault page composition (F8).** Collapse `VaultScreen` into an adapter over the
    `commonMain` page; delete the divergent paddings/background/empty-state flags.
 6. **Unlock (F4).** Replace `SharedAuthenticationScreen` with `SharedUnlockScreen` plus a host

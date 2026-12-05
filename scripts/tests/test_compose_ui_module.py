@@ -209,7 +209,8 @@ class FrameLayerBoundaryTest(unittest.TestCase):
     def test_compose_host_delegates_interactions_to_presenter(self):
         host = (ROOT / "desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt").read_text()
         self.assertIn("VaultPresenter(", host)
-        self.assertIn("actions = presenter.actions(copyEntry =", host)
+        self.assertIn("val vaultActions = presenter.actions(copyEntry =", host)
+        self.assertIn("actions = vaultActions", host)
         self.assertNotIn("filter.withQuery", host)
         self.assertNotIn("mutableStateOf(emptySet<Long>())", host)
 

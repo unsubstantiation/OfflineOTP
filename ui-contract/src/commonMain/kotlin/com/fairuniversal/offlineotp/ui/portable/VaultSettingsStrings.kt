@@ -13,11 +13,13 @@ package com.fairuniversal.offlineotp.ui.portable
  */
 data class VaultSettingsStrings(
     val title: String = "Settings",
+    val description: String = "Change how this window, this vault and its backups behave.",
     val quickUnlockSection: String = "Quick unlock",
     val securitySection: String = "Security",
     val vaultSection: String = "Vault",
     val hardwareSection: String = "Hardware",
     val preferencesSection: String = "Preferences",
+    val backupPolicySection: String = "Backup",
     val aboutSection: String = "About",
 
     val enableQuickUnlock: String = "Enable quick unlock",
