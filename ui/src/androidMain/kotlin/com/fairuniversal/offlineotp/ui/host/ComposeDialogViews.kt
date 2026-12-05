@@ -1627,106 +1627,6 @@ class NumericPreferenceComposeView(
 
 /** Single-use bridge for provider options. Resolution and signature enforcement stay native. */
 
-/** Setup step renderer; closed/destroyed views cannot mutate a replacement wizard fragment. */
-class SetupChoiceComposeView(context: android.content.Context, private val onSelect: (Int) -> Unit) : AbstractComposeView(context) {
-    private var title by mutableStateOf("")
-    private var description by mutableStateOf("")
-    private var choices by mutableStateOf(emptyList<String>())
-    private var selected by mutableStateOf(-1)
-    private var selectionDescription by mutableStateOf("")
-    private var closed = false
-    init { setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow); isSaveEnabled = false }
-    fun render(title: String, description: String, choices: List<String>, selected: Int, selectionDescription: String) {
-        if (closed) return
-        this.title = title; this.description = description; this.choices = choices.toList()
-        this.selected = selected; this.selectionDescription = selectionDescription
-    }
-    fun selectChoice(index: Int) { if (!closed && index in choices.indices) onSelect(index) }
-    fun close() { closed = true; choices = emptyList() }
-    @Composable override fun Content() {
-        ForestTheme {
-            com.fairuniversal.offlineotp.ui.unlock.SharedSetupChoiceScreen(title, description, choices, selected,
-                selectionDescription, ::selectChoice)
-        }
-    }
-}
-
-/** Non-secret setup completion state with synchronous duplicate-action and destroyed-view guards. */
-class SetupCompletionComposeView(context: android.content.Context, private val onCreate: () -> Unit,
-                                 private val onRestore: () -> Unit) : AbstractComposeView(context) {
-    private var title by mutableStateOf("")
-    private var message by mutableStateOf("")
-    private var createLabel by mutableStateOf("")
-    private var restoreLabel by mutableStateOf("")
-    private var busy by mutableStateOf(false)
-    private var completed by mutableStateOf(false)
-    private var closed = false
-    init { setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow); isSaveEnabled = false }
-    fun render(title: String, message: String, createLabel: String, restoreLabel: String, busy: Boolean, completed: Boolean) {
-        if (closed) return
-        this.title = title; this.message = message; this.createLabel = createLabel; this.restoreLabel = restoreLabel
-        this.busy = busy; this.completed = completed
-    }
-    fun selectAction(restore: Boolean) {
-        if (closed || busy || completed) return
-        busy = true
-        if (restore) onRestore() else onCreate()
-    }
-    fun close() { closed = true }
-    @Composable override fun Content() {
-        ForestTheme {
-            com.fairuniversal.offlineotp.ui.unlock.SharedSetupCompletionScreen(title, message, createLabel, restoreLabel,
-                busy, completed, { selectAction(false) }, { selectAction(true) })
-        }
-    }
-}
-
-/** Wizard bridge. Password snapshots are never saved and are cleared on mode change or disposal. */
-class SetupCredentialsComposeView(context: android.content.Context,
-    private val onSelect: (Int) -> Unit, private val onPassword: (String) -> Unit,
-    private val onConfirmation: (String) -> Unit, private val onNext: () -> Unit
-) : AbstractComposeView(context) {
-    private var title by mutableStateOf("")
-    private var description by mutableStateOf("")
-    private var choices by mutableStateOf(emptyList<String>())
-    private var selected by mutableStateOf(-1)
-    private var enabledChoices by mutableStateOf(emptySet<Int>())
-    private var passwordRequired by mutableStateOf(false)
-    private var password by mutableStateOf("")
-    private var confirmation by mutableStateOf("")
-    private var passwordLabel by mutableStateOf("")
-    private var confirmationLabel by mutableStateOf("")
-    private var warning by mutableStateOf("")
-    private var closed = false
-    private var epoch by mutableStateOf(0)
-    init { setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow); isSaveEnabled = false }
-    fun render(title: String, description: String, choices: List<String>, selected: Int, enabledChoices: Set<Int>,
-               passwordRequired: Boolean, password: String, confirmation: String, passwordLabel: String,
-               confirmationLabel: String, warning: String) {
-        if (closed) return
-        if (this.selected != selected || this.passwordRequired != passwordRequired) epoch++
-        this.title = title; this.description = description; this.choices = choices.toList(); this.selected = selected
-        this.enabledChoices = enabledChoices.toSet(); this.passwordRequired = passwordRequired
-        this.password = if (passwordRequired) password else ""; this.confirmation = if (passwordRequired) confirmation else ""
-        this.passwordLabel = passwordLabel; this.confirmationLabel = confirmationLabel; this.warning = warning
-    }
-    fun selectChoice(index: Int) { if (!closed && index in choices.indices && index in enabledChoices && index != selected) onSelect(index) }
-    fun changePassword(value: String) { if (!closed && passwordRequired && value.length <= com.fairuniversal.offlineotp.ui.portable.PortableInputBounds.MAX_TEXT_CHARS) onPassword(value) }
-    fun changeConfirmation(value: String) { if (!closed && passwordRequired && value.length <= com.fairuniversal.offlineotp.ui.portable.PortableInputBounds.MAX_TEXT_CHARS) onConfirmation(value) }
-    fun next() { if (!closed) onNext() }
-    fun clearCredentials() { epoch++; password = ""; confirmation = "" }
-    fun close() { closed = true; clearCredentials(); choices = emptyList(); enabledChoices = emptySet() }
-    @Composable override fun Content() {
-        val renderedEpoch = epoch
-        ForestTheme {
-            com.fairuniversal.offlineotp.ui.unlock.SharedSetupCredentialsScreen(title, description, choices, selected, enabledChoices,
-                passwordRequired, password, confirmation, passwordLabel, confirmationLabel, warning,
-                { if (renderedEpoch == epoch) selectChoice(it) }, { if (renderedEpoch == epoch) changePassword(it) },
-                { if (renderedEpoch == epoch) changeConfirmation(it) }, { if (renderedEpoch == epoch) next() })
-        }
-    }
-}
-
 /** Native input is a capability adapter for Android autofill/accessibility, not another screen. */
 class AuthenticationComposeView(context: android.content.Context, input: android.view.View,
     private val title: String, private val message: String, private val unlockLabel: String,
@@ -1833,37 +1733,211 @@ class AboutScreenComposeView(
     }
 }
 
-/** The legacy pager is only a fragment/lifecycle adapter; no native wizard controls are mounted. */
-class SetupShellComposeView(context: android.content.Context, pager: android.view.View,
-    private val count: Int, private val backLabel: String, private val nextLabel: String,
-    private val setup: SharedSetupStrings,
-    private val onNavigate: (Int) -> Unit
+/** Step wording and content for the shared first-run wizard; supplied by the Android activity. */
+data class SetupWizardStrings(
+    val welcomeTitle: String,
+    val welcomeDescription: String,
+    val encryptionTitle: String,
+    val encryptionDescription: String,
+    val encryptionChoice: String,
+    val encryptionChoiceDescription: String,
+    val authTitle: String,
+    val authDescription: String,
+    val authChoices: List<String>,
+    val authEnabledChoices: Set<Int>,
+    val passwordRequired: Boolean,
+    val passwordLabel: String,
+    val confirmationLabel: String,
+    val syncTitle: String,
+    val syncDescription: String,
+    val syncStatus: String,
+    val createLabel: String,
+    val restoreLabel: String,
+    val completionTitle: String,
+    val completionMessage: String,
+    val progressTitle: String,
+    val progressMessage: String,
+    val failedTitle: String,
+    val doneTitle: String,
+    val doneMessage: String
+)
+
+/**
+ * The first-run wizard, rendered entirely by shared Compose screens.
+ *
+ * Every step body is a shared composable — `SharedSetupChoiceScreen`, `SharedSetupCredentialsScreen`
+ * or `SharedSetupCompletionScreen` — inside `SharedSetupShell`, so the step content and the
+ * navigation chrome come from the same surface the desktop build uses. No library pager, fragment
+ * or native wizard control is mounted, which is what left the released wizard with chrome and an
+ * empty content area.
+ *
+ * The host owns presentation state only: the step index, the credential snapshots, the validation
+ * warning and the busy/completed flags. Storage, key derivation, the document picker and the
+ * settings contract stay in the activity, which also owns credential validation via [validate].
+ * Credential snapshots are cleared when setup takes ownership, so a destroyed view cannot dispatch
+ * a late credential.
+ */
+class SetupWizardComposeView(
+    context: android.content.Context,
+    private val strings: SetupWizardStrings,
+    private val chrome: com.fairuniversal.offlineotp.ui.unlock.SharedSetupStrings,
+    private val backLabel: String,
+    private val nextLabel: String,
+    private val validate: (choice: Int, password: String, confirmation: String) -> String?,
+    private val onFinish: () -> Unit,
+    private val onCreateVault: (choice: Int, password: String, syncEnabled: Boolean) -> Unit,
+    private val onRestore: () -> Unit
 ) : AbstractComposeView(context) {
-    private var pager: android.view.View? by mutableStateOf(pager)
-    private var step by mutableStateOf(0)
+    private var step by mutableStateOf(STEP_WELCOME)
     private var busy by mutableStateOf(false)
     private var completed by mutableStateOf(false)
+    private var restoring by mutableStateOf(false)
+    private var notice by mutableStateOf("")
+    private var choice by mutableStateOf(0)
+    private var password by mutableStateOf("")
+    private var confirmation by mutableStateOf("")
+    private var warning by mutableStateOf("")
+    private var syncEnabled by mutableStateOf(false)
     private var closed = false
-    init { setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow) }
-    fun render(step: Int, busy: Boolean = false, completed: Boolean = false) {
-        if (closed || step !in 0 until count) return
-        this.step = step; this.busy = busy; this.completed = completed
+    init { setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow); isSaveEnabled = false }
+
+    /** Publishes provisioning state; the activity calls this after every task transition. */
+    fun render(busy: Boolean, completed: Boolean) {
+        if (closed) return
+        this.busy = busy
+        this.completed = completed
     }
-    fun navigate(direction: Int) {
-        if (closed || busy || direction !in setOf(-1, 1)) return
-        if (direction < 0 && (step <= 0 || completed)) return
-        if (direction > 0 && step == count - 1 && !completed) return
-        onNavigate(direction)
+
+    /** Publishes restore feedback for the completion step. A non-empty [notice] reports failure. */
+    fun renderRestore(restoring: Boolean, notice: String) {
+        if (closed) return
+        this.restoring = restoring
+        this.notice = notice
     }
-    fun close() { closed = true; pager = null }
-    @Composable override fun Content() {
-        val nativePager = pager ?: return
-        ForestTheme {
-            com.fairuniversal.offlineotp.ui.unlock.SharedSetupShell(step, count, backLabel, nextLabel, busy, completed,
-                { navigate(-1) }, { navigate(1) }, strings = setup) {
-                androidx.compose.ui.viewinterop.AndroidView(factory = { nativePager })
+
+    fun currentStep(): Int = step
+    fun authSelection(): Int = choice
+    fun passwordSnapshot(): String = password
+    fun syncSnapshot(): Boolean = syncEnabled
+
+    fun selectChoice(index: Int) {
+        if (closed || index !in strings.authChoices.indices || index !in strings.authEnabledChoices) return
+        if (index == choice) return
+        choice = index
+        warning = ""
+    }
+
+    fun changePassword(value: String) {
+        if (closed || !strings.passwordRequired) return
+        if (value.length > com.fairuniversal.offlineotp.ui.portable.PortableInputBounds.MAX_TEXT_CHARS) return
+        password = value
+        warning = ""
+    }
+
+    fun changeConfirmation(value: String) {
+        if (closed || !strings.passwordRequired) return
+        if (value.length > com.fairuniversal.offlineotp.ui.portable.PortableInputBounds.MAX_TEXT_CHARS) return
+        confirmation = value
+        warning = ""
+    }
+
+    /** Drops both credential snapshots; the activity calls this once setup owns the password. */
+    fun clearCredentials() {
+        password = ""
+        confirmation = ""
+    }
+
+    fun close() {
+        closed = true
+        clearCredentials()
+        warning = ""
+    }
+
+    fun goBack() {
+        if (closed || busy || completed || step == STEP_WELCOME) return
+        step -= 1
+        warning = ""
+    }
+
+    fun goNext() {
+        if (closed || busy) return
+        if (step == STEP_COMPLETION) {
+            if (completed) onFinish()
+            return
+        }
+        if (step == STEP_CREDENTIALS) {
+            val problem = validate(choice, password, confirmation)
+            if (problem != null) {
+                warning = problem
+                return
             }
         }
+        warning = ""
+        step += 1
+    }
+
+    fun submitCreate() {
+        if (closed || busy || completed) return
+        busy = true
+        restoring = false
+        notice = ""
+        onCreateVault(choice, password, syncEnabled)
+    }
+
+    fun submitRestore() {
+        if (closed || busy || completed) return
+        busy = true
+        restoring = true
+        notice = ""
+        onRestore()
+    }
+
+    private fun completionTitle(): String = when {
+        restoring -> strings.progressTitle
+        notice.isNotEmpty() -> strings.failedTitle
+        completed -> strings.doneTitle
+        else -> strings.completionTitle
+    }
+
+    private fun completionMessage(): String = when {
+        restoring -> strings.progressMessage
+        notice.isNotEmpty() -> notice
+        completed -> strings.doneMessage
+        else -> strings.completionMessage
+    }
+
+    @Composable override fun Content() {
+        ForestTheme {
+            com.fairuniversal.offlineotp.ui.unlock.SharedSetupShell(step, STEP_COUNT, backLabel, nextLabel, busy, completed,
+                ::goBack, ::goNext, strings = chrome) {
+                when (step) {
+                    STEP_CREDENTIALS -> com.fairuniversal.offlineotp.ui.unlock.SharedSetupCredentialsScreen(
+                        strings.authTitle, strings.authDescription, strings.authChoices, choice,
+                        strings.authEnabledChoices, strings.passwordRequired, password, confirmation,
+                        strings.passwordLabel, strings.confirmationLabel, warning,
+                        ::selectChoice, ::changePassword, ::changeConfirmation, ::goNext)
+                    STEP_COMPLETION -> com.fairuniversal.offlineotp.ui.unlock.SharedSetupCompletionScreen(
+                        completionTitle(), completionMessage(), strings.createLabel, strings.restoreLabel,
+                        busy, completed, ::submitCreate, ::submitRestore)
+                    STEP_ENCRYPTION -> com.fairuniversal.offlineotp.ui.unlock.SharedSetupChoiceScreen(
+                        strings.encryptionTitle, strings.encryptionDescription, listOf(strings.encryptionChoice),
+                        0, strings.encryptionChoiceDescription, {})
+                    STEP_SYNC -> com.fairuniversal.offlineotp.ui.unlock.SharedSetupChoiceScreen(
+                        strings.syncTitle, strings.syncDescription, emptyList(), -1, strings.syncStatus, {})
+                    else -> com.fairuniversal.offlineotp.ui.unlock.SharedSetupChoiceScreen(
+                        strings.welcomeTitle, strings.welcomeDescription, emptyList(), -1, "", {})
+                }
+            }
+        }
+    }
+
+    private companion object {
+        const val STEP_WELCOME = 0
+        const val STEP_ENCRYPTION = 1
+        const val STEP_CREDENTIALS = 2
+        const val STEP_SYNC = 3
+        const val STEP_COMPLETION = 4
+        const val STEP_COUNT = 5
     }
 }
 

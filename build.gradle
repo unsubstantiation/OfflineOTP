@@ -35,8 +35,6 @@ allprojects {
             forRepository { maven { url = "https://jitpack.io" } }
             filter {
                 includeGroup 'com.github.aakira'
-                // material-intro is published to JitPack under its own group, not com.github.*.
-                includeGroup 'com.heinrichreimersoftware'
             }
         }
     }

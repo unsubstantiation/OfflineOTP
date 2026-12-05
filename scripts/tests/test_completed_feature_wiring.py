@@ -34,13 +34,13 @@ class CompletedFeatureWiringTest(unittest.TestCase):
         cleanup = body(main, "private fun dismissPendingImport")
         self.assertLess(cleanup.index("pendingImport?.close()"), cleanup.index("dialog?.dismiss()"))
 
-    def test_card_and_import_preview_use_the_actual_token_step(self):
-        holder = (ROOT / "app/src/androidTest/kotlin/com/fairuniversal/offlineotp/View/EntryViewHolder.kt").read_text(encoding="utf-8")
+    def test_the_import_preview_and_the_card_use_the_actual_token_step(self):
+        # The renderer half of this guard went with `EntryViewHolder` in P6. Both remaining halves are
+        # production behaviour: the controller's token refresh must notice a non-default step, and the
+        # import preview must state the real step rather than the 30 s default.
         adapter = (APP / "View/AndroidVaultController.kt").read_text(encoding="utf-8")
-        main = (APP / "Activities/MainActivity.kt").read_text(encoding="utf-8")
-        self.assertIn("entry.hasNonDefaultTokenStep()", holder)
-        self.assertIn("entry.getTokenStepSeconds()", holder)
         self.assertIn("e.hasNonDefaultTokenStep()", body(adapter, "fun updateTimeBasedTokens"))
+        main = (APP / "Activities/MainActivity.kt").read_text(encoding="utf-8")
         preview = body(main, "private fun importPreviewText")
         self.assertIn("entry.getTokenStepSeconds()", preview)
         self.assertIn("R.string.security_import_motp_details", preview)

@@ -37,8 +37,7 @@ object AndroidBackupDialogStrings {
             cancel = res.getString(R.string.button_cancel),
 
             sourceFormatTitle = res.getString(R.string.compose_backup_source_format_title),
-            formatVaultCopy = res.getString(R.string.compose_backup_format_vault_copy),
-            formatPreviousPortable = res.getString(R.string.compose_backup_format_previous_portable),
+            formatCurrent = res.getString(R.string.compose_backup_format_current),
             formatAndOtp = res.getString(R.string.compose_backup_format_andotp),
             selected = { title -> res.getString(R.string.compose_backup_selected, title) },
             andOtpEncodingTitle = res.getString(R.string.compose_backup_andotp_encoding_title),

@@ -8,6 +8,22 @@ class PortableVaultController {
     /** Every message this controller hands a host. A host assigns its own value to translate them. */
     var strings: VaultControllerStrings = VaultControllerStrings()
 
+    /**
+     * Every catalogue the surfaces this controller builds read. One assignment translates all of them;
+     * before it existed, each surface the controller constructed fell back to its English default and a
+     * translated host rendered English dialogs.
+     */
+    var surfaceStrings: VaultSurfaceStrings = VaultSurfaceStrings()
+
+    private fun operations(): VaultOperationSurfaces =
+        VaultOperationSurfaces().also { it.strings = surfaceStrings.operations }
+
+    private fun preferences(): VaultPreferenceSurfaces =
+        VaultPreferenceSurfaces().also { it.strings = surfaceStrings.preferences }
+
+    private fun linScp(): VaultLinScpSurfaces =
+        VaultLinScpSurfaces().also { it.strings = surfaceStrings.linScp }
+
     val navigation = PortableSurfaceNavigation()
     private var draft: Map<String, String> = emptyMap()
     private var pending: PortableSubmitRequest? = null
@@ -44,7 +60,7 @@ class PortableVaultController {
     }
 
     fun autoLockSurface(currentSeconds: Long, currentRelock: Boolean): PortableSurfaceState =
-        VaultPreferenceSurfaces().autoLock(currentSeconds, currentRelock, draft).copy(
+        preferences().autoLock(currentSeconds, currentRelock, draft).copy(
             busy = submitting, message = submitError, confirmLabel = if (submitting) strings.progressSaving else strings.actionSave
         )
 
@@ -85,7 +101,7 @@ class PortableVaultController {
         return PortableSubmitCompletion(true, false, submitError)
     }
 
-    fun biometricSurface(): PortableSurfaceState = VaultOperationSurfaces().biometricEnable(draft).copy(
+    fun biometricSurface(): PortableSurfaceState = operations().biometricEnable(draft).copy(
         busy = submitting, message = submitError, confirmLabel = if (submitting) strings.progressEnabling else strings.actionEnable
     )
 
@@ -119,7 +135,7 @@ class PortableVaultController {
     }
 
     fun tagsSurface(entryTags: List<List<String>>): PortableSurfaceState =
-        VaultOperationSurfaces().tags(entryTags, draft).copy(
+        operations().tags(entryTags, draft).copy(
             busy = submitting, message = submitError, confirmLabel = if (submitting) strings.progressSaving else strings.actionSave
         )
 
@@ -153,7 +169,7 @@ class PortableVaultController {
     }
 
     fun deleteSurface(issuer: String?, label: String): PortableSurfaceState =
-        VaultOperationSurfaces().deleteEntry(issuer, label).copy(
+        operations().deleteEntry(issuer, label).copy(
             busy = submitting, message = submitError, confirmLabel = if (submitting) strings.progressRemoving else strings.actionDelete
         )
 
@@ -193,7 +209,7 @@ class PortableVaultController {
     }
 
     fun artworkSurface(selected: String, defaultName: String, catalog: List<String>): PortableSurfaceState =
-        VaultOperationSurfaces().artwork(selected, defaultName, catalog).copy(busy = submitting, message = submitError)
+        operations().artwork(selected, defaultName, catalog).copy(busy = submitting, message = submitError)
 
     fun beginArtwork(entryIndex: Long, entryMatches: Boolean, catalog: List<String>, sessionGeneration: Long,
                      authorized: Boolean): PortableArtworkSubmission {
@@ -228,7 +244,7 @@ class PortableVaultController {
         return PortableSubmitCompletion(true, false, submitError)
     }
 
-    fun backupExportSurface(): PortableSurfaceState = VaultOperationSurfaces().backupExport(draft).copy(
+    fun backupExportSurface(): PortableSurfaceState = operations().backupExport(draft).copy(
         busy = submitting, message = submitError, confirmLabel = if (submitting) strings.progressExporting else strings.actionExport
     )
 
@@ -275,8 +291,8 @@ class PortableVaultController {
     }
 
     fun searchSurface(currentSelected: List<String>): PortableSurfaceState {
-        val selected = if ("selectedIndices" in draft) VaultPreferenceSurfaces().searchSelection(draft["selectedIndices"].orEmpty()) else currentSelected
-        return withSubmissionState(VaultPreferenceSurfaces().searchFields(selected))
+        val selected = if ("selectedIndices" in draft) preferences().searchSelection(draft["selectedIndices"].orEmpty()) else currentSelected
+        return withSubmissionState(preferences().searchFields(selected))
     }
 
     fun beginPreferences(sessionGeneration: Long, authorized: Boolean, hasImportData: Boolean): PortablePreferenceRequest? {
@@ -287,7 +303,7 @@ class PortableVaultController {
             submitError = strings.vaultLockedOrBackgrounded
             return null
         }
-        val surfaces = VaultPreferenceSurfaces()
+        val surfaces = preferences()
         val values = if (operation == "cardLayout") surfaces.cardChanges(draft) else emptyMap()
         if (values == null) {
             submitError = strings.cardDisplayInvalid
@@ -325,7 +341,7 @@ class PortableVaultController {
         }
         val message = when (operation) {
             "cardLayout" -> strings.cardLayoutUpdated
-            "searchIncludes" -> VaultPreferenceSurfaces().searchSavedMessage
+            "searchIncludes" -> preferences().searchSavedMessage
             "prefsConfirm" -> strings.settingsImported(importedCount)
             else -> ""
         }
@@ -480,7 +496,7 @@ class PortableVaultController {
     }
 
     fun otpFieldSurface(entryIndex: Long): PortableSurfaceState {
-        val forms = VaultOperationSurfaces()
+        val forms = operations()
         val state = if (navigation.key == "pinEdit") forms.pin(entryIndex, draft) else forms.counter(draft)
         return state.copy(busy = submitting, message = submitError, confirmLabel = if (submitting) strings.progressSaving else strings.actionSave)
     }
@@ -539,7 +555,7 @@ class PortableVaultController {
         open("linScpImport", generation, false)
     }
 
-    fun linScpImportSurface(keySelected: Boolean): PortableSurfaceState = withSubmissionState(VaultLinScpSurfaces().importScreen(
+    fun linScpImportSurface(keySelected: Boolean): PortableSurfaceState = withSubmissionState(linScp().importScreen(
         linScpImportCandidates.orEmpty(), draft["selectedIndices"].orEmpty().split(','), keySelected,
         draft["linScpPassword"].orEmpty(), ""))
 
@@ -618,7 +634,7 @@ class PortableVaultController {
         linScpExport = PortableLinScpExportSnapshot(candidates.filter { it.kind == "SSH_KEY" || it.kind == "PASSWORD" }, revision)
     }
 
-    fun linScpExportSurface(): PortableSurfaceState = withSubmissionState(VaultLinScpSurfaces().exportScreen(
+    fun linScpExportSurface(): PortableSurfaceState = withSubmissionState(linScp().exportScreen(
         linScpExport?.candidates.orEmpty(), draft["selectedIndices"].orEmpty().split(','), draft))
 
     fun toggleLinScpExport(index: Long): Boolean {
@@ -681,7 +697,7 @@ class PortableVaultController {
     fun emailExportSurface(): PortableSurfaceState {
         val snapshot = emailExport
         val operation = snapshot?.operation ?: navigation.key
-        return withSubmissionState(VaultOperationSurfaces().emailExport(operation, snapshot?.choices.orEmpty(), draft["selectedIndices"]))
+        return withSubmissionState(operations().emailExport(operation, snapshot?.choices.orEmpty(), draft["selectedIndices"]))
     }
 
     fun beginEmailExport(currentRevision: Long, eligibleIndices: List<String>, sessionGeneration: Long,
@@ -723,12 +739,12 @@ class PortableVaultController {
         return PortableSubmitCompletion(true, true, "")
     }
 
-    fun restoreSurface(): PortableSurfaceState = withSubmissionState(VaultOperationSurfaces().restore(draft))
+    fun restoreSurface(): PortableSurfaceState = withSubmissionState(operations().restore(draft))
 
     private fun restoreOptions(): Pair<String, String>? {
         val format = draft["restoreFormat"] ?: "vault-copy"
         val variant = draft["andOtpVariant"] ?: "encrypted"
-        if (format !in setOf("vault-copy", "offlineotp", "andotp") || variant !in setOf("encrypted", "plain", "pre063") ||
+        if (format !in setOf("auto", "vault-copy", "andotp") || variant !in setOf("encrypted", "plain", "pre063") ||
             (format != "andotp" && variant != "encrypted")) {
             submitError = strings.backupFormatUnsupported
             return null
@@ -797,7 +813,7 @@ class PortableVaultController {
         return PortableRestoreCompletion(true, true, summary, true, true)
     }
 
-    fun rekeySurface(): PortableSurfaceState = withSubmissionState(VaultOperationSurfaces().passwordChange(draft))
+    fun rekeySurface(): PortableSurfaceState = withSubmissionState(operations().passwordChange(draft))
 
     fun beginRekey(sessionGeneration: Long, authorized: Boolean): PortableRekeyRequest? {
         if (submitting) return null
@@ -886,7 +902,7 @@ class PortableVaultController {
     }
 
     fun emailAccountSurface(editing: Boolean, catalog: List<String>): PortableSurfaceState =
-        withSubmissionState(VaultOperationSurfaces().emailAccount(draft, editing, catalog))
+        withSubmissionState(operations().emailAccount(draft, editing, catalog))
 
     fun beginEmailAccount(editing: Boolean, entryIndex: Long, entryMatches: Boolean, revealed: Boolean,
                           sessionGeneration: Long, authorized: Boolean): PortableEmailAccountRequest? {
@@ -937,7 +953,7 @@ class PortableVaultController {
         return PortableSubmitCompletion(true, true, strings.emailAccountSaved)
     }
 
-    fun emailSettingsSurface(): PortableSurfaceState = withSubmissionState(VaultOperationSurfaces().emailSettings(draft))
+    fun emailSettingsSurface(): PortableSurfaceState = withSubmissionState(operations().emailSettings(draft))
 
     fun beginEmailSettings(entryIndex: Long, entryMatches: Boolean, revealed: Boolean, initial: PortableEmailSettingsDraft?,
                           sessionGeneration: Long, authorized: Boolean): PortableEmailSettingsRequest? {
@@ -971,7 +987,7 @@ class PortableVaultController {
     }
 
     fun emailEditSurface(initial: PortableEmailEditDraft, catalog: List<String>): PortableSurfaceState =
-        withSubmissionState(VaultOperationSurfaces().emailEdit(initial, draft, catalog))
+        withSubmissionState(operations().emailEdit(initial, draft, catalog))
 
     fun beginEmailEdit(entryIndex: Long, entryMatches: Boolean, revealed: Boolean, initial: PortableEmailEditDraft?,
                       sessionGeneration: Long, authorized: Boolean): PortableEmailEditRequest? {
@@ -1025,7 +1041,7 @@ class PortableVaultController {
     }
 
     fun emailPasswordSurface(): PortableSurfaceState =
-        withSubmissionState(VaultOperationSurfaces().emailPasswords(draft["identityCount"].orEmpty()))
+        withSubmissionState(operations().emailPasswords(draft["identityCount"].orEmpty()))
 
     fun beginEmailPasswords(entryIndex: Long, entryMatches: Boolean, revealed: Boolean, identityCount: Int,
                             sessionGeneration: Long, authorized: Boolean): PortableEmailPasswordsRequest? {

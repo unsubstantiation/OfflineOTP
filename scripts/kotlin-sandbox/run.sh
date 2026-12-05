@@ -301,6 +301,8 @@ APP_SOURCES=(
     "$ROOT/ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableCardDetail.kt"
     "$ROOT/ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortablePresentation.kt"
     "$ROOT/ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultRenderContract.kt"
+    "$ROOT/ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultSurfaceKeys.kt"
+    "$ROOT/ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableSurfaceNavigation.kt"
     "$ROOT/ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultDeletePrompt.kt"
     "$ROOT/ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultOperationStrings.kt"
     "$ROOT/ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultControllerStrings.kt"
@@ -330,6 +332,7 @@ APP_SOURCES=(
     "$KOTLIN_APP/ui/AndroidSharedCodeAreaStrings.kt"
     "$KOTLIN_APP/ui/AndroidSharedNavigationStrings.kt"
     "$KOTLIN_APP/ui/AndroidSharedSetupStrings.kt"
+    "$KOTLIN_APP/ui/AndroidSetupWizardStrings.kt"
     "$KOTLIN_APP/ui/AndroidPreferencesExportStrings.kt"
     "$KOTLIN_APP/ui/AndroidBackupDialogStrings.kt"
     "$KOTLIN_APP/ui/AndroidHardwareOathDialogStrings.kt"
@@ -459,13 +462,12 @@ APP_SOURCES=(
 )
 
 # Historical renderer fixtures are never part of APP_SOURCES or the shipping source set.
+#
+# Empty since the retired card renderer went: `EntriesCardAdapter`, `EntryViewHolder`, the drag-and-drop
+# trio and the three `component_card_*` layouts were the only entries, and the checks now drive the
+# production controller through `Harness.kt`. The list stays because the compile line below and
+# `generate-r-stub.py` both read it — a future fixture belongs here, not in APP_SOURCES.
 LEGACY_FIXTURES=(
-    "$ROOT/app/src/androidTest/kotlin/com/fairuniversal/offlineotp/View/EntriesCardAdapter.kt"
-    "$ROOT/app/src/androidTest/kotlin/com/fairuniversal/offlineotp/View/EntryViewHolder.kt"
-    "$ROOT/app/src/androidTest/kotlin/com/fairuniversal/offlineotp/View/SimpleDoubleClickListener.kt"
-    "$ROOT/app/src/androidTest/kotlin/com/fairuniversal/offlineotp/View/ItemTouchHelper/ItemTouchHelperAdapter.kt"
-    "$ROOT/app/src/androidTest/kotlin/com/fairuniversal/offlineotp/View/ItemTouchHelper/ItemTouchHelperViewHolder.kt"
-    "$ROOT/app/src/androidTest/kotlin/com/fairuniversal/offlineotp/View/ItemTouchHelper/SimpleItemTouchHelperCallback.kt"
 )
 
 STUBS=("$SANDBOX"/stubs/android/*.kt
@@ -489,9 +491,6 @@ STUBS=("$SANDBOX"/stubs/android/*.kt
     "$SANDBOX"/stubs/com/leinardi/android/speeddial/*.kt
     "$SANDBOX"/stubs/com/github/aakira/expandablelayout/*.kt
     "$SANDBOX"/stubs/me/zhanghai/android/materialprogressbar/*.kt
-    "$SANDBOX"/stubs/com/heinrichreimersoftware/materialintro/*.kt
-    "$SANDBOX"/stubs/com/heinrichreimersoftware/materialintro/app/*.kt
-    "$SANDBOX"/stubs/com/heinrichreimersoftware/materialintro/slide/*.kt
     "$SANDBOX"/stubs/com/google/android/material/snackbar/*.kt
     "$SANDBOX"/stubs/com/google/android/material/switchmaterial/*.kt
     "$SANDBOX"/stubs/com/google/android/material/textfield/*.kt
@@ -583,5 +582,5 @@ echo "output:  $OUT"
     "${APP_SOURCES[@]}" "${STUBS[@]}" -d "$OUT/app"
 # Compile the checks separately: production cannot accidentally depend on legacy fixtures.
 "$KOTLINC" -jvm-target 11 -nowarn -cp "$OUT/app:$OUT/core:$STDLIB" \
-    -Xfriend-paths="$OUT/app" "${LEGACY_FIXTURES[@]}" "$SANDBOX/Checks.kt" -d "$OUT/checks"
+    -Xfriend-paths="$OUT/app" "${LEGACY_FIXTURES[@]}" "$SANDBOX/Checks.kt" "$SANDBOX/Harness.kt" -d "$OUT/checks"
 "$JAVA_BIN" -cp "$OUT/checks:$OUT/app:$OUT/core:$STDLIB" ChecksKt

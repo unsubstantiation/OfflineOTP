@@ -2012,8 +2012,9 @@ class AndroidVaultController(
         val popupEntry = presentation.get(pos)
         val popupGeneration = VaultSession.generation()
         val popupTarget = EntryActionTarget(popupEntry, popupGeneration)
-        val menuItemView = view.findViewById<View>(R.id.menuButton) ?: view
-        val popup = PopupMenu(view.context, menuItemView)
+        // The card layouts that defined `menuButton` are retired, so the anchor is always the view the
+        // caller hands in; keeping the lookup would leave a dangling resource id behind.
+        val popup = PopupMenu(view.context, view)
         val inflate: MenuInflater = popup.getMenuInflater()
         inflate.inflate(R.menu.menu_popup, popup.getMenu())
 

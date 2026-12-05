@@ -26,18 +26,13 @@ class PortableSurfaceNavigation {
     fun cleanup(nextKey: String, dismissing: Boolean): PortableSurfaceCleanup {
         val leaving = dismissing || key != nextKey
         return PortableSurfaceCleanup(
-            cancelRestore = key == "restore" && leaving,
-            clearBackupSecrets = key == "automaticBackup" && leaving,
-            cancelHardware = key in HARDWARE && leaving,
-            cancelMigrationImport = leaving && key == "uriImport",
-            clearLinScpImport = leaving && key == "linScpImport",
-            clearPendingImport = leaving && key in IMPORTS
+            cancelRestore = key == VaultSurfaceKeys.RESTORE && leaving,
+            clearBackupSecrets = key == VaultSurfaceKeys.AUTOMATIC_BACKUP && leaving,
+            cancelHardware = key in VaultSurfaceKeys.HARDWARE && leaving,
+            cancelMigrationImport = leaving && key == VaultSurfaceKeys.URI_IMPORT,
+            clearLinScpImport = leaving && key == VaultSurfaceKeys.LIN_SCP_IMPORT,
+            clearPendingImport = leaving && key in VaultSurfaceKeys.IMPORTS
         )
-    }
-
-    private companion object {
-        val HARDWARE = setOf("hardwareOath", "hardwareEnroll", "hardwareRemove", "hardwareSeedCopy")
-        val IMPORTS = setOf("restore", "fairEmailImport", "passwordImportChoice", "thunderbirdConfirm", "prefsConfirm")
     }
 }
 

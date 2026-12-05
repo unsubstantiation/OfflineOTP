@@ -175,46 +175,52 @@ class ComposeVaultDeviceTest {
     }
 
     @Test
-    fun setupShellAttachesNativeContentAndGuardsDisposedNavigation() {
-        lateinit var view: com.fairuniversal.offlineotp.ui.host.SetupShellComposeView
-        lateinit var input: android.widget.EditText
-        val moves = ArrayList<Int>()
+    fun setupWizardRendersSharedStepsAndGuardsDisposedNavigation() {
+        lateinit var view: com.fairuniversal.offlineotp.ui.host.SetupWizardComposeView
+        var creates = 0
+        val strings = com.fairuniversal.offlineotp.ui.host.SetupWizardStrings(
+            welcomeTitle = "Welcome fixture", welcomeDescription = "",
+            encryptionTitle = "Encryption fixture", encryptionDescription = "",
+            encryptionChoice = "Password fixture", encryptionChoiceDescription = "",
+            authTitle = "Credentials fixture", authDescription = "",
+            authChoices = listOf("None", "Password", "Device"), authEnabledChoices = setOf(1),
+            passwordRequired = true, passwordLabel = "Password fixture", confirmationLabel = "Confirm fixture",
+            syncTitle = "Sync fixture", syncDescription = "", syncStatus = "Disabled fixture",
+            createLabel = "Create fixture", restoreLabel = "Restore fixture",
+            completionTitle = "Completion fixture", completionMessage = "",
+            progressTitle = "Working fixture", progressMessage = "",
+            failedTitle = "Failed fixture", doneTitle = "Done fixture", doneMessage = "")
         compose.runOnIdle {
-            input = android.widget.EditText(compose.activity).apply { isSaveEnabled = false }
-            view = com.fairuniversal.offlineotp.ui.host.SetupShellComposeView(
-                compose.activity, input, 3, "Previous fixture", "Continue fixture") { moves.add(it) }
+            view = com.fairuniversal.offlineotp.ui.host.SetupWizardComposeView(compose.activity, strings,
+                com.fairuniversal.offlineotp.ui.unlock.SharedSetupStrings(), "Previous fixture", "Continue fixture",
+                { _, _, _ -> null }, {}, { _, _, _ -> creates++ }, {})
             compose.activity.setContentView(view)
         }
-        compose.onNodeWithText("1 / 3").assertExists()
+        compose.onNodeWithText("1 / 5").assertExists()
+        compose.onNodeWithText("Welcome fixture").assertExists()
         compose.onNodeWithText("Continue fixture").performClick()
-        compose.runOnIdle {
-            assertEquals(listOf(1), moves)
-            org.junit.Assert.assertTrue(input.parent != null)
-            view.render(1)
-        }
-        compose.onNodeWithText("2 / 3").assertExists()
+        compose.onNodeWithText("2 / 5").assertExists()
+        compose.onNodeWithText("Encryption fixture").assertExists()
+        compose.onNodeWithText("Continue fixture").performClick()
+        compose.onNodeWithText("3 / 5").assertExists()
+        compose.onNodeWithText("Credentials fixture").assertExists()
         compose.onNodeWithText("Previous fixture").performClick()
+        compose.onNodeWithText("2 / 5").assertExists()
         compose.runOnIdle {
-            assertEquals(listOf(1, -1), moves)
-            view.render(1, busy = true)
-            view.navigate(1)
-            assertEquals(listOf(1, -1), moves)
+            view.render(busy = true, completed = false)
+            view.goNext()
+            assertEquals(1, view.currentStep())
         }
         compose.onNodeWithText("Previous fixture").assertIsNotEnabled()
         compose.onNodeWithText("Continue fixture").assertIsNotEnabled()
-        compose.runOnIdle { view.render(2) }
-        compose.onNodeWithText("Continue fixture").assertIsNotEnabled()
-        compose.runOnIdle { view.render(2, completed = true) }
-        compose.onNodeWithText("Previous fixture").assertIsNotEnabled()
-        compose.onNodeWithText("Continue fixture").performClick()
         compose.runOnIdle {
-            assertEquals(listOf(1, -1, 1), moves)
+            view.render(busy = false, completed = false)
             view.close()
-            view.navigate(1)
-            assertEquals(listOf(1, -1, 1), moves)
+            view.goNext()
+            assertEquals(1, view.currentStep())
+            assertEquals(0, creates)
         }
         compose.onNodeWithText("Continue fixture").assertDoesNotExist()
-        compose.runOnIdle { org.junit.Assert.assertNull(input.parent) }
     }
 
     @Test

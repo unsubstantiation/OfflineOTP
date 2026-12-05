@@ -39,9 +39,9 @@ data class BackupDialogStrings(
 
     // The source-format picker shared with the first-run restore.
     val sourceFormatTitle: String = "Backup source format",
-    val formatVaultCopy: String = "1. Vault file copy (current)",
-    val formatPreviousPortable: String = "2. Previous OfflineOTP portable backup",
-    val formatAndOtp: String = "3. andOTP portable backup",
+    /** A backup this app made: the saved vault container, or its own encrypted export. */
+    val formatCurrent: String = "OfflineOTP backup (current)",
+    val formatAndOtp: String = "andOTP portable backup",
     /** @param title the format's own title, so a language can mark the selection differently. */
     val selected: (String) -> String = { title -> "$title — selected" },
     val andOtpEncodingTitle: String = "andOTP backup encoding",

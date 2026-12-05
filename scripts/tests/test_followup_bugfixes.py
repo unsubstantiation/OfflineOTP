@@ -15,11 +15,18 @@ class PasswordConfirmationImeGuardTest(unittest.TestCase):
     """Every password confirmation input paired with OnEditorActionListener or a primary input
     must declare actionDone so soft keyboards emit IME_ACTION_DONE instead of newline/unspecified."""
 
+    def test_the_shared_wizard_confirmation_field_declares_action_done(self):
+        # The native wizard layouts are retired; the credentials step is shared Compose, so the
+        # IME contract lives in the composable that draws both fields.
+        screen = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/unlock/"
+                         "SharedSetupCredentialsScreen.kt").read_text(encoding="utf-8")
+        self.assertIn("imeAction = ImeAction.Done", screen)
+        self.assertIn("KeyboardActions(onDone = { onNext() })", screen)
+
     def test_password_confirmation_inputs_declare_action_done(self):
         layouts = {
             "app/src/main/res/layout/dialog_password_entry.xml": ("passwordInput", "passwordConfirm"),
             "app/src/main/res/layout/component_password.xml": ("passwordEdit", "passwordConfirm"),
-            "app/src/main/res/layout/component_intro_authentication.xml": ("introPasswordEdit", "introPasswordConfirm"),
         }
         for rel_path, (primary_id, confirm_id) in layouts.items():
             tree = ET.parse(ROOT / rel_path)
@@ -118,15 +125,15 @@ class LifecycleAndVaultSessionGuardTest(unittest.TestCase):
         self.assertIn("STATE_CURRENT_TASK", text)
         self.assertIn("activePasswordDialog?.dismiss()", text)
 
-    def test_entries_adapter_guards_transient_dialogs_and_re_resolves_hidden_entry_index(self):
+    def test_transient_dialogs_are_guarded_and_a_hidden_entry_index_is_re_resolved(self):
+        # The `onViewRecycled` half of this guard described the retired device-suite renderer (P6); the
+        # dialog guard and the index re-resolution it also pinned are controller behaviour and stay.
         text = read_text(
             "app/src/main/kotlin/com/fairuniversal/offlineotp/View/AndroidVaultController.kt"
         )
         self.assertIn("ManualEntryDialog.dismissActive()", text)
         self.assertIn("activeQrDialog?.dismiss()", text)
         self.assertIn("val currentPos = presentation.indexOf(entry)", text)
-        renderer = read_text("app/src/androidTest/kotlin/com/fairuniversal/offlineotp/View/EntriesCardAdapter.kt")
-        self.assertIn("override fun onViewRecycled(holder: EntryViewHolder)", renderer)
 
     def test_encrypted_backup_worker_guards_zero_message_id(self):
         text = read_text(

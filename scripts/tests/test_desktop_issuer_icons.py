@@ -111,21 +111,19 @@ class OtpAmberColorTest(unittest.TestCase):
         attr_names = {attr.attrib["name"] for attr in styles.findall("attr")}
         self.assertIn("colorOtp", attr_names)
 
-    def test_token_text_uses_the_amber_attribute_on_android(self):
-        for layout in ("component_card_compact.xml", "component_card_default.xml", "component_card_full.xml"):
-            root = ET.parse(RES / "layout" / layout).getroot()
-            for view_id in ("valueText", "valueTextPrev"):
-                node = root.find(f".//*[@{ANDROID}id='@+id/{view_id}']")
-                self.assertIsNotNone(node, (layout, view_id))
-                self.assertEqual("?attr/colorOtp", node.get(ANDROID + "textColor"), (layout, view_id))
-            progress = root.find(f".//*[@{ANDROID}id='@+id/cardProgressBar']")
-            self.assertEqual("@color/forest_otp_amber",
-                             progress.get("{http://schemas.android.com/apk/res-auto}mpb_progressTint"), layout)
-        holder = (ROOT / "app/src/androidTest/kotlin/com/fairuniversal/offlineotp/View/EntryViewHolder.kt")\
-            .read_text(encoding="utf-8")
-        self.assertIn("R.attr.colorOtp", holder)
-        self.assertIn("R.attr.colorExpiring", holder)
-
+    def test_the_shared_card_paints_codes_with_the_amber_and_the_expiring_warning(self):
+        # The three `component_card_*` layouts that this used to read are retired (P6). The card the app
+        # actually draws is the shared Compose one, so the color rule is pinned there instead: a resting
+        # code is amber, a code about to expire uses the warning color, and the muted amber is the
+        # off-state. Those three are the same values the theme attributes above carry.
+        palette = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/theme/"
+                   "ForestPalette.kt").read_text(encoding="utf-8")
+        self.assertIn("val otpAmber = Color(0xFFFFC857)", palette)
+        self.assertIn("val otpAmberMuted = Color(0xFF7A5C22)", palette)
+        card = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/"
+                "SharedVaultComponents.kt").read_text(encoding="utf-8")
+        self.assertIn("val codeColor = if (showsExpiry) ForestPalette.warning else ForestPalette.otpAmber", card)
+        self.assertIn("val barColor = if (expiring) ForestPalette.warning else ForestPalette.otpAmber", card)
 
 
 if __name__ == "__main__":

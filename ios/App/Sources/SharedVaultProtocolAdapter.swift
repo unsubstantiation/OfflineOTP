@@ -59,7 +59,7 @@ struct SharedVaultProtocolAdapter: VaultProtocolAdapter {
         }
         switch route {
         case .vaultCopy: return "vault-copy"
-        case .offlineotp: return "offlineotp"
+        case .portable: return "portable"
         case .andotpPbkdf2: return "andotp-pbkdf2"
         case .andotpPre063: return "pre063"
         case .plain: return "plain"

@@ -7,12 +7,21 @@ ROOT = Path(__file__).resolve().parents[2]
 class FirstRunBackupRestoreTest(unittest.TestCase):
     def test_android_final_setup_offers_create_or_restore_without_auto_creating(self):
         activity = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/IntroScreenActivity.kt").read_text()
-        layout = (ROOT / "app/src/main/res/layout/component_intro_finished.xml").read_text()
-        self.assertIn("introFinishedCreateVault", layout)
-        self.assertIn("introFinishedRestoreBackup", layout)
-        self.assertIn("chooseFirstRunBackup()", activity)
-        self.assertIn("createInitialVaultFromSetup()", activity)
-        self.assertIn("Do not provision an empty vault merely by swiping onto it", activity)
+        # The last step is the shared completion screen; its two actions are the only way a vault is
+        # created, so reaching the step can never provision one.
+        wizard = (ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/"
+                         "ComposeDialogViews.kt").read_text().split("class SetupWizardComposeView(", 1)[1]
+        completion = wizard.split("STEP_COMPLETION ->", 1)[1].split("STEP_ENCRYPTION ->", 1)[0]
+        self.assertIn("SharedSetupCompletionScreen(", completion)
+        self.assertIn("::submitCreate, ::submitRestore", completion)
+        strings = (ROOT / "app/src/main/res/values/strings_intro.xml").read_text()
+        self.assertIn('name="intro_slide4_create_vault"', strings)
+        self.assertIn('name="intro_slide4_restore_backup"', strings)
+        self.assertIn("onRestore = { chooseFirstRunBackup() }", activity)
+        self.assertIn("onCreateVault = { choice, password, syncEnabled ->", activity)
+        self.assertIn("internal fun createInitialVaultFromSetup(", activity)
+        self.assertFalse((ROOT / "app/src/main/res/layout/component_intro_finished.xml").exists(),
+                         "the native completion slide must stay retired")
 
     def test_android_restores_entries_in_same_initial_vault_transaction_and_keeps_auth_choice(self):
         task = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Tasks/FirstRunBackupRestoreTask.kt").read_text()
@@ -23,7 +32,7 @@ class FirstRunBackupRestoreTest(unittest.TestCase):
         self.assertIn("decodeDescription = getString(R.string.compose_backup_intro_password_hint)", activity)
         strings = (ROOT / "app/src/main/res/values/strings_compose.xml").read_text()
         self.assertIn("Your selected Android vault authentication remains unchanged", strings)
-        self.assertIn("FinishIntroTask(resolvedContext, encryptionType, authMethod, password, androidSyncEnabled, initialEntries)", activity)
+        self.assertIn("FinishIntroTask(this, encryptionType, authMethod, password, androidSyncEnabled, initialEntries)", activity)
         finish = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Tasks/FinishIntroTask.kt").read_text()
         self.assertIn("changeVaultEncryptionWithContainer", finish)
         self.assertIn("credentials?.containerHeader()", finish)

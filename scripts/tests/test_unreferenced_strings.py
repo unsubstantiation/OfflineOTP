@@ -43,6 +43,11 @@ SOURCES = (
 
 # Translated into the locales, read by nothing.
 DORMANT = {
+    # The first-run wizard is password-only now (shared Compose credentials step), so the two
+    # KeyStore-mode explanations it used to show are translated but unread. Existing KeyStore
+    # vaults still exist, so the wording stays until a screen points at it again.
+    "intro_slide2_desc_keystore",
+    "intro_slide3_desc_keystore",
     "about_desc_support",
     "about_label_changelog",
     "about_label_contributors",
@@ -56,7 +61,9 @@ DORMANT = {
     "backup_desc_replace",
     "backup_title_replace",
     "button_card_copy_format",
+    "button_card_options",
     "button_card_options_format",
+    "label_hidden",
     "settings_desc_backup_location_set",
     "settings_lang_sys_default",
 }
@@ -93,15 +100,11 @@ DEAD = {
 # The census scans `app/src/main`, `ui*`, `desktop*` and `ios` — not `app/src/androidTest`, because a name
 # a test reads is not a name the app shows. That blind spot bit once: `password_hidden` and `ssh_key_hidden`
 # were deleted with the other dead names, and `EntryViewHolder.kt` in `androidTest` reads both, so the
-# instrumented build would have stopped compiling. These four are the residue: their only readers are the
-# device suite's stand-in renderer (`EntriesCardAdapter`/`EntryViewHolder`), which is R6 — they go when it
-# goes, and until then they must not be swept up with the dead ones.
-DEVICE_SUITE_ONLY = {
-    "email_hidden",
-    "password_file_hidden",
-    "password_hidden",
-    "ssh_key_hidden",
-}
+# instrumented build would have stopped compiling. The four names that lived here — `email_hidden`,
+# `password_file_hidden`, `password_hidden`, `ssh_key_hidden` — had one reader each: the stand-in card
+# renderer. P6 deleted it, so they were deleted too and this table is empty on purpose. The check below
+# stays: it now fails the moment a name is pinned here with no device-suite reader.
+DEVICE_SUITE_ONLY = set()
 
 
 def base_names():

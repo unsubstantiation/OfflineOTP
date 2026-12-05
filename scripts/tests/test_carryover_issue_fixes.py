@@ -61,25 +61,28 @@ class IntroScreenOrientationTest(unittest.TestCase):
     def test_setup_outcome_is_saved_and_restored(self):
         text = read(KOTLIN_APP / "Activities/IntroScreenActivity.kt")
         self.assertIn('outState.putBoolean(STATE_SETUP_FINISHED, setupFinished)', text)
-        self.assertIn("savedInstanceState?.getBoolean(STATE_SETUP_FINISHED, false)", text)
-        self.assertIn("finished.restoreCompletedSetup()", text)
-        # Only the boolean is saved: no key material may enter the saved-state bundle.
+        self.assertIn("savedInstanceState?.getBoolean(STATE_SETUP_FINISHED, false) == true", text)
+        # A recreation of a finished setup republishes completion to the wizard chrome.
+        self.assertIn("if (setupFinished) wizard.render(navigationBusy(), true)", text)
+        # Only the outcome is saved: no key material or credential may enter the saved-state bundle.
         saved_body = text.split("override fun onSaveInstanceState(outState: Bundle) {", 1)[1]
         saved_body = saved_body.split("\n    }", 1)[0]
         self.assertIn("outState.putBoolean", saved_body)
         self.assertNotIn("encryptionKey", saved_body)
+        self.assertNotIn("password", saved_body)
         self.assertNotIn("putByteArray", saved_body)
 
     def test_completed_setup_does_not_run_again_after_recreation(self):
         text = read(KOTLIN_APP / "Activities/IntroScreenActivity.kt")
-        self.assertNotIn("if (!setupFinished && position == getCount() - 1", text,
-                         "swiping to the final slide must not provision an empty vault")
-        self.assertIn("Do not provision an empty vault merely by swiping onto it", text)
-        self.assertIn("finished.restoreCompletedSetup()", text)
-        finished = text.split("open class IntroFinishedFragment", 1)[1]
-        self.assertIn("fun restoreCompletedSetup()", finished)
-        self.assertIn("completedSetupRestored", finished,
-                      "the restored state must also apply once the fragment view exists")
+        # Provisioning runs only from the wizard's explicit create-or-restore action, so reaching a
+        # step can never create a vault by itself.
+        self.assertNotIn("getCount() - 1", text)
+        self.assertIn("onCreateVault = { choice, password, syncEnabled ->", text)
+        self.assertIn("onRestore = { chooseFirstRunBackup() }", text)
+        self.assertIn("if (!setupFinished) return\n        setResult(RESULT_OK", text,
+                      "an unfinished setup must not finish the activity")
+        self.assertIn("if (setupFinished) wizard.render(navigationBusy(), true)", text,
+                      "the restored outcome must reach the wizard after recreation")
 
     def test_derived_key_is_published_as_soon_as_the_vault_is_committed(self):
         text = read(KOTLIN_APP / "Activities/IntroScreenActivity.kt")
@@ -134,30 +137,14 @@ class InactivityRelockTest(unittest.TestCase):
         self.assertIn('<integer name="settings_auth_min_inactivity_delay">', values)
 
 
-class HiddenLabelLayoutTest(unittest.TestCase):
-    """#880: the hidden-token placeholder stays on a single, auto-sized line."""
+class HiddenLabelTranslationTest(unittest.TestCase):
+    """#880's line-fitting half retired with the cards it described; the translations did not.
 
-    CARD_LAYOUTS = ("component_card_compact.xml", "component_card_default.xml",
-                    "component_card_full.xml")
-
-    def _hidden_label(self, name):
-        root = ET.parse(LAYOUTS / name).getroot()
-        for view in root.iter("TextView"):
-            if view.get(ANDROID + "text") == "@string/label_hidden":
-                return view
-        return None
-
-    def test_every_card_keeps_the_hidden_label_on_one_auto_sized_line(self):
-        for name in self.CARD_LAYOUTS:
-            view = self._hidden_label(name)
-            self.assertIsNotNone(view, f"{name} lost its hidden-token label")
-            self.assertEqual("1", view.get(ANDROID + "maxLines"), name)
-            self.assertEqual("uniform", view.get(ANDROID + "autoSizeTextType"), name)
-            minimum = view.get(ANDROID + "autoSizeMinTextSize")
-            maximum = view.get(ANDROID + "autoSizeMaxTextSize")
-            self.assertIsNotNone(minimum, name)
-            self.assertIsNotNone(maximum, name)
-            self.assertNotEqual(minimum, maximum, name)
+    `label_hidden` used to be printed by the three `component_card_*` layouts, which P6 deleted. The name
+    is now dormant — translated in thirty locales and read by no source — and this guard keeps it that
+    way: the moment someone revives a card that prints a hidden-token placeholder, the sentence has to be
+    the finished translation, not a fresh hardcoded symbol.
+    """
 
     def test_the_label_stays_translatable(self):
         values = read(VALUES / "strings_main.xml")

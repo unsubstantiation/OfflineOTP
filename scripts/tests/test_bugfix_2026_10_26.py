@@ -1,7 +1,7 @@
 """Guards for the 2026-10-26 bugfix pass.
 
 These pin call sites the desktop harness cannot instantiate (dialog preferences, the
-material-intro pager, and the entry-card menu). The behavioural checks live in Checks.kt.
+first-run wizard's saved state, and the entry-card menu). The behavioural checks live in Checks.kt.
 """
 import unittest
 from pathlib import Path
@@ -28,24 +28,36 @@ class BackupPasswordDialogTest(unittest.TestCase):
 
 
 class IntroRotationTest(unittest.TestCase):
-    def test_finish_slide_persists_its_own_completed_state(self):
-        text = read("Activities/IntroScreenActivity.kt")
-        finished = text.split("open class IntroFinishedFragment", 1)[1].split("open class AndroidSyncFragment", 1)[0]
-        self.assertIn("STATE_SETUP_COMPLETED", finished)
-        self.assertIn("outState.putBoolean(STATE_SETUP_COMPLETED, canGoForward || completedSetupRestored)", finished)
-        self.assertIn("savedInstanceState?.getBoolean(STATE_SETUP_COMPLETED, false)", finished)
+    # The pager and its fragments are retired: the activity persists the outcome itself and mounts
+    # one shared Compose wizard, so there is no restored slide whose state could drift.
 
-    def test_slides_are_fresh_instances_and_then_adopted_from_the_pager(self):
+    def test_the_activity_persists_the_setup_outcome_without_credentials(self):
         text = read("Activities/IntroScreenActivity.kt")
+        saved = text.split("override fun onSaveInstanceState", 1)[1].split("override fun onDestroy", 1)[0]
+        self.assertIn("outState.putBoolean(STATE_SETUP_FINISHED, setupFinished)", saved)
+        self.assertIn("outState.putLong(STATE_SETUP_GENERATION, setupGeneration)", saved)
+        self.assertNotIn("password", saved)
+        self.assertNotIn("encryptionKey", saved)
         created = text.split("override fun onCreate(savedInstanceState: Bundle?) {", 1)[1]
-        created = created.split("override fun onSaveInstanceState", 1)[0]
-        self.assertNotIn("filterIsInstance", created,
-                         "already-added fragments must not be passed to SlideAdapter")
-        self.assertIn("val encryption = EncryptionFragment()", created)
-        self.assertIn("adoptDisplayedFragment(f)", created)
-        self.assertIn("adoptDisplayedFragments()", created)
+        created = created.split("override fun onResume", 1)[0]
+        self.assertIn("savedInstanceState?.getBoolean(STATE_SETUP_FINISHED, false) == true", created)
+        self.assertIn("savedInstanceState.getLong(STATE_SETUP_GENERATION, setupGeneration)", created)
+
+    def test_the_activity_mounts_one_shared_wizard_and_hands_its_state_to_setup(self):
+        text = read("Activities/IntroScreenActivity.kt")
+        self.assertNotIn("addSlide", text)
+        self.assertNotIn("ViewPager", text)
+        self.assertNotIn("FragmentSlide", text)
+        created = text.split("override fun onCreate(savedInstanceState: Bundle?) {", 1)[1]
+        created = created.split("override fun onResume", 1)[0]
+        self.assertIn("SetupWizardComposeView(", created)
+        self.assertIn("setContentView(wizard)", created)
         setup = text.split("internal fun createInitialVaultFromSetup", 1)[1].split("internal fun chooseFirstRunBackup", 1)[0]
-        self.assertIn("authentication.clearCredentialInputs()", setup)
+        self.assertNotIn("Fragment", setup)
+        self.assertIn("wizard.passwordSnapshot()", setup)
+        self.assertIn("wizard.clearCredentials()", setup)
+        # The clear happens before setup owns the password, never after.
+        self.assertLess(setup.index("wizard.clearCredentials()"), setup.index("saveSettings("))
 
 
 class ScreenshotAndCardRefreshTest(unittest.TestCase):
@@ -60,13 +72,15 @@ class ScreenshotAndCardRefreshTest(unittest.TestCase):
         self.assertIn("settings_key_hide_in_app_switcher", settings)
         self.assertIn("applyScreenshotPolicyForForeground()", settings)
 
-    def test_individual_timeouts_rebind_cards_and_progress_animators_are_replaced(self):
+    def test_individual_timeouts_rebind_cards_and_cancel_the_pending_animation(self):
+        # The renderer half of this guard went with `EntryViewHolder` in P6; the settings listener and the
+        # activity's timeout animator it also pinned are production code and stay pinned.
         main = read("Activities/MainActivity.kt")
         listener = main.split("override fun onSharedPreferenceChanged", 1)[1].split("adapter?.clearFilter()", 1)[0]
         self.assertIn("settings_key_show_individual_timeouts", listener)
-        holder = (ROOT / "app/src/androidTest/kotlin/com/fairuniversal/offlineotp/View/EntryViewHolder.kt").read_text(encoding="utf-8")
-        self.assertIn("progressAnimator?.cancel()", holder)
         self.assertIn("timeoutAnimator?.cancel()", main)
+        controller = read("View/AndroidVaultController.kt")
+        self.assertIn("settings.isShowIndividualTimeoutsEnabled()", controller)
 
     def test_pin_menu_uses_the_entry_not_the_stale_row(self):
         text = read("View/AndroidVaultController.kt")

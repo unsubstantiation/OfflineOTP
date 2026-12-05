@@ -81,10 +81,12 @@ class SetupStringsTest(unittest.TestCase):
     def test_the_wizard_takes_the_value_before_the_trailing_lambda(self):
         """A trailing lambda binds to the last parameter only; the value must come first."""
         hosts = HOST_VIEWS.read_text(encoding="utf-8")
-        block = hosts[hosts.index("class SetupShellComposeView("):]
+        block = hosts[hosts.index("class SetupWizardComposeView("):]
         block = block[:block.index(") : AbstractComposeView(context)")]
-        self.assertIn("private val setup: SharedSetupStrings,", block)
-        self.assertLess(block.index("setup: SharedSetupStrings"), block.index("onNavigate"))
+        self.assertIn("private val chrome: com.fairuniversal.offlineotp.ui.unlock.SharedSetupStrings,", block)
+        self.assertLess(block.index("chrome: com.fairuniversal.offlineotp.ui.unlock.SharedSetupStrings"),
+                        block.index("onFinish"))
+        self.assertLess(block.index("onCreateVault"), block.index("onRestore"))
 
 
 if __name__ == "__main__":
