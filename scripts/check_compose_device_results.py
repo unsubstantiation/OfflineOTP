@@ -19,7 +19,7 @@ EXPECTED = {
     (PACKAGE + "ComposeVaultDeviceTest", "disablingThumbnailsSkipsTheHostArtworkLoader"),
     (PACKAGE + "ComposeVaultDeviceTest", "concealedFramesHaveNoProtectedTextOrArtworkRequests"),
     (PACKAGE + "ComposeVaultDeviceTest", "sharedSettingsNavigationBlocksBusyAndClosedCallbacks"),
-    (PACKAGE + "ComposeVaultDeviceTest", "setupShellAttachesNativeContentAndGuardsDisposedNavigation"),
+    (PACKAGE + "ComposeVaultDeviceTest", "setupWizardRendersSharedStepsAndGuardsDisposedNavigation"),
     (PACKAGE + "ComposeVaultDeviceTest", "aboutTabsRenderHostGeneratedVersionsAndFullLicenseNotices"),
     (PACKAGE + "ComposeVaultDeviceTest", "confirmedSecretShellDismissalReleasesNativeInputAndRejectsReplay"),
     (PACKAGE + "ComposeVaultDeviceTest", "settingsFeedbackReplacementKeepsCurrentDismissalAndCloseClearsText"),

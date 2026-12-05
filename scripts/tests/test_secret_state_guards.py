@@ -17,7 +17,6 @@ ANDROID = "{http://schemas.android.com/apk/res/android}"
 
 # layout file -> ids of the secret-bearing inputs in that layout
 SECRET_INPUTS = {
-    "component_intro_authentication.xml": {"introPasswordEdit", "introPasswordConfirm"},
     "component_password.xml": {"passwordEntry", "passwordConfirm"},
     "content_authenticate.xml": {"passwordEdit"},
     "dialog_password_entry.xml": {"passwordEntry", "passwordConfirm"},
@@ -106,9 +105,17 @@ class SecretWidgetCleanupTest(unittest.TestCase):
         self.assertIn("} finally {\n            dismiss()", text)
 
     def test_intro_clears_credentials_after_transfer(self):
+        # The shared wizard holds the typed password; the activity must drop that snapshot once
+        # setup owns it, and the wizard's close() clears it again on teardown.
         text = self.app_source("Activities/IntroScreenActivity.kt")
-        self.assertIn("authentication.clearCredentialInputs()", text)
-        self.assertIn("override fun onDestroy() {\n        authenticationFragment?.clearCredentialInputs()", text)
+        setup = text.split("internal fun createInitialVaultFromSetup", 1)[1]
+        setup = setup.split("internal fun chooseFirstRunBackup", 1)[0]
+        self.assertIn("wizard.clearCredentials()", setup)
+        self.assertLess(setup.index("wizard.clearCredentials()"), setup.index("saveSettings("))
+        self.assertIn("override fun onDestroy() {\n        wizardView?.close(); wizardView = null", text)
+        hosts = (ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt").read_text()
+        close = hosts.split("class SetupWizardComposeView(", 1)[1].split("private fun back()", 1)[0]
+        self.assertIn("fun close() {\n        closed = true\n        clearCredentials()", close)
 
     def test_password_encrypted_preference_keeps_no_decrypted_field(self):
         text = self.app_source("Activities/SettingsActivity.kt").split("private fun showSharedSeparateBackupPassword", 1)[1].split("private fun showSharedBackupPasswordSource", 1)[0]

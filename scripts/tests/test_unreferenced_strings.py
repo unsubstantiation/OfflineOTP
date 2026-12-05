@@ -43,6 +43,11 @@ SOURCES = (
 
 # Translated into the locales, read by nothing.
 DORMANT = {
+    # The first-run wizard is password-only now (shared Compose credentials step), so the two
+    # KeyStore-mode explanations it used to show are translated but unread. Existing KeyStore
+    # vaults still exist, so the wording stays until a screen points at it again.
+    "intro_slide2_desc_keystore",
+    "intro_slide3_desc_keystore",
     "about_desc_support",
     "about_label_changelog",
     "about_label_contributors",

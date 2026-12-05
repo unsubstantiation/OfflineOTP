@@ -491,9 +491,6 @@ STUBS=("$SANDBOX"/stubs/android/*.kt
     "$SANDBOX"/stubs/com/leinardi/android/speeddial/*.kt
     "$SANDBOX"/stubs/com/github/aakira/expandablelayout/*.kt
     "$SANDBOX"/stubs/me/zhanghai/android/materialprogressbar/*.kt
-    "$SANDBOX"/stubs/com/heinrichreimersoftware/materialintro/*.kt
-    "$SANDBOX"/stubs/com/heinrichreimersoftware/materialintro/app/*.kt
-    "$SANDBOX"/stubs/com/heinrichreimersoftware/materialintro/slide/*.kt
     "$SANDBOX"/stubs/com/google/android/material/snackbar/*.kt
     "$SANDBOX"/stubs/com/google/android/material/switchmaterial/*.kt
     "$SANDBOX"/stubs/com/google/android/material/textfield/*.kt

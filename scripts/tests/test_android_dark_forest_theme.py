@@ -166,10 +166,18 @@ class AndroidDarkForestThemeTest(unittest.TestCase):
             self.assertEqual("@color/forest_appbar", appbar.find(".//androidx.appcompat.widget.Toolbar").get(ANDROID + "background"))
 
     def test_setup_slides_and_add_menu_are_not_light_unreadable_surfaces(self):
+        # The wizard is shared Compose now: no native slide paints its own background. Surface and
+        # text colour come from ForestTheme, so a slide cannot end up a light unreadable panel.
         intro = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/IntroScreenActivity.kt").read_text()
-        self.assertEqual(5, intro.count(".background(R.color.forest_surface)"))
-        self.assertNotIn(".background(R.color.colorPrimary)", intro)
-        self.assertIn("getResources().getColor(R.color.forest_surface_variant)", intro)
+        self.assertNotIn(".background(R.color", intro)
+        hosts = (ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt").read_text()
+        wizard = hosts.split("class SetupWizardComposeView(")[1].split("private companion object")[0]
+        self.assertIn("ForestTheme {", wizard)
+        for screen in ("SharedSetupChoiceScreen", "SharedSetupCredentialsScreen", "SharedSetupCompletionScreen"):
+            self.assertIn(screen, wizard)
+        credentials = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/unlock/"
+                              "SharedSetupCredentialsScreen.kt").read_text()
+        self.assertIn("ForestPalette.warning", credentials)
         layout = ET.parse(RES / "layout/activity_main.xml").getroot()
         dial = layout.find(".//com.leinardi.android.speeddial.SpeedDialView")
         for attr in ("sdMainFabClosedIconColor", "sdMainFabOpenedIconColor"):

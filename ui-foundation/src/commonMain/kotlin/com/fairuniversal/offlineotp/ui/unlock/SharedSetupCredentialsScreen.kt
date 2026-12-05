@@ -15,6 +15,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.fairuniversal.offlineotp.ui.portable.PortableInputBounds
+import com.fairuniversal.offlineotp.ui.theme.ForestPalette
 import com.fairuniversal.offlineotp.ui.theme.ForestType
 
 /** Controlled, non-saveable credential form. Hosts own validation and clear both field values. */
@@ -41,6 +42,8 @@ fun SharedSetupCredentialsScreen(
                 label = { Text(confirmationLabel) }, singleLine = true, visualTransformation = PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { onNext() }))
         }
-        if (warning.isNotEmpty()) Text(warning)
+        // The wizard's validation warning replaces the native warning row: it carries its own
+        // colour so a blocked step is not mistaken for body copy.
+        if (warning.isNotEmpty()) Text(warning, color = ForestPalette.warning)
     }
 }

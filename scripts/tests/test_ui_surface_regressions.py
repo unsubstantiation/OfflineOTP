@@ -145,10 +145,14 @@ class PinLoginRemovalTest(unittest.TestCase):
     CONSTANTS = CORE_KOTLIN / "Utilities/Constants.kt"
 
     def test_the_intro_offers_one_credential_form(self):
+        # The wizard's credentials step is the shared password form; the PIN form never comes back.
         text = self.INTRO.read_text(encoding="utf-8")
-        self.assertNotIn("setupForPinInput", text)
-        self.assertNotIn("AuthMethod.PIN", text)
-        self.assertIn("setupForPasswordInput()", text)
+        for retired in ("setupForPinInput", "AuthMethod.PIN", "setupForPasswordInput"):
+            self.assertNotIn(retired, text)
+        self.assertIn("SharedSetupCredentialsScreen(", (ROOT / "ui/src/androidMain/kotlin/com/"
+            "fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt").read_text(encoding="utf-8"))
+        self.assertIn("authEnabledChoices = setOf(passwordIndex)",
+                      (APP_KOTLIN / "ui/AndroidSetupWizardStrings.kt").read_text(encoding="utf-8"))
 
     def test_the_auth_enum_has_no_pin_member(self):
         text = self.CONSTANTS.read_text(encoding="utf-8")

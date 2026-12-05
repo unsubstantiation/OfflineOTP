@@ -61,25 +61,28 @@ class IntroScreenOrientationTest(unittest.TestCase):
     def test_setup_outcome_is_saved_and_restored(self):
         text = read(KOTLIN_APP / "Activities/IntroScreenActivity.kt")
         self.assertIn('outState.putBoolean(STATE_SETUP_FINISHED, setupFinished)', text)
-        self.assertIn("savedInstanceState?.getBoolean(STATE_SETUP_FINISHED, false)", text)
-        self.assertIn("finished.restoreCompletedSetup()", text)
-        # Only the boolean is saved: no key material may enter the saved-state bundle.
+        self.assertIn("savedInstanceState?.getBoolean(STATE_SETUP_FINISHED, false) == true", text)
+        # A recreation of a finished setup republishes completion to the wizard chrome.
+        self.assertIn("if (setupFinished) wizard.render(navigationBusy(), true)", text)
+        # Only the outcome is saved: no key material or credential may enter the saved-state bundle.
         saved_body = text.split("override fun onSaveInstanceState(outState: Bundle) {", 1)[1]
         saved_body = saved_body.split("\n    }", 1)[0]
         self.assertIn("outState.putBoolean", saved_body)
         self.assertNotIn("encryptionKey", saved_body)
+        self.assertNotIn("password", saved_body)
         self.assertNotIn("putByteArray", saved_body)
 
     def test_completed_setup_does_not_run_again_after_recreation(self):
         text = read(KOTLIN_APP / "Activities/IntroScreenActivity.kt")
-        self.assertNotIn("if (!setupFinished && position == getCount() - 1", text,
-                         "swiping to the final slide must not provision an empty vault")
-        self.assertIn("Do not provision an empty vault merely by swiping onto it", text)
-        self.assertIn("finished.restoreCompletedSetup()", text)
-        finished = text.split("open class IntroFinishedFragment", 1)[1]
-        self.assertIn("fun restoreCompletedSetup()", finished)
-        self.assertIn("completedSetupRestored", finished,
-                      "the restored state must also apply once the fragment view exists")
+        # Provisioning runs only from the wizard's explicit create-or-restore action, so reaching a
+        # step can never create a vault by itself.
+        self.assertNotIn("getCount() - 1", text)
+        self.assertIn("onCreateVault = { choice, password, syncEnabled ->", text)
+        self.assertIn("onRestore = { chooseFirstRunBackup() }", text)
+        self.assertIn("if (!setupFinished) return\n        setResult(RESULT_OK", text,
+                      "an unfinished setup must not finish the activity")
+        self.assertIn("if (setupFinished) wizard.render(navigationBusy(), true)", text,
+                      "the restored outcome must reach the wizard after recreation")
 
     def test_derived_key_is_published_as_soon_as_the_vault_is_committed(self):
         text = read(KOTLIN_APP / "Activities/IntroScreenActivity.kt")
