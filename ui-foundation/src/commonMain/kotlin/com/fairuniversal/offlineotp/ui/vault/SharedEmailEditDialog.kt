@@ -63,7 +63,7 @@ fun SharedEmailEditDialog(
                     { pickingThumbnail = false }
                 )
             } else Column(Modifier.verticalScroll(rememberScrollState())) {
-                Text(PortableInputBounds.EMAIL_EDIT_WARNING)
+                Text(strings.warning)
                 SharedEmailEditText(strings.issuer, input.issuer, !busy) { if (!busy) input = input.copy(issuer = it) }
                 SharedEmailEditText(strings.account, input.label, !busy) { if (!busy) input = input.copy(label = it) }
                 SharedEmailEditText(strings.passwordField, input.hiddenLabel, !busy) { if (!busy) input = input.copy(hiddenLabel = it) }
@@ -158,13 +158,17 @@ private fun SharedEmailRecordFields(
             change(PortableEmailField.updated(fields, index, value))
         }
         when {
-            field.name == "encryption" -> EmailChoiceField(strings.encryptionField, field.value, EMAIL_ENCRYPTION_OPTIONS, enabled, ::update)
-            field.name == "protocol" -> EmailChoiceField(strings.protocolField, field.value, EMAIL_PROTOCOL_OPTIONS, enabled, ::update)
+            field.name == "encryption" -> EmailChoiceField(strings.encryptionField, field.value,
+                emailEncryptionOptions(strings.noneUnencrypted), enabled, strings.choiceLine, strings.unknownChoice, ::update)
+            field.name == "protocol" -> EmailChoiceField(strings.protocolField, field.value, EMAIL_PROTOCOL_OPTIONS,
+                enabled, strings.choiceLine, strings.unknownChoice, ::update)
             field.kind == PortableEmailField.KIND_BOOLEAN -> EmailChoiceField(
                 field.name,
                 field.value,
                 listOf("true" to strings.yes, "false" to strings.no),
                 enabled,
+                strings.choiceLine,
+                strings.unknownChoice,
                 ::update
             )
             field.name == "password" -> {

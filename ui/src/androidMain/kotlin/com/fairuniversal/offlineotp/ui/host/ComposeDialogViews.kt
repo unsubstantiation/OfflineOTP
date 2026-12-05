@@ -19,18 +19,30 @@ import com.fairuniversal.offlineotp.ui.portable.PortableCardDisplaySelection
 import com.fairuniversal.offlineotp.ui.portable.PortableCardLayout
 import com.fairuniversal.offlineotp.ui.theme.ForestTheme
 import com.fairuniversal.offlineotp.ui.unlock.HardwareEnrollmentDialog
+import com.fairuniversal.offlineotp.ui.vault.AboutStrings
 import com.fairuniversal.offlineotp.ui.vault.ArchiveExportDialog
+import com.fairuniversal.offlineotp.ui.vault.ArchiveExportStrings
 import com.fairuniversal.offlineotp.ui.vault.AutoLockDialog
 import com.fairuniversal.offlineotp.ui.vault.AutoLockOptions
+import com.fairuniversal.offlineotp.ui.vault.AutoLockStrings
+import com.fairuniversal.offlineotp.ui.vault.HardwareCopyStrings
+import com.fairuniversal.offlineotp.ui.vault.StorageLocationStrings
+import com.fairuniversal.offlineotp.ui.unlock.HardwareUnlockStrings
+import com.fairuniversal.offlineotp.ui.vault.SharedProgressStrings
+import com.fairuniversal.offlineotp.ui.vault.PreferencesExportStrings
+import com.fairuniversal.offlineotp.ui.vault.SharedNavigationStrings
+import com.fairuniversal.offlineotp.ui.unlock.SharedSetupStrings
+import com.fairuniversal.offlineotp.ui.vault.BackupDialogStrings
 import com.fairuniversal.offlineotp.ui.vault.BiometricEnableDialog
 import com.fairuniversal.offlineotp.ui.vault.BusyProgressDialog
 import com.fairuniversal.offlineotp.ui.vault.CardLayoutDialog
 import com.fairuniversal.offlineotp.ui.vault.CheckboxConfirmationDialog
 import com.fairuniversal.offlineotp.ui.vault.EmailDetailsDialog
-import com.fairuniversal.offlineotp.ui.vault.EmailImportDialog
-import com.fairuniversal.offlineotp.ui.vault.EmailPasswordDialog
-import com.fairuniversal.offlineotp.ui.vault.BackupDialogStrings
 import com.fairuniversal.offlineotp.ui.vault.EmailDialogStrings
+import com.fairuniversal.offlineotp.ui.vault.EmailImportDialog
+import com.fairuniversal.offlineotp.ui.vault.EmailImportStrings
+import com.fairuniversal.offlineotp.ui.vault.SharedEmailDetailsStrings
+import com.fairuniversal.offlineotp.ui.vault.EmailPasswordDialog
 import com.fairuniversal.offlineotp.ui.vault.EmailPasswordInput
 import com.fairuniversal.offlineotp.ui.vault.EmailSettingsDialog
 import com.fairuniversal.offlineotp.ui.vault.EmailSettingsInput
@@ -41,20 +53,25 @@ import com.fairuniversal.offlineotp.ui.vault.EntryCopyDialog
 import com.fairuniversal.offlineotp.ui.vault.EntryCounterDialog
 import com.fairuniversal.offlineotp.ui.vault.EntryDetailsDialog
 import com.fairuniversal.offlineotp.ui.vault.HardwareCopyDialog
+import com.fairuniversal.offlineotp.ui.vault.HardwareOathDialogStrings
 import com.fairuniversal.offlineotp.ui.vault.HideableDialog
 import com.fairuniversal.offlineotp.ui.vault.MultiChoiceSelectionDialog
 import com.fairuniversal.offlineotp.ui.vault.PasswordChangeDialog
+import com.fairuniversal.offlineotp.ui.vault.PasswordChangeStrings
 import com.fairuniversal.offlineotp.ui.vault.PasswordExportDialog
+import com.fairuniversal.offlineotp.ui.vault.PasswordExportStrings
 import com.fairuniversal.offlineotp.ui.vault.PasswordImportDialog
 import com.fairuniversal.offlineotp.ui.vault.PreferencesImportDialog
+import com.fairuniversal.offlineotp.ui.vault.PreferencesImportStrings
 import com.fairuniversal.offlineotp.ui.vault.QrCodeDialog
 import com.fairuniversal.offlineotp.ui.vault.SharedEntryPinDialog
+import com.fairuniversal.offlineotp.ui.vault.SharedPasswordImportStrings
 import com.fairuniversal.offlineotp.ui.vault.StorageLocationDialog
 import com.fairuniversal.offlineotp.ui.vault.TagsDialog
 import com.fairuniversal.offlineotp.ui.vault.ThumbnailPickerDialog
 import com.fairuniversal.offlineotp.ui.vault.UriImportDialog
+import com.fairuniversal.offlineotp.ui.vault.UriImportStrings
 import com.fairuniversal.offlineotp.ui.vault.VaultArtwork
-
 /**
  * Android hosts for shared Compose dialogs that are also used by the desktop and iOS clients.
  *
@@ -194,7 +211,8 @@ class PinEntryComposeView(
     private val dismissLabel: String,
     private val initialPin: String,
     private val onSubmit: (String) -> Unit,
-    private val onDismiss: () -> Unit
+    private val onDismiss: () -> Unit,
+    private val strings: SharedProgressStrings
 ) : ComposeDialogHost(activity) {
 
     init {
@@ -214,7 +232,8 @@ class PinEntryComposeView(
                 initialValue = initialPin,
                 onSubmit = onSubmit,
                 onDismiss = onDismiss,
-                inputKey = this@PinEntryComposeView
+                inputKey = this@PinEntryComposeView,
+                strings = strings
             )
         }
     }
@@ -230,7 +249,8 @@ class CounterEntryComposeView(
     private val dismissLabel: String,
     private val isValid: (String) -> Boolean,
     private val onSubmit: (String) -> Unit,
-    private val onDismiss: () -> Unit
+    private val onDismiss: () -> Unit,
+    private val strings: SharedProgressStrings
 ) : ComposeDialogHost(activity) {
 
     init {
@@ -249,7 +269,8 @@ class CounterEntryComposeView(
                 dismissLabel = dismissLabel,
                 isValid = isValid,
                 onSubmit = onSubmit,
-                onDismiss = onDismiss
+                onDismiss = onDismiss,
+                strings = strings
             )
         }
     }
@@ -398,7 +419,8 @@ class EmailDetailsComposeView(
     private val rowsProvider: (Boolean) -> List<EmailMaterial.Detail>?,
     private val onDismiss: () -> Unit,
     private val onEditSettings: (() -> Unit)? = null,
-    private val onEditPasswords: (() -> Unit)? = null
+    private val onEditPasswords: (() -> Unit)? = null,
+    private val strings: SharedEmailDetailsStrings
 ) : ComposeDialogHost(activity) {
 
     init {
@@ -415,7 +437,8 @@ class EmailDetailsComposeView(
                 onToggleSecrets = { secretsVisible = !secretsVisible },
                 onDismiss = onDismiss,
                 onEditSettings = onEditSettings,
-                onEditPasswords = onEditPasswords
+                onEditPasswords = onEditPasswords,
+                strings = strings
             )
         }
     }
@@ -517,7 +540,8 @@ class EntryDetailsComposeView(
 class EmailImportPasswordComposeView(
     activity: Activity,
     private val onRead: (String) -> Boolean,
-    private val onDismiss: () -> Unit
+    private val onDismiss: () -> Unit,
+    private val strings: EmailImportStrings
 ) : ComposeDialogHost(activity) {
 
     private var failed by mutableStateOf(false)
@@ -545,7 +569,8 @@ class EmailImportPasswordComposeView(
                 failed = failed,
                 onRead = ::readPassword,
                 onConfirm = {},
-                onDismiss = onDismiss
+                onDismiss = onDismiss,
+                strings = strings
             )
         }
     }
@@ -562,7 +587,8 @@ class MultiChoiceSelectionComposeView(
     private val onConfirm: (Set<Int>) -> Unit,
     private val onDismiss: () -> Unit,
     val initialSelected: Set<Int> = emptySet(),
-    private val allowEmpty: Boolean = false
+    private val allowEmpty: Boolean = false,
+    private val strings: SharedProgressStrings
 ) : ComposeDialogHost(activity) {
 
     init {
@@ -587,7 +613,8 @@ class MultiChoiceSelectionComposeView(
                 onConfirm = onConfirm,
                 onDismiss = onDismiss,
                 initialSelected = initialSelected,
-                allowEmpty = allowEmpty
+                allowEmpty = allowEmpty,
+                strings = strings
             )
         }
     }
@@ -696,7 +723,8 @@ class PreferencesImportComposeView(
     private val skipped: Int,
     private val applyDetail: String,
     private val onConfirm: () -> Unit,
-    private val onDismiss: () -> Unit
+    private val onDismiss: () -> Unit,
+    private val strings: PreferencesImportStrings
 ) : ComposeDialogHost(activity) {
 
     private var consumed = false
@@ -726,7 +754,8 @@ class PreferencesImportComposeView(
                 onConfirm = ::confirm,
                 onDismiss = ::cancel,
                 platformName = "Android",
-                applyDetail = applyDetail
+                applyDetail = applyDetail,
+                strings = strings
             )
         }
     }
@@ -740,7 +769,8 @@ class EncryptedExportComposeView(
     private val onConfirm: (String) -> String?,
     private val onDismiss: () -> Unit,
     private val onSnapshot: (() -> Unit)? = null,
-    private val onMigrateAndSnapshot: ((String) -> Unit)? = null
+    private val onMigrateAndSnapshot: ((String) -> Unit)? = null,
+    private val strings: BackupDialogStrings = BackupDialogStrings()
 ) : ComposeDialogHost(activity) {
 
     private var errorMessage by mutableStateOf<String?>(null)
@@ -765,7 +795,8 @@ class EncryptedExportComposeView(
                 },
                 onDismiss = onDismiss,
                 onSnapshot = onSnapshot?.let { callback -> { if (dismissals == 0) callback() } },
-                onMigrateAndSnapshot = onMigrateAndSnapshot?.let { callback -> { password -> if (dismissals == 0) callback(password) } }
+                onMigrateAndSnapshot = onMigrateAndSnapshot?.let { callback -> { password -> if (dismissals == 0) callback(password) } },
+                strings = strings
             )
         }
     }
@@ -777,7 +808,8 @@ class UriImportComposeView(
     private val onChooseImage: (() -> Unit)? = null,
     private val onSubmit: (uri: String, allowAdditional: Boolean) -> String?,
     private val onDismiss: () -> Unit,
-    private val onScanCamera: (() -> Unit)? = null
+    private val onScanCamera: (() -> Unit)? = null,
+    private val strings: UriImportStrings
 ) : ComposeDialogHost(activity) {
 
     private var statusMessage by mutableStateOf<String?>(null)
@@ -799,7 +831,8 @@ class UriImportComposeView(
                 onSubmit = { uri, allowAdditional ->
                     statusMessage = onSubmit(uri, allowAdditional)
                 },
-                onDismiss = onDismiss
+                onDismiss = onDismiss,
+                strings = strings
             )
         }
     }
@@ -810,7 +843,8 @@ class PasswordImportComposeView(
     activity: Activity,
     private val onRead: (PasswordImport.Mode) -> Int?,
     private val onConfirm: () -> Boolean,
-    private val onDismiss: () -> Unit
+    private val onDismiss: () -> Unit,
+    private val strings: SharedPasswordImportStrings
 ) : ComposeDialogHost(activity) {
 
     init {
@@ -840,7 +874,8 @@ class PasswordImportComposeView(
                 onConfirm = {
                     if (!onConfirm()) failed = true
                 },
-                onDismiss = onDismiss
+                onDismiss = onDismiss,
+                strings = strings
             )
         }
     }
@@ -853,7 +888,8 @@ class PasswordExportComposeView(
     private val foreign: Int,
     private val archives: Int,
     private val onSelect: (Int) -> Unit,
-    private val onDismiss: () -> Unit
+    private val onDismiss: () -> Unit,
+    private val strings: PasswordExportStrings
 ) : ComposeDialogHost(activity) {
 
     init {
@@ -868,7 +904,8 @@ class PasswordExportComposeView(
                 foreign = foreign,
                 archives = archives,
                 onSelect = onSelect,
-                onDismiss = onDismiss
+                onDismiss = onDismiss,
+                strings = strings
             )
         }
     }
@@ -879,7 +916,8 @@ class ArchiveExportComposeView(
     activity: Activity,
     private val labels: List<String>,
     private val onSelect: (Int) -> Unit,
-    private val onDismiss: () -> Unit
+    private val onDismiss: () -> Unit,
+    private val strings: ArchiveExportStrings
 ) : ComposeDialogHost(activity) {
 
     init {
@@ -892,7 +930,8 @@ class ArchiveExportComposeView(
             ArchiveExportDialog(
                 labels = labels,
                 onSelect = onSelect,
-                onDismiss = onDismiss
+                onDismiss = onDismiss,
+                strings = strings
             )
         }
     }
@@ -907,7 +946,8 @@ class HardwareCopyComposeView(
     private val confirmLabel: String,
     private val dismissLabel: String,
     private val onConfirm: (index: Int, pin: CharArray, requireTouch: Boolean) -> Unit,
-    private val onDismiss: () -> Unit
+    private val onDismiss: () -> Unit,
+    private val strings: HardwareCopyStrings
 ) : ComposeDialogHost(activity) {
 
     var selectedIndex by mutableStateOf(-1)
@@ -952,7 +992,8 @@ class HardwareCopyComposeView(
                 requireTouchLabel = requireTouchLabel,
                 confirmLabel = confirmLabel,
                 dismissLabel = dismissLabel,
-                onSubmitWithTouch = { pin, requireTouch -> confirmSelected(pin, requireTouch) }
+                onSubmitWithTouch = { pin, requireTouch -> confirmSelected(pin, requireTouch) },
+                strings = strings
             )
         }
     }
@@ -964,9 +1005,10 @@ class StorageLocationComposeView(
     activity: Activity,
     val directory: String,
     val filenames: List<String>,
-    private val title: String,
-    private val guidance: List<String>,
-    private val onDismiss: () -> Unit
+    private val title: String? = null,
+    private val guidance: List<String>? = null,
+    private val onDismiss: () -> Unit,
+    private val strings: StorageLocationStrings
 ) : ComposeDialogHost(activity) {
 
     init {
@@ -981,7 +1023,8 @@ class StorageLocationComposeView(
                 filenames = filenames,
                 onDismiss = onDismiss,
                 title = title,
-                guidance = guidance
+                guidance = guidance,
+                strings = strings
             )
         }
     }
@@ -1045,7 +1088,7 @@ class HardwareEnrollmentComposeView(
                 onDismiss = onDismiss,
                 title = title,
                 primaryWarning = warningMessage,
-                secondaryWarning = null,
+                hideSecondaryWarning = true,
                 pinLabel = pinLabel,
                 submitLabel = confirmLabel,
                 cancelLabel = dismissLabel
@@ -1118,7 +1161,8 @@ class AutoLockComposeView(
     val relockOnBackground: Boolean = false,
     private val failed: Boolean = false,
     private val onSave: (Int, Boolean) -> Unit,
-    private val onDismiss: () -> Unit
+    private val onDismiss: () -> Unit,
+    private val strings: AutoLockStrings
 ) : ComposeDialogHost(activity) {
 
     init {
@@ -1141,7 +1185,8 @@ class AutoLockComposeView(
                 onSave = { seconds -> onSave(seconds, relockOnBackground) },
                 onDismiss = onDismiss,
                 relockOnBackground = relockOnBackground,
-                onSaveWithBackground = onSave
+                onSaveWithBackground = onSave,
+                strings = strings
             )
         }
     }
@@ -1153,7 +1198,8 @@ class PasswordChangeComposeView(
     private val maxFieldChars: Int = InputPolicy.MAX_TEXT_CHARS,
     private val requiresUnlock: Boolean = false,
     private val onSubmit: (String, String, String) -> Unit,
-    private val onDismiss: () -> Unit
+    private val onDismiss: () -> Unit,
+    private val strings: PasswordChangeStrings
 ) : ComposeDialogHost(activity) {
 
     var busy: Boolean by mutableStateOf(false)
@@ -1203,7 +1249,8 @@ class PasswordChangeComposeView(
                 requiresUnlock = requiresUnlock,
                 errorText = errorText,
                 onSubmit = onSubmit,
-                onDismiss = { if (!busy) onDismiss() }
+                onDismiss = { if (!busy) onDismiss() },
+                strings = strings
             )
         }
     }
@@ -1245,11 +1292,11 @@ class VaultToolsComposeView(
 /** Dedicated settings-export disclosure; no settings bytes or passwords enter Compose state. */
 class PreferencesExportComposeView(
     activity: Activity,
-    private val title: String,
-    private val message: String,
-    private val backupPasswordLabel: String,
+    private val detail: String,
     private val onConfirm: (Boolean) -> Unit,
-    private val onDismiss: () -> Unit
+    private val onDismiss: () -> Unit,
+    private val exportStrings: PreferencesExportStrings,
+    private val strings: SharedProgressStrings
 ) : ComposeDialogHost(activity) {
     init {
         setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
@@ -1260,12 +1307,12 @@ class PreferencesExportComposeView(
         ForestTheme {
             com.fairuniversal.offlineotp.ui.vault.PreferencesExportDialog(
                 inputKey = this,
-                title = title,
-                detail = message,
+                detail = detail,
                 allowBackupPassword = true,
-                backupPasswordLabel = backupPasswordLabel,
                 onConfirm = onConfirm,
-                onDismiss = onDismiss
+                onDismiss = onDismiss,
+                strings = exportStrings,
+                progress = strings
             )
         }
     }
@@ -1295,6 +1342,7 @@ class RestoreModeComposeView(
 /** Visible Android backup page; the activity publishes only non-secret presentation values. */
 class BackupOverviewComposeView(
     context: android.content.Context,
+    private val navigation: SharedNavigationStrings,
     private val onSelectTool: (String) -> Unit
 ) : AbstractComposeView(context) {
     var onBack: (() -> Unit)? = null
@@ -1351,7 +1399,9 @@ class BackupOverviewComposeView(
         ForestTheme {
             val revision = noticeRevision
             com.fairuniversal.offlineotp.ui.vault.SharedFeedbackPage(notice, { dismissNotice(revision) }) {
-                com.fairuniversal.offlineotp.ui.vault.SharedPageNavigation(onBack?.let { { navigateBack() } }, !busy) {
+                com.fairuniversal.offlineotp.ui.vault.SharedPageNavigation(
+                    onBack?.let { { navigateBack() } }, !busy, strings = navigation
+                ) {
                     com.fairuniversal.offlineotp.ui.vault.SharedBackupScreen(
                         title, description, groups, warning, busy, ::selectTool
                     )
@@ -1423,12 +1473,13 @@ class HardwareKeysComposeView(
 /** Android transport seam for the same FIDO PIN form used by Desktop. */
 class HardwareUnlockComposeView(
     activity: Activity,
-    private val transportNotice: String,
-    private val pinLabel: String,
-    private val confirmLabel: String,
+    private val transportNotice: String? = null,
+    private val pinLabel: String? = null,
+    private val confirmLabel: String? = null,
     private val error: String?,
     private val onSubmit: (CharArray) -> Unit,
-    private val onDismiss: () -> Unit
+    private val onDismiss: () -> Unit,
+    private val strings: HardwareUnlockStrings
 ) : ComposeDialogHost(activity) {
     private var active = true
 
@@ -1460,7 +1511,8 @@ class HardwareUnlockComposeView(
             com.fairuniversal.offlineotp.ui.unlock.HardwareUnlockDialog(
                 busy = false, error = error, inputKey = this,
                 transportNotice = transportNotice, pinLabel = pinLabel, confirmLabel = confirmLabel,
-                onSubmit = ::submitPin, onDismiss = ::cancelToPassword
+                onSubmit = ::submitPin, onDismiss = ::cancelToPassword,
+                strings = strings
             )
         }
     }
@@ -1469,7 +1521,8 @@ class HardwareUnlockComposeView(
 /** Android settings page bridge; feedback and visible controls use common Compose presentation. */
 class SettingsOverviewComposeView(
     context: android.content.Context,
-    private val onSelectTool: (String) -> Unit
+    private val onSelectTool: (String) -> Unit,
+    private val navigation: SharedNavigationStrings
 ) : AbstractComposeView(context) {
     var onBack: (() -> Unit)? = null
     fun navigateBack() { if (!closed && !busy) onBack?.invoke() }
@@ -1514,7 +1567,9 @@ class SettingsOverviewComposeView(
         ForestTheme {
             val revision = noticeRevision
             com.fairuniversal.offlineotp.ui.vault.SharedFeedbackPage(notice, { dismissNotice(revision) }) {
-                com.fairuniversal.offlineotp.ui.vault.SharedPageNavigation(onBack?.let { { navigateBack() } }, !busy) {
+                com.fairuniversal.offlineotp.ui.vault.SharedPageNavigation(
+                    onBack?.let { { navigateBack() } }, !busy, strings = navigation
+                ) {
                     com.fairuniversal.offlineotp.ui.vault.SharedVaultToolsScreen(
                         title, description, groups, "", busy, ::selectTool
                     )
@@ -1768,7 +1823,8 @@ class AboutScreenComposeView(
     private val extraLinks: List<com.fairuniversal.offlineotp.ui.vault.AboutLink>,
     private val onOpenLink: (String) -> Boolean,
     private val onVersionTap: () -> Unit,
-    private val onClose: () -> Unit
+    private val onClose: () -> Unit,
+    private val strings: AboutStrings
 ) : AbstractComposeView(activity) {
     private var closed = false
     private var notice by mutableStateOf("")
@@ -1791,7 +1847,7 @@ class AboutScreenComposeView(
                 com.fairuniversal.offlineotp.ui.vault.ForestTextAction(text = "Back", onClick = onClose)
                 com.fairuniversal.offlineotp.ui.vault.AboutContent(
                     version = version, onOpenLink = onOpenLink, libraries = libraries,
-                    extraLinks = extraLinks, onVersionTap = onVersionTap)
+                    extraLinks = extraLinks, onVersionTap = onVersionTap, strings = strings)
             }
             }
         }
@@ -1801,6 +1857,7 @@ class AboutScreenComposeView(
 /** The legacy pager is only a fragment/lifecycle adapter; no native wizard controls are mounted. */
 class SetupShellComposeView(context: android.content.Context, pager: android.view.View,
     private val count: Int, private val backLabel: String, private val nextLabel: String,
+    private val setup: SharedSetupStrings,
     private val onNavigate: (Int) -> Unit
 ) : AbstractComposeView(context) {
     private var pager: android.view.View? by mutableStateOf(pager)
@@ -1824,7 +1881,7 @@ class SetupShellComposeView(context: android.content.Context, pager: android.vie
         val nativePager = pager ?: return
         ForestTheme {
             com.fairuniversal.offlineotp.ui.unlock.SharedSetupShell(step, count, backLabel, nextLabel, busy, completed,
-                { navigate(-1) }, { navigate(1) }) {
+                { navigate(-1) }, { navigate(1) }, strings = setup) {
                 androidx.compose.ui.viewinterop.AndroidView(factory = { nativePager })
             }
         }
@@ -1834,24 +1891,26 @@ class SetupShellComposeView(context: android.content.Context, pager: android.vie
 /** Android lifetime adapter; confirmation and password fields live in common Compose. */
 class HardwareOathDeleteComposeView(activity: Activity, private val label: String,
                                     private val onConfirm: (CharArray) -> Unit,
-                                    private val onDismiss: () -> Unit) : ComposeDialogHost(activity) {
+                                    private val onDismiss: () -> Unit,
+                                    private val strings: HardwareOathDialogStrings) : ComposeDialogHost(activity) {
     init { setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow) }
     @Composable override fun Content() {
         ForestTheme {
             com.fairuniversal.offlineotp.ui.vault.HardwareOathDeleteDialog(
-                inputKey = this, label = label, onConfirm = onConfirm, onDismiss = onDismiss)
+                inputKey = this, label = label, onConfirm = onConfirm, onDismiss = onDismiss, strings = strings)
         }
     }
 }
 
 class HardwareOathRenameComposeView(activity: Activity, private val label: String,
                                     private val onConfirm: (CharArray, String, String) -> Unit,
-                                    private val onDismiss: () -> Unit) : ComposeDialogHost(activity) {
+                                    private val onDismiss: () -> Unit,
+                                    private val strings: HardwareOathDialogStrings) : ComposeDialogHost(activity) {
     init { setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow) }
     @Composable override fun Content() {
         ForestTheme {
             com.fairuniversal.offlineotp.ui.vault.HardwareOathRenameDialog(
-                inputKey = this, label = label, onConfirm = onConfirm, onDismiss = onDismiss)
+                inputKey = this, label = label, onConfirm = onConfirm, onDismiss = onDismiss, strings = strings)
         }
     }
 }

@@ -66,10 +66,24 @@ FORMATTERS = {
 }
 
 
+BOUNDS = ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableInputBounds.kt"
+
+
+def constant_text(name):
+    """The English a `= PortableInputBounds.NAME` default stands for, read from the contract."""
+    block = re.search(r"const val %s: String =(.*?)(?:\n\s*\n|\n\})" % name,
+                      BOUNDS.read_text(encoding="utf-8"), re.S)
+    assert block, name
+    return "".join(re.findall(r'"([^"]*)"', block.group(1)))
+
+
 def defaults():
-    """field -> English text for the plain fields of EmailDialogStrings."""
+    """field -> English text, resolving the defaults that delegate to a shared constant."""
     text = STRINGS.read_text(encoding="utf-8")
-    return dict(re.findall(r'val (\w+): String = "([^"]*)"', text))
+    plain = dict(re.findall(r'val (\w+): String = "([^"]*)"', text))
+    plain.update({field: constant_text(name) for field, name in
+                  re.findall(r'val (\w+): String = PortableInputBounds\.(\w+)', text)})
+    return plain
 
 
 def mapped():

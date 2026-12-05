@@ -12,7 +12,8 @@ fun EmailDetailsDialog(
     onToggleSecrets: () -> Unit,
     onDismiss: () -> Unit,
     onEditPasswords: (() -> Unit)? = null,
-    onEditSettings: (() -> Unit)? = null
+    onEditSettings: (() -> Unit)? = null,
+    strings: SharedEmailDetailsStrings = SharedEmailDetailsStrings()
 ) {
     SharedEmailDetailsDialog(
         rows = rows?.map { PortableDetailRow(label = it.label, value = it.value) },
@@ -20,6 +21,7 @@ fun EmailDetailsDialog(
         onToggleSecrets = onToggleSecrets,
         onDismiss = onDismiss,
         onEditPasswords = onEditPasswords,
-        onEditSettings = onEditSettings
+        onEditSettings = onEditSettings,
+        strings = strings
     )
 }

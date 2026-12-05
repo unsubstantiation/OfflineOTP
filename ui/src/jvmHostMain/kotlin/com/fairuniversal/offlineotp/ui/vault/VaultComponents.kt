@@ -118,7 +118,13 @@ internal fun VaultTagChips(
 @Composable
 internal fun VaultEntryCard(card: VaultCardState, strings: VaultStrings, appearance: VaultAppearance,
                             actions: VaultActions, artwork: VaultArtwork? = null) {
-    SharedVaultRenderedCard(vaultCardContent(card, strings, appearance, actions), artwork) { command ->
+    val codeArea = SharedCodeAreaStrings(
+        codeDescription = strings.codeDescription,
+        previousTokenDescription = strings.previousCodeDescription,
+        secondsRemaining = strings.secondsRemaining,
+        pinRequired = strings.pinRequired
+    )
+    SharedVaultRenderedCard(vaultCardContent(card, strings, appearance, actions), artwork, strings = codeArea) { command ->
         dispatchVaultCardCommand(card, command, actions)
     }
 }

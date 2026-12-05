@@ -41,8 +41,12 @@ import com.fairuniversal.offlineotp.Utilities.VaultCommitDecision
 import com.fairuniversal.offlineotp.Utilities.VaultSession
 import com.fairuniversal.offlineotp.Utilities.VaultWriteResult
 import com.fairuniversal.offlineotp.ui.host.SettingsOverviewComposeView
+import com.fairuniversal.offlineotp.ui.AndroidSharedNavigationStrings
+import com.fairuniversal.offlineotp.ui.AndroidSharedProgressStrings
 import com.fairuniversal.offlineotp.ui.host.CardDisplayComposeView
 import com.fairuniversal.offlineotp.ui.host.AutoLockComposeView
+import com.fairuniversal.offlineotp.ui.AndroidAutoLockStrings
+import com.fairuniversal.offlineotp.ui.AndroidStorageLocationStrings
 import com.fairuniversal.offlineotp.ui.host.MultiChoiceSelectionComposeView
 import com.fairuniversal.offlineotp.ui.portable.PortableToolGroup
 import com.fairuniversal.offlineotp.ui.portable.PortableToolItem
@@ -89,6 +93,8 @@ import com.fairuniversal.offlineotp.ui.host.ComposeDialogHost
 import com.fairuniversal.offlineotp.ui.host.DeleteConfirmationComposeView
 import com.fairuniversal.offlineotp.ui.host.PreferencesExportComposeView
 import com.fairuniversal.offlineotp.ui.host.EntryDetailsComposeView
+import com.fairuniversal.offlineotp.ui.AndroidPreferencesImportStrings
+import com.fairuniversal.offlineotp.ui.AndroidPreferencesExportStrings
 import com.fairuniversal.offlineotp.ui.host.PreferencesImportComposeView
 import com.fairuniversal.offlineotp.ui.host.StorageLocationComposeView
 
@@ -247,7 +253,8 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
         prefs = sharedPreferences
         sharedPreferences.registerOnSharedPreferenceChangeListener(this)
         overviewGeneration = VaultSession.generation()
-        val overview = SettingsOverviewComposeView(this, ::dispatchSettingsOverviewAction)
+        val overview = SettingsOverviewComposeView(this, ::dispatchSettingsOverviewAction,
+            navigation = AndroidSharedNavigationStrings.of(this))
         overview.onBack = { onSupportNavigateUp() }
         settingsOverview = overview
         content.addView(overview, ViewGroup.LayoutParams(
@@ -268,7 +275,7 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
         val display = s.currentCardDisplaySelection(this)
         val autoLock = if (s.getAuthMethod() != AuthMethod.NONE) listOf(PortableToolItem(
             key = "autoLock", label = getString(R.string.menu_main_auto_lock),
-            value = com.fairuniversal.offlineotp.ui.vault.AutoLockOptions.label(s.currentAutoLockSeconds())
+            value = AndroidAutoLockStrings.of(this).durationLabel(s.currentAutoLockSeconds())
         )) else emptyList()
         overview.render(
             title = getString(R.string.settings_activity_title),
@@ -397,6 +404,7 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
             Unit
         }
         host = AutoLockComposeView(this, settings!!.currentAutoLockSeconds(), settings!!.getRelockOnBackground(), failed,
+            strings = AndroidAutoLockStrings.of(this),
             onSave = { seconds, background ->
                 val owned = settingsConfirmationPrompt === host
                 closeHost()
@@ -971,7 +979,9 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
                         publishSettingsOverview()
                     }
                 }
-            }, onDismiss = closeHost)
+            }, onDismiss = closeHost,
+            strings = AndroidSharedProgressStrings.of(this)
+        )
         showSettingsPrompt(host)
         host.setOnDismissListener { if (settingsConfirmationPrompt === host) settingsConfirmationPrompt = null }
     }
@@ -1045,7 +1055,9 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
                         publishSettingsOverview()
                     }
                 }
-            }, onDismiss = closeHost)
+            }, onDismiss = closeHost,
+            strings = AndroidSharedProgressStrings.of(this)
+        )
         showSettingsPrompt(host)
         host.setOnDismissListener { if (settingsConfirmationPrompt === host) settingsConfirmationPrompt = null }
     }
@@ -1114,7 +1126,9 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
                         publishSettingsOverview()
                     }
                 }
-            }, onDismiss = closeHost)
+            }, onDismiss = closeHost,
+            strings = AndroidSharedProgressStrings.of(this)
+        )
         showSettingsPrompt(host)
         host.setOnDismissListener { if (settingsConfirmationPrompt === host) settingsConfirmationPrompt = null }
     }
@@ -1214,7 +1228,9 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
                         publishSettingsOverview()
                     }
                 }
-            }, onDismiss = closeHost)
+            }, onDismiss = closeHost,
+            strings = AndroidSharedProgressStrings.of(this)
+        )
         showSettingsPrompt(host)
         host.setOnDismissListener { if (settingsConfirmationPrompt === host) settingsConfirmationPrompt = null }
     }
@@ -1291,7 +1307,9 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
                         publishSettingsOverview()
                     }
                 }
-            }, onDismiss = closeHost)
+            }, onDismiss = closeHost,
+            strings = AndroidSharedProgressStrings.of(this)
+        )
         showSettingsPrompt(host)
         host.setOnDismissListener { if (settingsConfirmationPrompt === host) settingsConfirmationPrompt = null }
     }
@@ -1356,7 +1374,9 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
                         publishSettingsOverview()
                     } else showSettingsFeedback(R.string.settings_save_failed)
                 } else closeHost()
-            }, onDismiss = closeHost)
+            }, onDismiss = closeHost,
+            strings = AndroidSharedProgressStrings.of(this)
+        )
         showSettingsPrompt(host)
     }
 
@@ -1634,11 +1654,8 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
                 Constants.FILENAME_DATABASE_BACKUP
             ),
             title = getString(R.string.settings_title_storage_location),
-            guidance = listOf(
-                getString(R.string.storage_location_guidance_private),
-                getString(R.string.storage_location_guidance_backup)
-            ),
-            onDismiss = closeHost
+            onDismiss = closeHost,
+            strings = AndroidStorageLocationStrings.of(this)
         )
         showSettingsPrompt(host)
     }
@@ -1666,9 +1683,7 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
         }
         host = PreferencesExportComposeView(
             activity = this,
-            title = getString(R.string.settings_title_preferences_export),
-            backupPasswordLabel = getString(R.string.preferences_export_with_secrets),
-            message = getString(R.string.preferences_export_question) + "\n\n" +
+            detail = getString(R.string.preferences_export_question) + "\n\n" +
                 getString(R.string.preferences_export_question_detail),
             onConfirm = { includeSecrets ->
                 val ownsPrompt = settingsConfirmationPrompt === host
@@ -1677,7 +1692,9 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
                     startPreferencesExport(includeSecrets = includeSecrets)
                 }
             },
-            onDismiss = closeHost
+            onDismiss = closeHost,
+            exportStrings = AndroidPreferencesExportStrings.of(this),
+            strings = AndroidSharedProgressStrings.of(this)
         )
         showSettingsPrompt(host)
     }
@@ -1765,6 +1782,7 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
             count = preview.applied,
             skipped = preview.unknownKeys.size + preview.refusedKeys.size,
             applyDetail = getString(R.string.preferences_import_question_detail),
+            strings = AndroidPreferencesImportStrings.of(this),
             onConfirm = {
                 val owned = settingsConfirmationPrompt === dialogRef
                 if (owned && overviewSessionReady() && canGoBack && VaultSession.isCurrent(generation)) {

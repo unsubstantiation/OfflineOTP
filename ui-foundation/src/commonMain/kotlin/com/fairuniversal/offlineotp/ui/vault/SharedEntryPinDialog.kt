@@ -33,7 +33,8 @@ fun SharedEntryPinDialog(
     initialValue: String = "",
     error: String? = null,
     inputKey: Any = entryId,
-    busy: Boolean = false
+    busy: Boolean = false,
+    strings: SharedProgressStrings = SharedProgressStrings()
 ) {
     var pin by remember(inputKey) { mutableStateOf(initialValue.take(maxLength)) }
     fun dismiss() { pin = ""; onDismiss() }
@@ -52,7 +53,7 @@ fun SharedEntryPinDialog(
                     visualTransformation = PasswordVisualTransformation()
                 )
                 SharedStatusMessage(error)
-                if (busy) Text(text = "Saving…")
+                if (busy) Text(text = strings.saving)
             }
         },
         confirmButton = {

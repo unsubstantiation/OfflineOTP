@@ -5392,3 +5392,1518 @@ Python 1168 (3 skipped, +13). `ui-foundation`'s `Text("` literals are down from 
 Not evidenced: no Android build, no device; the desktop keeps the defaults deliberately and the iPhone
 until the cutover. Nothing here proves the long warnings fit in a dialog on a small screen in a
 language that expands the text — that needs a device.
+
+### Chunk 10a, 2026-11-20 — the export flow finishes the backup surface (R1, first slice)
+
+The audit's R1 said localisation is half done. The first slice is the one Android actually shows: the
+export prompt, which shares `BackupDialogStrings` with the restore editor already translated. Twelve
+more messages — the full-vault-copy note, the migration note, "Migrate and save full vault copy", the
+separate-export lead-in, "Working… Cancel or lock stops pending work" — so the backup surface now has
+one wording value with no hole in it, and the export editor contains no visible literal.
+
+Two details worth their own line. `title` and `description` became nullable: a host that passes nothing
+gets the catalogue's sentence instead of inheriting an English constructor default, which is how every
+other dialog on this surface already behaves. And the two messages that only *look* like they belong to
+restore — `Backup password` and `Cancel` — are reused from the same value rather than duplicated, so a
+translator is not asked for two copies of the same word.
+
+Wiring: `EncryptedExportComposeView` takes a value; `BackupActivity` resolves
+`AndroidBackupDialogStrings.of(this)` at both prompts (the guard counts two call sites, so a third
+prompt added without wording fails). The desktop, which has no resources, keeps the defaults and
+renders the same text byte for byte.
+
+Guards: `test_backup_dialog_strings.py` 13 → 15 — the export editor joins the no-literal test, every
+host view on the surface (three now) must forward a value, and the Activity must resolve the wording
+twice. `test_portable_vault_container_wiring.py`'s migration assertion was retargeted from the literal
+to `strings.currentRecoveryPassword`.
+
+Evidence: `compile-ui` 411, `compile-desktop` 487 (485 pass, 2 skipped), `run.sh` all checks passed,
+Python 1170 (3 skipped, +2).
+
+`ui-foundation`'s `Text("…")` literals: 79 at the old audit, 50 at the new one, **46 now** — the
+remaining eight files are `AutomaticBackupDialog` (12), `HardwareOathDialog` (10), `LinScpExportDialog`
+(7), `NewVaultRestoreDialog` (7), `CameraCaptureDialog` (4), `HardwareTransportDialog` (4),
+`EmailChoiceField` (1) and `SharedSetupShell` (1).
+
+Not evidenced: no Android build, no device. Also recorded, not fixed: of the 140 `compose_*` names, 0
+have `values-*` translations yet, and 69 string names remain unreferenced — R1's second and third parts.
+
+### Chunk 10b, 2026-11-20 — the automatic-backup and OATH prompts take their words from the host (R1, second slice)
+
+Twenty-two more messages left `ui-foundation`, in two values that follow the same rule as
+`BackupDialogStrings`: the English text is the default beside the dialog, and a host with translations
+resolves a value.
+
+`AutomaticBackupDialogStrings` (12 messages, 20 members) is desktop-only — Android draws its automatic
+backup settings natively, so the shared Compose prompt has no second host — and the desktop has no
+resource bundle, so on that surface this buys readiness, not a visible change. Three of its members are
+formatters: `Encryption: …`, `Destination: …` and `Periodic interval: N minutes. Retain up to M
+automatic backups.` The third is why the formatters exist — two numbers in fixed English positions is
+exactly the shape a translation may need to change. The first takes an already-translated *kind*
+(`vault recovery password (exact file copy)` / `backup password`) so only the `Encryption:` prefix is
+fixed.
+
+`HardwareOathDialogStrings` (10 messages, 25 members) spans three composables, and the split is not the
+one the audit assumed: the account list is desktop-only, but the delete and rename confirmations **are**
+Android-reachable (`HardwareOathDeleteComposeView`, `HardwareOathRenameComposeView` from
+`HardwareKeyActivity`). So this value gets a face: `AndroidHardwareOathDialogStrings` maps all 25 fields
+to 23 new `compose_oath_*` resources (plus the existing `compose_close_tools` and `button_cancel`, which
+are reused rather than duplicated), and the two messages that name the account are formatters taking the
+label, so a translation may put the name where its grammar wants it.
+
+Wiring: the three OATH composables and the automatic-backup dialog each take
+`strings = …DialogStrings()` as a defaulted last parameter; the list dialog threads its value into the
+two confirmations; the two Android host views take the value last and forward it; `HardwareKeyActivity`
+resolves `AndroidHardwareOathDialogStrings.of(this)` at both prompts. `AndroidHardwareOathDialogStrings.kt`
+also joins the sandbox's `APP_SOURCES` in `run.sh`, which is what makes `run.sh` type-check it and what
+lets the R stub pick up the 23 new ids.
+
+Guards: a new module, `test_oath_and_automatic_backup_strings.py`, 14 tests — no visible literal in the
+four composables, every field of both values referenced (so a message cannot be added and quietly stay
+English), every OATH field mapped with an existing resource reading the same in English, the two
+label messages carrying `%1$s`, both host views and both Activity call sites resolving a value, and the
+automatic-backup prompt staying desktop-only (no Android face exists, and one that resolved nothing must
+not appear). Three older tests were retargeted where they pinned the literal rather than the rule:
+`test_listed_oath_code_rule.py` and `test_compose_ui_module.py` now read the message from the value, and
+`test_ios_app.py` asserts the `Destination:` sentence in `AutomaticBackupDialogStrings` while the dialog
+asserts the call.
+
+Evidence: `compile-ui` 411 (+3 harness), `compile-desktop` 487 (485 pass, 2 skipped), `run.sh` "All
+sandbox checks passed.", Python **1184** (3 skipped, +14).
+
+`ui-foundation`'s `Text("…")` literals: 79 at the old audit, 50 at the new one, 46 after 10a, **24 now**
+in six files — `NewVaultRestoreDialog` (7), `LinScpExportDialog` (7), `CameraCaptureDialog` (4),
+`HardwareTransportDialog` (4), `EmailChoiceField` (1), `SharedSetupShell` (1). The `compose_*` roster is
+**163** names.
+
+Not evidenced: no Android build, no device, no desktop window. The new resources are checked as names
+and as English text, not as rendered strings; nothing here shows a translation actually fits. Still
+recorded, not fixed: 0 of the 163 `compose_*` names have a `values-*` translation, and the 69
+unreferenced string names stand.
+
+### Chunk 10c, 2026-11-20 — the first-run restore and the LinSCP export prompt, and a measurement that was too kind (R1, third slice)
+
+Fourteen more messages left `ui-foundation`, and one assumption did not survive contact with the code.
+
+The work first. `NewVaultRestoreDialog` — the "restore a vault from backup" screen that decrypts a backup
+and gives the new machine its own password — already received `BackupDialogStrings` so the shared format
+picker could be translated; it used that value for the picker and kept its own nine messages in English.
+It now uses the same value for everything, so one screen has one wording: eight new fields (title, the
+"no merge choice is needed" note, `Choose full backup…`, `No backup selected`, two password labels,
+`Restore`, `Restoring…`), with `backupPasswordField` and `cancel` reused rather than duplicated. That
+value is now 54 fields.
+
+`LinScpExportDialog` had no value at all, so it got one: `LinScpExportStrings`, twelve members for the
+plaintext opt-in, the write-format pair (`.json, never .aes` / `Argon2id and AES-256-GCM`), the password
+fields, the "Writing… Cancel stops pending work" caveat, `Export` and `Cancel`. `plainWarning` defaults
+to the existing `LINSCP_PLAIN_WARNING` constant instead of restating the sentence, so the module still
+holds one copy of the warning. `LinScpChoices` — shared by the import and export prompts — takes the
+value too, so the "select referenced keys too" note travels with it.
+
+Wiring: `AndroidBackupDialogStrings` gained the eight mappings; `AndroidLinScpExportStrings` is new and
+maps all twelve fields to `compose_linscp_*` (cancel reuses `button_cancel`, so 19 new resource names in
+total); `VaultComposeView` gained `linScpStrings` beside `emailStrings` and `MainActivity` resolves it.
+Both new Kotlin files joined `run.sh`'s source lists, so the seam type-checks them and the R stub picked
+up the ids.
+
+Guards: `test_backup_dialog_strings.py` 15 → 17 (the first-run dialog joins the no-literal test and must
+take the shared value); `test_linscp_export_strings.py` is new, 9 tests (parity, the
+`LINSCP_PLAIN_WARNING` single-copy rule, no literal, every field referenced, both composables take the
+value, the host view and Activity resolve one, no hand-built value in Android sources). Four older
+tests pinned the English rather than the rule and were retargeted at the value:
+`test_first_run_backup_restore.py` and `test_native_compose_foundation.py` now assert the default in
+`BackupDialogStrings` and the `Text(strings.…)` call in the dialog. The resource comparison in
+`test_backup_dialog_strings.py` also learned that Android escapes the apostrophe (`machine\'s`), because
+this slice is the first to move a message containing one.
+
+**The measurement.** Every count in this log and in the audit was `grep -c 'Text("'`. That is one of two
+call forms: the older shared dialogs write `Text(text = "…")` and `ForestTextAction(text = "…")`, and
+none of those were counted. Measured properly, **160 visible literals in 31 files** remain in
+`ui-foundation` — 156 of them in files that have no wording value at all
+(`SharedPasswordEntryDialog` 19, `SharedCardLayoutDialog` 13, `SharedManualEntryDialog` 12,
+`UriImportDialog` 10, `AboutDialog` 10, …). The narrow count after this slice is 10 in four files
+(`NewVaultRestoreDialog` and `LinScpExportDialog` are clear); the wide count is 160 in 31.
+
+So R1's first half is not nearly done, and the three slices so far finished the tail of the newest call
+style rather than the bulk of the module. To stop the blind spot recurring, the wide count is now a
+snapshot guard: `test_shared_prose_literals.py` lists all 31 files with their literal counts and fails on
+a new literal in an unlisted file, on growth in a listed one, and on a stale entry. It may only shrink.
+
+Evidence: `compile-ui` 411 (+3 harness), `compile-desktop` 487 (485 pass, 2 skipped), `run.sh` "All
+sandbox checks passed.", Python **1198** (3 skipped, +14).
+
+`compose_*` roster: 182 names, still 0 `values-*` translations. The remaining wide-work order is the one
+the snapshot table suggests — largest dialogs first, since each brings its own value and its own face.
+
+Not evidenced: no Android build, no device, no desktop window. The snapshot counts call sites, not
+sentences: a paragraph and a label count the same, and text assembled by interpolation counts once. It
+also cannot separate prose from punctuation — the allowlist is a progress ledger, not a proof of
+translation coverage.
+
+### Chunk 10d, 2026-11-20 — the largest shared form, and a sharper count (R1, fourth slice)
+
+`SharedPasswordEntryDialog` is one composable serving three screens — add, password edit, archive edit —
+and it held 27 visible literals and no value at all: the titles, the three "switch to another form"
+links, every field label, the two reveal buttons, the two "blank keeps the stored value" notes that exist
+because a stored password is never preloaded, the archive-size line, the artwork row, the edit-mode
+actions, the saving state and both failure messages. It now takes `SharedPasswordEntryStrings` (36
+members, three of them formatters): `archiveSize(bytes)`, `secretFieldLabel(name)` for the parenthetical
+added to a stored column name, and `artworkLine(summary)` because the summary it prefixes is itself
+translated.
+
+Android does not render this form — it has its own entry screens — so, like the automatic-backup prompt,
+this value has no Android face. `PasswordEntryDialog` (the JVM seam the desktop uses) and the Kotlin/
+Native host pass nothing and render the defaults; the guard asserts the seam keeps passing nothing, so
+the day a face is added it is added deliberately.
+
+**The count got sharper again, and the number went up before it went down.** The snapshot guard's pattern
+required `text = "…"` on the same line as the call, so `ForestTextAction(\n text = "x",` — the shape most
+of the older dialogs use — was invisible to it. Widening the pattern to allow the argument on the next
+line showed 183 call sites in 32 files, not 160 in 31; `AboutDialog` (13 not 10), `SharedCardLayoutDialog`
+(20 not 13) and `SharedManualEntryDialog` (15 not 12) were each undercounted, and `SharedVaultComponents`
+had not appeared at all. That is the second correction in two slices, and the lesson is the same one: a
+grep-shaped metric measures the grep, not the surface. The guard now carries the wider pattern.
+
+After this slice: **156 visible literals in 31 files**, `SharedPasswordEntryDialog` off the table
+entirely. `SharedCardLayoutDialog` (20), `SharedManualEntryDialog` (15), `AboutDialog` (13) and
+`UriImportDialog` (10) are the next four.
+
+Guards: `test_shared_password_entry_strings.py` is new, 8 tests (no literal, every field referenced, the
+three formatters take their data, the value is a `data class` defaulting to English, no Android source
+builds it by hand, the JVM seam still passes nothing). `test_shared_prose_literals.py` keeps the widened
+pattern and the new table. Six older tests asserted the English text rather than the rule —
+`test_build_unification.py`, three in `test_compose_ui_module.py`, `test_portable_surface_navigation.py`
+and `test_retention_and_password_export.py` — and now read the value or the call.
+
+Evidence: `compile-ui` 411 (+3 harness), `compile-desktop` 487 (485 pass, 2 skipped), `run.sh` "All
+sandbox checks passed.", Python **1206** (3 skipped, +8).
+
+Not evidenced: no Android build, no device, no desktop window, no iPhone. The form has three layout modes
+and this slice changed no layout, but nothing here proves the longer strings fit in a dialog on a phone
+or that the archive-size sentence reads correctly when a translation moves the number. And the count is
+still call sites, not sentences.
+
+### Chunk 10e, 2026-11-20 — the card-layout settings, and two words that live in another module (R1, fifth slice)
+
+`SharedCardLayoutDialog` is the densest shared settings surface — layout, label display, label size, token
+grouping, both tap gestures, the auto-hide delay, the thumbnail size and eight toggles — and every word of
+it was English. It now takes `SharedCardLayoutStrings` (38 members, four formatters: `sp(value)`,
+`dp(value)`, `seconds(value)` and `selected(label)`).
+
+The option words are shared rather than repeated: `Default` labels the layout, the label size and the
+grouping; `Nothing`, `Reveal or hide` and `Copy token` label both the single- and the double-tap lists.
+One field each, so a translator is asked once per word and cannot make the four copies disagree.
+
+**The finding.** Two of the labels this dialog shows are not written in the dialog at all:
+`PortableTapMode.revealTimeoutLabel` returns `Stay visible until hidden` / `12s`, and
+`PortableCardLayout.thumbnailSizeLabel` returns `Default` / `18 dp`. Both live in `:ui-contract`, which
+other screens also read, so no `ui-foundation` value could reach them. This slice splits the two jobs:
+the contract keeps the **normalisation** (`normalizeThumbnailSizeDp`), the dialog supplies the **words**
+(`strings.dp`, `strings.stayVisible`, `strings.seconds`). The defaults are byte-identical to what the
+helpers returned, and the guard records that the helpers still answer English for their other callers —
+recorded, not fixed, because migrating them changes a module other surfaces depend on and is its own
+decision. If someone does migrate them, the guard fails and the record has to be updated.
+
+After this slice: **136 visible literals in 30 files**. The next four are `SharedManualEntryDialog` (15),
+`AboutDialog` (13), `UriImportDialog` (10) and `HardwareTransportDialog` (7).
+
+Guards: `test_card_layout_strings.py` is new, 8 tests (no literal and no quoted prose in the dialog, every
+field referenced, the formatters take their numbers, the contract helpers still answer English and are no
+longer called for labels, no Android source builds the value). `test_shared_prose_literals.py` loses
+`SharedCardLayoutDialog` from the table. One older test asserted `ForestTextAction(text = "Save"` and now
+reads `strings.save`.
+
+Evidence: `compile-ui` 411 (+3 harness), `compile-desktop` 487 (485 pass, 2 skipped), `run.sh` "All
+sandbox checks passed.", Python **1214** (3 skipped, +8).
+
+Not evidenced: no Android build, no device, no desktop window. Settings screens are where translations
+overflow worst — eight toggles and five option lists in one scrollable dialog — and nothing here shows the
+German or Japanese strings fit. The count is still call sites.
+
+### Chunk 10f, 2026-11-20 — the OTP / note / SSH-key entry form (R1, sixth slice)
+
+`SharedManualEntryDialog` is the third entry form and the most conditional: a type line, the edit-mode
+note, twelve field labels, three "remove stored secret" actions with their undo labels, the mOTP and
+algorithm lines, the artwork row and the edit-mode action row. It held 15 literals by the module's count
+and 27 by the truth — twelve of them were written as `EntryInputField("Issuer", …)`, which is a third way
+of spelling visible text and which the module-wide pattern did not look at either.
+
+It now takes `SharedManualEntryStrings` (38 members, two formatters: `typeLine(kind)` and
+`algorithmLine(hash)`). Protocol vocabulary stays data — `TOTP`, `HOTP`, `STEAM`, `MOTP`, `NOTE`,
+`SSH_KEY`, `SHA1`/`SHA256`/`SHA512` remain literals — and only `SSH_KEY` is renamed, to `Keys`, because
+that one is a word rather than a protocol name. The three removal actions are six separate fields
+(`removePassword`/`undoRemovePassword`, `removePin`/`undoRemovePin`,
+`removeSshPassword`/`undoRemoveSshPassword`) rather than one template: they name different secrets, and a
+translation may need a different object for each.
+
+The module-wide pattern now includes `EntryInputField(` and its `label =` form, so this shape cannot hide
+again. That is the third widening of the same measurement in six slices, and the counts in this log are
+only comparable within a slice that used the same pattern — which is why the snapshot table, not the
+number, is the work list.
+
+After this slice: **121 visible literals in 29 files**. Next: `AboutDialog` (13), `UriImportDialog` (10),
+`HardwareTransportDialog` (7), `LinScpImportDialog` (7).
+
+Guards: `test_manual_entry_strings.py` is new, 7 tests (no visible literal and no non-protocol quoted
+prose, every field referenced, the three removal pairs stay separate, the value is defaulted, no Android
+source builds it). Seven older assertions across `test_compose_ui_module.py` and
+`test_native_compose_foundation.py` read the English and now read the value or the call.
+
+Evidence: `compile-ui` 411 (+3 harness), `compile-desktop` 487 (485 pass, 2 skipped), `run.sh` "All
+sandbox checks passed.", Python **1221** (3 skipped, +7).
+
+Not evidenced: no Android build, no device, no desktop window. This is the most conditional screen in the
+shared set — six kinds, three modes — and nothing here shows a translated set of labels fits beside its
+input, or that the edit-mode note stays readable when it grows by a third.
+
+### Chunk 10g, 2026-11-20 — the About screen, and the first value that revives real translations (R1, seventh slice)
+
+`AboutContent` is drawn on the desktop, on the Kotlin/Native host, and — through `AboutScreenComposeView`
+— on Android. It held 13 visible literals: the two tabs, the four label:value lines, the credits and
+disclaimer headings, the link-failure line, two notes and the title. It now takes `AboutStrings`
+(18 members, four line formatters).
+
+**This is the first slice where a value lands on translations that already exist.** The About content is
+generated (`shared/about/content.json` → `AboutInfo` and `strings_about.xml`), and Android has shipped
+that content translated for thirty-two locales since long before the Compose screen — but the shared
+screen read `AboutInfo`'s English constants, so a translated About was only reachable from the native
+screen. `AndroidAboutStrings` therefore maps five fields to names that are already translated
+(`about_tab_about`, `about_tab_libraries`, `about_description`, `about_title_authors`,
+`about_title_thumbnail_disclaimer`) and the four disclaimer paragraphs to
+`about_thumbnails_disclaimer_no1..4`. Eleven new `compose_about_*` names cover only the chrome the shared
+screen owns, and `close` reuses `compose_close_tools`.
+
+That is worth stating plainly because it changes what the migration buys on this screen: the About screen
+becomes genuinely translated on Android today, not merely translatable. The guard asserts the mapping
+still points at those names, that they exist, and that they are defined in a locale file — a name that is
+only in the base catalogue would be a fresh English key wearing a revival's clothes.
+
+Two things stayed as data on purpose. `AboutInfo.description` and the disclaimer paragraphs remain the
+value's defaults (so the desktop and iOS render exactly what they rendered before), and the copyright,
+attribution and the twelve links stay in `AboutInfo` — they are a generated catalogue, not dialog chrome.
+
+Wiring: `AboutScreenComposeView` takes the value and `AboutActivity` resolves
+`AndroidAboutStrings.of(this)`; `AboutNavigation` takes it *before* the content lambda, because three
+callers use trailing-lambda syntax and putting the parameter last broke them at compile time — the
+sandbox caught it. The harness call in `Checks.kt` passes the English defaults explicitly, since the
+sandbox has no resources.
+
+After this slice: **108 visible literals in 28 files**. Next: `UriImportDialog` (10),
+`HardwareTransportDialog` (7), `LinScpImportDialog` (7), `CameraCaptureDialog` (6).
+
+Guards: `test_about_strings.py` is new, 7 tests (the reused names, their existence, a locale actually
+defines them, no literal in the screen, all three entries take the value, the host view and Activity
+forward it). The snapshot table loses `AboutDialog`. Four older assertions now read the value or the call:
+`test_about_section.py`, `test_build_version.py`, `test_native_compose_foundation.py` (twice).
+
+Evidence: `compile-ui` 411 (+3 harness), `compile-desktop` 487 (485 pass, 2 skipped), `run.sh` "All
+sandbox checks passed.", Python **1228** (3 skipped, +7).
+
+Not evidenced: no Android build, no device, no desktop window. Nothing here proves that a locale defines
+*all five* reused names (the fallback to `values/` is Android's), nor that the longer translated About
+text still fits the 380 dp scroll box. The count is still call sites.
+
+### Chunk 10h, 2026-11-20 — the URI import prompt, and a census of the strings nothing reads (R1, eighth slice)
+
+`UriImportDialog` is opened from the vault's add menu on Android, so its sixteen messages were English on
+a phone screen: the paste note, both QR entry points, the two "busy" lines, the ready payload note, the
+discard action, the two failure messages, the masked URI field, the issuer-policy toggle in both states,
+the batch note, `Import` and `Close / cancel batch`. It now takes `UriImportStrings` with a full Android
+face in `AndroidUriImportStrings`.
+
+Three pairs look like one message and are deliberately not: the allowed/excluded states of the issuer
+toggle, the camera and image failures, and the two busy lines. Each has its own grammar and its own
+remedy, and the guard fails if someone collapses them into a template later.
+
+**The census.** R1's third part is "the dead names deleted", which first requires knowing what is dead.
+Scanning every base string name against every source that could reference it (Kotlin, Java, layouts,
+menus, Swift, the shared modules) leaves **68 names nothing reads**, and they split two ways:
+
+- **16 are dormant**, not dead: they are translated into about thirty locales each — `about_label_version`,
+  `about_label_changelist`… the `about_*` label family, mostly — and no screen reads them. Deleting those
+  would throw away ~480 finished translations. The About slice showed the fix: point a screen back at them.
+- **52 are dead**: base catalogue only, nothing reads them, mostly preference keys
+  (`settings_key_*`) and `about_*` labels that the generator no longer emits a consumer for.
+
+`test_unreferenced_strings.py` pins both lists, 5 tests: an unreferenced name that is not in a table
+fails, a pinned name that becomes referenced again fails, a dormant name that loses its translations fails,
+and a dead name that gains them fails. The census is now a ledger rather than a footnote, and R1's third
+part has a work list with a size.
+
+After this slice: **98 visible literals in 27 files**; the `compose_*` roster is **209** names.
+
+Guards: `test_uri_import_strings.py` is new, 9 tests (parity, resources exist and agree in English, the
+three pairs stay separate, no literal, every field referenced, the host view and Activity forward a value,
+no hand-built value in Android sources); `test_unreferenced_strings.py` is new, 5 tests. Three older
+assertions read the English and now read the value or the call: `test_compose_ui_module.py` (twice) and
+`test_native_compose_foundation.py`.
+
+Evidence: `compile-ui` 411 (+3 harness), `compile-desktop` 487 (485 pass, 2 skipped), `run.sh` "All
+sandbox checks passed.", Python **1242** (3 skipped, +14).
+
+Not evidenced: no Android build, no device. The reference scan is heuristic — it cannot see a resource
+alias or a `@string/` name assembled by concatenation, and it globs a fixed list of source roots — so
+**DEAD is a candidate list, not a licence to delete in bulk**. Nothing here proves a translation fits: the
+camera failure message is the longest string in this dialog and the widest on a phone.
+
+### Chunk 10i, 2026-11-20 — the hardware transport handoff, and the first value with no Android face (R1, ninth slice)
+
+`HardwareTransportDialog` is the FIDO2 transport handoff: pick NFC or USB-C, optionally type the key's
+PIN, watch the "waiting" line, cancel back to the password form. Seven literals plus the two availability
+pairs, the PIN field, the note, `Use NFC` and `Use USB-C`. It takes `HardwareTransportStrings` (11 members).
+
+**This slice has no Android face, and that is the point.** Only the Kotlin/Native unlock host opens this
+dialog (`UnlockViewController`); Android keeps its own native transport prompt, so there is no
+`AndroidHardwareTransportStrings` and no `compose_*` name was added — asking for sixteen translated strings
+for a dialog Android never shows would be work with no screen behind it. The parameters exist anyway, so a
+host that does translate can pass its own wording and the strings need not be hunted down again the day
+Android's native prompt is retired.
+
+The guard pins that arrangement rather than leaving it a silent difference: it fails if an
+`AndroidHardwareTransportStrings` appears, if any Android source builds the value, if the iOS host starts
+passing one, and if the four availability fields collapse into two.
+
+`HardwareTransportDialog.kt` was also not compiled by the sandbox at all — it lived only in `iosMain`-adjacent
+territory and no Kotlin gate ever saw it. Both new files are in `run.sh` now, so the JVM sandbox compiles
+the dialog for the first time and the "no literals" claim is measured rather than assumed.
+
+Three older assertions read the English and now read the value: `test_hardware_busy_cancel.py` (the cancel
+is still not gated on busy — the check now pairs the call with the field's default), `test_ios_app.py`
+(twice).
+
+After this slice: **91 visible literals in 26 files**; `compose_*` stays at **209**, the first slice since
+10a that adds no resource name.
+
+Evidence: `compile-ui` 411 (+3 harness), `compile-desktop` 487 (485 pass, 2 skipped), `run.sh` "All
+sandbox checks passed." (including the newly compiled transport dialog), Python **1249** (3 skipped, +7).
+
+Not evidenced: no Android build, no Xcode, no device. The iOS sheet is not rendered by any gate here, so
+nothing shows the long note fits it; and no test can compare Android's native prompt to this value, because
+Android never renders this value at all.
+
+### Chunk 10j, 2026-11-20 — the LinSCP import prompt, and closing the gate's blind spots (R1, tenth slice)
+
+`LinScpImportDialog` is opened twice by `VaultComposeView` — read a file, then pick entries — so its
+thirteen messages were English on a phone: the title, the format note, both master-key lines, both key
+actions, the reading line, the count line, both failures, `Read file`, `Import` and `Cancel`. It now takes
+`LinScpImportStrings` with `AndroidLinScpImportStrings` behind it.
+
+Three decisions worth keeping:
+
+* the **field label stays the host's** (`secretLabel`). The host knows whether it is asking for a vault
+  password, a backup password or a base64 key — `MainActivity` already passes a translated label — and
+  moving it into the value would have made four hosts wrong to fix one;
+* the **count line is a formatter** (`readyLine(count)`), resolved through
+  `getString(R.string.…, count)` with a `%1$d` placeholder, so the number can move in translation instead
+  of being glued on in English;
+* `compose_cancel` is the first **generic** `Cancel` in the roster rather than a per-dialog
+  `compose_lin_scp_import_cancel`. There is no screen where the shared `Cancel` needs local wording.
+
+**The gate gap, closed.** The hardware slice showed one dialog no Kotlin gate compiled; the audit found
+six such files. Four now compile in `run.sh` for the first time (`SharedIntroScreen`,
+`NewVaultRestoreDialog`, `CameraCaptureDialog`, `AutomaticBackupDialogStrings`). Two cannot: they read
+`PortableAutomaticBackupPolicy` and `portableCardContent` from `:ui-model`, which `ui-foundation` may not
+depend on, and the JVM sandbox cannot resolve those types at all. Those two are named, with their reason,
+in `test_shared_sources_are_compiled.py` — which asserts that every shared file is either compiled or
+excluded, that an excluded file that starts compiling fails, and that the exclusion list stays at two.
+Adding a shared file without listing it is now a test failure instead of a quietly unchecked file.
+
+After this slice: **84 visible literals in 25 files**; `compose_*` roster **209 → 222**.
+
+Guards: `test_lin_scp_import_strings.py` is new, 12 tests (parity including the formatter, placeholder in
+the resource, the two failures stay two, the label stays the host's, both steps share one value, no
+hand-built value); `test_shared_sources_are_compiled.py` is new, 5 tests.
+
+Evidence: `compile-ui` 411 (+3 harness), `compile-desktop` 487 (485 pass, 2 skipped), `run.sh` "All
+sandbox checks passed." on a freshly bootstrapped toolchain, Python **1266** (3 skipped, +17), R stub up to
+date.
+
+Not evidenced: no Android build, no device, no desktop window. Nothing renders the dialog in a locale, so a
+translated count line — a number inside a sentence with three clauses — is a plural-and-length risk this
+chunk measures not at all. And the two excluded files are still compiled by nothing in any gate here.
+
+### Chunk 10k, 2026-11-20 — the camera capture prompt, the second value with no Android face (R1, eleventh slice)
+
+`CameraCaptureDialog` asks for one camera frame, then hands the hidden QR payload back to the reader: a
+title, a "no image is saved" note, the three-platform FFmpeg/camera requirements, the device field, the
+capture button and `Cancel`. Six literals, now `CameraCaptureStrings`.
+
+Only the desktop host opens it; Android's scanner is a native camera surface. So this is the second value
+with **no Android face** — no `AndroidCameraCaptureStrings`, no resource name, `compose_*` unchanged. The
+guard treats that as a decision and pins it: an Android face appearing fails the test, any Android source
+building the value fails it, and the desktop host is asserted to take the defaults.
+
+`requirements` stays **one** field even though it names Linux, macOS and Windows. It is one sentence with
+one remedy ("image/URI import remains available"), and splitting it per platform would leave a host holding
+a fragment it cannot render — the opposite of what a wording value is for.
+
+This dialog became gate-compiled only last chunk, so this is the first slice whose "no literals" claim rests
+on the compiler having seen the file rather than on a regex over text.
+
+After this slice: **78 visible literals in 24 files**; `compose_*` stays at **222**.
+
+Evidence: `compile-ui` 411 (+3 harness), `compile-desktop` 487 (485 pass, 2 skipped), `run.sh` "All sandbox
+checks passed.", Python **1272** (3 skipped, +6), R stub up to date. The toolchain and the Python deps had
+to be re-bootstrapped twice during this session — the sandbox's `/tmp` does not survive between turns.
+
+Not evidenced: no desktop window, no camera, no device. Nothing shows the requirements paragraph fits the
+frame this dialog gets, and the device string is whatever the platform returns.
+
+### Chunk 10l, 2026-11-20 — the FairEmail backup import (R1, twelfth slice)
+
+`EmailImportDialog` is opened by `EmailImportPasswordComposeView` when the vault reads an encrypted
+FairEmail backup: a title, the format note, the password field, the reading line, the account count, the
+failure text, `Read backup`, `Import` and `Cancel`. Nine messages, now `EmailImportStrings` with
+`AndroidEmailImportStrings` behind it.
+
+Two shapes are deliberate. The account count is a formatter resolved through a `%1$d` placeholder, so the
+number can move in translation. The failure text stays **one** message even though it lists five things to
+check — password, format, file size, vault capacity, storage — because a host cannot show three quarters of
+a remedy; splitting it per cause would need the host to tell the causes apart, and it cannot: the reader
+returns one failure for all of them.
+
+`Checks.kt` constructs `EmailImportPasswordComposeView` twice, so both call sites had to pass the value's
+English defaults — the second time this slice of work has broken the harness by adding a required host-view
+parameter, and the guard cannot catch it because the harness is Kotlin, not a test file. The sandbox did.
+
+After this slice: **72 visible literals in 23 files**; `compose_*` roster **222 → 230**, with the button
+reusing `compose_cancel`.
+
+Evidence: `compile-ui` 411 (+3 harness), `compile-desktop` 487 (485 pass, 2 skipped), `run.sh` "All sandbox
+checks passed.", Python **1282** (3 skipped, +10), R stub up to date.
+
+Not evidenced: no Android build, no device. Nothing renders the dialog in a locale. The retry path that
+keeps the staged bytes alive until a successful read is a host concern with its own checks — this value
+changes none of it.
+
+### Chunk 10m, 2026-11-20 — the preferences import confirmation (R1, thirteenth slice)
+
+`PreferencesImportDialog` confirms a portable-preferences file before applying it: a title, the "only these
+settings" note, the reading line, the counted plan, the apply detail, the failure line, `Apply settings` and
+`Cancel`. Eight messages, now `PreferencesImportStrings` with `AndroidPreferencesImportStrings` behind it.
+
+Three things stayed *outside* the value and each has a reason:
+
+* the **platform name is an argument** to two formatters (`onlyLine(platformName)`,
+  `failureLine(platformName)`), because a preferences file is addressed to one client and only the host
+  knows which;
+* the **apply detail stays the host's** when it has one. Android resolves its own translated
+  `preferences_import_question_detail`, and iOS carries different settings (no card layout) so its own
+  wording is correct there. The dialog's parameter became `String?`, and the value's copy is the fallback;
+* **`failureText` still wins**, for a host that can name the problem safely.
+
+That third point is what made this slice cheap: the dialog already had the host-override shape, so moving
+the fallbacks into a value needed no new plumbing — only `?: strings.*` at the two places the override is
+consulted.
+
+Two sandbox hits, both from this slice's own edits rather than the migration rule: an import block
+rewritten by script ate the `/**` that opened the host file's KDoc, and `Checks.kt` built
+`PreferencesImportComposeView` positionally, so the new parameter had to go in by hand. Both were caught by
+the Kotlin gate, which is now the only place either could have been.
+
+After this slice: **66 visible literals in 22 files**; `compose_*` roster **230 → 237**.
+
+Evidence: `compile-ui` 411 (+3 harness), `compile-desktop` 487 (485 pass, 2 skipped), `run.sh` "All sandbox
+checks passed.", Python **1294** (3 skipped, +12), R stub up to date.
+
+Not evidenced: no Android build, no device. The count line has two placeholders (`%1$d`, `%2$d`); nothing
+here shows a translation keeps both numbers in a sensible order, and nothing renders the dialog.
+
+### Chunk 10n, 2026-11-20 — the browser/password-file import (R1, fourteenth slice)
+
+`SharedPasswordImportDialog` is opened by `PasswordImportComposeView` from the vault, through the thin
+`:ui` adapter `PasswordImportDialog` that maps `PasswordImport.Mode` onto the portable enum. Thirteen
+messages, now `SharedPasswordImportStrings` with `AndroidSharedPasswordImportStrings` behind it, and the
+value is threaded through all three layers.
+
+**The two modes are four names, not two plus a prefix.** "Selected: Individual credentials" and "Selected:
+Keep original file" are their own fields rather than an English `"Selected: "` glued onto the translated
+noun. A language that marks selection with a suffix, a case change or a different word order cannot express
+that with a prefix — and gluing one on in code is precisely the failure this migration exists to prevent.
+The guard fails if the quadruple collapses or if a prefix is built in code.
+
+Everything else is the shape the earlier slices established: a `%1$d` count formatter, one failure message
+(the remedies are a list and a host cannot show three quarters of one), `Read file`/`Import`/`Cancel` with
+the last reusing `compose_cancel`.
+
+One correction to a habit: the working anchor `onDismiss = cleanup` in `MainActivity` is **not unique** —
+the FairEmail import has the same tail — so the anchor has to include the following
+`pending.host = view` lines. The assertion-guarded scripts caught it as a count mismatch rather than a
+wrong edit, which is the reason they assert before they write.
+
+After this slice: **60 visible literals in 21 files**; `compose_*` roster **237 → 249**.
+
+Evidence: `compile-ui` 411 (+3 harness), `compile-desktop` 487 (485 pass, 2 skipped), `run.sh` "All sandbox
+checks passed.", Python **1304** (3 skipped, +10), R stub up to date.
+
+Not evidenced: no Android build, no device. Nothing renders the dialog; and nothing checks that the archive
+mode's explanation matches what `PasswordImport.prepare` actually stores — that is the parser's contract,
+not this value's.
+
+### Chunk 10o, 2026-11-20 — the email-account form, the largest value in the migration (R1, fifteenth slice)
+
+`SharedEmailAccountDialog` holds more words than any other dialog here: four mode switches, sixteen field
+labels, the artwork trio and the buttons — plus, in the adapter, the label the thumbnail picker shows. It
+now takes `SharedEmailAccountStrings` (32 members), threaded through the `:ui` adapter `EmailEntryDialog`
+into `VaultComposeView`, with `AndroidSharedEmailAccountStrings` behind it.
+
+Note that the census said "6": the wide count only matches `Text(`, `ForestTextAction(` and
+`EntryInputField(`, and this form's labels are arguments to a private `SharedEmailField("…")` helper. So the
+number that moved (60 → 54) understates what was done here by about twenty-six strings. That gap is worth
+knowing before anyone treats the census as a measure of remaining work rather than a measure of one shape
+of literal.
+
+Three shapes, each pinned:
+
+* the **password labels are pairs** (`incomingPassword` / `incomingPasswordStored`). In edit mode the field
+  means "blank keeps stored"; the old code appended an English `" (blank keeps stored)"` to the label, which
+  a language that cannot put a parenthetical there could not express;
+* **`encryptionLine`** takes the section name, so "Incoming encryption" and "Outgoing encryption" share one
+  pattern and a translator sets the word order once instead of twice;
+* **`keepCurrent` and `automatic`** stay separate — "keep the stored thumbnail" and "pick one from the
+  issuer" are different choices, and the form shows each in a different mode.
+
+**Seven names were reused rather than added**: `compose_email_tags_field`, `compose_email_artwork`,
+`compose_email_keep_current`, `compose_email_keep_current_artwork`, `compose_email_choose_artwork`,
+`compose_email_saving`, plus the long-standing `button_save` and `compose_cancel`. Only 24 names are new;
+the guard asserts those exact reuses so a later pass cannot "tidy" them into duplicates.
+
+`EMAIL_EDIT_WARNING` deliberately stays in `PortableInputBounds`: the desktop and iOS hosts already read it
+from there, and copying it into this value would let the two drift.
+
+After this slice: **54 visible literals in 20 files**; `compose_*` roster **249 → 273**.
+
+Evidence: `compile-ui` 411 (+3 harness), `compile-desktop` 487 (485 pass, 2 skipped), `run.sh` "All sandbox
+checks passed.", Python **1314** (3 skipped, +10), R stub up to date.
+
+Not evidenced: no Android build, no device. Nothing renders the form, so "Incoming authentication type
+(FairEmail numeric ID)" — the longest label — is unmeasured against the dialog width in any locale.
+
+### Chunk 10p, 2026-11-20 — measuring the literals the census could not see (R1, sixteenth slice)
+
+No dialog was migrated in this chunk. It fixes the measurement first, because 10o proved the measurement was
+wrong in a way that flattered the work.
+
+The wide count matches three call forms: `Text("…")`, `Text(text = "…")` / `ForestTextAction(text = …)`, and
+`EntryInputField(label = …)`. English also reaches the screen through a **fourth** shape that matches none
+of them: a label handed to a private helper (`SharedEmailField("Account name (optional)", …)`), a
+`?: "fallback"`, a default argument, or an item in a list of sentences. Chunk 10o's email form was recorded
+as six literals and carried thirty-two; almost all of the difference was this shape.
+
+`test_shared_prose_literals.py` now carries a second table, `ARGUMENT_PROSE`, counting prose-looking
+literals — three words or more, with a space, not a URL — after subtracting everything the narrow pattern
+already counts. It obeys the same rule as the first: a file that appears unlisted fails, and a listed file
+may only shrink. AboutInfo.kt is excluded because it is a generated catalogue, not dialog chrome.
+
+**The corrected number is 107 prose literals in 26 files:**
+
+| file | visible | hidden |
+| --- | --- | --- |
+| `PasswordChangeDialog` | 3 | 9 |
+| `PortableVaultScreen` | 6 | 8 |
+| `HardwareEnrollmentDialog` | 0 | 7 |
+| `HardwareUnlockDialog` | 1 | 6 |
+| `SharedEmailDetailsDialog` | 5 | 0 |
+| `PasswordExportDialog` | 5 | 0 |
+| `ArchiveExportDialog` | 5 | 0 |
+| `SharedThumbnailPickerDialog` | 5 | 2 |
+| `SharedVaultEntryDialog` | 0 | 5 |
+| `StorageLocationDialog` | 3 | 4 |
+| others (16 files) | 21 | 8 |
+
+Two consequences worth stating plainly. First, **`HardwareEnrollmentDialog` and `SharedVaultEntryDialog` were
+invisible to the work list**: seven and five messages with no entry in the narrow table at all. Second, the
+"remaining" figures in every earlier chunk log were lower bounds, not counts — the trend they show is real,
+the magnitude was not.
+
+After this chunk: **54 visible + 53 hidden = 107**; `compose_*` unchanged at **273**.
+
+Evidence: `run.sh` "All sandbox checks passed." (no Kotlin changed), Python **1317** (3 skipped, +3), R stub
+up to date.
+
+Not evidenced: the heuristic. A two-word message ("Keep current") is not counted, so the true total is
+slightly higher; an English-looking data token of three words would be counted, so it may be slightly lower.
+No Android build, no device.
+
+### Chunk 10q, 2026-11-20 — the two dialogs the old work list never had (R1, seventeenth slice)
+
+The second table paid for itself immediately: `HardwareEnrollmentDialog` (seven messages) and
+`SharedVaultEntryDialog` (five) had **no entry in the narrow work list at all**, because both were already
+parameterised — every message was a `String = "English"` default. Neither was ever scheduled by working
+down that list, and both shipped English on hosts that pass nothing.
+
+**`HardwareEnrollmentDialog`** → `HardwareEnrollmentStrings` (8 members). Android passes its own translated
+labels, so those stay parameters; each is nullable now, where `null` means "use the value". One needed more
+than that: the Android host *deliberately hides* the secondary warning, and `null` cannot mean both "hide"
+and "use the default", so `hideSecondaryWarning` is its own flag. Losing that distinction would silently
+show Android a warning it decided not to show — the guard pins it.
+
+**`SharedVaultEntryDialog`** → `SharedVaultEntryStrings` (13 members) covering three routed dialogs: PIN
+entry, HOTP counter confirmation, delete confirmation. Android already translated all fifteen parameters
+from `VaultDialogStrings` through the `:ui` adapter, so its rendering is unchanged — and the guard asserts
+the adapter still passes every field. `Cancel` is resolved **once** (`val cancel = cancelLabel ?: strings.cancel`)
+rather than three times, because all three branches show the same button and three copies are three chances
+to translate it differently.
+
+What this slice did **not** do is translate anything new. The Kotlin/Native unlock host still passes nothing
+and still renders English: it gained the seam (one value instead of fifteen parameters), not the words. That
+is the honest description of the change, and the docstrings say so.
+
+After this slice: **54 visible + 41 hidden = 95** prose literals in 24 files; `compose_*` unchanged at **273**.
+
+Evidence: `compile-ui` 411 (+3 harness), `compile-desktop` 487 (485 pass, 2 skipped), `run.sh` "All sandbox
+checks passed.", Python **1329** (3 skipped, +12), R stub up to date.
+
+Not evidenced: no iOS build, no Android build, no device, no desktop window. The two post-enrollment status
+lines the desktop host computes ("Enrollment saved…", "Enrollment did not report success…") live in
+`ComposeMain.kt` and remain English — host-owned text this chunk did not move.
+
+### Chunk 10r, 2026-11-20 — the vault-password change, the biggest single file (R1, eighteenth slice)
+
+`PasswordChangeDialog` carried twelve messages — three visible literals and nine hidden ones, which made it
+the largest single file in the corrected census. It now takes `PasswordChangeStrings` with
+`AndroidPasswordChangeStrings` behind it.
+
+**Two pairs are pairs, not one message with a suffix.** The dialog means different things depending on
+whether the change locks the vault (desktop, Kotlin/Native) or re-encrypts under the open session
+(Android's settings path, `requiresUnlock = false`): the note changes, and so do the submit label and the
+post-result button. All three are separate fields, and the guard fails if any collapses.
+
+`invalid` stays one message although it lists four conditions (current password present, new password
+present, new differs, confirmation matches). The form is refused wholesale and the remedy is "re-enter all
+fields"; splitting it would hand a host fragments of a sentence to assemble.
+
+One deliberate asymmetry in the face: Android only ever renders the `rekey` branch, but
+`AndroidPasswordChangeStrings` maps the locked branch too. A face that mapped only the branch a host happens
+to use would break the day another host is wired to it — and the desktop and iOS hosts *do* lock.
+
+After this slice: **51 visible + 32 hidden = 83** prose literals in 22 files; `compose_*` roster **273 → 285**.
+
+Evidence: `compile-ui` 411 (+3 harness), `compile-desktop` 487 (485 pass, 2 skipped), `run.sh` "All sandbox
+checks passed.", Python **1339** (3 skipped, +10), R stub up to date.
+
+Not evidenced: no Android build, no device. Nothing renders either mode, so the long locked-vault note — the
+longest paragraph in the vault dialogs — is unmeasured against the dialog height.
+
+### Chunk 10s, 2026-11-20 — the portable vault screen, accessibility text included (R1, nineteenth slice)
+
+`PortableVaultScreen` is the Kotlin/Native host's main screen; Android and the desktop draw their own. Fourteen
+messages were hard-coded in it — the toolbar labels, the tools bar, the search hint, and **seven
+accessibility descriptions**. It now takes `PortableVaultScreenStrings` (18 members), with no Android face
+because Android never opens it.
+
+The descriptions are the interesting half. "Add an entry", "Sort entries", "Backups and links", "Lock the
+vault", "Tools and settings", "How selected tags combine", "Clear the search and tag filters" are user-facing
+text for anyone using a screen reader, and they were English for exactly the reason the labels were: nobody
+had moved them. A translated label with an English `contentDescription` is a screen reader still speaking
+English, so the guard fails if any `contentDescription` is a literal again.
+
+`appName` (`OfflineOTP`) is a brand and stays as-is; it is a field so a host could rebrand, and the guard
+asserts the default rather than demanding the literal disappear. Everything else visible on that screen —
+tab labels, counts, card text, tool groups, row titles — already came from `PortableVaultState`, which is why
+the screen's remaining surface was chrome only.
+
+Two test corrections: `test_ios_app.py` asserted the six English descriptions as literals in the renderer and
+now pairs each with its field; and `test_shared_sources_are_compiled.py` caught the new value file as
+neither compiled nor excluded — the file can compile, so it is in `run.sh`, and the screen itself remains one
+of the two documented exclusions because it reads `:ui-model`.
+
+After this slice: **45 visible + 24 hidden = 69** prose literals in 20 files; `compose_*` unchanged at **285**.
+
+Evidence: `compile-ui` 411 (+3 harness), `compile-desktop` 487 (485 pass, 2 skipped), `run.sh` "All sandbox
+checks passed.", Python **1345** (3 skipped, +6), R stub up to date.
+
+Not evidenced: no iOS build, no device, no VoiceOver session. Nothing renders the screen, so a translated
+description that reads badly aloud is a risk this file cannot measure — only one that reads in English.
+
+### Chunk 10t, 2026-11-20 — the artwork picker, and five callers that had to forward it (R1, twentieth slice)
+
+`SharedThumbnailPickerDialog` / `SharedThumbnailPickerContent` is the searchable artwork picker. Its chrome —
+the search field, the "default uses a letter tile" note, the empty-result line, the "(selected)" marker and
+the back action — was English, and so were the standalone dialog's title, busy line and dismiss button.
+`SharedThumbnailPickerStrings` (10 members) covers all of it, with `AndroidSharedThumbnailPickerStrings`
+behind it.
+
+Two shapes worth keeping:
+
+* **the `(selected)` marker is a formatter.** `selectedName(name)` passes the name to a `%1$s` placeholder, so
+  a language can put the marker before the noun, after it, or express it with a different word. The old code
+  concatenated `" (selected)"`;
+* **the dismiss button gets its own name, not `compose_cancel`.** The shared default is "Close" while the
+  `:ui` adapter had hard-coded "Cancel"; borrowing the generic Cancel key would have silently changed the
+  shared default's meaning on Android only. The adapter now reads the value.
+
+**The forwarding was the real work.** The picker is embedded rather than opened: the manual-entry, password
+and both email forms each pass an `artworkPicker` lambda, so a translated picker inside an untranslated form
+would have been worse than no change at all. `pickerStrings` is now a parameter of all four embedding
+dialogs and of the `:ui` `ThumbnailPicker` adapter, and `VaultComposeView` passes one value to all four call
+sites. The adapter's own `unchangedLabel` split ("Keep current artwork" / "Automatic from issuer") moved into
+the value as well.
+
+Two older guards needed retargeting, both for good reasons: `test_portable_surface_navigation.py` asserted the
+"Saving…" literal, and `test_shared_password_entry_strings.py` asserted that the password adapter passes *no*
+`strings =` at all — written before the picker existed. It now asserts the narrower truth: the adapter forwards
+the picker value and still does not build wording for the password form.
+
+After this slice: **40 visible + 22 hidden = 62** prose literals in 19 files; `compose_*` roster **285 → 295**
+(eight new, one reused: `compose_email_keep_current_artwork`).
+
+Evidence: `compile-ui` 411 (+3 harness), `compile-desktop` 487 (485 pass, 2 skipped), `run.sh` "All sandbox
+checks passed.", Python **1354** (3 skipped, +9), R stub up to date.
+
+Not evidenced: no Android build, no device, no desktop window. Nothing renders the picker, so the 240 dp list
+and the search field are unmeasured in any locale, and the Kotlin/Native host still takes English defaults.
+
+## Chunk 10u — the password-archive chooser
+
+`ArchiveExportDialog` is the last dialog opened from two places — the vault overflow menu and the empty export
+state — so it was also the last place where the same English was written once and rendered from two hosts.
+`ArchiveExportStrings` carries its five messages (`title`, `note`, `empty`, `archiveLine`, `cancel`), and
+`ArchiveExportComposeView` gained the value so both `MainActivity` openers resolve it from
+`AndroidArchiveExportStrings`.
+
+**The archive line is a formatter, and that mattered here.** The old code built the row label in Kotlin:
+
+```kotlin
+ForestTextAction(text = "Archive ${index + 1}: $label", onClick = { onSelect(index) })
+```
+
+That fixes three things a translation may want to move: the word "Archive", the colon, and the order of the
+number and the stored label. `archiveLine(index + 1, label)` now fills `%1$d` and `%2$s`, and the shared
+default keeps the old wording exactly so nothing shifts for hosts that pass no value. The `+ 1` stays at the
+call site: the dialog selects by zero-based index and the message is one-based, and moving that adjustment into
+the string would put arithmetic in a translator's hands.
+
+The note is the longest text in the shared UI — a three-clause warning about hidden archives, no encryption,
+and untrusted spreadsheet formulas. It is now one message in one place instead of a string literal inside an
+`AlertDialog`'s `text` slot, which also means the security caveat is translated alongside the buttons rather
+than being the one paragraph that stays English on a localized device.
+
+One older guard needed retargeting: `test_compose_ui_module.py` asserted that `"exact imported bytes"` appeared
+in `ArchiveExportDialog.kt`, i.e. that the security promise was written in the view. It now asserts the
+promise lives in `ArchiveExportStrings.kt` and that the view renders `strings.note` — the narrower true
+invariant.
+
+After this slice: **35 visible + 22 hidden = 57** prose literals in 18 files; `compose_*` roster **295 → 298**
+(three new, the cancel button reuses `compose_cancel`).
+
+Evidence: `compile-ui` 411, `compile-desktop` 487 (485 pass, 2 skipped), `run.sh` "All sandbox checks passed.",
+Python **1364** (3 skipped, +10), R stub up to date.
+
+Not evidenced: no Android build, no device, no desktop window. The desktop and Kotlin/Native hosts still take
+the English default, and nothing renders the note against a real dialog height in any language — the
+three-clause warning is the text most likely to overflow once it is translated into a longer language.
+
+## Chunk 10v — the browser-password CSV chooser
+
+`PasswordExportDialog` had five visible literals and two of them were sentences assembled in Kotlin. The
+`Excluded:` line interpolated two counts mid-sentence and the row label interpolated three values:
+
+```kotlin
+Text(text = "Excluded: $foreign non-browser password records and $archives password archives. Other entry types are not included.")
+... ForestTextAction(text = "Group ${index + 1}: ${browser} — ${recordCount} records", ...)
+```
+
+`PasswordExportStrings` carries six messages. `excludedLine(records, archives)` fills `%1$d` and `%2$d`;
+`groupLabel(number, browser, count)` fills `%1$d`, `%2$s` and `%3$d`. Both defaults reproduce the old wording
+exactly, so a host that passes nothing sees no change.
+
+**The label lives in the value, not in the request.** The rows are strings by the time the dialog sees them, so
+each host has to format them. `MainActivity` now calls `chooserStrings.groupLabel(...)` and the desktop host does
+the same, which gives the wording one home instead of two copies of the same sentence in two modules. While
+doing that, the desktop call started using `PasswordCsvExport.browserName(...)` where it had interpolated the
+enum directly — the desktop rows used to read "Group 1: CHROME — 3 records" and now read "Chrome", matching
+Android. That is a visible change, and a welcome one, but it is a change: it is not just a move.
+
+One wart was deliberately carried over: `%3$d records` is the same word for every count, so a group of one
+still says "1 records". Fixing it needs plural resources (`plurals` with a quantity), which is a different
+change from moving the wording, and doing it silently inside a translation slice would have hidden a
+behaviour change in a text move.
+
+One older guard needed retargeting: `test_compose_ui_module.py` asserted `"spreadsheet formulas"` and
+`"password archives"` inside `PasswordExportDialog.kt`, i.e. that the plaintext warning is written in the view.
+Both now point at `PasswordExportStrings.kt`, and the view is checked for `Text(text = strings.note)`.
+
+After this slice: **30 visible + 22 hidden = 52** prose literals in 17 files; `compose_*` roster **298 → 303**
+(five new, the cancel button reuses `compose_cancel`).
+
+Evidence: `compile-ui` 411, `compile-desktop` 487 (485 pass, 2 skipped), `run.sh` "All sandbox checks passed.",
+Python **1375** (3 skipped, +11), R stub up to date.
+
+Not evidenced: no Android build, no device, no desktop window. Nothing renders the note at a real dialog
+height in any language; and the iOS host builds its `pwGroup:` row titles in Swift, so iOS rows stay English
+even though the dialog chrome around them is now translated.
+
+## Chunk 10w — the FairEmail connection details dialog
+
+Five visible literals became seven messages: the title, the "could not read" fallback, two edit actions, the
+show/hide secrets pair and the dismiss verb. The pair is the interesting part — it was one line choosing between
+two English sentences:
+
+```kotlin
+text = if (secretsVisible) "Hide passwords" else "Show passwords",
+```
+
+That is two messages, so `SharedEmailDetailsStrings` carries `showSecrets` and `hideSecrets` separately. No
+slice so far has had to resist the temptation to model this as a `"Show "`/`"Hide "` prefix plus a shared noun,
+and this one is where that would have been easiest; the guard now asserts that neither resource name contains a
+space, i.e. that both are whole messages and not fragments.
+
+**This slice also removed an invisible English coupling outside the dialog.** The iOS host decided whether the
+secrets were visible by comparing a Swift-supplied row title against its own copy of the literal:
+
+```kotlin
+secretsVisible = toggleRow?.title == "Hide passwords",
+```
+
+Two copies of one sentence, one in the shared dialog and one in the host, would drift the moment either is
+translated. Both sides now read `emailDetailsStrings.hideSecrets`, so the comparison and the button share a
+source. The row title itself still comes from Swift, so this remains the one place where the iOS host has to
+agree with the value in English — but it now agrees with the value rather than with a copy of it.
+
+**One key was generalised rather than copied.** The dismiss verb here is "Close", not "Cancel", so it cannot
+borrow `compose_cancel`. Slice 10t had added `compose_thumbnail_picker_close` for the picker; a second dialog
+needing the same word made that name wrong, so the roster now holds one generic `compose_close` and both
+mappers read it. This is a rename with no text change and no translations existed to lose, but it did require
+retargeting `test_shared_thumbnail_picker_strings.py`, which asserted the dialog-specific name. The invariant the
+guard was protecting — "Close" must not be `compose_cancel` — is unchanged.
+
+One older guard needed retargeting: `test_compose_ui_module.py` asserted `"Show passwords"` inside
+`SharedEmailDetailsDialog.kt`, i.e. that the toggle text is written in the view.
+
+**Not moved:** the warning above the rows is `PortableInputBounds.EMAIL_EDIT_WARNING`, an English constant in
+`:ui-contract` shared by all five email dialogs. It is not a literal in this file, so no census table sees it;
+it needs its own slice, and until then a translated details dialog still opens with an English paragraph.
+
+After this slice: **25 visible + 22 hidden = 47** prose literals in 18 files; `compose_*` roster **303 → 309**
+(six new, and the picker's "Close" key generalised).
+
+Evidence: `compile-ui` 411, `compile-desktop` 487 (485 pass, 2 skipped), `run.sh` "All sandbox checks passed.",
+Python **1386** (3 skipped, +11), R stub up to date.
+
+Not evidenced: no Android build, no device, no Xcode, no desktop window. Two hosts (`ComposeMain.kt` and the
+iOS controller) now hold a file-level `private val ... = SharedEmailDetailsStrings()` so their English comes
+from one place, but neither is translated, and nothing renders this dialog in a second language.
+
+A note on the file count in these entries: the earlier chunks reported it as narrow + hidden tables rather than
+as their union, which undercounted by one or two. Measured at each tip, the union went 21 → 20 → 19 → **18**
+files across 10t → 10u → 10v → 10w. The literal totals were always exact.
+
+## Chunk 10x — the auto-lock timeout dialog
+
+Four visible literals and two hidden ones became seven messages. Two shapes need explaining.
+
+**The "Selected:" marker is a formatter.** The current row was built by prefixing in code:
+
+```kotlin
+text = if (seconds == selected) "Selected: $label" else label,
+```
+
+The marker is first and the colon is English, so `selectedOption(label)` now fills one `%1$s` placeholder and a
+translation can move the marker behind the label, drop the colon or use a different word. This is the same
+decision slice 10t made for the artwork picker's `(selected)`, reached from the opposite side: the picker
+appended, this prefixed, and both are now arguments.
+
+**The background-relock label became an override with a shared fallback.** All three hosts already said
+something different, because the affordance differs:
+
+| host | phrase |
+| --- | --- |
+| Android | "backgrounded or minimized" (the shared default) |
+| desktop | "window is minimized" |
+| iOS | "enters background" |
+
+The parameter was `String` with an English default baked into the signature, so the shared default was invisible
+to every census table and the three hosts were four copies of one idea. It is now `String? = null` and the
+dialog falls back to `strings.relockOnBackground`. Null means "use the shared wording" and nothing else: whether
+the checkbox exists is still decided by `relockOnBackground: Boolean?`, so the nullable parameter does not grow
+a second meaning.
+
+Adding a required `strings` to `AutoLockComposeView` also caught a second Android opener in `SettingsActivity`
+that the vault's own menu path had hidden — `run.sh` failed on it with "no value passed for parameter 'strings'",
+which is exactly what a required parameter is for.
+
+**The biggest remaining hole in this dialog is next door.** The option rows — "Disabled", "1 minute",
+"30 minutes", "30 seconds" — come from `AutoLockOptions.label` in `:ui-contract`, which writes them with a
+hand-rolled plural (`"${seconds / 60} minutes"`). They are the strings a user actually scans before choosing a
+timeout, they are not in any census table because they live in another module, and a translated dialog would
+still show them in English. A guard now records that on purpose rather than leaving it as an oversight.
+
+After this slice: **21 visible + 20 hidden = 41** prose literals in 17 files; `compose_*` roster **309 → 315**
+(six new, cancel reuses `compose_cancel`).
+
+Evidence: `compile-ui` 411, `compile-desktop` 487 (485 pass, 2 skipped), `run.sh` "All sandbox checks passed.",
+Python **1398** (3 skipped, +12), R stub up to date.
+
+Not evidenced: no Android build, no device, no Xcode, no desktop window; and this slice's `/tmp` — the Kotlin
+toolchain and the Python deps — was wiped between turns and re-bootstrapped, so the first suite run reported
+import errors for six modules until `pyyaml`/`cryptography` were reinstalled. Nothing in the repository changed
+because of that; the numbers above come from a clean run after the rebuild.
+
+## Chunk 10y — the hardware-key copy dialog
+
+Four literals became five new messages, and three existing parameters changed shape without changing what any
+host passes.
+
+**Three overrides became nullable fallbacks.** The dialog already took `transportNotice`, `confirmLabel` and
+`dismissLabel` from the host, but with English defaults written into the signature — invisible to both census
+tables, the same shape slice 10x found in the auto-lock dialog. They are now `String? = null` with the dialog
+falling back to `strings.transportNotice`, `strings.confirm` and `strings.dismiss`. Android still passes
+"OK"/"Cancel" and its own wording, so nothing on a phone changed.
+
+**One resource was reused instead of created, and the reason is worth recording.** The two notices are not the
+same paragraph:
+
+| host | what it says |
+| --- | --- |
+| shared default | "first connected **PC/SC** OATH key", touch required, duplicates refused |
+| Android `hardware_copy_warning` | "sends the secret over **USB or NFC**", app copy stays, HOTP counters diverge |
+
+The Android one is more accurate on a phone: it names the transports the device actually has. So the Android
+face maps `transportNotice` onto the existing **translated** `hardware_copy_warning` rather than shipping a
+second paragraph that talks about PC/SC readers. The parity guard exempts that one field from "agrees with the
+default" and asserts the reuse instead — an exemption with a reason, not a loosened check.
+
+The long English paragraph also stays in exactly one place: `DEFAULT_HARDWARE_COPY_NOTICE` is a public constant
+in this module, so the value's `transportNotice` default *is* that constant rather than a copy of its text. A
+guard counts the occurrences to keep it that way.
+
+**A visible inconsistency, not fixed here:** the Android confirm button says "OK" for an action that writes a
+secret seed into a hardware key, while desktop and iOS say "Export seed to connected key". That predates this
+slice and is a wording decision for the platform owners, not something a text-move should quietly change.
+
+After this slice: **17 visible + 19 hidden = 36** prose literals in 17 files; `compose_*` roster **315 → 320**
+(five new; the dismiss verb reuses `compose_close`, the notice reuses `hardware_copy_warning`).
+
+Evidence: `compile-ui` 411, `compile-desktop` 487 (485 pass, 2 skipped), `run.sh` "All sandbox checks passed.",
+Python **1409** (3 skipped, +11), R stub up to date.
+
+Not evidenced: no Android build, no device, no Xcode, no desktop window. The notice is the longest text in this
+dialog and nothing measures it against a real dialog height in any language.
+
+## Chunk 10z — the unlock screen
+
+This screen already had a value: `UnlockStrings` carried the app title, the password label, "Unlock" and
+"Unlocking…" since before the migration began. The rest of the chrome was hardcoded, so a host that filled in
+those four got a translated title above an English "Create vault" button. The six remaining messages were added
+to that same value rather than to a second one beside it — one screen, one value, and the "first run" half of
+the screen is not a separate screen.
+
+**Appending had to respect a positional call.** The `:ui` adapter builds the value by position:
+
+```kotlin
+UnlockStrings(strings.appTitle, strings.passwordLabel, strings.unlockAction, strings.unlocking)
+```
+
+So the new members go at the end, and a guard pins the first four names in order. Inserting `createNote` after
+`passwordLabel` would have compiled and silently mislabelled three fields.
+
+**This is the first slice with no Android face, and that is the finding.** No Android host renders
+`SharedUnlockScreen`: the phone's unlock is the legacy XML activity with its own translated resources, and the
+only Compose hosts are the desktop window and the iOS app, both English. Writing `compose_unlock_*` names here
+would have created resources for a screen Android never draws, so a guard asserts that no Android source calls
+this composable — if that ever changes, the guard fails and the resources become a real task rather than a
+guess.
+
+**One behaviour left exactly as it was.** The iOS host passes `quickUnlockLabel ?: ""`, i.e. when Swift supplies
+no label the button caption is empty; the shared default "Unlock with security key" never appears there. Making
+the parameter nullable did not change that, because `""` is still a host-supplied non-null value. It is a
+question for the iOS host, not one a text-move should answer, so it is recorded rather than fixed.
+
+After this slice: **13 visible + 18 hidden = 31** prose literals in 16 files; `compose_*` roster stays at
+**320** (no new resources, by design).
+
+Evidence: `compile-ui` 411, `compile-desktop` 487 (485 pass, 2 skipped), `run.sh` "All sandbox checks passed.",
+Python **1418** (3 skipped, +9), R stub up to date.
+
+Not evidenced: no desktop window, no iOS build, no device. Nothing renders the create-vault form at a real window
+height in a longer language, and the empty-caption case above is untested on a device.
+
+## Chunk 10aa — the storage location dialog
+
+Three visible literals and the two label-shaped defaults became five messages. The interesting part is not the
+move, it is **how differently the three hosts answer the same question**:
+
+| host | where the files are | guidance |
+| --- | --- | --- |
+| desktop | a portable folder | `DEFAULT_STORAGE_LOCATION_GUIDANCE`: relocating a folder, `-Dofflineotp.home`, "this dialog does not move files" |
+| Android | private app storage | "app data directory… wrapped key file"; "use password-encrypted backups to move accounts" |
+| iOS | a sandbox container | "the app container…"; "use password-encrypted backups to move to another device" |
+
+Each paragraph is correct for its platform, and a single translated default would be wrong for two of the three.
+So `title` and `guidance` stay **nullable overrides** with the portable-folder text as the fallback, and the
+Android face maps `guidance` onto the phone's own two already-translated resources rather than a new paragraph
+about relocation.
+
+**The two headings are the real fix.** "Current data directory (opened at startup)" and "Managed filenames (not
+all files necessarily exist)" were hardcoded with no Android resource at all, so a localized phone showed
+translated guidance paragraphs under English headings.
+
+**Simplification, not just a move:** the Android face now supplies that guidance pair from the same two
+resources, so both Android openers stopped repeating the `listOf(getString(…), getString(…))` argument. Two
+copies of a two-paragraph list in two activities is exactly the kind of thing that drifts, and a guard now
+asserts the openers no longer carry it.
+
+One census entry had to be *added* rather than removed: the dialog still holds the three paragraphs of
+`DEFAULT_STORAGE_LOCATION_GUIDANCE`, which the value reuses instead of copying (the same arrangement as chunk
+10y's transport notice). The table records 3 for this file, with a comment saying why, so it stays exact instead
+of merely smaller.
+
+After this slice: **10 visible + 17 hidden = 27** prose literals in 16 files; `compose_*` roster **320 → 322**
+(two new headings; the title and close verb reuse `compose_storage_location` and `compose_close`).
+
+Evidence: `compile-ui` 411, `compile-desktop` 487 (485 pass, 2 skipped), `run.sh` "All sandbox checks passed.",
+Python **1430** (3 skipped, +12), R stub up to date.
+
+Not evidenced: no Android build, no device, no Xcode, no desktop window. The Android dialog title is still the
+shorter "Storage location" (`settings_title_storage_location`) while the shared default is "Portable storage
+location"; that difference predates this slice and is left alone.
+
+## Chunk 10ab — the FIDO2 PRF unlock form
+
+Seven strings, and six of them were in the parameter list. This dialog is the reason the second census table
+exists: the narrow pattern counts prose inside `Text(...)` calls, and ten of this dialog's eleven lines were
+defaults in the signature —
+
+```kotlin
+transportNotice: String = "Connect the FIDO2 PRF key…",
+pinLabel: String = "FIDO PIN (optional)",
+confirmLabel: String = "Unlock with enrolled key",
+dismissLabel: String = "Back to password",
+cancelBusyLabel: String = "Cancel attempt",
+busyNotice: String = "Waiting for security key… Cancel abandons this attempt: the PIN is " +
+    "discarded, nothing is unlocked, and password unlock stays available."
+```
+
+All six were invisible to the narrow table; only the title literal was not. `HardwareUnlockStrings` now holds
+all seven, and the parameters stay as nullable overrides because the phone genuinely says different things: it
+passes `hardware_unlock_notice` + `hardware_connect` as one two-paragraph notice and
+`hardware_unlock_button` ("Unlock with security key") as the confirm label, where the shared default says
+"Unlock with enrolled key".
+
+**A concatenation had to be joined.** `busyNotice` was built from two string literals joined across a line break
+in the middle of a sentence. A translator cannot be asked to make two halves meet at a fixed point, so it is one
+message now — and the guard asserts no `" +` split survives.
+
+**The PIN label was reused, not created:** `hardware_fido_pin_hint` already reads exactly "FIDO PIN (optional)"
+and is translated, so creating `compose_hardware_unlock_pin` would have been a second name for one string on the
+same platform.
+
+Two older guards moved with the words: `test_hardware_busy_cancel.py` asserted `cancelBusyLabel: String =
+"Cancel attempt"` and the busy sentence inside the dialog, and `test_shared_ui_feedback.py` asserted
+`Text(text = transportNotice)`. Both now point at the value and at the null-tolerant render.
+
+Adding a required `strings` to `HardwareUnlockComposeView` also broke the sandbox harness, which constructs that
+view positionally with an unattached activity. `Checks.kt` now passes the shared English value explicitly with a
+comment saying why it cannot resolve resources there.
+
+After this slice: **9 visible + 11 hidden = 20** prose literals in 15 files; `compose_*` roster **322 → 328**
+(six new, the PIN label reused).
+
+Evidence: `compile-ui` 411, `compile-desktop` 487 (485 pass, 2 skipped), `run.sh` "All sandbox checks passed.",
+Python **1441** (3 skipped, +11), R stub up to date.
+
+Not evidenced: no Android build, no device, no desktop window. The busy state is unreachable in the desktop unit
+tests, so "Cancel attempt" replacing "Back to password" is verified as source and as a rendered string, never as
+a press on a real key wait.
+
+## Chunk 10ac — the in-flight verbs
+
+Four dialogs take every word from their caller — title, message, button labels — and each held exactly one
+hardcoded verb. They had no `strings` parameter at all, so the verb was the only English in an otherwise fully
+caller-driven dialog:
+
+| dialog | verb |
+| --- | --- |
+| `EntryConfirmationDialog` | "Working…" |
+| `EntryCounterDialog` | "Saving…" |
+| `MultiChoiceSelectionDialog` | "Saving…" |
+| `SharedEntryPinDialog` | "Saving…" |
+| `PreferencesExportDialog` | "Exporting…" |
+
+`SharedProgressStrings` serves all five call sites: these are verbs, not dialog chrome, and the same action should
+read the same way wherever it is reported. Screens that own a full dictionary keep their own `saving`
+(`EmailDialogStrings`, `SharedPasswordEntryStrings`, `SharedCardLayoutStrings`, `SharedManualEntryStrings`,
+`SharedEmailAccountStrings`, `SharedThumbnailPickerStrings`), so the roster now writes "Saving…" three times:
+`compose_progress_saving`, `compose_email_saving`, `compose_thumbnail_picker_saving`. Folding those together is a
+separate question — a screen may want a more specific verb — but the duplication is recorded, not hidden.
+
+**A design that failed, kept as a lesson.** The first attempt avoided touching eleven Android call sites: widening
+`ComposeDialogHost.activity` to `protected` and resolving the value inside each view's `Content()`. It does not
+compile — `:ui` is built *without* the `app` module on its classpath, so an `:ui` source cannot name
+`AndroidSharedProgressStrings`. The parameter is required instead and the Android callers pass it, exactly as every
+earlier slice did; `Checks.kt` and `compile-desktop` both caught the mistake before it reached the suite.
+
+After this slice: **4 visible + 11 hidden = 15** prose literals in 11 files; `compose_*` roster **328 → 331**.
+
+Evidence: `compile-ui` 411, `compile-desktop` 487 (485 pass, 2 skipped), `run.sh` "All sandbox checks passed.",
+Python **1449** (3 skipped, +8), R stub up to date.
+
+Not evidenced: no Android build, no device, no desktop window. Nothing waits on a real save, so the verbs are
+verified as rendered source and as resolved resources, never as a spinner someone watched.
+
+## Chunk 10ad — the OTP code area
+
+The last of the old hardcoded chrome in the code area, and the most interesting of the small slices because two of
+its three literals were *concatenations* rather than sentences:
+
+```kotlin
+text = "${remainingSeconds}s"                                   // countdown unit
+"Code " + displayedToken.toCharArray().joinToString(" ")        // accessibility, in two places
+"Previous token " + previousToken.toCharArray().joinToString(" ")  // accessibility
+```
+
+Each fixed a word order and an absence of space in English. `SharedCodeAreaStrings` carries three formatters
+(`%1$s`, `%1$s`, `%1$ds`) plus the `pinRequired` label, and the digits still arrive already spaced (`1 2 3 4 5 6`)
+because reading them one at a time is a property of the code, not of the language.
+
+**The description was written twice.** `SharedVaultRenderer` built its own `"Code " + digits` for the card and
+`SharedVaultCodeArea` built another as a fallback. Both now call `strings.codeDescription(...)`, so the two
+cannot drift apart.
+
+**This value is threaded through the dictionary that already existed.** `VaultStrings` (jvm host) gained
+`codeDescription`, `previousCodeDescription` and `secondsRemaining`, `AndroidVaultStrings` maps them to the three
+new `compose_code_*` resources, and `VaultComponents` builds the shared value from them for each card. The iOS
+host still takes the defaults: its card text comes from `PortableCardText`, which this slice does not touch.
+
+**A census honesty note.** The remaining entry for `SharedVaultComponents.kt` in the hidden table is a *KDoc
+phrase* — `"time left in this step"` in a doc comment for the countdown ring — not user-visible text. It is
+recorded at 1 with a comment rather than reworded to make the number smaller: the census counts string literals,
+and pretending otherwise would hide its blind spot.
+
+Two guards moved: `test_compose_ui_module.py` and `test_ios_app.py` both asserted the `"Code " + …` concatenation
+in the renderer, which is exactly what changed.
+
+After this slice: **3 visible + 11 hidden = 14** prose literals in 11 files; `compose_*` roster **331 → 334**.
+
+Evidence: `compile-ui` 411, `compile-desktop` 487 (485 pass, 2 skipped), `run.sh` "All sandbox checks passed.",
+Python **1458** (3 skipped, +9), R stub up to date.
+
+Not evidenced: no Android build, no device, no screen reader. Nothing here listens to a TalkBack utterance or
+watches a countdown, so the spacing that makes the digits readable is assumed rather than heard, and the iOS card
+still speaks its description from the defaults.
+
+## Chunk 10ae — the page frame and the first-run counter
+
+Two literals, one per shared frame, and both of them the sort of text a reader stops seeing: the "Back" that
+`SharedPageNavigation` drew above every secondary page, and the `"${step + 1} / $count"` that `SharedSetupShell`
+drew above the first-run wizard.
+
+**Why the back verb mattered.** `SharedPageNavigation` hosts Settings, Tools and every other page that returns to
+the vault. The page *content* inside it had already been migrated, so a translated device showed a translated page
+under an English back button — the one word that tells a user how to leave. `SharedNavigationStrings.back` is a
+single member with an English default, and a page that wants a different word ("Done", "Close") passes its own.
+
+**The counter is a formatter, not a sentence.** `SharedSetupStrings.stepCounter: (Int, Int) -> String` fills
+`%1$d / %2$d` and receives the step *already one-based* — counting from zero is a property of the wizard, not of
+the language — so the call site reads `strings.stepCounter(step + 1, count)`. Back and Next stayed host-supplied:
+the wizard's last step says "Finish" on some platforms and "Next" on others, which no shared default can know.
+
+Both values are threaded from the app: `SettingsOverviewComposeView` and `BackupOverviewComposeView` take
+`navigation` (`AndroidSharedNavigationStrings`, `compose_navigation_back`) and `SetupShellComposeView` takes
+`setup` (`AndroidSharedSetupStrings`, `compose_setup_step_counter`). Two resources, so the roster is
+**334 → 336**.
+
+**A new guard caught a live defect, which is the reason to write it.** The scripted edit that threads
+`strings = navigation` into the three call sites in `ComposeDialogViews.kt` aborted on an earlier assertion and
+therefore wrote nothing; the tree still compiled, because an unused `private val` is only a warning, and `run.sh`
+still passed. `test_page_frame_strings.py` failed two assertions later — the hosts had the value and never passed
+it, so Android was still rendering the English defaults it had just stopped hard-coding. Both call sites now read
+`strings = navigation` / `strings = setup`, and the guard pins the count.
+
+Three older assertions had to move, because each pinned the call shape this slice changed:
+`test_compose_settings_boundary.py` and `test_shared_ui_feedback.py` (twice) asserted
+`SettingsOverviewComposeView(this, ::dispatchSettingsOverviewAction)` and `BackupOverviewComposeView(this)`, which
+now carry the dictionary argument.
+
+After this slice: **1 visible + 11 hidden = 12** prose literals in 9 files; `compose_*` roster **334 → 336**.
+
+Evidence: `compile-ui` 411, `compile-desktop` 487 (485 pass, 2 skipped), `run.sh` "All sandbox checks passed.",
+Python **1465** (3 skipped, +7), R stub up to date.
+
+Not evidenced: no Android build, no device, no RTL device. A right-to-left locale is the case a `/` separator
+formatter exists for, and nothing here renders one — the resource is translatable, the rendering is untested.
+
+## Chunk 10af — the auto-lock timeout rows, and the app's first plurals
+
+The one constant both census tables were blind to. `AutoLockOptions.label` in `:ui-contract` built
+`"Disabled"`, `"1 minute"`, `"30 seconds"` with a hand-written `${seconds / 60} minutes`, and those are the strings
+a user scans before choosing a timeout. It was invisible for a module reason, not a measurement one: the tables scan
+`ui-foundation` for `Text("…")`, and the wording was a function in `:ui-contract`.
+
+**The value now owns the seam and the contract keeps the English.** `AutoLockStrings.durationLabel: (Int) -> String`
+is what the dialog rows and the Android settings row read; its default is `AutoLockOptions::label`, so the five
+branches exist once instead of twice and the desktop and Kotlin/Native hosts still get English without resource
+plumbing. `AutoLockOptions` did not lose its function — it lost its callers on every user-visible surface, which is
+the part the guard pins.
+
+**Android maps it to real plurals.** One string (`compose_auto_lock_disabled`) and the app's **first two `<plurals>`**
+(`compose_auto_lock_minutes`, `compose_auto_lock_seconds`, each with `one`/`other`). The grouping — zero is disabled,
+whole minutes are said in minutes — stays shared, because that is structure; the unit word and its agreement are the
+language's. The quantity passed to the plural is the number the row *shows* (`seconds / 60` for minutes), which is
+the bug a `%1$d minutes` string would have kept.
+
+Two consequences worth recording:
+
+* **The sandbox resources stub grew `getQuantityString`.** It answers with a placeholder id like `getString`, so a
+  check can prove the right plural id was asked for with the right quantity and nothing more. Plural *rules* are not
+  evaluated anywhere in this tree: Russian, Arabic or Welsh agreement is unrendered and unproven. That limit is in
+  the guard's docstring rather than implied away.
+* **The settings screen had a second copy of the problem.** `SettingsActivity` wrote its Auto-lock row subtitle with
+  `AutoLockOptions.label(...)` directly, so even after the dialog was translated the row that opens it stayed
+  English. It now reads `AndroidAutoLockStrings.of(this).durationLabel(...)` — the same value the dialog uses.
+
+One guard was *replaced* rather than deleted: `test_auto_lock_strings.py` had `test_the_option_labels_are_still_shared_english`,
+which asserted the hole on purpose so it could not be forgotten. Its replacement asserts that neither the dialog nor
+the settings row references the contract function, that no shared UI file outside a `*Strings.kt` does, and that the
+default delegates instead of repeating the branches. `test_build_unification.py` pinned
+`AutoLockOptions.label(seconds)` inside the dialog and now pins `strings.durationLabel(seconds)`. The desktop golden
+contract test (`golden/auto-lock-options.json`, shared with the Swift contract) still compares the English wording,
+because that is exactly what the golden is: the default a host without resources gets.
+
+After this slice: **1 visible + 11 hidden = 12** prose literals in 9 files (unchanged — the constant was outside both
+tables); `compose_*` roster **336 → 339** (337 `<string>`, 2 `<plurals>`).
+
+Evidence: `compile-ui` 411, `compile-desktop` 487 (485 pass, 2 skipped), `run.sh` "All sandbox checks passed.",
+Python **1473** (3 skipped, +8), R stub up to date.
+
+Not evidenced: no Android build, no device, no non-English locale. Nothing here shows a plural form being selected —
+the guards show the request, and the agreement itself is assumed.
+
+## Chunk 10ag — the email editors' warning paragraph
+
+The last shared constant the census could not see. `PortableInputBounds.EMAIL_EDIT_WARNING` — a 41-word paragraph
+about edits not being recoverable — was rendered by five shared dialogs (`SharedEmailEditDialog`,
+`SharedEmailPasswordDialog`, `SharedEmailSettingsDialog`, `SharedEmailAccountDialog`, `SharedEmailDetailsDialog`)
+as `Text(PortableInputBounds.EMAIL_EDIT_WARNING)`. Neither table saw it: it is a constant in `:ui-contract`, and
+the dialogs contain no literal at all.
+
+**The paragraph did not get five copies.** The obvious move — one `warning` member in each of the five dialogs'
+values with the English text inlined — would have put one sentence in five dictionaries, which is how two of them
+start to differ. Instead the three values the five dialogs already take (`EmailDialogStrings` covers three of them,
+`SharedEmailAccountStrings` and `SharedEmailDetailsStrings` one each) carry `warning`, and **all three default to
+the contract constant**. One English source, one Android resource (`compose_email_edit_warning`), read by three
+mappers and rendered by five dialogs. A host without resources — the desktop window, Kotlin/Native — renders
+exactly the paragraph it rendered before.
+
+**No host call site changed.** This is the payoff of putting the member on values the dialogs already receive: the
+Android hosts that pass `AndroidEmailDialogStrings.of(context)` / `AndroidSharedEmailAccountStrings` /
+`AndroidEmailDetailsStrings` get the translation without a new parameter anywhere, and `compile-ui` and `run.sh`
+confirm the signatures did not move.
+
+Three guards had to learn a new default shape. Their parity checks read `val x: String = "…"` to compare the
+Kotlin default with the resource text, and `val warning: String = PortableInputBounds.EMAIL_EDIT_WARNING` matches
+none of that; each now resolves constant-referenced defaults by reading the contract and joining its concatenated
+literals. Without that, the new field would have been silently unmapped rather than reported — the same class of
+blind spot the census has, caught this time because the parity tests compare field *sets*.
+
+`test_email_edit_warning.py` is new (9 tests): no dialog references the constant, all five render `strings.warning`,
+all three values declare it with the constant as the default, all three mappers read the one resource, the
+resource still says the same English — including the two quirks that are preserved rather than tidied: the capital
+`If` mid-sentence and the missing full stop at the end. Copy-editing the paragraph is a translation change, not a
+move, and doing it silently inside this slice would have hidden it.
+
+After this slice: **1 visible + 11 hidden = 12** prose literals in 9 files (unchanged — the constant was outside both
+tables); `compose_*` roster **339 → 340** (338 `<string>`, 2 `<plurals>`).
+
+Evidence: `compile-ui` 411, `compile-desktop` 487 (485 pass, 2 skipped), `run.sh` "All sandbox checks passed.",
+Python **1482** (3 skipped, +9), R stub up to date.
+
+Not evidenced: no Android build, no device, no rendered dialog. A 41-word paragraph wraps differently in every
+language, and nothing here measures it against a narrow dialog or a large font.
+
+## Chunk 10ah — the choice button's line, and the empty wide table
+
+The last literal the wide census could see. `EmailChoiceField` — the compact selector used for protocol,
+encryption and the yes/no fields — built its button text itself:
+
+```kotlin
+Text("$label: ${options.firstOrNull { it.first == value }?.second ?: "Unknown ($value)"}")
+```
+
+Two decisions were in that one line: the **colon** (a language may use a full-width one, space it differently, or
+prefer a dash) and the **fallback sentence** "Unknown (…)" for a stored value with no matching option. Both are now
+parameters of the field with English defaults, and the four call sites (three in `SharedEmailEditDialog`, two in
+`SharedEmailAccountDialog`) pass `strings.choiceLine` and `strings.unknownChoice` from the value they already hold.
+`onChange` stays the final parameter, so every call site keeps its trailing lambda.
+
+**The third encryption choice was the other word in the file.** `EMAIL_ENCRYPTION_OPTIONS` held
+`"2" to "None (unencrypted)"` — a sentence in a list no census table counts (it is not a call argument, and at two
+words it is under the prose table's threshold). IMAP, POP3, SSL and STARTTLS are protocol names and are *not*
+translatable, so the constant became `emailEncryptionOptions(noneLabel)` and the sentence is
+`noneUnencrypted` in both values. `EMAIL_ENCRYPTION_OPTIONS` is gone; a name that mixes one sentence with four
+protocol names is a name that invites the wrong edit.
+
+Three resources: `compose_email_choice_line` (`%1$s: %2$s` — two placeholders, because the value travels too),
+`compose_email_unknown_choice` (`Unknown (%1$s)`) and `compose_email_none_unencrypted`. Both mappers map all three.
+`compose_email_choice_line` is the second two-placeholder resource in the roster (the first was the setup step
+counter in 10ae), which is the shape a translator needs when the *order* of label and value is the thing that
+differs.
+
+**The wide census table is now empty.** `test_shared_prose_literals.py`'s `REMAINING` map held
+`vault/EmailChoiceField.kt: 1` and now holds nothing, with a comment saying that an entry re-appearing there is a
+regression. That does not mean the module is done: the second table (`ARGUMENT_PROSE`) still counts 11 helper-shaped
+literals in 8 files, and the KDoc-phrase entry in `SharedVaultComponents` documents the census's own blind spot
+rather than a sentence a user reads.
+
+One guard had to loosen a regex instead of tightening it: `test_shared_email_account_strings.py` matched Android
+mappings with `\{ [a-z]+ ->` (a one-argument formatter), and `choiceLine` takes two. It now matches the lambda head
+loosely. The new `test_email_choice_field.py` (10 tests) checks the field itself: no visible literal, the two
+seams present with English defaults, `onChange` still last, the protocol names untouched, both values declaring
+three members, both dialogs passing them, and both mappers reading the three names.
+
+After this slice: **0 visible + 11 hidden = 11** prose literals in 8 files; `compose_*` roster **340 → 343**
+(341 `<string>`, 2 `<plurals>`).
+
+Evidence: `compile-ui` 411, `compile-desktop` 487 (485 pass, 2 skipped), `run.sh` "All sandbox checks passed.",
+Python **1492** (3 skipped, +10), R stub up to date.
+
+Not evidenced: no Android build, no device, no rendered dropdown. A full-width colon's spacing against a long
+protocol label, and the fallback line for a corrupted stored value, are both unrendered.
+
+## Chunk 10ai — the LinSCP import label, and a constant that was a default all along
+
+Two hidden literals, and they were hidden for two different reasons.
+
+**A Kotlin default that a host could ignore.** `LinScpImportDialog` declared
+`secretLabel: String = "Vault password (blank for unencrypted backups)"`. The design was deliberate — the host
+knows whether it is asking for a vault password, a backup password or a base64 sessions key, and passes its own
+label — but the *fallback* was English in the dialog. It is now `secretLabel: String? = null` with
+`LinScpImportStrings.secretLabel` behind it, the same override-with-a-value shape the auto-lock dialog's background
+label uses: null means "use the value", nothing else. The iOS host keeps passing
+`"Backup password or base64 sessions.key"`, the Android host keeps passing its resolved label, and a host that
+passes nothing now gets a translated default instead of an English one.
+
+**A constant that was a value's default.** `LINSCP_PLAIN_WARNING` sat in `LinScpExportDialog.kt` while
+`LinScpExportStrings.plainWarning` used it as its default. The census counts literals in the shared module outside
+`*Strings.kt`, so the sentence was counted in the wrong file: it is not dialog chrome, it is the value's English.
+It moved to `LinScpExportStrings.kt`, next to the member that defaults to it, with a KDoc note saying why it does
+not go to `:ui-contract` (nothing outside the shared UI reads it). This is the same judgement as 10y and 10aa, run
+the other way: those slices kept a constant in the dialog and recorded the census cost; here the constant had no
+reason to be in the dialog at all.
+
+Two guards moved with it: `test_linscp_export_strings.py` read the constant out of the dialog (and asserted it was
+there exactly once) and now reads it from the value file; `test_lin_scp_import_strings.py` asserted that
+`secretLabel` was *not* in the value, which was the old design recorded as an invariant. It now asserts the
+override-with-default shape instead. `test_linscp_support.py` pinned the warning sentence inside the dialog and now
+pins `Text(strings.plainWarning)` there and the sentence in its value.
+
+After this slice: **0 visible + 9 hidden = 9** prose literals in 6 files; `compose_*` roster **343 → 344**
+(342 `<string>`, 2 `<plurals>`).
+
+Evidence: `compile-ui` 411, `compile-desktop` 487 (485 pass, 2 skipped), `run.sh` "All sandbox checks passed.",
+Python **1492** (3 skipped, unchanged — three assertions moved, none added), R stub up to date.
+
+Not evidenced: no Android build, no device. The two host-supplied labels and the new default are checked as text;
+which one a given platform actually renders is not.
+
+## Chunk 10aj — the settings-export disclosure, and the paragraph Android never translated
+
+`PreferencesExportDialog` took five **defaulted** `String` parameters — `title`, `message`,
+`backupPasswordLabel`, `confirmLabel`, `dismissLabel` — with the English in the signature. That is the shape the
+prose census cannot see (a default is not a call site), and the census was right about the count but the defect was
+worse than "untranslated": the Android host passed a translated title and checkbox label and left the long
+`message` paragraph at its default, so **the one platform with translations was the one showing English**. The
+paragraph says the file is not encrypted and names what is never included; it is the disclosure, not decoration.
+
+`PreferencesExportStrings` holds the five; the dialog takes `strings: PreferencesExportStrings` and the Android
+face is `AndroidPreferencesExportStrings` (four `compose_preferences_export_*` plus `compose_cancel`). The desktop
+window and the iOS host pass nothing and render the defaults, exactly as before.
+
+Two judgement calls worth recording:
+
+* **The checkbox label reuses `preferences_export_with_secrets`**, which is already translated in every locale,
+  rather than minting a new name. That meant changing the default English from "Include saved backup password
+  (plaintext)" to "Include the backup password" — the paragraph above it already says the file is not encrypted, so
+  the parenthetical was carrying water for a sentence that is now translated. The census guard in
+  `test_unreferenced_strings.py` had already listed that name as dead once the activity stopped using it; reusing
+  it is cheaper than deleting a translated sentence and adding an untranslated one.
+* **The host view keeps its `strings` parameter for progress.** `PreferencesExportComposeView` now needs two
+  values, and naming the new one `exportStrings` rather than renaming the progress one kept
+  `test_shared_progress_strings.py`'s count of `private val strings: SharedProgressStrings` at four. Renaming it
+  would have been tidier in isolation and would have made an unrelated guard's number meaningless.
+
+The view's own `title`/`message`/`backupPasswordLabel` parameters are gone: it takes the value and the `detail`
+line the activity composes (`preferences_export_question` + a blank line + `preferences_export_question_detail`).
+That concatenation stays for now — it glues two translated strings with a literal blank line, which is a layout
+decision this slice did not want to change silently.
+
+Four guards moved: `test_preferences_export.py` pinned `preferences_export_with_secrets` inside the activity (now
+in the mapper), `test_email_dialog_strings.py` counts `strings = strings,` in the host file (the new view would have
+made it three), `test_shared_progress_strings.py` counts the progress parameter, and
+`test_unreferenced_strings.py` had to stop calling the reused name dead. The new `test_preferences_export_strings.py`
+(10 tests) covers parity, the four resources, the reused name, the surviving `allowBackupPassword` decision, and
+that neither host without resources names the value.
+
+After this slice: **0 visible + 7 hidden = 7** prose literals in 5 files; `compose_*` roster **344 → 345**
+(343 `<string>`, 2 `<plurals>`).
+
+Evidence: `compile-ui` 411, `compile-desktop` 487 (485 pass, 2 skipped), `run.sh` "All sandbox checks passed.",
+Python **1502** (3 skipped, +10), R stub up to date.
+
+Not evidenced: no Android build, no device, no desktop window. The disclosure paragraph now travels through a
+resource; how it wraps beside the two-line question the activity supplies above it is unmeasured.
+
+## Chunk 10ak — the last two "deliberate" census entries turn out not to be deliberate
+
+Two constants had been recorded, twice, as prose kept in a dialog on purpose: `DEFAULT_HARDWARE_COPY_NOTICE` in
+`HardwareCopyDialog.kt` and `DEFAULT_STORAGE_LOCATION_GUIDANCE` in `StorageLocationDialog.kt`. Both were described as
+"a shared constant the value reuses", and both were counted at 1 and 3 in the hidden table for several slices.
+
+The description was accurate and the conclusion was not. A constant whose only reader is a `*Strings.kt` default **is
+a value's English** — that is the definition of the file the census excludes. 10ai had already made the same
+observation for `LINSCP_PLAIN_WARNING` and moved it; these two stayed behind only because their entries had been
+written down early and read as settled. They moved the same way:
+
+* `DEFAULT_HARDWARE_COPY_NOTICE` → `HardwareCopyStrings.kt`, next to `transportNotice` that defaults to it;
+* `DEFAULT_STORAGE_LOCATION_GUIDANCE` → `StorageLocationStrings.kt`, next to `guidance`.
+
+Nothing else changed: same names, same package, same defaults, same rendering (`transportNotice ?: strings.transportNotice`
+and `guidance ?: strings.guidance`). No resource was added — these two already map to translated names on Android.
+
+Three guards needed retargeting, all of them for the same reason (they pinned the sentence where it used to live):
+`test_hardware_copy_strings.py` (asserted the paragraph in the dialog, now asserts it once in the value and not at
+all in the dialog), `test_storage_location_strings.py` (asserted three prose hits in the dialog, now zero, plus a
+`field_names()` helper that crashed on a `val` with no annotated type) and `test_compose_ui_module.py` (pinned
+"Cancellation cannot undo" and "data subfolder is appended automatically" in the dialogs).
+
+After this slice: **0 visible + 3 hidden = 3** prose literals in 3 files — one title default and two KDoc phrases;
+`compose_*` roster **345** (343 `<string>`, 2 `<plurals>`, unchanged).
+
+Evidence: `compile-ui` 411, `compile-desktop` 487 (485 pass, 2 skipped), `run.sh` "All sandbox checks passed.",
+Python **1502** (3 skipped, unchanged), R stub up to date.
+
+Not evidenced: no Android build, no device, no desktop window. The paragraphs render exactly as before; only their
+home moved.
+
+## Chunk 10al — the last real hidden literal, and the end of the census
+
+`EntryCopyDialog` declared `title: String = "Choose what to copy"` and `cancelLabel: String = "Cancel"`. Both were
+overrides in practice: Android and iOS pass the title and the dismiss verb from the same payload that supplies the
+rows, so the defaults were unreachable from a translated host — and invisible to the census, which counts call sites
+and body literals, not default arguments.
+
+`EntryCopyStrings` holds both and the parameters are now nullable (`title ?: strings.title`), the same
+override-with-a-value shape as `LinScpImportStrings.secretLabel` and `AutoLockStrings.durationLabel`. No Android
+mapper: the Android host resolves both from its payload, so a resource for the dialog's fallback wording would have
+had no reader. The desktop window, which passes neither, renders exactly what it rendered before.
+
+**With that the census is empty of user-visible prose.** Two entries remain in `ARGUMENT_PROSE` —
+`HideableDialog.kt` and `SharedVaultComponents.kt` — and both are KDoc phrases the expression quotes while explaining
+something ("a *don't show again* toggle", "time left in this step"). They stay recorded rather than reworded: making
+the number smaller by editing documentation would hide the census's blind spot instead of documenting it. Every
+remaining English sentence a user can read in the shared module now arrives through a value.
+
+New guard `test_entry_copy_strings.py` (6 tests): the value carries both words, the dialog keeps no signature
+wording, both fallbacks point at the value, no visible literal survives, Android and iOS still supply their payload
+wording, and the desktop deliberately takes the default.
+
+After this slice: **0 visible + 2 hidden = 2** prose literals in 2 files (both KDoc phrases); `compose_*` roster
+**345** (343 `<string>`, 2 `<plurals>`, unchanged — this slice needed no resource).
+
+Evidence: `compile-ui` 411, `compile-desktop` 487 (485 pass, 2 skipped), `run.sh` "All sandbox checks passed.",
+Python **1509** (3 skipped, +7), R stub up to date.
+
+Not evidenced: no Android build, no device, no desktop window. And the census's own limits are unchanged: it counts
+literals, not sentences, and it cannot see a default argument, which is why four of this run's slices came from
+constants and defaults rather than from the tables.

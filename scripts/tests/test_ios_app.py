@@ -101,8 +101,8 @@ class IosAppTest(unittest.TestCase):
 
     def test_hardware_transport_capabilities_are_separate_and_native_dependencies_are_noticed(self):
         dialog = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/unlock/HardwareTransportDialog.kt").read_text()
-        self.assertIn('"Use NFC", enabled = !busy && nfcAvailable', dialog)
-        self.assertIn('"Use USB-C", enabled = !busy && usbAvailable', dialog)
+        self.assertIn("strings.useNfc, enabled = !busy && nfcAvailable", dialog)
+        self.assertIn("strings.useUsb, enabled = !busy && usbAvailable", dialog)
         self.assertIn("if (busy || (if (usb) !usbAvailable else !nfcAvailable)) return", dialog)
         host = app_sources()["ComposeUnlockHost.swift"]
         self.assertIn("nfcAvailable: HardwareNativeOperation.supportsNFC", host)
@@ -258,7 +258,9 @@ class IosAppTest(unittest.TestCase):
         self.assertIn("initialFolder = automaticBackupFolder", compose)
         self.assertIn("initialMinutes = automaticBackupMinutes, initialRetention = automaticBackupRetention", compose)
         dialog = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/AutomaticBackupDialog.kt").read_text()
-        self.assertIn('Text("Destination: $initialFolder")', dialog)
+        self.assertIn("Text(strings.destinationLine(initialFolder))", dialog)
+        wording = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/AutomaticBackupDialogStrings.kt").read_text()
+        self.assertIn('"Destination: $folder"', wording)
         self.assertIn('var password by remember(inputKey) { mutableStateOf("") }', dialog)
         self.assertIn('var confirmation by remember(inputKey) { mutableStateOf("") }', dialog)
 
@@ -875,14 +877,21 @@ class IosAppTest(unittest.TestCase):
         self.assertFalse((SOURCES / "CodeFormat.swift").exists())
 
         renderer = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/PortableVaultScreen.kt").read_text(encoding="utf-8") + card_render_chain()
-        self.assertIn('"Code " + it.toCharArray().joinToString(" ")', renderer)
+        self.assertIn('strings.codeDescription(token.toCharArray().joinToString(" "))', renderer)
+        self.assertIn('val codeDescription: (String) -> String = { spaced -> "Code $spaced" }',
+                      (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/"
+                               "SharedCodeAreaStrings.kt").read_text(encoding="utf-8"))
         self.assertIn('if (card.hasCode) "Copy Token" else "Copy"', renderer)
         self.assertIn('command("edit", "Edit")', renderer)
         self.assertNotIn('onCard(card.index, "details")', renderer)
         self.assertNotIn('onCard(card.index, "more")', renderer)
-        for expected in ("Add an entry", "Backups and links", "Settings", "Lock the vault",
-                         "How selected tags combine", "Clear the search and tag filters"):
-            self.assertIn(f'contentDescription = "{expected}"', renderer, f"{expected} lost its label")
+        wording = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/PortableVaultScreenStrings.kt").read_text()
+        for expected, field in (("Add an entry", "addEntryDescription"), ("Backups and links", "backupsDescription"),
+                                ("Settings", "settings"), ("Lock the vault", "lockDescription"),
+                                ("How selected tags combine", "tagRuleDescription"),
+                                ("Clear the search and tag filters", "clearDescription")):
+            self.assertIn(f'"{expected}"', wording, f"{expected} lost its label")
+            self.assertIn("contentDescription = strings." + field, renderer, f"{field} lost its use")
         # No icon-only native button survives: the shared renderer labels every control in text.
         host = (SOURCES / "ComposeVaultHost.swift").read_text(encoding="utf-8")
         self.assertNotIn("Image(systemName", host)

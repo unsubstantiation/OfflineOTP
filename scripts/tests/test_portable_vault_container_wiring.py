@@ -80,7 +80,8 @@ class PortableVaultContainerWiringTest(unittest.TestCase):
     def test_migration_is_discoverable_and_separate_from_export_password(self):
         shared = source("ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/EncryptedExportDialog.kt")
         self.assertIn("onMigrateAndSnapshot", shared)
-        self.assertIn("Current vault recovery password", shared)
+        # The label is a host-resolved message now; the field still exists next to the migration action.
+        self.assertIn("Text(strings.currentRecoveryPassword)", shared)
         self.assertIn("val current = recoveryPassword; clear(); onMigrateAndSnapshot(current)", shared)
         android = source("app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/BackupActivity.kt")
         self.assertIn("onMigrateAndSnapshot =", android)

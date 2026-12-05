@@ -46,7 +46,8 @@ fun SharedPasswordEntryDialog(
     onViewDetails: (() -> Unit)? = null,
     onExportArchive: (() -> Unit)? = null,
     onDelete: (() -> Unit)? = null,
-    busy: Boolean = false
+    busy: Boolean = false,
+    strings: SharedPasswordEntryStrings = SharedPasswordEntryStrings()
 ) {
     var revealPassword by remember(inputKey) { mutableStateOf(false) }
     var pickingThumbnail by remember(inputKey) { mutableStateOf(false) }
@@ -68,9 +69,9 @@ fun SharedPasswordEntryDialog(
         title = {
             Text(
                 text = when {
-                    !editing -> "Add password"
-                    input.archiveMode -> "Edit password archive"
-                    else -> "Edit password"
+                    !editing -> strings.addTitle
+                    input.archiveMode -> strings.editArchiveTitle
+                    else -> strings.editTitle
                 }
             )
         },
@@ -90,19 +91,19 @@ fun SharedPasswordEntryDialog(
                     if (!editing) {
                         if (onSwitchToManual != null) {
                             ForestTextAction(
-                                text = "OTP, note, or key",
+                                text = strings.switchToManual,
                                 onClick = { clearState(); onSwitchToManual() }
                             )
                         }
                         if (onSwitchToEmail != null) {
                             ForestTextAction(
-                                text = "Email account",
+                                text = strings.switchToEmail,
                                 onClick = { clearState(); onSwitchToEmail() }
                             )
                         }
                         if (onSwitchToUriImport != null) {
                             ForestTextAction(
-                                text = "Import otpauth:// link",
+                                text = strings.switchToUriImport,
                                 onClick = { clearState(); onSwitchToUriImport() }
                             )
                         }
@@ -110,29 +111,29 @@ fun SharedPasswordEntryDialog(
                             enabled = !busy,
                             value = input.issuer,
                             onValueChange = { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) input = input.copy(issuer = it) },
-                            label = { Text(text = "Title / Issuer (optional)") }
+                            label = { Text(text = strings.issuerField) }
                         )
                         OutlinedTextField(
                             enabled = !busy,
                             value = input.url,
                             onValueChange = { if (it.length <= maxFieldChars) input = input.copy(url = it) },
-                            label = { Text(text = "URL") }
+                            label = { Text(text = strings.urlField) }
                         )
                         OutlinedTextField(
                             enabled = !busy,
                             value = input.username,
                             onValueChange = { if (it.length <= maxFieldChars) input = input.copy(username = it) },
-                            label = { Text(text = "Username") }
+                            label = { Text(text = strings.usernameField) }
                         )
                         OutlinedTextField(
                             enabled = !busy,
                             value = input.password,
                             onValueChange = { if (it.length <= maxFieldChars) input = input.copy(password = it) },
-                            label = { Text(text = "Password") },
+                            label = { Text(text = strings.passwordField) },
                             visualTransformation = if (revealPassword) VisualTransformation.None else PasswordVisualTransformation()
                         )
                         ForestTextAction(
-                            text = if (revealPassword) "Hide password" else "Show password",
+                            text = if (revealPassword) strings.hidePassword else strings.showPassword,
                             onClick = { revealPassword = !revealPassword }
                         )
                         OutlinedTextField(
@@ -140,35 +141,35 @@ fun SharedPasswordEntryDialog(
                             value = input.note,
                             onValueChange = { if (it.length <= maxFieldChars) input = input.copy(note = it) },
                             singleLine = false,
-                            label = { Text(text = "Note (optional)") }
+                            label = { Text(text = strings.noteField) }
                         )
                     } else if (input.archiveMode) {
-                        Text(text = "Archive size: ${input.archiveSizeBytes} bytes")
+                        Text(text = strings.archiveSize(input.archiveSizeBytes))
                         OutlinedTextField(
                             enabled = !busy,
                             value = input.issuer,
                             onValueChange = { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) input = input.copy(issuer = it) },
-                            label = { Text(text = "Issuer") }
+                            label = { Text(text = strings.issuerOnlyField) }
                         )
                         OutlinedTextField(
                             enabled = !busy,
                             value = input.label,
                             onValueChange = { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) input = input.copy(label = it) },
-                            label = { Text(text = "Account") }
+                            label = { Text(text = strings.accountField) }
                         )
                     } else if (input.customColumnsMode) {
-                        Text(text = "Leave password fields blank to keep stored values.")
+                        Text(text = strings.blankFieldsNote)
                         OutlinedTextField(
                             enabled = !busy,
                             value = input.issuer,
                             onValueChange = { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) input = input.copy(issuer = it) },
-                            label = { Text(text = "Issuer") }
+                            label = { Text(text = strings.issuerOnlyField) }
                         )
                         OutlinedTextField(
                             enabled = !busy,
                             value = input.label,
                             onValueChange = { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) input = input.copy(label = it) },
-                            label = { Text(text = "Account") }
+                            label = { Text(text = strings.accountField) }
                         )
                         input.extraFields.forEachIndexed { idx, field ->
                             val isSecret = field.kind == PortableEmailField.KIND_SECRET
@@ -185,7 +186,7 @@ fun SharedPasswordEntryDialog(
                                     }
                                 },
                                 label = {
-                                    Text(text = if (isSecret) "${field.name} (blank keeps stored value)" else field.name)
+                                    Text(text = if (isSecret) strings.secretFieldLabel(field.name) else field.name)
                                 },
                                 visualTransformation = if (isSecret && !revealPassword) {
                                     PasswordVisualTransformation()
@@ -195,32 +196,32 @@ fun SharedPasswordEntryDialog(
                             )
                         }
                         ForestTextAction(
-                            text = if (revealPassword) "Hide password" else "Show password",
+                            text = if (revealPassword) strings.hidePassword else strings.showPassword,
                             onClick = { revealPassword = !revealPassword }
                         )
                     } else {
-                        Text(text = "Leave password blank to keep it. Other stored columns, including notes and GUIDs, are preserved.")
+                        Text(text = strings.keepBlankNote)
                         OutlinedTextField(
                             enabled = !busy,
                             value = input.url,
                             onValueChange = { if (it.length <= maxFieldChars) input = input.copy(url = it) },
-                            label = { Text(text = "URL") }
+                            label = { Text(text = strings.urlField) }
                         )
                         OutlinedTextField(
                             enabled = !busy,
                             value = input.username,
                             onValueChange = { if (it.length <= maxFieldChars) input = input.copy(username = it) },
-                            label = { Text(text = "Username") }
+                            label = { Text(text = strings.usernameField) }
                         )
                         OutlinedTextField(
                             enabled = !busy,
                             value = input.password,
                             onValueChange = { if (it.length <= maxFieldChars) input = input.copy(password = it) },
-                            label = { Text(text = "Password (blank keeps stored value)") },
+                            label = { Text(text = strings.passwordKeepBlankField) },
                             visualTransformation = if (revealPassword) VisualTransformation.None else PasswordVisualTransformation()
                         )
                         ForestTextAction(
-                            text = if (revealPassword) "Hide password" else "Show password",
+                            text = if (revealPassword) strings.hidePassword else strings.showPassword,
                             onClick = { revealPassword = !revealPassword }
                         )
                         input.extraFields.forEachIndexed { idx, field ->
@@ -251,21 +252,21 @@ fun SharedPasswordEntryDialog(
                             }
                         },
                         singleLine = false,
-                        label = { Text(text = "Tags (one per line)") }
+                        label = { Text(text = strings.tagsField) }
                     )
                     if (thumbnailNames.isNotEmpty() || artworkPicker != null) {
                         val artworkSummary = input.thumbnail.ifEmpty {
-                            if (editing) "Keep current" else "Automatic from issuer"
+                            if (editing) strings.keepCurrent else strings.automaticFromIssuer
                         }
-                        Text(text = "Artwork: $artworkSummary")
+                        Text(text = strings.artworkLine(artworkSummary))
                         ForestTextAction(
-                            text = "Choose artwork",
+                            text = strings.chooseArtwork,
                             onClick = { pickingThumbnail = true }
                         )
                     }
                     if (editing && onManageTags != null) {
                         ForestTextAction(
-                            text = "Manage tags",
+                            text = strings.manageTags,
                             onClick = {
                                 input = PortablePasswordEditDraft()
                                 revealPassword = false
@@ -275,7 +276,7 @@ fun SharedPasswordEntryDialog(
                     }
                     if (editing && !input.archiveMode && onViewDetails != null) {
                         ForestTextAction(
-                            text = "View details",
+                            text = strings.viewDetails,
                             onClick = {
                                 input = PortablePasswordEditDraft()
                                 revealPassword = false
@@ -285,7 +286,7 @@ fun SharedPasswordEntryDialog(
                     }
                     if (editing && input.archiveMode && onExportArchive != null) {
                         ForestTextAction(
-                            text = "Export archive",
+                            text = strings.exportArchive,
                             onClick = {
                                 input = PortablePasswordEditDraft()
                                 revealPassword = false
@@ -295,7 +296,7 @@ fun SharedPasswordEntryDialog(
                     }
                     if (editing && onDelete != null) {
                         ForestTextAction(
-                            text = "Delete",
+                            text = strings.delete,
                             color = ForestPalette.warning,
                             onClick = {
                                 input = PortablePasswordEditDraft()
@@ -304,16 +305,12 @@ fun SharedPasswordEntryDialog(
                             }
                         )
                     }
-                    if (busy) Text(text = "Saving…")
+                    if (busy) Text(text = strings.saving)
                     if (errorText != null) {
                         SharedStatusMessage(errorText)
                     } else if (failed) {
                         SharedStatusMessage(
-                            if (editing) {
-                                "Could not update the password entry. Check the fields and vault storage. Re-enter any new password to retry."
-                            } else {
-                                "Could not add the password entry. Check the fields and vault storage. Re-enter the password to retry."
-                            }
+                            if (editing) strings.updateFailed else strings.addFailed
                         )
                     }
                 }
@@ -321,7 +318,7 @@ fun SharedPasswordEntryDialog(
         },
         confirmButton = {
             ForestTextAction(
-                text = if (editing) "Save" else "Add",
+                text = if (editing) strings.save else strings.add,
                 enabled = !busy && !pickingThumbnail && (editing || canCreate),
                 onClick = {
                     val submitted = input
@@ -331,13 +328,13 @@ fun SharedPasswordEntryDialog(
                 }
             )
         },
-        dismissButton = { ForestTextAction(text = "Cancel", onClick = { dismiss() }) }
+        dismissButton = { ForestTextAction(text = strings.cancel, onClick = { dismiss() }) }
     )
     if (pickingThumbnail && artworkPicker == null && thumbnailNames.isNotEmpty()) {
         SharedThumbnailPickerDialog(
             selected = input.thumbnail,
             catalogNames = thumbnailNames,
-            unchangedLabel = if (editing) "Keep current artwork" else "Automatic from issuer",
+            unchangedLabel = if (editing) strings.keepCurrentArtwork else strings.automaticFromIssuer,
             artwork = artwork,
             onSelect = { chosen ->
                 input = input.copy(thumbnail = if (editing) chosen.ifEmpty { initial.thumbnail } else chosen)

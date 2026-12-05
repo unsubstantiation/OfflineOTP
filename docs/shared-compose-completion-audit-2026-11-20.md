@@ -1,5 +1,11 @@
 # Shared Compose completion audit — 2026-11-20
 
+> **Superseded.** Read at `9b12eef`; the tree has moved. For the current state use
+> [What remains for the shared Compose codebase](shared-compose-remaining-audit-2026-11-20.md)
+> (`59a5520`), which also corrects this page's P1 verdict and its 614-line `surfaceState` figure.
+> This page is kept because the P1–P9 evidence at that revision is still what the later work was
+> planned against.
+
 Reviewed revision: `9b12eef` (merge of PR #198 into `master`), branch `arena/8aa6eb32`.
 This is a source audit: counts, anchors and ownership read out of the tree at that revision.
 It is not a native build, a device run or a screenshot comparison, and it does not re-certify

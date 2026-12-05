@@ -8469,8 +8469,11 @@ fun main() {
             { "AutoLockOptions.DEFAULT_SECONDS must be 600" })
         expect(600 in com.fairuniversal.offlineotp.ui.vault.AutoLockOptions.seconds,
             { "AutoLockOptions.seconds must include 600" })
-        expect(com.fairuniversal.offlineotp.ui.vault.AutoLockOptions.label(600) == "10 minutes",
-            { "AutoLockOptions.label(600) must be 10 minutes" })
+        val durationLabel = com.fairuniversal.offlineotp.ui.vault.AutoLockStrings().durationLabel
+        expect(durationLabel(600) == "10 minutes", { "the shared default must say 10 minutes" })
+        expect(durationLabel(60) == "1 minute" && durationLabel(1) == "1 second" &&
+            durationLabel(0) == "Disabled" && durationLabel(90) == "90 seconds",
+            { "the shared default must keep the singular forms and the disabled row" })
 
         val fixture = SettingsFixture()
         fixture.seed(R.string.settings_key_auth, "password")
@@ -9378,7 +9381,7 @@ fun main() {
     check("Shared backup overview honors disabled, busy and closed frames and Android picker state") {
         val fixture = SettingsFixture()
         val selected = arrayListOf<String>()
-        val view = com.fairuniversal.offlineotp.ui.host.BackupOverviewComposeView(fixture.context) { selected.add(it) }
+        val view = com.fairuniversal.offlineotp.ui.host.BackupOverviewComposeView(fixture.context, com.fairuniversal.offlineotp.ui.vault.SharedNavigationStrings()) { selected.add(it) }
         val groups = listOf(com.fairuniversal.offlineotp.ui.portable.PortableToolGroup("Backup", listOf(
             com.fairuniversal.offlineotp.ui.portable.PortableToolItem(key = "backup", label = "Backup"),
             com.fairuniversal.offlineotp.ui.portable.PortableToolItem(key = "restore", label = "Restore", enabled = false),
@@ -9401,7 +9404,7 @@ fun main() {
         activity.settings = fixture.settings
         val type = com.fairuniversal.offlineotp.Activities.BackupActivity::class.java
         fun field(name: String) = type.getDeclaredField(name).apply { isAccessible = true }
-        val frameView = com.fairuniversal.offlineotp.ui.host.BackupOverviewComposeView(fixture.context) {}
+        val frameView = com.fairuniversal.offlineotp.ui.host.BackupOverviewComposeView(fixture.context, com.fairuniversal.offlineotp.ui.vault.SharedNavigationStrings()) {}
         field("backupOverview").set(activity, frameView)
         val publish = type.getDeclaredMethod("publishBackupOverview").apply { isAccessible = true }
         val dispatch = type.getDeclaredMethod("dispatchBackupOverviewAction", String::class.java).apply { isAccessible = true }
@@ -9493,9 +9496,11 @@ fun main() {
         var submissions = 0
         var cancellations = 0
         var supplied = ""
+        // The harness passes the shared English value: this activity is never attached, so it has no resources.
         fun host() = com.fairuniversal.offlineotp.ui.host.HardwareUnlockComposeView(
             activity, "USB/NFC", "FIDO PIN", "Unlock", null,
-            { pin -> submissions++; supplied = String(pin) }, { cancellations++ })
+            { pin -> submissions++; supplied = String(pin) }, { cancellations++ },
+            com.fairuniversal.offlineotp.ui.unlock.HardwareUnlockStrings())
         val first = host()
         val pin = "123456".toCharArray()
         first.submitPin(pin)
@@ -9573,7 +9578,7 @@ fun main() {
         fun field(name: String) = type.getDeclaredField(name).apply { isAccessible = true }
         val dispatch = type.getDeclaredMethod("dispatchSettingsOverviewAction", String::class.java).apply { isAccessible = true }
         val publish = type.getDeclaredMethod("publishSettingsOverview").apply { isAccessible = true }
-        val overview = com.fairuniversal.offlineotp.ui.host.SettingsOverviewComposeView(activity) { dispatch.invoke(activity, it) }
+        val overview = com.fairuniversal.offlineotp.ui.host.SettingsOverviewComposeView(activity, { dispatch.invoke(activity, it) }, com.fairuniversal.offlineotp.ui.vault.SharedNavigationStrings())
         field("settingsOverview").set(activity, overview)
         val key = SecretKeySpec(ByteArray(32) { 12 }, "AES")
         val unlock = VaultSession.beginUnlock()
@@ -9999,7 +10004,8 @@ fun main() {
         var imports = 0
         var cancellations = 0
         fun prompt() = com.fairuniversal.offlineotp.ui.host.PreferencesImportComposeView(
-            android.app.Activity(), 1, 0, "Apply", { imports++ }, { cancellations++ })
+            android.app.Activity(), 1, 0, "Apply", { imports++ }, { cancellations++ },
+            com.fairuniversal.offlineotp.ui.vault.PreferencesImportStrings())
         val accepted = prompt()
         accepted.confirm(); accepted.confirm(); accepted.cancel()
         expect(imports == 1 && cancellations == 0, { "import confirmation replayed" })
@@ -10150,7 +10156,8 @@ fun main() {
 
     check("About feedback replacement and close reject stale dismissal and publication") {
         val page = com.fairuniversal.offlineotp.ui.host.AboutScreenComposeView(
-            android.app.Activity(), "fixture", emptyList(), emptyList(), { true }, {}, {})
+            android.app.Activity(), "fixture", emptyList(), emptyList(), { true }, {}, {},
+            com.fairuniversal.offlineotp.ui.vault.AboutStrings())
         val field = page.javaClass.getDeclaredField("notice\$delegate").apply { isAccessible = true }
         fun message() = (field.get(page) as androidx.compose.runtime.MutableState<String>).value
         val old = page.showNotice("Copied")
@@ -10212,13 +10219,15 @@ fun main() {
     check("Email import password bridge permits failure retry but rejects consumed and dismissed reads") {
         var reads = 0
         val page = com.fairuniversal.offlineotp.ui.host.EmailImportPasswordComposeView(
-            android.app.Activity(), { reads++; reads >= 2 }, {})
+            android.app.Activity(), { reads++; reads >= 2 }, {},
+            com.fairuniversal.offlineotp.ui.vault.EmailImportStrings())
         page.readPassword("wrong")
         page.readPassword("correct")
         page.readPassword("duplicate")
         expect(reads == 2, { "email password form replayed success or blocked failure retry" })
         val closed = com.fairuniversal.offlineotp.ui.host.EmailImportPasswordComposeView(
-            android.app.Activity(), { reads++; true }, {})
+            android.app.Activity(), { reads++; true }, {},
+            com.fairuniversal.offlineotp.ui.vault.EmailImportStrings())
         closed.dismiss(); closed.readPassword("late")
         expect(reads == 2, { "dismissed email form dispatched password" })
     }
@@ -10241,7 +10250,7 @@ fun main() {
     }
 
     check("Backup feedback rejects stale dismissals and closed-host publication") {
-        val page = com.fairuniversal.offlineotp.ui.host.BackupOverviewComposeView(Context()) {}
+        val page = com.fairuniversal.offlineotp.ui.host.BackupOverviewComposeView(Context(), com.fairuniversal.offlineotp.ui.vault.SharedNavigationStrings()) {}
         val field = page.javaClass.getDeclaredField("notice\$delegate").apply { isAccessible = true }
         fun message() = (field.get(page) as androidx.compose.runtime.MutableState<String>).value
         val first = page.showNotice("Picker failed")
@@ -10257,7 +10266,8 @@ fun main() {
     }
 
     check("Shared Settings feedback rejects stale expiry, repeated-message dismissals and closed updates") {
-        val page = com.fairuniversal.offlineotp.ui.host.SettingsOverviewComposeView(Context()) { }
+        val page = com.fairuniversal.offlineotp.ui.host.SettingsOverviewComposeView(Context(), { },
+            com.fairuniversal.offlineotp.ui.vault.SharedNavigationStrings())
         val field = page.javaClass.getDeclaredField("notice\$delegate").apply { isAccessible = true }
         fun message(): String = (field.get(page) as androidx.compose.runtime.MutableState<String>).value
         val old = page.showNotice("Save failed")
@@ -10284,7 +10294,8 @@ fun main() {
         expect(wizard.contentView is com.fairuniversal.offlineotp.ui.host.SetupShellComposeView,
             { "wizard still mounts the native library controls" })
         val moves = mutableListOf<Int>()
-        val host = com.fairuniversal.offlineotp.ui.host.SetupShellComposeView(Context(), View(), 5, "Back", "Next") { moves.add(it) }
+        val host = com.fairuniversal.offlineotp.ui.host.SetupShellComposeView(Context(), View(), 5, "Back", "Next",
+            com.fairuniversal.offlineotp.ui.unlock.SharedSetupStrings()) { moves.add(it) }
         host.navigate(-1); host.navigate(5); host.navigate(1)
         expect(moves == listOf(1), { "invalid shell direction was dispatched" })
         host.render(3); host.navigate(-1)

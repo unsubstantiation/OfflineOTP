@@ -13,24 +13,25 @@ import com.fairuniversal.offlineotp.ui.portable.PortableInputBounds
 
 @Composable
 fun EmailImportDialog(inputKey: Any, busy: Boolean, count: Int?, failed: Boolean,
-                      onRead: (String) -> Unit, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+                      onRead: (String) -> Unit, onConfirm: () -> Unit, onDismiss: () -> Unit,
+                      strings: EmailImportStrings = EmailImportStrings()) {
     var password by remember(inputKey) { mutableStateOf("") }
     fun dismiss() { password = ""; onDismiss() }
-    AlertDialog(onDismissRequest = { dismiss() }, title = { Text(text = "Import FairEmail backup") },
+    AlertDialog(onDismissRequest = { dismiss() }, title = { Text(text = strings.title) },
         text = { ScrollableDialogBody {
-            Text(text = "Import accounts and their SMTP identities from a FairEmail JSON, gzip or encrypted backup. The source file is not changed or deleted. Maximum file size: 8 MiB.")
+            Text(text = strings.note)
             if (count == null) OutlinedTextField(value = password,
                 onValueChange = { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) password = it }, enabled = !busy,
-                singleLine = true, label = { Text(text = "Backup password (blank for unencrypted files)") },
+                singleLine = true, label = { Text(text = strings.passwordField) },
                 visualTransformation = PasswordVisualTransformation())
-            if (busy) Text(text = "Reading FairEmail backup…")
-            if (count != null) Text(text = "$count accounts ready. Import merges them into this vault, skipping identical accounts. Current entries are not replaced.")
-            if (failed) SharedStatusMessage("Could not import the backup. Check the password, format, file size, vault capacity and storage. Re-enter the password to retry.")
+            if (busy) Text(text = strings.reading)
+            if (count != null) Text(text = strings.readyLine(count))
+            if (failed) SharedStatusMessage(strings.failure)
         } },
-        confirmButton = { ForestTextAction(text = if (count == null) "Read backup" else "Import", enabled = !busy,
+        confirmButton = { ForestTextAction(text = if (count == null) strings.readAction else strings.importAction, enabled = !busy,
             onClick = {
                 if (count != null) onConfirm()
                 else { val submitted = password; password = ""; onRead(submitted) }
             }) },
-        dismissButton = { ForestTextAction(text = "Cancel", onClick = { dismiss() }) })
+        dismissButton = { ForestTextAction(text = strings.cancel, onClick = { dismiss() }) })
 }

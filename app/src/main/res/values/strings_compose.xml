@@ -187,4 +187,254 @@
     <string name="compose_backup_choose_to_replace">Choose backup to replace entries</string>
     <string name="compose_backup_choose_to_merge">Choose backup to merge</string>
     <string name="compose_backup_intro_password_hint">Enter the password used to encrypt this backup. Your selected Android vault authentication remains unchanged.</string>
+    <string name="compose_backup_export_title">Export encrypted backup</string>
+    <string name="compose_backup_export_description">Protect the full vault with a backup password. It cannot be recovered if forgotten. Existing files will not be overwritten.</string>
+    <string name="compose_backup_full_vault_copy_note">Full vault copy: copies the saved encrypted vault file unchanged. Recover it using the vault recovery password, not a separate backup password. Includes all saved entries, not device settings or local unlock credentials. Legacy vaults must be migrated first.</string>
+    <string name="compose_backup_save_full_vault_copy">Save full vault copy</string>
+    <string name="compose_backup_migrate_legacy_first">Migrate a legacy password vault first</string>
+    <string name="compose_backup_migrate_note">Enter the current vault password. Migration preserves the password and entries, keeps original bytes in the local rollback file, and makes future full-file copies independently recoverable. A device-only vault must first be switched to password authentication and password encryption in Settings. Cancel stops pending work; an atomic promotion already started may finish.</string>
+    <string name="compose_backup_current_recovery_password">Current vault recovery password</string>
+    <string name="compose_backup_migrate_and_save">Migrate and save full vault copy</string>
+    <string name="compose_backup_or_separate_export">Or create a separate password-encrypted export:</string>
+    <string name="compose_backup_confirm_password_field">Confirm password</string>
+    <string name="compose_backup_export_working">Working… Cancel or lock stops pending work; a file write already started may finish.</string>
+    <string name="compose_backup_export_action">Export</string>
+    <!-- The shared OATH security-key dialogs (`HardwareOathDialogStrings`). -->
+    <string name="compose_oath_title">OATH security key</string>
+    <string name="compose_oath_intro_note">Connect one PC/SC-compatible key. No secrets are imported into the vault. Enter the OATH password if configured (not the FIDO PIN). Calculating HOTP advances the key counter and cannot be undone. Touch the key if required. Cancellation cannot undo an already-issued device command.</string>
+    <string name="compose_oath_password_field">OATH password (optional; re-enter per operation)</string>
+    <string name="compose_oath_waiting">Waiting for security key…</string>
+    <string name="compose_oath_hidden_or_expired">Hidden or expired</string>
+    <string name="compose_oath_copy_code">Copy code</string>
+    <string name="compose_oath_advance_hotp">Advance HOTP counter and show code</string>
+    <string name="compose_oath_calculate">Calculate and show code</string>
+    <string name="compose_oath_rename_account">Rename this account…</string>
+    <string name="compose_oath_delete_account">Delete this account…</string>
+    <string name="compose_oath_read_refresh">Read / refresh accounts</string>
+    <string name="compose_oath_delete_title">Delete security-key account</string>
+    <string name="compose_oath_delete_note">Permanently delete %1$s from this security key? This cannot be undone. The vault entry is not removed. Make sure you have another way to sign in. A started deletion may finish after cancellation; read the key before retrying any uncertain result.</string>
+    <string name="compose_oath_delete_password_field">OATH password (re-enter if configured; not FIDO PIN)</string>
+    <string name="compose_oath_delete_confirm_field">Type DELETE to confirm</string>
+    <string name="compose_oath_delete_action">Permanently delete account</string>
+    <string name="compose_oath_rename_title">Rename security-key account</string>
+    <string name="compose_oath_rename_note">Rename %1$s on the key only. Enter the full new account name and optional issuer; blank issuer removes it. Secret, counter, period and vault are unchanged. Requires a key supporting OATH rename (YubiKey 5.3 or later). Existing account IDs are never overwritten. Cancellation cannot undo an issued command; read the key before retrying an uncertain result.</string>
+    <string name="compose_oath_new_issuer_field">New issuer (optional)</string>
+    <string name="compose_oath_new_name_field">New account name</string>
+    <string name="compose_oath_rename_password_field">OATH password (re-enter if configured)</string>
+    <string name="compose_oath_rename_confirm_field">Type RENAME to confirm</string>
+    <string name="compose_oath_rename_action">Rename on key</string>
+    <!-- The first-run restore (`BackupDialogStrings`) and the LinSCP export prompt (`LinScpExportStrings`). -->
+    <string name="compose_backup_new_vault_title">Restore a vault from backup</string>
+    <string name="compose_backup_new_vault_note">Choose a full backup, enter its backup password, then choose a new password for this machine\'s vault. This restores all backup entries into a new vault; no merge choice is needed.</string>
+    <string name="compose_backup_new_vault_choose">Choose full backup…</string>
+    <string name="compose_backup_new_vault_none_selected">No backup selected</string>
+    <string name="compose_backup_new_vault_password_field">New vault password</string>
+    <string name="compose_backup_new_vault_confirm_field">Confirm new vault password</string>
+    <string name="compose_backup_new_vault_action">Restore</string>
+    <string name="compose_backup_new_vault_restoring">Restoring…</string>
+    <string name="compose_linscp_title">Export LinSCP Key/Sessions</string>
+    <string name="compose_linscp_choices_note">Choose keys and sessions. Select referenced keys too if the session needs them.</string>
+    <string name="compose_linscp_nothing">No SSH keys or sessions are available to export.</string>
+    <string name="compose_linscp_plain_option">Export without a password (plain text)</string>
+    <string name="compose_linscp_plain_warning">Warning: Exported secrets will be accessible by software on your device.</string>
+    <string name="compose_linscp_plain_write_note">Saved as .json, never .aes. Existing files are not overwritten.</string>
+    <string name="compose_linscp_encrypted_write_note">Encrypted with Argon2id and AES-256-GCM (.json.aes).</string>
+    <string name="compose_linscp_password_field">Export password</string>
+    <string name="compose_linscp_confirm_field">Confirm password</string>
+    <string name="compose_linscp_working">Writing… Cancel stops pending work; a write already started may finish.</string>
+    <string name="compose_linscp_action">Export</string>
+    <!-- The shared About screen (`AboutStrings`). Five reused names live in `strings_about.xml`; these are the chrome it owns. -->
+    <string name="compose_about_title">About OfflineOTP</string>
+    <string name="compose_about_cryptography_line">Cryptography: %1$s</string>
+    <string name="compose_about_cryptography_value">Argon2id + AES-256-GCM</string>
+    <string name="compose_about_network_line">Network access: %1$s</string>
+    <string name="compose_about_network_value">None (100% offline)</string>
+    <string name="compose_about_version_line">Version: %1$s</string>
+    <string name="compose_about_build_time_line">Build time: %1$s</string>
+    <string name="compose_about_build_time_value">AKST (UTC−09:00)</string>
+    <string name="compose_about_link_failed">Could not open the external browser. Link: %1$s</string>
+    <string name="compose_about_third_party_note">Third-party libraries retain their own licenses. Switch to the Libraries tab above for open-source dependency notices; exact native artifacts vary by platform.</string>
+    <string name="compose_about_libraries_intro">Open-source components and license notices across OfflineOTP:</string>
+    <!-- The shared OTP-URI import prompt (`UriImportStrings`). -->
+    <string name="compose_uri_import_title">Import OTP URI</string>
+    <string name="compose_uri_import_note">Paste an otpauth:// URI or each part of an otpauth-migration:// export. Import saves accounts to this vault.</string>
+    <string name="compose_uri_import_scan_camera">Scan QR code…</string>
+    <string name="compose_uri_import_choose_image">Import QR code image…</string>
+    <string name="compose_uri_import_camera_busy">Capturing one camera frame… Close to cancel.</string>
+    <string name="compose_uri_import_reading_image">Reading QR image…</string>
+    <string name="compose_uri_import_image_ready">A QR payload is ready (hidden). Choose Import to validate and save it.</string>
+    <string name="compose_uri_import_discard_image">Discard image payload</string>
+    <string name="compose_uri_import_camera_failed">Could not capture a QR code. Check the camera device, FFmpeg installation and camera permissions, position the QR code, then retry. Image/URI import remains available.</string>
+    <string name="compose_uri_import_image_failed">Could not read a supported QR image. Check the image and its size.</string>
+    <string name="compose_uri_import_field">Secret OTP URI</string>
+    <string name="compose_uri_import_allow_additional">Additional accounts for existing issuers: allowed</string>
+    <string name="compose_uri_import_exclude_additional">Additional accounts for existing issuers: excluded</string>
+    <string name="compose_uri_import_collecting_note">Issuer policy is fixed for this batch. Cancel discards all buffered parts.</string>
+    <string name="compose_uri_import_action">Import</string>
+    <string name="compose_uri_import_close_batch">Close / cancel batch</string>
+    <!-- The shared LinSCP import prompt (`LinScpImportStrings`), and the first shared `Cancel`. -->
+    <string name="compose_lin_scp_import_title">Import LinSCP Key/Sessions</string>
+    <string name="compose_lin_scp_import_secret_label">Vault password (blank for unencrypted backups)</string>
+    <string name="compose_lin_scp_import_note">Read an encrypted vault, backup bundle or sessions.ini (maximum 16 MiB). Source and key files remain unchanged.</string>
+    <string name="compose_lin_scp_import_key_selected">Session master-key file selected.</string>
+    <string name="compose_lin_scp_import_key_prompt">Select sessions.key if this session file needs an external master key.</string>
+    <string name="compose_lin_scp_import_choose_key">Choose sessions.key</string>
+    <string name="compose_lin_scp_import_clear_key">Clear key selection</string>
+    <string name="compose_lin_scp_import_reading">Reading LinSCP credentials…</string>
+    <string name="compose_lin_scp_import_ready">%1$d entries ready. Import merges them into the current vault; identical entries are skipped. No current entries are replaced.</string>
+    <string name="compose_lin_scp_import_read_failed">Could not read the file. Check the password, key file, format and size. Re-enter the password to retry.</string>
+    <string name="compose_lin_scp_import_save_failed">Could not save the selected entries. Check vault capacity and storage, then retry or cancel.</string>
+    <string name="compose_lin_scp_import_read_action">Read file</string>
+    <string name="compose_lin_scp_import_import_action">Import</string>
+    <string name="compose_cancel">Cancel</string>
+    <!-- The shared FairEmail backup import (`EmailImportStrings`). -->
+    <string name="compose_email_import_title">Import FairEmail backup</string>
+    <string name="compose_email_import_note">Import accounts and their SMTP identities from a FairEmail JSON, gzip or encrypted backup. The source file is not changed or deleted. Maximum file size: 8 MiB.</string>
+    <string name="compose_email_import_password">Backup password (blank for unencrypted files)</string>
+    <string name="compose_email_import_reading">Reading FairEmail backup…</string>
+    <string name="compose_email_import_ready">%1$d accounts ready. Import merges them into this vault, skipping identical accounts. Current entries are not replaced.</string>
+    <string name="compose_email_import_failure">Could not import the backup. Check the password, format, file size, vault capacity and storage. Re-enter the password to retry.</string>
+    <string name="compose_email_import_read_action">Read backup</string>
+    <string name="compose_email_import_import_action">Import</string>
+    <!-- The shared portable-preferences import (`PreferencesImportStrings`). -->
+    <string name="compose_preferences_import_title">Import preferences</string>
+    <string name="compose_preferences_import_only">Only %1$s portable settings are imported. Vault entries, passwords and authentication material are not changed. Settings absent from the file keep their current values.</string>
+    <string name="compose_preferences_import_reading">Reading preferences…</string>
+    <string name="compose_preferences_import_ready">%1$d settings ready; %2$d unknown or disallowed settings skipped.</string>
+    <string name="compose_preferences_import_apply_detail">Apply updates the current sort, card layout and auto-lock timeout when included. A file may disable auto-lock; import only preferences you trust.</string>
+    <string name="compose_preferences_import_failure">Could not import preferences. Check the file\'s %1$s format, size and storage. Cancel to select another file.</string>
+    <string name="compose_preferences_import_apply_action">Apply settings</string>
+    <!-- The shared browser/password-file import (`SharedPasswordImportStrings`). -->
+    <string name="compose_password_import_title">Import password file</string>
+    <string name="compose_password_import_note">Browser export files contain plaintext passwords. Importing does not delete or protect the source file. Maximum file size: 4 MiB.</string>
+    <string name="compose_password_import_individual">Individual credentials</string>
+    <string name="compose_password_import_individual_selected">Selected: Individual credentials</string>
+    <string name="compose_password_import_archive">Keep original file</string>
+    <string name="compose_password_import_archive_selected">Selected: Keep original file</string>
+    <string name="compose_password_import_modes_note">Keep original file stores its bytes as one encrypted vault entry, not editable individual passwords.</string>
+    <string name="compose_password_import_reading">Reading password file…</string>
+    <string name="compose_password_import_ready">%1$d items ready. Import merges them into the current vault; identical entries are skipped. No current entries will be replaced.</string>
+    <string name="compose_password_import_failure">Could not import the file. Check the format, file size, vault capacity and storage, then retry.</string>
+    <string name="compose_password_import_read_action">Read file</string>
+    <string name="compose_password_import_import_action">Import</string>
+    <!-- The shared email-account form (`SharedEmailAccountStrings`). -->
+    <string name="compose_email_account_title_add">Add email account</string>
+    <string name="compose_email_account_title_edit">Edit email account</string>
+    <string name="compose_email_account_switch_manual">OTP, note, or key</string>
+    <string name="compose_email_account_switch_password">Website password</string>
+    <string name="compose_email_account_switch_uri">Import otpauth:// link</string>
+    <string name="compose_email_account_name">Account name (optional)</string>
+    <string name="compose_email_account_address">Email address</string>
+    <string name="compose_email_account_protocol">Incoming protocol</string>
+    <string name="compose_email_account_incoming_host">Incoming host</string>
+    <string name="compose_email_account_incoming_port">Incoming port (1–65535)</string>
+    <string name="compose_email_account_incoming_auth">Incoming authentication type (FairEmail numeric ID)</string>
+    <string name="compose_email_account_incoming_user">Incoming username</string>
+    <string name="compose_email_account_incoming_password">Incoming password</string>
+    <string name="compose_email_account_incoming_password_stored">Incoming password (blank keeps stored)</string>
+    <string name="compose_email_account_outgoing_host">Outgoing SMTP host</string>
+    <string name="compose_email_account_outgoing_port">Outgoing port (1–65535)</string>
+    <string name="compose_email_account_outgoing_auth">Outgoing authentication type (FairEmail numeric ID)</string>
+    <string name="compose_email_account_outgoing_user">Outgoing username</string>
+    <string name="compose_email_account_outgoing_password">Outgoing password</string>
+    <string name="compose_email_account_outgoing_password_stored">Outgoing password (blank keeps stored)</string>
+    <string name="compose_email_account_section_incoming">Incoming</string>
+    <string name="compose_email_account_section_outgoing">Outgoing</string>
+    <string name="compose_email_account_encryption">%1$s encryption</string>
+    <string name="compose_email_account_automatic">Automatic from issuer</string>
+    <!-- The shared vault-password change (`PasswordChangeStrings`). -->
+    <string name="compose_password_change_title">Change vault password</string>
+    <string name="compose_password_change_note_locked">Submitting locks the vault. You must unlock again afterwards. Once started, the password change cannot be canceled; unlock and normal window close are blocked until it finishes. Do not force-quit during this operation. Existing backup files keep their own passwords.</string>
+    <string name="compose_password_change_note_rekey">Re-encrypts the vault with a fresh random salt. Keep the application open until the change finishes. Existing backup files keep their own passwords.</string>
+    <string name="compose_password_change_busy">Changing password… Keep the application open.</string>
+    <string name="compose_password_change_current">Current vault password</string>
+    <string name="compose_password_change_next">New vault password</string>
+    <string name="compose_password_change_confirm">Confirm new password</string>
+    <string name="compose_password_change_invalid">Enter the current password and a different nonempty new password with matching confirmation. Re-enter all fields to retry.</string>
+    <string name="compose_password_change_done_unlock">Return to unlock</string>
+    <string name="compose_password_change_done">Done</string>
+    <string name="compose_password_change_submit_locked">Lock and change password</string>
+    <string name="compose_password_change_submit">Change vault password</string>
+    <!-- The shared artwork picker (`SharedThumbnailPickerStrings`). -->
+    <string name="compose_thumbnail_picker_title">Choose artwork</string>
+    <string name="compose_thumbnail_picker_search">Search artwork</string>
+    <string name="compose_thumbnail_picker_automatic">Automatic (from issuer)</string>
+    <string name="compose_thumbnail_picker_default_note">Default uses a letter tile.</string>
+    <string name="compose_thumbnail_picker_no_match">No matching artwork</string>
+    <string name="compose_thumbnail_picker_selected">%1$s (selected)</string>
+    <string name="compose_thumbnail_picker_back">Back without changing artwork</string>
+    <string name="compose_thumbnail_picker_saving">Saving…</string>
+    <string name="compose_close">Close</string>
+    <!-- The shared password-archive export chooser (`ArchiveExportStrings`). -->
+    <string name="compose_archive_export_title">Export password archive</string>
+    <string name="compose_archive_export_note">Choose one stored archive. Hidden and filtered-out archives are included. Export restores the exact imported bytes, without encryption, conversion or sanitization. Treat exported contents as untrusted data; do not execute spreadsheet formulas or scripts.</string>
+    <string name="compose_archive_export_empty">No password archives to export.</string>
+    <string name="compose_archive_export_line">Archive %1$d: %2$s</string>
+    <!-- The shared browser-password CSV chooser (`PasswordExportStrings`). -->
+    <string name="compose_password_export_title">Export browser passwords</string>
+    <string name="compose_password_export_note">Choose one snapshot group. Groups keep their original CSV columns to avoid losing data. Hidden and filtered-out records are included. Reopen Export to save another group. CSV files contain plaintext secrets; treat cells as untrusted data, not spreadsheet formulas.</string>
+    <string name="compose_password_export_excluded">Excluded: %1$d non-browser password records and %2$d password archives. Other entry types are not included.</string>
+    <string name="compose_password_export_empty">No compatible browser passwords to export.</string>
+    <string name="compose_password_export_group">Group %1$d: %2$s — %3$d records</string>
+    <!-- The shared FairEmail connection details dialog (`SharedEmailDetailsStrings`). -->
+    <string name="compose_email_details_title">Email connection details</string>
+    <string name="compose_email_details_unavailable">Could not read the email account details.</string>
+    <string name="compose_email_details_edit_settings">Edit connection settings</string>
+    <string name="compose_email_details_change_passwords">Change passwords / tokens</string>
+    <string name="compose_email_details_show_secrets">Show passwords</string>
+    <string name="compose_email_details_hide_secrets">Hide passwords</string>
+    <!-- The shared auto-lock timeout dialog (`AutoLockStrings`). -->
+    <string name="compose_auto_lock_title">Auto-lock timeout</string>
+    <string name="compose_auto_lock_note">Lock after inactivity. Disabled keeps the vault open until you lock or close it.</string>
+    <string name="compose_auto_lock_selected">Selected: %1$s</string>
+    <string name="compose_auto_lock_relock">Lock immediately when app is backgrounded or minimized</string>
+    <string name="compose_auto_lock_save_failed">Could not save the setting. The previous timeout is still active.</string>
+    <string name="compose_auto_lock_save">Save</string>
+    <string name="compose_auto_lock_disabled">Disabled</string>
+    <!-- Timeout rows. Plurals, not "%1$d minutes": a language owns the unit word and its agreement. -->
+    <plurals name="compose_auto_lock_minutes">
+        <item quantity="one">%1$d minute</item>
+        <item quantity="other">%1$d minutes</item>
+    </plurals>
+    <plurals name="compose_auto_lock_seconds">
+        <item quantity="one">%1$d second</item>
+        <item quantity="other">%1$d seconds</item>
+    </plurals>
+    <!-- The shared hardware-key copy dialog (`HardwareCopyStrings`). -->
+    <string name="compose_hardware_copy_title">Copy OTP seed to security key</string>
+    <string name="compose_hardware_copy_choose_note">Choose a compatible TOTP/HOTP entry. Hidden and filtered-out entries are included. Other types or unsupported names/parameters are omitted.</string>
+    <string name="compose_hardware_copy_empty">No compatible entries.</string>
+    <string name="compose_hardware_copy_password_label">OATH password (optional; not FIDO PIN)</string>
+    <string name="compose_hardware_copy_confirm">Export seed to connected key</string>
+    <!-- The shared storage-location dialog (`StorageLocationStrings`). -->
+    <string name="compose_storage_location_current">Current data directory (opened at startup)</string>
+    <string name="compose_storage_location_managed">Managed filenames (not all files necessarily exist)</string>
+    <!-- The shared FIDO2 PRF unlock form (`HardwareUnlockStrings`). -->
+    <string name="compose_hardware_unlock_title">Unlock with security key</string>
+    <string name="compose_hardware_unlock_transport">Connect the FIDO2 PRF key enrolled for this data directory. PC/SC transport is required. Enter its FIDO PIN if needed and touch the key when prompted. This does not enroll a new key; password unlock remains available.</string>
+    <string name="compose_hardware_unlock_confirm">Unlock with enrolled key</string>
+    <string name="compose_hardware_unlock_back">Back to password</string>
+    <string name="compose_hardware_unlock_cancel">Cancel attempt</string>
+    <string name="compose_hardware_unlock_busy">Waiting for security key… Cancel abandons this attempt: the PIN is discarded, nothing is unlocked, and password unlock stays available.</string>
+    <!-- The shared in-flight verbs (`SharedProgressStrings`). -->
+    <string name="compose_progress_working">Working…</string>
+    <string name="compose_progress_saving">Saving…</string>
+    <string name="compose_progress_exporting">Exporting…</string>
+    <!-- The shared OTP code area (`SharedCodeAreaStrings`). -->
+    <string name="compose_code_description">Code %1$s</string>
+    <string name="compose_code_previous_description">Previous token %1$s</string>
+    <string name="compose_code_seconds">%1$ds</string>
+    <!-- The settings-export disclosure: the long paragraph was English on every platform until this value. -->
+    <string name="compose_preferences_export_title">Export preferences</string>
+    <string name="compose_preferences_export_message">Exports portable settings for this platform only. Vault entries, entry passwords and vault authentication material are never included. The file is not encrypted; store it safely.</string>
+    <string name="compose_preferences_export_destination">Choose destination</string>
+    <!-- The choice button: the separator is the language's, and so is the unknown-value fallback. -->
+    <string name="compose_email_choice_line">%1$s: %2$s</string>
+    <string name="compose_email_unknown_choice">Unknown (%1$s)</string>
+    <string name="compose_email_none_unencrypted">None (unencrypted)</string>
+    <!-- One paragraph, five email editors on both faces: translated once, never paraphrased per dialog. -->
+    <string name="compose_email_edit_warning">Warning: You should only make edits if you know what you are doing and that it will work. No changes you make here will be reflected on your server, If you make a mistake in edits you may disable your ability to connect, there is no edit history, edits are not recoverable</string>
+    <!-- The shared page frame (`SharedNavigationStrings`) and first-run counter (`SharedSetupStrings`). -->
+    <string name="compose_navigation_back">Back</string>
+    <string name="compose_setup_step_counter">%1$d / %2$d</string>
 </resources>

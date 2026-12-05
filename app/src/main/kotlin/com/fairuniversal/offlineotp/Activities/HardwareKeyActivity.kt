@@ -14,25 +14,27 @@ import com.fairuniversal.offlineotp.Utilities.DatabaseHelper
 import com.fairuniversal.offlineotp.Utilities.HardwareFidoClient
 import com.fairuniversal.offlineotp.Utilities.HardwareKeyDiscovery
 import com.fairuniversal.offlineotp.Utilities.HardwareOathClient
-import com.fairuniversal.offlineotp.domain.AccountName
-import com.fairuniversal.offlineotp.ui.vault.HardwarePageAction
 import com.fairuniversal.offlineotp.Utilities.HardwareUnlockEnvelope
 import com.fairuniversal.offlineotp.Utilities.HardwareUnlockStore
 import com.fairuniversal.offlineotp.Utilities.JvmOperationLock
 import com.fairuniversal.offlineotp.Utilities.Tools
 import com.fairuniversal.offlineotp.Utilities.VaultReadResult
 import com.fairuniversal.offlineotp.Utilities.VaultSession
+import com.fairuniversal.offlineotp.domain.AccountName
 import com.fairuniversal.offlineotp.domain.OperationHandoff
-import com.fairuniversal.offlineotp.ui.host.HardwareKeysComposeView
-import com.fairuniversal.offlineotp.ui.portable.PortableToolGroup
-import com.fairuniversal.offlineotp.ui.portable.PortableToolItem
+import com.fairuniversal.offlineotp.ui.AndroidHardwareOathDialogStrings
 import com.fairuniversal.offlineotp.ui.host.BusyProgressComposeView
 import com.fairuniversal.offlineotp.ui.host.ComposeDialogHost
 import com.fairuniversal.offlineotp.ui.host.DeleteConfirmationComposeView
-import com.fairuniversal.offlineotp.ui.host.HardwareOathRenameComposeView
-import com.fairuniversal.offlineotp.ui.host.HardwareOathDeleteComposeView
 import com.fairuniversal.offlineotp.ui.host.HardwareCopyComposeView
+import com.fairuniversal.offlineotp.ui.AndroidHardwareCopyStrings
 import com.fairuniversal.offlineotp.ui.host.HardwareEnrollmentComposeView
+import com.fairuniversal.offlineotp.ui.host.HardwareKeysComposeView
+import com.fairuniversal.offlineotp.ui.host.HardwareOathDeleteComposeView
+import com.fairuniversal.offlineotp.ui.host.HardwareOathRenameComposeView
+import com.fairuniversal.offlineotp.ui.portable.PortableToolGroup
+import com.fairuniversal.offlineotp.ui.portable.PortableToolItem
+import com.fairuniversal.offlineotp.ui.vault.HardwarePageAction
 
 /** Foreground-only OATH account access and optional FIDO2 vault-unlock enrollment. */
 class HardwareKeyActivity : BaseActivity() {
@@ -295,7 +297,8 @@ class HardwareKeyActivity : BaseActivity() {
                         showHardwareStatus(if (success) R.string.hardware_rename_done else R.string.hardware_rename_uncertain)
                     }
                 }
-            }, onDismiss = { dismissComposeDialog(view) })
+            }, onDismiss = { dismissComposeDialog(view) },
+            strings = AndroidHardwareOathDialogStrings.of(this))
         showComposeDialog(view)
     }
 
@@ -319,7 +322,8 @@ class HardwareKeyActivity : BaseActivity() {
                         showHardwareStatus(if (success) R.string.hardware_delete_done else R.string.hardware_delete_uncertain)
                     }
                 }
-            }, onDismiss = { dismissComposeDialog(view) })
+            }, onDismiss = { dismissComposeDialog(view) },
+            strings = AndroidHardwareOathDialogStrings.of(this))
         showComposeDialog(view)
     }
 
@@ -399,6 +403,7 @@ class HardwareKeyActivity : BaseActivity() {
             requireTouchLabel = getString(R.string.hardware_require_touch),
             confirmLabel = getString(android.R.string.ok),
             dismissLabel = getString(android.R.string.cancel),
+            strings = AndroidHardwareCopyStrings.of(this),
             onConfirm = { index, typedPin, requireTouch ->
                 val selected = candidates.getOrNull(index)
                 if (selected != null) candidates.removeAt(index)

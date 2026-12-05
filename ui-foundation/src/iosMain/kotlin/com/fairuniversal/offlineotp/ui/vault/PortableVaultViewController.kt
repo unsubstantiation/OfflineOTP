@@ -11,6 +11,16 @@ import com.fairuniversal.offlineotp.ui.portable.*
 import com.fairuniversal.offlineotp.ui.theme.ForestTheme
 import platform.UIKit.UIViewController
 
+/**
+ * The iOS host still renders the shared dialogs in English. One value is enough, and it keeps the email toggle
+ * row comparison and the dialog's own button wording reading from the same source instead of one Kotlin
+ * literal in the host each.
+ */
+private val emailDetailsStrings = SharedEmailDetailsStrings()
+
+private val autoLockStrings = AutoLockStrings()
+private val storageLocationStrings = StorageLocationStrings()
+
 /** Native vault actions. Every value here is re-checked by the host against its live session. */
 interface PortableVaultActions {
     fun selectTab(position: Int)
@@ -183,6 +193,7 @@ private fun RenderSharedSurface(
             onDismiss = onDismiss,
             relockOnBackground = row("relockOnBackground")?.let { it.value == "true" || it.checked },
             relockOnBackgroundLabel = "Lock immediately when app enters background",
+            strings = autoLockStrings,
             onSaveWithBackground = if (row("relockOnBackground") != null) {
                 { seconds, relockBackground ->
                     surfaceActions.change("seconds", seconds.toString())
@@ -681,7 +692,8 @@ private fun RenderSharedSurface(
             guidance = listOf(
                 "The app container holds the encrypted vault, automatic backup, and portable preferences. Keep device backups encrypted. External exports may contain plaintext secrets and are not listed here.",
                 "Files live inside this app's private iOS sandbox container. Use password-encrypted backups to move accounts to another device."
-            )
+            ),
+            strings = storageLocationStrings
         )
         "settings", "backups" -> SharedVaultToolsDialog(
             title = dialog.title,
@@ -1147,11 +1159,12 @@ private fun RenderSharedSurface(
                 val toggleRow = rows.firstOrNull { it.key.startsWith("toggleEmailSecrets:") }
                 SharedEmailDetailsDialog(
                     rows = detailRows,
-                    secretsVisible = toggleRow?.title == "Hide passwords",
+                    secretsVisible = toggleRow?.title == emailDetailsStrings.hideSecrets,
                     onToggleSecrets = { onAction(toggleRow?.key ?: "toggleEmailSecrets:$entryIdx") },
                     onEditSettings = { onAction("editEmailSettings:$entryIdx") },
                     onEditPasswords = { onAction("editEmailPasswords:$entryIdx") },
-                    onDismiss = onDismiss
+                    onDismiss = onDismiss,
+                    strings = emailDetailsStrings
                 )
             }
             (dialog.key.startsWith("more:") || dialog.key.startsWith("copySelect:")) && rows.isNotEmpty() -> EntryCopyDialog(

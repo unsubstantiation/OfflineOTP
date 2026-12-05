@@ -13,29 +13,29 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 @Composable
 fun PasswordChangeDialog(inputKey: Any, busy: Boolean, result: String?, invalid: Boolean,
                          onSubmit: (String, String, String) -> Unit, onDismiss: () -> Unit,
-                         maxFieldChars: Int, requiresUnlock: Boolean = true, errorText: String? = null) {
+                         maxFieldChars: Int, requiresUnlock: Boolean = true, errorText: String? = null,
+                         strings: PasswordChangeStrings = PasswordChangeStrings()) {
     var current by remember(inputKey) { mutableStateOf("") }
     var next by remember(inputKey) { mutableStateOf("") }
     var confirmation by remember(inputKey) { mutableStateOf("") }
     fun clear() { current = ""; next = ""; confirmation = "" }
     AlertDialog(onDismissRequest = { if (!busy) { clear(); onDismiss() } },
-        title = { Text(text = "Change vault password") }, text = { ScrollableDialogBody {
-            Text(text = if (requiresUnlock) "Submitting locks the vault. You must unlock again afterwards. Once started, the password change cannot be canceled; unlock and normal window close are blocked until it finishes. Do not force-quit during this operation. Existing backup files keep their own passwords."
-                else "Re-encrypts the vault with a fresh random salt. Keep the application open until the change finishes. Existing backup files keep their own passwords.")
-            if (busy) Text(text = "Changing password… Keep the application open.")
+        title = { Text(text = strings.title) }, text = { ScrollableDialogBody {
+            Text(text = if (requiresUnlock) strings.noteLocked else strings.noteRekey)
+            if (busy) Text(text = strings.busy)
             else if (result != null) Text(text = result)
             else {
-                RekeyField("Current vault password", current, maxFieldChars) { current = it }
-                RekeyField("New vault password", next, maxFieldChars) { next = it }
-                RekeyField("Confirm new password", confirmation, maxFieldChars) { confirmation = it }
+                RekeyField(strings.currentField, current, maxFieldChars) { current = it }
+                RekeyField(strings.nextField, next, maxFieldChars) { next = it }
+                RekeyField(strings.confirmField, confirmation, maxFieldChars) { confirmation = it }
                 SharedStatusMessage(errorText)
-                if (errorText == null && invalid) SharedStatusMessage( "Enter the current password and a different nonempty new password with matching confirmation. Re-enter all fields to retry.")
+                if (errorText == null && invalid) SharedStatusMessage(strings.invalid)
             }
         } }, confirmButton = {
-            if (result != null) ForestTextAction(text = if (requiresUnlock) "Return to unlock" else "Done", onClick = { clear(); onDismiss() })
-            else ForestTextAction(text = if (requiresUnlock) "Lock and change password" else "Change vault password", enabled = !busy && current.isNotEmpty() && next.isNotEmpty() && next != current && next == confirmation,
+            if (result != null) ForestTextAction(text = if (requiresUnlock) strings.doneUnlock else strings.done, onClick = { clear(); onDismiss() })
+            else ForestTextAction(text = if (requiresUnlock) strings.submitLocked else strings.submit, enabled = !busy && current.isNotEmpty() && next.isNotEmpty() && next != current && next == confirmation,
                 onClick = { val a = current; val b = next; val c = confirmation; clear(); onSubmit(a, b, c) })
-        }, dismissButton = { if (!busy && result == null) ForestTextAction(text = "Cancel", onClick = { clear(); onDismiss() }) })
+        }, dismissButton = { if (!busy && result == null) ForestTextAction(text = strings.cancel, onClick = { clear(); onDismiss() }) })
 }
 
 @Composable

@@ -41,6 +41,13 @@ open class Resources {
     /** The platform's format overload; the placeholder keeps the id, as the plain form does. */
     open fun getString(id: Int, vararg formatArgs: Any?): String = "res:$id"
 
+    /**
+     * Quantity lookup. The placeholder ignores the quantity — no plural rules are loaded in the sandbox —
+     * so a check may pin that the right id was asked for, but not which form it would have produced.
+     */
+    open fun getQuantityString(id: Int, quantity: Int): String = "res:$id"
+    open fun getQuantityString(id: Int, quantity: Int, vararg formatArgs: Any?): String = "res:$id"
+
     /** Empty by default: no XML array is read by this harness. */
     open fun getStringArray(id: Int): Array<String> = emptyArray()
 

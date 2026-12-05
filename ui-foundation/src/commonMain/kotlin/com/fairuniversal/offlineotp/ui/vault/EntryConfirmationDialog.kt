@@ -27,7 +27,8 @@ fun EntryConfirmationDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
     error: String? = null,
-    busy: Boolean = false
+    busy: Boolean = false,
+    strings: SharedProgressStrings = SharedProgressStrings()
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -35,7 +36,7 @@ fun EntryConfirmationDialog(
         text = { androidx.compose.foundation.layout.Column {
             Text(text = message)
             SharedStatusMessage(error)
-            if (busy) Text(text = "Working…")
+            if (busy) Text(text = strings.working)
         } },
         confirmButton = { ForestTextAction(text = confirmLabel, enabled = !busy, onClick = onConfirm) },
         dismissButton = { ForestTextAction(text = dismissLabel, onClick = onDismiss) }

@@ -1,0 +1,38 @@
+package com.fairuniversal.offlineotp.ui.vault
+
+/**
+ * Wording for the shared OTP-URI import prompt.
+ *
+ * Same rule as the other shared wording values: `:ui-foundation` may not depend on `:ui-model`, so the
+ * messages sit beside the dialog with the English text as the default, and a host that has translations
+ * resolves them (Android: `AndroidUriImportStrings.of(context)`).
+ *
+ * Two pairs are separate fields rather than one template. [cameraBusy] and [readingImage] say what the
+ * dialog is waiting for, and collapsing them would lose that distinction. [allowAdditional] and
+ * [excludeAdditional] are the two states of one toggle, and a translator may need different grammar for
+ * the allowed and the excluded branch; [cameraFailed] and [imageFailed] are different failures (a camera
+ * with its own setup, an image file) and stay apart for the same reason.
+ */
+data class UriImportStrings(
+    val title: String = "Import OTP URI",
+    val note: String = "Paste an otpauth:// URI or each part of an otpauth-migration:// export. Import saves accounts to this vault.",
+
+    val scanCamera: String = "Scan QR code…",
+    val chooseImage: String = "Import QR code image…",
+    val cameraBusy: String = "Capturing one camera frame… Close to cancel.",
+    val readingImage: String = "Reading QR image…",
+
+    val imageReadyNote: String = "A QR payload is ready (hidden). Choose Import to validate and save it.",
+    val discardImage: String = "Discard image payload",
+
+    val cameraFailed: String = "Could not capture a QR code. Check the camera device, FFmpeg installation and camera permissions, position the QR code, then retry. Image/URI import remains available.",
+    val imageFailed: String = "Could not read a supported QR image. Check the image and its size.",
+
+    val uriField: String = "Secret OTP URI",
+    val allowAdditional: String = "Additional accounts for existing issuers: allowed",
+    val excludeAdditional: String = "Additional accounts for existing issuers: excluded",
+    val collectingNote: String = "Issuer policy is fixed for this batch. Cancel discards all buffered parts.",
+
+    val importAction: String = "Import",
+    val closeCancelBatch: String = "Close / cancel batch"
+)

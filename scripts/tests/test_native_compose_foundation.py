@@ -199,7 +199,9 @@ class NativeComposeFoundationTest(unittest.TestCase):
         strings = (ROOT / 'ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultStrings.kt').read_text()
         self.assertIn('Import OTP URI / QR image', strings)
         dialog = (ROOT / 'ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/UriImportDialog.kt').read_text()
-        self.assertIn('Import QR code image…', dialog)
+        self.assertIn('text = strings.chooseImage', dialog)
+        self.assertIn('val chooseImage: String = "Import QR code image…"',
+                      (ROOT / 'ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/UriImportStrings.kt').read_text())
         self.assertIn('onChooseImage?.let', dialog)
         host = (ROOT / 'desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt').read_text()
         self.assertIn('VaultStrings', host)
@@ -208,11 +210,15 @@ class NativeComposeFoundationTest(unittest.TestCase):
     def test_first_run_restore_is_full_replace_with_a_new_device_password(self):
         screen = (COMMON / 'com/fairuniversal/offlineotp/ui/unlock/SharedUnlockScreen.kt').read_text()
         self.assertIn('onRestore: (() -> Unit)? = null', screen)
-        self.assertIn('Restore from encrypted backup…', screen)
+        wording = (COMMON / 'com/fairuniversal/offlineotp/ui/unlock/UnlockStrings.kt').read_text()
+        self.assertIn('val restoreAction: String = "Restore from encrypted backup…"', wording)
+        self.assertIn('Text(text = strings.restoreAction)', screen)
         dialog = (COMMON / 'com/fairuniversal/offlineotp/ui/unlock/NewVaultRestoreDialog.kt').read_text()
-        self.assertIn('Backup password', dialog)
-        self.assertIn('New vault password', dialog)
-        self.assertIn('no merge choice is needed', dialog)
+        wording = (COMMON / 'com/fairuniversal/offlineotp/ui/vault/BackupDialogStrings.kt').read_text()
+        self.assertIn('val newVaultPasswordField: String = "New vault password"', wording)
+        self.assertIn('val backupPasswordField: String = "Backup password"', wording)
+        self.assertIn('no merge choice is needed', wording)
+        self.assertIn('Text(strings.newVaultPasswordField)', dialog)
         desktop = (ROOT / 'desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt').read_text()
         self.assertIn('onRestore = if (!controller.isInitialized())', desktop)
         self.assertIn('EncryptedBackupCodec.openSelected(backupPassword, bytes, format, variant)', desktop)
@@ -531,7 +537,9 @@ class NativeComposeFoundationTest(unittest.TestCase):
 
         shared_manual = (COMMON / 'com/fairuniversal/offlineotp/ui/vault/SharedManualEntryDialog.kt').read_text(encoding='utf-8')
         self.assertIn('onSwitchToUriImport: (() -> Unit)? = null', shared_manual)
-        self.assertIn('Import otpauth:// link', shared_manual)
+        self.assertIn('text = strings.switchToUriImport', shared_manual)
+        shared_manual_wording = (COMMON / 'com/fairuniversal/offlineotp/ui/vault/SharedManualEntryStrings.kt').read_text(encoding='utf-8')
+        self.assertIn('val switchToUriImport: String = "Import otpauth:// link"', shared_manual_wording)
 
         ui_manual = (ROOT / 'ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/ManualEntryDialog.kt').read_text(encoding='utf-8')
         self.assertIn('onSwitchToUriImport: (() -> Unit)? = null', ui_manual)
@@ -674,8 +682,8 @@ class NativeComposeFoundationTest(unittest.TestCase):
         self.assertIn('if (usedTokensHideForever && lifetime.checkActive())', desktop_main)
 
         about_dialog = (COMMON / 'com/fairuniversal/offlineotp/ui/vault/AboutDialog.kt').read_text(encoding='utf-8')
-        self.assertIn('SharedVaultTab(label = "About"', about_dialog)
-        self.assertIn('SharedVaultTab(label = "Libraries"', about_dialog)
+        self.assertIn('SharedVaultTab(label = strings.aboutTab', about_dialog)
+        self.assertIn('SharedVaultTab(label = strings.librariesTab', about_dialog)
         self.assertIn('PortableLibraryCatalog.bundled', about_dialog)
 
     def test_ios_and_portable_foundation_support_website_password_creation_and_mode_switching(self):

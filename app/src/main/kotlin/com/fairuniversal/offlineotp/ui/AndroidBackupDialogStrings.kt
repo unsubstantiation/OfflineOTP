@@ -11,7 +11,10 @@ import com.fairuniversal.offlineotp.ui.vault.BackupDialogStrings
  * default, because `:ui-foundation` may not depend on `:ui-model`. This resolves them from the
  * resources, so the restore flow — the longest, most normative copy in the app — is translated.
  *
- * One field reuses an existing name (`button_cancel`); the rest are `compose_backup_*` in
+ * The first-run restore (`NewVaultRestoreDialog`) shares this value, so its eight messages are here too.
+ *
+ * Two fields reuse existing names (`button_cancel`, and the restore editor's `Backup password`); the
+ * rest are `compose_backup_*` in
  * `values/strings_compose.xml`. The count and the "— selected" marker carry `%1$d`/`%1$s` so a
  * translation can move them. Parity is checked by `scripts/tests/test_backup_dialog_strings.py`.
  */
@@ -52,10 +55,32 @@ object AndroidBackupDialogStrings {
             replaceAllCurrent = res.getString(R.string.compose_backup_replace_all_current),
             replaceWarning = res.getString(R.string.compose_backup_replace_warning),
 
+            exportTitle = res.getString(R.string.compose_backup_export_title),
+            exportDescription = res.getString(R.string.compose_backup_export_description),
+            fullVaultCopyNote = res.getString(R.string.compose_backup_full_vault_copy_note),
+            saveFullVaultCopy = res.getString(R.string.compose_backup_save_full_vault_copy),
+            migrateLegacyFirst = res.getString(R.string.compose_backup_migrate_legacy_first),
+            migrateNote = res.getString(R.string.compose_backup_migrate_note),
+            currentRecoveryPassword = res.getString(R.string.compose_backup_current_recovery_password),
+            migrateAndSave = res.getString(R.string.compose_backup_migrate_and_save),
+            orSeparateExport = res.getString(R.string.compose_backup_or_separate_export),
+            confirmPasswordField = res.getString(R.string.compose_backup_confirm_password_field),
+            exportWorking = res.getString(R.string.compose_backup_export_working),
+            exportAction = res.getString(R.string.compose_backup_export_action),
+
             modeTitle = res.getString(R.string.compose_backup_mode_title),
             modeBody = res.getString(R.string.compose_backup_mode_body),
             chooseToReplace = res.getString(R.string.compose_backup_choose_to_replace),
-            chooseToMerge = res.getString(R.string.compose_backup_choose_to_merge)
+            chooseToMerge = res.getString(R.string.compose_backup_choose_to_merge),
+
+            newVaultTitle = res.getString(R.string.compose_backup_new_vault_title),
+            newVaultNote = res.getString(R.string.compose_backup_new_vault_note),
+            chooseFullBackup = res.getString(R.string.compose_backup_new_vault_choose),
+            noBackupSelected = res.getString(R.string.compose_backup_new_vault_none_selected),
+            newVaultPasswordField = res.getString(R.string.compose_backup_new_vault_password_field),
+            confirmNewVaultPasswordField = res.getString(R.string.compose_backup_new_vault_confirm_field),
+            newVaultRestore = res.getString(R.string.compose_backup_new_vault_action),
+            restoring = res.getString(R.string.compose_backup_new_vault_restoring)
         )
     }
 }

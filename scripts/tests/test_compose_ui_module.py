@@ -131,9 +131,9 @@ class FrameLayerBoundaryTest(unittest.TestCase):
         manual_adapter = (UI_MAIN / "vault/ManualEntryDialog.kt").read_text()
         manual = (UI_FOUNDATION / "vault/SharedManualEntryDialog.kt").read_text()
         self.assertIn("SharedManualEntryDialog(", manual_adapter)
-        self.assertIn('text = "Delete"', manual)
-        self.assertIn('text = "Show QR code"', manual)
-        self.assertIn('text = "Share as keystrokes"', manual)
+        self.assertIn('text = strings.delete,', manual)
+        self.assertIn('text = strings.showQrCode', manual)
+        self.assertIn("text = strings.shareKeystrokes", manual)
         host = (COMPOSE_HOST / "ComposeMain.kt").read_text()
         self.assertIn("dialogs.open(VaultDialogKind.DELETE, entryId)", host)
         wording = (MODEL_MAIN / "vault/VaultDialogs.kt").read_text()
@@ -266,12 +266,14 @@ class FrameLayerBoundaryTest(unittest.TestCase):
     def test_password_export_is_explicit_plaintext_and_lifetime_guarded(self):
         host = (ROOT / "desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt").read_text()
         dialog = (UI_FOUNDATION / "vault/PasswordExportDialog.kt").read_text()
+        strings = (UI_FOUNDATION / "vault/PasswordExportStrings.kt").read_text()
         self.assertIn("passwordExporter.confirm(request, lifetime::checkActive)", host)
         self.assertIn("passwordExporter.choose(request, index, target, lifetime::checkActive)", host)
         self.assertGreaterEqual(host.count("passwordExporter.close()"), 2)
         self.assertIn("OTP seeds and provider-specific secrets", host)
-        self.assertIn("spreadsheet formulas", dialog)
-        self.assertIn("password archives", dialog)
+        self.assertIn("spreadsheet formulas", strings)
+        self.assertIn("password archives", strings)
+        self.assertIn("Text(text = strings.note)", dialog)
 
     def test_archive_export_requires_plaintext_consent_and_ignores_stored_paths(self):
         host = (ROOT / "desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt").read_text()
@@ -281,7 +283,9 @@ class FrameLayerBoundaryTest(unittest.TestCase):
         self.assertIn("archiveExporter.choose(request, index, target, lifetime::checkActive)", host)
         self.assertGreaterEqual(host.count("archiveExporter.close()"), 2)
         self.assertIn('picker.file = "password-archive.bin"', picker)
-        self.assertIn("exact imported bytes", dialog)
+        self.assertIn("exact imported bytes",
+                      (UI_FOUNDATION / "vault/ArchiveExportStrings.kt").read_text())
+        self.assertIn("Text(text = strings.note)", dialog)
         self.assertIn("No encryption is added", host)
 
     def test_rekey_host_blocks_unlock_and_exit_and_uses_ephemeral_masked_form(self):
@@ -304,21 +308,25 @@ class FrameLayerBoundaryTest(unittest.TestCase):
         self.assertIn("directory = location.dataDirectory", host)
         self.assertIn("showStorageLocation = false", host)
         self.assertIn("Text(text = directory)", dialog)
-        self.assertIn("data subfolder is appended automatically", dialog)
+        # The portable-folder paragraphs are the value's default (chunk 10ak).
+        wording = (UI_FOUNDATION / "vault/StorageLocationStrings.kt").read_text()
+        self.assertIn("data subfolder is appended automatically", wording)
+        self.assertIn("DEFAULT_STORAGE_LOCATION_GUIDANCE", wording)
         self.assertNotIn("rememberSaveable", dialog)
         self.assertNotIn("Clipboard", dialog)
 
     def test_hardware_oath_ui_has_explicit_counter_action_and_lifetime_guard(self):
         host = (ROOT / "desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt").read_text()
         dialog = (UI_FOUNDATION / "vault/HardwareOathDialog.kt").read_text()
+        wording = (UI_FOUNDATION / "vault/HardwareOathDialogStrings.kt").read_text()
         self.assertIn("hardwareOath.submit(request, pin, index, lifetime::checkActive)", host)
         self.assertIn("onCopyCode = { index ->", host)
         self.assertIn("clipboard.copy(liveCode)", host)
         self.assertGreaterEqual(host.count("hardwareOath.close()"), 2)
-        self.assertIn("Advance HOTP counter and show code", dialog)
-        self.assertIn("not the FIDO PIN", dialog)
+        self.assertIn("val advanceHotp: String = \"Advance HOTP counter and show code\"", wording)
+        self.assertIn("not the FIDO PIN", wording)
         self.assertIn("pin.toCharArray(); pin =", dialog)
-        self.assertIn('text = "Copy code"', dialog)
+        self.assertIn("text = strings.copyCode", dialog)
         self.assertNotIn("rememberSaveable", dialog)
 
     def test_hardware_copy_requires_explicit_seed_export_and_touch(self):
@@ -331,8 +339,12 @@ class FrameLayerBoundaryTest(unittest.TestCase):
         self.assertIn("hardwareCopy.submit(request, pin, lifetime::checkActive)", host)
         self.assertIn("hardwareCopy.select(request, index, lifetime::checkActive)", host)
         self.assertGreaterEqual(host.count("hardwareCopy.close()"), 2)
-        self.assertIn("Export seed to connected key", dialog)
-        self.assertIn("Cancellation cannot undo", dialog)
+        strings = (UI_FOUNDATION / "vault/HardwareCopyStrings.kt").read_text()
+        self.assertIn("Export seed to connected key", strings)
+        # The notice is the value's default now (chunk 10ak); the dialog only renders it.
+        self.assertIn("Cancellation cannot undo", strings)
+        self.assertIn("Text(text = transportNotice ?: strings.transportNotice)", dialog)
+        self.assertIn("text = confirmLabel ?: strings.confirm", dialog)
         self.assertIn("pin.toCharArray(); pin =", dialog)
         self.assertNotIn("rememberSaveable", dialog)
 
@@ -363,8 +375,10 @@ class FrameLayerBoundaryTest(unittest.TestCase):
         self.assertIn("rekey.canUnlock && enrollment == null", host)
         self.assertIn("DesktopHardwareEnrollment(vault, hardwareWorker", host)
         self.assertIn("onEnrollHardware(lifetime::checkActive, presenter::lock, exportWorker)", host)
-        self.assertIn("Lock and replace local enrollment", dialog)
-        self.assertIn("REPLACES", dialog)
+        wording = (UI_FOUNDATION / "unlock/HardwareEnrollmentStrings.kt").read_text()
+        self.assertIn("Lock and replace local enrollment", wording)
+        self.assertIn("REPLACES", wording)
+        self.assertIn("submitLabel ?: strings.submitLabel", dialog)
         self.assertIn("PasswordVisualTransformation()", dialog)
         self.assertNotIn("rememberSaveable", dialog)
 
@@ -702,9 +716,9 @@ class ComposeUiWiringTest(unittest.TestCase):
         adapter = (UI_MAIN / "vault/ManualEntryDialog.kt").read_text()
         form = (UI_FOUNDATION / "vault/SharedManualEntryDialog.kt").read_text()
         self.assertIn("SharedManualEntryDialog(", adapter)
-        self.assertIn('if (note) "Hidden Note"', form)
-        self.assertIn('EntryInputField("Account"', form)
-        self.assertIn('"Password", input.hiddenLabel', form)
+        self.assertIn('if (note) strings.hiddenNoteField', form)
+        self.assertIn('EntryInputField(strings.accountField', form)
+        self.assertIn('strings.passwordField, input.hiddenLabel', form)
         self.assertIn("for (type in PORTABLE_OTP_KINDS)", form)
         android = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Dialogs/ManualEntryDialog.kt").read_text()
         self.assertIn("if (type == Entry.OTPType.NOTE) R.string.label_hidden_note", android)
@@ -833,7 +847,9 @@ class ComposeUiWiringTest(unittest.TestCase):
             self.assertIn(f"plan.contains(PreferencesExport.{key})", host)
         self.assertIn("preferencesImporter.close()", host)
         form = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/PreferencesImportDialog.kt").read_text()
-        self.assertIn("A file may disable auto-lock", form)
+        self.assertIn("A file may disable auto-lock",
+                      (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/PreferencesImportStrings.kt").read_text())
+        self.assertIn("applyDetail ?: strings.applyDetail", form)
         self.assertIn("enabled = !busy && count != null && !failed", form)
         self.assertIn('platformName: String = "desktop"', form)
 
@@ -916,7 +932,7 @@ class ComposeUiWiringTest(unittest.TestCase):
         form = (UI_FOUNDATION / "vault/SharedCardLayoutDialog.kt").read_text()
         self.assertIn("Constants.CardLayouts.values()", adapter)
         self.assertIn("SharedCardLayoutDialog(", adapter)
-        self.assertIn('ForestTextAction(text = "Save"', form)
+        self.assertIn('ForestTextAction(text = strings.save', form)
 
     def test_email_details_rechecks_reveal_and_password_edit_is_reachable(self):
         host = (COMPOSE_HOST / "ComposeMain.kt").read_text()
@@ -932,7 +948,8 @@ class ComposeUiWiringTest(unittest.TestCase):
         adapter = (UI_MAIN / "vault/EmailDetailsDialog.kt").read_text()
         form = (UI_FOUNDATION / "vault/SharedEmailDetailsDialog.kt").read_text()
         self.assertIn("SharedEmailDetailsDialog(", adapter)
-        self.assertIn("Show passwords", form)
+        self.assertIn("strings.showSecrets",
+                      (UI_FOUNDATION / "vault/SharedEmailDetailsStrings.kt").read_text() + form)
         self.assertNotIn("rememberSaveable", form)
         self.assertNotIn("SelectionContainer", form)
 
@@ -956,8 +973,10 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertIn("PasswordImport.Mode.INDIVIDUAL", adapter)
         self.assertIn("PasswordImport.Mode.ARCHIVE", adapter)
         self.assertIn("SharedPasswordImportDialog(", adapter)
-        self.assertIn("does not delete or protect the source file", form)
-        self.assertIn("No current entries will be replaced", form)
+        wording = (UI_FOUNDATION / "vault/SharedPasswordImportStrings.kt").read_text()
+        self.assertIn("does not delete or protect the source file", wording)
+        self.assertIn("No current entries will be replaced", wording)
+        self.assertIn("strings.readyLine(count)", form)
 
     def test_password_edit_clears_drafts_and_checks_live_reveal(self):
         host = (COMPOSE_HOST / "ComposeMain.kt").read_text()
@@ -977,8 +996,11 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertIn("onImportImage = { allow ->", host)
         form = (UI_FOUNDATION / "vault/UriImportDialog.kt").read_text()
         self.assertIn("enabled = !imageBusy && !imageReady", form)
-        self.assertIn("Discard image payload", form)
-        self.assertIn("Choose Import to validate and save it", form)
+        wording = (UI_FOUNDATION / "vault/UriImportStrings.kt").read_text(encoding="utf-8")
+        self.assertIn('val discardImage: String = "Discard image payload"', wording)
+        self.assertIn("Choose Import to validate and save it", wording)
+        self.assertIn("strings.discardImage", form)
+        self.assertIn("strings.imageReadyNote", form)
 
     def test_uri_import_bounds_masks_and_clears_seed_payloads(self):
         host = (COMPOSE_HOST / "ComposeMain.kt").read_text()
@@ -993,13 +1015,17 @@ class ComposeUiWiringTest(unittest.TestCase):
 
     def test_optional_secret_removal_is_explicit_edit_only_and_undoable(self):
         form = (UI_FOUNDATION / "vault/SharedManualEntryDialog.kt").read_text()
-        self.assertIn("Removal choices apply only when you Save", form)
+        wording = (UI_FOUNDATION / "vault/SharedManualEntryStrings.kt").read_text(encoding="utf-8")
+        self.assertIn("Removal choices apply only when you Save", wording)
         for flag in ("clearPin", "clearHiddenLabel", "clearSshPassword"):
             self.assertIn(f"if (!input.{flag}) EntryInputField", form)
             self.assertIn(f"{flag} = !input.{flag}", form)
-        self.assertIn("Will remove PIN — undo", form)
-        self.assertIn("Will remove SSH password — undo", form)
-        self.assertIn("Will remove Password — undo", form)
+        self.assertIn('val undoRemovePin: String = "Will remove PIN — undo"', wording)
+        self.assertIn('val undoRemoveSshPassword: String = "Will remove SSH password — undo"', wording)
+        self.assertIn('val undoRemovePassword: String = "Will remove Password — undo"', wording)
+        self.assertIn("strings.undoRemovePin", form)
+        self.assertIn("strings.undoRemoveSshPassword", form)
+        self.assertIn("strings.undoRemovePassword", form)
 
     def test_encrypted_restore_requires_confirmation_and_lifetime_checks(self):
         host = (COMPOSE_HOST / "ComposeMain.kt").read_text()
@@ -1068,8 +1094,9 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertIn("onClick = submitPassword", screen)
         self.assertEqual(4, screen.count("colors = buttonColors"))
         self.assertIn("if (!creating && onSecurityKeyUnlock != null) Button(", screen)
-        self.assertIn("Restore from encrypted backup…", screen)
-        self.assertLess(screen.index("strings.unlockAction"), screen.index('Text(text = quickUnlockLabel)'))
+        self.assertIn("strings.restoreAction", screen)
+        self.assertLess(screen.index("strings.unlockAction"),
+                        screen.index("Text(text = quickUnlockLabel ?: strings.quickUnlock)"))
         self.assertIn("if (!creating && onHardwareUnlock != null) Button(", screen)
         self.assertIn("controller.isInitialized() && hardwareEnrolled", host)
         self.assertIn("DesktopHardwareUnlockStore(java.io.File(location.dataDirectory)).readEnvelope()", host)
@@ -1364,7 +1391,7 @@ class ComposeUiWiringTest(unittest.TestCase):
 
         password_edit = (UI_FOUNDATION / "vault/SharedPasswordEntryDialog.kt").read_text(encoding="utf-8")
         self.assertIn("onExportArchive: (() -> Unit)? = null", password_edit)
-        self.assertIn('text = "Export archive"', password_edit)
+        self.assertIn("text = strings.exportArchive,", password_edit)
 
     def test_cross_platform_manage_tags_password_details_and_portable_sort_bar_parity(self):
         shared_screen = (UI_FOUNDATION / "vault/SharedVaultScreen.kt").read_text(encoding="utf-8")
@@ -1386,12 +1413,14 @@ class ComposeUiWiringTest(unittest.TestCase):
         ):
             src = (UI_FOUNDATION / rel).read_text(encoding="utf-8")
             self.assertIn("onManageTags: (() -> Unit)? = null", src)
-            expected = "text = strings.manageTags" if "Email" in rel else 'text = "Manage tags"'
+            # The email and password forms take the word from a value; the manual form still carries
+            # the literal, which `test_shared_prose_literals.py` pins as remaining work.
+            expected = "text = strings.manageTags"
             self.assertIn(expected, src)
 
         password_edit = (UI_FOUNDATION / "vault/SharedPasswordEntryDialog.kt").read_text(encoding="utf-8")
         self.assertIn("onViewDetails: (() -> Unit)? = null", password_edit)
-        self.assertIn('text = "View details"', password_edit)
+        self.assertIn('text = strings.viewDetails', password_edit)
 
         desktop_actions = (ROOT / "desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/control/DesktopEntryActions.kt").read_text(encoding="utf-8")
         self.assertIn("PASSWORD_DETAILS", desktop_actions)
@@ -1457,7 +1486,7 @@ class ComposeUiWiringTest(unittest.TestCase):
 
         uri_dialog = (UI_FOUNDATION / "vault/UriImportDialog.kt").read_text(encoding="utf-8")
         self.assertIn("onScanCamera: (() -> Unit)? = null", uri_dialog)
-        self.assertIn('"Scan QR code…"', uri_dialog)
+        self.assertIn("text = strings.scanCamera", uri_dialog)
 
         compose_views = (ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt").read_text(encoding="utf-8")
         self.assertIn("private val onScanCamera: (() -> Unit)? = null", compose_views)
@@ -1492,7 +1521,7 @@ class ComposeUiWiringTest(unittest.TestCase):
 
         shared_manual = (UI_FOUNDATION / "vault/SharedManualEntryDialog.kt").read_text(encoding="utf-8")
         self.assertIn("onViewDetails: (() -> Unit)? = null", shared_manual)
-        self.assertIn('ForestTextAction(text = "View details", onClick = viewDetails)', shared_manual)
+        self.assertIn("ForestTextAction(text = strings.viewDetails, onClick = viewDetails)", shared_manual)
 
         main_activity = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/MainActivity.kt").read_text(encoding="utf-8")
         self.assertIn("onViewEmailDetails = { published.perform(it.id, AndroidCardCommand.EMAIL_DETAILS) }", main_activity)
@@ -1513,17 +1542,17 @@ class ComposeUiWiringTest(unittest.TestCase):
     def test_unified_entry_creation_supports_website_passwords_artwork_and_empty_state_cta(self):
         shared_pw = (UI_FOUNDATION / "vault/SharedPasswordEntryDialog.kt").read_text(encoding="utf-8")
         self.assertIn("editing: Boolean = true", shared_pw)
-        self.assertIn('!editing -> "Add password"', shared_pw)
-        self.assertIn('text = if (editing) "Save" else "Add"', shared_pw)
-        self.assertIn('text = "OTP, note, or key"', shared_pw)
+        self.assertIn("!editing -> strings.addTitle", shared_pw)
+        self.assertIn("text = if (editing) strings.save else strings.add,", shared_pw)
+        self.assertIn("text = strings.switchToManual,", shared_pw)
 
         shared_manual = (UI_FOUNDATION / "vault/SharedManualEntryDialog.kt").read_text(encoding="utf-8")
         self.assertIn("onSwitchToPassword: (() -> Unit)? = null", shared_manual)
-        self.assertIn('ForestTextAction(text = "Website password"', shared_manual)
+        self.assertIn("ForestTextAction(text = strings.switchToPassword", shared_manual)
 
         shared_email = (UI_FOUNDATION / "vault/SharedEmailAccountDialog.kt").read_text(encoding="utf-8")
         self.assertIn("thumbnailNames: List<String> = emptyList()", shared_email)
-        self.assertIn('ForestTextAction(text = "Choose artwork"', shared_email)
+        self.assertIn("ForestTextAction(text = strings.chooseArtwork", shared_email)
         self.assertIn("onSwitchToPassword: (() -> Unit)? = null", shared_email)
 
         manual_adapter = (UI_MAIN / "vault/ManualEntryDialog.kt").read_text(encoding="utf-8")
@@ -1559,7 +1588,10 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertIn('contentDescription = "How selected tags combine"', components)
         self.assertIn('contentDescription = "Clear the search and tag filters"', components)
         self.assertIn("tags = if (card.detailsVisible) card.tags else emptyList()", components)
-        self.assertIn('"Code " + it.toCharArray().joinToString(" ")', components)
+        # The description is a formatter in the shared value, not a prefix glued on in the renderer.
+        self.assertIn("strings.codeDescription(token.toCharArray().joinToString(\" \"))", components)
+        area = (UI_FOUNDATION / "vault/SharedCodeAreaStrings.kt").read_text(encoding="utf-8")
+        self.assertIn('val codeDescription: (String) -> String = { spaced -> "Code $spaced" }', area)
         self.assertIn('previousToken = content.previousToken', components)
 
         portable_screen = (UI_FOUNDATION / "vault/PortableVaultScreen.kt").read_text(encoding="utf-8") + card_render_chain()

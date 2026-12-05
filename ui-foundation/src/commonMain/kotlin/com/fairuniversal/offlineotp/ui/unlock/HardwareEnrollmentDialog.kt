@@ -20,28 +20,36 @@ fun HardwareEnrollmentDialog(
     result: String?,
     onSubmit: (CharArray) -> Unit,
     onDismiss: () -> Unit,
-    title: String = "Enroll hardware unlock",
-    primaryWarning: String = "Connect only the intended FIDO2 PRF-capable PC/SC key. This creates a credential on that key and REPLACES this data directory's local unlock record. Keep your vault password and a verified backup. Copies of an old record elsewhere are not revoked.",
-    secondaryWarning: String? = "Submitting locks the vault. Unlock and normal window close are blocked until completion. Do not force-quit. Cancellation or failure cannot undo an authenticator credential already created; inspect the result before retrying. You must unlock again afterwards.",
-    pinLabel: String = "FIDO PIN (optional; not OATH password)",
-    busyLabel: String = "Enrolling… Touch the key when prompted.",
-    submitLabel: String = "Lock and replace local enrollment",
-    cancelLabel: String = "Cancel",
-    doneLabel: String = "Return to unlock"
+    title: String? = null,
+    primaryWarning: String? = null,
+    secondaryWarning: String? = null,
+    pinLabel: String? = null,
+    busyLabel: String? = null,
+    submitLabel: String? = null,
+    cancelLabel: String? = null,
+    doneLabel: String? = null,
+    hideSecondaryWarning: Boolean = false,
+    strings: HardwareEnrollmentStrings = HardwareEnrollmentStrings()
 ) {
     var pin by remember(inputKey) { mutableStateOf("") }
-    AlertDialog(onDismissRequest = { if (!busy) { pin = ""; onDismiss() } }, title = { Text(text = title) },
+    val secondary = when {
+        hideSecondaryWarning -> null
+        secondaryWarning != null -> secondaryWarning
+        else -> strings.secondaryWarning
+    }
+    AlertDialog(onDismissRequest = { if (!busy) { pin = ""; onDismiss() } },
+        title = { Text(text = title ?: strings.title) },
         text = { Column {
-            Text(text = primaryWarning)
-            if (!secondaryWarning.isNullOrEmpty()) Text(text = secondaryWarning)
-            if (busy) Text(text = busyLabel)
+            Text(text = primaryWarning ?: strings.primaryWarning)
+            if (!secondary.isNullOrEmpty()) Text(text = secondary)
+            if (busy) Text(text = busyLabel ?: strings.busyLabel)
             else if (result != null) Text(text = result)
             else OutlinedTextField(value = pin, onValueChange = { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) pin = it },
-                singleLine = true, label = { Text(text = pinLabel) }, visualTransformation = PasswordVisualTransformation())
+                singleLine = true, label = { Text(text = pinLabel ?: strings.pinLabel) }, visualTransformation = PasswordVisualTransformation())
         } }, confirmButton = {
-            if (result != null) TextButton(onClick = { pin = ""; onDismiss() }) { Text(text = doneLabel) }
+            if (result != null) TextButton(onClick = { pin = ""; onDismiss() }) { Text(text = doneLabel ?: strings.doneLabel) }
             else TextButton(enabled = !busy, onClick = {
                 val submitted = pin.toCharArray(); pin = ""; onSubmit(submitted)
-            }) { Text(text = submitLabel) }
-        }, dismissButton = { if (!busy && result == null) TextButton(onClick = { pin = ""; onDismiss() }) { Text(text = cancelLabel) } })
+            }) { Text(text = submitLabel ?: strings.submitLabel) }
+        }, dismissButton = { if (!busy && result == null) TextButton(onClick = { pin = ""; onDismiss() }) { Text(text = cancelLabel ?: strings.cancelLabel) } })
 }

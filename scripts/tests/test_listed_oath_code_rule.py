@@ -70,7 +70,10 @@ class ListedOathCodeRuleTest(unittest.TestCase):
         dialog = read(ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/"
                            "ui/vault/HardwareOathDialog.kt")
         self.assertIn("codes: List<String?>", dialog)
-        self.assertIn("Text(text = currentCode ?: \"Hidden or expired\")", dialog)
+        self.assertIn("Text(text = currentCode ?: strings.hiddenOrExpired)", dialog)
+        self.assertIn('val hiddenOrExpired: String = "Hidden or expired"',
+                      (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault"
+                       / "HardwareOathDialogStrings.kt").read_text())
 
 
 if __name__ == "__main__":

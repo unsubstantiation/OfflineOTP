@@ -13,7 +13,8 @@ fun PasswordImportDialog(
     failed: Boolean,
     onRead: (PasswordImport.Mode) -> Unit,
     onConfirm: () -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    strings: SharedPasswordImportStrings = SharedPasswordImportStrings()
 ) {
     SharedPasswordImportDialog(
         inputKey = inputKey,
@@ -29,6 +30,7 @@ fun PasswordImportDialog(
             )
         },
         onConfirm = onConfirm,
-        onDismiss = onDismiss
+        onDismiss = onDismiss,
+        strings = strings
     )
 }

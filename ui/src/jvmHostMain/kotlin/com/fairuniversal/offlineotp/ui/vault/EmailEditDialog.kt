@@ -14,6 +14,7 @@ fun EmailEditDialog(
     error: String?,
     onSubmit: (EmailEditInput) -> Unit,
     onDismiss: () -> Unit,
+    pickerStrings: SharedThumbnailPickerStrings = SharedThumbnailPickerStrings(),
     artwork: VaultArtwork? = null,
     onManageTags: (() -> Unit)? = null,
     onViewDetails: (() -> Unit)? = null,
@@ -27,6 +28,7 @@ fun EmailEditDialog(
         error = error,
         artworkPicker = { selected, onSelect, onCancel ->
             ThumbnailPicker(
+                strings = pickerStrings,
                 selected = selected.ifEmpty { null },
                 artwork = artwork,
                 unchangedLabel = strings.keepCurrentArtwork,

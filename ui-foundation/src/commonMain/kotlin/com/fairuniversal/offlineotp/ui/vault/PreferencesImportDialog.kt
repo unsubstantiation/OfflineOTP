@@ -10,24 +10,26 @@ import androidx.compose.runtime.Composable
  * The host validates the picked file before showing this dialog and supplies the plan counts;
  * [onConfirm] applies it. [platformName] and [applyDetail] name the importing client, because a
  * preferences file is addressed to one platform and the settings it can carry differ per client.
- * [failureText] overrides the generic failure line when the host can name the problem safely.
+ * [failureText] overrides the generic failure line when the host can name the problem safely, and
+ * [applyDetail] overrides the value's fallback text.
  */
 @Composable
 fun PreferencesImportDialog(busy: Boolean, count: Int?, skipped: Int, failed: Boolean,
                             onConfirm: () -> Unit, onDismiss: () -> Unit,
                             platformName: String = "desktop",
-                            applyDetail: String = "Apply updates the current sort, card layout and auto-lock timeout when included. A file may disable auto-lock; import only preferences you trust.",
-                            failureText: String? = null) {
-    AlertDialog(onDismissRequest = onDismiss, title = { Text(text = "Import preferences") },
+                            applyDetail: String? = null,
+                            failureText: String? = null,
+                            strings: PreferencesImportStrings = PreferencesImportStrings()) {
+    AlertDialog(onDismissRequest = onDismiss, title = { Text(text = strings.title) },
         text = { ScrollableDialogBody {
-            Text(text = "Only $platformName portable settings are imported. Vault entries, passwords and authentication material are not changed. Settings absent from the file keep their current values.")
-            if (busy) Text(text = "Reading preferences…")
+            Text(text = strings.onlyLine(platformName))
+            if (busy) Text(text = strings.reading)
             if (count != null) {
-                Text(text = "$count settings ready; $skipped unknown or disallowed settings skipped.")
-                Text(text = applyDetail)
+                Text(text = strings.readyLine(count, skipped))
+                Text(text = applyDetail ?: strings.applyDetail)
             }
-            if (failed) SharedStatusMessage(failureText ?: "Could not import preferences. Check the file's $platformName format, size and storage. Cancel to select another file.")
+            if (failed) SharedStatusMessage(failureText ?: strings.failureLine(platformName))
         } },
-        confirmButton = { ForestTextAction(text = "Apply settings", enabled = !busy && count != null && !failed, onClick = onConfirm) },
-        dismissButton = { ForestTextAction(text = "Cancel", onClick = onDismiss) })
+        confirmButton = { ForestTextAction(text = strings.applyAction, enabled = !busy && count != null && !failed, onClick = onConfirm) },
+        dismissButton = { ForestTextAction(text = strings.cancel, onClick = onDismiss) })
 }

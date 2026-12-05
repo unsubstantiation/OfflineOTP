@@ -28,7 +28,8 @@ fun EntryCounterDialog(
     onSubmit: (String) -> Unit,
     onDismiss: () -> Unit,
     busy: Boolean = false,
-    error: String? = null
+    error: String? = null,
+    strings: SharedProgressStrings = SharedProgressStrings()
 ) {
     var value by remember(inputKey) { mutableStateOf(initialCounter) }
     fun dismiss() { value = ""; onDismiss() }
@@ -47,7 +48,7 @@ fun EntryCounterDialog(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
                 )
                 SharedStatusMessage(error)
-                if (busy) Text(text = "Saving…")
+                if (busy) Text(text = strings.saving)
             }
         },
         confirmButton = {

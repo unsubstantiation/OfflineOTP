@@ -41,7 +41,8 @@ fun SharedEmailAccountDialog(
     onSwitchToManual: (() -> Unit)? = null,
     onSwitchToPassword: (() -> Unit)? = null,
     onSwitchToUriImport: (() -> Unit)? = null,
-    busy: Boolean = false
+    busy: Boolean = false,
+    strings: SharedEmailAccountStrings = SharedEmailAccountStrings()
 ) {
     var input by remember(inputKey) { mutableStateOf(initial) }
     var pickingThumbnail by remember(inputKey) { mutableStateOf(false) }
@@ -53,10 +54,9 @@ fun SharedEmailAccountDialog(
         clearState()
         onDismiss()
     }
-    val passHint = if (editing) " (blank keeps stored)" else ""
     AlertDialog(
         onDismissRequest = { dismiss() },
-        title = { Text(text = if (editing) "Edit email account" else "Add email account") },
+        title = { Text(text = if (editing) strings.editTitle else strings.addTitle) },
         text = {
             if (pickingThumbnail && artworkPicker != null) {
                 artworkPicker(
@@ -71,67 +71,68 @@ fun SharedEmailAccountDialog(
                 submitNotice?.let { Text(text = it) }
                 if (!editing) {
                     if (onSwitchToManual != null) {
-                        ForestTextAction(text = "OTP, note, or key", enabled = !busy, onClick = { clearState(); onSwitchToManual() })
+                        ForestTextAction(text = strings.switchManual, enabled = !busy, onClick = { clearState(); onSwitchToManual() })
                     }
                     if (onSwitchToPassword != null) {
-                        ForestTextAction(text = "Website password", enabled = !busy, onClick = { clearState(); onSwitchToPassword() })
+                        ForestTextAction(text = strings.switchPassword, enabled = !busy, onClick = { clearState(); onSwitchToPassword() })
                     }
                     if (onSwitchToUriImport != null) {
-                        ForestTextAction(text = "Import otpauth:// link", enabled = !busy, onClick = { clearState(); onSwitchToUriImport() })
+                        ForestTextAction(text = strings.switchUriImport, enabled = !busy, onClick = { clearState(); onSwitchToUriImport() })
                     }
                 }
-                Text(text = PortableInputBounds.EMAIL_EDIT_WARNING)
-                SharedEmailField("Account name (optional)", input.name, enabled = !busy, limit = maxTextChars) {
+                Text(text = strings.warning)
+                SharedEmailField(strings.nameField, input.name, enabled = !busy, limit = maxTextChars) {
                     input = input.copy(name = it)
                 }
-                SharedEmailField("Email address", input.address, enabled = !busy, limit = maxTextChars) {
+                SharedEmailField(strings.addressField, input.address, enabled = !busy, limit = maxTextChars) {
                     input = input.copy(address = it)
                 }
-                EmailChoiceField("Incoming protocol", input.protocol.toString(), EMAIL_PROTOCOL_OPTIONS, enabled = !busy) {
+                EmailChoiceField(strings.protocolField, input.protocol.toString(), EMAIL_PROTOCOL_OPTIONS, enabled = !busy,
+                    line = strings.choiceLine, unknown = strings.unknownChoice) {
                     input = input.copy(protocol = it.toInt())
                 }
-                SharedEmailField("Incoming host", input.incomingHost, enabled = !busy, limit = maxTextChars) {
+                SharedEmailField(strings.incomingHost, input.incomingHost, enabled = !busy, limit = maxTextChars) {
                     input = input.copy(incomingHost = it)
                 }
-                SharedEmailField("Incoming port (1–65535)", input.incomingPort, enabled = !busy, limit = 5) {
+                SharedEmailField(strings.incomingPort, input.incomingPort, enabled = !busy, limit = 5) {
                     input = input.copy(incomingPort = it)
                 }
-                SharedEmailEncryption("Incoming", input.incomingEncryption, !busy) {
+                SharedEmailEncryption(strings, strings.sectionIncoming, input.incomingEncryption, !busy) {
                     input = input.copy(incomingEncryption = it)
                 }
                 if (showAuthFields) {
-                    SharedEmailField("Incoming authentication type (FairEmail numeric ID)", input.incomingAuth, enabled = !busy, limit = 10) {
+                    SharedEmailField(strings.incomingAuth, input.incomingAuth, enabled = !busy, limit = 10) {
                         input = input.copy(incomingAuth = it)
                     }
                 }
-                SharedEmailField("Incoming username", input.incomingUser, enabled = !busy, limit = maxCredentialChars) {
+                SharedEmailField(strings.incomingUser, input.incomingUser, enabled = !busy, limit = maxCredentialChars) {
                     input = input.copy(incomingUser = it)
                 }
-                SharedEmailField("Incoming password$passHint", input.incomingPassword, secret = true, enabled = !busy, limit = maxCredentialChars) {
+                SharedEmailField(if (editing) strings.incomingPasswordStored else strings.incomingPassword, input.incomingPassword, secret = true, enabled = !busy, limit = maxCredentialChars) {
                     input = input.copy(incomingPassword = it)
                 }
-                SharedEmailField("Outgoing SMTP host", input.outgoingHost, enabled = !busy, limit = maxTextChars) {
+                SharedEmailField(strings.outgoingHost, input.outgoingHost, enabled = !busy, limit = maxTextChars) {
                     input = input.copy(outgoingHost = it)
                 }
-                SharedEmailField("Outgoing port (1–65535)", input.outgoingPort, enabled = !busy, limit = 5) {
+                SharedEmailField(strings.outgoingPort, input.outgoingPort, enabled = !busy, limit = 5) {
                     input = input.copy(outgoingPort = it)
                 }
-                SharedEmailEncryption("Outgoing", input.outgoingEncryption, !busy) {
+                SharedEmailEncryption(strings, strings.sectionOutgoing, input.outgoingEncryption, !busy) {
                     input = input.copy(outgoingEncryption = it)
                 }
                 if (showAuthFields) {
-                    SharedEmailField("Outgoing authentication type (FairEmail numeric ID)", input.outgoingAuth, enabled = !busy, limit = 10) {
+                    SharedEmailField(strings.outgoingAuth, input.outgoingAuth, enabled = !busy, limit = 10) {
                         input = input.copy(outgoingAuth = it)
                     }
                 }
-                SharedEmailField("Outgoing username", input.outgoingUser, enabled = !busy, limit = maxCredentialChars) {
+                SharedEmailField(strings.outgoingUser, input.outgoingUser, enabled = !busy, limit = maxCredentialChars) {
                     input = input.copy(outgoingUser = it)
                 }
-                SharedEmailField("Outgoing password$passHint", input.outgoingPassword, secret = true, enabled = !busy, limit = maxCredentialChars) {
+                SharedEmailField(if (editing) strings.outgoingPasswordStored else strings.outgoingPassword, input.outgoingPassword, secret = true, enabled = !busy, limit = maxCredentialChars) {
                     input = input.copy(outgoingPassword = it)
                 }
                 SharedEmailField(
-                    label = "Tags (one per line)",
+                    label = strings.tagsField,
                     value = input.tags,
                     enabled = !busy, limit = PortableInputBounds.MAX_TAGS * (PortableInputBounds.MAX_TAG_CHARS + 1),
                     multiline = true
@@ -140,28 +141,28 @@ fun SharedEmailAccountDialog(
                 }
                 if (thumbnailNames.isNotEmpty() || artworkPicker != null) {
                     val artworkSummary = input.thumbnail.ifEmpty {
-                        if (editing) "Keep current" else "Automatic from issuer"
+                        if (editing) strings.keepCurrent else strings.automatic
                     }
-                    Text(text = "Artwork: $artworkSummary")
-                    ForestTextAction(text = "Choose artwork", enabled = !busy, onClick = { pickingThumbnail = true })
+                    Text(text = strings.artworkLine(artworkSummary))
+                    ForestTextAction(text = strings.chooseArtwork, enabled = !busy, onClick = { pickingThumbnail = true })
                 }
                 SharedStatusMessage(error)
             }
         },
         confirmButton = {
-            ForestTextAction(text = if (busy) "Saving…" else "Save", enabled = !busy && !pickingThumbnail, onClick = {
+            ForestTextAction(text = if (busy) strings.saving else strings.save, enabled = !busy && !pickingThumbnail, onClick = {
                 val submitted = input
                 input = input.withoutSecrets()
                 onSubmit(submitted)
             })
         },
-        dismissButton = { ForestTextAction(text = "Cancel", onClick = { dismiss() }) }
+        dismissButton = { ForestTextAction(text = strings.cancel, onClick = { dismiss() }) }
     )
     if (pickingThumbnail && artworkPicker == null && thumbnailNames.isNotEmpty()) {
         SharedThumbnailPickerDialog(
             selected = input.thumbnail,
             catalogNames = thumbnailNames,
-            unchangedLabel = if (editing) "Keep current artwork" else "Automatic from issuer",
+            unchangedLabel = if (editing) strings.keepCurrentArtwork else strings.automatic,
             artwork = artwork,
             onSelect = { chosen ->
                 input = input.copy(thumbnail = if (editing) chosen.ifEmpty { initial.thumbnail } else chosen)
@@ -173,8 +174,11 @@ fun SharedEmailAccountDialog(
 }
 
 @Composable
-private fun SharedEmailEncryption(label: String, selected: Int, enabled: Boolean, change: (Int) -> Unit) {
-    EmailChoiceField("$label encryption", selected.toString(), EMAIL_ENCRYPTION_OPTIONS, enabled = enabled) {
+private fun SharedEmailEncryption(strings: SharedEmailAccountStrings, section: String, selected: Int,
+                                 enabled: Boolean, change: (Int) -> Unit) {
+    EmailChoiceField(strings.encryptionLine(section), selected.toString(),
+        emailEncryptionOptions(strings.noneUnencrypted), enabled = enabled,
+        line = strings.choiceLine, unknown = strings.unknownChoice) {
         change(it.toInt())
     }
 }

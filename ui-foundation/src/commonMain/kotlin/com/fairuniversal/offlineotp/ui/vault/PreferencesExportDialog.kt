@@ -19,42 +19,39 @@ fun PreferencesExportDialog(
     onConfirm: (Boolean) -> Unit,
     onDismiss: () -> Unit,
     allowBackupPassword: Boolean = false,
-    title: String = "Export preferences",
-    message: String = "Exports portable settings for this platform only. Vault entries, entry passwords and vault authentication material are never included. The file is not encrypted; store it safely.",
-    backupPasswordLabel: String = "Include saved backup password (plaintext)",
-    confirmLabel: String = "Choose destination",
-    dismissLabel: String = "Cancel",
     errorText: String? = null,
     detail: String = "",
-    busy: Boolean = false
+    busy: Boolean = false,
+    strings: PreferencesExportStrings = PreferencesExportStrings(),
+    progress: SharedProgressStrings = SharedProgressStrings()
 ) {
     var includeBackupPassword by remember(inputKey) { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = { includeBackupPassword = false; onDismiss() },
-        title = { Text(text = title) },
+        title = { Text(text = strings.title) },
         text = {
             ScrollableDialogBody {
-                Text(text = message)
+                Text(text = strings.message)
                 if (detail.isNotEmpty()) Text(text = detail)
                 if (allowBackupPassword) {
                     Row {
                         Checkbox(enabled = !busy, checked = includeBackupPassword, onCheckedChange = { includeBackupPassword = it })
-                        Text(text = backupPasswordLabel)
+                        Text(text = strings.backupPasswordLabel)
                     }
                 }
                 SharedStatusMessage(errorText)
-                if (busy) Text(text = "Exporting…")
+                if (busy) Text(text = progress.exporting)
             }
         },
         confirmButton = {
-            ForestTextAction(text = confirmLabel, enabled = !busy, onClick = {
+            ForestTextAction(text = strings.confirmLabel, enabled = !busy, onClick = {
                 val include = allowBackupPassword && includeBackupPassword
                 includeBackupPassword = false
                 onConfirm(include)
             })
         },
         dismissButton = {
-            ForestTextAction(text = dismissLabel, onClick = { includeBackupPassword = false; onDismiss() })
+            ForestTextAction(text = strings.dismissLabel, onClick = { includeBackupPassword = false; onDismiss() })
         }
     )
 }

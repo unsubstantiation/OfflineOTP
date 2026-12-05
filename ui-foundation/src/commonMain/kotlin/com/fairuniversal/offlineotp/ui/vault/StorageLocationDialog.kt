@@ -8,27 +8,22 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 
-val DEFAULT_STORAGE_LOCATION_GUIDANCE = listOf(
-    "The data folder contains the encrypted vault and backup, preferences, and any hardware-unlock record. Keep the folder private. External exports may contain plaintext secrets and are not listed here.",
-    "To relocate: close all OfflineOTP instances, keep a separate verified backup, and copy the entire portable installation or data folder to the intended location. Do not move or replace an active vault, and do not open two clients against the same data directory.",
-    "For a custom location, set -Dofflineotp.home=<program-folder> or OFFLINEOTP_HOME before launch. The data subfolder is appended automatically; do not point these at the data subfolder itself. The system property takes precedence. Restart to apply changes. This dialog does not move files or change configuration."
-)
-
 /** Plain text only: paths are not URLs, markup, shell commands or automatic clipboard payloads. */
 @Composable
 fun StorageLocationDialog(
     directory: String,
     filenames: List<String>,
     onDismiss: () -> Unit,
-    title: String = "Portable storage location",
-    guidance: List<String> = DEFAULT_STORAGE_LOCATION_GUIDANCE
+    title: String? = null,
+    guidance: List<String>? = null,
+    strings: StorageLocationStrings = StorageLocationStrings()
 ) {
-    AlertDialog(onDismissRequest = onDismiss, title = { Text(text = title) },
+    AlertDialog(onDismissRequest = onDismiss, title = { Text(text = title ?: strings.title) },
         text = { Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-            Text(text = "Current data directory (opened at startup)")
+            Text(text = strings.currentDirectoryLabel)
             Text(text = directory)
-            Text(text = "Managed filenames (not all files necessarily exist)")
+            Text(text = strings.filenamesLabel)
             filenames.forEach { Text(text = it) }
-            guidance.forEach { Text(text = it) }
-        } }, confirmButton = { ForestTextAction(text = "Close", onClick = onDismiss) })
+            (guidance ?: strings.guidance).forEach { Text(text = it) }
+        } }, confirmButton = { ForestTextAction(text = strings.close, onClick = onDismiss) })
 }

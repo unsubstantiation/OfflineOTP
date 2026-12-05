@@ -77,6 +77,12 @@ data class VaultStrings(
     val counterLabel: String = PortableCardText.COUNTER,
     val nextCode: String = "Next code",
     val noCode: String = PortableCardText.NO_CODE,
+    /** Spoken-out code digits, e.g. "Code 1 2 3 4 5 6"; the digits arrive already spaced. */
+    val codeDescription: (String) -> String = { spaced -> "Code $spaced" },
+    /** Spoken-out previous code digits. */
+    val previousCodeDescription: (String) -> String = { spaced -> "Previous token $spaced" },
+    /** The countdown's unit suffix, which is not `seconds.toString() + "s"` in every language. */
+    val secondsRemaining: (Int) -> String = { seconds -> "${seconds}s" },
 
     val unlockTitle: String = "Unlock OfflineOTP",
     val passwordLabel: String = "Vault password",

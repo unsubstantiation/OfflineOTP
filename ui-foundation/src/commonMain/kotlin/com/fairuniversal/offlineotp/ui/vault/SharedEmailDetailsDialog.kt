@@ -8,7 +8,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.fairuniversal.offlineotp.ui.portable.PortableDetailRow
-import com.fairuniversal.offlineotp.ui.portable.PortableInputBounds
 
 /**
  * Shared read-only FairEmail connection details dialog across Android, Desktop and iOS.
@@ -22,16 +21,17 @@ fun SharedEmailDetailsDialog(
     onToggleSecrets: () -> Unit,
     onDismiss: () -> Unit,
     onEditPasswords: (() -> Unit)? = null,
-    onEditSettings: (() -> Unit)? = null
+    onEditSettings: (() -> Unit)? = null,
+    strings: SharedEmailDetailsStrings = SharedEmailDetailsStrings()
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(text = "Email connection details") },
+        title = { Text(text = strings.title) },
         text = {
             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                Text(text = PortableInputBounds.EMAIL_EDIT_WARNING)
+                Text(text = strings.warning)
                 if (rows == null) {
-                    Text(text = "Could not read the email account details.")
+                    Text(text = strings.unavailable)
                 } else {
                     for (row in rows) {
                         Text(text = row.label)
@@ -43,19 +43,19 @@ fun SharedEmailDetailsDialog(
         confirmButton = {
             Column {
                 if (rows != null && onEditSettings != null) {
-                    ForestTextAction(text = "Edit connection settings", onClick = onEditSettings)
+                    ForestTextAction(text = strings.editSettings, onClick = onEditSettings)
                 }
                 if (rows != null && onEditPasswords != null) {
-                    ForestTextAction(text = "Change passwords / tokens", onClick = onEditPasswords)
+                    ForestTextAction(text = strings.changePasswords, onClick = onEditPasswords)
                 }
                 if (rows != null) {
                     ForestTextAction(
-                        text = if (secretsVisible) "Hide passwords" else "Show passwords",
+                        text = if (secretsVisible) strings.hideSecrets else strings.showSecrets,
                         onClick = onToggleSecrets
                     )
                 }
             }
         },
-        dismissButton = { ForestTextAction(text = "Close", onClick = onDismiss) }
+        dismissButton = { ForestTextAction(text = strings.close, onClick = onDismiss) }
     )
 }

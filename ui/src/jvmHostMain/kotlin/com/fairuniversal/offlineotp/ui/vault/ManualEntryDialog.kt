@@ -19,6 +19,7 @@ fun ManualEntryDialog(
     error: String?,
     onSubmit: (ManualEntryInput) -> Unit,
     onDismiss: () -> Unit,
+    pickerStrings: SharedThumbnailPickerStrings = SharedThumbnailPickerStrings(),
     initial: ManualEntryInput = ManualEntryInput(),
     editing: Boolean = false,
     initialCreationMode: EntryCreationMode = EntryCreationMode.MANUAL,
@@ -93,6 +94,7 @@ fun ManualEntryDialog(
         artwork = artwork,
         artworkPicker = { selected, onSelect, onCancel ->
             ThumbnailPicker(
+                strings = pickerStrings,
                 selected = selected.ifEmpty { null },
                 artwork = artwork,
                 unchangedLabel = unchangedLabel,

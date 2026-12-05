@@ -56,7 +56,8 @@ def resources():
     for path in sorted(VALUES.glob("*.xml")):
         for match in re.finditer(r'<string name="([a-z0-9_]+)"[^>]*>(.*?)</string>',
                                  path.read_text(encoding="utf-8"), re.S):
-            found[match.group(1)] = match.group(2)
+            # Android resources escape the apostrophe; compare the reader's text, not the writer's.
+            found[match.group(1)] = match.group(2).replace("\\'", "'")
     return found
 
 
@@ -97,6 +98,41 @@ class NoLiteralSurvivesTest(unittest.TestCase):
         self.assertIn("strings.entryCount(count)", text)
         self.assertIn("strings.selected(title)", text)
 
+    def test_the_export_editor_has_no_visible_literal(self):
+        text = (VAULT / "EncryptedExportDialog.kt").read_text(encoding="utf-8")
+        self.assertNotIn('Text("', text)
+        self.assertNotIn('ForestTextAction("', text)
+        self.assertNotIn('Text(text = "', text)
+        self.assertIn("title ?: strings.exportTitle", text)
+        self.assertIn("Text(strings.fullVaultCopyNote)", text)
+        self.assertIn("Text(strings.migrateNote)", text)
+        self.assertIn("strings.exportAction", text)
+
+    def test_the_export_host_and_activity_pass_a_value(self):
+        hosts = HOST_VIEWS.read_text(encoding="utf-8")
+        self.assertIn("class EncryptedExportComposeView(", hosts)
+        activity = (ACTIVITIES / "BackupActivity.kt").read_text(encoding="utf-8")
+        self.assertEqual(2, activity.count("AndroidBackupDialogStrings.of(this)"),
+                         "both the restore and the export prompt must resolve the wording")
+        self.assertIn("strings = AndroidBackupDialogStrings.of(this),", activity)
+
+    def test_the_first_run_restore_has_no_visible_literal(self):
+        text = (VAULT / ".." / "unlock" / "NewVaultRestoreDialog.kt").resolve().read_text(encoding="utf-8")
+        self.assertNotIn('Text("', text)
+        self.assertNotIn('TextButton(onClick = onChooseBackup, enabled = !busy) {\n                    Text("', text)
+        for field in ("newVaultTitle", "newVaultNote", "chooseFullBackup", "noBackupSelected",
+                      "newVaultPasswordField", "confirmNewVaultPasswordField", "newVaultRestore",
+                      "restoring"):
+            self.assertIn("strings." + field, text,
+                          "BackupDialogStrings.%s is never used by the first-run restore" % field)
+        self.assertIn("Text(strings.backupPasswordField)", text)
+        self.assertIn("Text(if (busy) strings.restoring else strings.cancel)", text)
+
+    def test_the_first_run_restore_takes_the_shared_value(self):
+        text = (VAULT / ".." / "unlock" / "NewVaultRestoreDialog.kt").resolve().read_text(encoding="utf-8")
+        self.assertIn("strings: com.fairuniversal.offlineotp.ui.vault.BackupDialogStrings", text)
+        self.assertIn("strings)", text)
+
     def test_the_mode_selection_and_dialog_have_no_visible_literal(self):
         text = MODE.read_text(encoding="utf-8")
         self.assertNotIn('Text("', text)
@@ -119,11 +155,15 @@ class NoLiteralSurvivesTest(unittest.TestCase):
 
 
 class TheHostsResolveTheStringsTest(unittest.TestCase):
-    def test_both_host_views_forward_a_value(self):
+    def test_every_host_view_forwards_a_value(self):
+        # Three views share this surface: the restore prompt, the merge/replace selector and the
+        # export prompt. A fourth added without a value fails here.
         hosts = HOST_VIEWS.read_text(encoding="utf-8")
-        self.assertEqual(2, hosts.count("private val strings: BackupDialogStrings = BackupDialogStrings()"))
+        self.assertEqual(3, hosts.count("private val strings: BackupDialogStrings = BackupDialogStrings()"))
         self.assertIn("decodeDescription = decodeDescription,\n                strings = strings", hosts)
         self.assertIn("onDismiss = onDismiss, strings = strings", hosts)
+        self.assertIn("onMigrateAndSnapshot = onMigrateAndSnapshot?.let", hosts)
+        self.assertIn("strings = strings\n            )", hosts)
 
     def test_the_app_builds_them_from_resources(self):
         for name in ("BackupActivity.kt", "IntroScreenActivity.kt"):

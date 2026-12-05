@@ -40,7 +40,15 @@ class VaultComposeView(
     private val appearance: VaultAppearance = VaultAppearance(),
     artworkLoader: ((String) -> Bitmap?)? = null,
     /** Wording for the shared email editor this view opens; a host with translations passes its own. */
-    private val emailStrings: EmailDialogStrings = EmailDialogStrings()
+    private val emailStrings: EmailDialogStrings = EmailDialogStrings(),
+    /** Wording for the shared LinSCP export prompt; the same rule as [emailStrings]. */
+    private val linScpStrings: LinScpExportStrings = LinScpExportStrings(),
+    /** Wording for the shared LinSCP import prompt; the same rule as [emailStrings]. */
+    private val linScpImportStrings: LinScpImportStrings = LinScpImportStrings(),
+    /** Wording for the shared email-account form; the same rule as [emailStrings]. */
+    private val emailAccountStrings: SharedEmailAccountStrings = SharedEmailAccountStrings(),
+    /** Wording for the shared artwork picker every entry form embeds; the same rule again. */
+    private val pickerStrings: SharedThumbnailPickerStrings = SharedThumbnailPickerStrings()
 ) : AbstractComposeView(context) {
 
     private val artwork: VaultArtwork? = artworkLoader?.let { loader ->
@@ -268,6 +276,7 @@ class VaultComposeView(
             LinScpImportDialog(reading.key, busy = false, count = null, failed = editError != null,
                 keySelected = false, onChooseKey = {}, onClearKey = {}, onConfirm = {}, choices = emptyList(),
                 secretLabel = reading.secretLabel, allowKeyFileSelection = false,
+                strings = linScpImportStrings,
                 onRead = { secret ->
                     if (ownsLinScpRead(reading.key)) {
                         val failure = reading.submit(secret)
@@ -288,11 +297,12 @@ class VaultComposeView(
                             if (failure == null) clearEntryEditor() else editError = failure
                         }
                     }
-                }, onDismiss = { if (linScpImport === importing) clearEntryEditor() })
+                }, onDismiss = { if (linScpImport === importing) clearEntryEditor() },
+                strings = linScpImportStrings)
         }
         val export = linScpExport
         if (export != null) ForestTheme {
-            LinScpExportDialog(export.key, export.choices, busy = false, error = editError,
+            LinScpExportDialog(export.key, export.choices, busy = false, error = editError, strings = linScpStrings,
                 onSubmit = { selected, plainText, password, confirmation ->
                     if (ownsLinScpExport(export.key)) {
                         val failure = export.submit(selected, plainText, password, confirmation)
@@ -340,7 +350,9 @@ class VaultComposeView(
                         }
                     }
                 },
-                onDismiss = { clearEntryEditor() }
+                onDismiss = { clearEntryEditor() },
+                strings = emailAccountStrings,
+                pickerStrings = pickerStrings
             )
         }
         val creatingPassword = passwordCreation
@@ -389,7 +401,7 @@ class VaultComposeView(
         }
         val email = emailEditor
         if (email != null) ForestTheme {
-            EmailEditDialog(email, email.initial, editError, onSubmit = { input ->
+            EmailEditDialog(email, email.initial, editError, pickerStrings = pickerStrings, onSubmit = { input ->
                 if (ownsEmailEditor(email.initial)) {
                     val failure = email.submit(input)
                     if (emailEditor === email) {
@@ -407,12 +419,13 @@ class VaultComposeView(
                         if (failure == null) clearEntryEditor() else editError = failure
                     }
                 }
-            }, onDismiss = { clearEntryEditor() }, errorText = editError, artwork = artwork, onManageTags = password.onManageTags, onViewDetails = password.onViewDetails, onExportArchive = password.onExportArchive, onDelete = password.onDelete)
+            }, onDismiss = { clearEntryEditor() }, errorText = editError, artwork = artwork, pickerStrings = pickerStrings, onManageTags = password.onManageTags, onViewDetails = password.onViewDetails, onExportArchive = password.onExportArchive, onDelete = password.onDelete)
         }
         val request = editor
         if (request != null) ForestTheme {
             ManualEntryDialog(inputKey = request, initial = request.initial, editing = request.editing,
                 artwork = artwork, error = editError, onDismiss = { clearEntryEditor() },
+                pickerStrings = pickerStrings,
                 onModeChanged = { editError = null },
                 onShowQrCode = request.onShowQrCode,
                 onShareKeystrokes = request.onShareKeystrokes,

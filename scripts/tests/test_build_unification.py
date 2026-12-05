@@ -30,7 +30,7 @@ class BuildUnificationTest(unittest.TestCase):
         self.assertIn('BrowserPasswordCsv.MAX_FIELD_CHARS', adapter)
         self.assertIn('SharedPasswordEntryDialog(', adapter)
         self.assertIn('verticalScroll(rememberScrollState())', form)
-        self.assertIn('Show password', form)
+        self.assertIn('if (revealPassword) strings.hidePassword else strings.showPassword', form)
         self.assertNotIn('rememberSaveable', form)
 
     def test_native_password_policy_and_shared_contract_are_wired(self):
@@ -77,7 +77,7 @@ class BuildUnificationTest(unittest.TestCase):
         self.assertIn('controller.completeAutoLock(', swift)
         form = (ROOT / 'ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/AutoLockDialog.kt').read_text()
         self.assertIn('(options + currentSeconds).distinct()', form)
-        self.assertIn('AutoLockOptions.label(seconds)', form)
+        self.assertIn('strings.durationLabel(seconds)', form)
         self.assertIn('text = { ScrollableDialogBody {', form)
         for path in ('desktop/src/test/kotlin/com/fairuniversal/offlineotp/desktop/control/AutoLockOptionsContractTest.kt',):
             self.assertIn('auto-lock-options.json', (ROOT / path).read_text())

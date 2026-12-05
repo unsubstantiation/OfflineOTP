@@ -22,36 +22,37 @@ fun SharedPasswordImportDialog(
     failed: Boolean,
     onRead: (PortablePasswordImportMode) -> Unit,
     onConfirm: () -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    strings: SharedPasswordImportStrings = SharedPasswordImportStrings()
 ) {
     var mode by remember(inputKey) { mutableStateOf(PortablePasswordImportMode.INDIVIDUAL) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(text = "Import password file") },
+        title = { Text(text = strings.title) },
         text = { ScrollableDialogBody {
-            Text(text = "Browser export files contain plaintext passwords. Importing does not delete or protect the source file. Maximum file size: 4 MiB.")
+            Text(text = strings.note)
             if (count == null && !busy) {
                 ForestTextAction(
-                    text = if (mode == PortablePasswordImportMode.INDIVIDUAL) "Selected: Individual credentials" else "Individual credentials",
+                    text = if (mode == PortablePasswordImportMode.INDIVIDUAL) strings.individualSelected else strings.individual,
                     onClick = { mode = PortablePasswordImportMode.INDIVIDUAL }
                 )
                 ForestTextAction(
-                    text = if (mode == PortablePasswordImportMode.ARCHIVE) "Selected: Keep original file" else "Keep original file",
+                    text = if (mode == PortablePasswordImportMode.ARCHIVE) strings.archiveSelected else strings.archive,
                     onClick = { mode = PortablePasswordImportMode.ARCHIVE }
                 )
-                Text(text = "Keep original file stores its bytes as one encrypted vault entry, not editable individual passwords.")
+                Text(text = strings.modesNote)
             }
-            if (busy) Text(text = "Reading password file…")
-            if (count != null) Text(text = "$count items ready. Import merges them into the current vault; identical entries are skipped. No current entries will be replaced.")
-            if (failed) SharedStatusMessage("Could not import the file. Check the format, file size, vault capacity and storage, then retry.")
+            if (busy) Text(text = strings.reading)
+            if (count != null) Text(text = strings.readyLine(count))
+            if (failed) SharedStatusMessage(strings.failure)
         } },
         confirmButton = {
             ForestTextAction(
-                text = if (count == null) "Read file" else "Import",
+                text = if (count == null) strings.readAction else strings.importAction,
                 enabled = !busy,
                 onClick = { if (count == null) onRead(mode) else onConfirm() }
             )
         },
-        dismissButton = { ForestTextAction(text = "Cancel", onClick = onDismiss) }
+        dismissButton = { ForestTextAction(text = strings.cancel, onClick = onDismiss) }
     )
 }

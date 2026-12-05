@@ -32,6 +32,12 @@ import com.fairuniversal.offlineotp.desktop.control.DesktopArchiveExport
 import com.fairuniversal.offlineotp.ui.vault.ArchiveExportDialog
 import com.fairuniversal.offlineotp.desktop.control.DesktopPasswordExport
 import com.fairuniversal.offlineotp.ui.vault.PasswordExportDialog
+import com.fairuniversal.offlineotp.ui.vault.PasswordExportStrings
+import com.fairuniversal.offlineotp.ui.vault.SharedEmailDetailsStrings
+import com.fairuniversal.offlineotp.ui.vault.AutoLockStrings
+import com.fairuniversal.offlineotp.ui.vault.HardwareCopyStrings
+import com.fairuniversal.offlineotp.ui.vault.StorageLocationStrings
+import com.fairuniversal.offlineotp.ui.unlock.HardwareUnlockStrings
 import com.fairuniversal.offlineotp.desktop.control.DesktopEmailExport
 import com.fairuniversal.offlineotp.desktop.control.DesktopPreferencesExport
 import com.fairuniversal.offlineotp.desktop.control.DesktopLinScpImport
@@ -49,6 +55,7 @@ import com.fairuniversal.offlineotp.ui.vault.TagsDialog
 import com.fairuniversal.offlineotp.ui.vault.ThumbnailPickerDialog
 import com.fairuniversal.offlineotp.ui.vault.EntryCounterDialog
 import com.fairuniversal.offlineotp.Utilities.InputPolicy
+import com.fairuniversal.offlineotp.Utilities.PasswordCsvExport
 import com.fairuniversal.offlineotp.Utilities.ThumbnailCatalog
 import com.fairuniversal.offlineotp.desktop.control.DesktopPasswordImport
 import com.fairuniversal.offlineotp.ui.vault.PasswordImportDialog
@@ -157,6 +164,19 @@ fun main() {
         ComposeVaultApp(controller, DesktopStorageLocation(directory))
     }
 }
+
+/**
+ * The desktop host renders the shared choosers in English for now. The group rows are labelled from this value
+ * rather than from `request.groups`, so the wording has one home even before the desktop is translated.
+ */
+private val passwordExportStrings = PasswordExportStrings()
+
+/** English defaults for the shared dialogs the desktop host renders without its own translations. */
+private val emailDetailsStrings = SharedEmailDetailsStrings()
+private val autoLockStrings = AutoLockStrings()
+private val hardwareCopyStrings = HardwareCopyStrings()
+private val storageLocationStrings = StorageLocationStrings()
+private val hardwareUnlockStrings = HardwareUnlockStrings()
 
 @Composable
 private fun ApplicationScope.ComposeVaultApp(controller: VaultController, location: DesktopStorageLocation) {
@@ -416,7 +436,8 @@ private fun DesktopUnlockContent(controller: VaultController, location: DesktopS
             // Abandoning a wait the key may never answer is what the phone's busy dialog and the iOS
             // transport dialog both allow; anything the worker still recovers is discarded there.
             if (hardwareUnlock.cancel()) { hardwareDialog = false; failure = null }
-        })
+        },
+        strings = hardwareUnlockStrings)
 }
 
 @Composable
@@ -1186,6 +1207,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
                 else -> null
             }, onSelect = { index -> hardwareCopy.select(request, index, lifetime::checkActive) },
             onSubmit = { pin -> hardwareCopy.submit(request, pin, lifetime::checkActive) },
+            strings = hardwareCopyStrings,
             onDismiss = {
                 // A canceled copy may already have written the credential to the key.
                 hardwareCopy.dismiss(request)?.let { warning -> copyNotice = warning; revision++ }
@@ -1221,12 +1243,14 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
     }
     if (showStorageLocation) StorageLocationDialog(directory = location.dataDirectory,
         filenames = listOf(location.vaultFilename, location.backupFilename, location.settingsFilename, location.hardwareFilename),
-        onDismiss = { showStorageLocation = false })
+        onDismiss = { showStorageLocation = false },
+        strings = storageLocationStrings)
     val detailsRequest = emailDetails.pending
     if (detailsRequest != null) {
         val rows = emailDetails.rows(detailsRequest, presenter.isRevealed(detailsRequest.entryId))
         if (emailDetails.pending === detailsRequest) EmailDetailsDialog(rows = rows,
             secretsVisible = detailsRequest.secretsVisible,
+            strings = emailDetailsStrings,
             onEditSettings = {
                 if (lifetime.checkActive() && emailDetails.rows(detailsRequest, presenter.isRevealed(detailsRequest.entryId)) != null) {
                     editing.open(detailsRequest.entryId, emailSettings = true)
@@ -1494,8 +1518,11 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
     }
     passwordExporter.pending?.let { request ->
         if (request.status == DesktopPasswordExport.Status.SELECT) PasswordExportDialog(
-            groups = request.groups.mapIndexed { index, group -> "Group ${index + 1}: ${group.dialect} — ${group.count} records" },
+            groups = passwordExportStrings.run {
+                request.groups.mapIndexed { index, group -> groupLabel(index + 1, PasswordCsvExport.browserName(group.dialect), group.count) }
+            },
             foreign = request.foreignPasswords, archives = request.archives,
+            strings = passwordExportStrings,
             onSelect = { index ->
                 if (lifetime.checkActive() && passwordExporter.pending === request) {
                     try {
@@ -1765,6 +1792,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
         onDismiss = { autoLock.dismiss(timeoutRequest); revision++ },
         relockOnBackground = timeoutRequest.relockOnBackground,
         relockOnBackgroundLabel = "Lock immediately when window is minimized",
+        strings = autoLockStrings,
         onSaveWithBackground = { seconds, relockBackground ->
             autoLock.submit(timeoutRequest, seconds, relockBackground, lifetime)
             revision++

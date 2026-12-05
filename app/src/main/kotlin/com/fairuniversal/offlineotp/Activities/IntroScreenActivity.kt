@@ -40,6 +40,7 @@ import com.heinrichreimersoftware.materialintro.slide.FragmentSlide
 import com.heinrichreimersoftware.materialintro.slide.SimpleSlide
 
 import com.fairuniversal.offlineotp.R
+import com.fairuniversal.offlineotp.ui.AndroidSharedSetupStrings
 import com.fairuniversal.offlineotp.ui.AndroidBackupDialogStrings
 import com.fairuniversal.offlineotp.Tasks.FinishIntroTask
 import com.fairuniversal.offlineotp.Tasks.FirstRunBackupRestoreTask
@@ -308,7 +309,8 @@ open class IntroScreenActivity : IntroActivity() {
         val pager = requireNotNull(findViewById<ViewPager>(IntroResources.id.mi_pager))
         (pager.parent as? ViewGroup)?.removeView(pager)
         val shell = com.fairuniversal.offlineotp.ui.host.SetupShellComposeView(this, pager, getCount(),
-            getString(R.string.button_back), getString(R.string.button_next)) { direction ->
+            getString(R.string.button_back), getString(R.string.button_next),
+            setup = AndroidSharedSetupStrings.of(this)) { direction ->
             adoptDisplayedFragments()
             if (firstRunRestoreTask != null || firstRunPasswordDialog != null || introFinishedFragment?.navigationBusy() == true) return@SetupShellComposeView
             if (direction > 0) {

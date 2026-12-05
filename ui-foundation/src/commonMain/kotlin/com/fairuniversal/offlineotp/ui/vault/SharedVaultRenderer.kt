@@ -17,7 +17,9 @@ import kotlinx.coroutines.delay
 
 /** Sole card/action/code renderer. Native/JVM adapters supply values and commands, not widgets. */
 @Composable
-fun SharedVaultRenderedCard(content: VaultCardContent, artwork: VaultArtwork?, dispatch: (String) -> Unit) {
+fun SharedVaultRenderedCard(content: VaultCardContent, artwork: VaultArtwork?,
+                            strings: SharedCodeAreaStrings = SharedCodeAreaStrings(),
+                            dispatch: (String) -> Unit) {
     SharedVaultEntryCard(
         title = content.title, subtitle = content.subtitle, revealed = content.revealed,
         showThumbnail = content.showThumbnail, thumbnailSizeDp = content.thumbnailSizeDp,
@@ -41,7 +43,10 @@ fun SharedVaultRenderedCard(content: VaultCardContent, artwork: VaultArtwork?, d
                 progress = content.progress, remainingSeconds = content.remainingSeconds,
                 showSecondsText = content.showSecondsText, pinRequired = content.pinRequired,
                 pinRequiredLabel = content.pinRequiredLabel, counterText = content.counterText, noCodeLabel = content.noCodeLabel,
-                contentDescription = if (content.tokenVisible) content.token?.let { "Code " + it.toCharArray().joinToString(" ") } else null
+                contentDescription = if (content.tokenVisible) {
+                    content.token?.let { token -> strings.codeDescription(token.toCharArray().joinToString(" ")) }
+                } else null,
+                strings = strings
             )
         },
         actionsContent = {

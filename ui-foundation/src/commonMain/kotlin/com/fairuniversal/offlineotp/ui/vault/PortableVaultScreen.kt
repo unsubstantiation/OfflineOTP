@@ -43,7 +43,8 @@ fun PortableVaultScreen(
     onCard: (Int, String) -> Unit,
     onDismissToast: () -> Unit,
     cardLayout: PortableCardLayout = PortableCardLayout.DEFAULT,
-    artwork: VaultArtwork? = null
+    artwork: VaultArtwork? = null,
+    strings: PortableVaultScreenStrings = PortableVaultScreenStrings()
 ) {
     val filterKey = listOf(
         state.tabs.indexOfFirst { it.selected },
@@ -60,18 +61,18 @@ fun PortableVaultScreen(
         onDismissToast = onDismissToast,
         headerContent = {
             SharedVaultTopBar(
-                title = "OfflineOTP",
+                title = strings.appName,
                 countLabel = state.countLabel,
                 horizontalPaddingDp = 12,
                 verticalPaddingDp = 8,
                 trailingActions = {
                     if (state.toolGroups.isEmpty()) {
-                        ForestTextAction("Add", onClick = { onTool("add") }, contentDescription = "Add an entry")
-                        ForestTextAction("Sort", onClick = { onTool("sort") }, contentDescription = "Sort entries")
-                        ForestTextAction("Import", onClick = { onTool("backups") }, contentDescription = "Backups and links")
-                        ForestTextAction("Settings", onClick = { onTool("settings") }, contentDescription = "Settings")
+                        ForestTextAction(strings.add, onClick = { onTool("add") }, contentDescription = strings.addEntryDescription)
+                        ForestTextAction(strings.sort, onClick = { onTool("sort") }, contentDescription = strings.sortDescription)
+                        ForestTextAction(strings.importAction, onClick = { onTool("backups") }, contentDescription = strings.backupsDescription)
+                        ForestTextAction(strings.settings, onClick = { onTool("settings") }, contentDescription = strings.settings)
                     }
-                    ForestTextAction("Lock", onClick = { onTool("lock") }, contentDescription = "Lock the vault")
+                    ForestTextAction(strings.lock, onClick = { onTool("lock") }, contentDescription = strings.lockDescription)
                 }
             )
             if (!state.hideGlobalTimeout && state.cards.isNotEmpty() && state.globalProgress > 0f) {
@@ -82,15 +83,15 @@ fun PortableVaultScreen(
             }
             if (state.toolGroups.isNotEmpty()) {
                 SharedVaultToolsBar(
-                    addLabel = "+ Add",
+                    addLabel = strings.addEntryLabel,
                     onAdd = { onTool("add") },
-                    toolsLabel = "Tools",
-                    closeLabel = "Close",
+                    toolsLabel = strings.tools,
+                    closeLabel = strings.close,
                     groups = state.toolGroups,
                     onSelectTool = onTool,
                     horizontalPaddingDp = 12,
-                    addContentDescription = "Add an entry",
-                    toolsContentDescription = "Tools and settings"
+                    addContentDescription = strings.addEntryDescription,
+                    toolsContentDescription = strings.toolsDescription
                 )
             }
             SharedVaultFilterHeader(
@@ -100,7 +101,7 @@ fun PortableVaultScreen(
                 searchContent = {
                     SharedVaultSearchField(
                         value = state.query,
-                        hint = "Search",
+                        hint = strings.searchHint,
                         onValueChange = onQuery,
                         focusOnStart = state.focusSearchOnStart
                     )
@@ -127,13 +128,13 @@ fun PortableVaultScreen(
                                     text = state.tagRule,
                                     onClick = { onTool("tagRule") },
                                     color = ForestPalette.textSecondary,
-                                    contentDescription = "How selected tags combine"
+                                    contentDescription = strings.tagRuleDescription
                                 )
                             },
                             trailingContent = if (state.hasActiveFilter) {
                                 {
-                                    ForestTextAction("Clear", onClick = onClearTags, color = ForestPalette.warning,
-                                        contentDescription = "Clear the search and tag filters")
+                                    ForestTextAction(strings.clear, onClick = onClearTags, color = ForestPalette.warning,
+                                        contentDescription = strings.clearDescription)
                                 }
                             } else null
                         )
@@ -142,7 +143,7 @@ fun PortableVaultScreen(
                 sortContent = if (state.sortOptions.isNotEmpty()) {
                     {
                         SharedVaultSortBar(
-                            label = "Sort",
+                            label = strings.sort,
                             options = state.sortOptions.map { option -> option.label to option.selected },
                             onSelect = { index -> onTool("sortIndex:$index") }
                         )
@@ -155,7 +156,7 @@ fun PortableVaultScreen(
                 title = state.emptyTitle,
                 description = state.emptyMessage,
                 actionLabel = if (!state.hasActiveFilter) state.emptyActionLabel else null,
-                actionDescription = "Add an entry",
+                actionDescription = strings.addEntryDescription,
                 onAction = if (!state.hasActiveFilter) {
                     { onTool("add") }
                 } else null

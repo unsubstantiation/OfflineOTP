@@ -1,6 +1,7 @@
 package com.fairuniversal.offlineotp.Activities
 
 import com.fairuniversal.offlineotp.ui.host.SingleChoiceSelectionComposeView
+import com.fairuniversal.offlineotp.ui.AndroidSharedProgressStrings
 
 import android.widget.FrameLayout
 import android.view.ViewGroup
@@ -12,6 +13,18 @@ import com.fairuniversal.offlineotp.ui.vault.VaultActions
 import com.fairuniversal.offlineotp.ui.vault.VaultAppearance
 import com.fairuniversal.offlineotp.ui.vault.VaultEntryKind
 import com.fairuniversal.offlineotp.ui.AndroidEmailDialogStrings
+import com.fairuniversal.offlineotp.ui.AndroidEmailImportStrings
+import com.fairuniversal.offlineotp.ui.AndroidUriImportStrings
+import com.fairuniversal.offlineotp.ui.AndroidArchiveExportStrings
+import com.fairuniversal.offlineotp.ui.AndroidPasswordExportStrings
+import com.fairuniversal.offlineotp.ui.AndroidAutoLockStrings
+import com.fairuniversal.offlineotp.ui.AndroidStorageLocationStrings
+import com.fairuniversal.offlineotp.ui.AndroidPasswordChangeStrings
+import com.fairuniversal.offlineotp.ui.AndroidSharedThumbnailPickerStrings
+import com.fairuniversal.offlineotp.ui.AndroidSharedEmailAccountStrings
+import com.fairuniversal.offlineotp.ui.AndroidSharedPasswordImportStrings
+import com.fairuniversal.offlineotp.ui.AndroidLinScpExportStrings
+import com.fairuniversal.offlineotp.ui.AndroidLinScpImportStrings
 import com.fairuniversal.offlineotp.ui.AndroidVaultStrings
 import com.fairuniversal.offlineotp.ui.host.VaultToolsComposeView
 import com.fairuniversal.offlineotp.ui.host.StorageLocationComposeView
@@ -1377,9 +1390,8 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
             filenames = listOf(Constants.FILENAME_ENCRYPTED_KEY, Constants.FILENAME_DATABASE,
                 Constants.FILENAME_DATABASE_BACKUP),
             title = getString(R.string.settings_title_storage_location),
-            guidance = listOf(getString(R.string.storage_location_guidance_private),
-                getString(R.string.storage_location_guidance_backup)),
-            onDismiss = closeHost
+            onDismiss = closeHost,
+            strings = AndroidStorageLocationStrings.of(this)
         )
         storagePrompt = host
         host.show()
@@ -1405,6 +1417,7 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
         }
         host = ArchiveExportComposeView(this,
             labels = archives.map { it.getLabel().ifBlank { "passwords.bin" } },
+            strings = AndroidArchiveExportStrings.of(this),
             onSelect = { index ->
                 closeHost()
                 if (VaultSession.isCurrent(generation) && VaultSession.getKey() != null && !isFinishing()) {
@@ -1501,7 +1514,8 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
                     }
                 }
             },
-            onDismiss = closeHost
+            onDismiss = closeHost,
+            strings = AndroidSharedProgressStrings.of(this)
         )
         searchFieldsPrompt = host
         host.show()
@@ -1524,6 +1538,7 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
             currentSeconds = settings!!.currentAutoLockSeconds(),
             relockOnBackground = settings!!.getRelockOnBackground(),
             failed = failed,
+            strings = AndroidAutoLockStrings.of(this),
             onSave = { seconds, relockOnBackground ->
                 if (!VaultSession.isCurrent(generation) || VaultSession.getKey() == null || isFinishing()) {
                     closeHost()
@@ -1572,6 +1587,7 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
             activity = this,
             maxFieldChars = InputPolicy.MAX_TEXT_CHARS,
             requiresUnlock = false,
+            strings = AndroidPasswordChangeStrings.of(this),
             onSubmit = { current, next, confirmation ->
                 val dialog = host
                 val activeKey = VaultSession.getKey()
@@ -1945,7 +1961,11 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
             container.removeAllViews()
             view = VaultComposeView(
                 this, strings, VaultActions(), appearance, AndroidIssuerArtwork(this)::load,
-                emailStrings = AndroidEmailDialogStrings.of(this)
+                emailStrings = AndroidEmailDialogStrings.of(this),
+                linScpStrings = AndroidLinScpExportStrings.of(this),
+                linScpImportStrings = AndroidLinScpImportStrings.of(this),
+                emailAccountStrings = AndroidSharedEmailAccountStrings.of(this),
+                pickerStrings = AndroidSharedThumbnailPickerStrings.of(this)
             )
             composeVaultView = view
             composeVaultGeneration = generation
@@ -2106,7 +2126,8 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
                     showVaultFeedback(R.string.email_export_failed, selectionGeneration)
                 }
             },
-            onDismiss = closeHost
+            onDismiss = closeHost,
+            strings = AndroidSharedProgressStrings.of(this)
         )
         emailExportSelectionDialog = host
         host.show()
@@ -2171,7 +2192,8 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
                         false // The shared password form renders the retry failure.
                     }
                 },
-                onDismiss = cleanup
+                onDismiss = cleanup,
+                strings = AndroidEmailImportStrings.of(this)
             ).apply {
                 isSaveEnabled = false
             }
@@ -2360,7 +2382,8 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
                     }
                 }
             },
-            onDismiss = cleanup
+            onDismiss = cleanup,
+            strings = AndroidSharedPasswordImportStrings.of(this)
         ).apply {
             isSaveEnabled = false
         }
@@ -2485,7 +2508,8 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
                     showVaultFeedback(R.string.thunderbird_export_failed, selectionGeneration)
                 }
             },
-            onDismiss = closeHost
+            onDismiss = closeHost,
+            strings = AndroidSharedProgressStrings.of(this)
         )
         thunderbirdExportSelectionDialog = host
         host.show()
@@ -2719,6 +2743,7 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
                 archiveHost = ArchiveExportComposeView(
                     activity = this,
                     labels = archives.map { it.getLabel().ifBlank { "passwords.bin" } },
+                    strings = AndroidArchiveExportStrings.of(this),
                     onSelect = { index ->
                         closeArchiveHost()
                         if (!VaultSession.isCurrent(generation) || VaultSession.getKey() == null) return@ArchiveExportComposeView
@@ -2805,13 +2830,17 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
             h?.dismiss()
             Unit
         }
+        val chooserStrings = AndroidPasswordExportStrings.of(this)
         chooser = PasswordExportComposeView(
             activity = this,
             groups = groupList.mapIndexed { index, group ->
-                "Group ${index + 1}: ${PasswordCsvExport.browserName(group.key.first)} — ${group.value.size} records"
+                chooserStrings.groupLabel(
+                    index + 1, PasswordCsvExport.browserName(group.key.first), group.value.size
+                )
             },
             foreign = foreignCount,
             archives = archives.size,
+            strings = chooserStrings,
             onSelect = { index ->
                 closeChooser()
                 if (!VaultSession.isCurrent(generation) || VaultSession.getKey() == null) return@PasswordExportComposeView
@@ -2913,6 +2942,7 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
         }
         val dialog = UriImportComposeView(
             activity = this,
+            strings = AndroidUriImportStrings.of(this),
             onChooseImage = {
                 if (migrationCollector != null) {
                     handingOffToMigrationConfirm = true

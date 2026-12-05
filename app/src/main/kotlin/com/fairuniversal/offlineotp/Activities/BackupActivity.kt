@@ -31,6 +31,7 @@ import com.fairuniversal.offlineotp.Utilities.VaultRestoreOperation
 import com.fairuniversal.offlineotp.Utilities.VaultSession
 import com.fairuniversal.offlineotp.ui.host.BiometricEnableComposeView
 import com.fairuniversal.offlineotp.ui.host.BackupOverviewComposeView
+import com.fairuniversal.offlineotp.ui.AndroidSharedNavigationStrings
 import com.fairuniversal.offlineotp.ui.portable.PortableToolGroup
 import com.fairuniversal.offlineotp.ui.portable.PortableToolItem
 import com.fairuniversal.offlineotp.ui.AndroidBackupDialogStrings
@@ -147,7 +148,7 @@ open class BackupActivity : BackgroundTaskActivity<BackupTaskResult>() {
         }
 
         val overviewGeneration = VaultSession.generation()
-        val overview = BackupOverviewComposeView(this) { key ->
+        val overview = BackupOverviewComposeView(this, navigation = AndroidSharedNavigationStrings.of(this)) { key ->
             if (VaultSession.isCurrent(overviewGeneration)) dispatchBackupOverviewAction(key)
         }
         overview.onBack = { onSupportNavigateUp() }
@@ -797,6 +798,7 @@ open class BackupActivity : BackgroundTaskActivity<BackupTaskResult>() {
             pwDialog = EncryptedExportComposeView(
                 activity = this,
                 minPasswordLength = Constants.AUTH_MIN_PASSWORD_LENGTH,
+                strings = AndroidBackupDialogStrings.of(this),
                 tooShortMessage = getString(
                     R.string.settings_label_short_password,
                     Constants.AUTH_MIN_PASSWORD_LENGTH
