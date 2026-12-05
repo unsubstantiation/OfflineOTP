@@ -12,6 +12,10 @@ package com.fairuniversal.offlineotp.ui.portable
  * Kept free of entries and of any other module: `:ui-contract` declares no dependencies.
  */
 object VaultDeletePrompt {
-    fun question(name: String): String =
-        "Are you sure you want to remove the account \"$name\"? This cannot be undone."
+    /**
+     * The desktop's dialog asks this directly rather than rendering the shared surface. The sentence
+     * lives in [VaultOperationStrings.deleteQuestion], so a host that translates the surface translates
+     * this prompt with it.
+     */
+    fun question(name: String): String = VaultOperationStrings().deleteQuestion(name)
 }

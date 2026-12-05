@@ -24,6 +24,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 CATALOGUE = ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultStrings.kt"
 CARD_TEXT = ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableCardText.kt"
+CARD_STRINGS = ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableCardStrings.kt"
 MAPPER = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/ui/AndroidVaultStrings.kt"
 COMPOSE_STRINGS = ROOT / "app/src/main/res/values/strings_compose.xml"
 VALUES = ROOT / "app/src/main/res/values"
@@ -40,7 +41,10 @@ TAB_SORT = {
 
 def catalogue_defaults():
     """field -> English text, resolving the `PortableCardText` constants the catalogue reuses."""
-    card = dict(re.findall(r'const val (\w+) = "([^"]*)"', CARD_TEXT.read_text(encoding="utf-8")))
+    # The words moved to `PortableCardStrings`; `PortableCardText.PIN_REQUIRED` and its two siblings are
+    # getters onto it, so the constants still resolve to exactly the text the resource must match.
+    words = dict(re.findall(r'val (\w+): String = "([^"]*)"', CARD_STRINGS.read_text(encoding="utf-8")))
+    card = {"PIN_REQUIRED": words["pinRequired"], "COUNTER": words["counter"], "NO_CODE": words["noCode"]}
     by_name = {"PIN_REQUIRED": "pinRequired", "COUNTER": "counterLabel", "NO_CODE": "noCode"}
     defaults = {}
     text = CATALOGUE.read_text(encoding="utf-8")

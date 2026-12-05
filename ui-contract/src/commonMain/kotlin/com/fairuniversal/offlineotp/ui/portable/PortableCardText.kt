@@ -15,14 +15,17 @@ package com.fairuniversal.offlineotp.ui.portable
  * but no host can invent a different shape.
  */
 object PortableCardText {
+    /** The value behind the three labels; a host assigns [PortableCardStrings.current] to translate them. */
+    val strings: PortableCardStrings get() = PortableCardStrings.current
+
     /** Shown while an mOTP entry has no PIN, the only thing a PIN-less card can say. */
-    const val PIN_REQUIRED = "PIN required"
+    val PIN_REQUIRED: String get() = strings.pinRequired
 
     /** Shown for an OTP entry whose code is not available yet. */
-    const val NO_CODE = "No code yet"
+    val NO_CODE: String get() = strings.noCode
 
     /** The word the counter line starts with. */
-    const val COUNTER = "Counter"
+    val COUNTER: String get() = strings.counter
 
     /** One format for the counter line: the label, a space, the counter. */
     fun counter(label: String, value: String): String = "$label $value"

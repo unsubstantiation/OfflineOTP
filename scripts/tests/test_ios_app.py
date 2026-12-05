@@ -892,7 +892,11 @@ class IosAppTest(unittest.TestCase):
         self.assertIn("fun spoken(code: String): String", code)
         self.assertIn('code.toCharArray().joinToString(" ")', code)
         self.assertIn("fun remainingDescription(seconds: Int?): String", code)
-        self.assertIn('1 -> "1 second left"', code)
+        self.assertIn("PortableCardStrings.current.secondsLeft(it)", code)
+        # The words themselves are the card catalogue's now, singular and plural in one function.
+        card = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableCardStrings.kt").read_text()
+        self.assertIn('val secondsLeft: (Int) -> String', card)
+        self.assertIn('"1 second left"', card)
         self.assertFalse((SOURCES / "CodeFormat.swift").exists())
 
         renderer = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/PortableVaultScreen.kt").read_text(encoding="utf-8") + card_render_chain()

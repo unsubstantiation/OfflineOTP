@@ -1,10 +1,11 @@
 package com.fairuniversal.offlineotp.ui.portable
 
 /** Apple/portable frame adapter. No token computation, entry ownership, native service or Compose. */
-fun portableCardContent(card: PortableCard, state: PortableVaultState, layout: PortableCardLayout): VaultCardContent {
+fun portableCardContent(card: PortableCard, state: PortableVaultState, layout: PortableCardLayout,
+                        strings: PortableCardStrings = PortableCardStrings.current): VaultCardContent {
     val title = card.visibleTitle(state.hiddenTitleEnabled)
     val commands = ArrayList<VaultCardCommand>()
-    fun command(key: String, label: String, description: String = "$label for $title", longPress: String? = null) {
+    fun command(key: String, label: String, description: String = strings.commandDescription(label, title), longPress: String? = null) {
         commands.add(VaultCardCommand(key, label, description, longPress = longPress))
     }
     // The row is in the order the phone and the desktop already draw it: the actions that hand over
@@ -12,13 +13,13 @@ fun portableCardContent(card: PortableCard, state: PortableVaultState, layout: P
     // used to be built in the mirror order, so an iPhone card offered Reveal where the other two
     // hosts offered Copy.
     // The Apple card has no drag handle, so its reorder pair leads the row in place of one.
-    if (card.canReorder) { command("moveUp", "Move up", "Move $title up"); command("moveDown", "Move down", "Move $title down") }
+    if (card.canReorder) { command("moveUp", "Move up", strings.moveUp(title)); command("moveDown", "Move down", strings.moveDown(title)) }
     if (card.canCopy) command("copy", if (card.hasCode) "Copy Token" else "Copy")
     if (card.canCopyAccount) command("copyAccount", "Copy Account")
     if (card.canCopyPassword) command("copyPassword", "Copy Password")
     if (card.pinRequired) command("pin", "Enter PIN")
     if (card.canStep) command("step", "Next code", longPress = "counter")
-    command("reveal", if (card.revealed) "Hide" else "Reveal", "Show or hide the code for $title")
+    command("reveal", if (card.revealed) "Hide" else "Reveal", strings.revealDescription(title))
     if (card.isEmail && card.revealed) command("emailDetails", "Connection details")
     if (card.revealed) command("edit", "Edit")
     fun tap(mode: PortableTapMode): String? = when (mode) {

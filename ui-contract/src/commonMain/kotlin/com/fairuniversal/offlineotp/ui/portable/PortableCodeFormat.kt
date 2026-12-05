@@ -35,11 +35,8 @@ object PortableCodeFormat {
 
     fun spoken(code: String): String = code.toCharArray().joinToString(" ")
 
-    fun remainingDescription(seconds: Int?): String = when (seconds) {
-        null -> ""
-        1 -> "1 second left"
-        else -> "$seconds seconds left"
-    }
+    fun remainingDescription(seconds: Int?): String =
+        seconds?.let { PortableCardStrings.current.secondsLeft(it) }.orEmpty()
 
     fun stepSeconds(kind: String, period: Int): Int? = when (kind) {
         "TOTP", "STEAM" -> period.takeIf { it > 0 }

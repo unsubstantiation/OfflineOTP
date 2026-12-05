@@ -29,7 +29,7 @@ Two rules for this page, because the last one taught them:
 | # | Gap | Measure at `8aa029a` | How it can be checked here |
 |---|---|---|---|
 | A1 | Contract controller messages were English inside the controller | **closed by S1**: `PortableVaultController.kt` went from **135** three-word literals to **0**; the module now holds **73** across 10 files, all outside the controller | Kotlin sandbox compile + `test_contract_prose_literals.py` |
-| A2 | Other contract files still own sentences | **43**, down from 73: `PortablePresentation` 27, `PortableVectorDocument` 4, `PortableCardPresentation` 4, `PortableInputBounds` 3, `PortableCodeFormat` 2, `PortableCardDetail` 1, `PortableCardText` 1, `VaultDeletePrompt` 1. The four message-bearing files are done (S2a) | same |
+| A2 | Other contract files still own sentences | **34**, down from 73: `PortablePresentation` 27, `PortableVectorDocument` 4, `PortableInputBounds` 3. Every message-bearing controller, the card family and the delete prompt are done (S2a, S2b) | same |
 | A3 | Two layouts are referenced by nothing | `component_frame`, `component_tags` (20 layouts, 18 referenced) | text scan |
 | B1 | The iPhone has no localisation plumbing at all | **0** `NSLocalizedString`, **0** `.lproj`; **269** Swift multi-word literals (`ComposeVaultHost` 151, `VaultStore` 79, `BiometricUnlock` 17, `HardwareOathReader` 8, `ComposeUnlockHost` 6, `HardwareFidoReader` 5) | text guards only; real proof needs the iOS build |
 | B2 | No host assigns any `*Strings` value the contract now accepts | 0 assignments across `ios/App/Sources` and `app/src/main` | text scan |
@@ -70,10 +70,20 @@ exported selector: `validationError(…)` and `recoveryMessage()` stay, with `st
 beside them, so iOS still compiles against English defaults until S4 hands it a value. The one constant
 that could not survive, `PortableRekeyInput.RECOVERY_MESSAGE`, went with the sentence; the test that
 compared against it now compares against `VaultControllerStrings().rekeyRecovery`.
-*S2b (remaining, 43):* the card and code-format helpers, `PortableInputBounds`'s editor warning,
-`VaultDeletePrompt`, and `PortablePresentation`'s 27 — of which six are empty-state sentences and
-thirteen are the About screen's library catalogue. *Exit gate:* the census table names every remaining
-literal by file with a justification, and `FILE_PROSE` shrinks to exactly that set.
+*S2b, landed:* the card family and the delete prompt (9 literals). `PortableCardStrings` is the fifth
+catalogue: the three card labels, the archive line, the countdown sentence and the three accessibility
+descriptions. Its members hang off `PortableCardStrings.current`, because `PortableCardText`,
+`PortableCardDetail` and `PortableCodeFormat` are stateless objects with no instance for a host to
+assign; `PortableCardText.PIN_REQUIRED` and its two siblings became getters onto it, so no caller — Kotlin
+or Swift — changed shape. The delete question moved into `VaultOperationStrings.deleteQuestion`, which
+the surface now asks and `VaultDeletePrompt` delegates to. Ten guards were retargeted at the new homes;
+none were deleted, and the sandbox source list grew by the three catalogues it now needs.
+*S2c (remaining, 34):* `PortablePresentation`'s 27 — two `toString` diagnostics, seven empty-state and
+action sentences, one dialog title, and the About screen's seventeen library/licence lines — plus
+`PortableVectorDocument`'s 4 parser tokens and `PortableInputBounds`'s editor warning, which is already
+the default of three `*Strings` values and only needs recording as such. *Exit gate:* the census table
+names every remaining literal by file with a justification, and `FILE_PROSE` shrinks to exactly that
+set.
 
 **S3 — Delete the two orphan layouts** (A3).
 Small, mechanical, and it closes R7's last loose end instead of leaving it in a table.

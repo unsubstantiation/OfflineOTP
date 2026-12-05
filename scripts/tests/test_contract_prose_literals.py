@@ -46,15 +46,9 @@ SURFACE_PROSE = {}
 # Every three-word literal in the module outside a `*Strings.kt` file, per file. This is the ledger that
 # keeps the controller messages from growing while their migration is still ahead of us.
 FILE_PROSE = {
-    "AutoLockOptions.kt": 1,
-    "PortableCardDetail.kt": 1,
-    "PortableCardPresentation.kt": 4,
-    "PortableCardText.kt": 1,
-    "PortableCodeFormat.kt": 2,
     "PortableInputBounds.kt": 3,
     "PortablePresentation.kt": 27,
     "PortableVectorDocument.kt": 4,
-    "VaultDeletePrompt.kt": 1,
 }
 
 
@@ -127,7 +121,8 @@ class SurfaceProseTest(unittest.TestCase):
         actual = file_counts()
         for name in ("PortableAutomaticBackupSettings.kt", "VaultLinScpSurfaces.kt",
                      "VaultPreferenceSurfaces.kt", "VaultSettingsSurfaces.kt",
-                     "VaultOperationSurfaces.kt"):
+                     "VaultOperationSurfaces.kt", "PortableCardText.kt", "PortableCardDetail.kt",
+                     "PortableCardPresentation.kt", "PortableCodeFormat.kt", "VaultDeletePrompt.kt"):
             self.assertEqual(0, actual.get(name, 0), name)
 
 

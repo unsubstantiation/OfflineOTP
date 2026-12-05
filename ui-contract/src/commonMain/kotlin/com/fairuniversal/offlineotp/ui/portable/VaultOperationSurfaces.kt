@@ -141,7 +141,7 @@ class VaultOperationSurfaces {
         // sentence itself is `VaultDeletePrompt.question`, which the desktop's dialog also asks.
         val name = label.ifBlank { issuer }
         return form("delete", text.deleteAccount, "", listOf(
-            info("info", VaultDeletePrompt.question(name))
+            info("info", text.deleteQuestion(name))
         ), text.delete)
     }
 

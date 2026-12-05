@@ -25,15 +25,21 @@ APPLE_ADAPTER = ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offl
 JVM_ADAPTER = ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultCardPresentation.kt"
 STRINGS = ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultStrings.kt"
 APPLE_HOST = ROOT / "ios/App/Sources/ComposeVaultHost.swift"
+CARD_STRINGS = ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableCardStrings.kt"
 TEST = ROOT / "ui-model/src/desktopTest/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultRenderContractTest.kt"
 
 
 class CardWordingGuardTest(unittest.TestCase):
     def test_the_labels_live_in_one_catalogue(self):
-        text = TEXT.read_text()
-        self.assertIn('const val PIN_REQUIRED = "PIN required"', text)
-        self.assertIn('const val NO_CODE = "No code yet"', text)
-        self.assertIn('const val COUNTER = "Counter"', text)
+        # The words are in `PortableCardStrings` (the value a host can replace); `PortableCardText`
+        # keeps the three names the contract and both hosts already refer to, now as getters.
+        catalogue = CARD_STRINGS.read_text(encoding="utf-8")
+        self.assertIn('val pinRequired: String = "PIN required"', catalogue)
+        self.assertIn('val noCode: String = "No code yet"', catalogue)
+        self.assertIn('val counter: String = "Counter"', catalogue)
+        text = TEXT.read_text(encoding="utf-8")
+        for constant, member in (("PIN_REQUIRED", "pinRequired"), ("NO_CODE", "noCode"), ("COUNTER", "counter")):
+            self.assertIn("val %s: String get() = strings.%s" % (constant, member), text)
         self.assertIn('fun counter(label: String, value: String): String = "$label $value"', text)
 
     def test_the_contract_defaults_and_the_jvm_catalogue_use_them(self):
