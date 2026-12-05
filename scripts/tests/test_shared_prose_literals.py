@@ -64,15 +64,11 @@ REMAINING = {
 # a new helper-shaped literal cannot slip in unnoticed.
 ARGUMENT_PROSE = {
     "vault/EntryCopyDialog.kt": 1,
-    "vault/HardwareCopyDialog.kt": 1,
     "vault/HideableDialog.kt": 1,
     # The one remaining hit in this file is a quoted phrase inside a KDoc comment ("time left in this step"),
     # not user-visible text. Recorded rather than reworded, so the table stays exact and the census keeps its
     # known blind spot: it counts string literals, not strings a user can read.
     "vault/SharedVaultComponents.kt": 1,
-    # The three portable-folder paragraphs of `DEFAULT_STORAGE_LOCATION_GUIDANCE`, which the dialog's value
-    # reuses instead of copying. Kept here so the table stays exact rather than merely smaller.
-    "vault/StorageLocationDialog.kt": 3,
 }
 
 

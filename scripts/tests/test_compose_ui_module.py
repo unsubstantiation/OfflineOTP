@@ -308,7 +308,10 @@ class FrameLayerBoundaryTest(unittest.TestCase):
         self.assertIn("directory = location.dataDirectory", host)
         self.assertIn("showStorageLocation = false", host)
         self.assertIn("Text(text = directory)", dialog)
-        self.assertIn("data subfolder is appended automatically", dialog)
+        # The portable-folder paragraphs are the value's default (chunk 10ak).
+        wording = (UI_FOUNDATION / "vault/StorageLocationStrings.kt").read_text()
+        self.assertIn("data subfolder is appended automatically", wording)
+        self.assertIn("DEFAULT_STORAGE_LOCATION_GUIDANCE", wording)
         self.assertNotIn("rememberSaveable", dialog)
         self.assertNotIn("Clipboard", dialog)
 
@@ -338,7 +341,9 @@ class FrameLayerBoundaryTest(unittest.TestCase):
         self.assertGreaterEqual(host.count("hardwareCopy.close()"), 2)
         strings = (UI_FOUNDATION / "vault/HardwareCopyStrings.kt").read_text()
         self.assertIn("Export seed to connected key", strings)
-        self.assertIn("Cancellation cannot undo", dialog)
+        # The notice is the value's default now (chunk 10ak); the dialog only renders it.
+        self.assertIn("Cancellation cannot undo", strings)
+        self.assertIn("Text(text = transportNotice ?: strings.transportNotice)", dialog)
         self.assertIn("text = confirmLabel ?: strings.confirm", dialog)
         self.assertIn("pin.toCharArray(); pin =", dialog)
         self.assertNotIn("rememberSaveable", dialog)

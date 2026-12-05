@@ -31,9 +31,6 @@ import com.fairuniversal.offlineotp.ui.portable.PortableInputBounds
  */
 const val DEFAULT_HARDWARE_COPY_REQUIRE_TOUCH = true
 
-const val DEFAULT_HARDWARE_COPY_NOTICE =
-    "This exports the secret seed to the first connected PC/SC OATH key. Connect only the intended key. Touch is required for future calculations. Existing hardware credentials with the same ID are refused, not overwritten. The vault copy remains. HOTP copies start at the stored counter and can diverge if both copies are used. Cancellation cannot undo an issued device write."
-
 @Composable
 fun HardwareCopyDialog(
     inputKey: Any,

@@ -152,7 +152,7 @@ constant the value reuses, recorded deliberately),
 `Step 1 of 3` counter in the setup shell (`SharedNavigationStrings`, `SharedSetupStrings`) —
 and 10ah took the last literal the wide table could see, the choice button's `"$label: $value"` line and its
 `"Unknown ($value)"` fallback, while 10af and 10ag took the two English constants that lived in `:ui-contract` and
-were therefore invisible to both tables. The surface is **7 prose literals in 5 files (0 visible, 7 hidden)** —
+were therefore invisible to both tables. The surface is **3 prose literals in 3 files (0 visible, 3 hidden)** —
 the wide table is empty for the first time, and what remains is the helper-shaped table only.
 
 10ai then took the two LinSCP files: the import field's hard-coded vault-password label became
@@ -163,10 +163,13 @@ dialog into the value file where its default belongs.
 census cannot see — and one of them, the long message paragraph, was still reaching Android users while the three
 strings the activity passed were translated.
 
-What is left is **7 hidden literals in 5 files**: `EntryCopyDialog` (a title default), two KDoc phrases
-(`HideableDialog`, `SharedVaultComponents`), and the two shared constants kept on purpose in `HardwareCopyDialog`
-and `StorageLocationDialog` (4). Every user-visible sentence the wide pattern can see is a value, and the hidden
-table now holds no sentence a translated host would render in English except `EntryCopyDialog`'s title default.
+10ak moved the two "shared constants kept on purpose" into the value files they were already defaulting —
+`DEFAULT_HARDWARE_COPY_NOTICE` and `DEFAULT_STORAGE_LOCATION_GUIDANCE` are value defaults, and a `*Strings.kt` file
+is where a default belongs, so the census stops counting them in a dialog.
+
+What is left is **3 hidden literals in 3 files**: one real one — `EntryCopyDialog`'s `title` default — and two KDoc
+phrases (`HideableDialog` quoting "don't show again", `SharedVaultComponents` quoting "time left in this step"),
+which are documentation rather than words a user reads and are recorded rather than reworded.
 
 The setup shell is the one slice whose shared text had no Android face at the start: `SetupShellComposeView`
 passed Back and Next in, but built the counter itself, and `getString(R.string.step_counter, …)` was only ever

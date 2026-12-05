@@ -38,9 +38,10 @@ EXEMPT = {"guidance"}  # a per-platform list of paragraphs, asserted by resource
 
 
 def field_names():
+    """The value's members; the guidance constant that now lives in the same file has no annotated type."""
     return {line.strip()[4:line.strip().index(":")]
             for line in STRINGS.read_text(encoding="utf-8").splitlines()
-            if line.strip().startswith("val ")}
+            if line.strip().startswith("val ") and ":" in line}
 
 
 def mapped():
@@ -93,9 +94,11 @@ class StorageLocationDialogTest(unittest.TestCase):
         self.assertEqual([], VISIBLE.findall(text))
 
     def test_the_only_prose_left_is_the_shared_guidance_constant(self):
+        """The three paragraphs are the value's default, so they live with the value, not the dialog."""
         text = DIALOG.read_text(encoding="utf-8")
-        self.assertEqual(3, len(PROSE.findall(text)))
-        self.assertIn("val DEFAULT_STORAGE_LOCATION_GUIDANCE", text)
+        self.assertEqual(0, len(PROSE.findall(text)))
+        self.assertNotIn("DEFAULT_STORAGE_LOCATION_GUIDANCE", text)
+        self.assertIn("val DEFAULT_STORAGE_LOCATION_GUIDANCE", STRINGS.read_text(encoding="utf-8"))
 
     def test_every_field_is_referenced(self):
         text = DIALOG.read_text(encoding="utf-8")

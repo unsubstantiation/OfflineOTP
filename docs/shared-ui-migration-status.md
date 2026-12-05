@@ -6843,3 +6843,35 @@ Python **1502** (3 skipped, +10), R stub up to date.
 
 Not evidenced: no Android build, no device, no desktop window. The disclosure paragraph now travels through a
 resource; how it wraps beside the two-line question the activity supplies above it is unmeasured.
+
+## Chunk 10ak — the last two "deliberate" census entries turn out not to be deliberate
+
+Two constants had been recorded, twice, as prose kept in a dialog on purpose: `DEFAULT_HARDWARE_COPY_NOTICE` in
+`HardwareCopyDialog.kt` and `DEFAULT_STORAGE_LOCATION_GUIDANCE` in `StorageLocationDialog.kt`. Both were described as
+"a shared constant the value reuses", and both were counted at 1 and 3 in the hidden table for several slices.
+
+The description was accurate and the conclusion was not. A constant whose only reader is a `*Strings.kt` default **is
+a value's English** — that is the definition of the file the census excludes. 10ai had already made the same
+observation for `LINSCP_PLAIN_WARNING` and moved it; these two stayed behind only because their entries had been
+written down early and read as settled. They moved the same way:
+
+* `DEFAULT_HARDWARE_COPY_NOTICE` → `HardwareCopyStrings.kt`, next to `transportNotice` that defaults to it;
+* `DEFAULT_STORAGE_LOCATION_GUIDANCE` → `StorageLocationStrings.kt`, next to `guidance`.
+
+Nothing else changed: same names, same package, same defaults, same rendering (`transportNotice ?: strings.transportNotice`
+and `guidance ?: strings.guidance`). No resource was added — these two already map to translated names on Android.
+
+Three guards needed retargeting, all of them for the same reason (they pinned the sentence where it used to live):
+`test_hardware_copy_strings.py` (asserted the paragraph in the dialog, now asserts it once in the value and not at
+all in the dialog), `test_storage_location_strings.py` (asserted three prose hits in the dialog, now zero, plus a
+`field_names()` helper that crashed on a `val` with no annotated type) and `test_compose_ui_module.py` (pinned
+"Cancellation cannot undo" and "data subfolder is appended automatically" in the dialogs).
+
+After this slice: **0 visible + 3 hidden = 3** prose literals in 3 files — one title default and two KDoc phrases;
+`compose_*` roster **345** (343 `<string>`, 2 `<plurals>`, unchanged).
+
+Evidence: `compile-ui` 411, `compile-desktop` 487 (485 pass, 2 skipped), `run.sh` "All sandbox checks passed.",
+Python **1502** (3 skipped, unchanged), R stub up to date.
+
+Not evidenced: no Android build, no device, no desktop window. The paragraphs render exactly as before; only their
+home moved.

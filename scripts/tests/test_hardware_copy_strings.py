@@ -79,10 +79,11 @@ class HardwareCopyStringsParityTest(unittest.TestCase):
         self.assertEqual("compose_close", mapped()["dismiss"])
 
     def test_the_long_notice_has_one_english_copy(self):
-        """The value reuses `DEFAULT_HARDWARE_COPY_NOTICE`; it must not paste the paragraph again."""
+        """The constant is the value's default, so it lives with the value and the dialog renders it."""
         text = STRINGS.read_text(encoding="utf-8")
         self.assertIn("val transportNotice: String = DEFAULT_HARDWARE_COPY_NOTICE", text)
-        self.assertEqual(1, DIALOG.read_text(encoding="utf-8").count("This exports the secret seed"))
+        self.assertEqual(1, text.count("This exports the secret seed"))
+        self.assertNotIn("This exports the secret seed", DIALOG.read_text(encoding="utf-8"))
 
 
 class HardwareCopyDialogTest(unittest.TestCase):
