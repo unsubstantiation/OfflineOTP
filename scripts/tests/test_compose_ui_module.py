@@ -1583,7 +1583,10 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertIn('contentDescription = "How selected tags combine"', components)
         self.assertIn('contentDescription = "Clear the search and tag filters"', components)
         self.assertIn("tags = if (card.detailsVisible) card.tags else emptyList()", components)
-        self.assertIn('"Code " + it.toCharArray().joinToString(" ")', components)
+        # The description is a formatter in the shared value, not a prefix glued on in the renderer.
+        self.assertIn("strings.codeDescription(token.toCharArray().joinToString(\" \"))", components)
+        area = (UI_FOUNDATION / "vault/SharedCodeAreaStrings.kt").read_text(encoding="utf-8")
+        self.assertIn('val codeDescription: (String) -> String = { spaced -> "Code $spaced" }', area)
         self.assertIn('previousToken = content.previousToken', components)
 
         portable_screen = (UI_FOUNDATION / "vault/PortableVaultScreen.kt").read_text(encoding="utf-8") + card_render_chain()

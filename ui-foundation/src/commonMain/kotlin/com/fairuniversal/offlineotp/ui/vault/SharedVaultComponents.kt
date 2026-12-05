@@ -458,11 +458,12 @@ fun SharedVaultCodeArea(
     remainingSeconds: Int = 0,
     showSecondsText: Boolean = true,
     pinRequired: Boolean = false,
-    pinRequiredLabel: String = "PIN required",
+    pinRequiredLabel: String? = null,
     counterText: String? = null,
     noCodeLabel: String = "",
     contentDescription: String? = null,
-    previousSemanticsModifier: Modifier? = null
+    previousSemanticsModifier: Modifier? = null,
+    strings: SharedCodeAreaStrings = SharedCodeAreaStrings()
 ) {
     val codeColor = if (showsExpiry) ForestPalette.warning else ForestPalette.otpAmber
     Column(horizontalAlignment = Alignment.End) {
@@ -474,7 +475,7 @@ fun SharedVaultCodeArea(
                     color = if (tokenVisible) codeColor else ForestPalette.textHint,
                     maxLines = 1,
                     modifier = if (tokenVisible) {
-                        val desc = contentDescription ?: ("Code " + displayedToken.toCharArray().joinToString(" "))
+                        val desc = contentDescription ?: strings.codeDescription(displayedToken.toCharArray().joinToString(" "))
                         Modifier.semantics { this.contentDescription = desc }
                     } else {
                         Modifier
@@ -482,7 +483,7 @@ fun SharedVaultCodeArea(
                 )
                 if (!previousToken.isNullOrEmpty() && tokenVisible) {
                     val prevModifier = previousSemanticsModifier ?: Modifier.semantics {
-                        this.contentDescription = "Previous token " + previousToken.toCharArray().joinToString(" ")
+                        this.contentDescription = strings.previousTokenDescription(previousToken.toCharArray().joinToString(" "))
                     }
                     Text(
                         text = previousToken,
@@ -502,7 +503,7 @@ fun SharedVaultCodeArea(
                         if (showSecondsText) {
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = "${remainingSeconds}s",
+                                text = strings.secondsRemaining(remainingSeconds),
                                 style = ForestType.label,
                                 color = ForestPalette.textSecondary,
                                 maxLines = 1
@@ -520,7 +521,7 @@ fun SharedVaultCodeArea(
                 }
             }
             pinRequired -> Text(
-                text = pinRequiredLabel,
+                text = pinRequiredLabel ?: strings.pinRequired,
                 style = ForestType.label,
                 color = ForestPalette.warning,
                 maxLines = 1

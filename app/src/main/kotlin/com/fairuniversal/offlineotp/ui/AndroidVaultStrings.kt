@@ -78,6 +78,11 @@ object AndroidVaultStrings {
             deleteAction = res.getString(R.string.compose_delete_action),
             enterPin = res.getString(R.string.menu_popup_establish_pin),
             pinRequired = res.getString(R.string.compose_pin_required),
+            codeDescription = { spaced -> res.getString(R.string.compose_code_description, spaced) },
+            previousCodeDescription = { spaced ->
+                res.getString(R.string.compose_code_previous_description, spaced)
+            },
+            secondsRemaining = { seconds -> res.getString(R.string.compose_code_seconds, seconds) },
             expiringLabel = res.getString(R.string.compose_expiring_label),
             counterLabel = res.getString(R.string.compose_counter_label),
             nextCode = res.getString(R.string.compose_next_code),

@@ -147,12 +147,16 @@ Android face because no Android host renders it),
 constant the value reuses, recorded deliberately),
 10ab took `HardwareUnlockDialog` (1 visible + 6 hidden — the table that exists because of this file),
 10ac took the five in-flight verbs shared by four generic dialogs (`SharedProgressStrings`),
-the surface is **15 prose literals in 11 files (4 visible, 11 hidden)**.
+10ad took the code area's countdown suffix and both accessibility prefixes (`SharedCodeAreaStrings`),
+the surface is **14 prose literals in 11 files (3 visible, 11 hidden)**.
 
-What is left is: four visible literals (`SharedSetupShell`, `EmailChoiceField`, `SharedVaultComponents`,
-`SharedVaultScreen`) and eleven hidden ones (`EntryCopyDialog`, `HideableDialog`, `LinScpExportDialog`,
-`LinScpImportDialog`, `PreferencesExportDialog` ×2, `SharedVaultComponents`, plus the two shared constants kept on
-purpose in `HardwareCopyDialog` and `StorageLocationDialog`).
+What is left is: three visible literals (`SharedSetupShell` step counter, `EmailChoiceField` label/value line,
+`SharedVaultScreen` "Back") and eleven hidden ones (`EntryCopyDialog`, `HideableDialog`, `LinScpExportDialog`,
+`LinScpImportDialog`, `PreferencesExportDialog` ×2, the KDoc phrase in `SharedVaultComponents`, plus the two
+shared constants kept on purpose in `HardwareCopyDialog` and `StorageLocationDialog`).
+
+No Android host renders `SharedSetupShell` (`SetupShellComposeView` passes labels in, but the step counter is
+shared) — that slice and its counter formatter need the same dictionary treatment as 10ad.
 
 `AutoLockOptions.label` (`ui-contract`) is outside both tables and still returns English durations with a
 hand-written plural; the same is true of `PortableInputBounds.EMAIL_EDIT_WARNING`. The next slice on the dialog

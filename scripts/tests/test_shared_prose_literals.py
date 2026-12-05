@@ -48,7 +48,6 @@ def is_prose(value):
 REMAINING = {
     "unlock/SharedSetupShell.kt": 1,
     "vault/EmailChoiceField.kt": 1,
-    "vault/SharedVaultComponents.kt": 1,
     "vault/SharedVaultScreen.kt": 1,
 }
 
@@ -71,6 +70,9 @@ ARGUMENT_PROSE = {
     "vault/LinScpExportDialog.kt": 1,
     "vault/LinScpImportDialog.kt": 1,
     "vault/PreferencesExportDialog.kt": 2,
+    # The one remaining hit in this file is a quoted phrase inside a KDoc comment ("time left in this step"),
+    # not user-visible text. Recorded rather than reworded, so the table stays exact and the census keeps its
+    # known blind spot: it counts string literals, not strings a user can read.
     "vault/SharedVaultComponents.kt": 1,
     # The three portable-folder paragraphs of `DEFAULT_STORAGE_LOCATION_GUIDANCE`, which the dialog's value
     # reuses instead of copying. Kept here so the table stays exact rather than merely smaller.

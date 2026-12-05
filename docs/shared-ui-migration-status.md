@@ -6541,3 +6541,44 @@ Python **1449** (3 skipped, +8), R stub up to date.
 
 Not evidenced: no Android build, no device, no desktop window. Nothing waits on a real save, so the verbs are
 verified as rendered source and as resolved resources, never as a spinner someone watched.
+
+## Chunk 10ad — the OTP code area
+
+The last of the old hardcoded chrome in the code area, and the most interesting of the small slices because two of
+its three literals were *concatenations* rather than sentences:
+
+```kotlin
+text = "${remainingSeconds}s"                                   // countdown unit
+"Code " + displayedToken.toCharArray().joinToString(" ")        // accessibility, in two places
+"Previous token " + previousToken.toCharArray().joinToString(" ")  // accessibility
+```
+
+Each fixed a word order and an absence of space in English. `SharedCodeAreaStrings` carries three formatters
+(`%1$s`, `%1$s`, `%1$ds`) plus the `pinRequired` label, and the digits still arrive already spaced (`1 2 3 4 5 6`)
+because reading them one at a time is a property of the code, not of the language.
+
+**The description was written twice.** `SharedVaultRenderer` built its own `"Code " + digits` for the card and
+`SharedVaultCodeArea` built another as a fallback. Both now call `strings.codeDescription(...)`, so the two
+cannot drift apart.
+
+**This value is threaded through the dictionary that already existed.** `VaultStrings` (jvm host) gained
+`codeDescription`, `previousCodeDescription` and `secondsRemaining`, `AndroidVaultStrings` maps them to the three
+new `compose_code_*` resources, and `VaultComponents` builds the shared value from them for each card. The iOS
+host still takes the defaults: its card text comes from `PortableCardText`, which this slice does not touch.
+
+**A census honesty note.** The remaining entry for `SharedVaultComponents.kt` in the hidden table is a *KDoc
+phrase* — `"time left in this step"` in a doc comment for the countdown ring — not user-visible text. It is
+recorded at 1 with a comment rather than reworded to make the number smaller: the census counts string literals,
+and pretending otherwise would hide its blind spot.
+
+Two guards moved: `test_compose_ui_module.py` and `test_ios_app.py` both asserted the `"Code " + …` concatenation
+in the renderer, which is exactly what changed.
+
+After this slice: **3 visible + 11 hidden = 14** prose literals in 11 files; `compose_*` roster **331 → 334**.
+
+Evidence: `compile-ui` 411, `compile-desktop` 487 (485 pass, 2 skipped), `run.sh` "All sandbox checks passed.",
+Python **1458** (3 skipped, +9), R stub up to date.
+
+Not evidenced: no Android build, no device, no screen reader. Nothing here listens to a TalkBack utterance or
+watches a countdown, so the spacing that makes the digits readable is assumed rather than heard, and the iOS card
+still speaks its description from the defaults.

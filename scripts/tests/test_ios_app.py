@@ -877,7 +877,10 @@ class IosAppTest(unittest.TestCase):
         self.assertFalse((SOURCES / "CodeFormat.swift").exists())
 
         renderer = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/PortableVaultScreen.kt").read_text(encoding="utf-8") + card_render_chain()
-        self.assertIn('"Code " + it.toCharArray().joinToString(" ")', renderer)
+        self.assertIn('strings.codeDescription(token.toCharArray().joinToString(" "))', renderer)
+        self.assertIn('val codeDescription: (String) -> String = { spaced -> "Code $spaced" }',
+                      (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/"
+                               "SharedCodeAreaStrings.kt").read_text(encoding="utf-8"))
         self.assertIn('if (card.hasCode) "Copy Token" else "Copy"', renderer)
         self.assertIn('command("edit", "Edit")', renderer)
         self.assertNotIn('onCard(card.index, "details")', renderer)

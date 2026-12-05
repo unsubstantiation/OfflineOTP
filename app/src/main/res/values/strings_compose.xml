@@ -409,4 +409,8 @@
     <string name="compose_progress_working">Working…</string>
     <string name="compose_progress_saving">Saving…</string>
     <string name="compose_progress_exporting">Exporting…</string>
+    <!-- The shared OTP code area (`SharedCodeAreaStrings`). -->
+    <string name="compose_code_description">Code %1$s</string>
+    <string name="compose_code_previous_description">Previous token %1$s</string>
+    <string name="compose_code_seconds">%1$ds</string>
 </resources>
