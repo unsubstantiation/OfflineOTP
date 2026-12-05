@@ -107,8 +107,12 @@ class LinScpSupportTest(unittest.TestCase):
 
         ios_backup_view = (IOS / "App/Sources/ComposeVaultHost.swift").read_text(encoding="utf-8")
         screens = (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultLinScpSurfaces.kt').read_text()
-        self.assertIn('"linScpImport", "Import LinSCP Key/Sessions"', screens)
-        self.assertIn('"linScpExport", "Export LinSCP Key/Sessions"', screens)
+        # The titles come from the value now, so the surface names its ids and the value holds the words.
+        self.assertIn('PortableSurfaceState("linScpImport", text.importTitle', screens)
+        self.assertIn('PortableSurfaceState("linScpExport", text.exportTitle', screens)
+        wording = (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultLinScpStrings.kt').read_text()
+        self.assertIn('val importTitle: String = "Import LinSCP Key/Sessions"', wording)
+        self.assertIn('val exportTitle: String = "Export LinSCP Key/Sessions"', wording)
         self.assertIn('controller.linScpImportSurface(', ios_backup_view)
         self.assertIn('controller.linScpExportSurface()', ios_backup_view)
         self.assertNotIn('func linScpImportSurface()', ios_backup_view)
@@ -155,7 +159,7 @@ class LinScpSupportTest(unittest.TestCase):
         self.assertIn("masterKeyData: masterKey", ios)
         self.assertIn('case "linScpKey":', ios)
         self.assertIn("Warning: Exported secrets will be accessible by software on your device.",
-                      (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultLinScpSurfaces.kt').read_text())
+                      (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultLinScpStrings.kt').read_text())
         main = (APP / "kotlin/com/fairuniversal/offlineotp/Activities/MainActivity.kt").read_text()
         self.assertIn("composeVaultView?.clearLinScpImport()", main)
         self.assertIn("view.showLinScpImport(request, labels, dispose)", main)

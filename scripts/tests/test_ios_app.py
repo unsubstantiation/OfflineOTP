@@ -248,8 +248,12 @@ class IosAppTest(unittest.TestCase):
     def test_automatic_backup_forms_display_restored_destination_interval_and_retention_without_passwords(self):
         host = app_sources()["ComposeVaultHost.swift"]
         common = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableAutomaticBackupSettings.kt").read_text()
-        self.assertIn('info("automaticActiveFolder", "Destination folder"', common)
-        self.assertIn('info("automaticActivePolicy", "Periodic interval / retention"', common)
+        self.assertIn('info("automaticActiveFolder", text.destination', common)
+        self.assertIn('info("automaticActivePolicy", text.policy, text.intervalValue(state.minutes, state.keep)', common)
+        backup_wording = (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/'
+                                 'PortableAutomaticBackupStrings.kt').read_text()
+        self.assertIn('val destination: String = "Destination folder"', backup_wording)
+        self.assertIn('val policy: String = "Periodic interval / retention"', backup_wording)
         self.assertIn("automaticFolder = destination; automaticMinutes = minutes; automaticKeep = keep", host)
         self.assertIn('draft["automaticMinutes"] ?: state.minutes.toString()', common)
         self.assertIn('controller.automaticBackupSurface(state:', host)

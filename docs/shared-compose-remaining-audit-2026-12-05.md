@@ -17,7 +17,8 @@ alternative business workflows*.
 **In one paragraph.** The renderer is shared and stays shared; PR #200 closed the last English prose
 inside `ui-foundation`'s Composables. What did not move is everything *around* the Composables: the
 words still have no translations (345 `compose_*` names, zero locales), the contract layer now writes
-its own English (137 sentences in `ui-contract`), the iPhone is still a Swift app that renders those
+its own English (137 sentences in `ui-contract`, and 135 more the controller carries), the iPhone is
+still a Swift app that renders those
 sentences, neither shared UI module has a test of its own, and the Android host grew by 915 lines while
 its device tests still drive a list adapter that only exists in `androidTest`.
 
@@ -50,7 +51,7 @@ PYTHONPATH=/tmp/audit-python-deps python3 -m unittest discover -s scripts/tests 
 | R7 | Dead surface accumulates | **gap, shrinking — slice landed below** | 68 unreferenced string names (16 dormant, 52 dead); 22 layouts, 5 unreferenced from any source, 1 (`dialog_encryption_progress`) with no guard at all; `RestoreModeComposeView` 0 call sites |
 | R8 | Settings are read on three models | **difference** | 49 `getBoolean(` + 36 `is…Enabled()` in `app/src/main`; desktop typed `*Settings` objects; iOS keeps its own store in `VaultStore.swift` |
 | R9 | No guard pins which capability each host may execute | **unverified** | `ui-contract` names no capability type; parity is asserted by 9 Python tests that check that files and words exist per client |
-| R10 | **New:** the contract layer words itself | **gap** | 137 rendered English sentences in 5 `ui-contract` files; rendered by Swift at 12 call sites, by no Kotlin host |
+| R10 | **New:** the contract layer words itself | **gap, slice landed below** | 137 sentences handed to rows/sections (107 after the slice); **another 135 in `PortableVaultController`** that the first count missed; rendered by Swift at 12 call sites, by no Kotlin host |
 
 ## R1 — localisation: the wording is complete, the languages are not
 
@@ -305,6 +306,10 @@ VaultLinScpSurfaces.kt                       17
 PortableAutomaticBackupSettings.kt           11
 ```
 
+That measure — which this page published, and which the R10 slice then re-ran with a key-aware rule —
+counts one shape: text handed straight to a row. See the correction in "Landed in the R10 slice": the
+module holds 362 three-word literals in 17 files, and the controller messages are the larger half.
+
 `VaultSettingsSurfaces` is the clearest case: it composes "Unlock with ${biometricTitle} on this
 device.", inflects "Currently $seconds seconds" against "Currently ${seconds / 60} minutes", and
 capitalises the card layout name in Kotlin — three sentence shapes no translator can reach, because
@@ -321,6 +326,33 @@ to name the files, or a future chunk will "finish localisation" again without to
 
 **Exit gate:** `test_shared_prose_literals.py` scans `ui-contract` too, with the same
 may-only-shrink tables.
+
+**Landed in the R10 slice** (same branch, after the measurement above):
+
+* `PortableAutomaticBackupSurfaces` and `VaultLinScpSurfaces` no longer build their own English. Each took
+  a value (`PortableAutomaticBackupStrings`, `VaultLinScpStrings`) and a `var strings` property on the
+  surface, so a host translates by assigning a value rather than by asking for a Kotlin change. Two of the
+  five files are at zero; the sections that remain are the three in `SURFACE_PROSE`.
+* The property rather than a constructor or method parameter is deliberate and not stylistic: Kotlin
+  default arguments do not exist in Objective-C, so adding a parameter changes the framework signature and
+  would break `ComposeVaultHost.swift`'s twelve call sites — which nothing in this sandbox compiles. A
+  settable property leaves every existing Swift and Kotlin caller compiling, and the default keeps the
+  English the surfaces shipped with.
+* **The measurement was wrong and is corrected here.** "137 sentences" counted literals inside
+  `PortableRow`/`PortableSection`/`PortableSurfaceState` argument lists. Under that rule the module now
+  reads 107 (50 settings, 36 operation, 21 preference). Counting *every* three-word literal in the module
+  outside a `*Strings.kt` file finds **362 in 17 files**, and the largest is not a surface at all:
+  `PortableVaultController.kt` holds **135** user-facing status messages ("Auto-lock settings updated.",
+  "Quick unlock could not be enabled.", "The vault is locked or backgrounded. Close and try again.").
+  They reach `state.message` on every host, which is what the iPhone shows after a failed action — in
+  English. So R10's real size is closer to 240 sentences, not 137, and the controller half is untouched.
+* `scripts/tests/test_contract_prose_literals.py` added, with both tables: `SURFACE_PROSE` (the row-shaped
+  measure, may only shrink) and `FILE_PROSE` (every literal in the module, which is how the controller
+  messages were found). A file that gains a sentence fails; the two cleared files are asserted at zero so
+  they cannot drift back.
+* Three existing guards pinned the moved text (`test_linscp_support.py` twice, `test_ios_app.py` once)
+  and were retargeted at the value files rather than deleted — the intent (these words are on this screen)
+  is unchanged, only where the words live moved.
 
 ---
 
@@ -350,7 +382,7 @@ may-only-shrink tables.
 - **"22 layouts (2 unreferenced)"** → 22 layouts, **5** unreferenced from any source, of which **4**
   are held by text guards and **1** (`dialog_encryption_progress`) has no guard at all.
 - **"`compose_*` roster is 129 names"** (same page, later paragraph: 182) → **345 names + 2 plurals**.
-- **"`ui-contract` has no `Text("…")` at all"** — true, and misleading: it renders 137 English
+- **"`ui-contract` has no `Text("…")` at all"** — true, and misleading: it renders over 240 English
   sentences through constructor arguments (R10). The claim was read as "no English in the contract
   layer", which was never measured.
 - The 2026-11-20 page's own R1 numbering ("50 literals") was already corrected inside that page; the
@@ -378,7 +410,7 @@ Re-run after the R7 slice (same branch, working tree on top of `3e76998` + this 
 | `scripts/kotlin-sandbox/compile-desktop.sh` | **487** (485 pass, 2 skipped) |
 | `scripts/kotlin-sandbox/run.sh` | **214** checks, all passed |
 | `scripts/kotlin-sandbox/generate-r-stub.py --check` | R stub up to date |
-| `python3 -m unittest discover -s scripts/tests -t .` | **1,518**, OK (189 modules; 4 in `test_dead_surface.py`, 3 in `test_host_prose_literals.py`, 3 new census tests) |
+| `python3 -m unittest discover -s scripts/tests -t .` | **1,525**, OK (190 modules; 7 in `test_contract_prose_literals.py`, 4 in `test_dead_surface.py`, 3 in `test_host_prose_literals.py`) |
 
 ## Where to start, in order of return
 
@@ -391,9 +423,12 @@ Re-run after the R7 slice (same branch, working tree on top of `3e76998` + this 
    that would fix it is imported next door, and the hardware one needs two more fields passed — plus the
    4 literals in `ui/src/jvmHostMain` (`ManualEntryDialog.kt:86`, `VaultComponents.kt:97/107`) and the
    desktop's hardcoded delete paragraph in `ui-model/…/VaultDialogs.kt:61`.
-3. **R10 as a localisation task, not an architecture task** — one `*Strings` per `*Surfaces` file, five
-   files, 137 sentences, then extend the census's scan to `ui-contract`. This is the only way an iOS
-   translation can ever exist.
+3. **R10, continued** — two of the five surfaces are cleared and the census now scans `ui-contract`.
+   What is left is `VaultOperationSurfaces` (94 sentences by the file measure), `VaultSettingsSurfaces`
+   (37), `VaultPreferenceSurfaces` (22) and the 135 controller messages, which need a different shape: a
+   status message is produced deep in the controller and carried in `state.message`, so the seam there is
+   a value on the controller rather than a property on a surface. This is the only way an iOS translation
+   can ever exist.
 4. **A translation source for the 345 names**, before the roster grows again — every chunk that lands
    makes this debt bigger, and it is the one item no amount of Kotlin refactoring advances.
 5. **R9's measurement** — extract the three action sets and diff them. It is cheap (a script over 41
