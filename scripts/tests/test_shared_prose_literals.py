@@ -56,7 +56,6 @@ REMAINING = {
     "vault/SharedEntryPinDialog.kt": 1,
     "vault/SharedVaultComponents.kt": 1,
     "vault/SharedVaultScreen.kt": 1,
-    "vault/StorageLocationDialog.kt": 3,
 }
 
 
@@ -80,7 +79,9 @@ ARGUMENT_PROSE = {
     "vault/LinScpImportDialog.kt": 1,
     "vault/PreferencesExportDialog.kt": 2,
     "vault/SharedVaultComponents.kt": 1,
-    "vault/StorageLocationDialog.kt": 4,
+    # The three portable-folder paragraphs of `DEFAULT_STORAGE_LOCATION_GUIDANCE`, which the dialog's value
+    # reuses instead of copying. Kept here so the table stays exact rather than merely smaller.
+    "vault/StorageLocationDialog.kt": 3,
 }
 
 

@@ -6418,3 +6418,43 @@ Python **1418** (3 skipped, +9), R stub up to date.
 
 Not evidenced: no desktop window, no iOS build, no device. Nothing renders the create-vault form at a real window
 height in a longer language, and the empty-caption case above is untested on a device.
+
+## Chunk 10aa — the storage location dialog
+
+Three visible literals and the two label-shaped defaults became five messages. The interesting part is not the
+move, it is **how differently the three hosts answer the same question**:
+
+| host | where the files are | guidance |
+| --- | --- | --- |
+| desktop | a portable folder | `DEFAULT_STORAGE_LOCATION_GUIDANCE`: relocating a folder, `-Dofflineotp.home`, "this dialog does not move files" |
+| Android | private app storage | "app data directory… wrapped key file"; "use password-encrypted backups to move accounts" |
+| iOS | a sandbox container | "the app container…"; "use password-encrypted backups to move to another device" |
+
+Each paragraph is correct for its platform, and a single translated default would be wrong for two of the three.
+So `title` and `guidance` stay **nullable overrides** with the portable-folder text as the fallback, and the
+Android face maps `guidance` onto the phone's own two already-translated resources rather than a new paragraph
+about relocation.
+
+**The two headings are the real fix.** "Current data directory (opened at startup)" and "Managed filenames (not
+all files necessarily exist)" were hardcoded with no Android resource at all, so a localized phone showed
+translated guidance paragraphs under English headings.
+
+**Simplification, not just a move:** the Android face now supplies that guidance pair from the same two
+resources, so both Android openers stopped repeating the `listOf(getString(…), getString(…))` argument. Two
+copies of a two-paragraph list in two activities is exactly the kind of thing that drifts, and a guard now
+asserts the openers no longer carry it.
+
+One census entry had to be *added* rather than removed: the dialog still holds the three paragraphs of
+`DEFAULT_STORAGE_LOCATION_GUIDANCE`, which the value reuses instead of copying (the same arrangement as chunk
+10y's transport notice). The table records 3 for this file, with a comment saying why, so it stays exact instead
+of merely smaller.
+
+After this slice: **10 visible + 17 hidden = 27** prose literals in 16 files; `compose_*` roster **320 → 322**
+(two new headings; the title and close verb reuse `compose_storage_location` and `compose_close`).
+
+Evidence: `compile-ui` 411, `compile-desktop` 487 (485 pass, 2 skipped), `run.sh` "All sandbox checks passed.",
+Python **1430** (3 skipped, +12), R stub up to date.
+
+Not evidenced: no Android build, no device, no Xcode, no desktop window. The Android dialog title is still the
+shorter "Storage location" (`settings_title_storage_location`) while the shared default is "Portable storage
+location"; that difference predates this slice and is left alone.

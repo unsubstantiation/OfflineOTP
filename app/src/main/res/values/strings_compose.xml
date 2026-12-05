@@ -395,4 +395,7 @@
     <string name="compose_hardware_copy_empty">No compatible entries.</string>
     <string name="compose_hardware_copy_password_label">OATH password (optional; not FIDO PIN)</string>
     <string name="compose_hardware_copy_confirm">Export seed to connected key</string>
+    <!-- The shared storage-location dialog (`StorageLocationStrings`). -->
+    <string name="compose_storage_location_current">Current data directory (opened at startup)</string>
+    <string name="compose_storage_location_managed">Managed filenames (not all files necessarily exist)</string>
 </resources>

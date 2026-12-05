@@ -26,6 +26,7 @@ import com.fairuniversal.offlineotp.ui.vault.AutoLockDialog
 import com.fairuniversal.offlineotp.ui.vault.AutoLockOptions
 import com.fairuniversal.offlineotp.ui.vault.AutoLockStrings
 import com.fairuniversal.offlineotp.ui.vault.HardwareCopyStrings
+import com.fairuniversal.offlineotp.ui.vault.StorageLocationStrings
 import com.fairuniversal.offlineotp.ui.vault.BackupDialogStrings
 import com.fairuniversal.offlineotp.ui.vault.BiometricEnableDialog
 import com.fairuniversal.offlineotp.ui.vault.BusyProgressDialog
@@ -993,9 +994,10 @@ class StorageLocationComposeView(
     activity: Activity,
     val directory: String,
     val filenames: List<String>,
-    private val title: String,
-    private val guidance: List<String>,
-    private val onDismiss: () -> Unit
+    private val title: String? = null,
+    private val guidance: List<String>? = null,
+    private val onDismiss: () -> Unit,
+    private val strings: StorageLocationStrings
 ) : ComposeDialogHost(activity) {
 
     init {
@@ -1010,7 +1012,8 @@ class StorageLocationComposeView(
                 filenames = filenames,
                 onDismiss = onDismiss,
                 title = title,
-                guidance = guidance
+                guidance = guidance,
+                strings = strings
             )
         }
     }

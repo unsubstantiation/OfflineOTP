@@ -19,6 +19,7 @@ import platform.UIKit.UIViewController
 private val emailDetailsStrings = SharedEmailDetailsStrings()
 
 private val autoLockStrings = AutoLockStrings()
+private val storageLocationStrings = StorageLocationStrings()
 
 /** Native vault actions. Every value here is re-checked by the host against its live session. */
 interface PortableVaultActions {
@@ -691,7 +692,8 @@ private fun RenderSharedSurface(
             guidance = listOf(
                 "The app container holds the encrypted vault, automatic backup, and portable preferences. Keep device backups encrypted. External exports may contain plaintext secrets and are not listed here.",
                 "Files live inside this app's private iOS sandbox container. Use password-encrypted backups to move accounts to another device."
-            )
+            ),
+            strings = storageLocationStrings
         )
         "settings", "backups" -> SharedVaultToolsDialog(
             title = dialog.title,

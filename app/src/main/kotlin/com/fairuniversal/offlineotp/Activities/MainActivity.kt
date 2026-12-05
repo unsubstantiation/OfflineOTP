@@ -17,6 +17,7 @@ import com.fairuniversal.offlineotp.ui.AndroidUriImportStrings
 import com.fairuniversal.offlineotp.ui.AndroidArchiveExportStrings
 import com.fairuniversal.offlineotp.ui.AndroidPasswordExportStrings
 import com.fairuniversal.offlineotp.ui.AndroidAutoLockStrings
+import com.fairuniversal.offlineotp.ui.AndroidStorageLocationStrings
 import com.fairuniversal.offlineotp.ui.AndroidPasswordChangeStrings
 import com.fairuniversal.offlineotp.ui.AndroidSharedThumbnailPickerStrings
 import com.fairuniversal.offlineotp.ui.AndroidSharedEmailAccountStrings
@@ -1388,9 +1389,8 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
             filenames = listOf(Constants.FILENAME_ENCRYPTED_KEY, Constants.FILENAME_DATABASE,
                 Constants.FILENAME_DATABASE_BACKUP),
             title = getString(R.string.settings_title_storage_location),
-            guidance = listOf(getString(R.string.storage_location_guidance_private),
-                getString(R.string.storage_location_guidance_backup)),
-            onDismiss = closeHost
+            onDismiss = closeHost,
+            strings = AndroidStorageLocationStrings.of(this)
         )
         storagePrompt = host
         host.show()

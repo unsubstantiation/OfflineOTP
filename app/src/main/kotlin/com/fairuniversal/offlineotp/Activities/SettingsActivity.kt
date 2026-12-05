@@ -44,6 +44,7 @@ import com.fairuniversal.offlineotp.ui.host.SettingsOverviewComposeView
 import com.fairuniversal.offlineotp.ui.host.CardDisplayComposeView
 import com.fairuniversal.offlineotp.ui.host.AutoLockComposeView
 import com.fairuniversal.offlineotp.ui.AndroidAutoLockStrings
+import com.fairuniversal.offlineotp.ui.AndroidStorageLocationStrings
 import com.fairuniversal.offlineotp.ui.host.MultiChoiceSelectionComposeView
 import com.fairuniversal.offlineotp.ui.portable.PortableToolGroup
 import com.fairuniversal.offlineotp.ui.portable.PortableToolItem
@@ -1637,11 +1638,8 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
                 Constants.FILENAME_DATABASE_BACKUP
             ),
             title = getString(R.string.settings_title_storage_location),
-            guidance = listOf(
-                getString(R.string.storage_location_guidance_private),
-                getString(R.string.storage_location_guidance_backup)
-            ),
-            onDismiss = closeHost
+            onDismiss = closeHost,
+            strings = AndroidStorageLocationStrings.of(this)
         )
         showSettingsPrompt(host)
     }

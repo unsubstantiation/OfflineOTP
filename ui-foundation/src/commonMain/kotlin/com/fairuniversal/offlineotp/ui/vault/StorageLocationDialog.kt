@@ -20,15 +20,16 @@ fun StorageLocationDialog(
     directory: String,
     filenames: List<String>,
     onDismiss: () -> Unit,
-    title: String = "Portable storage location",
-    guidance: List<String> = DEFAULT_STORAGE_LOCATION_GUIDANCE
+    title: String? = null,
+    guidance: List<String>? = null,
+    strings: StorageLocationStrings = StorageLocationStrings()
 ) {
-    AlertDialog(onDismissRequest = onDismiss, title = { Text(text = title) },
+    AlertDialog(onDismissRequest = onDismiss, title = { Text(text = title ?: strings.title) },
         text = { Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-            Text(text = "Current data directory (opened at startup)")
+            Text(text = strings.currentDirectoryLabel)
             Text(text = directory)
-            Text(text = "Managed filenames (not all files necessarily exist)")
+            Text(text = strings.filenamesLabel)
             filenames.forEach { Text(text = it) }
-            guidance.forEach { Text(text = it) }
-        } }, confirmButton = { ForestTextAction(text = "Close", onClick = onDismiss) })
+            (guidance ?: strings.guidance).forEach { Text(text = it) }
+        } }, confirmButton = { ForestTextAction(text = strings.close, onClick = onDismiss) })
 }

@@ -36,6 +36,7 @@ import com.fairuniversal.offlineotp.ui.vault.PasswordExportStrings
 import com.fairuniversal.offlineotp.ui.vault.SharedEmailDetailsStrings
 import com.fairuniversal.offlineotp.ui.vault.AutoLockStrings
 import com.fairuniversal.offlineotp.ui.vault.HardwareCopyStrings
+import com.fairuniversal.offlineotp.ui.vault.StorageLocationStrings
 import com.fairuniversal.offlineotp.desktop.control.DesktopEmailExport
 import com.fairuniversal.offlineotp.desktop.control.DesktopPreferencesExport
 import com.fairuniversal.offlineotp.desktop.control.DesktopLinScpImport
@@ -173,6 +174,7 @@ private val passwordExportStrings = PasswordExportStrings()
 private val emailDetailsStrings = SharedEmailDetailsStrings()
 private val autoLockStrings = AutoLockStrings()
 private val hardwareCopyStrings = HardwareCopyStrings()
+private val storageLocationStrings = StorageLocationStrings()
 
 @Composable
 private fun ApplicationScope.ComposeVaultApp(controller: VaultController, location: DesktopStorageLocation) {
@@ -1238,7 +1240,8 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
     }
     if (showStorageLocation) StorageLocationDialog(directory = location.dataDirectory,
         filenames = listOf(location.vaultFilename, location.backupFilename, location.settingsFilename, location.hardwareFilename),
-        onDismiss = { showStorageLocation = false })
+        onDismiss = { showStorageLocation = false },
+        strings = storageLocationStrings)
     val detailsRequest = emailDetails.pending
     if (detailsRequest != null) {
         val rows = emailDetails.rows(detailsRequest, presenter.isRevealed(detailsRequest.entryId))
