@@ -459,13 +459,12 @@ APP_SOURCES=(
 )
 
 # Historical renderer fixtures are never part of APP_SOURCES or the shipping source set.
+#
+# Empty since the retired card renderer went: `EntriesCardAdapter`, `EntryViewHolder`, the drag-and-drop
+# trio and the three `component_card_*` layouts were the only entries, and the checks now drive the
+# production controller through `Harness.kt`. The list stays because the compile line below and
+# `generate-r-stub.py` both read it — a future fixture belongs here, not in APP_SOURCES.
 LEGACY_FIXTURES=(
-    "$ROOT/app/src/androidTest/kotlin/com/fairuniversal/offlineotp/View/EntriesCardAdapter.kt"
-    "$ROOT/app/src/androidTest/kotlin/com/fairuniversal/offlineotp/View/EntryViewHolder.kt"
-    "$ROOT/app/src/androidTest/kotlin/com/fairuniversal/offlineotp/View/SimpleDoubleClickListener.kt"
-    "$ROOT/app/src/androidTest/kotlin/com/fairuniversal/offlineotp/View/ItemTouchHelper/ItemTouchHelperAdapter.kt"
-    "$ROOT/app/src/androidTest/kotlin/com/fairuniversal/offlineotp/View/ItemTouchHelper/ItemTouchHelperViewHolder.kt"
-    "$ROOT/app/src/androidTest/kotlin/com/fairuniversal/offlineotp/View/ItemTouchHelper/SimpleItemTouchHelperCallback.kt"
 )
 
 STUBS=("$SANDBOX"/stubs/android/*.kt
@@ -583,5 +582,5 @@ echo "output:  $OUT"
     "${APP_SOURCES[@]}" "${STUBS[@]}" -d "$OUT/app"
 # Compile the checks separately: production cannot accidentally depend on legacy fixtures.
 "$KOTLINC" -jvm-target 11 -nowarn -cp "$OUT/app:$OUT/core:$STDLIB" \
-    -Xfriend-paths="$OUT/app" "${LEGACY_FIXTURES[@]}" "$SANDBOX/Checks.kt" -d "$OUT/checks"
+    -Xfriend-paths="$OUT/app" "${LEGACY_FIXTURES[@]}" "$SANDBOX/Checks.kt" "$SANDBOX/Harness.kt" -d "$OUT/checks"
 "$JAVA_BIN" -cp "$OUT/checks:$OUT/app:$OUT/core:$STDLIB" ChecksKt

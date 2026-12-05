@@ -816,15 +816,19 @@ class ComposeUiWiringTest(unittest.TestCase):
     def test_android_controller_owns_vault_rules_without_recycler_dependencies(self):
         view = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/View"
         controller = (view / "AndroidVaultController.kt").read_text()
-        renderer = (ROOT / "app/src/androidTest/kotlin/com/fairuniversal/offlineotp/View/EntriesCardAdapter.kt").read_text()
+        # The card renderer is retired; the sandbox harness is the only remaining caller facade, and it
+        # must stay a pure forwarder so the rules below cannot quietly move out of the controller again.
+        harness = (SANDBOX / "Harness.kt").read_text()
         for forbidden in ("RecyclerView", "EntryViewHolder", "LayoutInflater", "component_card_"):
             self.assertNotIn(forbidden, controller)
         for rule in ("VaultSession.MutationLock", "presentation.publishSearch", "persistence.save("):
             self.assertIn(rule, controller)
-            self.assertNotIn(rule, renderer)
-        self.assertIn("controller.cardActions", renderer)
-        self.assertIn("controller.prepareEntry(i)", renderer)
-        self.assertIn("override fun changed() = notifyDataSetChanged()", renderer)
+            self.assertNotIn(rule, harness)
+        self.assertIn("val controller = AndroidVaultController(", harness)
+        self.assertIn("override fun changed() = Unit", harness)
+        self.assertIn(") = controller.", harness)
+        self.assertFalse((ROOT / "app/src/androidTest/kotlin/com/fairuniversal/offlineotp/View").exists(),
+                         "the test-only card renderer is retired")
         self.assertIn("interface EntryCardEvents", (view / "EntryCardEvents.kt").read_text())
 
     def test_manual_editor_accepts_a_renderer_independent_host(self):

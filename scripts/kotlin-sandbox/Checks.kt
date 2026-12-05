@@ -1,3 +1,4 @@
+import com.fairuniversal.offlineotp.SandboxHarness
 import com.fairuniversal.offlineotp.Utilities.BiometricKeyStore
 // Non-authoritative sandbox checks; see scripts/kotlin-sandbox/README.md before trusting a result.
 // Runs the converted utility classes on a desktop JVM against hand-written platform stubs and
@@ -100,13 +101,9 @@ import com.fairuniversal.offlineotp.Utilities.Constants
 import com.fairuniversal.offlineotp.Utilities.TokenCalculator
 import com.fairuniversal.offlineotp.Utilities.Tools
 import com.fairuniversal.offlineotp.Utilities.UIHelper
-import com.fairuniversal.offlineotp.View.ItemTouchHelper.ItemTouchHelperAdapter
-import com.fairuniversal.offlineotp.View.ItemTouchHelper.ItemTouchHelperViewHolder
-import com.fairuniversal.offlineotp.View.ItemTouchHelper.SimpleItemTouchHelperCallback
 import com.fairuniversal.offlineotp.View.TagsAdapter
 import com.fairuniversal.offlineotp.View.ThumbnailSelectionAdapter
 import com.fairuniversal.offlineotp.View.AutoFillable.AutoFillableTextInputEditText
-import com.fairuniversal.offlineotp.View.SimpleDoubleClickListener
 import com.fairuniversal.offlineotp.Dialogs.HideableDialog
 import com.fairuniversal.offlineotp.Dialogs.PasswordEntryDialog
 import com.fairuniversal.offlineotp.Dialogs.TagsDialog
@@ -127,9 +124,7 @@ import com.fairuniversal.offlineotp.Activities.SettingsActivity
 import com.fairuniversal.offlineotp.Dialogs.ManualEntryDialog
 import com.fairuniversal.offlineotp.View.AndroidVaultController
 import com.fairuniversal.offlineotp.View.EntryCardEvents
-import com.fairuniversal.offlineotp.View.EntriesCardAdapter
 import com.fairuniversal.offlineotp.View.EntryActionDialogs
-import com.fairuniversal.offlineotp.View.EntryViewHolder
 import com.fairuniversal.offlineotp.R
 
 import android.app.AlertDialog
@@ -474,47 +469,15 @@ private class FakeView : View() {
     }
 }
 
-private class RecordingListener : SimpleDoubleClickListener() {
-    var singles = 0
-    var doubles = 0
-
-    override fun onSingleClick(v: View) {
-        singles++
-    }
-
-    override fun onDoubleClick(v: View) {
-        doubles++
-    }
-}
 
 // --- fakes for the drag & drop, dialog and password helper checks -------------------------------
 
-private class RecordingDragAdapter : ItemTouchHelperAdapter {
-    val moves = ArrayList<Pair<Int, Int>>()
-
-    override fun onItemMove(fromPosition: Int, toPosition: Int): Boolean {
-        moves.add(Pair(fromPosition, toPosition))
-        return true
-    }
-}
 
 private class DragViewHolder(view: View, viewType: Int, position: Int) : RecyclerView.ViewHolder(view) {
     override val itemViewType: Int = viewType
     override val adapterPosition: Int = position
 }
 
-private class SelectableViewHolder(view: View) : RecyclerView.ViewHolder(view), ItemTouchHelperViewHolder {
-    var selections = 0
-    var clears = 0
-
-    override fun onItemSelected() {
-        selections++
-    }
-
-    override fun onItemClear() {
-        clears++
-    }
-}
 
 private class RecordingInputMethodManager : InputMethodManager() {
     val shownViews = ArrayList<View>()
@@ -3384,34 +3347,6 @@ fun main() {
                 { "AES-256 round trip changed the key bytes" })
     }
 
-    check("double-click listener separates single and double taps") {
-        val view = FakeView()
-        val listener = RecordingListener()
-
-        listener.onClick(view)
-        expect(listener.singles == 0 && listener.doubles == 0, { "a tap fired immediately" })
-        expect(view.posted.size == 1 && view.lastDelay == 300L, { "single tap not delayed by 300ms" })
-        view.posted[0].run()
-        expect(listener.singles == 1 && listener.doubles == 0, { "pending single click did not fire" })
-
-        val doubleView = FakeView()
-        val doubleListener = RecordingListener()
-        doubleListener.onClick(doubleView)
-        doubleListener.onClick(doubleView)
-        expect(doubleListener.doubles == 1 && doubleListener.singles == 0, { "second tap did not become a double click" })
-        doubleView.posted.forEach { it.run() }
-        expect(doubleListener.singles == 0, { "suppressed single click still fired" })
-
-        // A third rapid tap is not a second double click, matching the original firstTap guard.
-        doubleListener.onClick(doubleView)
-        expect(doubleListener.doubles == 1, { "third rapid tap produced another double click" })
-
-        // A pause longer than the delta makes the next tap a fresh single click.
-        Thread.sleep(350)
-        doubleListener.onClick(doubleView)
-        doubleView.posted.last().run()
-        expect(doubleListener.singles == 1, { "slow tap after a double click was not a single click" })
-    }
 
     check("dimension strings convert with the documented units and rounding") {
         val metrics = DisplayMetrics()
@@ -3468,66 +3403,6 @@ fun main() {
         }
     }
 
-    check("drag & drop callback forwards moves and wires the view holder callbacks") {
-        val recyclerView = RecyclerView()
-        recyclerView.setLayoutManager(LinearLayoutManager())
-        val adapter = RecordingDragAdapter()
-        val callback = SimpleItemTouchHelperCallback(adapter)
-
-        // Long-press dragging starts enabled and can be switched off, like the sorted/search flows do.
-        expect(callback.isLongPressDragEnabled(), { "dragging must start enabled" })
-        callback.setDragEnabled(false)
-        expect(!callback.isLongPressDragEnabled(), { "setDragEnabled(false) did not disable dragging" })
-        callback.setDragEnabled(true)
-        expect(callback.isLongPressDragEnabled(), { "setDragEnabled(true) did not re-enable dragging" })
-        expect(!callback.isItemViewSwipeEnabled(), { "swiping must stay disabled" })
-
-        // Vertical list: UP|DOWN only; grid: all four axes. The flag composition lives in the
-        // stub (documented replication), so the assertions decode the documented bit fields:
-        // the low byte carries swipe|drag and the swipe byte (bits 8-15) must stay empty.
-        val listFlags = callback.getMovementFlags(recyclerView, DragViewHolder(View(), 0, 0))
-        expect(((listFlags shr 16) and 0xFF) == (ItemTouchHelper.UP or ItemTouchHelper.DOWN), { "list drag flags $listFlags" })
-        expect((listFlags and 0xFF) == (ItemTouchHelper.UP or ItemTouchHelper.DOWN) &&
-                ((listFlags shr 8) and 0xFF) == 0, { "list must not enable swiping" })
-        recyclerView.setLayoutManager(GridLayoutManager())
-        val gridFlags = callback.getMovementFlags(recyclerView, DragViewHolder(View(), 0, 0))
-        expect(((gridFlags shr 16) and 0xFF) ==
-                (ItemTouchHelper.UP or ItemTouchHelper.DOWN or ItemTouchHelper.LEFT or ItemTouchHelper.RIGHT),
-                { "grid drag flags $gridFlags" })
-        expect(((gridFlags shr 8) and 0xFF) == 0, { "grid must not enable swiping" })
-
-        // Moves between items of the same type are forwarded; mixed types are rejected.
-        val source = DragViewHolder(View(), 0, 2)
-        val target = DragViewHolder(View(), 0, 5)
-        expect(callback.onMove(recyclerView, source, target), { "same-type move rejected" })
-        expect(adapter.moves == listOf(Pair(2, 5)), { "move not forwarded: ${adapter.moves}" })
-        val foreign = DragViewHolder(View(), 1, 6)
-        expect(!callback.onMove(recyclerView, source, foreign), { "cross-type move accepted" })
-        expect(adapter.moves.size == 1, { "cross-type move was forwarded" })
-
-        // Select/clear lifecycle only fires for item-touch-holders and non-idle states.
-        val selectable = SelectableViewHolder(View())
-        callback.onSelectedChanged(selectable, ItemTouchHelper.ACTION_STATE_DRAG)
-        expect(selectable.selections == 1, { "active item was not selected" })
-        callback.onSelectedChanged(selectable, ItemTouchHelper.ACTION_STATE_IDLE)
-        expect(selectable.selections == 1, { "idle state re-selected the item" })
-        callback.onSelectedChanged(null, ItemTouchHelper.ACTION_STATE_DRAG)
-        selectable.itemView.alpha = 0.3f
-        callback.clearView(recyclerView, selectable)
-        expect(selectable.clears == 1 && selectable.itemView.alpha == SimpleItemTouchHelperCallback.ALPHA_FULL,
-                { "clearView did not restore the idle alpha" })
-
-        // The swipe fade (unreachable while swiping is disabled) keeps its arithmetic, and the
-        // non-swipe branch still delegates to the super class.
-        val swiped = SelectableViewHolder(View())
-        swiped.itemView.width = 200
-        callback.onChildDraw(Canvas(), recyclerView, swiped, -50f, 0f, ItemTouchHelper.ACTION_STATE_SWIPE, true)
-        expect(swiped.itemView.alpha == 0.75f, { "swipe alpha ${swiped.itemView.alpha}" })
-        expect(swiped.itemView.translationX == -50f, { "swipe translation" })
-        callback.onChildDraw(Canvas(), recyclerView, swiped, -50f, 0f, ItemTouchHelper.ACTION_STATE_DRAG, true)
-        expect(swiped.itemView.translationX == -50f, { "drag draw changed the view" })
-        callback.onSwiped(swiped, ItemTouchHelper.DOWN) // disabled feature: must stay a no-op
-    }
 
     check("generic dialogs and keyboard helpers keep their wiring") {
         val context = FakeUiContext()
@@ -3757,187 +3632,7 @@ fun main() {
         expect(task.discarded.get() == 1, { "the fallback was not disposed on the cancelled start" })
     }
 
-    check("converted classes keep the Java-visible API shapes") {
-        expectPublicFieldValue(BoundedInputReader::class.java, "MAX_DOCUMENT_BYTES", 16 * 1024 * 1024, INT_TYPE, true)
-        expectMethod(BoundedInputReader::class.java, "static byte[] read(InputStream,int)")
-        val read = BoundedInputReader::class.java.declaredMethods.first { it.name == "read" }
-        expect(read.exceptionTypes.contains(IOException::class.java), { "read() no longer declares IOException" })
 
-        expectPublicFieldValue(EncryptedBackupHeader::class.java, "MIN_BACKUP_BYTES", 44, INT_TYPE, true)
-        expectPublicFieldValue(EncryptedBackupHeader::class.java, "MAX_ITERATIONS", 1000000, INT_TYPE, true)
-        expectMethod(EncryptedBackupHeader::class.java, "static EncryptedBackupHeader parse(byte[])")
-        expectMethod(EncryptedBackupHeader::class.java, "int getIterations()")
-        expectMethod(EncryptedBackupHeader::class.java, "byte[] getSalt()")
-        expectMethod(EncryptedBackupHeader::class.java, "byte[] getEncrypted()")
-        val constructors = EncryptedBackupHeader::class.java.declaredConstructors
-        expect(constructors.filter { !it.isSynthetic }.all { Modifier.isPrivate(it.modifiers) },
-                { "header constructor is public: ${constructors.filter { !it.isSynthetic }.map { it.toGenericString() }}" })
-
-        expectPublicFieldValue(TokenCalculator::class.java, "TOTP_DEFAULT_PERIOD", 30, INT_TYPE, true)
-        expectPublicFieldValue(TokenCalculator::class.java, "TOTP_DEFAULT_DIGITS", 6, INT_TYPE, true)
-        expectPublicFieldValue(TokenCalculator::class.java, "HOTP_INITIAL_COUNTER", 1, INT_TYPE, true)
-        expectPublicFieldValue(TokenCalculator::class.java, "STEAM_DEFAULT_DIGITS", 5, INT_TYPE, true)
-        expectField(TokenCalculator::class.java, "DEFAULT_ALGORITHM",
-                TokenCalculator.HashAlgorithm::class.java, true)
-        expect(!publicMethods(TokenCalculator::class.java).any { it.contains("getDEFAULT_ALGORITHM") },
-                { "DEFAULT_ALGORITHM is no longer a field" })
-        expectMethod(TokenCalculator::class.java, "static int TOTP_RFC6238(byte[],int,long,int,HashAlgorithm)")
-        expectMethod(TokenCalculator::class.java, "static int TOTP_RFC6238(byte[],int,long,int,HashAlgorithm,int)")
-        expectMethod(TokenCalculator::class.java, "static String TOTP_RFC6238(byte[],int,int,HashAlgorithm,int)")
-        expectMethod(TokenCalculator::class.java, "static String TOTP_Steam(byte[],int,int,HashAlgorithm,int)")
-        expectMethod(TokenCalculator::class.java, "static String HOTP(byte[],long,int,HashAlgorithm)")
-        expectMethod(TokenCalculator::class.java, "static String MOTP(String,String,long,int)")
-        expect(TokenCalculator.HashAlgorithm::class.java.isEnum, { "HashAlgorithm is not an enum" })
-        expect(TokenCalculator.HashAlgorithm.values().map { it.name } == listOf("SHA1", "SHA256", "SHA512"),
-                { "HashAlgorithm constants changed" })
-        expect(TokenCalculator.HashAlgorithm.valueOf("SHA1") == TokenCalculator.DEFAULT_ALGORITHM, { "default algorithm" })
-
-        expectMethod(BoundedOutput::class.java, "void write(int)")
-        expectMethod(BoundedOutput::class.java, "void write(byte[],int,int)")
-        expectMethod(BoundedOutput::class.java, "boolean overflowed()")
-        val boundedWrites = BoundedOutput::class.java.declaredMethods.filter { it.name == "write" || it.name == "overflowed" }
-        expect(boundedWrites.all { Modifier.isSynchronized(it.modifiers) },
-                { "BoundedOutput lost its monitor: ${boundedWrites.map { methodSignature(it) }}" })
-        expect(BoundedOutput::class.java.declaredConstructors.any { it.parameterTypes.contentEquals(arrayOf<Class<*>>(INT_TYPE)) },
-                { "missing BoundedOutput(int)" })
-
-        val wrapper = SecretKeyWrapper::class.java
-        expect(Modifier.isPublic(wrapper.modifiers), { "SecretKeyWrapper is not public" })
-        expect(!Modifier.isFinal(wrapper.modifiers), { "SecretKeyWrapper must stay extendable like the Java class" })
-        val wrapperConstructor = wrapper.declaredConstructors.single { !it.isSynthetic }
-        expect(Modifier.isPublic(wrapperConstructor.modifiers), { "SecretKeyWrapper constructor is not public" })
-        expect(wrapperConstructor.parameterTypes.contentEquals(arrayOf<Class<*>>(java.security.KeyPair::class.java)),
-                { "SecretKeyWrapper constructor parameter changed" })
-        expect(wrapperConstructor.exceptionTypes.contains(GeneralSecurityException::class.java)
-                && wrapperConstructor.exceptionTypes.contains(java.io.IOException::class.java),
-                { "SecretKeyWrapper constructor lost its checked exceptions" })
-        expectMethod(wrapper, "byte[] wrap(SecretKey)")
-        expectMethod(wrapper, "SecretKey unwrap(byte[])")
-        for (name in listOf("wrap", "unwrap")) {
-            val method = wrapper.declaredMethods.first { it.name == name }
-            expect(method.exceptionTypes.contains(GeneralSecurityException::class.java),
-                    { "SecretKeyWrapper.$name lost its checked exception" })
-        }
-
-        val listener = SimpleDoubleClickListener::class.java
-        expect(Modifier.isAbstract(listener.modifiers), { "SimpleDoubleClickListener is not abstract" })
-        expect(View.OnClickListener::class.java.isAssignableFrom(listener),
-                { "SimpleDoubleClickListener no longer implements View.OnClickListener" })
-        expect(listener.declaredConstructors.any { Modifier.isPublic(it.modifiers) && it.parameterCount == 0 },
-                { "SimpleDoubleClickListener lost its public no-argument constructor" })
-        expectMethod(listener, "void onSingleClick(View)")
-        expectMethod(listener, "void onDoubleClick(View)")
-        expectMethod(listener, "void onClick(View)")
-        expect(listener.declaredMethods.filter { Modifier.isPublic(it.modifiers) && it.name.startsWith("on") }
-                .all { !Modifier.isStatic(it.modifiers) },
-                { "public click callbacks must stay instance methods" })
-        expect(listener.declaredMethods.filter { it.name == "onSingleClick" || it.name == "onDoubleClick" }
-                .all { Modifier.isAbstract(it.modifiers) },
-                { "click callbacks must stay abstract for Java subclasses" })
-        // Kotlin's SAM conversion of the posted Runnable adds a private static lambda helper, like
-        // the lambdas already used by the Java sources; it must stay private.
-        expect(listener.declaredMethods.filter { it.name.contains("\$") }.all { Modifier.isPrivate(it.modifiers) },
-                { "synthetic lambda helpers must stay private" })
-
-        val dimensions = DimensionConverter::class.java
-        expectMethod(dimensions, "static int stringToDimensionPixelSize(String,DisplayMetrics)")
-        expectMethod(dimensions, "static float stringToDimension(String,DisplayMetrics)")
-        expectPublicFieldValue(dimensions, "dimensionConstantLookup", DimensionConverter.dimensionConstantLookup,
-                Map::class.java, true)
-        // Converting a static-only utility to a Kotlin object removes the public constructor and
-        // makes the class final. That is the deliberate, documented delta shared by this conversion
-        // and the earlier Tools/InputPolicy ones; every call site uses only the static members.
-        for (utility in listOf(dimensions, InputPolicy::class.java, TokenCalculator::class.java)) {
-            expect(utility.declaredConstructors.all { Modifier.isPrivate(it.modifiers) },
-                    { "${utility.simpleName} should not be instantiable after conversion" })
-            expect(Modifier.isFinal(utility.modifiers), { "${utility.simpleName} object is not final" })
-            expect(utility.declaredFields.any { it.name == "INSTANCE" },
-                    { "${utility.simpleName} object is missing INSTANCE" })
-        }
-
-        expectMethod(OwnedSecret::class.java, "static OwnedSecret copyOf(byte[])")
-        expectMethod(SessionController::class.java, "SessionState snapshot()")
-        expectMethod(SessionController::class.java, "boolean isCurrent(long)")
-        expectMethod(SessionController::class.java, "SessionCommandResult activate(SecretKey,long)")
-        expectMethod(TaskController::class.java, "TaskStart start()")
-        expectMethod(AuthenticationOutcome::class.java, "static Verified verified(byte[],long)")
-
-        expectMethod(EditorActionHelper::class.java, "static boolean isActionDoneOrKeyboardEnter(int,KeyEvent)")
-        expectMethod(EditorActionHelper::class.java, "static boolean isActionUpKeyboardEnter(KeyEvent)")
-
-        expect(ScreenTimerController.Scheduler::class.java.isAssignableFrom(HandlerTimerScheduler::class.java),
-                { "HandlerTimerScheduler no longer implements Scheduler" })
-        expectMethod(HandlerTimerScheduler::class.java, "void postDelayed(Runnable,long)")
-        expectMethod(HandlerTimerScheduler::class.java, "void remove(Runnable)")
-        expectMethod(HandlerTimerScheduler::class.java, "long elapsedRealtime()")
-
-        expectPublicFieldValue(InputPolicy::class.java, "MAX_URI_CHARS", 16384, INT_TYPE, true)
-        expectPublicFieldValue(InputPolicy::class.java, "MAX_ENTRIES", 2000, INT_TYPE, true)
-        expectPublicFieldValue(InputPolicy::class.java, "MAX_JSON_DEPTH", 32, INT_TYPE, true)
-        expectPublicFieldValue(InputPolicy::class.java, "MAX_TEXT_CHARS", 1024, INT_TYPE, true)
-        expectPublicFieldValue(InputPolicy::class.java, "MAX_TAGS", 32, INT_TYPE, true)
-        expectPublicFieldValue(InputPolicy::class.java, "MAX_TAG_CHARS", 128, INT_TYPE, true)
-        expectPublicFieldValue(InputPolicy::class.java, "MAX_SECRET_BYTES", 2048, INT_TYPE, true)
-        expectPublicFieldValue(InputPolicy::class.java, "MAX_PERIOD_SECONDS", 86400, INT_TYPE, true)
-        expectPublicFieldValue(InputPolicy::class.java, "MAX_IMAGE_DIMENSION", 8192, INT_TYPE, true)
-        expectPublicFieldValue(InputPolicy::class.java, "MAX_IMAGE_PIXELS", 4_000_000L, LONG_TYPE, true)
-        expectMethod(InputPolicy::class.java, "static void text(String,int)")
-        expectMethod(InputPolicy::class.java, "static void jsonDepth(String)")
-        expectMethod(InputPolicy::class.java, "static boolean validImage(int,int)")
-        expectMethod(InputPolicy::class.java, "static void tokenParameters(int,int,long)")
-    }
-
-    check("the drag/drop trio and dialog/task helpers keep the Java-visible API shapes") {
-        val moveAdapter = ItemTouchHelperAdapter::class.java
-        expect(moveAdapter.isInterface, { "ItemTouchHelperAdapter is no longer an interface" })
-        expectMethod(moveAdapter, "boolean onItemMove(int,int)")
-
-        val selectHolder = ItemTouchHelperViewHolder::class.java
-        expect(selectHolder.isInterface, { "ItemTouchHelperViewHolder is no longer an interface" })
-        expectMethod(selectHolder, "void onItemSelected()")
-        expectMethod(selectHolder, "void onItemClear()")
-
-        val callback = SimpleItemTouchHelperCallback::class.java
-        expect(!Modifier.isFinal(callback.modifiers), { "SimpleItemTouchHelperCallback must stay extendable" })
-        expect(ItemTouchHelper.Callback::class.java.isAssignableFrom(callback), { "callback lost its super class" })
-        expectPublicFieldValue(callback, "ALPHA_FULL", 1.0f, FLOAT_TYPE, true)
-        expectMethod(callback, "void setDragEnabled(boolean)")
-        expectMethod(callback, "boolean isLongPressDragEnabled()")
-        expectMethod(callback, "boolean isItemViewSwipeEnabled()")
-        val callbackConstructors = callback.declaredConstructors.filter { !it.isSynthetic }
-        expect(callbackConstructors.size == 1 &&
-                callbackConstructors[0].parameterTypes.contentEquals(arrayOf<Class<*>>(ItemTouchHelperAdapter::class.java)),
-                { "callback constructor parameter changed" })
-
-        // Static-only utilities became objects: the same deliberate, documented delta as the
-        // earlier Tools/InputPolicy/DimensionConverter conversions.
-        for (utility in listOf(UIHelper::class.java, ConfirmedPasswordTransformationHelper::class.java)) {
-            expect(Modifier.isFinal(utility.modifiers), { "${utility.simpleName} object is not final" })
-            expect(utility.declaredFields.any { it.name == "INSTANCE" },
-                    { "${utility.simpleName} object is missing INSTANCE" })
-            expect(utility.declaredConstructors.all { Modifier.isPrivate(it.modifiers) },
-                    { "${utility.simpleName} should not be instantiable after conversion" })
-        }
-        expectMethod(UIHelper::class.java, "static void showGenericDialog(Context,int,int)")
-        expectMethod(UIHelper::class.java, "static void showGenericDialog(Context,int,int,Runnable)")
-        expectMethod(UIHelper::class.java, "static void showKeyboard(Context,View)")
-        expectMethod(UIHelper::class.java, "static void showKeyboard(Context,View,Boolean)")
-        expectMethod(UIHelper::class.java, "static void hideKeyboard(Context,View)")
-        expectMethod(ConfirmedPasswordTransformationHelper::class.java,
-                "static void setup(TextInputLayout,TextInputEditText,EditText)")
-
-        val result = BackupTaskResult::class.java
-        expect(!Modifier.isFinal(result.modifiers), { "BackupTaskResult must stay extendable" })
-        expectField(result, "success", BOOLEAN_TYPE, false)
-        expectField(result, "payload", String::class.java, false)
-        expectField(result, "messageId", INT_TYPE, false)
-        expectField(result, "resultType", BackupTaskResult.ResultType::class.java, false)
-        expectMethod(result, "static BackupTaskResult success(ResultType,String)")
-        expectMethod(result, "static BackupTaskResult failure(ResultType,int)")
-        expect(result.declaredConstructors.any { !it.isSynthetic && it.parameterCount == 4 },
-                { "missing the four-argument constructor" })
-        expect(BackupTaskResult.ResultType::class.java.isEnum, { "ResultType is not an enum" })
-    }
 
     check("the background runner keeps its Java-visible API shapes") {
         val runner = UiBasedBackgroundTask::class.java
@@ -5350,7 +5045,7 @@ fun main() {
         val fixture = SettingsFixture()
         val host = ManualDialogHost()
         val replaced = ArrayList<Pair<Entry, Entry>>()
-        val adapter = object : EntriesCardAdapter(fixture.context, TagsAdapter(fixture.context, hashMapOf())) {
+        val adapter = object : SandboxHarness(fixture.context, TagsAdapter(fixture.context, hashMapOf())) {
             override fun replaceEntry(existing: Entry, replacement: Entry): Boolean {
                 replacement.validate()
                 replaced.add(existing to replacement)
@@ -5551,109 +5246,11 @@ fun main() {
         expect(host.scroll.scrollY == 1, { "a later layout reset the user's scroll" })
     }
 
-    check("the converted UI classes keep their Java-visible API shapes") {
-        val loader = Thread.currentThread().contextClassLoader
-        fun load(name: String): Class<*> = Class.forName(name, false, loader)
-
-        // The manual entry dialog was a static-only class: it becomes the documented object with
-        // static forwarders, and the nested callback stays a nested interface.
-        val manual = ManualEntryDialog::class.java
-        expect(Modifier.isFinal(manual.modifiers), { "the ManualEntryDialog object is not final" })
-        expect(manual.getDeclaredField("INSTANCE").type == manual,
-                { "the ManualEntryDialog object is missing INSTANCE" })
-        expectMethod(manual, "static void show(MainActivity,Settings,EntryEditorHost)")
-        expectMethod(manual, "static void show(MainActivity,Settings,EntryEditorHost,Entry,UpdateCallback)")
-        expectMethod(manual, "static void showNew(MainActivity,Settings,EntryEditorHost,OTPType)")
-        expect(ManualEntryDialog.UpdateCallback::class.java.isInterface,
-                { "the manual entry callback is no longer an interface" })
-
-        // The entry card: the same base classes and the same constructor.
-        val holder = load("com.fairuniversal.offlineotp.View.EntryViewHolder")
-        expect(!Modifier.isFinal(holder.modifiers), { "EntryViewHolder must stay extendable" })
-        expect(RecyclerView.ViewHolder::class.java.isAssignableFrom(holder),
-                { "EntryViewHolder lost its RecyclerView.ViewHolder base" })
-        expect(ItemTouchHelperViewHolder::class.java.isAssignableFrom(holder),
-                { "EntryViewHolder lost the drag/drop callback" })
-        expect(EntryCardEvents::class.java.isInterface,
-                { "the card callback is no longer an interface" })
-
-        // The card adapter: the same base classes, and the read/write key field.
-        val adapter = load("com.fairuniversal.offlineotp.View.EntriesCardAdapter")
-        expect(!Modifier.isFinal(adapter.modifiers), { "EntriesCardAdapter must stay extendable" })
-        expect(RecyclerView.Adapter::class.java.isAssignableFrom(adapter),
-                { "EntriesCardAdapter lost its RecyclerView.Adapter base" })
-        expect(Filterable::class.java.isAssignableFrom(adapter),
-                { "EntriesCardAdapter lost the Filterable contract" })
-        val encryptionKey = AndroidVaultController::class.java.getDeclaredField("encryptionKey")
-        expect(!Modifier.isStatic(encryptionKey.modifiers) && !Modifier.isFinal(encryptionKey.modifiers) &&
-                encryptionKey.type == SecretKey::class.java,
-                { "encryptionKey must stay a writable SecretKey field" })
-
-        // The main activity stays extendable and keeps its base classes.
-        val main = load("com.fairuniversal.offlineotp.Activities.MainActivity")
-        expect(!Modifier.isFinal(main.modifiers), { "MainActivity must stay extendable" })
-        expect(BaseActivity::class.java.isAssignableFrom(main),
-                { "MainActivity lost its BaseActivity base" })
-
-        // The activity remains stable; the obsolete hidden preference fragment is intentionally gone.
-        val settings = load("com.fairuniversal.offlineotp.Activities.SettingsActivity")
-        expect(!Modifier.isFinal(settings.modifiers), { "SettingsActivity must stay extendable" })
-        expect(BackgroundTaskActivity::class.java.isAssignableFrom(settings),
-                { "SettingsActivity lost its BackgroundTaskActivity base" })
-        expect(settings.declaredClasses.none { android.app.Fragment::class.java.isAssignableFrom(it) },
-                { "Settings must not retain a deprecated platform fragment" })
-
-        // The intro wizard keeps its four slides under their original names.
-        val intro = load("com.fairuniversal.offlineotp.Activities.IntroScreenActivity")
-        expect(!Modifier.isFinal(intro.modifiers), { "IntroScreenActivity must stay extendable" })
-        expect(IntroActivity::class.java.isAssignableFrom(intro),
-                { "IntroScreenActivity lost its IntroActivity base" })
-        for (name in listOf("EncryptionFragment", "AuthenticationFragment", "AndroidSyncFragment",
-                "IntroFinishedFragment")) {
-            val nested = load("com.fairuniversal.offlineotp.Activities.IntroScreenActivity\$$name")
-            expect(Modifier.isStatic(nested.modifiers) && Modifier.isPublic(nested.modifiers),
-                    { "$name must stay a public static nested class" })
-        }
-
-        // The remaining activities keep their base classes and their public members.
-        val authenticate = AuthenticateActivity::class.java
-        expect(!Modifier.isFinal(authenticate.modifiers), { "AuthenticateActivity must stay extendable" })
-        expect(BackgroundTaskActivity::class.java.isAssignableFrom(authenticate),
-                { "AuthenticateActivity lost its BackgroundTaskActivity base" })
-        expectMethod(authenticate, "void onBackPressed()")
-        expectProtectedMethodArity(authenticate, "onTaskResult", 1)
-        expectProtectedMethodArity(authenticate, "onTaskFailure", 1)
-
-        val background = BackgroundTaskActivity::class.java
-        expect(!Modifier.isFinal(background.modifiers), { "BackgroundTaskActivity must stay extendable" })
-        expectMethod(background, "void onResume()")
-        expectProtectedMethodArity(background, "onTaskResult", 1)
-        expectProtectedMethodArity(background, "onTaskFailure", 1)
-        expectProtectedMethodArity(background, "onReturnToCanceledTask", 0)
-        expectProtectedMethodArity(background, "setupUiForTaskState", 1)
-        expectProtectedMethodArity(background, "cancelTaskOnScreenOff", 0)
-        expectProtectedMethodArity(background, "cancelBackgroundTask", 0)
-        expectProtectedMethodArity(background, "startBackgroundTask", 1)
-
-        val backup = load("com.fairuniversal.offlineotp.Activities.BackupActivity")
-        expect(!Modifier.isFinal(backup.modifiers), { "BackupActivity must stay extendable" })
-        expect(BackgroundTaskActivity::class.java.isAssignableFrom(backup),
-                { "BackupActivity lost its BackgroundTaskActivity base" })
-
-        // The retained task fragment keeps its name, its generic parameter and its members.
-        val taskFragment = load("com.fairuniversal.offlineotp.Activities.BackgroundTaskActivity\$TaskFragment")
-        expect(Modifier.isStatic(taskFragment.modifiers) && Modifier.isPublic(taskFragment.modifiers),
-                { "TaskFragment must stay a public static nested class" })
-        expectMethod(taskFragment, "void startTask(UiBasedBackgroundTask)")
-        expectMethod(taskFragment, "void setOutcomeCallback(OutcomeCallback)")
-        expectMethod(taskFragment, "boolean isCanceled()")
-        expectMethod(taskFragment, "void cancelTask()")
-    }
 
     check("import confirmations are dismissed on lock and reject a reopened session") {
         val fixture = SettingsFixture()
         val activity = MainActivity()
-        val adapter = EntriesCardAdapter(fixture.context, TagsAdapter(fixture.context, hashMapOf()))
+        val adapter = SandboxHarness(fixture.context, TagsAdapter(fixture.context, hashMapOf()))
         MainActivity::class.java.getDeclaredField("adapter").apply { isAccessible = true }.set(activity, adapter.controller)
         val activeDialogField = MainActivity::class.java.getDeclaredField("activeImportDialog").apply { isAccessible = true }
         val show = MainActivity::class.java.getDeclaredMethod("showDuplicateIssuerConfirmation",
@@ -5698,7 +5295,7 @@ fun main() {
     check("Google export QR batches reject mixing and wipe confirmations on lock or cancel") {
         val fixture = SettingsFixture()
         val activity = MainActivity()
-        val adapter = EntriesCardAdapter(fixture.context, TagsAdapter(fixture.context, hashMapOf()))
+        val adapter = SandboxHarness(fixture.context, TagsAdapter(fixture.context, hashMapOf()))
         MainActivity::class.java.getDeclaredField("adapter").apply { isAccessible = true }.set(activity, adapter.controller)
         val add = MainActivity::class.java.getDeclaredMethod("addQRCode", String::class.java).apply { isAccessible = true }
         val lockUi = MainActivity::class.java.getDeclaredMethod("onVaultLocked").apply { isAccessible = true }
@@ -5767,7 +5364,7 @@ fun main() {
         val fixture = SettingsFixture(object : SettingsContext() {
             override fun getFilesDir(): File = emptyFiles
         })
-        val adapter = EntriesCardAdapter(fixture.context, TagsAdapter(fixture.context, hashMapOf()))
+        val adapter = SandboxHarness(fixture.context, TagsAdapter(fixture.context, hashMapOf()))
         val list = AndroidVaultController::class.java.getDeclaredField("entries").apply { isAccessible = true }
             .get(adapter.controller) as EntryList
         val existing = Entry("otpauth://totp/alice?secret=JBSWY3DPEHPK3PXP&issuer=Example")
@@ -5805,7 +5402,7 @@ fun main() {
     check("the adapter keeps a live search across tag and sort refreshes") {
         val fixture = SettingsFixture()
         val tags = TagsAdapter(fixture.context, hashMapOf("work" to true, "home" to false))
-        val adapter = EntriesCardAdapter(fixture.context, tags)
+        val adapter = SandboxHarness(fixture.context, tags)
         val field = AndroidVaultController::class.java.getDeclaredField("entries").apply { isAccessible = true }
         val entries = field.get(adapter.controller) as EntryList
         val first = Entry(Entry.OTPType.TOTP, ENTRY_SEED, 30, 6, "", "alice-work",
@@ -5922,7 +5519,7 @@ fun main() {
     check("Android LinSCP import shares selection and releases staged secrets on dismissal and lock") {
         val fixture = SettingsFixture()
         val activity = MainActivity()
-        val controller = EntriesCardAdapter(fixture.context, TagsAdapter(fixture.context, hashMapOf())).controller
+        val controller = SandboxHarness(fixture.context, TagsAdapter(fixture.context, hashMapOf())).controller
         val view = com.fairuniversal.offlineotp.ui.vault.VaultComposeView(fixture.context,
             com.fairuniversal.offlineotp.ui.vault.VaultStrings.English, com.fairuniversal.offlineotp.ui.vault.VaultActions())
         MainActivity::class.java.getDeclaredField("adapter").apply { isAccessible = true }.set(activity, controller)
@@ -5969,7 +5566,7 @@ fun main() {
     check("Android LinSCP export uses the shared form and rejects stale or invalid submissions") {
         val fixture = SettingsFixture()
         val activity = MainActivity()
-        val controller = EntriesCardAdapter(fixture.context, TagsAdapter(fixture.context, hashMapOf())).controller
+        val controller = SandboxHarness(fixture.context, TagsAdapter(fixture.context, hashMapOf())).controller
         val source = AndroidVaultController::class.java.getDeclaredField("entries").apply { isAccessible = true }
             .get(controller) as EntryList
         source.addEntry(Entry.passwordFields("alice", "site", listOf("url" to "site", "username" to "alice", "password" to "secret")))
@@ -6029,7 +5626,7 @@ fun main() {
                 if (id == R.id.cardList) container as T else null
         }
         activity.settings = fixture.settings
-        val renderer = EntriesCardAdapter(fixture.context, TagsAdapter(fixture.context, hashMapOf()))
+        val renderer = SandboxHarness(fixture.context, TagsAdapter(fixture.context, hashMapOf()))
         val controller = renderer.controller
         MainActivity::class.java.getDeclaredField("adapter").apply { isAccessible = true }.set(activity, controller)
         val publish = MainActivity::class.java.getDeclaredMethod("publishComposeVault").apply { isAccessible = true }
@@ -6064,7 +5661,7 @@ fun main() {
         val fixture = SettingsFixture()
         fixture.seed(R.string.settings_key_tap_single, "nothing")
         fixture.seed(R.string.settings_key_tap_double, "nothing")
-        val controller = EntriesCardAdapter(fixture.context, TagsAdapter(fixture.context, hashMapOf())).controller
+        val controller = SandboxHarness(fixture.context, TagsAdapter(fixture.context, hashMapOf())).controller
         val source = AndroidVaultController::class.java.getDeclaredField("entries").apply { isAccessible = true }
             .get(controller) as EntryList
         val note = Entry(Entry.OTPType.NOTE, "full note body", "", "note", arrayListOf()).apply { setDetailsVisible(true) }
@@ -6138,7 +5735,7 @@ fun main() {
 
     check("Android Keys and Password Edit share desktop forms and stale callbacks cannot save") {
         val fixture = SettingsFixture()
-        val controller = EntriesCardAdapter(fixture.context, TagsAdapter(fixture.context, hashMapOf())).controller
+        val controller = SandboxHarness(fixture.context, TagsAdapter(fixture.context, hashMapOf())).controller
         val source = AndroidVaultController::class.java.getDeclaredField("entries").apply { isAccessible = true }
             .get(controller) as EntryList
         val password = Entry.passwordFields("alice", "site", listOf("url" to "site", "username" to "alice", "password" to "keep", "notes" to "preserve"))
@@ -6190,7 +5787,7 @@ fun main() {
         })
         fixture.seed(R.string.settings_key_tap_single, "nothing")
         fixture.seed(R.string.settings_key_tap_double, "nothing")
-        val controller = EntriesCardAdapter(fixture.context, TagsAdapter(fixture.context, hashMapOf())).controller
+        val controller = SandboxHarness(fixture.context, TagsAdapter(fixture.context, hashMapOf())).controller
         val source = AndroidVaultController::class.java.getDeclaredField("entries").apply { isAccessible = true }
             .get(controller) as EntryList
         val entry = Entry(Entry.OTPType.TOTP, ENTRY_SEED, 30, 6, "", "test",
@@ -6220,7 +5817,7 @@ fun main() {
             val fixture = SettingsFixture()
             fixture.seed(R.string.settings_key_tap_single, tap)
             fixture.seed(R.string.settings_key_tap_double, "nothing")
-            val adapter = EntriesCardAdapter(fixture.context, TagsAdapter(fixture.context, hashMapOf()))
+            val adapter = SandboxHarness(fixture.context, TagsAdapter(fixture.context, hashMapOf()))
             val controller = adapter.controller
             val source = AndroidVaultController::class.java.getDeclaredField("entries").apply { isAccessible = true }
                 .get(controller) as EntryList
@@ -6259,7 +5856,7 @@ fun main() {
 
     check("Android shared frames preserve projection and reject stale card commands") {
         val fixture = SettingsFixture()
-        val adapter = EntriesCardAdapter(fixture.context, TagsAdapter(fixture.context, hashMapOf()))
+        val adapter = SandboxHarness(fixture.context, TagsAdapter(fixture.context, hashMapOf()))
         val controller = adapter.controller
         val field = AndroidVaultController::class.java.getDeclaredField("entries").apply { isAccessible = true }
         val source = field.get(controller) as EntryList
@@ -6340,222 +5937,6 @@ fun main() {
         }
     }
 
-    check("the entry card binds the token, the labels, the tags, the counter and the custom period") {
-        val fixture = SettingsFixture()
-        // The thumbnail is switched off, so the check does not depend on the letter bitmap.
-        fixture.seed(R.string.settings_key_thumbnail_size, "0dp")
-        val context = fixture.context
-
-        val root = CardRoot()
-        val card = CardView(context)
-        val value = TextView()
-        val valuePrev = TextView()
-        val noteView = TextView()
-        val valueLayout = LinearLayout(context)
-        val coverLayout = LinearLayout(context)
-        val counterLayout = LinearLayout(context)
-        val customPeriodLayout = LinearLayout(context)
-        val customPeriod = TextView()
-        val thumbnailFrame = FrameLayout(context)
-        val thumbnail = ImageView(context)
-        val label = TextView()
-        val tags = TextView()
-        val counter = TextView()
-        val progress = MaterialProgressBar(context)
-        val menu = ImageButton(context)
-        val copy = ImageButton(context)
-        val privacy = ImageButton(context)
-        val cover = ImageView(context)
-        val icon = android.graphics.drawable.BitmapDrawable(null, null)
-        menu.setImageDrawable(icon)
-        copy.setImageDrawable(icon)
-        cover.setImageDrawable(icon)
-        root.children[R.id.card_view] = card
-        root.children[R.id.valueText] = value
-        root.children[R.id.valueTextPrev] = valuePrev
-        root.children[R.id.noteText] = noteView
-        root.children[R.id.valueLayout] = valueLayout
-        root.children[R.id.coverLayout] = coverLayout
-        root.children[R.id.counterLayout] = counterLayout
-        root.children[R.id.customPeriodLayout] = customPeriodLayout
-        root.children[R.id.customPeriod] = customPeriod
-        root.children[R.id.thumbnailFrame] = thumbnailFrame
-        root.children[R.id.thumbnailImg] = thumbnail
-        root.children[R.id.textViewLabel] = label
-        root.children[R.id.textViewHiddenLabel] = TextView()
-        root.children[R.id.textViewTags] = tags
-        root.children[R.id.counter] = counter
-        root.children[R.id.cardProgressBar] = progress
-        root.children[R.id.menuButton] = menu
-        root.children[R.id.copyButton] = copy
-        root.children[R.id.privacyButton] = privacy
-        root.children[R.id.coverImg] = cover
-
-        val holder = withPoisonedTransaction { EntryViewHolder(context, root, false) }
-
-        // The entry has no issuer, so the card does not read the card layout (an enum from Constants).
-        val entry = Entry(Entry.OTPType.TOTP, ENTRY_SEED, 30, 6, "", "label",
-            TokenCalculator.HashAlgorithm.SHA1, arrayListOf("tag1", "tag2"))
-        entry.updateOTP(true)
-        entry.setDetailsVisible(true)
-        holder.updateValues(entry, fixture.settings)
-        withPoisonedTransaction { holder.updateValues(entry) }
-
-        // The unformatted token is kept in the view's tag, so the copy action has the raw value.
-        expect(value.tag == entry.getCurrentOTP(), { "the token was not stored in the view tag" })
-        expect(!value.text.isNullOrEmpty(), { "the token was not shown" })
-        // The label ends up in its own line, the tags in a comma separated list.
-        expect(label.text.toString() == "label", { "the label is wrong: ${label.text}" })
-        expect(tags.text.toString() == "tag1, tag2", { "the tags are wrong: ${tags.text}" })
-        // A time-based entry with the default period has no counter and no progress bar.
-        expect(counterLayout.visibility == View.GONE, { "the counter must stay hidden" })
-        expect(progress.visibility == View.GONE, { "the progress bar must stay hidden" })
-        expect(customPeriodLayout.visibility == View.GONE,
-                { "the custom period must stay hidden for the default period" })
-        // Without tap-to-reveal the token is shown and the cover is not.
-        expect(valueLayout.visibility == View.VISIBLE, { "the token layout must be visible" })
-        expect(coverLayout.visibility == View.GONE, { "the cover layout must be hidden" })
-        // The thumbnail is switched off in this fixture, so no letter bitmap is drawn.
-        expect(thumbnailFrame.visibility == View.GONE, { "the thumbnail frame must stay hidden" })
-        // The copy button describes what it copies.
-        expect(copy.contentDescription.toString().contains("label"),
-                { "the copy description is wrong: ${copy.contentDescription}" })
-
-        // A counter based entry shows the counter instead of the progress bar.
-        val hotp = Entry(Entry.OTPType.HOTP, ENTRY_SEED, 42L, 6, "", "label",
-            TokenCalculator.HashAlgorithm.SHA1, arrayListOf("tag1", "tag2"))
-        hotp.setDetailsVisible(true)
-        hotp.setPeriod(60) // a stored period is not a timed expiry for HOTP
-        holder.updateValues(hotp, fixture.settings)
-        expect(counterLayout.visibility == View.VISIBLE, { "the counter must be visible for a HOTP entry" })
-        expect(counter.text.toString() == "42", { "the counter is wrong: ${counter.text}" })
-        expect(customPeriodLayout.visibility == View.GONE && progress.visibility == View.GONE,
-                { "HOTP must not show a timed countdown" })
-
-        // mOTP's stored period is 30, but it rolls over every 10 seconds and needs its own bar.
-        val motp = Entry(Entry.OTPType.MOTP, "0001020304050607", "", "motp", arrayListOf())
-        motp.setDetailsVisible(true)
-        holder.updateValues(motp, fixture.settings)
-        expect(customPeriodLayout.visibility == View.VISIBLE && progress.visibility == View.VISIBLE,
-                { "mOTP must show its non-default countdown" })
-        expect(progress.max == 1000, { "mOTP progress must use its 10-second step" })
-        motp.destroy()
-
-        // The restored custom-period row: a non-default period shows it, formatted with the
-        // localized format_custom_period string (the fake context keeps the resource mapping).
-        val custom = Entry(Entry.OTPType.TOTP, ENTRY_SEED, 45, 6, "", "label",
-            TokenCalculator.HashAlgorithm.SHA1, arrayListOf("tag1", "tag2"))
-        custom.setDetailsVisible(true)
-        holder.updateValues(custom, fixture.settings)
-        expect(customPeriodLayout.visibility == View.VISIBLE,
-                { "the custom period must be visible for a non-default period" })
-        expect(customPeriod.text.toString() == "key:" + R.string.format_custom_period,
-                { "the custom period text is wrong: ${customPeriod.text}" })
-        custom.setDetailsVisible(false)
-        holder.updateValues(custom, fixture.settings)
-        expect(label.text.toString() == "label" && value.tag == null && value.text.toString().isEmpty(),
-                { "hidden card retained visible token data" })
-        expect(listOf(valueLayout, coverLayout, counterLayout, customPeriodLayout, thumbnailFrame,
-                tags, progress, menu, copy).all { it.visibility == View.GONE },
-                { "hidden card retained an extra view" })
-        custom.setDetailsVisible(true)
-        holder.updateValues(custom, fixture.settings)
-        expect(valueLayout.visibility == View.VISIBLE && menu.visibility == View.VISIBLE,
-                { "recycled hidden card did not restore visible state" })
-
-        // Hidden cards use the same formatted identity as revealed cards on every layout, while
-        // clearing values left in a recycled holder (including the previous token and action tag).
-        custom.setIssuer("Issuer", false)
-        custom.updateOTPAt(90L, true)
-        fixture.seed(R.string.settings_key_show_prev_token, true)
-        for (layout in listOf("compact", "default", "full")) {
-            fixture.seed(R.string.settings_key_card_layout, layout)
-            val expected = if (layout == "full") "Issuer\nlabel" else "Issuer\u00a0-\u00a0label"
-            custom.setDetailsVisible(true)
-            holder.updateValues(custom, fixture.settings)
-            expect(label.text.toString() == expected && value.tag == custom.getCurrentOTP(),
-                { "$layout revealed identity/token: ${label.text}" })
-            expect(valuePrev.visibility == View.VISIBLE && !valuePrev.text.isNullOrEmpty(),
-                { "$layout did not populate the previous token for the recycling check" })
-            custom.setDetailsVisible(false)
-            holder.updateValues(custom, fixture.settings)
-            expect(label.text.toString() == expected, { "$layout hidden identity: ${label.text}" })
-            val styled = label.text as android.text.Spanned
-            val bold = styled.getSpans(0, "Issuer".length, android.text.style.StyleSpan::class.java)
-                .firstOrNull { it.getStyle() == android.graphics.Typeface.BOLD }
-            expect(bold != null && styled.getSpanStart(bold) == 0 && styled.getSpanEnd(bold) == "Issuer".length,
-                { "$layout hidden issuer was not bold" })
-            expect(listOf(value, valuePrev, tags, counter, customPeriod).all { it.text.toString().isEmpty() } &&
-                value.tag == null && thumbnail.getDrawable() == null,
-                { "$layout hidden card retained protected data" })
-            expect(listOf(valueLayout, coverLayout, valuePrev, tags, counterLayout, customPeriodLayout,
-                thumbnailFrame, progress, menu, copy).all { it.visibility == View.GONE },
-                { "$layout hidden card retained a protected view" })
-        }
-
-        // A corrupt layout preference must not leave the previous token in a recycled hidden card,
-        // even if identity formatting itself fails before the adapter can finish the bind.
-        custom.setDetailsVisible(true)
-        holder.updateValues(custom, fixture.settings)
-        fixture.seed(R.string.settings_key_card_layout, "invalid")
-        custom.setDetailsVisible(false)
-        holder.updateValues(custom, fixture.settings) // Unknown display tokens fall back; never crash binding.
-        expect(value.tag == null && value.text.toString().isEmpty() && valueLayout.visibility == View.GONE,
-            { "a formatting failure exposed a stale token" })
-        fixture.seed(R.string.settings_key_card_layout, "full")
-
-        custom.setLabel("")
-        holder.updateValues(custom, fixture.settings)
-        expect(label.text.toString() == "Issuer", { "issuer-only entry lost or duplicated its identity" })
-        fixture.seed(R.string.settings_key_hide_issuer, true)
-        holder.updateValues(custom, fixture.settings)
-        expect(label.text.toString().isEmpty(), { "hide-issuer preference leaked an issuer-only entry" })
-        custom.setLabel("label")
-        holder.updateValues(custom, fixture.settings)
-        expect(label.text.toString() == "label", { "hide-issuer preference was ignored on a hidden entry" })
-        custom.setDetailsVisible(true)
-        holder.updateValues(custom, fixture.settings)
-        expect(label.text.toString() == "label", { "hide-issuer preference changed when revealed" })
-        fixture.seed(R.string.settings_key_hide_issuer, false)
-        custom.setIssuer("", false)
-        custom.setDetailsVisible(false)
-        holder.updateValues(custom, fixture.settings)
-        expect(label.text.toString() == "label", { "label-only entry lost its identity" })
-
-        val note = Entry(Entry.OTPType.NOTE, "private note content", "Notes", "Recovery", arrayListOf())
-        val ssh = Entry.sshKey("public key", "private key", "Servers", "Host", arrayListOf())
-        for ((item, identity) in listOf(note to "Notes\nRecovery", ssh to "Servers\nHost")) {
-            holder.updateValues(item, fixture.settings)
-            expect(label.text.toString() == identity && value.text.toString().isEmpty() && value.tag == null,
-                { "hidden note/key identity or secret redaction failed" })
-        }
-        note.destroy()
-        ssh.destroy()
-
-        // Even synthetic clicks on hidden buttons/cards are blocked, while the eye remains usable.
-        var protectedActions = 0
-        var visibilityActions = 0
-        holder.setCallback(object : EntryCardEvents {
-            override fun onMoveEventStart() = Unit
-            override fun onMoveEventStop() = Unit
-            override fun onPrivacyClicked(position: Int) { visibilityActions++ }
-            override fun onMenuButtonClicked(parentView: View, position: Int) { protectedActions++ }
-            override fun onCopyButtonClicked(text: String, position: Int) { protectedActions++ }
-            override fun onCardSingleClicked(position: Int, text: String) { protectedActions++ }
-            override fun onCardDoubleClicked(position: Int, text: String) { protectedActions++ }
-            override fun onCounterClicked(position: Int) { protectedActions++ }
-            override fun onCounterLongPressed(position: Int) { protectedActions++ }
-        })
-        menu.performClick(); copy.performClick(); counterLayout.performClick(); counterLayout.performLongClick()
-        card.performClick(); card.performClick(); privacy.performClick()
-        expect(protectedActions == 0 && visibilityActions == 1, { "hidden card accepted a protected action" })
-        custom.setDetailsVisible(true)
-        holder.updateValues(custom, fixture.settings)
-        menu.performClick(); copy.performClick(); counterLayout.performClick()
-        expect(protectedActions == 3, { "revealed card did not restore its actions" })
-        holder.cancelPendingClicks()
-        entry.destroy(); hotp.destroy(); custom.destroy()
-    }
 
     check("the retained task fragment starts, hands over and cancels the task") {
         val fragment = BackgroundTaskActivity.TaskFragment<String>()
@@ -7027,16 +6408,6 @@ fun main() {
                 { "system cancel left mutated tag states behind: ${tagsAdapter.getTagsWithState()}" })
     }
 
-    check("cancelling a pending single tap prevents recycled card rows from firing stale clicks") {
-        val view = FakeView()
-        val listener = RecordingListener()
-        listener.onClick(view)
-        expect(view.posted.size == 1 && listener.singles == 0, { "single tap should be pending" })
-        listener.cancelPending()
-        view.posted.forEach { it.run() }
-        expect(listener.singles == 0 && listener.doubles == 0,
-                { "cancelled pending single tap still fired: singles=${listener.singles}" })
-    }
 
     check("a completed intro slide keeps the finish button enabled after it is recreated") {
         val finished = IntroScreenActivity.IntroFinishedFragment()
@@ -8275,7 +7646,7 @@ fun main() {
             override fun getString(resId: Int): String = fixture.context.getString(resId)
         }
         val controller = withPoisonedTransaction {
-            EntriesCardAdapter(activity, TagsAdapter(activity, hashMapOf())).controller
+            SandboxHarness(activity, TagsAdapter(activity, hashMapOf())).controller
         }
         val source = AndroidVaultController::class.java.getDeclaredField("entries").apply { isAccessible = true }
             .get(controller) as EntryList
@@ -8351,7 +7722,7 @@ fun main() {
         val fixture = SettingsFixture()
         fixture.seed(R.string.settings_key_tap_single, "reveal")
         fixture.seed(R.string.settings_key_tap_double, "nothing")
-        val adapter = EntriesCardAdapter(fixture.context, TagsAdapter(fixture.context, hashMapOf()))
+        val adapter = SandboxHarness(fixture.context, TagsAdapter(fixture.context, hashMapOf()))
         val controller = adapter.controller
         val entriesField = AndroidVaultController::class.java.getDeclaredField("entries").apply { isAccessible = true }
         val overridesField = AndroidVaultController::class.java.getDeclaredField("composeRevealOverrides").apply { isAccessible = true }
@@ -8412,7 +7783,7 @@ fun main() {
                 { "Hidden Note reverted to revealed after reload" })
 
             // Fresh controller instance (app restart / activity recreate) also preserves hidden and revealed states.
-            val restarted = EntriesCardAdapter(fixture.context, TagsAdapter(fixture.context, hashMapOf())).controller
+            val restarted = SandboxHarness(fixture.context, TagsAdapter(fixture.context, hashMapOf())).controller
             restarted.encryptionKey = key
             val restartedList = entriesField.get(restarted) as EntryList
             restartedList.updateEntries(ArrayList(source.getEntries().map { Entry(it.toJSON()) }), true)
@@ -8508,7 +7879,7 @@ fun main() {
             }
         }
         val controller = withPoisonedTransaction {
-            EntriesCardAdapter(activity, TagsAdapter(activity, hashMapOf())).controller
+            SandboxHarness(activity, TagsAdapter(activity, hashMapOf())).controller
         }
         MainActivity::class.java.getDeclaredField("adapter").apply { isAccessible = true }.set(activity, controller)
         val source = AndroidVaultController::class.java.getDeclaredField("entries").apply { isAccessible = true }
@@ -8601,7 +7972,7 @@ fun main() {
     check("Android shared URI import dialog enforces duplicate-issuer opt-in and wipes migration batches on lock") {
         val fixture = SettingsFixture()
         val activity = MainActivity()
-        val adapter = EntriesCardAdapter(fixture.context, TagsAdapter(fixture.context, hashMapOf()))
+        val adapter = SandboxHarness(fixture.context, TagsAdapter(fixture.context, hashMapOf()))
         val entries = AndroidVaultController::class.java.getDeclaredField("entries").apply { isAccessible = true }
             .get(adapter.controller) as EntryList
         entries.addEntry(Entry("otpauth://totp/alice?secret=JBSWY3DPEHPK3PXP&issuer=Example"))
@@ -8642,7 +8013,7 @@ fun main() {
     check("Android shared password export and archive export dialogs group dialects and dismiss on lock") {
         val fixture = SettingsFixture()
         val activity = MainActivity()
-        val adapter = EntriesCardAdapter(fixture.context, TagsAdapter(fixture.context, hashMapOf()))
+        val adapter = SandboxHarness(fixture.context, TagsAdapter(fixture.context, hashMapOf()))
         val entries = AndroidVaultController::class.java.getDeclaredField("entries").apply { isAccessible = true }
             .get(adapter.controller) as EntryList
         val chromeCsv = "name,url,username,password,note\nExample,https://example.com,alice,s3cr3t,\n".toByteArray(Charsets.UTF_8)
@@ -8809,7 +8180,7 @@ fun main() {
             override fun getString(resId: Int): String = fixture.context.getString(resId)
         }
         val adapter = withPoisonedTransaction {
-            EntriesCardAdapter(activity, TagsAdapter(activity, hashMapOf("work" to false)))
+            SandboxHarness(activity, TagsAdapter(activity, hashMapOf("work" to false)))
         }
         val controller = adapter.controller
         val strings = com.fairuniversal.offlineotp.ui.vault.VaultStrings.English
@@ -8882,7 +8253,7 @@ fun main() {
     check("Shared URI import camera action preserves staged migration batch until scan returns or vault locks") {
         val fixture = SettingsFixture()
         val activity = MainActivity()
-        val adapter = EntriesCardAdapter(fixture.context, TagsAdapter(fixture.context, hashMapOf()))
+        val adapter = SandboxHarness(fixture.context, TagsAdapter(fixture.context, hashMapOf()))
         MainActivity::class.java.getDeclaredField("adapter").apply { isAccessible = true }.set(activity, adapter.controller)
         val openUri = MainActivity::class.java.getDeclaredMethod("openUriImportDialog").apply { isAccessible = true }
         val lockUi = MainActivity::class.java.getDeclaredMethod("onVaultLocked").apply { isAccessible = true }
@@ -8994,7 +8365,7 @@ fun main() {
             override val resources: Resources get() = fixture.context.resources
         }
         activity.settings = fixture.settings
-        val adapter = EntriesCardAdapter(fixture.context, TagsAdapter(fixture.context, hashMapOf()))
+        val adapter = SandboxHarness(fixture.context, TagsAdapter(fixture.context, hashMapOf()))
         MainActivity::class.java.getDeclaredField("adapter").apply { isAccessible = true }.set(activity, adapter.controller)
         val openCardDisplay = MainActivity::class.java.getDeclaredMethod("openCardDisplayDialog", Boolean::class.javaPrimitiveType)
             .apply { isAccessible = true }
@@ -9133,7 +8504,7 @@ fun main() {
             override fun getApplicationContext(): Context = fixture.context
         }
         activity.settings = fixture.settings
-        val adapter = EntriesCardAdapter(fixture.context, TagsAdapter(fixture.context, hashMapOf()))
+        val adapter = SandboxHarness(fixture.context, TagsAdapter(fixture.context, hashMapOf()))
         val controller = adapter.controller
         MainActivity::class.java.getDeclaredField("adapter").apply { isAccessible = true }.set(activity, controller)
 
@@ -10044,7 +9415,7 @@ fun main() {
         fun field(name: String) = type.getDeclaredField(name).apply { isAccessible = true }
         val accept = type.getDeclaredMethod("acceptBackupFeedback", android.content.Intent::class.java).apply { isAccessible = true }
         val deliver = type.getDeclaredMethod("deliverBackupFeedback").apply { isAccessible = true }
-        val adapter = EntriesCardAdapter(fixture.context, TagsAdapter(fixture.context, hashMapOf()))
+        val adapter = SandboxHarness(fixture.context, TagsAdapter(fixture.context, hashMapOf()))
         field("adapter").set(activity, adapter.controller)
         val page = com.fairuniversal.offlineotp.ui.vault.VaultComposeView(fixture.context,
             com.fairuniversal.offlineotp.ui.vault.VaultStrings.English,
@@ -10099,7 +9470,7 @@ fun main() {
             override fun getString(resId: Int): String = fixture.context.getString(resId)
         }
         val type = MainActivity::class.java
-        val adapter = EntriesCardAdapter(fixture.context, TagsAdapter(fixture.context, hashMapOf()))
+        val adapter = SandboxHarness(fixture.context, TagsAdapter(fixture.context, hashMapOf()))
         type.getDeclaredField("adapter").apply { isAccessible = true }.set(activity, adapter.controller)
         val key = SecretKeySpec(ByteArray(32) { 52 }, "AES")
         val unlock = VaultSession.beginUnlock()

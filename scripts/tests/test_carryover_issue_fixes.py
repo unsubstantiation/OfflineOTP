@@ -134,30 +134,14 @@ class InactivityRelockTest(unittest.TestCase):
         self.assertIn('<integer name="settings_auth_min_inactivity_delay">', values)
 
 
-class HiddenLabelLayoutTest(unittest.TestCase):
-    """#880: the hidden-token placeholder stays on a single, auto-sized line."""
+class HiddenLabelTranslationTest(unittest.TestCase):
+    """#880's line-fitting half retired with the cards it described; the translations did not.
 
-    CARD_LAYOUTS = ("component_card_compact.xml", "component_card_default.xml",
-                    "component_card_full.xml")
-
-    def _hidden_label(self, name):
-        root = ET.parse(LAYOUTS / name).getroot()
-        for view in root.iter("TextView"):
-            if view.get(ANDROID + "text") == "@string/label_hidden":
-                return view
-        return None
-
-    def test_every_card_keeps_the_hidden_label_on_one_auto_sized_line(self):
-        for name in self.CARD_LAYOUTS:
-            view = self._hidden_label(name)
-            self.assertIsNotNone(view, f"{name} lost its hidden-token label")
-            self.assertEqual("1", view.get(ANDROID + "maxLines"), name)
-            self.assertEqual("uniform", view.get(ANDROID + "autoSizeTextType"), name)
-            minimum = view.get(ANDROID + "autoSizeMinTextSize")
-            maximum = view.get(ANDROID + "autoSizeMaxTextSize")
-            self.assertIsNotNone(minimum, name)
-            self.assertIsNotNone(maximum, name)
-            self.assertNotEqual(minimum, maximum, name)
+    `label_hidden` used to be printed by the three `component_card_*` layouts, which P6 deleted. The name
+    is now dormant — translated in thirty locales and read by no source — and this guard keeps it that
+    way: the moment someone revives a card that prints a hidden-token placeholder, the sentence has to be
+    the finished translation, not a fresh hardcoded symbol.
+    """
 
     def test_the_label_stays_translatable(self):
         values = read(VALUES / "strings_main.xml")

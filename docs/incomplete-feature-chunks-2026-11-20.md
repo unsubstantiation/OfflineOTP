@@ -72,33 +72,45 @@ CI. *Unverifiable here:* needs Gradle.
 Name the capabilities in `:ui-contract`, map the 32 surface keys and the three hosts' action sets, guard
 that no host offers an action the contract does not name.
 
-**P6 — Retire the device-test renderer** — **started; the first step landed and the shape of the rest is
-recorded here.**
-`TokenCardDeviceTest` is gone: 190 lines that inflated the three `component_card_*` layouts through
+**P6 — Retire the device-test renderer** — **landed in two commits.**
+`TokenCardDeviceTest` went first: 190 lines that inflated the three `component_card_*` layouts through
 `EntryViewHolder` to assert a renderer no shipping path instantiates. It was the only test that ran those
 layouts on a device.
 
-The rest turned out to be load-bearing in a way the audit did not expect. `EntriesCardAdapter` is not
-just a renderer: it is a thin façade over the **production** `AndroidVaultController`, wiring a no-op
-`Changes` callback, and `scripts/kotlin-sandbox/Checks.kt` uses it as its handle on that controller in
-**26 blocks** — session, save, reorder, archive and export checks that have nothing to do with views. Deleting
-the façade outright would take those checks with it.
+The rest was a move, not a delete, because `EntriesCardAdapter` was not just a renderer: it was a thin
+façade over the **production** `AndroidVaultController` with a no-op `Changes` callback, and
+`scripts/kotlin-sandbox/Checks.kt` used it as its handle on that controller in **26 blocks** — session,
+save, reorder, archive and export checks that have nothing to do with views. Deleting the façade outright
+would have taken those checks with it, and the Python guards would not have noticed, because they only
+asserted the file existed.
 
-So the remaining work is a move, not a delete:
+What landed:
 
-1. `scripts/kotlin-sandbox/Harness.kt` gains `SandboxHarness`, holding exactly the delegation the adapter
-   has today (the `controller` property plus the pass-through methods) and no `RecyclerView` inheritance.
-2. `Checks.kt` renames its 26 call sites to it — a rename, not a rewrite — and loses the view-only blocks:
-   `RecordingListener`, `RecordingDragAdapter`, `SelectableViewHolder`, the `SimpleItemTouchHelperCallback`
-   checks and the two `EntryViewHolder`/`EntriesCardAdapter` reflection blocks.
-3. Then `EntriesCardAdapter`, `EntryViewHolder`, `SimpleDoubleClickListener`, the three `ItemTouchHelper`
-   files and the three `component_card_*` layouts go, with `run.sh`'s source list and the `R` stub.
-4. Fifteen Python guards mention these names; most assert they are *absent* from production and keep
-   passing. The ones that read the files (`test_ui_surface_regressions`, `test_completed_feature_wiring`,
-   `test_android_test_suite`'s file list) have to change with them.
+1. `scripts/kotlin-sandbox/Harness.kt` holds `SandboxHarness`, the same delegation with no `RecyclerView`
+   inheritance: it implements `EntryEditorHost` (the interface checks already pass it as) and keeps the
+   controller-only pass-throughs `open`, so a check can still wrap a call the way a host subclass would.
+2. `Checks.kt` renamed its call sites and lost the view-only blocks: `RecordingListener`,
+   `RecordingDragAdapter`, `SelectableViewHolder` and seven `check(…)` blocks. Retiring those also retired
+   the `UIHelper`/`BackupTaskResult` Java-shape assertions that rode in the last one — noted here because
+   they are now unguarded.
+3. `EntriesCardAdapter`, `EntryViewHolder`, `SimpleDoubleClickListener`, the three `ItemTouchHelper` files,
+   the three `component_card_*` layouts and the eleven device tests that drove them are gone, along with
+   `run.sh`'s androidTest source lines.
+4. The guards were retargeted, not deleted: `test_device_test_surface` now pins an *empty* test-only table
+   and fails if any layout is read by test code alone; `test_compose_ui_module` reads the sandbox harness
+   instead of the adapter and asserts the rules stay in the controller; `test_unreferenced_strings` lost
+   its four-name device-suite residue (deleted with their only reader) and gained the two dormant names
+   the renderer used to own.
 
-*Exit gate:* sandbox green with the view checks removed, `test_device_test_surface.py` reporting zero
-test-only layouts, and the Python suite green with the guards retargeted rather than deleted.
+Two dangling references surfaced only once the files were gone, which is the useful part of the
+exercise: `AndroidVaultController.showPopupMenu` looked up `R.id.menuButton`, an id that existed only in
+the deleted card layouts, and five string resources lost their only reader. Both were fixed in the same
+commit — the id lookup now anchors on the view the caller hands in (the `?: view` fallback it always fell
+through to), the four device-suite strings were deleted, and the two translated ones were pinned dormant.
+
+*What CI still owes:* the instrumentation suite no longer has these eleven tests to run, and nothing here
+ran Gradle, so the Android build is unproven by this workspace. Sandbox checks pass and the Python suite
+is green at 1539 tests (1550 minus the eleven retired methods).
 
 ## What this audit will not claim
 

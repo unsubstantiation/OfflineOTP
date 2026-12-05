@@ -11,7 +11,6 @@
     <string name="button_add_secure_note">Add secure note</string>
     <string name="button_add_ssh_key">Add key</string>
     <string name="hint_secure_note">Secure note (1–200 characters); use Label as the title</string>
-    <string name="ssh_key_hidden">Keys (hidden)</string>
     <string name="label_ssh_public">Public key</string>
     <string name="hint_ssh_public">Public key (optional)</string>
     <string name="hint_ssh_private">Private key (optional); use Label as the title</string>
@@ -58,7 +57,6 @@
     <string name="label_algorithm">Algorithm</string>
     <string name="label_tags">Tags</string>
     <string name="label_advanced">Advanced options</string>
-    <string name="label_counter_symbol" translatable="false">#</string>
 
     <!-- Drawer -->
     <string name="drawer_open">Show tags</string>
@@ -183,7 +181,6 @@
     <string name="tab_ssh_keys">Keys</string>
     <string name="tab_passwords">Passwords</string>
     <string name="tab_email">Email</string>
-    <string name="email_hidden">Email connection credentials (hidden)</string>
     <string name="email_add_title">Add email account</string>
     <string name="email_show_details">View connection details</string>
     <string name="email_export_warning">This FairEmail-compatible backup is not password protected and contains account passwords. Store it somewhere secure.</string>
@@ -198,8 +195,6 @@
     <string name="password_import">Import passwords…</string>
     <string name="password_import_failed">Import failed. Check the CSV format, vault capacity and 4 MiB file limit. Nothing was imported.</string>
     <string name="password_import_success">Password import complete. Identical entries were skipped.</string>
-    <string name="password_hidden">[Password hidden]</string>
-    <string name="password_file_hidden">[Password file]</string>
     <string name="password_details">View password details…</string>
     <string name="password_edit">Edit password…</string>
     <string name="password_export_csv">Export as %1$s CSV…</string>

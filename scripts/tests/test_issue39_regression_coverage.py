@@ -43,9 +43,12 @@ class Issue39RegressionCoverageTest(unittest.TestCase):
         self.assertIn("performAccessibilityAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS", main)
         self.assertIn("IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS", main)
         self.assertIn("R.string.button_close_menu", main)
-        holder = read(ROOT / "app/src/androidTest/kotlin/com/fairuniversal/offlineotp/View/EntryViewHolder.kt")
-        self.assertIn("button_card_copy_format", holder)
-        self.assertIn("button_card_options_format", holder)
+        # The card button descriptions the device renderer spelled itself live in the shared card
+        # catalogue now; P6 deleted the renderer, so the labels are pinned where they are read.
+        card = read(ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/"
+                    "PortableCardStrings.kt")
+        self.assertIn("val commandDescription:", card)
+        self.assertIn("val revealDescription:", card)
         self.assertIn("openingAndClosingSpeedDialUpdatesAccessibilityScopeAndLabels", device_test)
         self.assertIn("TalkBack traversal itself still requires a manual", device_test)
 

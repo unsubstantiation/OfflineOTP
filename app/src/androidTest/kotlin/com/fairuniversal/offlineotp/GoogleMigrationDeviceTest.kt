@@ -27,7 +27,7 @@ import com.fairuniversal.offlineotp.Utilities.VaultCommitDecision
 import com.fairuniversal.offlineotp.Utilities.VaultReadResult
 import com.fairuniversal.offlineotp.Utilities.VaultSession
 import com.fairuniversal.offlineotp.Utilities.VaultWriteResult
-import com.fairuniversal.offlineotp.View.EntriesCardAdapter
+import com.fairuniversal.offlineotp.View.AndroidVaultController
 import com.fairuniversal.offlineotp.View.TagsAdapter
 
 /** Uses a disposable real vault to exercise batch persistence and duplicate handling. */
@@ -43,7 +43,7 @@ class GoogleMigrationDeviceTest {
         val settings = Settings(context)
         val prepared = settings.prepareAuthCredentials("a strong test passphrase")
         val key = EncryptionHelper.generateSymmetricKey(prepared.key)
-        var adapter: EntriesCardAdapter? = null
+        var vault: AndroidVaultController? = null
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         try {
             assertTrue(DatabaseHelper.changeVaultEncryption(context, null, key, true) { id ->
@@ -62,8 +62,10 @@ class GoogleMigrationDeviceTest {
             // An exact duplicate within the batch must not produce a third account.
             imported.add(successAccounts(PART_ONE).single())
             instrumentation.runOnMainSync {
-                val created = EntriesCardAdapter(context, TagsAdapter(context, hashMapOf()))
-                adapter = created
+                // The retired test-only renderer used to be the handle on this controller. The controller
+                // is the subject here, so the test drives it directly with an inert change callback.
+                val created = AndroidVaultController(context, TagsAdapter(context, hashMapOf()), inertChanges)
+                vault = created
                 created.encryptionKey = key
                 assertTrue(created.loadEntries())
                 val result = requireNotNull(created.importEntries(imported))
@@ -82,10 +84,10 @@ class GoogleMigrationDeviceTest {
             val valid = Entry("otpauth://totp/new?secret=JBSWY3DPEHPK3PXP")
             val invalid = Entry("otpauth://totp/bad?secret=JBSWY3DPEHPK3PXP").also { it.destroy() }
             instrumentation.runOnMainSync {
-                try { requireNotNull(adapter).importEntries(arrayListOf(valid, invalid)) }
+                try { requireNotNull(vault).importEntries(arrayListOf(valid, invalid)) }
                 catch (_: IllegalArgumentException) { }
                 assertNull(valid.getSecret())
-                assertEquals(2, requireNotNull(adapter).getEntries().size)
+                assertEquals(2, requireNotNull(vault).getEntries().size)
             }
             val after = DatabaseHelper.readVault(context, key) as VaultReadResult.Loaded
             after.use {
@@ -93,7 +95,7 @@ class GoogleMigrationDeviceTest {
                 try { assertEquals(2, entries.size) } finally { entries.forEach { it.destroy() } }
             }
         } finally {
-            instrumentation.runOnMainSync { adapter?.lockEntries() }
+            instrumentation.runOnMainSync { vault?.lockEntries() }
             prepared.destroy()
             VaultSession.lock()
             DatabaseHelper.wipeDatabase(context)
@@ -171,6 +173,14 @@ class GoogleMigrationDeviceTest {
             val values = payload.takeAccounts()
             return try { values.map { Entry(it) } } finally { values.forEach { it.close() } }
         }
+    }
+
+    /** Nothing is rendering this vault, so every notification is a no-op. */
+    private val inertChanges = object : AndroidVaultController.Changes {
+        override fun changed() = Unit
+        override fun itemChanged(position: Int) = Unit
+        override fun itemMoved(from: Int, to: Int) = Unit
+        override fun itemRemoved(position: Int) = Unit
     }
 
     private companion object {

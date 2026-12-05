@@ -26,7 +26,6 @@ ROOT = Path(__file__).resolve().parents[2]
 APP_KOTLIN = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp"
 CORE_KOTLIN = ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp"
 RES_VALUES = ROOT / "app/src/main/res/values"
-RES_LAYOUT = ROOT / "app/src/main/res/layout"
 
 
 def read(rel):
@@ -105,28 +104,12 @@ class ManualEntryEditSaveTest(unittest.TestCase):
 
 
 class CustomPeriodCardLabelTest(unittest.TestCase):
-    """The custom-period row on the entry cards is bound and formatted again."""
+    """The custom-period row exists on the card every host draws, not just the retired one.
 
-    HOLDER = ROOT / "app/src/androidTest/kotlin/com/fairuniversal/offlineotp/View/EntryViewHolder.kt"
-
-    def test_holder_binds_and_formats_the_custom_period_row(self):
-        text = self.HOLDER.read_text(encoding="utf-8")
-        self.assertIn("R.id.customPeriodLayout", text)
-        self.assertIn("R.id.customPeriod", text)
-        self.assertIn("R.string.format_custom_period", text)
-        self.assertIn("entry.hasNonDefaultTokenStep()", text,
-                      "the row is shown for time-based entries whose actual step differs from 30s")
-        self.assertIn("entry.getTokenStepSeconds()", text,
-                      "the label must show the actual step, including mOTP's fixed 10 seconds")
-        self.assertRegex(
-            text,
-            r"if \(entry\.hasNonDefaultTokenStep\(\)\) \{[^}]*customPeriodLayout\.visibility = View\.VISIBLE",
-            "a non-default token step must reveal the custom-period row",
-        )
-
-    def test_legacy_fixture_still_binds_the_custom_period_resource(self):
-        """Historical XML renderer coverage, not a claim about Compose localization."""
-        self.assertIn("R.string.format_custom_period", self.HOLDER.read_text(encoding="utf-8"))
+    The row used to be asserted on the device suite's card layouts and `EntryViewHolder`; P6 deleted both.
+    The label itself moved to the shared card long before that — `ui-foundation` draws whatever
+    `customPeriodLabel` a presentation carries — so the guards follow it there.
+    """
 
     def test_format_string_declares_a_percent_d_slot(self):
         text = (RES_VALUES / "strings_main.xml").read_text(encoding="utf-8")
@@ -136,13 +119,23 @@ class CustomPeriodCardLabelTest(unittest.TestCase):
         self.assertIn("%d", match.group(1),
                       "format_custom_period must interpolate the period")
 
-    def test_every_card_layout_ships_the_row(self):
-        for layout in ("component_card_compact.xml",
-                       "component_card_default.xml",
-                       "component_card_full.xml"):
-            text = (RES_LAYOUT / layout).read_text(encoding="utf-8")
-            self.assertIn('android:id="@+id/customPeriodLayout"', text, layout)
-            self.assertIn('android:id="@+id/customPeriod"', text, layout)
+    def test_the_shared_card_draws_the_custom_period_label(self):
+        card = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/"
+                "SharedVaultComponents.kt").read_text(encoding="utf-8")
+        self.assertIn("customPeriodLabel: String? = null", card)
+        self.assertIn("Text(text = customPeriodLabel", card)
+        self.assertIn("customPeriodLabel = content.customPeriodLabel",
+                      (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/"
+                       "SharedVaultRenderer.kt").read_text(encoding="utf-8"))
+
+    def test_the_phone_only_labels_a_non_default_revealed_period(self):
+        presentation = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/"
+                        "PortablePresentation.kt").read_text(encoding="utf-8")
+        self.assertIn('if (revealed && hasCode && periodSeconds > 0 && periodSeconds != 30', presentation,
+                      "the label is for a revealed code whose actual step differs from the 30 s default")
+        self.assertIn("customPeriodLabel = card.customPeriodLabel.ifEmpty { null }",
+                      (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/"
+                       "PortableCardPresentation.kt").read_text(encoding="utf-8"))
 
 
 class PinLoginRemovalTest(unittest.TestCase):

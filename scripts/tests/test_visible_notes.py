@@ -1,47 +1,44 @@
-"""A revealed secure note must be readable in full on both clients.
+"""A revealed secure note must be readable in full, on every card the app draws.
 
-Notes are the one entry kind whose content is meant to be read rather than copied out of a dialog,
-so the cards show the whole note (wrapped, no truncation, no placeholder) once its details are
-visible. These guards complement the desktop unit tests and the Android device tests.
+Notes are the one entry kind whose content is meant to be read rather than copied out of a dialog, so
+the card shows the whole note — wrapped, no truncation, no placeholder — once its details are visible.
+
+These guards used to read the three `component_card_*` layouts and `EntryViewHolder`, the device-suite
+copy of the card renderer. P6 retired that renderer, so the same property is now pinned where the note is
+actually drawn: the shared Compose card in `ui-foundation`, fed by the portable card content the phone,
+the desktop and the iPhone all build from. The rule that replaced the layout assertions is the one the
+renderer encoded in code — a note's line count is unbounded while every other revealed value stops at
+three lines — and the placeholder name the old card used (`secure_note_hidden`) must stay out of the
+catalogues.
+
+What this does not prove: that the card measures and wraps correctly on a device; it reads source.
 """
-import re
 import unittest
-import xml.etree.ElementTree as ET
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-RES = ROOT / "app/src/main/res"
-ANDROID = "{http://schemas.android.com/apk/res/android}"
-CARDS = ("component_card_compact.xml", "component_card_default.xml", "component_card_full.xml")
+CARD = ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedVaultComponents.kt"
+RENDERER = ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedVaultRenderer.kt"
+PORTABLE = ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableCardPresentation.kt"
+STRINGS = ROOT / "app/src/main/res/values/strings_main.xml"
 
 
-class AndroidVisibleNoteTest(unittest.TestCase):
-    def test_every_card_has_a_wrapping_note_view(self):
-        for layout in CARDS:
-            root = ET.parse(RES / "layout" / layout).getroot()
-            note = root.find(f".//*[@{ANDROID}id='@+id/noteText']")
-            with self.subTest(layout=layout):
-                self.assertIsNotNone(note, "card layouts need a noteText view")
-                self.assertEqual("wrap_content", note.get(ANDROID + "layout_height"))
-                # Nothing may cap or shrink the note: no ellipsize, no maxLines, no autosizing.
-                for attribute in ("maxLines", "ellipsize", "autoSizeTextType"):
-                    self.assertIsNone(note.get(ANDROID + attribute), attribute)
-                self.assertEqual("?android:attr/textColorPrimary", note.get(ANDROID + "textColor"))
+class SharedCardVisibleNoteTest(unittest.TestCase):
+    def test_a_note_is_never_clipped_to_the_three_line_detail_budget(self):
+        card = CARD.read_text(encoding="utf-8")
+        self.assertIn("maxLines = if (isNote) Int.MAX_VALUE else 3", card,
+                      "a note body gets no line cap; every other revealed value stops at three lines")
+        self.assertIn("text = revealedContent", card)
 
-    def test_the_card_shows_the_whole_note_instead_of_a_placeholder(self):
-        holder = (ROOT / "app/src/androidTest/kotlin/com/fairuniversal/offlineotp/View/EntryViewHolder.kt")\
-            .read_text(encoding="utf-8")
-        self.assertIn("entry.getNote()", holder)
-        self.assertIn("noteText.visibility = if (showWholeNote) View.VISIBLE else View.GONE", holder)
-        self.assertIn("value.visibility = if (showWholeNote) View.GONE else View.VISIBLE", holder)
-        # The token line keeps amber; the note uses body text so it never reads as a code.
-        self.assertNotIn("secure_note_hidden", holder)
-        strings = (RES / "values/strings_main.xml").read_text(encoding="utf-8")
-        self.assertNotIn("secure_note_hidden", strings)
-        # The desktop client dropped its placeholder too.
+    def test_the_note_body_is_the_revealed_content_of_a_note_card(self):
+        self.assertIn("revealedContent = content.revealedContent, isNote = content.isNote",
+                      RENDERER.read_text(encoding="utf-8"))
+        self.assertIn("revealedContent = card.visibleRevealedContent().ifEmpty { null }, isNote = card.isNote",
+                      PORTABLE.read_text(encoding="utf-8"))
 
-
-
+    def test_the_card_prints_no_placeholder_where_the_note_goes(self):
+        for path in (CARD, RENDERER, PORTABLE, STRINGS):
+            self.assertNotIn("secure_note_hidden", path.read_text(encoding="utf-8"), path.name)
 
 
 class DocumentationTest(unittest.TestCase):
