@@ -53,6 +53,14 @@ the controller, and fill the fields a Swift-side catalogue can already answer (t
 matches are the first candidates). *Exit gate:* text guards here; the iOS build is CI's, and the iOS gate
 was red before this chunk started.
 
+*Why it is still open:* the Swift value cannot be written honestly in this workspace. `VaultOperationStrings`
+carries 121 members, and Kotlin/Native exports only the prefix constructors its default arguments imply, so a
+Swift mapper that fills member 40 must spell out the 39 before it — a mechanical, several-thousand-line
+generated file whose only verifier is a Swift compiler this workspace does not have. Writing it blind and
+leaving the iOS build red would be worse than the English it currently shows. The chunk needs a machine with
+Xcode: generate the mapper from the catalogues, assign it in `ComposeVaultHost`, and let `test_ios_string_surface.py`
+hold the ceilings it already computes.
+
 **P2 — Translate the Compose catalogue** (347 keys, 0 locales).
 The infrastructure guard landed in S5. This chunk is the translation itself plus per-locale files; it is
 the one chunk that cannot be finished by an agent without inventing translations, so it lands as: the
@@ -68,9 +76,23 @@ Create the `commonTest` source set in `ui-contract` with tests that would have c
 returns its default when a host assigned something else), wire the Gradle source set, and leave the run to
 CI. *Unverifiable here:* needs Gradle.
 
-**P5 — Capability vocabulary.**
-Name the capabilities in `:ui-contract`, map the 32 surface keys and the three hosts' action sets, guard
-that no host offers an action the contract does not name.
+**P5 — Capability vocabulary** — **the surface keys landed; the action sets are next.**
+The audited count was right about the size and wrong about the shape: 41 keys, not 32, and only **one**
+host answers them. `PortableVaultController.open(key:)` is the protocol the iPhone builds its dialogs on
+(`VaultCoordinator.buildSurfaceState(_:)`, 234 lines); the Android and desktop hosts construct their own
+dialogs from the shared declarations and never send a key.
+
+A key the host does not handle is not an error — `open(key:)` takes a plain string, so the surface simply
+never appears. `VaultSurfaceKeys` now names all 41 (plus the `HARDWARE` and `IMPORTS` subsets
+`PortableSurfaceNavigation` releases buffers by), and `test_surface_vocabulary.py` holds both ends:
+a key the Swift dispatch handles *or* opens must be declared, a declared key must be answered, no key may
+be opened that the dispatch has no case for, and the navigation may not spell a key again. Writing it
+found `qrFromEdit` and `thunderbirdExportSelect` — two real surfaces the audit's count had missed.
+
+*Not done here:* the third item — naming the hosts' **action** sets (the `"copy"`, `"reveal"`, `"confirm"`
+strings a surface sends back) — is a different vocabulary with the same failure mode, and it needs the
+three hosts' action dispatches read the way this one was. That is the next slice, not a rewrite.
+
 
 **P6 — Retire the device-test renderer** — **landed in two commits.**
 `TokenCardDeviceTest` went first: 190 lines that inflated the three `component_card_*` layouts through
