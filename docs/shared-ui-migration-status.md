@@ -6875,3 +6875,35 @@ Python **1502** (3 skipped, unchanged), R stub up to date.
 
 Not evidenced: no Android build, no device, no desktop window. The paragraphs render exactly as before; only their
 home moved.
+
+## Chunk 10al — the last real hidden literal, and the end of the census
+
+`EntryCopyDialog` declared `title: String = "Choose what to copy"` and `cancelLabel: String = "Cancel"`. Both were
+overrides in practice: Android and iOS pass the title and the dismiss verb from the same payload that supplies the
+rows, so the defaults were unreachable from a translated host — and invisible to the census, which counts call sites
+and body literals, not default arguments.
+
+`EntryCopyStrings` holds both and the parameters are now nullable (`title ?: strings.title`), the same
+override-with-a-value shape as `LinScpImportStrings.secretLabel` and `AutoLockStrings.durationLabel`. No Android
+mapper: the Android host resolves both from its payload, so a resource for the dialog's fallback wording would have
+had no reader. The desktop window, which passes neither, renders exactly what it rendered before.
+
+**With that the census is empty of user-visible prose.** Two entries remain in `ARGUMENT_PROSE` —
+`HideableDialog.kt` and `SharedVaultComponents.kt` — and both are KDoc phrases the expression quotes while explaining
+something ("a *don't show again* toggle", "time left in this step"). They stay recorded rather than reworded: making
+the number smaller by editing documentation would hide the census's blind spot instead of documenting it. Every
+remaining English sentence a user can read in the shared module now arrives through a value.
+
+New guard `test_entry_copy_strings.py` (6 tests): the value carries both words, the dialog keeps no signature
+wording, both fallbacks point at the value, no visible literal survives, Android and iOS still supply their payload
+wording, and the desktop deliberately takes the default.
+
+After this slice: **0 visible + 2 hidden = 2** prose literals in 2 files (both KDoc phrases); `compose_*` roster
+**345** (343 `<string>`, 2 `<plurals>`, unchanged — this slice needed no resource).
+
+Evidence: `compile-ui` 411, `compile-desktop` 487 (485 pass, 2 skipped), `run.sh` "All sandbox checks passed.",
+Python **1509** (3 skipped, +7), R stub up to date.
+
+Not evidenced: no Android build, no device, no desktop window. And the census's own limits are unchanged: it counts
+literals, not sentences, and it cannot see a default argument, which is why four of this run's slices came from
+constants and defaults rather than from the tables.

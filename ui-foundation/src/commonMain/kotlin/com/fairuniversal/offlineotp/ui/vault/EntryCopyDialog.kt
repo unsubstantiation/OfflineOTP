@@ -17,11 +17,12 @@ fun EntryCopyDialog(
     fields: List<String>,
     onSelect: (Int) -> Unit,
     onDismiss: () -> Unit,
-    title: String = "Choose what to copy",
-    cancelLabel: String = "Cancel",
-    message: String? = null
+    title: String? = null,
+    cancelLabel: String? = null,
+    message: String? = null,
+    strings: EntryCopyStrings = EntryCopyStrings()
 ) {
-    AlertDialog(onDismissRequest = onDismiss, title = { Text(text = title) },
+    AlertDialog(onDismissRequest = onDismiss, title = { Text(text = title ?: strings.title) },
         text = { ScrollableDialogBody { Column {
             if (!message.isNullOrEmpty()) {
                 Text(text = message, style = ForestType.body, color = ForestPalette.textSecondary)
@@ -29,5 +30,5 @@ fun EntryCopyDialog(
             }
             fields.forEachIndexed { index, field -> ForestTextAction(text = field, onClick = { onSelect(index) }) }
         } } },
-        confirmButton = { ForestTextAction(text = cancelLabel, onClick = onDismiss) })
+        confirmButton = { ForestTextAction(text = cancelLabel ?: strings.cancel, onClick = onDismiss) })
 }

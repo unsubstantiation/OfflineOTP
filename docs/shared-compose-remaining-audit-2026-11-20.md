@@ -152,7 +152,7 @@ constant the value reuses, recorded deliberately),
 `Step 1 of 3` counter in the setup shell (`SharedNavigationStrings`, `SharedSetupStrings`) —
 and 10ah took the last literal the wide table could see, the choice button's `"$label: $value"` line and its
 `"Unknown ($value)"` fallback, while 10af and 10ag took the two English constants that lived in `:ui-contract` and
-were therefore invisible to both tables. The surface is **3 prose literals in 3 files (0 visible, 3 hidden)** —
+were therefore invisible to both tables. The surface is **2 prose literals in 2 files (0 visible, 2 hidden)**, both KDoc phrases —
 the wide table is empty for the first time, and what remains is the helper-shaped table only.
 
 10ai then took the two LinSCP files: the import field's hard-coded vault-password label became
@@ -167,9 +167,14 @@ strings the activity passed were translated.
 `DEFAULT_HARDWARE_COPY_NOTICE` and `DEFAULT_STORAGE_LOCATION_GUIDANCE` are value defaults, and a `*Strings.kt` file
 is where a default belongs, so the census stops counting them in a dialog.
 
-What is left is **3 hidden literals in 3 files**: one real one — `EntryCopyDialog`'s `title` default — and two KDoc
-phrases (`HideableDialog` quoting "don't show again", `SharedVaultComponents` quoting "time left in this step"),
-which are documentation rather than words a user reads and are recorded rather than reworded.
+10al took the last real one: `EntryCopyDialog`'s `title`/`cancelLabel` signature defaults became
+`EntryCopyStrings`, with the parameters nullable so a host's own payload wording still wins.
+
+What is left is **2 hidden literals in 2 files**, and neither is a sentence a user reads: two KDoc phrases
+(`HideableDialog` quoting "don't show again", `SharedVaultComponents` quoting "time left in this step"). They are
+recorded rather than reworded, because rewording documentation to shrink a count would hide the census's blind spot
+instead of documenting it. **There is no prose literal left in the shared module that a user can read in English
+when the host supplied translations.**
 
 The setup shell is the one slice whose shared text had no Android face at the start: `SetupShellComposeView`
 passed Back and Next in, but built the counter itself, and `getString(R.string.step_counter, …)` was only ever
