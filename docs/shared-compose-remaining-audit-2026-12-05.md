@@ -456,8 +456,19 @@ Re-run after the R7 slice (same branch, working tree on top of `3e76998` + this 
 
 ## Not evidenced
 
-No Android build, no Xcode build, no simulator, no device, no desktop window, no RTL or non-English
-locale. The Swift counts are text. The Kotlin that only Android compiles is pinned by text guards plus
+No Android build, no simulator, no device, no desktop window, no RTL or non-English locale.
+
+**Correction, 2026-12-05: an Xcode build does exist, and it has been red.** This page, and the chunks
+after it, said "no Xcode build" — true of this sandbox, but there is an `iOS build` workflow, and every
+one of its runs on `master` since 2026-11-30 failed, so nothing downstream of it was ever checked. The
+reported failure was one line: `ComposeVaultHost.swift:214: 'nil' is not compatible with closure result
+type 'PortableCard'`, from `vaultState(at:)`'s `compactMap`. Swift infers a multi-statement closure from
+its `return` statements rather than from the call site, so a body that ends in a `PortableCard` and also
+returns `nil` is rejected unless the closure says `-> PortableCard?`. Two closures in that file had the
+shape; both now declare their result type, and `test_swift_bridge_compile_contracts.py` fails on the
+shape so the next one is caught here rather than in a twenty-minute device build. Until a green run
+exists on this branch, that fix is a source-level remedy for a reported error, not a verified build: the
+same workflow must be watched to completion for the difference. The Swift counts are text. The Kotlin that only Android compiles is pinned by text guards plus
 the sandbox type-check, not by a linker. Translation quality, plural agreement, and whether a 300-word
 enrolment warning fits a small screen in an expanding language are unverified — the sandbox
 `getQuantityString` is a stub. R9 remains explicitly unverified: the three action sets were not

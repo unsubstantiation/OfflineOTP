@@ -210,7 +210,11 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         let indices = store.visibleIndices
         let previousIdentities = cardIdentities
         cardIdentities = [:]; displayedEntries = [:]
-        let cards: [PortableCard] = indices.compactMap { index in
+        // The result type is written out because this body is long enough that Swift infers the
+        // closure from its returns instead of from `compactMap`: it decided this closure returns
+        // `PortableCard` and rejected `return nil` ("'nil' is not compatible with closure result type
+        // 'PortableCard'"), which is what the iOS build reported. `-> PortableCard?` is the whole fix.
+        let cards: [PortableCard] = indices.compactMap { index -> PortableCard? in
             guard store.entries.indices.contains(index) else { return nil }
             let entry = store.entries[index]
             let identity: Int64
@@ -957,7 +961,9 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
                     row("hardwareSeedNFC", "Copy seed using NFC", enabled: !hardwareBusy && HardwareNativeOperation.supportsNFC),
                     row("hardwareSeedUSB", "Copy seed using USB-C", enabled: !hardwareBusy && HardwareNativeOperation.supportsUSBC)]
             } else {
-                rows += store.entries.enumerated().compactMap { index, entry in
+                // Same shape as the vault frame above: a multi-line closure that returns nil where it
+                // skips an entry has to say what it returns, or Swift infers a non-optional result.
+                rows += store.entries.enumerated().compactMap { index, entry -> PortableRow? in
                     guard let kind = entry.kind,
                           OathCopyPolicy().names(kind: kind.rawValue, digits: Int32(entry.digits),
                       period: Int64(entry.period), counter: entry.counter, issuer: entry.issuer, account: entry.label) != nil else { return nil }
