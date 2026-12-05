@@ -40,7 +40,7 @@ class FullBackupRestoreContractTest {
         }
     }
 
-    @Test fun explicitFormatDoesNotFallbackAndOfflineOtpAcceptsBothHistoricalExportKdfs() {
+    @Test fun explicitFormatDoesNotFallbackAndTheRetiredOfflineOtpExportIsReadOnlyAsAndOtp() {
         val rows = JSONObject(String(resource("vault-container.json"))).getJSONArray("vectors")
         for (i in 0 until rows.length()) {
             val row = rows.getJSONObject(i); val bytes = hex(row.getString("fileHex")); val password = row.getString("password")
@@ -49,9 +49,16 @@ class FullBackupRestoreContractTest {
             for (variant in listOf("encrypted", "plain", "pre063")) rejects { EncryptedBackupCodec.openSelected(password, bytes, "andotp", variant) }
         }
         for (name in listOf("otp_accounts.json.aes", "desktop-export.json.aes")) {
+            // Both fixtures are the legacy PBKDF2 `OOTP` export — the format the older OfflineOTP backup
+            // wrote. That export is retired: choosing OfflineOTP refuses it, and the bytes restore only as
+            // the andOTP 0.6.3+ backup they are identical to (or through an unselected auto restore).
             val bytes = resource(name)
-            assertEquals(String(resource("expected-vault.json")), EncryptedBackupCodec.openSelected("golden-interop-password", bytes, "offlineotp"))
+            val expected = String(resource("expected-vault.json"))
+            rejects { EncryptedBackupCodec.openSelected("golden-interop-password", bytes, "offlineotp") }
+            assertEquals(expected, EncryptedBackupCodec.openSelected("golden-interop-password", bytes, "andotp", "encrypted"))
+            assertEquals(expected, EncryptedBackupCodec.open("golden-interop-password", bytes))
             rejects { EncryptedBackupCodec.openSelected("golden-interop-password", bytes, "vault-copy") }
+            rejects { EncryptedBackupCodec.openSelected("golden-interop-password", bytes, "andotp", "pre063") }
         }
         rejects { EncryptedBackupCodec.openSelected("password", byteArrayOf(1), "unknown") }
         rejects { EncryptedBackupCodec.openSelected("", "[{},{}]".toByteArray(), "andotp", "plain") }

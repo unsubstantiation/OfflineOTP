@@ -359,7 +359,7 @@ public final class VaultStore: ObservableObject {
         message = nil
         guard !hasVault, !isUnlocked else { message = "A vault already exists here."; return false }
         if let error = PortableNewVaultRestoreInput.shared.validationError(backupPassword: backupPassword,
-                newPassword: newPassword, confirmation: confirmation, format: format ?? "offlineotp", variant: andOtpVariant) {
+                newPassword: newPassword, confirmation: confirmation, format: format ?? "auto", variant: andOtpVariant) {
             message = error; return false
         }
         let expected = beginUnlockAuthority()

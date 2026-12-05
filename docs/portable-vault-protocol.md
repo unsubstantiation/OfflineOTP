@@ -14,7 +14,8 @@ See [migration plan](shared-code-migration.md) and [entry documents](portable-en
 `shared-domain/.../VaultProtocol.kt` now owns:
 
 - Vault family recognition, version/cipher/flags/KDF checks, big-endian header encoding/decoding.
-- Previous OfflineOTP Argon2id and historical PBKDF2 backup headers and read ceilings.
+- The OfflineOTP Argon2id backup header and the historical PBKDF2 backup header and read ceilings
+  (the latter is read as an andOTP 0.6.3+ backup; the retired OfflineOTP PBKDF2 export is not a source).
 - Explicit restore-source routing plus the existing automatic reader's family routing.
 - Algorithm-independent Argon2 resource bounds, including aggregate memory × passes.
 - Immutable, defensively copied public recovery descriptors: salt, parameters, header bytes,
@@ -37,8 +38,8 @@ This is particularly useful on Apple: at most 40 public bytes cross into Kotlin 
 | Family | Header / encryption | KDF material |
 | --- | --- | --- |
 | Current vault copy | `OTPVLT CR LF`, version 1, AES-GCM identifier 1, KDF identifier, zero flags; 40-byte header, nonce 12, ciphertext, tag 16. **All 40 header bytes are AAD.** | Argon2id derives 64 bytes, first 32 = AES-256 key. PBKDF2-HMAC-SHA1 compatibility derives 32, first 16 = AES-128 key. |
-| Previous OfflineOTP portable backup | `OOTP`, version 1, BE32 memory KiB, BE32 passes, one-byte lanes, salt 16; nonce 12, ciphertext, tag 16. Header is **not AAD**, preserving existing exports. | Argon2id derives 32 bytes; all 32 = AES-256 key. |
-| Historical PBKDF2 / andOTP modern backup | BE32 passes, **12-byte salt**; nonce 12, ciphertext, tag 16. No AAD. | PBKDF2-HMAC-SHA1 derives 32 bytes; all 32 = AES-256 key. |
+| OfflineOTP portable backup | `OOTP`, version 1, BE32 memory KiB, BE32 passes, one-byte lanes, salt 16; nonce 12, ciphertext, tag 16. Header is **not AAD**, preserving existing exports. **Argon2id only** — the legacy PBKDF2 header below is no longer an OfflineOTP backup. | Argon2id derives 32 bytes; all 32 = AES-256 key. |
+| andOTP 0.6.3+ encrypted backup (also the retired OfflineOTP PBKDF2 export) | BE32 passes, **12-byte salt**; nonce 12, ciphertext, tag 16. No AAD. Read only through the andOTP encrypted selection or auto-detection. | PBKDF2-HMAC-SHA1 derives 32 bytes; all 32 = AES-256 key. |
 | Explicit andOTP pre-0.6.3 | Headerless nonce 12, ciphertext, tag 16. No AAD. **Explicit selection only.** | SHA-256 of UTF-8 password, all 32 = AES-256 key. |
 
 Vault header offsets: family 0..7, version 8, cipher 9, KDF 10, flags 11, BE32 memory 12,

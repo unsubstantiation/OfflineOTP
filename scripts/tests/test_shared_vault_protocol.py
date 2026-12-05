@@ -15,7 +15,15 @@ class SharedVaultProtocolTest(unittest.TestCase):
         subprocess.run([sys.executable, str(ROOT / 'scripts/fixtures/generate-vault-protocol.py'), '--check'], check=True)
         corpus = json.loads(source('desktop/src/test/resources/golden/portable-vault-protocol.json'))
         self.assertGreater(len(corpus['headers']), 50)
-        self.assertEqual({'VAULT_COPY', 'OFFLINEOTP', 'ANDOTP_PBKDF2', 'ANDOTP_PRE063', 'PLAIN', 'LINSCP'}, {row['route'] for row in corpus['routes'] if row['route']})
+        self.assertEqual({'VAULT_COPY', 'PORTABLE', 'ANDOTP_PBKDF2', 'ANDOTP_PRE063', 'PLAIN', 'LINSCP'}, {row['route'] for row in corpus['routes'] if row['route']})
+        # The retired legacy OfflineOTP export: a PBKDF2 `OOTP` file is no longer an OfflineOTP backup,
+        # it is an andOTP 0.6.3+ backup, and that is the only route that still reads it.
+        by_name = {row['name']: row for row in corpus['routes']}
+        self.assertEqual('ANDOTP_PBKDF2', by_name['pbkdf2-auto']['route'])
+        self.assertIsNone(by_name['pbkdf2-offlineotp-']['route'])
+        self.assertIsNone(by_name['argon-offlineotp-']['route'])
+        self.assertEqual('PORTABLE', by_name['argon-vault-copy-']['route'])
+        self.assertEqual('PORTABLE', by_name['argon-auto']['route'])
         self.assertEqual({'SIZE', 'VERSION', 'PARAMETERS'}, {row['error'] for row in corpus['headers'] if row['error']})
         self.assertTrue(any(row['name'] == 'vault-pbkdf2-ceiling' for row in corpus['headers']))
         self.assertTrue(any(row['name'] == 'backup-pbkdf2-ceiling' for row in corpus['headers']))

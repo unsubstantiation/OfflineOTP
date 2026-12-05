@@ -7,8 +7,9 @@ import Foundation
 /// `"OOTP" ‖ 0x01 ‖ 4-byte BE memoryKiB ‖ 4-byte BE iterations ‖ 1-byte parallelism ‖ 16-byte salt
 ///  ‖ 12-byte nonce ‖ ciphertext ‖ 16-byte tag`.
 ///
-/// Readers also accept the legacy PBKDF2-HMAC-SHA1 layout (`4-byte BE iterations ‖ 12-byte salt ‖
-/// 12-byte nonce ‖ ciphertext ‖ 16-byte tag`) so existing backups continue to restore cleanly.
+/// The legacy PBKDF2-HMAC-SHA1 layout (`4-byte BE iterations ‖ 12-byte salt ‖ 12-byte nonce ‖
+/// ciphertext ‖ 16-byte tag`) is still readable, but only as the andOTP 0.6.3+ backup it is identical to:
+/// the old OfflineOTP export that wrote it is retired, and selecting `offlineotp` refuses that header.
 public enum EncryptedBackup {
     public static let magic: [UInt8] = [0x4F, 0x4F, 0x54, 0x50] // "OOTP"
     public static let formatVersionArgon2id: UInt8 = 1
@@ -87,7 +88,7 @@ public enum EncryptedBackup {
         case "linscp":
             guard let linScpOpen else { throw EncryptedBackupError.invalidParameters }
             plain = Data(try linScpOpen(password, data).utf8)
-        case "offlineotp", "andotp-pbkdf2":
+        case "portable", "andotp-pbkdf2":
             plain = Data(try open(crypto: crypto, documents: documents, password: password, data: data, protocolPolicy: protocolPolicy, interchange: interchange).utf8)
         case "plain": plain = data
         case "pre063":

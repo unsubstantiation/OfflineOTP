@@ -67,7 +67,13 @@ class PortableVaultContainerWiringTest(unittest.TestCase):
         self.assertIn("route == BackupRoute.VAULT_COPY", kotlin)
         self.assertIn('protocolPolicy.route(data, format: "auto"', swift)
         policy = source("shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/VaultProtocol.kt")
-        self.assertLess(policy.index("vault -> route(BackupRoute.VAULT_COPY)"), policy.index("linscp -> route(BackupRoute.LINSCP)"))
+        # The container magic is checked before any other framing, in the automatic reader and in the
+        # explicit current-backup selection alike.
+        self.assertLess(policy.index("if (vault) return route(BackupRoute.VAULT_COPY)"),
+                        policy.index("if (linscp) return route(BackupRoute.LINSCP)"))
+        selection = policy[policy.index('if (format == "vault-copy")'):]
+        self.assertLess(selection.index("if (vault) return route(BackupRoute.VAULT_COPY)"),
+                        selection.index("backupHeader(prefix, totalBytes)"))
         self.assertIn("VaultContainer.open", kotlin)
         self.assertIn("VaultContainer.open", swift)
 

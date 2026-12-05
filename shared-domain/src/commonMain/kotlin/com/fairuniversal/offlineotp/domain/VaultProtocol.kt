@@ -3,7 +3,15 @@ package com.fairuniversal.offlineotp.domain
 /** Wire policy only. No crypto, password, filesystem, settings or session authority lives here. */
 enum class ProtocolFailure { SIZE, FORMAT, VERSION, PARAMETERS }
 enum class ProtocolKdf { ARGON2ID, PBKDF2_SHA1 }
-enum class BackupRoute { VAULT_COPY, OFFLINEOTP, ANDOTP_PBKDF2, ANDOTP_PRE063, PLAIN, LINSCP }
+/**
+ * What a route is: the vault container, this app's own portable backup (`OOTP`, Argon2id), one of the
+ * three andOTP shapes, an unencrypted JSON document, or a LinSCP vault.
+ *
+ * There is no "older OfflineOTP backup" route. The legacy PBKDF2-HMAC-SHA1 `OOTP` export that older
+ * OfflineOTP versions wrote is a dead format here — it was never distinguishable from an andOTP 0.6.3+
+ * encrypted backup, so it is read only through that route, and only when the bytes really are PBKDF2.
+ */
+enum class BackupRoute { VAULT_COPY, PORTABLE, ANDOTP_PBKDF2, ANDOTP_PRE063, PLAIN, LINSCP }
 
 /** Copies at both boundaries; contains public recovery metadata, never key material. */
 class ProtocolHeader internal constructor(
@@ -92,25 +100,43 @@ class VaultProtocol {
         putInt(bytes, 5, memoryKiB); putInt(bytes, 9, iterations); bytes[13] = parallelism.toByte(); salt.copyInto(bytes, 14)
         return backupHeader(bytes, 58)
     }
-    /** Explicit selection never falls back after parse/authentication failure. Auto preserves the
-     * existing legacy reader only; pre063 is NEVER auto-detected. Entry validation is the next layer. */
+    /** Explicit selection never falls back after parse/authentication failure, and a selection that
+     * names a KDF refuses the other one at the framing step. `auto` reads both `OOTP` KDFs because the
+     * framing carries the KDF but not the author; pre063 is NEVER auto-detected. Entry validation is the
+     * next layer. */
     fun select(prefix: ByteArray, totalBytes: Int, format: String, variant: String): ProtocolRouteResult {
         fun route(value: BackupRoute) = ProtocolRouteResult(value, null)
         fun fail(error: ProtocolFailure) = ProtocolRouteResult(null, error)
         if (totalBytes !in 1..MAX_DOCUMENT_BYTES) return fail(ProtocolFailure.SIZE)
         val vault = isVault(prefix); val linscp = isLinScp(prefix)
-        if (format == "auto") return when {
-            vault -> route(BackupRoute.VAULT_COPY)
-            linscp -> route(BackupRoute.LINSCP)
-            else -> backupHeader(prefix, totalBytes).let { if (it.header != null) route(BackupRoute.OFFLINEOTP) else fail(it.failure!!) }
-        }
-        if (format == "vault-copy") return if (vault) route(BackupRoute.VAULT_COPY) else fail(ProtocolFailure.FORMAT)
-        if (vault || linscp) return fail(ProtocolFailure.FORMAT)
-        if (format == "offlineotp" || (format == "andotp" && variant == "encrypted")) {
+        if (format == "auto") {
+            if (vault) return route(BackupRoute.VAULT_COPY)
+            if (linscp) return route(BackupRoute.LINSCP)
             val parsed = backupHeader(prefix, totalBytes)
             val header = parsed.header ?: return fail(parsed.failure!!)
-            return if (format == "offlineotp") route(BackupRoute.OFFLINEOTP)
-                else if (header.kdf == ProtocolKdf.PBKDF2_SHA1) route(BackupRoute.ANDOTP_PBKDF2) else fail(ProtocolFailure.FORMAT)
+            // No selection means no claim about who wrote the file: the KDF is the only thing the framing
+            // says, and it is enough to pick the reader. Argon2id is this app's own export; PBKDF2 can only
+            // be an andOTP 0.6.3+ backup, because nothing here writes that framing any more.
+            return if (header.kdf == ProtocolKdf.PBKDF2_SHA1) route(BackupRoute.ANDOTP_PBKDF2)
+                else route(BackupRoute.PORTABLE)
+        }
+        if (format == "vault-copy") {
+            if (vault) return route(BackupRoute.VAULT_COPY)
+            // "Current OfflineOTP backup" covers both shapes this app writes today: the vault container
+            // and the `OOTP` Argon2id export. It is still one selection, decided by magic bytes, so no
+            // password is ever tried against the wrong framing. The legacy PBKDF2 `OOTP` header that older
+            // OfflineOTP versions wrote is refused here: that export is retired, and its bytes restore only
+            // as the andOTP 0.6.3+ backup they are identical to.
+            if (linscp) return fail(ProtocolFailure.FORMAT)
+            val parsed = backupHeader(prefix, totalBytes)
+            val header = parsed.header ?: return fail(parsed.failure!!)
+            return if (header.kdf == ProtocolKdf.ARGON2ID) route(BackupRoute.PORTABLE) else fail(ProtocolFailure.FORMAT)
+        }
+        if (vault || linscp) return fail(ProtocolFailure.FORMAT)
+        if (format == "andotp" && variant == "encrypted") {
+            val parsed = backupHeader(prefix, totalBytes)
+            val header = parsed.header ?: return fail(parsed.failure!!)
+            return if (header.kdf == ProtocolKdf.PBKDF2_SHA1) route(BackupRoute.ANDOTP_PBKDF2) else fail(ProtocolFailure.FORMAT)
         }
         if (format == "andotp") return when (variant) {
             "plain" -> route(BackupRoute.PLAIN)

@@ -58,9 +58,11 @@ for memory,lanes in [(1,0),(0,1)]: row('vault-pbkdf2-reserved-'+str(memory)+str(
 routes=[]
 def route(name, prefix, size, fmt, variant='', expected=None):
     routes.append(dict(name=name,prefixHex=prefix.hex(),totalBytes=size,format=fmt,variant=variant,route=expected))
-for family,prefix,size,auto in [('vault',vault(),70,'VAULT_COPY'),('argon',backup(),60,'OFFLINEOTP'),('pbkdf2',struct.pack('>i',1)+salt[:12],46,'OFFLINEOTP'),('linscp',b'LSCPVLT2',70,'LINSCP'),('plain',b'[]',2,None)]:
+# No selection reads the KDF, not the author: Argon2id can only be this app's own export, PBKDF2 only an
+# andOTP 0.6.3+ backup, because the legacy OfflineOTP PBKDF2 export is retired.
+for family,prefix,size,auto in [('vault',vault(),70,'VAULT_COPY'),('argon',backup(),60,'PORTABLE'),('pbkdf2',struct.pack('>i',1)+salt[:12],46,'ANDOTP_PBKDF2'),('linscp',b'LSCPVLT2',70,'LINSCP'),('plain',b'[]',2,None)]:
     route(f'{family}-auto',prefix,size,'auto',expected=auto)
-    for fmt,var,want in [('vault-copy','', 'VAULT_COPY' if family=='vault' else None),('offlineotp','','OFFLINEOTP' if family in ['argon','pbkdf2'] else None),('andotp','encrypted','ANDOTP_PBKDF2' if family=='pbkdf2' else None),('andotp','plain','PLAIN' if family not in ['vault','linscp'] else None),('andotp','pre063','ANDOTP_PRE063' if family=='pbkdf2' else None),('andotp','bad',None),('bad','',None)]:
+    for fmt,var,want in [('vault-copy','', 'VAULT_COPY' if family=='vault' else 'PORTABLE' if family=='argon' else None),('offlineotp','',None),('andotp','encrypted','ANDOTP_PBKDF2' if family=='pbkdf2' else None),('andotp','plain','PLAIN' if family not in ['vault','linscp'] else None),('andotp','pre063','ANDOTP_PRE063' if family=='pbkdf2' else None),('andotp','bad',None),('bad','',None)]:
         route(f'{family}-{fmt}-{var}',prefix,size,fmt,var,want)
 route('pre063-explicit',b'nonce-is-not-a-magic',70,'andotp','pre063','ANDOTP_PRE063')
 route('pre063-not-auto',b'nonce-is-not-a-magic',70,'auto')

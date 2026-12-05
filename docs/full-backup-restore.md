@@ -2,11 +2,12 @@
 
 Existing-vault restore and first-run restore use the same explicit source choices on Android, Desktop and iOS:
 
-1. **Vault file copy (current)**: the saved portable vault container, opened with the recovery password in use when the copy was made. Local biometric/security-key enrollment is not a substitute for that password.
-2. **Previous OfflineOTP portable backup**: historical password exports with either the OOTP Argon2id header or the older PBKDF2-HMAC-SHA1 header.
-3. **andOTP portable backup**: choose password-encrypted (0.6.3 and later), unencrypted JSON, or explicitly opt into the pre-0.6.3 encrypted format. OpenPGP full-vault backups are not supported: there is no import, conversion or migration route, and existing PGP files remain untouched.
+* **OfflineOTP backup (current)**: a backup this app made — the saved vault container, or its own password-encrypted `OOTP` export. Both are recognised by their magic bytes before any password is used, so the single selection can open either without trial decryption. Local biometric/security-key enrollment is not a substitute for the recovery password.
+* **andOTP portable backup**: choose password-encrypted (0.6.3 and later), unencrypted JSON, or explicitly opt into the pre-0.6.3 encrypted format. OpenPGP full-vault backups are not supported: there is no import, conversion or migration route, and existing PGP files remain untouched.
 
-Selection is not trial decryption: a password or authentication failure never retries another format. Older OfflineOTP PBKDF2 exports and modern andOTP encrypted backups share the same wire format, so these two cannot be distinguished cryptographically. The andOTP selection does not accept OfflineOTP's Argon2id header or a vault container.
+**The older OfflineOTP backup is retired.** The legacy PBKDF2-HMAC-SHA1 `OOTP` export that older OfflineOTP versions wrote is no longer an OfflineOTP source: the current source refuses it, and there is no "previous OfflineOTP backup" selection any more. Its bytes are read only as the andOTP 0.6.3+ backup whose wire format they share, which is the andOTP *password-encrypted* encoding.
+
+Selection is not trial decryption: a password or authentication failure never retries another format, and a source that names a KDF refuses the other one at the framing step, before any key is derived. Auto-detection, used where no source is chosen (automatic-backup resume, first-run restore from a folder), reads the KDF out of the framing — Argon2id is this app's export, PBKDF2 can only be an andOTP 0.6.3+ backup. The andOTP selection does not accept OfflineOTP's Argon2id header or a vault container.
 
 Modern andOTP framing is BE32 iteration count, 12-byte salt, 12-byte AES-GCM nonce, ciphertext and 16-byte tag, with PBKDF2-HMAC-SHA1 deriving a 256-bit AES key. The old headerless format uses SHA-256 of the UTF-8 password as the AES key and is read-only, explicitly selected compatibility support. No writer emits this weak legacy format.
 

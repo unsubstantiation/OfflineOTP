@@ -50,13 +50,20 @@ fun EncryptedRestoreDialog(inputKey: Any, busy: Boolean, count: Int?, failed: Bo
         dismissButton = { ForestTextAction(text = strings.cancel, onClick = { dismiss() }) })
 }
 
-/** Stable wire identifiers shared with native codecs. Three source families, no trial decryption. */
+/**
+ * Stable wire identifiers shared with native codecs. Two source families, no trial decryption.
+ *
+ * `vault-copy` means a backup this app made: the saved vault container or the `OOTP` Argon2id export,
+ * told apart by magic bytes before any password is used. The legacy PBKDF2 `OOTP` export that older
+ * OfflineOTP versions wrote is not a source any more — it reads only as the andOTP 0.6.3+ backup whose
+ * wire format it shares.
+ */
 @Composable
 fun FullBackupFormatSelection(format: String, variant: String, busy: Boolean,
                               strings: BackupDialogStrings = BackupDialogStrings(),
                               onSelect: (String, String) -> Unit) {
     Text(strings.sourceFormatTitle)
-    listOf("vault-copy" to strings.formatVaultCopy, "offlineotp" to strings.formatPreviousPortable,
+    listOf("vault-copy" to strings.formatCurrent,
         "andotp" to strings.formatAndOtp).forEach { (id, title) ->
         ForestTextAction(if (format == id) strings.selected(title) else title, enabled = !busy, onClick = { onSelect(id, "encrypted") })
     }

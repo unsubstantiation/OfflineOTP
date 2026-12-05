@@ -169,9 +169,8 @@
     <string name="compose_backup_replace_all_entries">Replace all entries</string>
     <string name="compose_backup_merge_entries">Merge entries</string>
     <string name="compose_backup_source_format_title">Backup source format</string>
-    <string name="compose_backup_format_vault_copy">1. Vault file copy (current)</string>
-    <string name="compose_backup_format_previous_portable">2. Previous OfflineOTP portable backup</string>
-    <string name="compose_backup_format_andotp">3. andOTP portable backup</string>
+    <string name="compose_backup_format_current">OfflineOTP backup (current)</string>
+    <string name="compose_backup_format_andotp">andOTP portable backup</string>
     <string name="compose_backup_selected">%1$s — selected</string>
     <string name="compose_backup_andotp_encoding_title">andOTP backup encoding</string>
     <string name="compose_backup_encoding_encrypted">Password-encrypted (andOTP 0.6.3 and later)</string>

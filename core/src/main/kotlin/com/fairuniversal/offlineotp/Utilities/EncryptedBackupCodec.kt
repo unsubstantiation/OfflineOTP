@@ -13,9 +13,11 @@ import com.fairuniversal.offlineotp.domain.EncryptedBackupWriter
  * Current writer format (Argon2id v1.3 + AES-256-GCM):
  * `["OOTP"][0x01][4-byte BE memoryKiB][4-byte BE iterations][1-byte parallelism][16-byte salt][12-byte GCM nonce][ciphertext][16-byte tag]`.
  *
- * Readers also accept the legacy PBKDF2-HMAC-SHA1 format (`[4-byte BE iterations][12-byte salt][12-byte GCM nonce][ciphertext][16-byte tag]`)
- * parsed by [EncryptedBackupHeader] so existing backups continue to restore. The pre-0.6.3 andOTP
- * headerless SHA-256 format is available only through explicit [openSelected] opt-in.
+ * The legacy PBKDF2-HMAC-SHA1 framing (`[4-byte BE iterations][12-byte salt][12-byte GCM nonce][ciphertext][16-byte tag]`)
+ * is still readable, but it is no longer an OfflineOTP backup: nothing here writes it, and the old
+ * OfflineOTP export that did is retired. Selecting `offlineotp` refuses it; an unselected (`auto`) restore
+ * reads it as the andOTP 0.6.3+ backup it is identical to, which is also the only explicit route to it.
+ * The pre-0.6.3 andOTP headerless SHA-256 format is available only through explicit [openSelected] opt-in.
  */
 object EncryptedBackupCodec {
 
@@ -50,7 +52,7 @@ object EncryptedBackupCodec {
         val route = requireNotNull(VaultProtocol().select(data, data.size, format, andOtpVariant).route) { "Wrong backup format" }
         val plaintext: ByteArray = when (route) {
             BackupRoute.VAULT_COPY -> VaultContainer.open(password, data)
-            BackupRoute.OFFLINEOTP, BackupRoute.ANDOTP_PBKDF2 -> {
+            BackupRoute.PORTABLE, BackupRoute.ANDOTP_PBKDF2 -> {
                 val header = EncryptedBackupHeader.parse(data)
                 require(password.isNotEmpty() && password.length <= InputPolicy.MAX_TEXT_CHARS)
                 CryptoPrimitives.decrypt(header.deriveKey(password), header.getEncrypted())

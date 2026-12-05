@@ -19,7 +19,7 @@ object PortableNewVaultRestoreInput {
 
     fun validationError(backupPassword: String, newPassword: String, confirmation: String, format: String,
                         variant: String, strings: VaultControllerStrings): String? = when {
-        format !in setOf("vault-copy", "offlineotp", "andotp") || variant !in setOf("encrypted", "plain", "pre063") ||
+        format !in setOf("auto", "vault-copy", "andotp") || variant !in setOf("encrypted", "plain", "pre063") ||
             (format != "andotp" && variant != "encrypted") -> strings.backupFormatUnsupported
         backupPassword.length > PortableInputBounds.MAX_TEXT_CHARS ||
             (backupPassword.isEmpty() && !(format == "andotp" && variant == "plain")) -> strings.backupPasswordInvalid

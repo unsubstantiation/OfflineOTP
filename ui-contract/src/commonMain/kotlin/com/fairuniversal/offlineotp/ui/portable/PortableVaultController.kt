@@ -744,7 +744,7 @@ class PortableVaultController {
     private fun restoreOptions(): Pair<String, String>? {
         val format = draft["restoreFormat"] ?: "vault-copy"
         val variant = draft["andOtpVariant"] ?: "encrypted"
-        if (format !in setOf("vault-copy", "offlineotp", "andotp") || variant !in setOf("encrypted", "plain", "pre063") ||
+        if (format !in setOf("auto", "vault-copy", "andotp") || variant !in setOf("encrypted", "plain", "pre063") ||
             (format != "andotp" && variant != "encrypted")) {
             submitError = strings.backupFormatUnsupported
             return null
