@@ -83,7 +83,9 @@ fun ManualEntryDialog(
         )
         return
     }
-    val unchangedLabel = if (editing) "Keep current artwork" else "Automatic from issuer"
+    // Both words already exist in the picker value, which Android maps to resources; building them
+    // here made the manual-entry form the one shared form that could not be translated.
+    val unchangedLabel = if (editing) pickerStrings.keepCurrentArtwork else pickerStrings.automatic
     SharedManualEntryDialog(
         inputKey = inputKey to switchEpoch,
         initial = initial.toPortable(),

@@ -1585,8 +1585,10 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertIn("onCreate = { password, confirmation ->", desktop_host)
 
         components = (UI_MAIN / "vault/VaultComponents.kt").read_text(encoding="utf-8") + card_render_chain()
-        self.assertIn('contentDescription = "How selected tags combine"', components)
-        self.assertIn('contentDescription = "Clear the search and tag filters"', components)
+        # Both screen-reader descriptions come from the value, so a translated vault reads its controls
+        # aloud in its own language. They were English literals in this adapter until the R1 slice.
+        self.assertIn("contentDescription = strings.tagRuleDescription", components)
+        self.assertIn("contentDescription = strings.clearFiltersDescription", components)
         self.assertIn("tags = if (card.detailsVisible) card.tags else emptyList()", components)
         # The description is a formatter in the shared value, not a prefix glued on in the renderer.
         self.assertIn("strings.codeDescription(token.toCharArray().joinToString(\" \"))", components)

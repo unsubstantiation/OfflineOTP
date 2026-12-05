@@ -98,7 +98,7 @@ internal fun VaultTagChips(
                     text = tagRuleLabel,
                     onClick = cycleTagRule,
                     color = ForestPalette.textSecondary,
-                    contentDescription = "How selected tags combine"
+                    contentDescription = strings.tagRuleDescription
                 )
             }
         } else null,
@@ -108,7 +108,7 @@ internal fun VaultTagChips(
                     text = clearLabel,
                     onClick = actions.onClearFilters,
                     color = ForestPalette.warning,
-                    contentDescription = "Clear the search and tag filters"
+                    contentDescription = strings.clearFiltersDescription
                 )
             }
         } else null

@@ -25,6 +25,9 @@
     <string name="compose_backup_tools">Encrypted backups</string>
     <!-- clearFilters -->
     <string name="compose_clear_filters">Clear</string>
+    <!-- Screen-reader text; the visible labels are the two rows above. -->
+    <string name="compose_tag_rule_description">How selected tags combine</string>
+    <string name="compose_clear_filters_description">Clear the search and tag filters</string>
     <!-- closeTools -->
     <string name="compose_close_tools">Close</string>
     <!-- counterLabel -->

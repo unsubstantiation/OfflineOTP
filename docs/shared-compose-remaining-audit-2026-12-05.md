@@ -75,11 +75,12 @@ Three seams are still unwired:
   value is not — a fresh dialog reusing the value directly would be English.
 * **4 of the 31 dialog invocations in `ui/src/androidMain/…/host/ComposeDialogViews.kt` pass no
   `strings`**: `EntryConfirmationDialog` (L193), `EntryCopyDialog` (L404), `HardwareEnrollmentDialog`
-  (L1083), `EntryCounterDialog` (L1640). Two of them are live regressions in waiting: the confirmation
-  and counter dialogs default to `SharedProgressStrings` ("Working…", "Saving…") while
-  `AndroidSharedProgressStrings` exists and is passed at twelve other Android sites; the hardware
-  enrollment dialog leaves `busyLabel` ("Enrolling… Touch the key when prompted.") and `doneLabel`
-  ("Return to unlock") in English because the host overrides the five fields it happens to know about.
+  (L1083), `EntryCounterDialog` (L1640). All four omissions are **latent, not live** — a correction to
+  the first draft of this page, which called two of them live. Each host passes `busy = false` and
+  `result = null` (or, for the copy chooser, its own title and dismiss verb), so no defaulted word
+  reaches a screen today. The hazard is that the moment one of those dialogs gains a busy state, the verb
+  it shows is English ("Working…", "Enrolling… Touch the key when prompted.", "Return to unlock"), even
+  though `AndroidSharedProgressStrings` already exists and is passed at twelve other Android sites.
 * **1 of the 8 iOS controllers takes a wording value** — `PortableVaultViewController` (3 references);
   `AboutViewController`, `PasswordChangeViewController`, `AutoLockViewController`,
   `BiometricEnableViewController`, `EntryConfirmationViewController`, `PreferencesImportViewController`
@@ -88,9 +89,10 @@ Three seams are still unwired:
   changed."). With **0** `NSLocalizedString`, **0** `.strings`/`.xcstrings` and **0** `.lproj` anywhere
   under `ios/`, no amount of parameterisation produces a translated iPhone today.
 
-Outside the census's scope, prose still ships: `ui/src/jvmHostMain` has 5 multi-word literals, 4 of them
-user-visible on Android (`ManualEntryDialog.kt:86` "Keep current artwork" / "Automatic from issuer";
-`VaultComponents.kt:97` "How selected tags combine"; `:107` "Clear the search and tag filters").
+Outside the census's scope, prose still shipped: `ui/src/jvmHostMain` had 5 multi-word literals, 4 of
+them user-visible on Android (`ManualEntryDialog.kt:86` "Keep current artwork" / "Automatic from issuer";
+`VaultComponents.kt:97` "How selected tags combine"; `:107` "Clear the search and tag filters"). All four
+were moved into values in the R1 slice below, so the adapter layer reads zero.
 `ui-model/src/jvmHostMain` holds 68 multi-word literals, but only one is prose that no value supplies:
 the desktop's delete confirmation is the shared `VaultDeletePrompt.question(name)` concatenated with a
 hardcoded English paragraph in `VaultDialogs.kt:61` ("Make sure you have another way to sign in.
@@ -108,6 +110,28 @@ fully. (c) A translation source for 345 names plus a decision per name on `trans
 
 **Exit gate.** A locale-coverage report naming missing keys per language, and a check that fails when a
 `*Strings` value is rendered by a host that passes no value.
+
+**Landed in the R1 slice** (same branch, after the measurement above):
+
+* The two screen-reader descriptions moved out of the adapter: `VaultStrings` gained
+  `tagRuleDescription` and `clearFiltersDescription`, `AndroidVaultStrings` maps them to two new
+  `compose_*` names (`compose_tag_rule_description`, `compose_clear_filters_description`), and
+  `test_android_vault_strings.py`'s field↔resource parity now covers them.
+* The manual-entry artwork verbs stopped being built in the adapter: they come from
+  `SharedThumbnailPickerStrings.keepCurrentArtwork` / `.automatic`, which Android already maps. That is
+  the difference between a value and a literal — the words existed, in a value the adapter was already
+  holding.
+* `scripts/tests/test_host_prose_literals.py` added: `ui/src/jvmHostMain` must hold no three-word
+  literal, with a may-only-grow-with-a-reason table (empty). It is the same rule as the shared census,
+  applied to the layer that census could not see.
+* The four dialog omissions were **not** wired, and the reason is worth recording rather than the
+  symptom: `ui/src/androidMain` may not import an app-level mapper. The sandbox's phase-6 seam
+  type-checks that module without `app/src/main` on the classpath, and
+  `AndroidSharedProgressStrings.of(context)` does not resolve there — the first attempt failed exactly
+  that way. The fix is a `strings: SharedProgressStrings` constructor parameter on
+  `DeleteConfirmationComposeView` and `NumericPreferenceComposeView` (the shape `PinEntryComposeView`
+  already has) plus twelve call sites in the activities. That is a mechanical change, not a design one,
+  and it should land with the first host that actually renders those dialogs busy.
 
 ## R2 — iOS is still a Swift application hosting one Compose view
 
@@ -354,7 +378,7 @@ Re-run after the R7 slice (same branch, working tree on top of `3e76998` + this 
 | `scripts/kotlin-sandbox/compile-desktop.sh` | **487** (485 pass, 2 skipped) |
 | `scripts/kotlin-sandbox/run.sh` | **214** checks, all passed |
 | `scripts/kotlin-sandbox/generate-r-stub.py --check` | R stub up to date |
-| `python3 -m unittest discover -s scripts/tests -t .` | **1,515**, OK (188 modules; 4 in `test_dead_surface.py`, 3 new census tests) |
+| `python3 -m unittest discover -s scripts/tests -t .` | **1,518**, OK (189 modules; 4 in `test_dead_surface.py`, 3 in `test_host_prose_literals.py`, 3 new census tests) |
 
 ## Where to start, in order of return
 

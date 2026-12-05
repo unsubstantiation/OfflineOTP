@@ -59,6 +59,12 @@ data class VaultStrings(
     val tagRuleAny: String = "Rule: Any tag",
     val tagRuleAll: String = "Rule: All tags",
     val tagRuleSingle: String = "Rule: One tag",
+
+    /** Screen-reader text for the tag-rule button; the label above is what sighted users read. */
+    val tagRuleDescription: String = "How selected tags combine",
+
+    /** Screen-reader text for the clear-filters button, which shows only an icon. */
+    val clearFiltersDescription: String = "Clear the search and tag filters",
     val privacyReveal: String = "Reveal entry details",
     val privacyHide: String = "Hide entry details",
     val moveUp: String = "Move up",
