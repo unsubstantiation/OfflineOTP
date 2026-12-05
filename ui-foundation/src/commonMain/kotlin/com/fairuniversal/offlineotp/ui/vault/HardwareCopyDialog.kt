@@ -45,24 +45,25 @@ fun HardwareCopyDialog(
     onSelect: (Int) -> Unit,
     onSubmit: (CharArray) -> Unit,
     onDismiss: () -> Unit,
-    transportNotice: String = DEFAULT_HARDWARE_COPY_NOTICE,
+    transportNotice: String? = null,
     requireTouchLabel: String? = null,
     initialRequireTouch: Boolean = DEFAULT_HARDWARE_COPY_REQUIRE_TOUCH,
-    confirmLabel: String = "Export seed to connected key",
-    dismissLabel: String = "Close",
-    onSubmitWithTouch: ((CharArray, Boolean) -> Unit)? = null
+    confirmLabel: String? = null,
+    dismissLabel: String? = null,
+    onSubmitWithTouch: ((CharArray, Boolean) -> Unit)? = null,
+    strings: HardwareCopyStrings = HardwareCopyStrings()
 ) {
     var pin by remember(inputKey) { mutableStateOf("") }
     var requireTouch by remember(inputKey, selected) { mutableStateOf(initialRequireTouch) }
-    AlertDialog(onDismissRequest = { pin = ""; onDismiss() }, title = { Text(text = "Copy OTP seed to security key") },
+    AlertDialog(onDismissRequest = { pin = ""; onDismiss() }, title = { Text(text = strings.title) },
         text = { Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
             if (selecting) {
-                Text(text = "Choose a compatible TOTP/HOTP entry. Hidden and filtered-out entries are included. Other types or unsupported names/parameters are omitted.")
-                if (labels.isEmpty()) Text(text = "No compatible entries.")
+                Text(text = strings.chooseNote)
+                if (labels.isEmpty()) Text(text = strings.empty)
                 labels.forEachIndexed { index, label -> ForestTextAction(text = label, onClick = { onSelect(index) }) }
             } else {
                 Text(text = labels.getOrNull(selected).orEmpty())
-                Text(text = transportNotice)
+                Text(text = transportNotice ?: strings.transportNotice)
                 if (confirming && requireTouchLabel != null) {
                     Row(
                         modifier = Modifier.fillMaxWidth().clickable { requireTouch = !requireTouch },
@@ -73,13 +74,13 @@ fun HardwareCopyDialog(
                     }
                 }
                 if (confirming) OutlinedTextField(value = pin, onValueChange = { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) pin = it },
-                    singleLine = true, label = { Text(text = "OATH password (optional; not FIDO PIN)") }, visualTransformation = PasswordVisualTransformation())
+                    singleLine = true, label = { Text(text = strings.passwordLabel) }, visualTransformation = PasswordVisualTransformation())
             }
             if (message != null) Text(text = message)
         } }, confirmButton = {
-            if (confirming) ForestTextAction(text = confirmLabel, onClick = {
+            if (confirming) ForestTextAction(text = confirmLabel ?: strings.confirm, onClick = {
                 val value = pin.toCharArray(); pin = ""
                 if (onSubmitWithTouch != null) onSubmitWithTouch(value, requireTouch) else onSubmit(value)
             })
-        }, dismissButton = { ForestTextAction(text = dismissLabel, onClick = { pin = ""; onDismiss() }) })
+        }, dismissButton = { ForestTextAction(text = dismissLabel ?: strings.dismiss, onClick = { pin = ""; onDismiss() }) })
 }

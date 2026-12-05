@@ -25,6 +25,7 @@ import com.fairuniversal.offlineotp.ui.vault.ArchiveExportStrings
 import com.fairuniversal.offlineotp.ui.vault.AutoLockDialog
 import com.fairuniversal.offlineotp.ui.vault.AutoLockOptions
 import com.fairuniversal.offlineotp.ui.vault.AutoLockStrings
+import com.fairuniversal.offlineotp.ui.vault.HardwareCopyStrings
 import com.fairuniversal.offlineotp.ui.vault.BackupDialogStrings
 import com.fairuniversal.offlineotp.ui.vault.BiometricEnableDialog
 import com.fairuniversal.offlineotp.ui.vault.BusyProgressDialog
@@ -933,7 +934,8 @@ class HardwareCopyComposeView(
     private val confirmLabel: String,
     private val dismissLabel: String,
     private val onConfirm: (index: Int, pin: CharArray, requireTouch: Boolean) -> Unit,
-    private val onDismiss: () -> Unit
+    private val onDismiss: () -> Unit,
+    private val strings: HardwareCopyStrings
 ) : ComposeDialogHost(activity) {
 
     var selectedIndex by mutableStateOf(-1)
@@ -978,7 +980,8 @@ class HardwareCopyComposeView(
                 requireTouchLabel = requireTouchLabel,
                 confirmLabel = confirmLabel,
                 dismissLabel = dismissLabel,
-                onSubmitWithTouch = { pin, requireTouch -> confirmSelected(pin, requireTouch) }
+                onSubmitWithTouch = { pin, requireTouch -> confirmSelected(pin, requireTouch) },
+                strings = strings
             )
         }
     }

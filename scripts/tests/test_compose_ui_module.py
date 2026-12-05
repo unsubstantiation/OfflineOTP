@@ -336,8 +336,10 @@ class FrameLayerBoundaryTest(unittest.TestCase):
         self.assertIn("hardwareCopy.submit(request, pin, lifetime::checkActive)", host)
         self.assertIn("hardwareCopy.select(request, index, lifetime::checkActive)", host)
         self.assertGreaterEqual(host.count("hardwareCopy.close()"), 2)
-        self.assertIn("Export seed to connected key", dialog)
+        strings = (UI_FOUNDATION / "vault/HardwareCopyStrings.kt").read_text()
+        self.assertIn("Export seed to connected key", strings)
         self.assertIn("Cancellation cannot undo", dialog)
+        self.assertIn("text = confirmLabel ?: strings.confirm", dialog)
         self.assertIn("pin.toCharArray(); pin =", dialog)
         self.assertNotIn("rememberSaveable", dialog)
 

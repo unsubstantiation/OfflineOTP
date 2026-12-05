@@ -35,6 +35,7 @@ import com.fairuniversal.offlineotp.ui.vault.PasswordExportDialog
 import com.fairuniversal.offlineotp.ui.vault.PasswordExportStrings
 import com.fairuniversal.offlineotp.ui.vault.SharedEmailDetailsStrings
 import com.fairuniversal.offlineotp.ui.vault.AutoLockStrings
+import com.fairuniversal.offlineotp.ui.vault.HardwareCopyStrings
 import com.fairuniversal.offlineotp.desktop.control.DesktopEmailExport
 import com.fairuniversal.offlineotp.desktop.control.DesktopPreferencesExport
 import com.fairuniversal.offlineotp.desktop.control.DesktopLinScpImport
@@ -171,6 +172,7 @@ private val passwordExportStrings = PasswordExportStrings()
 /** English defaults for the shared dialogs the desktop host renders without its own translations. */
 private val emailDetailsStrings = SharedEmailDetailsStrings()
 private val autoLockStrings = AutoLockStrings()
+private val hardwareCopyStrings = HardwareCopyStrings()
 
 @Composable
 private fun ApplicationScope.ComposeVaultApp(controller: VaultController, location: DesktopStorageLocation) {
@@ -1200,6 +1202,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
                 else -> null
             }, onSelect = { index -> hardwareCopy.select(request, index, lifetime::checkActive) },
             onSubmit = { pin -> hardwareCopy.submit(request, pin, lifetime::checkActive) },
+            strings = hardwareCopyStrings,
             onDismiss = {
                 // A canceled copy may already have written the credential to the key.
                 hardwareCopy.dismiss(request)?.let { warning -> copyNotice = warning; revision++ }

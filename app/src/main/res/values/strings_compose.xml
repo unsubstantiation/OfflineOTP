@@ -389,4 +389,10 @@
     <string name="compose_auto_lock_relock">Lock immediately when app is backgrounded or minimized</string>
     <string name="compose_auto_lock_save_failed">Could not save the setting. The previous timeout is still active.</string>
     <string name="compose_auto_lock_save">Save</string>
+    <!-- The shared hardware-key copy dialog (`HardwareCopyStrings`). -->
+    <string name="compose_hardware_copy_title">Copy OTP seed to security key</string>
+    <string name="compose_hardware_copy_choose_note">Choose a compatible TOTP/HOTP entry. Hidden and filtered-out entries are included. Other types or unsupported names/parameters are omitted.</string>
+    <string name="compose_hardware_copy_empty">No compatible entries.</string>
+    <string name="compose_hardware_copy_password_label">OATH password (optional; not FIDO PIN)</string>
+    <string name="compose_hardware_copy_confirm">Export seed to connected key</string>
 </resources>

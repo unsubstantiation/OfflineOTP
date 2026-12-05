@@ -6339,3 +6339,44 @@ Not evidenced: no Android build, no device, no Xcode, no desktop window; and thi
 toolchain and the Python deps — was wiped between turns and re-bootstrapped, so the first suite run reported
 import errors for six modules until `pyyaml`/`cryptography` were reinstalled. Nothing in the repository changed
 because of that; the numbers above come from a clean run after the rebuild.
+
+## Chunk 10y — the hardware-key copy dialog
+
+Four literals became five new messages, and three existing parameters changed shape without changing what any
+host passes.
+
+**Three overrides became nullable fallbacks.** The dialog already took `transportNotice`, `confirmLabel` and
+`dismissLabel` from the host, but with English defaults written into the signature — invisible to both census
+tables, the same shape slice 10x found in the auto-lock dialog. They are now `String? = null` with the dialog
+falling back to `strings.transportNotice`, `strings.confirm` and `strings.dismiss`. Android still passes
+"OK"/"Cancel" and its own wording, so nothing on a phone changed.
+
+**One resource was reused instead of created, and the reason is worth recording.** The two notices are not the
+same paragraph:
+
+| host | what it says |
+| --- | --- |
+| shared default | "first connected **PC/SC** OATH key", touch required, duplicates refused |
+| Android `hardware_copy_warning` | "sends the secret over **USB or NFC**", app copy stays, HOTP counters diverge |
+
+The Android one is more accurate on a phone: it names the transports the device actually has. So the Android
+face maps `transportNotice` onto the existing **translated** `hardware_copy_warning` rather than shipping a
+second paragraph that talks about PC/SC readers. The parity guard exempts that one field from "agrees with the
+default" and asserts the reuse instead — an exemption with a reason, not a loosened check.
+
+The long English paragraph also stays in exactly one place: `DEFAULT_HARDWARE_COPY_NOTICE` is a public constant
+in this module, so the value's `transportNotice` default *is* that constant rather than a copy of its text. A
+guard counts the occurrences to keep it that way.
+
+**A visible inconsistency, not fixed here:** the Android confirm button says "OK" for an action that writes a
+secret seed into a hardware key, while desktop and iOS say "Export seed to connected key". That predates this
+slice and is a wording decision for the platform owners, not something a text-move should quietly change.
+
+After this slice: **17 visible + 19 hidden = 36** prose literals in 17 files; `compose_*` roster **315 → 320**
+(five new; the dismiss verb reuses `compose_close`, the notice reuses `hardware_copy_warning`).
+
+Evidence: `compile-ui` 411, `compile-desktop` 487 (485 pass, 2 skipped), `run.sh` "All sandbox checks passed.",
+Python **1409** (3 skipped, +11), R stub up to date.
+
+Not evidenced: no Android build, no device, no Xcode, no desktop window. The notice is the longest text in this
+dialog and nothing measures it against a real dialog height in any language.

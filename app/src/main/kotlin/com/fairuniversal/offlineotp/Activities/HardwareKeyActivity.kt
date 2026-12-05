@@ -27,6 +27,7 @@ import com.fairuniversal.offlineotp.ui.host.BusyProgressComposeView
 import com.fairuniversal.offlineotp.ui.host.ComposeDialogHost
 import com.fairuniversal.offlineotp.ui.host.DeleteConfirmationComposeView
 import com.fairuniversal.offlineotp.ui.host.HardwareCopyComposeView
+import com.fairuniversal.offlineotp.ui.AndroidHardwareCopyStrings
 import com.fairuniversal.offlineotp.ui.host.HardwareEnrollmentComposeView
 import com.fairuniversal.offlineotp.ui.host.HardwareKeysComposeView
 import com.fairuniversal.offlineotp.ui.host.HardwareOathDeleteComposeView
@@ -402,6 +403,7 @@ class HardwareKeyActivity : BaseActivity() {
             requireTouchLabel = getString(R.string.hardware_require_touch),
             confirmLabel = getString(android.R.string.ok),
             dismissLabel = getString(android.R.string.cancel),
+            strings = AndroidHardwareCopyStrings.of(this),
             onConfirm = { index, typedPin, requireTouch ->
                 val selected = candidates.getOrNull(index)
                 if (selected != null) candidates.removeAt(index)
