@@ -19,8 +19,8 @@ cannot quietly "tidy" them into duplicates.
 
 What this does not prove: no Android build, no device. The form is not rendered, so the longest label —
 "Incoming authentication type (FairEmail numeric ID)" — is not measured against the dialog width in any
-locale, and `EMAIL_EDIT_WARNING` still comes from `PortableInputBounds` rather than this value, so the two
-cannot drift but neither is checked here.
+locale. The edit warning is `warning` here now (default: `PortableInputBounds.EMAIL_EDIT_WARNING`), mapped to the
+one `compose_email_edit_warning` resource all five email editors share; `test_email_edit_warning.py` owns it.
 """
 import re
 import unittest
@@ -58,6 +58,17 @@ def mapped():
                            MAPPER.read_text(encoding="utf-8")))
 
 
+BOUNDS = ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableInputBounds.kt"
+
+
+def constant_text(name):
+    """The English a `= PortableInputBounds.NAME` default stands for, read from the contract."""
+    block = re.search(r"const val %s: String =(.*?)(?:\n\s*\n|\n\})" % name,
+                      BOUNDS.read_text(encoding="utf-8"), re.S)
+    assert block, name
+    return "".join(re.findall(r'"([^"]*)"', block.group(1)))
+
+
 def resources():
     found = {}
     for path in sorted(VALUES.glob("*.xml")):
@@ -77,8 +88,10 @@ class SharedEmailAccountStringsParityTest(unittest.TestCase):
 
     def test_the_plain_english_agrees_with_the_default(self):
         res = resources()
-        defaults = dict(re.findall(r'val (\w+): String = "([^"]*)"',
-                                   STRINGS.read_text(encoding="utf-8")))
+        text = STRINGS.read_text(encoding="utf-8")
+        defaults = dict(re.findall(r'val (\w+): String = "([^"]*)"', text))
+        defaults.update({field: constant_text(name) for field, name in
+                         re.findall(r'val (\w+): String = PortableInputBounds\.(\w+)', text)})
         self.assertEqual([], sorted(f for f, n in mapped().items()
                                     if f in defaults and defaults[f] != res[n]))
 

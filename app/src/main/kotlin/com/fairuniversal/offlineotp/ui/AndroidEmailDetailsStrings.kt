@@ -22,7 +22,8 @@ object AndroidEmailDetailsStrings {
             changePasswords = res.getString(R.string.compose_email_details_change_passwords),
             showSecrets = res.getString(R.string.compose_email_details_show_secrets),
             hideSecrets = res.getString(R.string.compose_email_details_hide_secrets),
-            close = res.getString(R.string.compose_close)
+            close = res.getString(R.string.compose_close),
+            warning = res.getString(R.string.compose_email_edit_warning)
         )
     }
 }

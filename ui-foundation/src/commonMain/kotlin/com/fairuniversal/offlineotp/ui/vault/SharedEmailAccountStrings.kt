@@ -1,5 +1,7 @@
 package com.fairuniversal.offlineotp.ui.vault
 
+import com.fairuniversal.offlineotp.ui.portable.PortableInputBounds
+
 /**
  * Wording for the shared ephemeral email-account form.
  *
@@ -56,5 +58,8 @@ data class SharedEmailAccountStrings(
 
     val save: String = "Save",
     val saving: String = "Saving…",
-    val cancel: String = "Cancel"
+    val cancel: String = "Cancel",
+
+    /** The same edit warning the other four email dialogs show; one sentence, one resource. */
+    val warning: String = PortableInputBounds.EMAIL_EDIT_WARNING
 )

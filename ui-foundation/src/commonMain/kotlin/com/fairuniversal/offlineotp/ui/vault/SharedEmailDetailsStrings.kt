@@ -1,5 +1,7 @@
 package com.fairuniversal.offlineotp.ui.vault
 
+import com.fairuniversal.offlineotp.ui.portable.PortableInputBounds
+
 /**
  * Wording for the shared read-only FairEmail connection details dialog.
  *
@@ -11,8 +13,9 @@ package com.fairuniversal.offlineotp.ui.vault
  * discards nothing. It shares the generic `compose_close` key with the artwork picker rather than getting a
  * dialog-specific copy of the same word.
  *
- * The warning above the rows is not here: all five email dialogs render
- * `PortableInputBounds.EMAIL_EDIT_WARNING`, a shared constant that still needs its own slice.
+ * [warning] is the paragraph above the rows. It is a member of this value rather than a literal in the dialog
+ * because it is the same paragraph in all five email editors; the default is still
+ * `PortableInputBounds.EMAIL_EDIT_WARNING`, so a host without resources renders exactly what it did before.
  */
 data class SharedEmailDetailsStrings(
     val title: String = "Email connection details",
@@ -21,5 +24,6 @@ data class SharedEmailDetailsStrings(
     val changePasswords: String = "Change passwords / tokens",
     val showSecrets: String = "Show passwords",
     val hideSecrets: String = "Hide passwords",
-    val close: String = "Close"
+    val close: String = "Close",
+    val warning: String = PortableInputBounds.EMAIL_EDIT_WARNING
 )

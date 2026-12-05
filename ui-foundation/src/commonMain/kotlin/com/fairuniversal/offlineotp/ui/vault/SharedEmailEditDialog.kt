@@ -63,7 +63,7 @@ fun SharedEmailEditDialog(
                     { pickingThumbnail = false }
                 )
             } else Column(Modifier.verticalScroll(rememberScrollState())) {
-                Text(PortableInputBounds.EMAIL_EDIT_WARNING)
+                Text(strings.warning)
                 SharedEmailEditText(strings.issuer, input.issuer, !busy) { if (!busy) input = input.copy(issuer = it) }
                 SharedEmailEditText(strings.account, input.label, !busy) { if (!busy) input = input.copy(label = it) }
                 SharedEmailEditText(strings.passwordField, input.hiddenLabel, !busy) { if (!busy) input = input.copy(hiddenLabel = it) }

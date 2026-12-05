@@ -80,7 +80,7 @@ fun SharedEmailAccountDialog(
                         ForestTextAction(text = strings.switchUriImport, enabled = !busy, onClick = { clearState(); onSwitchToUriImport() })
                     }
                 }
-                Text(text = PortableInputBounds.EMAIL_EDIT_WARNING)
+                Text(text = strings.warning)
                 SharedEmailField(strings.nameField, input.name, enabled = !busy, limit = maxTextChars) {
                     input = input.copy(name = it)
                 }

@@ -44,7 +44,7 @@ fun SharedEmailPasswordDialog(
         title = { Text(strings.passwordTitle) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                Text(PortableInputBounds.EMAIL_EDIT_WARNING)
+                Text(strings.warning)
                 Text(strings.passwordHint)
                 SharedCredentialField(strings.incomingCredential, input.incoming, visualTransformation, !busy) {
                     input = input.copy(incoming = it)

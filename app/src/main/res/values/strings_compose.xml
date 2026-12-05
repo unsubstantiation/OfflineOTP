@@ -423,6 +423,8 @@
     <string name="compose_code_description">Code %1$s</string>
     <string name="compose_code_previous_description">Previous token %1$s</string>
     <string name="compose_code_seconds">%1$ds</string>
+    <!-- One paragraph, five email editors on both faces: translated once, never paraphrased per dialog. -->
+    <string name="compose_email_edit_warning">Warning: You should only make edits if you know what you are doing and that it will work. No changes you make here will be reflected on your server, If you make a mistake in edits you may disable your ability to connect, there is no edit history, edits are not recoverable</string>
     <!-- The shared page frame (`SharedNavigationStrings`) and first-run counter (`SharedSetupStrings`). -->
     <string name="compose_navigation_back">Back</string>
     <string name="compose_setup_step_counter">%1$d / %2$d</string>

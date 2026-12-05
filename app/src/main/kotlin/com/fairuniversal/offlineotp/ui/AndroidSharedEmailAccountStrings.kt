@@ -54,7 +54,8 @@ object AndroidSharedEmailAccountStrings {
             chooseArtwork = res.getString(R.string.compose_email_choose_artwork),
             save = res.getString(R.string.button_save),
             saving = res.getString(R.string.compose_email_saving),
-            cancel = res.getString(R.string.compose_cancel)
+            cancel = res.getString(R.string.compose_cancel),
+            warning = res.getString(R.string.compose_email_edit_warning)
         )
     }
 }

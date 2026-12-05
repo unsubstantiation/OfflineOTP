@@ -19,6 +19,14 @@ object PortableInputBounds {
     // Existing imported accounts can have more identities than the settings editor can add.
     const val MAX_EMAIL_PASSWORD_IDENTITIES: Int = 128
 
+    /**
+     * The English paragraph above the rows of every email editor.
+     *
+     * It is the **default** of `EmailDialogStrings.warning`, `SharedEmailAccountStrings.warning` and
+     * `SharedEmailDetailsStrings.warning` — the five dialogs read the value, so a host with resources (Android,
+     * `compose_email_edit_warning`) translates the paragraph once. No shared composable refers to this constant
+     * directly; `test_email_edit_warning.py` fails if one starts to.
+     */
     const val EMAIL_EDIT_WARNING: String =
         "Warning: You should only make edits if you know what you are doing and that it will work. " +
             "No changes you make here will be reflected on your server, If you make a mistake in edits " +

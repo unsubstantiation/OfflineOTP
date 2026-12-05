@@ -6669,3 +6669,45 @@ Python **1473** (3 skipped, +8), R stub up to date.
 
 Not evidenced: no Android build, no device, no non-English locale. Nothing here shows a plural form being selected —
 the guards show the request, and the agreement itself is assumed.
+
+## Chunk 10ag — the email editors' warning paragraph
+
+The last shared constant the census could not see. `PortableInputBounds.EMAIL_EDIT_WARNING` — a 41-word paragraph
+about edits not being recoverable — was rendered by five shared dialogs (`SharedEmailEditDialog`,
+`SharedEmailPasswordDialog`, `SharedEmailSettingsDialog`, `SharedEmailAccountDialog`, `SharedEmailDetailsDialog`)
+as `Text(PortableInputBounds.EMAIL_EDIT_WARNING)`. Neither table saw it: it is a constant in `:ui-contract`, and
+the dialogs contain no literal at all.
+
+**The paragraph did not get five copies.** The obvious move — one `warning` member in each of the five dialogs'
+values with the English text inlined — would have put one sentence in five dictionaries, which is how two of them
+start to differ. Instead the three values the five dialogs already take (`EmailDialogStrings` covers three of them,
+`SharedEmailAccountStrings` and `SharedEmailDetailsStrings` one each) carry `warning`, and **all three default to
+the contract constant**. One English source, one Android resource (`compose_email_edit_warning`), read by three
+mappers and rendered by five dialogs. A host without resources — the desktop window, Kotlin/Native — renders
+exactly the paragraph it rendered before.
+
+**No host call site changed.** This is the payoff of putting the member on values the dialogs already receive: the
+Android hosts that pass `AndroidEmailDialogStrings.of(context)` / `AndroidSharedEmailAccountStrings` /
+`AndroidEmailDetailsStrings` get the translation without a new parameter anywhere, and `compile-ui` and `run.sh`
+confirm the signatures did not move.
+
+Three guards had to learn a new default shape. Their parity checks read `val x: String = "…"` to compare the
+Kotlin default with the resource text, and `val warning: String = PortableInputBounds.EMAIL_EDIT_WARNING` matches
+none of that; each now resolves constant-referenced defaults by reading the contract and joining its concatenated
+literals. Without that, the new field would have been silently unmapped rather than reported — the same class of
+blind spot the census has, caught this time because the parity tests compare field *sets*.
+
+`test_email_edit_warning.py` is new (9 tests): no dialog references the constant, all five render `strings.warning`,
+all three values declare it with the constant as the default, all three mappers read the one resource, the
+resource still says the same English — including the two quirks that are preserved rather than tidied: the capital
+`If` mid-sentence and the missing full stop at the end. Copy-editing the paragraph is a translation change, not a
+move, and doing it silently inside this slice would have hidden it.
+
+After this slice: **1 visible + 11 hidden = 12** prose literals in 9 files (unchanged — the constant was outside both
+tables); `compose_*` roster **339 → 340** (338 `<string>`, 2 `<plurals>`).
+
+Evidence: `compile-ui` 411, `compile-desktop` 487 (485 pass, 2 skipped), `run.sh` "All sandbox checks passed.",
+Python **1482** (3 skipped, +9), R stub up to date.
+
+Not evidenced: no Android build, no device, no rendered dialog. A 41-word paragraph wraps differently in every
+language, and nothing here measures it against a narrow dialog or a large font.

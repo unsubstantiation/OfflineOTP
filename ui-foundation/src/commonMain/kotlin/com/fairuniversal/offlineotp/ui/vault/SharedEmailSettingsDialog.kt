@@ -47,7 +47,7 @@ fun SharedEmailSettingsDialog(
         title = { Text(strings.settingsTitle) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                Text(PortableInputBounds.EMAIL_EDIT_WARNING)
+                Text(strings.warning)
                 input.accountName?.let { name ->
                     OutlinedTextField(enabled = !busy,
                         value = name,

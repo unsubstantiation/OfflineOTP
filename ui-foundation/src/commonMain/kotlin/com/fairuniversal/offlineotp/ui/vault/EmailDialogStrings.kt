@@ -1,5 +1,7 @@
 package com.fairuniversal.offlineotp.ui.vault
 
+import com.fairuniversal.offlineotp.ui.portable.PortableInputBounds
+
 /**
  * Wording for the shared email dialogs, resolved by whichever host renders them.
  *
@@ -77,5 +79,11 @@ data class EmailDialogStrings(
     val serverField: (String) -> String = { title -> "$title server" },
     val portField: (String) -> String = { title -> "$title port" },
     val usernameField: (String) -> String = { title -> "$title username" },
-    val authTypeField: (String) -> String = { title -> "$title authentication type ID" }
+    val authTypeField: (String) -> String = { title -> "$title authentication type ID" },
+
+    /**
+     * The paragraph every email editor shows above its rows. Same words in all five dialogs, same resource on
+     * Android: a translator translates it once and no dialog can drift into its own paraphrase.
+     */
+    val warning: String = PortableInputBounds.EMAIL_EDIT_WARNING
 )

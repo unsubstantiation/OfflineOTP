@@ -10,9 +10,9 @@ The dialog also had a second English coupling outside the file: the iOS host dec
 visible by comparing a host-supplied row title against the literal "Hide passwords". Both sides now read
 `emailDetailsStrings.hideSecrets`, which is one source instead of two.
 
-What this does not prove: no Android build, no device, no Xcode, no desktop window. The warning above the rows
-(`PortableInputBounds.EMAIL_EDIT_WARNING`) is still an English constant shared by five email dialogs; only the
-dialog chrome moved here.
+What this does not prove: no Android build, no device, no Xcode, no desktop window. The warning above the rows is
+`warning` in this value now — defaulting to `PortableInputBounds.EMAIL_EDIT_WARNING`, mapped to the shared
+`compose_email_edit_warning` — so the paragraph moved with the chrome; `test_email_edit_warning.py` owns it.
 """
 import re
 import unittest
@@ -45,6 +45,17 @@ def mapped():
                            MAPPER.read_text(encoding="utf-8")))
 
 
+BOUNDS = ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableInputBounds.kt"
+
+
+def constant_text(name):
+    """The English a `= PortableInputBounds.NAME` default stands for, read from the contract."""
+    block = re.search(r"const val %s: String =(.*?)(?:\n\s*\n|\n\})" % name,
+                      BOUNDS.read_text(encoding="utf-8"), re.S)
+    assert block, name
+    return "".join(re.findall(r'"([^"]*)"', block.group(1)))
+
+
 def resources():
     found = {}
     for path in sorted(VALUES.glob("*.xml")):
@@ -66,6 +77,9 @@ class EmailDetailsStringsParityTest(unittest.TestCase):
         res = resources()
         defaults = dict(re.findall(r'val (\w+): String = "([^"]*)"',
                                    STRINGS.read_text(encoding="utf-8")))
+        defaults.update({field: constant_text(name) for field, name in
+                         re.findall(r'val (\w+): String = PortableInputBounds\.(\w+)',
+                                    STRINGS.read_text(encoding="utf-8"))})
         self.assertEqual([], sorted(f for f, n in mapped().items()
                                     if f in defaults and defaults[f] != res[n]))
 

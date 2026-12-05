@@ -162,11 +162,20 @@ passed Back and Next in, but built the counter itself, and `getString(R.string.s
 formatted by the host. After 10ae the counter arrives as a formatter (`%1$d / %2$d`) and Android maps it, so the
 "no Android host renders this" caveat no longer applies to either page-frame value.
 
-`AutoLockOptions.label` (`ui-contract`) is outside both tables and returns English durations with a hand-written
-plural. Chunk 10af gave it a seam — `AutoLockStrings.durationLabel`, which the dialog and the Android settings row
-now read, mapped on Android to the app's first two `<plurals>` — so the wording is translatable even though the
-function itself stays as the default for hosts without resources. `PortableInputBounds.EMAIL_EDIT_WARNING` is still
-outside both tables and still pure English; it is the remaining shared constant of that kind.
+Two English constants outside both tables have now been given seams, which is what made them *not* show up in the
+census in the first place — they are functions and constants in `:ui-contract`, and the tables scan
+`ui-foundation` for literals.
+
+* `AutoLockOptions.label` — chunk 10af. `AutoLockStrings.durationLabel` is what the dialog rows and the Android
+  settings row read, mapped on Android to the app's first two `<plurals>`; the function stays as the default for
+  hosts without resources.
+* `PortableInputBounds.EMAIL_EDIT_WARNING` — chunk 10ag. The three values the five email editors already take
+  carry `warning`, all defaulting to the constant and all mapped to the single `compose_email_edit_warning`
+  resource, so the paragraph is translated once rather than copied five times.
+
+With that, **no shared user-visible English is left outside a value** that the census or a named guard does not
+account for. The census itself still reads 12 prose literals in 9 files, and the remaining work is the same shape:
+six dialogs' worth of hidden strings plus one label/value line.
 
 (The "in N files" figure is the union of the two tables; the 10t–10v entries above said 19, 18 and 17 where the
 measured union was 21, 20 and 19. The literal totals in those entries are correct.)

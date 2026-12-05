@@ -8,7 +8,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.fairuniversal.offlineotp.ui.portable.PortableDetailRow
-import com.fairuniversal.offlineotp.ui.portable.PortableInputBounds
 
 /**
  * Shared read-only FairEmail connection details dialog across Android, Desktop and iOS.
@@ -30,7 +29,7 @@ fun SharedEmailDetailsDialog(
         title = { Text(text = strings.title) },
         text = {
             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                Text(text = PortableInputBounds.EMAIL_EDIT_WARNING)
+                Text(text = strings.warning)
                 if (rows == null) {
                     Text(text = strings.unavailable)
                 } else {

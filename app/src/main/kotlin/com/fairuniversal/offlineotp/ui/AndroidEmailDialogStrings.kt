@@ -86,7 +86,8 @@ object AndroidEmailDialogStrings {
             serverField = { title -> res.getString(R.string.compose_email_server_field, title) },
             portField = { title -> res.getString(R.string.compose_email_port_field, title) },
             usernameField = { title -> res.getString(R.string.compose_email_username_field, title) },
-            authTypeField = { title -> res.getString(R.string.compose_email_auth_type_field, title) }
+            authTypeField = { title -> res.getString(R.string.compose_email_auth_type_field, title) },
+            warning = res.getString(R.string.compose_email_edit_warning)
         )
     }
 }
