@@ -6582,3 +6582,44 @@ Python **1458** (3 skipped, +9), R stub up to date.
 Not evidenced: no Android build, no device, no screen reader. Nothing here listens to a TalkBack utterance or
 watches a countdown, so the spacing that makes the digits readable is assumed rather than heard, and the iOS card
 still speaks its description from the defaults.
+
+## Chunk 10ae — the page frame and the first-run counter
+
+Two literals, one per shared frame, and both of them the sort of text a reader stops seeing: the "Back" that
+`SharedPageNavigation` drew above every secondary page, and the `"${step + 1} / $count"` that `SharedSetupShell`
+drew above the first-run wizard.
+
+**Why the back verb mattered.** `SharedPageNavigation` hosts Settings, Tools and every other page that returns to
+the vault. The page *content* inside it had already been migrated, so a translated device showed a translated page
+under an English back button — the one word that tells a user how to leave. `SharedNavigationStrings.back` is a
+single member with an English default, and a page that wants a different word ("Done", "Close") passes its own.
+
+**The counter is a formatter, not a sentence.** `SharedSetupStrings.stepCounter: (Int, Int) -> String` fills
+`%1$d / %2$d` and receives the step *already one-based* — counting from zero is a property of the wizard, not of
+the language — so the call site reads `strings.stepCounter(step + 1, count)`. Back and Next stayed host-supplied:
+the wizard's last step says "Finish" on some platforms and "Next" on others, which no shared default can know.
+
+Both values are threaded from the app: `SettingsOverviewComposeView` and `BackupOverviewComposeView` take
+`navigation` (`AndroidSharedNavigationStrings`, `compose_navigation_back`) and `SetupShellComposeView` takes
+`setup` (`AndroidSharedSetupStrings`, `compose_setup_step_counter`). Two resources, so the roster is
+**334 → 336**.
+
+**A new guard caught a live defect, which is the reason to write it.** The scripted edit that threads
+`strings = navigation` into the three call sites in `ComposeDialogViews.kt` aborted on an earlier assertion and
+therefore wrote nothing; the tree still compiled, because an unused `private val` is only a warning, and `run.sh`
+still passed. `test_page_frame_strings.py` failed two assertions later — the hosts had the value and never passed
+it, so Android was still rendering the English defaults it had just stopped hard-coding. Both call sites now read
+`strings = navigation` / `strings = setup`, and the guard pins the count.
+
+Three older assertions had to move, because each pinned the call shape this slice changed:
+`test_compose_settings_boundary.py` and `test_shared_ui_feedback.py` (twice) asserted
+`SettingsOverviewComposeView(this, ::dispatchSettingsOverviewAction)` and `BackupOverviewComposeView(this)`, which
+now carry the dictionary argument.
+
+After this slice: **1 visible + 11 hidden = 12** prose literals in 9 files; `compose_*` roster **334 → 336**.
+
+Evidence: `compile-ui` 411, `compile-desktop` 487 (485 pass, 2 skipped), `run.sh` "All sandbox checks passed.",
+Python **1465** (3 skipped, +7), R stub up to date.
+
+Not evidenced: no Android build, no device, no RTL device. A right-to-left locale is the case a `/` separator
+formatter exists for, and nothing here renders one — the resource is translatable, the rendering is untested.

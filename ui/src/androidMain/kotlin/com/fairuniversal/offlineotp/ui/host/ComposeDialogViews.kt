@@ -29,6 +29,8 @@ import com.fairuniversal.offlineotp.ui.vault.HardwareCopyStrings
 import com.fairuniversal.offlineotp.ui.vault.StorageLocationStrings
 import com.fairuniversal.offlineotp.ui.unlock.HardwareUnlockStrings
 import com.fairuniversal.offlineotp.ui.vault.SharedProgressStrings
+import com.fairuniversal.offlineotp.ui.vault.SharedNavigationStrings
+import com.fairuniversal.offlineotp.ui.unlock.SharedSetupStrings
 import com.fairuniversal.offlineotp.ui.vault.BackupDialogStrings
 import com.fairuniversal.offlineotp.ui.vault.BiometricEnableDialog
 import com.fairuniversal.offlineotp.ui.vault.BusyProgressDialog
@@ -1341,6 +1343,7 @@ class RestoreModeComposeView(
 /** Visible Android backup page; the activity publishes only non-secret presentation values. */
 class BackupOverviewComposeView(
     context: android.content.Context,
+    private val navigation: SharedNavigationStrings,
     private val onSelectTool: (String) -> Unit
 ) : AbstractComposeView(context) {
     var onBack: (() -> Unit)? = null
@@ -1397,7 +1400,9 @@ class BackupOverviewComposeView(
         ForestTheme {
             val revision = noticeRevision
             com.fairuniversal.offlineotp.ui.vault.SharedFeedbackPage(notice, { dismissNotice(revision) }) {
-                com.fairuniversal.offlineotp.ui.vault.SharedPageNavigation(onBack?.let { { navigateBack() } }, !busy) {
+                com.fairuniversal.offlineotp.ui.vault.SharedPageNavigation(
+                    onBack?.let { { navigateBack() } }, !busy, strings = navigation
+                ) {
                     com.fairuniversal.offlineotp.ui.vault.SharedBackupScreen(
                         title, description, groups, warning, busy, ::selectTool
                     )
@@ -1517,7 +1522,8 @@ class HardwareUnlockComposeView(
 /** Android settings page bridge; feedback and visible controls use common Compose presentation. */
 class SettingsOverviewComposeView(
     context: android.content.Context,
-    private val onSelectTool: (String) -> Unit
+    private val onSelectTool: (String) -> Unit,
+    private val navigation: SharedNavigationStrings
 ) : AbstractComposeView(context) {
     var onBack: (() -> Unit)? = null
     fun navigateBack() { if (!closed && !busy) onBack?.invoke() }
@@ -1562,7 +1568,9 @@ class SettingsOverviewComposeView(
         ForestTheme {
             val revision = noticeRevision
             com.fairuniversal.offlineotp.ui.vault.SharedFeedbackPage(notice, { dismissNotice(revision) }) {
-                com.fairuniversal.offlineotp.ui.vault.SharedPageNavigation(onBack?.let { { navigateBack() } }, !busy) {
+                com.fairuniversal.offlineotp.ui.vault.SharedPageNavigation(
+                    onBack?.let { { navigateBack() } }, !busy, strings = navigation
+                ) {
                     com.fairuniversal.offlineotp.ui.vault.SharedVaultToolsScreen(
                         title, description, groups, "", busy, ::selectTool
                     )
@@ -1850,6 +1858,7 @@ class AboutScreenComposeView(
 /** The legacy pager is only a fragment/lifecycle adapter; no native wizard controls are mounted. */
 class SetupShellComposeView(context: android.content.Context, pager: android.view.View,
     private val count: Int, private val backLabel: String, private val nextLabel: String,
+    private val setup: SharedSetupStrings,
     private val onNavigate: (Int) -> Unit
 ) : AbstractComposeView(context) {
     private var pager: android.view.View? by mutableStateOf(pager)
@@ -1873,7 +1882,7 @@ class SetupShellComposeView(context: android.content.Context, pager: android.vie
         val nativePager = pager ?: return
         ForestTheme {
             com.fairuniversal.offlineotp.ui.unlock.SharedSetupShell(step, count, backLabel, nextLabel, busy, completed,
-                { navigate(-1) }, { navigate(1) }) {
+                { navigate(-1) }, { navigate(1) }, strings = setup) {
                 androidx.compose.ui.viewinterop.AndroidView(factory = { nativePager })
             }
         }

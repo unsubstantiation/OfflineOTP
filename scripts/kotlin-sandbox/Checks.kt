@@ -9378,7 +9378,7 @@ fun main() {
     check("Shared backup overview honors disabled, busy and closed frames and Android picker state") {
         val fixture = SettingsFixture()
         val selected = arrayListOf<String>()
-        val view = com.fairuniversal.offlineotp.ui.host.BackupOverviewComposeView(fixture.context) { selected.add(it) }
+        val view = com.fairuniversal.offlineotp.ui.host.BackupOverviewComposeView(fixture.context, com.fairuniversal.offlineotp.ui.vault.SharedNavigationStrings()) { selected.add(it) }
         val groups = listOf(com.fairuniversal.offlineotp.ui.portable.PortableToolGroup("Backup", listOf(
             com.fairuniversal.offlineotp.ui.portable.PortableToolItem(key = "backup", label = "Backup"),
             com.fairuniversal.offlineotp.ui.portable.PortableToolItem(key = "restore", label = "Restore", enabled = false),
@@ -9401,7 +9401,7 @@ fun main() {
         activity.settings = fixture.settings
         val type = com.fairuniversal.offlineotp.Activities.BackupActivity::class.java
         fun field(name: String) = type.getDeclaredField(name).apply { isAccessible = true }
-        val frameView = com.fairuniversal.offlineotp.ui.host.BackupOverviewComposeView(fixture.context) {}
+        val frameView = com.fairuniversal.offlineotp.ui.host.BackupOverviewComposeView(fixture.context, com.fairuniversal.offlineotp.ui.vault.SharedNavigationStrings()) {}
         field("backupOverview").set(activity, frameView)
         val publish = type.getDeclaredMethod("publishBackupOverview").apply { isAccessible = true }
         val dispatch = type.getDeclaredMethod("dispatchBackupOverviewAction", String::class.java).apply { isAccessible = true }
@@ -9575,7 +9575,7 @@ fun main() {
         fun field(name: String) = type.getDeclaredField(name).apply { isAccessible = true }
         val dispatch = type.getDeclaredMethod("dispatchSettingsOverviewAction", String::class.java).apply { isAccessible = true }
         val publish = type.getDeclaredMethod("publishSettingsOverview").apply { isAccessible = true }
-        val overview = com.fairuniversal.offlineotp.ui.host.SettingsOverviewComposeView(activity) { dispatch.invoke(activity, it) }
+        val overview = com.fairuniversal.offlineotp.ui.host.SettingsOverviewComposeView(activity, { dispatch.invoke(activity, it) }, com.fairuniversal.offlineotp.ui.vault.SharedNavigationStrings())
         field("settingsOverview").set(activity, overview)
         val key = SecretKeySpec(ByteArray(32) { 12 }, "AES")
         val unlock = VaultSession.beginUnlock()
@@ -10247,7 +10247,7 @@ fun main() {
     }
 
     check("Backup feedback rejects stale dismissals and closed-host publication") {
-        val page = com.fairuniversal.offlineotp.ui.host.BackupOverviewComposeView(Context()) {}
+        val page = com.fairuniversal.offlineotp.ui.host.BackupOverviewComposeView(Context(), com.fairuniversal.offlineotp.ui.vault.SharedNavigationStrings()) {}
         val field = page.javaClass.getDeclaredField("notice\$delegate").apply { isAccessible = true }
         fun message() = (field.get(page) as androidx.compose.runtime.MutableState<String>).value
         val first = page.showNotice("Picker failed")
@@ -10263,7 +10263,8 @@ fun main() {
     }
 
     check("Shared Settings feedback rejects stale expiry, repeated-message dismissals and closed updates") {
-        val page = com.fairuniversal.offlineotp.ui.host.SettingsOverviewComposeView(Context()) { }
+        val page = com.fairuniversal.offlineotp.ui.host.SettingsOverviewComposeView(Context(), { },
+            com.fairuniversal.offlineotp.ui.vault.SharedNavigationStrings())
         val field = page.javaClass.getDeclaredField("notice\$delegate").apply { isAccessible = true }
         fun message(): String = (field.get(page) as androidx.compose.runtime.MutableState<String>).value
         val old = page.showNotice("Save failed")
@@ -10290,7 +10291,8 @@ fun main() {
         expect(wizard.contentView is com.fairuniversal.offlineotp.ui.host.SetupShellComposeView,
             { "wizard still mounts the native library controls" })
         val moves = mutableListOf<Int>()
-        val host = com.fairuniversal.offlineotp.ui.host.SetupShellComposeView(Context(), View(), 5, "Back", "Next") { moves.add(it) }
+        val host = com.fairuniversal.offlineotp.ui.host.SetupShellComposeView(Context(), View(), 5, "Back", "Next",
+            com.fairuniversal.offlineotp.ui.unlock.SharedSetupStrings()) { moves.add(it) }
         host.navigate(-1); host.navigate(5); host.navigate(1)
         expect(moves == listOf(1), { "invalid shell direction was dispatched" })
         host.render(3); host.navigate(-1)

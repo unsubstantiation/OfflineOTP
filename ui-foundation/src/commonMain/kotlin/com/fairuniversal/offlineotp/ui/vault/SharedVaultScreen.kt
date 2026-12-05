@@ -101,9 +101,10 @@ fun SharedVaultDraggedItemBox(
 /** Common secondary-page navigation. Hosts retain Back/task/session authority. */
 @Composable
 fun SharedPageNavigation(onBack: (() -> Unit)?, enabled: Boolean = true,
+                         strings: SharedNavigationStrings = SharedNavigationStrings(),
                          content: @Composable () -> Unit) {
     Column(Modifier.fillMaxSize()) {
-        onBack?.let { ForestTextAction(text = "Back", onClick = it, enabled = enabled) }
+        onBack?.let { ForestTextAction(text = strings.back, onClick = it, enabled = enabled) }
         Box(Modifier.weight(1f)) { content() }
     }
 }

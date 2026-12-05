@@ -116,7 +116,8 @@ class SharedUiFeedbackTest(unittest.TestCase):
     def test_backup_overview_is_visible_compose_with_shared_group_renderer(self):
         import xml.etree.ElementTree as ET
         backup = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/BackupActivity.kt").read_text()
-        self.assertIn("BackupOverviewComposeView(this)", backup)
+        self.assertIn("BackupOverviewComposeView(this, navigation = "
+                      "AndroidSharedNavigationStrings.of(this))", backup)
         self.assertIn("VaultSession.isCurrent(overviewGeneration)", backup)
         self.assertIn("ViewGroup.LayoutParams.MATCH_PARENT", backup)
         self.assertIn("finally { publishBackupOverview() }", backup)
@@ -178,7 +179,8 @@ class SharedUiFeedbackTest(unittest.TestCase):
         import xml.etree.ElementTree as ET
         base = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities"
         settings = (base / "SettingsActivity.kt").read_text()
-        self.assertIn("SettingsOverviewComposeView(this, ::dispatchSettingsOverviewAction)", settings)
+        self.assertIn("SettingsOverviewComposeView(this, ::dispatchSettingsOverviewAction,\n"
+                      "            navigation = AndroidSharedNavigationStrings.of(this))", settings)
         self.assertNotIn("PreferenceFragment", settings)
         self.assertNotIn("getFragmentManager()", settings)
         self.assertNotIn("STATE_ADVANCED_SETTINGS", settings)

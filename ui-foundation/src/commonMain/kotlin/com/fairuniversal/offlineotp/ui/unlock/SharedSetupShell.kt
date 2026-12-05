@@ -14,9 +14,10 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun SharedSetupShell(step: Int, count: Int, backLabel: String, nextLabel: String,
                      busy: Boolean, completed: Boolean, onBack: () -> Unit, onNext: () -> Unit,
+                     strings: SharedSetupStrings = SharedSetupStrings(),
                      content: @Composable () -> Unit) {
     Column(Modifier.fillMaxSize()) {
-        Text("${step + 1} / $count", modifier = Modifier.padding(12.dp))
+        Text(strings.stepCounter(step + 1, count), modifier = Modifier.padding(12.dp))
         Box(Modifier.weight(1f)) { content() }
         Row(Modifier.padding(12.dp)) {
             com.fairuniversal.offlineotp.ui.vault.ForestTextAction(backLabel, onClick = onBack, enabled = step > 0 && !busy && !completed)

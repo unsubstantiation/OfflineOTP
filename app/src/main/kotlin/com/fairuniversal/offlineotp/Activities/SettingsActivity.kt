@@ -41,6 +41,7 @@ import com.fairuniversal.offlineotp.Utilities.VaultCommitDecision
 import com.fairuniversal.offlineotp.Utilities.VaultSession
 import com.fairuniversal.offlineotp.Utilities.VaultWriteResult
 import com.fairuniversal.offlineotp.ui.host.SettingsOverviewComposeView
+import com.fairuniversal.offlineotp.ui.AndroidSharedNavigationStrings
 import com.fairuniversal.offlineotp.ui.AndroidSharedProgressStrings
 import com.fairuniversal.offlineotp.ui.host.CardDisplayComposeView
 import com.fairuniversal.offlineotp.ui.host.AutoLockComposeView
@@ -251,7 +252,8 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
         prefs = sharedPreferences
         sharedPreferences.registerOnSharedPreferenceChangeListener(this)
         overviewGeneration = VaultSession.generation()
-        val overview = SettingsOverviewComposeView(this, ::dispatchSettingsOverviewAction)
+        val overview = SettingsOverviewComposeView(this, ::dispatchSettingsOverviewAction,
+            navigation = AndroidSharedNavigationStrings.of(this))
         overview.onBack = { onSupportNavigateUp() }
         settingsOverview = overview
         content.addView(overview, ViewGroup.LayoutParams(

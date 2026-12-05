@@ -46,9 +46,7 @@ def is_prose(value):
     return not value.startswith("http")
 
 REMAINING = {
-    "unlock/SharedSetupShell.kt": 1,
     "vault/EmailChoiceField.kt": 1,
-    "vault/SharedVaultScreen.kt": 1,
 }
 
 
