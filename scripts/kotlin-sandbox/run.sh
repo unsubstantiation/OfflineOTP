@@ -296,6 +296,7 @@ APP_SOURCES=(
     "$ROOT/ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableInputBounds.kt"
     "$ROOT/ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableCodeFormat.kt"
     "$ROOT/ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableCardStrings.kt"
+    "$ROOT/ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableEmptyStateStrings.kt"
     "$ROOT/ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableCardText.kt"
     "$ROOT/ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableCardDetail.kt"
     "$ROOT/ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortablePresentation.kt"

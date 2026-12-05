@@ -27,6 +27,8 @@ data class PortableCardStrings(
     val counter: String = "Counter",
     /** A password archive has no site; the card says what it is and how large. */
     val archive: (Int) -> String = { bytes -> "Password archive ($bytes bytes)" },
+    /** The "no countdown at all" choice in the reveal-timeout picker. */
+    val stayVisible: String = "Stay visible until hidden",
     /** The countdown sentence, singular and plural, because that pair belongs to the language. */
     val secondsLeft: (Int) -> String = { seconds -> if (seconds == 1) "1 second left" else "$seconds seconds left" },
     /** What a button does, for a screen reader: the button's own label, then the entry it acts on. */
