@@ -170,7 +170,9 @@ data class PortableVaultState(
     val hideGlobalTimeout: Boolean = false,
     val customThumbnailSizeDp: Int = 0,
     val focusSearchOnStart: Boolean = false,
-    val toolGroups: List<PortableToolGroup> = emptyList()
+    val toolGroups: List<PortableToolGroup> = emptyList(),
+    /** The words the empty state shows. A host assigns its own value to translate them. */
+    val strings: PortableEmptyStateStrings = PortableEmptyStateStrings()
 ) {
     val labelDisplay: PortableLabelDisplay
         get() = PortableLabelDisplay.values().firstOrNull { it.name == labelDisplayName }
@@ -426,23 +428,23 @@ data class PortableVaultState(
 
     val emptyTitle: String
         get() = when {
-            hasActiveFilter -> "No matches"
-            hasEntriesInAnyTab -> "Nothing in this tab"
-            else -> "No entries yet"
+            hasActiveFilter -> strings.noMatches
+            hasEntriesInAnyTab -> strings.emptyTab
+            else -> strings.noEntries
         }
 
     val emptyMessage: String
         get() = when {
-            hasActiveFilter -> "No entry matches the current search and tag filter."
-            hasEntriesInAnyTab -> "Entries of this kind appear here."
-            else -> "Add an entry and it will appear in this tab."
+            hasActiveFilter -> strings.noMatchesMessage
+            hasEntriesInAnyTab -> strings.emptyTabMessage
+            else -> strings.noEntriesMessage
         }
 
     val emptyActionLabel: String
         get() = when (tabs.firstOrNull { it.selected }?.label) {
-            "Emails" -> "Add email account"
-            "Passwords" -> "Add password"
-            else -> "Add an entry"
+            "Emails" -> strings.addEmailAccount
+            "Passwords" -> strings.addPassword
+            else -> strings.addEntry
         }
 
     override fun toString(): String =
@@ -733,7 +735,7 @@ enum class PortableTapMode {
             if (value <= 0) 0 else value.coerceIn(5, 600)
 
         fun revealTimeoutLabel(seconds: Int): String =
-            if (seconds <= 0) "Stay visible until hidden" else "${seconds}s"
+            if (seconds <= 0) PortableCardStrings.current.stayVisible else "${seconds}s"
 
         /**
          * The one reading of a stored tap token.

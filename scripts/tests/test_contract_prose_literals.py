@@ -29,6 +29,7 @@ concatenation or returned from a helper in another file is not counted.
 """
 import re
 import unittest
+from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -43,16 +44,52 @@ KEY_FIRST = {"PortableRow", "PortableSurfaceState"}
 # `*Strings.kt` value now, and a literal reappearing there fails the file-level table.
 SURFACE_PROSE = {}
 
-# Every three-word literal in the module outside a `*Strings.kt` file, per file. This is the ledger that
-# keeps the controller messages from growing while their migration is still ahead of us.
-FILE_PROSE = {
-    "PortableInputBounds.kt": 3,
-    "PortablePresentation.kt": 27,
-    "PortableVectorDocument.kt": 4,
+# Literals that are allowed to stay, with the reason, per file. Each entry is (how many, why). A literal
+# that is not named here fails: the point of the table is that every remaining English word in this module
+# has been looked at and argued for, rather than counted.
+JUSTIFIED = {
+    "PortablePresentation.kt": {
+        "PortableCard(index=$index, revealed=$revealed, hasCode=$hasCode, pinRequired=$pinRequired)": (
+            1, "a debug `toString` diagnostic; no host renders it"),
+        "PortableVaultState(tabs=${tabs.size}, cards=${cards.size}, hasQuery=${query.isNotEmpty()})": (
+            1, "a debug `toString` diagnostic; no host renders it"),
+        "Kotlin Standard Library & kotlinx-coroutines": (1, "a dependency name in the About library table"),
+        "JetBrains Compose Multiplatform & AndroidX Compose": (1, "a dependency name in the About library table"),
+        "ZXing (Zebra Crossing)": (1, "a dependency name in the About library table"),
+        "Yubico YubiKit Swift 1.5.0": (1, "a dependency name in the About library table"),
+        "Apple SwiftLog 1.17.2": (1, "a dependency name in the About library table"),
+        "Apache License 2.0": (6, "a licence name; every host prints the licences as published"),
+        "Android, Desktop, iOS": (2, "a platform list, the same in every language"),
+        "Android, Desktop, iOS (QR matrix encoding & decoding)": (1, "a platform list with the component's scope"),
+        "Android, Desktop (OATH & FIDO2 hardware keys)": (1, "a platform list with the component's scope"),
+        "iOS (native NFC / USB-C OATH and WebAuthn PRF)": (1, "a platform list with the component's scope"),
+        "iOS (YubiKit logging interface; SDK log output disabled)": (1, "a platform list with the component's scope"),
+    },
+    "PortableInputBounds.kt": {
+        "Warning: You should only make edits if you know what you are doing and that it will work. ": (
+            1, "the SSH editor warning; already the default of three `*Strings` values a host overrides"),
+        "No changes you make here will be reflected on your server, If you make a mistake in edits ": (
+            1, "the same warning, second fragment of one concatenated paragraph"),
+        "you may disable your ability to connect, there is no edit history, edits are not recoverable": (
+            1, "the same warning, third fragment of one concatenated paragraph"),
+    },
 }
+
+# Unnamed literals still allowed per file. Empty: every literal left in the module is in `JUSTIFIED`.
+FILE_PROSE = {}
 
 
 def strip_comments(text):
+    """Remove comments, char literals and raw strings, none of which is a sentence a host renders.
+
+    The char literals are the ones that mattered. `PortableVectorDocument` decides whether an attribute
+    value is quoted with `quote != '"'`, and a scan that only knows about double quotes reads that `"`
+    as the start of a literal and swallows forty lines of code as one "sentence" — which is where the
+    four `PortableVectorDocument` hits in the previous audit came from. That was the census's error, not
+    the file's; a char literal holds exactly one character, so `'...'` is removed before the scan.
+    """
+    text = re.sub(r'""".*?"""', '""', text, flags=re.S)
+    text = re.sub(r"'(?:[^'\\\n]|\\.)'", "''", text)
     text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
     return re.sub(r"//[^\n]*", "", text)
 
@@ -92,17 +129,33 @@ def string_matches(text):
         yield match
 
 
-def file_counts():
-    """file -> every prose literal in it, whatever position it sits in."""
-    counts = {}
+def literals_by_file():
+    """file -> Counter of every prose literal in it, whatever position it sits in."""
+    found = {}
     for path in sorted(CONTRACT.glob("*.kt")):
         if path.name.endswith("Strings.kt"):
             continue
         text = strip_comments(path.read_text(encoding="utf-8"))
-        found = sum(1 for match in STRING.finditer(text) if is_prose(match.group(1)))
-        if found:
-            counts[path.name] = found
-    return counts
+        counted = Counter(match.group(1) for match in STRING.finditer(text) if is_prose(match.group(1)))
+        if counted:
+            found[path.name] = counted
+    return found
+
+
+def all_counts():
+    """file -> every prose literal, named or not."""
+    return {name: sum(counted.values()) for name, counted in literals_by_file().items()}
+
+
+def file_counts():
+    """file -> prose literals with no entry in `JUSTIFIED`, i.e. the ones nothing has argued for."""
+    unnamed = {}
+    for name, counted in literals_by_file().items():
+        justified = Counter({text: count for text, (count, _) in JUSTIFIED.get(name, {}).items()})
+        left = counted - justified
+        if left:
+            unnamed[name] = sum(left.values())
+    return unnamed
 
 
 class SurfaceProseTest(unittest.TestCase):
@@ -138,7 +191,24 @@ class FileProseTest(unittest.TestCase):
             self.assertLessEqual(actual.get(name, 0), expected, name)
 
     def test_the_total_only_shrinks(self):
-        self.assertLessEqual(sum(file_counts().values()), sum(FILE_PROSE.values()))
+        # 22 = the literals `JUSTIFIED` argues for. Add a sentence, and this fails before the table can
+        # grow to accommodate it.
+        self.assertLessEqual(sum(all_counts().values()), 22)
+
+    def test_every_remaining_literal_is_named(self):
+        # Both directions: a new literal is unnamed, and an entry whose literal is gone is a stale
+        # justification that would otherwise hide the next one.
+        for name, counted in sorted(literals_by_file().items()):
+            justified = Counter({text: count for text, (count, _) in JUSTIFIED.get(name, {}).items()})
+            self.assertEqual({}, dict(counted - justified), f"{name} has a literal no one argued for")
+            self.assertEqual({}, dict(justified - counted), f"{name} justifies a literal that is gone")
+
+    def test_every_justification_says_why(self):
+        for name, entries in sorted(JUSTIFIED.items()):
+            for text, (count, reason) in sorted(entries.items()):
+                self.assertGreaterEqual(count, 1, text)
+                self.assertGreaterEqual(len(reason.split()), 4,
+                                        f"{name}: {text!r} is justified in fewer than four words")
 
     def test_the_scan_sees_the_module(self):
         self.assertGreater(len(list(CONTRACT.glob("*.kt"))), 20)
