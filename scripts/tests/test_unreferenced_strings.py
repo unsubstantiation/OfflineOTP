@@ -13,6 +13,11 @@ it is, and the two kinds are very different:
 The tables are pinned so the census can only change deliberately: an unreferenced name that is not in a
 table fails, and so does a pinned name that becomes referenced again without the table being edited.
 
+The R7 slice took the deletion half of that: 41 dead names went, and `DEAD` is down to the eleven
+generated `about_*` names the comment in it explains. `DORMANT` stays at sixteen on purpose — those are
+live translations for concepts a `compose_*` name now owns in English, so reviving one is a per-name text
+match and deleting one discards ~30 locales of finished work.
+
 What this does not prove: no Android build. The scan cannot see a name reached only through a resource
 alias or through a `@string/` reference assembled by concatenation, and it does not glob every module, so
 DEAD is a candidate list rather than a licence to delete in bulk.
@@ -57,6 +62,18 @@ DORMANT = {
 }
 
 # Only in the base catalogue, read by nothing.
+#
+# Fifty-two names stood here until the R7 slice. Thirty-seven were deleted: the legacy email-form
+# labels, the password-editor labels, the LinSCP export prompt, the three orphaned preference keys and the
+# string-inventory names nothing had read since the shared screens replaced them. Four more turned out to
+# be read by the Android device suite and moved to `DEVICE_SUITE_ONLY`.
+#
+# What is left is a different kind of name and needs a different fix: `strings_about.xml` is generated
+# by `scripts/generate-about.py`, which emits every key in `shared/about/content.json['strings']`, and
+# the shared About screen reads about nine of those keys. So these eleven are dead as *resources* while
+# still being live *data* in the JSON, and deleting them means changing the generator and the ten
+# dormant `about_*` locale families at the same time (a locale may not define a name the base catalogue
+# no longer declares). That slice is tracked in the audit, not forced here.
 DEAD = {
     "about_copyright",
     "about_label_faq",
@@ -69,46 +86,20 @@ DEAD = {
     "about_name_author1",
     "about_name_author2",
     "about_name_author_original",
-    "email_account_section",
-    "email_address",
-    "email_auth_type",
-    "email_backup_password",
-    "email_encryption_hint",
+}
+
+# Read by nothing in the production trees above, but read by the Android device suite.
+#
+# The census scans `app/src/main`, `ui*`, `desktop*` and `ios` — not `app/src/androidTest`, because a name
+# a test reads is not a name the app shows. That blind spot bit once: `password_hidden` and `ssh_key_hidden`
+# were deleted with the other dead names, and `EntryViewHolder.kt` in `androidTest` reads both, so the
+# instrumented build would have stopped compiling. These four are the residue: their only readers are the
+# device suite's stand-in renderer (`EntriesCardAdapter`/`EntryViewHolder`), which is R6 — they go when it
+# goes, and until then they must not be swept up with the dead ones.
+DEVICE_SUITE_ONLY = {
     "email_hidden",
-    "email_host",
-    "email_incoming_section",
-    "email_invalid_fields",
-    "email_name",
-    "email_outgoing_section",
-    "email_password",
-    "email_port",
-    "email_protocol_hint",
-    "email_username",
-    "hardware_choose",
-    "hardware_expired",
-    "linscp_export_info",
-    "linscp_export_select",
-    "password_edit_failed",
-    "password_edit_password",
-    "password_edit_saved",
-    "password_edit_show",
-    "password_edit_title",
-    "password_edit_url",
-    "password_edit_username",
-    "password_export",
-    "password_export_warning",
     "password_file_hidden",
     "password_hidden",
-    "password_import_archive",
-    "password_import_individual",
-    "password_import_prompt",
-    "preferences_export_without_secrets",
-    "preferences_import_question",
-    "settings_advanced_description",
-    "settings_advanced_title",
-    "settings_key_android21_deprecation_notice_shown",
-    "settings_key_backup_directory",
-    "settings_key_new_backup_format_dialog_shown",
     "ssh_key_hidden",
 }
 
@@ -128,6 +119,16 @@ def referenced_blob():
                       for path in paths if path.is_file())
 
 
+def device_suite_blob():
+    """Everything the census does not scan: androidTest, the flavors and the JVM unit tests."""
+    paths = []
+    for pattern in ("app/src/androidTest/**/*", "app/src/test/**/*", "app/src/fdroid/**/*",
+                    "app/src/play/**/*"):
+        paths.extend(ROOT.glob(pattern))
+    return "\n".join(path.read_text(encoding="utf-8", errors="ignore")
+                     for path in paths if path.is_file() and path.suffix in (".kt", ".java", ".xml"))
+
+
 def unreferenced():
     blob = referenced_blob()
     return sorted(name for name in base_names()
@@ -145,12 +146,12 @@ def has_translation(name):
 
 class UnreferencedStringCensusTest(unittest.TestCase):
     def test_no_name_became_unreferenced(self):
-        pinned = set(DORMANT) | set(DEAD)
+        pinned = set(DORMANT) | set(DEAD) | set(DEVICE_SUITE_ONLY)
         self.assertEqual(sorted(set(unreferenced()) - pinned), [],
                          "a string name is read by nothing now; classify it and add it to a table")
 
     def test_no_pinned_name_came_back(self):
-        pinned = set(DORMANT) | set(DEAD)
+        pinned = set(DORMANT) | set(DEAD) | set(DEVICE_SUITE_ONLY)
         self.assertEqual(sorted(pinned - set(unreferenced())), [],
                          "a pinned name is referenced again; remove it from the table")
 
@@ -161,6 +162,21 @@ class UnreferencedStringCensusTest(unittest.TestCase):
     def test_the_dead_names_have_no_translations(self):
         self.assertEqual([], [name for name in DEAD if has_translation(name)],
                          "a dead name has translations; it belongs in DORMANT")
+
+    def test_no_dead_name_is_read_by_the_device_suite(self):
+        # The census cannot see `androidTest`, so "dead" has to mean dead there too. This is the check
+        # that was missing when `password_hidden` was deleted: the device suite still read it.
+        blob = device_suite_blob()
+        still_read = sorted(name for name in DEAD if re.search(r"\b" + re.escape(name) + r"\b", blob))
+        self.assertEqual([], still_read,
+                         "a dead name is read by the device suite; it belongs in DEVICE_SUITE_ONLY")
+
+    def test_the_device_suite_names_are_still_read_there(self):
+        blob = device_suite_blob()
+        stale = sorted(name for name in DEVICE_SUITE_ONLY
+                       if not re.search(r"\b" + re.escape(name) + r"\b", blob))
+        self.assertEqual([], stale,
+                         "the device suite no longer reads these; move them to DEAD (or delete them)")
 
     def test_the_census_is_a_real_subset_of_the_catalogue(self):
         self.assertGreater(len(DORMANT) + len(DEAD), 0)

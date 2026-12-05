@@ -1318,27 +1318,6 @@ class PreferencesExportComposeView(
     }
 }
 
-/** Native backup picker seam for the shared, merge-by-default restore-mode selector. */
-class RestoreModeComposeView(
-    activity: Activity,
-    private val onConfirm: (Boolean) -> Unit,
-    private val onDismiss: () -> Unit,
-    private val strings: BackupDialogStrings = BackupDialogStrings()
-) : ComposeDialogHost(activity) {
-    init {
-        setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
-    }
-
-    @Composable
-    override fun Content() {
-        ForestTheme {
-            com.fairuniversal.offlineotp.ui.vault.RestoreModeDialog(
-                inputKey = this, onConfirm = onConfirm, onDismiss = onDismiss, strings = strings
-            )
-        }
-    }
-}
-
 /** Visible Android backup page; the activity publishes only non-secret presentation values. */
 class BackupOverviewComposeView(
     context: android.content.Context,

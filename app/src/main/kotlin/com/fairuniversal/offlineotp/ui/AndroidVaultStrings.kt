@@ -64,6 +64,8 @@ object AndroidVaultStrings {
             tagRuleAny = res.getString(R.string.compose_tag_rule_any),
             tagRuleAll = res.getString(R.string.compose_tag_rule_all),
             tagRuleSingle = res.getString(R.string.compose_tag_rule_single),
+            tagRuleDescription = res.getString(R.string.compose_tag_rule_description),
+            clearFiltersDescription = res.getString(R.string.compose_clear_filters_description),
             privacyReveal = res.getString(R.string.privacy_reveal),
             privacyHide = res.getString(R.string.privacy_hide),
             moveUp = res.getString(R.string.compose_move_up),

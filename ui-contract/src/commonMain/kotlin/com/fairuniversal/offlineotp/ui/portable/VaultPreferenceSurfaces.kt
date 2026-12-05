@@ -2,15 +2,35 @@ package com.fairuniversal.offlineotp.ui.portable
 
 /** Final shared screen definitions. Inputs are presentation snapshots, never platform model types. */
 class VaultPreferenceSurfaces {
+    /**
+     * Every word these screens show. A host assigns its own [VaultPreferenceStrings] to translate them;
+     * the default is the English they have always produced, so an existing host that assigns nothing
+     * renders what it rendered before.
+     */
+    var strings: VaultPreferenceStrings = VaultPreferenceStrings()
+
     /** Fixed schema: unknown host/draft keys cannot create UI fields. Empty drafts stay explicit. */
-    fun cardDisplay(current: Map<String, String>, draft: Map<String, String>): PortableSurfaceState =
-        PortableSurfaceState("cardLayout", "Card layout", listOf(PortableSection("", CARD_FIELDS.map { (key, title) ->
+    fun cardDisplay(current: Map<String, String>, draft: Map<String, String>): PortableSurfaceState {
+        val text = strings
+        val fields = listOf(
+            "layout" to text.cardLayout, "labelDisplay" to text.labelDisplay,
+            "labelSizeSp" to text.labelSize, "hideIssuer" to text.hideIssuer,
+            "showPreviousToken" to text.showPreviousToken,
+            "showIndividualTimeouts" to text.showIndividualTimeouts,
+            "showThumbnails" to text.showThumbnails, "thumbnailSizeDp" to text.thumbnailSize,
+            "highlightToken" to text.highlightToken, "tapSingle" to text.tapSingle,
+            "tapDouble" to text.tapDouble, "hideGlobalTimeout" to text.hideGlobalTimeout,
+            "tapToRevealTimeoutSeconds" to text.tapToRevealTimeout,
+            "tokenGroupSize" to text.tokenGroupSize, "focusSearchOnStart" to text.focusSearchOnStart
+        )
+        return PortableSurfaceState("cardLayout", text.cardLayoutTitle, listOf(PortableSection("", fields.map { (key, title) ->
             PortableRow(key, title, value = draft[key] ?: current[key].orEmpty(), kind = PortableRow.KIND_INFO)
         })))
+    }
 
     /** Partial updates are allowed; unknown fields cannot cross the settings capability boundary. */
     fun cardChanges(draft: Map<String, String>): Map<String, String>? {
-        val changes = draft.filterKeys { field -> CARD_FIELDS.any { it.first == field } }
+        val changes = draft.filterKeys { field -> CARD_FIELDS.any { it == field } }
         val enums = mapOf("layout" to setOf("DEFAULT", "COMPACT", "FULL"),
             "labelDisplay" to setOf("TRUNCATE", "SCROLL", "MULTILINE"),
             "tapSingle" to setOf("NOTHING", "REVEAL", "COPY"), "tapDouble" to setOf("NOTHING", "REVEAL", "COPY"))
@@ -30,77 +50,87 @@ class VaultPreferenceSurfaces {
     }
 
     fun autoLock(currentSeconds: Long, currentRelock: Boolean, draft: Map<String, String>): PortableSurfaceState {
+        val text = strings
         val relock = draft["relockOnBackground"] ?: currentRelock.toString()
-        return PortableSurfaceState("autoLock", "Auto-lock after inactivity", listOf(
-            PortableSection("Seconds (0 disables auto-lock)", listOf(
-                PortableRow("seconds", "Inactivity delay", value = draft["seconds"] ?: currentSeconds.toString(), kind = PortableRow.KIND_TEXT),
-                PortableRow("relockOnBackground", "Lock immediately when backgrounded", value = relock,
+        return PortableSurfaceState("autoLock", text.autoLockTitle, listOf(
+            PortableSection(text.secondsSection, listOf(
+                PortableRow("seconds", text.inactivityDelay, value = draft["seconds"] ?: currentSeconds.toString(), kind = PortableRow.KIND_TEXT),
+                PortableRow("relockOnBackground", text.relock, value = relock,
                     kind = PortableRow.KIND_TOGGLE, checked = relock == "true")
             ))))
     }
 
-    fun about(version: String, build: String?): PortableSurfaceState = PortableSurfaceState(
-        "about", "About OfflineOTP", listOf(PortableSection("Offline authenticator and encrypted credential vault", listOf(
-            PortableRow("info", "Version", value = version, kind = PortableRow.KIND_INFO),
-            PortableRow("build", "Build", value = build ?: "Build version unavailable", kind = PortableRow.KIND_INFO),
-            PortableRow("aboutLink:website", "Source and changelog", kind = PortableRow.KIND_ACTION),
-            PortableRow("aboutLink:issues", "Report a problem", kind = PortableRow.KIND_ACTION)
-        ))), confirmLabel = "Done", dismissLabel = "Close", showConfirm = false
-    )
-
-    fun passwordImportChoice(previewCount: String?): PortableSurfaceState {
-        val rows = listOf(
-            PortableRow("passwordImportMode:individual", "Individual credentials (browser CSV)"),
-            PortableRow("passwordImportMode:archive", "Keep original file as archive")
-        ) + if (previewCount == null) emptyList() else listOf(
-            PortableRow("previewCount", "Items", value = previewCount, kind = PortableRow.KIND_INFO)
+    fun about(version: String, build: String?): PortableSurfaceState {
+        val text = strings
+        return PortableSurfaceState(
+            "about", text.aboutTitle, listOf(PortableSection(text.aboutIntro, listOf(
+                PortableRow("info", text.version, value = version, kind = PortableRow.KIND_INFO),
+                PortableRow("build", text.build, value = build ?: text.buildUnavailable, kind = PortableRow.KIND_INFO),
+                PortableRow("aboutLink:website", text.sourceAndChangelog, kind = PortableRow.KIND_ACTION),
+                PortableRow("aboutLink:issues", text.reportProblem, kind = PortableRow.KIND_ACTION)
+            ))), confirmLabel = text.done, dismissLabel = text.close, showConfirm = false
         )
-        return PortableSurfaceState("passwordImportChoice", "Import passwords",
-            listOf(PortableSection("Choose how to store this file", rows)),
-            confirmLabel = "Import", showConfirm = false)
     }
 
-    fun tokenUsageNotice(dontShowAgain: Boolean): PortableSurfaceState = PortableSurfaceState(
-        "usedTokensNotice", "Token usage", listOf(PortableSection("", listOf(
-            PortableRow("dontShowAgain", "Don't show this message again", value = dontShowAgain.toString(),
-                kind = PortableRow.KIND_TOGGLE, checked = dontShowAgain)
-        ))), confirmLabel = "OK", dismissLabel = "OK",
-        message = "OfflineOTP records token usage (revealing or copying a token) so entries can be sorted by \"Most used\" or \"Last used\"."
-    )
+    fun passwordImportChoice(previewCount: String?): PortableSurfaceState {
+        val text = strings
+        val rows = listOf(
+            PortableRow("passwordImportMode:individual", text.importIndividual),
+            PortableRow("passwordImportMode:archive", text.importArchive)
+        ) + if (previewCount == null) emptyList() else listOf(
+            PortableRow("previewCount", text.items, value = previewCount, kind = PortableRow.KIND_INFO)
+        )
+        return PortableSurfaceState("passwordImportChoice", text.passwordImportTitle,
+            listOf(PortableSection(text.passwordImportIntro, rows)),
+            confirmLabel = text.importConfirm, showConfirm = false)
+    }
 
-    fun searchFields(selected: List<String>): PortableSurfaceState = PortableSurfaceState(
-        "searchIncludes", "Search fields", listOf(PortableSection(
-            "Choose which entry fields match when searching the vault.",
-            SEARCH_FIELDS.map { (id, title) -> PortableRow("choice:$id", title,
-                kind = PortableRow.KIND_TOGGLE, checked = id in selected) }
-        ))
-    )
+    fun tokenUsageNotice(dontShowAgain: Boolean): PortableSurfaceState {
+        val text = strings
+        return PortableSurfaceState(
+            "usedTokensNotice", text.tokenUsageTitle, listOf(PortableSection("", listOf(
+                PortableRow("dontShowAgain", text.dontShowAgain, value = dontShowAgain.toString(),
+                    kind = PortableRow.KIND_TOGGLE, checked = dontShowAgain)
+            ))), confirmLabel = text.ok, dismissLabel = text.ok,
+            message = text.tokenUsageMessage
+        )
+    }
+
+    fun searchFields(selected: List<String>): PortableSurfaceState {
+        val text = strings
+        val fields = listOf("LABEL" to text.searchAccount, "ISSUER" to text.searchIssuer, "TAGS" to text.searchTags)
+        return PortableSurfaceState(
+            "searchIncludes", text.searchTitle, listOf(PortableSection(
+                text.searchIntro,
+                fields.map { (id, title) -> PortableRow("choice:$id", title,
+                    kind = PortableRow.KIND_TOGGLE, checked = id in selected) }
+            ))
+        )
+    }
 
     /** Empty means invalid: the caller must not save or dismiss. Unknown choices are ignored. */
     fun searchSelection(raw: String): List<String> = raw.split(',').map { it.trim().uppercase() }
-        .filter { value -> SEARCH_FIELDS.any { it.first == value } }.distinct()
+        .filter { value -> SEARCH_FIELDS.any { it == value } }.distinct()
 
-    val searchSelectionError: String get() = "Select at least one search field."
-    val searchSavedMessage: String get() = "Search fields updated."
+    val searchSelectionError: String get() = strings.searchSelectionError
+    val searchSavedMessage: String get() = strings.searchSavedMessage
 
-    fun sortEntries(selected: String): PortableSurfaceState = PortableSurfaceState(
-        "sort", "Sort entries", listOf(PortableSection("Order", SORT_MODES.map { (id, title) ->
-            PortableRow("sort:$id", if (id == selected) "✓ $title" else title, kind = PortableRow.KIND_ACTION)
-        })), confirmLabel = "Done", dismissLabel = "Close", showConfirm = false
-    )
+    fun sortEntries(selected: String): PortableSurfaceState {
+        val text = strings
+        val modes = listOf("UNSORTED" to text.sortUnsorted, "ISSUER" to text.sortIssuer,
+            "LABEL" to text.sortLabel, "LAST_USED" to text.sortLastUsed, "MOST_USED" to text.sortMostUsed)
+        return PortableSurfaceState(
+            "sort", text.sortTitle, listOf(PortableSection(text.sortSection, modes.map { (id, title) ->
+                PortableRow("sort:$id", if (id == selected) text.sortSelected(title) else title, kind = PortableRow.KIND_ACTION)
+            })), confirmLabel = text.done, dismissLabel = text.close, showConfirm = false
+        )
+    }
 
     private companion object {
-        val CARD_FIELDS = listOf(
-            "layout" to "Card layout", "labelDisplay" to "Label display", "labelSizeSp" to "Label size",
-            "hideIssuer" to "Hide issuer", "showPreviousToken" to "Show previous code",
-            "showIndividualTimeouts" to "Show individual countdown timers", "showThumbnails" to "Show entry thumbnails",
-            "thumbnailSizeDp" to "Thumbnail size", "highlightToken" to "Highlight expiring tokens",
-            "tapSingle" to "Single-tap action", "tapDouble" to "Double-tap action",
-            "hideGlobalTimeout" to "Hide global timeout bar", "tapToRevealTimeoutSeconds" to "Auto-hide revealed codes",
-            "tokenGroupSize" to "Token grouping", "focusSearchOnStart" to "Focus search on start"
-        )
-        val SEARCH_FIELDS = listOf("LABEL" to "Account", "ISSUER" to "Issuer", "TAGS" to "Tags")
-        val SORT_MODES = listOf("UNSORTED" to "Unsorted", "ISSUER" to "Issuer", "LABEL" to "Account",
-            "LAST_USED" to "Last used", "MOST_USED" to "Most used")
+        /** Field ids only: the titles live in [VaultPreferenceStrings], one per row. */
+        val CARD_FIELDS = listOf("layout", "labelDisplay", "labelSizeSp", "hideIssuer", "showPreviousToken",
+            "showIndividualTimeouts", "showThumbnails", "thumbnailSizeDp", "highlightToken", "tapSingle",
+            "tapDouble", "hideGlobalTimeout", "tapToRevealTimeoutSeconds", "tokenGroupSize", "focusSearchOnStart")
+        val SEARCH_FIELDS = listOf("LABEL", "ISSUER", "TAGS")
     }
 }

@@ -1,4 +1,5 @@
 """Source guards for reported Swift compiler regressions, not Xcode build evidence."""
+import re
 from pathlib import Path
 import unittest
 
@@ -35,3 +36,41 @@ class SwiftBridgeCompileContractsTest(unittest.TestCase):
         port = (ROOT / 'shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/VaultPersistenceExecutor.kt').read_text()
         self.assertIn('@Throws(Exception::class) fun exists(): PersistenceFlag', port)
         self.assertIn('@Throws(Exception::class) fun hasPending(): PersistenceFlag', port)
+
+    def test_a_multiline_closure_that_skips_an_entry_says_what_it_returns(self):
+        """`'nil' is not compatible with closure result type 'PortableCard'` — the build's own words.
+
+        Swift infers a multi-statement closure from its `return` statements rather than from the call
+        site, so a `compactMap` body that ends in a non-optional value and also returns `nil` is
+        rejected: the closure is inferred as `PortableCard`, not `PortableCard?`, and the `nil` fails.
+        `ios/App/Sources/ComposeVaultHost.swift` hit this in `vaultState(at:)`, which is why the iOS
+        build never got past compilation. Writing the result type is the whole fix.
+
+        This is a text guard, not a compiler: it finds the shape that failed, not every failure. It
+        exists so the next one is caught by this suite instead of by a twenty-minute device build.
+        """
+        offenders = []
+        for path in sorted(SOURCES.rglob("*.swift")):
+            lines = path.read_text(encoding="utf-8").split("\n")
+            index = 0
+            while index < len(lines):
+                line = lines[index]
+                index += 1
+                match = re.search(r"\.(compactMap|flatMap)\s*\{\s*[^\{]*?\bin\s*$", line)
+                if match is None:
+                    continue
+                signature = line.split("{", 1)[1]
+                depth = line.count("{") - line.count("}")
+                body = [line]
+                while depth > 0 and index < len(lines):
+                    body.append(lines[index])
+                    depth += lines[index].count("{") - lines[index].count("}")
+                    index += 1
+                if len(body) > 1 and "return nil" in "\n".join(body) and "->" not in signature:
+                    offenders.append(f"{path.relative_to(ROOT).as_posix()}:{index - len(body) + 1}")
+        self.assertEqual([], offenders, "write the closure's result type, e.g. `{ index -> Card? in`")
+
+    def test_the_two_fixed_closures_keep_their_result_types(self):
+        host = (SOURCES / "ComposeVaultHost.swift").read_text(encoding="utf-8")
+        self.assertIn("let cards: [PortableCard] = indices.compactMap { index -> PortableCard? in", host)
+        self.assertIn("rows += store.entries.enumerated().compactMap { index, entry -> PortableRow? in", host)

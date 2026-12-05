@@ -136,8 +136,8 @@ class PreferencesWiringTest(unittest.TestCase):
 
     def test_ios_section_and_port(self):
         view = read(IOS_APP / "ComposeVaultHost.swift")
-        self.assertIn('PortableRow("prefsExport", "Export preferences…")', (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultSettingsSurfaces.kt').read_text())
-        self.assertIn('PortableRow("prefsImport", "Import preferences…")', (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultSettingsSurfaces.kt').read_text())
+        self.assertIn('PortableRow("prefsExport", text.prefsExport)', (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultSettingsSurfaces.kt').read_text())
+        self.assertIn('PortableRow("prefsImport", text.prefsImport)', (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultSettingsSurfaces.kt').read_text())
         self.assertIn("SharedPreferences.export(store.preferencesPort)", view)
         # The picked file is confirmed in a shared Compose surface; this adapter applies it.
         self.assertIn('case "prefsImport": kind = "preferences"', view)

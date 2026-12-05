@@ -50,7 +50,6 @@
     <string name="settings_key_backup_append_date_time" translatable="false">pref_backup_append_date_time</string>
     <string name="settings_key_backup_ask" translatable="false">pref_backup_ask</string>
     <string name="settings_key_backup_location" translatable="false">pref_backup_location</string>
-    <string name="settings_key_backup_directory" translatable="false">pref_backup_directory</string>    <!-- Deprecated -->
     <string name="settings_key_backup_password" translatable="false">pref_backup_password</string>      <!-- Deprecated -->
     <string name="settings_key_backup_password_enc" translatable="false">pref_backup_password_enc</string>
     <string name="settings_key_auto_backup_password_enc" translatable="false">pref_backup_auto_password_enc</string>
@@ -60,7 +59,6 @@
     <string name="settings_key_preferences_import" translatable="false">pref_preferences_import</string>
     <string name="settings_key_storage_location" translatable="false">pref_storage_location</string>
     <string name="settings_key_backup_broadcasts" translatable="false">pref_backup_broadcasts</string>
-    <string name="settings_key_new_backup_format_dialog_shown" translatable="false">pref_new_backup_dialog_shown</string>   <!-- Deprecated -->
     <string name="settings_key_backup_default_type" translatable="false">pref_backup_default_type</string>
 
     <string name="settings_key_security_backup_warning" translatable="false">pref_security_backup_warning_shown</string>
@@ -76,7 +74,6 @@
     <string name="settings_key_biometric_enabled" translatable="false">pref_biometric_enabled</string>
 
     <string name="settings_key_last_used_dialog_shown" translatable="false">pref_last_used_dialog_shown</string>
-    <string name="settings_key_android21_deprecation_notice_shown" translatable="false">pref_android21_deprecation_notice_shown</string>    <!-- Deprecated -->
 
     <string name="settings_key_dialog_hide_auto_time" translatable="false">pref_dialog_hide_auto_time</string>
 
