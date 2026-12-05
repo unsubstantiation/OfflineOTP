@@ -1257,37 +1257,6 @@ class PasswordChangeComposeView(
 }
 
 
-/** Android lifecycle seam for the same capability-filtered tools used by Desktop. */
-class VaultToolsComposeView(
-    activity: Activity,
-    private val actions: com.fairuniversal.offlineotp.ui.vault.VaultActions,
-    private val strings: com.fairuniversal.offlineotp.ui.vault.VaultStrings,
-    private val onDismiss: () -> Unit
-) : ComposeDialogHost(activity) {
-    init {
-        setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
-    }
-
-    fun selectTool(key: String) {
-        val tool = com.fairuniversal.offlineotp.ui.vault.VaultTool.available(actions)
-            .firstOrNull { it.name == key } ?: return
-        onDismiss()
-        tool.invoke(actions)
-    }
-
-    @Composable
-    override fun Content() {
-        ForestTheme {
-            com.fairuniversal.offlineotp.ui.vault.SharedVaultToolsDialog(
-                title = strings.tools,
-                groups = com.fairuniversal.offlineotp.ui.vault.vaultToolGroups(actions, strings),
-                closeLabel = strings.closeTools,
-                onSelectTool = ::selectTool,
-                onDismiss = onDismiss
-            )
-        }
-    }
-}
 
 /** Dedicated settings-export disclosure; no settings bytes or passwords enter Compose state. */
 class PreferencesExportComposeView(

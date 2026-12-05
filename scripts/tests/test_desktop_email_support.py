@@ -45,12 +45,13 @@ class DesktopEmailSupportTest(unittest.TestCase):
         order = [name.strip() for name in enum.split(",") if name.strip()]
         self.assertEqual(["OTP", "NOTES", "SSH_KEYS", "PASSWORDS", "EMAILS"], order)
 
+        # The native tab strip is gone; the shared category bar shows one label per Category, in
+        # enum order, so the Android mapper is where the two lists have to agree.
         activity = (APP / "Activities/MainActivity.kt").read_text(encoding="utf-8")
-        tabs = re.search(r"listOf\((R\.string\.tab_\w+(?:, R\.string\.tab_\w+)*)\)", activity).group(1)
-        self.assertEqual(
-            ["R.string.tab_otp", "R.string.tab_notes", "R.string.tab_ssh_keys",
-             "R.string.tab_passwords", "R.string.tab_email"],
-            [name.strip() for name in tabs.split(",")])
+        self.assertNotIn("R.string.tab_otp", activity)
+        mapper = (APP / "ui/AndroidVaultStrings.kt").read_text(encoding="utf-8")
+        mapped = re.findall(r"category\w+ = res\.getString\(R\.string\.(tab_\w+)\)", mapper)
+        self.assertEqual(["tab_otp", "tab_notes", "tab_ssh_keys", "tab_passwords", "tab_email"], mapped)
 
 
 

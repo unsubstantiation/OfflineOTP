@@ -6927,3 +6927,52 @@ Python **1509** (3 skipped, +7), R stub up to date.
 Not evidenced: no Android build, no device, no desktop window. And the census's own limits are unchanged: it counts
 literals, not sentences, and it cannot see a default argument, which is why four of this run's slices came from
 constants and defaults rather than from the tables.
+
+## The native Android main screen is deleted, not hidden
+
+`MainActivity` mounted `VaultComposeView` into `R.id.cardList` and then hid everything around it: the app bar
+(progress bar plus the `entry_categories` TabLayout), the tag `DrawerLayout`, `emptyListView`, the speed dial and
+the FAB, with the comment "retained only as compatibility engines". That shell was still driven — `getTabAt(...)
+.select()` in six places, 15 `speedDial` references, a drawer click listener and an options menu — and two device
+tests asserted on views the user never saw.
+
+This slice deletes it. `activity_main.xml` is one `FrameLayout` (`@+id/cardList`) holding the Compose host;
+`component_tags.xml`, `menu_main.xml` and `menu_fab.xml` are gone; `MainActivity` drops from 3525 to 2947 lines
+and loses its toolbar, menu, tabs, drawer, speed dial, progress bar, empty-list view and the accessibility
+juggling that went with them. Category selection is model state now (`AndroidVaultController.currentCategory()`
+feeds saved state, `setCategory` receives the shared bar's choice), search and tag filtering already ran through
+the shared frame, and every add/import/export action the menu and speed dial carried is a `VaultActions`
+callback on that frame — the QR paths survive both as intent actions and through the URI-import dialog.
+
+`AddEntryMenuDeviceTest` is deleted: it opened the retired native editor from the hidden speed dial, so it was
+asserting on a dialog production never shows. Its size and validation limits are pinned by
+`PortableInputBounds`, `PortablePresentationTest` and `core`'s `SecureNoteTest`.
+`MainActivityAccessibilityDeviceTest` is rewritten: the frame holds exactly one accessible `VaultComposeView`,
+the content view holds exactly the frame, and the screen fills it. `VaultToolsComposeView` — the Android tools
+dialog the options menu opened — is deleted with it; `SharedVaultToolsBar`/`SharedVaultToolsDialog` are the one
+tool surface.
+
+Guards were rewritten rather than dropped, and each now describes the shared surface: `test_add_entry_menu.py`
+(the frame, the `VaultTool` catalogue, the callback set and its session guard, the shared entry form, and "no
+device test drives a retired add menu"), `test_kotlin_tag_drawer_click.py` (the chip path parity for #994),
+`test_issue39_regression_coverage.py` (the shared bars' accessibility labels), the dark-forest contrast checks
+(the shared top bar paints `ForestPalette.appBar`), Thunderbird and desktop tab-order coverage (the mapper is
+the one place the tab order is stated), and the reachability check, which now pins the *one* frame and records
+the three hardware-unlock callbacks as known Android gaps.
+
+Two gaps the slice exposed, both pre-existing and now pinned: Android has no hardware-unlock enrollment,
+removal or copy path at all, so the shared tools bar cannot offer those rows there; and the Android frame no
+longer formats the "timestamp backup filenames: on/off" label the deleted tools dialog supplied, because the
+shared bar shows `compose_backup_timestamp`. Both belong to the catalogue work in
+[the layout audit](layout-consistency-audit-2026-11-20.md).
+
+Newly dormant names are classified: nine translated ones in `DORMANT` (the toolbar menu, drawer, empty-list and
+speed-dial labels) and six that never had a translation in `DEAD`.
+
+Evidence: Python **1566** (3 skipped, 360 subtests; unchanged count, guards rewritten in place), R stub
+regenerated, `Checks.kt` mirror updated (no `SpeedDialView`, no `speedDialScroll` lookup, the layout-callback
+check that reflected `prepareExpandedSpeedDial` removed).
+
+Not evidenced: no Kotlin compiler or Android SDK was available in the environment that made this change, so
+`MainActivity` and the rewritten device test were verified by source review and the Python guards only; no
+device, no desktop window, and `scripts/kotlin-sandbox/run.sh` was not run.

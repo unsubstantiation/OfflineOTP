@@ -72,13 +72,18 @@ class ScreenshotAndCardRefreshTest(unittest.TestCase):
         self.assertIn("settings_key_hide_in_app_switcher", settings)
         self.assertIn("applyScreenshotPolicyForForeground()", settings)
 
-    def test_individual_timeouts_rebind_cards_and_cancel_the_pending_animation(self):
-        # The renderer half of this guard went with `EntryViewHolder` in P6; the settings listener and the
-        # activity's timeout animator it also pinned are production code and stay pinned.
+    def test_individual_timeouts_rebind_cards_and_keep_one_timeout_draw_loop(self):
+        # The renderer half went with `EntryViewHolder` in P6, and the native progress bar with the
+        # hidden main shell. The shared screen draws the timeout from the frame it is published, so
+        # the guard pins that single loop instead of a second, native one.
         main = read("Activities/MainActivity.kt")
         listener = main.split("override fun onSharedPreferenceChanged", 1)[1].split("adapter?.clearFilter()", 1)[0]
         self.assertIn("settings_key_show_individual_timeouts", listener)
-        self.assertIn("timeoutAnimator?.cancel()", main)
+        self.assertNotIn("timeoutAnimator", main)
+        self.assertIn("adapter?.updateTimeBasedTokens()\n        publishComposeVault()",
+                      main.split("private fun renderTokenTick()", 1)[1])
+        bar = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedVaultComponents.kt").read_text()
+        self.assertIn("fun SharedVaultGlobalProgressBar", bar)
         controller = read("View/AndroidVaultController.kt")
         self.assertIn("settings.isShowIndividualTimeoutsEnabled()", controller)
 

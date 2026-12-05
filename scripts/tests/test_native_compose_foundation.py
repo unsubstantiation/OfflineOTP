@@ -291,7 +291,6 @@ class NativeComposeFoundationTest(unittest.TestCase):
         self.assertIn("export rootProject.dependencies.project(':ui-contract')", build)
 
         for rel in (
-            'com/fairuniversal/offlineotp/ui/intro/SharedIntroScreen.kt',
             'com/fairuniversal/offlineotp/ui/vault/SharedEntryPinDialog.kt',
             'com/fairuniversal/offlineotp/ui/vault/SharedVaultEntryDialog.kt',
             'com/fairuniversal/offlineotp/ui/vault/EntryCounterDialog.kt',

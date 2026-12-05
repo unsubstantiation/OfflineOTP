@@ -150,7 +150,6 @@ import android.widget.ScrollView
 import android.widget.Spinner
 import android.widget.TextView
 import com.github.aakira.expandablelayout.ExpandableLinearLayout
-import com.leinardi.android.speeddial.SpeedDialView
 import android.widget.Toast
 import android.widget.Filterable
 import android.widget.FrameLayout
@@ -1204,15 +1203,13 @@ private class CardRoot : View() {
     override fun <T : View> findViewById(id: Int): T? = children[id] as T?
 }
 
-/** Scripted activity views for the manual editor and the speed dial's layout callback. */
+/** Scripted activity views for the manual editor. */
 private class ManualDialogHost : MainActivity() {
     val container = FrameLayout(this)
-    val scroll = ScrollView(this)
 
     @Suppress("UNCHECKED_CAST")
     override fun <T : View> findViewById(id: Int): T? = when (id) {
-        R.id.main_content -> container as T?
-        R.id.speedDialScroll -> scroll as T?
+        android.R.id.content -> container as T?
         else -> null
     }
 }
@@ -5227,42 +5224,6 @@ fun main() {
             VaultSession.lock()
         }
     }
-
-    check("expanded add menu anchors once after layout and ignores closed menus") {
-        val host = ManualDialogHost()
-        val dial = SpeedDialView(host)
-        val prepare = MainActivity::class.java.getDeclaredMethod("prepareExpandedSpeedDial",
-            SpeedDialView::class.java).apply { isAccessible = true }
-        dial.height = 342
-        dial.open()
-        prepare.invoke(host, dial)
-        expect(host.scroll.viewTreeObserver.listenerCount == 1, { "layout callback not registered" })
-        host.scroll.viewTreeObserver.dispatchOnGlobalLayout()
-        expect(host.scroll.scrollY == 342 && host.scroll.viewTreeObserver.listenerCount == 0,
-            { "the expanded menu was not positioned or its callback was retained" })
-        dial.close()
-        host.scroll.scrollTo(0, 0)
-        prepare.invoke(host, dial)
-        host.scroll.viewTreeObserver.dispatchOnGlobalLayout()
-        expect(host.scroll.scrollY == 0 && host.scroll.viewTreeObserver.listenerCount == 0,
-            { "a closed menu was repositioned" })
-
-        // Android can transfer listeners from a pre-attach observer to a new one. The callback
-        // must remove itself from the new observer or it would reset every user scroll.
-        dial.open()
-        prepare.invoke(host, dial)
-        val original = host.scroll.viewTreeObserver
-        val attached = android.view.ViewTreeObserver()
-        original.transferTo(attached)
-        host.scroll.viewTreeObserver = attached
-        attached.dispatchOnGlobalLayout()
-        expect(attached.listenerCount == 0 && host.scroll.scrollY == 342,
-            { "the transferred layout listener was retained" })
-        host.scroll.scrollTo(0, 1)
-        attached.dispatchOnGlobalLayout()
-        expect(host.scroll.scrollY == 1, { "a later layout reset the user's scroll" })
-    }
-
 
     check("import confirmations are dismissed on lock and reject a reopened session") {
         val fixture = SettingsFixture()

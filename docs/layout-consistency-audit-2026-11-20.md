@@ -1,6 +1,7 @@
 # Layout and UI consistency audit — 2026-11-20
 
-Read at `29343ac` (merge of PR #204) on branch `arena/04671a6d-offlineotp`. This page records
+Read at `29343ac` (merge of PR #204) on branch `arena/04671a6d-offlineotp`; F1's deletions landed
+on that branch afterwards. This page records
 where the three builds still render *different* layout and UI for the same feature, and what it
 costs to converge each one on the shared Compose surface. It is an inventory plus an ordered plan,
 not a status report; see [shared-ui-migration-status.md](shared-ui-migration-status.md) for what
@@ -66,9 +67,16 @@ never sees, and a future flip of one of those `GONE` lines would put two toolbar
 
 Impact: ~200 lines of dead layout/menu XML plus a few hundred lines of code and test that exist to
 keep it breathing; the single largest consistency liability on Android.
-Convergence: delete `speedDial*`, `fab_main_layout`, `drawer_layout`, `main_app_bar`,
-`emptyListView` and `component_tags`; reduce `activity_main.xml` to the frame plus the Compose
-host; delete the menus; retarget the two device tests at shared-surface semantics.
+
+**Landed on this branch.** `activity_main.xml` is now one `FrameLayout` (`@+id/cardList`) holding
+the Compose host; `component_tags.xml`, `menu_main.xml` and `menu_fab.xml` are deleted; the toolbar,
+tab strip, drawer, speed dial, progress bar and empty-list views and the code that drove them are
+gone from `MainActivity` (3525 → 2947 lines), with category selection, search and tag filtering
+driven by the model instead. `MainActivityAccessibilityDeviceTest` now asserts the frame holds one
+accessible Compose host and nothing else, and `AddEntryMenuDeviceTest` — which drove the hidden
+speed dial into the retired native editor — is deleted; the size and validation limits it covered
+are pinned by `PortableInputBounds` and its tests. `VaultToolsComposeView` went with the menu that
+opened it. Newly dormant names are classified in `scripts/tests/test_unreferenced_strings.py`.
 
 ### F2 — Secondary screens use three different frames
 
@@ -153,7 +161,6 @@ different dismissal gesture.
 | `app/.../Dialogs/HideableDialog.kt` | 50 | `Checks.kt` import only |
 | `app/src/main/res/layout/dialog_dont_show_again.xml` | 39 | that dialog |
 | `app/.../Dialogs/TagsDialog.kt` | 125 | `Checks.kt` (5 call sites); production uses the shared `ui.vault.TagsDialog` through `activeTagsDialog: ComposeDialogHost` |
-| `app/src/main/res/layout/component_frame.xml` | 4 | none |
 
 The add/edit entry form in production is the shared one (`VaultComposeView.showEntryEditor` —
 "Uses the same form and draft validation as desktop"), so these files are pure legacy. Note that
@@ -211,12 +218,16 @@ where the platform forces it (native credential entry, native file pickers).
 Each slice is independently shippable and verifiable with the sandbox (`scripts/kotlin-sandbox/run.sh`)
 plus `PYTHONPATH=/tmp/deps python3 -m pytest scripts/tests -q`.
 
-1. **Delete the hidden Android shell (F1).** Remove the hidden views, the three menus,
-   `component_tags.xml`, and the code that drives them (`getTabAt`, `setFilterString` plumbing,
-   `emptyListView`, `speedDial`, drawer). Retarget `MainActivityAccessibilityDeviceTest` /
-   `AddEntryMenuDeviceTest` (and their `Checks.kt` mirrors) at shared-surface semantics.
-   Acceptance: no `R.id.speedDial*`, `main_app_bar`, `drawer_layout` or `entry_categories`
-   references; device tests describe the shared top bar/tools bar; sandbox green.
+1. ~~**Delete the hidden Android shell (F1).**~~ Done on this branch; see the note under F1. The
+   acceptance it was written against holds: no `R.id.speedDial*`, `main_app_bar`, `drawer_layout`,
+   `entry_categories` or `menu_*` references remain, the device test describes the shared frame,
+   and `scripts/tests` is green.
+
+   Two gaps this slice exposed, both pre-existing and pinned by guards rather than hidden:
+   Android has no hardware-unlock enrollment/removal/copy path at all (so the shared tools bar
+   cannot offer those rows there), and the Android frame no longer carries the
+   "timestamp backup filenames: on/off" label that the deleted tools dialog formatted, because the
+   shared bar shows `compose_backup_timestamp`. Both belong to the catalogue work in step 3.
 2. **Retire the dead legacy dialogs and layouts (F6, F7).** Delete the four dialog classes, their
    three layouts, `component_frame.xml`, and `SharedIntroScreen.kt`; rewrite the `Checks.kt` blocks
    that covered them so credential-clearing and concealment assertions move to

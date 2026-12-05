@@ -665,7 +665,9 @@ class ComposeUiWiringTest(unittest.TestCase):
     def test_creation_and_copy_use_shared_forms_and_save_before_clipboard(self):
         activity = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/MainActivity.kt").read_text()
         self.assertNotIn("ManualEntryDialog.show(this", activity)
-        self.assertIn("showSharedCreation(Entry.OTPType.NOTE)", activity)
+        self.assertIn("private fun showSharedCreation(type: Entry.OTPType = Entry.OTPType.TOTP)", activity)
+        self.assertIn("adapter?.openSharedCreation(type)", activity)
+        self.assertNotIn("menu_fab", activity)
         controller = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/View/AndroidVaultController.kt").read_text()
         self.assertIn("view.showEntryEditor(initial, editing = false)", controller)
         self.assertIn("importEntries(arrayListOf(draft))", controller)

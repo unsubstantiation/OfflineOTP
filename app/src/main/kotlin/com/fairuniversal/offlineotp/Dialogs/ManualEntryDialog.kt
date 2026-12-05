@@ -78,7 +78,8 @@ object ManualEntryDialog {
         AppCompatDelegate.setCompatVectorFromResourcesEnabled(true)
         val isNewEntry = oldEntry == null
 
-        val container: ViewGroup = requireNotNull(callingActivity.findViewById(R.id.main_content))
+        // The native main frame is gone; the activity content view is the only container left.
+        val container: ViewGroup = requireNotNull(callingActivity.findViewById(android.R.id.content))
         val inputView = callingActivity.getLayoutInflater().inflate(R.layout.dialog_manual_entry, container, false)
 
         if (settings.getBlockAccessibility())

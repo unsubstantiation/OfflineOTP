@@ -1,21 +1,22 @@
 /*
  * Copyright (c) 2026 unsubstantiation (fairuniversal.com)
  *
- * State-level Android accessibility regression coverage for the expanded add menu in andOTP #498.
- * TalkBack traversal itself still requires a manual accessibility-service check.
+ * State-level Android accessibility regression coverage for andOTP #498. The add menu, its TalkBack
+ * scope juggling and the toolbar it lived in were deleted with the native main shell; the vault
+ * screen is now a single shared Compose host inside one frame. TalkBack traversal itself still
+ * requires a manual accessibility-service check.
  */
 package com.fairuniversal.offlineotp
 
 import android.content.Context
 import android.view.View
+import android.view.ViewGroup
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import com.leinardi.android.speeddial.FabWithLabelView
-import com.leinardi.android.speeddial.SpeedDialView
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Test
@@ -29,11 +30,12 @@ import com.fairuniversal.offlineotp.Utilities.Settings
 import com.fairuniversal.offlineotp.Utilities.VaultCommitDecision
 import com.fairuniversal.offlineotp.Utilities.VaultSession
 import com.fairuniversal.offlineotp.Utilities.VaultWriteResult
+import com.fairuniversal.offlineotp.ui.vault.VaultComposeView
 
 @RunWith(AndroidJUnit4::class)
 class MainActivityAccessibilityDeviceTest {
     @Test
-    fun openingAndClosingSpeedDialUpdatesAccessibilityScopeAndLabels() {
+    fun sharedVaultFrameExposesOneAccessibleScreen() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         VaultSession.lock()
         assumeTrue("refusing to overwrite an existing vault", DatabaseHelper.canInitialize(context))
@@ -64,49 +66,22 @@ class MainActivityAccessibilityDeviceTest {
             val activity = requireNotNull(resumed)
 
             onMain {
-                val dial = requireNotNull(activity.findViewById<SpeedDialView>(R.id.speedDial))
-                val appBar = requireNotNull(activity.findViewById<View>(R.id.main_app_bar))
-                val overlay = requireNotNull(activity.findViewById<View>(R.id.speedDialOverlay))
-                assertFalse("the add menu should start closed", dial.isOpen())
-                assertEquals(View.IMPORTANT_FOR_ACCESSIBILITY_AUTO, appBar.getImportantForAccessibility())
-                assertEquals(View.IMPORTANT_FOR_ACCESSIBILITY_NO, overlay.getImportantForAccessibility())
-                assertEquals(activity.getString(R.string.button_add), dial.getMainFab().contentDescription)
-                assertTrue("the add button did not handle a click", dial.getMainFab().performClick())
+                // One host, one screen: the frame holds the shared Compose view and nothing else.
+                val container = requireNotNull(activity.findViewById<ViewGroup>(R.id.cardList))
+                assertEquals("the vault frame holds more than the shared screen", 1, container.childCount)
+                val host = container.getChildAt(0)
+                assertTrue("the vault frame is not hosting the shared screen", host is VaultComposeView)
+                assertTrue("the shared screen is not accessible",
+                    host.importantForAccessibility != View.IMPORTANT_FOR_ACCESSIBILITY_NO)
+                // The native shell that used to sit beside it is gone, not merely hidden: the
+                // frame is the content view's only child.
+                val content = requireNotNull(activity.findViewById<ViewGroup>(android.R.id.content))
+                assertEquals("the content view still holds a second screen", 1, content.childCount)
+                assertSame("the vault frame is not the whole screen", container, content.getChildAt(0))
+                assertEquals("the shared screen must fill the frame", ViewGroup.LayoutParams.MATCH_PARENT,
+                    host.layoutParams.height)
             }
             idle()
-
-            onMain {
-                val dial = requireNotNull(activity.findViewById<SpeedDialView>(R.id.speedDial))
-                val overlay = requireNotNull(activity.findViewById<View>(R.id.speedDialOverlay))
-                val appBar = requireNotNull(activity.findViewById<View>(R.id.main_app_bar))
-                val mainContent = requireNotNull(activity.findViewById<View>(R.id.main_content))
-                assertTrue("the speed dial did not open", dial.isOpen())
-                assertEquals(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS,
-                    appBar.getImportantForAccessibility())
-                assertEquals(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS,
-                    mainContent.getImportantForAccessibility())
-                assertEquals(View.IMPORTANT_FOR_ACCESSIBILITY_YES, overlay.getImportantForAccessibility())
-                assertEquals(activity.getString(R.string.button_close_menu), overlay.contentDescription)
-                assertEquals(activity.getString(R.string.button_close_menu), dial.getMainFab().contentDescription)
-
-                val firstAction = dial.getActionItems().firstOrNull()
-                assertNotNull("the expanded menu has no actions", firstAction)
-                assertNotNull("the first action is not present in the view hierarchy",
-                    dial.findViewById<FabWithLabelView>(firstAction!!.getId())?.getFab())
-                dial.close()
-            }
-            idle()
-
-            onMain {
-                val dial = requireNotNull(activity.findViewById<SpeedDialView>(R.id.speedDial))
-                val overlay = requireNotNull(activity.findViewById<View>(R.id.speedDialOverlay))
-                val appBar = requireNotNull(activity.findViewById<View>(R.id.main_app_bar))
-                assertFalse("the speed dial did not close", dial.isOpen())
-                assertEquals(View.IMPORTANT_FOR_ACCESSIBILITY_AUTO,
-                    appBar.getImportantForAccessibility())
-                assertEquals(View.IMPORTANT_FOR_ACCESSIBILITY_NO, overlay.getImportantForAccessibility())
-                assertEquals(activity.getString(R.string.button_add), dial.getMainFab().contentDescription)
-            }
         } finally {
             DeviceTestSupport.finishActivities()
             DatabaseHelper.wipeDatabase(context)

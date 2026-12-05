@@ -32,17 +32,25 @@ class UiFeatureReachabilityTest(unittest.TestCase):
         self.assertIn('actions.onCycleTagRule', components)
         self.assertIn('onAdd = actions.onAddEntry', toolbar)
 
-    def test_android_alternate_tools_offer_the_same_secondary_callbacks_as_main(self):
+    def test_the_single_android_frame_supplies_every_secondary_callback(self):
+        # There is one tool surface on Android now (the shared tools bar), so the secondary
+        # callbacks it draws and the frame the Activity publishes must be the same set.
         main = (ANDROID / 'MainActivity.kt').read_text()
-        tools = main.split('private fun openVaultToolsDialog()', 1)[1].split('private fun launchBackupTool', 1)[0]
+        self.assertNotIn('openVaultToolsDialog', main)
         frame = main.split('view.render(published.state, VaultActions(', 1)[1].split(').guarded', 1)[0]
         secondary = set(re.findall(r'-> actions\.(on\w+)', (MODEL / 'VaultTools.kt').read_text()))
-        provided = lambda text: set(re.findall(r'\b(on\w+)\s*=', text)) & secondary
-        self.assertEqual(provided(frame), provided(tools))
+        provided = set(re.findall(r'\b(on\w+)\s*=', frame)) & secondary
+        # Android still has no hardware-unlock enrollment/removal/copy path at all, so the tools
+        # bar cannot offer those three rows there. Pinned as a set, so closing the gap is noticed.
+        # `onAutomaticBackup` configures itself in the settings page instead of the tools bar.
+        known_android_gaps = {'onEnrollHardwareUnlock', 'onRemoveHardwareUnlock', 'onHardwareCopy',
+                              'onAutomaticBackup'}
+        self.assertEqual(known_android_gaps, secondary - provided)
         for callback, destination in (('onOpenSettings', 'SettingsActivity::class.java'),
                                       ('onHardwareOath', 'HardwareKeyActivity::class.java')):
-            self.assertRegex(tools, callback + r'\s*=\s*\{[^\n]*' + re.escape(destination))
-        self.assertIn('VaultSession.isCurrent(generation)', tools)
+            self.assertRegex(frame, callback + r'\s*=\s*\{[^\n]*' + re.escape(destination))
+        publish = main.split('private fun publishComposeVault()', 1)[1].split('private fun toggleSharedTag', 1)[0]
+        self.assertIn('.guarded { VaultSession.isCurrent(generation)', publish)
 
     def test_android_settings_catalog_entries_have_dispatch_handlers(self):
         settings = (ANDROID / 'SettingsActivity.kt').read_text()

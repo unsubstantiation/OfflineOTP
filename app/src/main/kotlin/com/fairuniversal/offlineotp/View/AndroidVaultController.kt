@@ -1246,6 +1246,9 @@ class AndroidVaultController(
         notifyDataSetChanged()
     }
 
+    /** The category both the shared bar and the projection are showing. */
+    fun currentCategory(): EntryListPresentation.Category = presentation.selection().category
+
     fun setCategory(category: EntryListPresentation.Category) {
         clearFilter()
         presentation.setCategory(category)

@@ -40,20 +40,26 @@ class SharedUiFeedbackTest(unittest.TestCase):
         self.assertIn("if (!showCountdown && tokenVisible && !counterText.isNullOrEmpty())", code_branch)
         self.assertIn("text = counterText", code_branch)
 
-    def test_android_tools_share_groups_and_close_before_dispatch(self):
-        host = (ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt").read_text()
-        tools = host.split("class VaultToolsComposeView(", 1)[1]
-        self.assertIn("SharedVaultToolsDialog(", tools)
-        self.assertIn("vaultToolGroups(actions, strings)", tools)
-        self.assertLess(tools.index("onDismiss()"), tools.index("tool.invoke(actions)"))
+    def test_shared_tools_close_before_dispatch(self):
+        # One tool surface for all three hosts: the bar closes its sheet, then dispatches, so a
+        # native picker never opens behind an open menu. Android used to wrap this in a dialog.
+        dialog = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/"
+                          "SharedVaultToolsDialog.kt").read_text()
+        bar = dialog.split("fun SharedVaultToolsBar(", 1)[1].split("fun SharedVaultToolsDialog(", 1)[0]
+        self.assertIn("expanded = false\n                onSelectTool(key)", bar)
+        self.assertIn("groups.filter { it.items.isNotEmpty() }", bar)
+        self.assertNotIn("VaultToolsComposeView", (ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/"
+                                                          "offlineotp/ui/host/ComposeDialogViews.kt").read_text())
         self.assertIn("vaultToolGroups(actions, strings)", (UI / "VaultToolsBar.kt").read_text())
         main = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/MainActivity.kt").read_text()
-        self.assertIn("id == R.id.action_tools", main)
-        body = main.split("private fun openVaultToolsDialog()", 1)[1].split("private fun openStorageLocationDialog()", 1)[0]
-        self.assertIn("VaultSession.isCurrent(generation)", body)
-        self.assertIn("onExportArchives = { openArchiveExportDialog() }", body)
-        self.assertIn("onImportUri = { openUriImportDialog() }", body)
-        self.assertEqual(2, main.count("toolsPrompt?.dismiss()\n        toolsPrompt = null"))
+        # The hidden toolbar menu and the tools dialog it opened are gone: the shared tools bar is
+        # the only tool surface, and it dispatches the same callbacks through the guarded frame.
+        self.assertNotIn("id == R.id.action_tools", main)
+        self.assertNotIn("openVaultToolsDialog", main)
+        frame = main.split("view.render(published.state, VaultActions(", 1)[1].split("fun showEntryCategory", 1)[0]
+        self.assertIn("onExportArchives = { openArchiveExportDialog() }", frame)
+        self.assertIn("onImportUri = { openUriImportDialog() }", frame)
+        self.assertIn(".guarded { VaultSession.isCurrent(generation)", frame)
         self.assertEqual(2, main.count("storagePrompt?.dismiss()\n        storagePrompt = null"))
 
     def test_archive_tool_is_independent_of_csv_and_rechecks_reveal(self):
@@ -468,9 +474,13 @@ class SharedUiFeedbackTest(unittest.TestCase):
         main = (base / "MainActivity.kt").read_text()
         controller = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/View/AndroidVaultController.kt").read_text()
         self.assertIn("showControls = true", controller)
-        for view in ("main_app_bar", "speedDialScroll", "speedDialOverlay", "speedDial", "fab_main_layout"):
-            self.assertIn(f"findViewById<View>(R.id.{view})?.visibility = View.GONE", main)
-        self.assertIn("setDrawerLockMode(DrawerLayout.LOCK_MODE_LOCKED_CLOSED)", main)
+        # The native shell is deleted, not hidden: one frame, one Compose host, no second bar.
+        layout = (ROOT / "app/src/main/res/layout/activity_main.xml").read_text()
+        self.assertIn('android:id="@+id/cardList"', layout)
+        for view in ("main_app_bar", "speedDialScroll", "speedDialOverlay", "speedDial", "fab_main_layout",
+                     "entry_categories", "drawer_layout", "emptyListView"):
+            self.assertNotIn(f"R.id.{view}", main, view)
+            self.assertNotIn(f"@+id/{view}", layout, view)
         actions = main.split("view.render(published.state, VaultActions(", 1)[1].split("fun showEntryCategory", 1)[0]
         for callback in ("onOpenSettings", "onHardwareOath", "onLock", "onQueryChange", "onSelectCategory",
                          "onSelectSort", "onToggleTag", "onToggleUntagged", "onClearFilters"):

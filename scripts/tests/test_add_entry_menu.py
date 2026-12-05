@@ -1,119 +1,90 @@
-"""Static guards for the Android add menu; real layout and touch need instrumentation."""
+"""Guards for the add surface after the native menu was retired.
+
+The Android speed dial, its `menu_fab.xml`, the hidden toolbar menu and the native
+`Dialogs.ManualEntryDialog` are gone. The vault screen now shows the shared tools bar
+(`SharedVaultToolsBar`) over the shared entry form (`SharedManualEntryDialog`), and every action is
+a `VaultActions` callback the Activity builds once per published frame. These checks read text;
+they do not run Android or Compose.
+"""
 from pathlib import Path
+import re
 import unittest
 import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[2]
 RES = ROOT / "app/src/main/res"
-MAIN = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/MainActivity.kt"
-EDITOR = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Dialogs/ManualEntryDialog.kt"
+APP = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp"
+MAIN = APP / "Activities/MainActivity.kt"
+UI_MODEL = ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault"
+UI_FOUNDATION = ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault"
 ANDROID = "{http://schemas.android.com/apk/res/android}"
-APP = "{http://schemas.android.com/apk/res-auto}"
 
 
-class AddEntryMenuTest(unittest.TestCase):
-    def test_all_actions_have_distinct_icons_and_accessible_titles(self):
-        menu = ET.parse(RES / "menu/menu_fab.xml").getroot()
-        actions = {item.attrib[ANDROID + "id"]: item for item in menu.findall("item")}
-        expected = {
-            "@+id/fabEnterDetails": ("button_enter_details", "ic_edit_white"),
-            "@+id/fabAddSecureNote": ("button_add_secure_note", "ic_note_white"),
-            "@+id/fabAddSshKey": ("button_add_ssh_key", "ic_key_white"),
-            "@+id/fabImportPasswords": ("password_import", "ic_password_import_white"),
-            "@+id/fabExportPasswords": ("password_export_all", "ic_password_export_white"),
-            "@+id/fabImportThunderbird": ("thunderbird_import", "ic_email_import_white"),
-            "@+id/fabExportThunderbird": ("thunderbird_export", "ic_email_export_white"),
-            "@+id/fabImportLinScp": ("linscp_import", "ic_linscp_import_white"),
-            "@+id/fabExportLinScp": ("linscp_export", "ic_linscp_export_white"),
-            "@+id/fabAddEmail": ("email_add_title", "ic_email_white"),
-            "@+id/fabImportEmail": ("email_import", "ic_email_import_white"),
-            "@+id/fabExportEmail": ("email_export", "ic_email_export_white"),
-            "@+id/fabScanQRFromImage": ("button_qr_from_image", "ic_image_white"),
-            "@+id/fabScanQR": ("button_scan_qr", "ic_camera_white"),
-        }
-        self.assertEqual(set(expected), set(actions))
-        strings = {s.attrib["name"]: "".join(s.itertext())
-                   for s in ET.parse(RES / "values/strings_main.xml").getroot().findall("string")}
-        for action_id, (title, icon) in expected.items():
-            item = actions[action_id]
-            self.assertEqual("@string/" + title, item.attrib[ANDROID + "title"])
-            self.assertTrue(strings[title].strip(), title)
-            self.assertEqual("@drawable/" + icon, item.attrib[ANDROID + "icon"])
-            vector = ET.parse(RES / "drawable" / (icon + ".xml")).getroot()
-            self.assertEqual("vector", vector.tag)
-        self.assertEqual("Add secure note", strings["button_add_secure_note"])
-        self.assertEqual("Add key", strings["button_add_ssh_key"])
-
-    def test_action_routes_keep_the_session_guard_and_qr_paths(self):
-        main = MAIN.read_text(encoding="utf-8")
-        actions = main[main.index("dial.setOnActionSelectedListener"):
-                       main.index("dial.setOnChangeListener")]
-        self.assertLess(actions.index("if (VaultSession.getKey() == null)"),
-                        actions.index("val actionId"))
-        for action_id, target in {
-            "fabAddSecureNote": r"showSharedCreation\(Entry\.OTPType\.NOTE\)",
-            "fabAddSshKey": r"showSharedCreation\(Entry\.OTPType\.SSH_KEY\)",
-            "fabImportPasswords": r"choosePasswordImport\(\)",
-            "fabExportPasswords": r"requestPasswordCsvExport\(null\)",
-            "fabImportThunderbird": r"chooseThunderbirdImport\(\)",
-            "fabExportThunderbird": r"chooseThunderbirdExport\(\)",
-            "fabImportLinScp": r"chooseLinScpImport\(\)",
-            "fabExportLinScp": r"chooseLinScpExport\(\)",
-            "fabAddEmail": r"adapter\?\.openEmailCreation\(\)",
-            "fabImportEmail": r"chooseEmailImport\(\)",
-            "fabExportEmail": r"chooseEmailExport\(\)",
-            "fabEnterDetails": r"showSharedCreation\(\)",
-            "fabScanQR": r"scanQRCode\(\)",
-            "fabScanQRFromImage": r"showOpenFileSelector\(Constants\.INTENT_MAIN_QR_OPEN_IMAGE\)",
-        }.items():
-            self.assertRegex(actions, rf"actionId == R\.id\.{action_id}\)\s*{target}")
-
-    def test_type_preselection_reuses_editor_without_changing_edit_path(self):
-        editor = EDITOR.read_text(encoding="utf-8")
-        self.assertIn("showEditor(callingActivity, settings, adapter, null, null, type)", editor)
-        self.assertIn("showEditor(callingActivity, settings, adapter, oldEntry, updateCallback, null)", editor)
-        self.assertRegex(editor, r"if \(isNewEntry && initialType != null\)\s*"
-                                 r"typeInput\.setSelection\(typeAdapter\.getPosition\(initialType\)\)")
-        self.assertIn("activeDialog?.dismiss()", editor)
-        for field in ("secretInput", "sshPublicInput", "otpUriInput"):
-            self.assertIn(field + '.setText("")', editor)
-        adapter = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/View/AndroidVaultController.kt")
-        self.assertIn("ManualEntryDialog.dismissActive()", adapter.read_text(encoding="utf-8"))
-
-    def test_menu_is_bottom_anchored_scrollable_and_above_overlay(self):
+class AddEntrySurfaceTest(unittest.TestCase):
+    def test_the_vault_frame_holds_only_the_shared_screen(self):
         root = ET.parse(RES / "layout/activity_main.xml").getroot()
-        scroll = root.find("ScrollView")
-        self.assertIsNotNone(scroll)
-        self.assertEqual("@+id/speedDialScroll", scroll.attrib[ANDROID + "id"])
-        self.assertEqual("wrap_content", scroll.attrib[ANDROID + "layout_height"])
-        self.assertEqual("bottom|end", scroll.attrib[ANDROID + "layout_gravity"])
-        self.assertEqual("@dimen/sd_open_elevation", scroll.attrib[ANDROID + "elevation"])
-        self.assertEqual("vertical", scroll.attrib[ANDROID + "scrollbars"])
-        self.assertEqual("false", scroll.attrib[ANDROID + "fadeScrollbars"])
-        self.assertEqual("com.leinardi.android.speeddial.SpeedDialView$SnackbarBehavior",
-                         scroll.attrib[APP + "layout_behavior"])
-        dial = scroll.find("com.leinardi.android.speeddial.SpeedDialView")
-        self.assertIsNotNone(dial)
-        self.assertEqual("@+id/speedDial", dial.attrib[ANDROID + "id"])
-        self.assertEqual("@id/speedDialOverlay", dial.attrib[APP + "sdOverlayLayout"])
-
+        self.assertEqual("FrameLayout", root.tag)
+        self.assertEqual("@+id/cardList", root.attrib[ANDROID + "id"])
+        self.assertEqual([], list(root), "the frame must not gain a second view tree")
+        for removed in ("menu/menu_fab.xml", "menu/menu_main.xml", "layout/component_tags.xml"):
+            self.assertFalse((RES / removed).exists(), removed)
         main = MAIN.read_text(encoding="utf-8")
-        prepare = main[main.index("private fun prepareExpandedSpeedDial"):
-                       main.index("private fun restoreSortMode")]
-        self.assertIn("observer.removeOnGlobalLayoutListener(this)", prepare)
-        self.assertIn("currentObserver.removeOnGlobalLayoutListener(this)", prepare)
-        self.assertIn("if (dial.isOpen())", prepare)
-        self.assertLess(prepare.index("scroll.scrollTo(0, dial.height)"),
-                        prepare.index("focusFirstSpeedDialAction(dial)"))
+        for native in ("SpeedDialView", "TabLayout", "DrawerLayout", "setSupportActionBar",
+                       "R.menu.menu_fab", "R.menu.menu_main"):
+            self.assertNotIn(native, main, native)
 
-    def test_direct_paths_and_small_viewport_have_device_coverage(self):
-        path = ROOT / "app/src/androidTest/kotlin/com/fairuniversal/offlineotp/AddEntryMenuDeviceTest.kt"
-        test = path.read_text(encoding="utf-8")
-        for expected in ("directActionsValidateSaveAndRelockWithoutChangingManualEntry",
-                         "shortAddMenuScrollsAllActionsAndReceivesTouchesAboveOverlay",
-                         "DatabaseHelper.readVault", "VaultSession.lock()", "getGlobalVisibleRect",
-                         "activity.dispatchTouchEvent", "32 * 1024 + 1", '"🔐".repeat(198)'):
-            self.assertIn(expected, test)
+    def test_the_shared_tool_bar_owns_the_add_and_import_actions(self):
+        tools = (UI_MODEL / "VaultTools.kt").read_text(encoding="utf-8")
+        # One ordered catalogue feeds the bar on Android and desktop; the add menu duplicated it.
+        for tool in ("IMPORT_URI", "IMPORT_PASSWORDS", "IMPORT_EMAIL", "IMPORT_THUNDERBIRD",
+                     "IMPORT_LINSCP", "EXPORT_PASSWORDS", "EXPORT_EMAIL", "EXPORT_THUNDERBIRD",
+                     "EXPORT_LINSCP", "EXPORT_ENCRYPTED", "RESTORE_ENCRYPTED"):
+            self.assertIn(tool, tools, tool)
+        bar = (UI_FOUNDATION / "SharedVaultToolsDialog.kt").read_text(encoding="utf-8")
+        self.assertIn("fun SharedVaultToolsBar(", bar)
+        self.assertIn("fun SharedVaultToolsDialog(", bar)
+        adapter = (ROOT / "ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultToolsBar.kt").read_text()
+        self.assertIn("VaultTool.available(actions)", adapter)
+        self.assertIn("SharedVaultToolsBar(", adapter)
+
+    def test_every_action_is_wired_once_and_stays_behind_the_session_guard(self):
+        main = MAIN.read_text(encoding="utf-8")
+        frame = main.split("view.render(published.state, VaultActions(", 1)[1].split("fun showEntryCategory", 1)[0]
+        for callback in ("onAddEntry", "onImportUri", "onImportPasswords", "onImportEmail",
+                         "onImportThunderbird", "onImportLinScp", "onExportEncrypted",
+                         "onRestoreEncrypted", "onExportArchives", "onExportPasswords",
+                         "onExportEmail", "onExportThunderbird", "onExportLinScp", "onLock"):
+            self.assertIn(callback + " =", frame, callback)
+        self.assertIn(".guarded { VaultSession.isCurrent(generation)", frame)
+        # The QR paths survived: both the intent actions and the URI dialog still reach them.
+        for path in ("INTENT_SCAN_QR -> scanQRCode()",
+                     "INTENT_IMPORT_QR -> showOpenFileSelector(Constants.INTENT_MAIN_QR_OPEN_IMAGE)"):
+            self.assertIn(path, main, path)
+        dialog = main.split("private fun openUriImportDialog()", 1)[1].split("private fun ", 1)[0]
+        self.assertIn("onChooseImage", dialog)
+        self.assertIn("scanQRCode()", dialog)
+
+    def test_the_entry_form_is_the_shared_one(self):
+        self.assertTrue((UI_FOUNDATION / "SharedManualEntryDialog.kt").exists())
+        form = (UI_FOUNDATION / "SharedManualEntryDialog.kt").read_text(encoding="utf-8")
+        self.assertIn("fun SharedManualEntryDialog(", form)
+        # The size limits the native editor spelled itself are the shared bounds now.
+        bounds = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/"
+                  "PortableInputBounds.kt").read_text(encoding="utf-8")
+        self.assertIn("MAX_NOTE_CHARACTERS: Int = 200", bounds)
+        self.assertIn("PortableInputBounds.MAX_NOTE_CHARACTERS", form)
+        host = (ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/vault/"
+                "VaultComposeView.kt").read_text(encoding="utf-8")
+        self.assertIn("fun showEntryEditor(", host)
+        self.assertIn("clearEntryEditor()", host)
+
+    def test_no_device_test_drives_a_retired_add_menu(self):
+        tests = ROOT / "app/src/androidTest/kotlin/com/fairuniversal/offlineotp"
+        self.assertFalse((tests / "AddEntryMenuDeviceTest.kt").exists())
+        for path in tests.glob("*.kt"):
+            text = path.read_text(encoding="utf-8")
+            self.assertNotIn("SpeedDialView", text, path.name)
+            self.assertNotIn("R.id.speedDial", text, path.name)
 
 
 if __name__ == "__main__":

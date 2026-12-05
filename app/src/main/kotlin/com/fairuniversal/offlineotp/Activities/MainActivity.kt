@@ -26,7 +26,6 @@ import com.fairuniversal.offlineotp.ui.AndroidSharedPasswordImportStrings
 import com.fairuniversal.offlineotp.ui.AndroidLinScpExportStrings
 import com.fairuniversal.offlineotp.ui.AndroidLinScpImportStrings
 import com.fairuniversal.offlineotp.ui.AndroidVaultStrings
-import com.fairuniversal.offlineotp.ui.host.VaultToolsComposeView
 import com.fairuniversal.offlineotp.ui.host.StorageLocationComposeView
 import com.fairuniversal.offlineotp.ui.host.ArchiveExportComposeView
 import com.fairuniversal.offlineotp.ui.host.AutoLockComposeView
@@ -41,7 +40,6 @@ import com.fairuniversal.offlineotp.ui.host.PasswordChangeComposeView
 import com.fairuniversal.offlineotp.ui.host.PasswordExportComposeView
 import com.fairuniversal.offlineotp.ui.host.PasswordImportComposeView
 import com.fairuniversal.offlineotp.ui.host.UriImportComposeView
-import android.animation.ObjectAnimator
 import android.app.KeyguardManager
 import android.content.ActivityNotFoundException
 import android.content.Intent
@@ -51,34 +49,14 @@ import android.os.Bundle
 import com.fairuniversal.offlineotp.Utilities.AppPreferences
 import android.provider.Settings as AndroidSettings
 import android.text.TextUtils
-import android.view.KeyEvent
-import android.view.Menu
-import android.view.MenuItem
 import android.view.View
-import android.view.ViewTreeObserver
-import android.view.accessibility.AccessibilityNodeInfo
-import android.view.animation.LinearInterpolator
-import android.widget.AdapterView
-import android.widget.CheckedTextView
-import android.widget.ListView
-import android.widget.ProgressBar
-import android.widget.ScrollView
-import android.widget.TextView
 import android.widget.Toast
 
-import androidx.appcompat.app.ActionBarDrawerToggle
-import androidx.appcompat.widget.SearchView
-import androidx.appcompat.widget.Toolbar
-import androidx.core.view.GravityCompat
-import androidx.drawerlayout.widget.DrawerLayout
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
 
 import com.google.zxing.integration.android.IntentIntegrator
-import com.google.android.material.tabs.TabLayout
-import com.leinardi.android.speeddial.FabWithLabelView
-import com.leinardi.android.speeddial.SpeedDialView
 
 import com.fairuniversal.offlineotp.Database.Entry
 import com.fairuniversal.offlineotp.R
@@ -138,11 +116,10 @@ import java.util.Locale
 import javax.crypto.SecretKey
 import com.fairuniversal.offlineotp.domain.AccountName
 
-/** Main screen displaying the OTP entry list, search, tag drawer, and authentication flow. */
+/** Main screen hosting the shared vault Compose screen and the authentication flow. */
 open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceChangeListener {
 
     private var adapter: AndroidVaultController? = null
-    private var speedDial: SpeedDialView? = null
     private var passwordImportPending = false
     private var passwordImportBytes: ByteArray? = null
     private var passwordImportPreview: List<Entry>? = null
@@ -164,7 +141,6 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
     private var thunderbirdExportGeneration: Long = -1L
     private var thunderbirdExportSelectionDialog: ComposeDialogHost? = null
     private var passwordExportPrompt: ComposeDialogHost? = null
-    private var toolsPrompt: ComposeDialogHost? = null
     private var storagePrompt: ComposeDialogHost? = null
     private var usedTokensPrompt: ComposeDialogHost? = null
     private var uriImportPrompt: ComposeDialogHost? = null
@@ -177,8 +153,6 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
     private var linScpPendingUri: Uri? = null
     private var linScpExportPending: ByteArray? = null
     private var linScpExportGeneration: Long = -1L
-    private var sortMenu: MenuItem? = null
-    private var searchMenu: MenuItem? = null
     private var composeVaultView: VaultComposeView? = null
     private var composeVaultGeneration: Long = -1L
     private var composeVaultAppearance: VaultAppearance? = null
@@ -199,19 +173,12 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
     private val processObserver = ProcessLifecycleObserver()
 
     private var recreateActivity = false
-    private var focusSearchOnCreate = false
 
     private var screenTimers: ScreenTimerController? = null
 
-    private var tagsDrawerLayout: DrawerLayout? = null
-    private var tagsDrawerListView: ListView? = null
     private var tagsDrawerAdapter: TagsAdapter? = null
-    private var tagsToggle: ActionBarDrawerToggle? = null
     private var filterString: String? = null
 
-    private var progressBar: ProgressBar? = null
-    private var emptyListView: TextView? = null
-    private var timeoutAnimator: ObjectAnimator? = null
 
     private fun scanQRCode() {
         IntentIntegrator(this)
@@ -351,8 +318,6 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
         thunderbirdExportSelectionDialog = null
         passwordExportPrompt?.dismiss()
         passwordExportPrompt = null
-        toolsPrompt?.dismiss()
-        toolsPrompt = null
         storagePrompt?.dismiss()
         storagePrompt = null
         usedTokensPrompt?.dismiss()
@@ -446,46 +411,6 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
         pendingBackupReplace = false
     }
 
-    /** Keep TalkBack traversal inside the expanded add menu and restore it when it closes. */
-    private fun setSpeedDialAccessibility(menuOpen: Boolean) {
-        val backgroundImportance = if (menuOpen) View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
-            else View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
-        findViewById<View>(R.id.main_app_bar)?.setImportantForAccessibility(backgroundImportance)
-        findViewById<View>(R.id.main_content)?.setImportantForAccessibility(backgroundImportance)
-
-        val overlay = findViewById<View>(R.id.speedDialOverlay) ?: return
-        overlay.setImportantForAccessibility(if (menuOpen)
-            View.IMPORTANT_FOR_ACCESSIBILITY_YES else View.IMPORTANT_FOR_ACCESSIBILITY_NO)
-        overlay.contentDescription = if (menuOpen) getString(R.string.button_close_menu) else null
-    }
-
-    /** Request accessibility focus on the first visible action when the menu expands. */
-    private fun focusFirstSpeedDialAction(dial: SpeedDialView) {
-        val firstActionId = dial.getActionItems().firstOrNull()?.getId() ?: return
-        val actionButton = dial.findViewById<FabWithLabelView>(firstActionId)?.getFab() ?: return
-        actionButton.performAccessibilityAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null)
-    }
-
-    /** Anchor the main FAB at the bottom after expansion; shorter screens can scroll to the rest. */
-    private fun prepareExpandedSpeedDial(dial: SpeedDialView) {
-        val scroll = findViewById<ScrollView>(R.id.speedDialScroll) ?: return
-        val observer = scroll.viewTreeObserver
-        observer.addOnGlobalLayoutListener(object : ViewTreeObserver.OnGlobalLayoutListener {
-            override fun onGlobalLayout() {
-                // A detached view's observer can be replaced when it attaches, transferring
-                // this listener. Remove it from the current observer as well as the original.
-                val currentObserver = scroll.viewTreeObserver
-                if (currentObserver.isAlive) currentObserver.removeOnGlobalLayoutListener(this)
-                if (observer !== currentObserver && observer.isAlive)
-                    observer.removeOnGlobalLayoutListener(this)
-                if (dial.isOpen()) {
-                    scroll.scrollTo(0, dial.height)
-                    focusFirstSpeedDialAction(dial)
-                }
-            }
-        })
-    }
-
     private fun restoreSortMode() {
         val currentAdapter = adapter
         if (settings != null && currentAdapter != null) {
@@ -577,9 +502,6 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
 
         setContentView(R.layout.activity_main)
 
-        val toolbar = requireNotNull(findViewById<Toolbar>(R.id.toolbar))
-        setSupportActionBar(toolbar)
-
         AppPreferences.setDefaultValues(this, R.xml.preferences, false)
         settings!!.registerPreferenceChangeListener(this)
 
@@ -601,102 +523,21 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
             afterAuthentication()
         }
 
-        val dial = requireNotNull(findViewById<SpeedDialView>(R.id.speedDial))
-        speedDial = dial
-        dial.inflate(R.menu.menu_fab)
-
-        dial.getMainFab().contentDescription = getString(R.string.button_add)
-
-        dial.setOnActionSelectedListener { speedDialActionItem ->
-            if (VaultSession.getKey() == null) return@setOnActionSelectedListener false
-            val actionId = speedDialActionItem.getId()
-
-            if (actionId == R.id.fabScanQR)
-                scanQRCode()
-            else if (actionId == R.id.fabEnterDetails)
-                showSharedCreation()
-            else if (actionId == R.id.fabAddSecureNote)
-                showSharedCreation(Entry.OTPType.NOTE)
-            else if (actionId == R.id.fabAddSshKey)
-                showSharedCreation(Entry.OTPType.SSH_KEY)
-            else if (actionId == R.id.fabImportPasswords)
-                choosePasswordImport()
-            else if (actionId == R.id.fabExportPasswords)
-                requestPasswordCsvExport(null)
-            else if (actionId == R.id.fabImportThunderbird)
-                chooseThunderbirdImport()
-            else if (actionId == R.id.fabExportThunderbird)
-                chooseThunderbirdExport()
-            else if (actionId == R.id.fabImportLinScp)
-                chooseLinScpImport()
-            else if (actionId == R.id.fabExportLinScp)
-                chooseLinScpExport()
-            else if (actionId == R.id.fabAddEmail)
-                adapter?.openEmailCreation()
-            else if (actionId == R.id.fabImportEmail)
-                chooseEmailImport()
-            else if (actionId == R.id.fabExportEmail)
-                chooseEmailExport()
-            else if (actionId == R.id.fabScanQRFromImage)
-                showOpenFileSelector(Constants.INTENT_MAIN_QR_OPEN_IMAGE)
-
-            false
-        }
-
-        dial.setOnChangeListener(object : SpeedDialView.OnChangeListener {
-            override fun onMainActionSelected(): Boolean {
-                return false
-            }
-
-            override fun onToggleChanged(isOpen: Boolean) {
-                if (isOpen) {
-                    dial.getMainFab().contentDescription = getString(R.string.button_close_menu)
-                } else {
-                    dial.getMainFab().contentDescription = getString(R.string.button_add)
-                }
-                setSpeedDialAccessibility(isOpen)
-                if (isOpen) prepareExpandedSpeedDial(dial)
-            }
-        })
-        // SpeedDialView may restore its expanded state before this listener is installed.
-        setSpeedDialAccessibility(dial.isOpen())
-        if (dial.isOpen()) prepareExpandedSpeedDial(dial)
-
-        progressBar = requireNotNull(findViewById<ProgressBar>(R.id.progressBar))
-        emptyListView = requireNotNull(findViewById<TextView>(R.id.emptyListView))
-
         val drawerAdapter = TagsAdapter(this, HashMap<String, Boolean?>())
         tagsDrawerAdapter = drawerAdapter
         val cardAdapter = AndroidVaultController(this, drawerAdapter, object : AndroidVaultController.Changes {
-            override fun changed() { publishComposeVault(); hideProgressBar() }
+            override fun changed() { publishComposeVault() }
             override fun itemChanged(position: Int) = changed()
             override fun itemMoved(from: Int, to: Int) = changed()
             override fun itemRemoved(position: Int) = changed()
         })
         adapter = cardAdapter
-        val categories = requireNotNull(findViewById<TabLayout>(R.id.entry_categories))
-        listOf(R.string.tab_otp, R.string.tab_notes, R.string.tab_ssh_keys, R.string.tab_passwords, R.string.tab_email)
-            .forEach { categories.addTab(categories.newTab().setText(getString(it))) }
-        categories.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
-            override fun onTabSelected(tab: TabLayout.Tab) {
-                val category = EntryListPresentation.Category.entries.getOrNull(tab.position) ?: return
-                cardAdapter.setCategory(category)
-            }
-            override fun onTabUnselected(tab: TabLayout.Tab) = Unit
-            override fun onTabReselected(tab: TabLayout.Tab) = Unit
-        })
         val selectedCategory = savedInstanceState?.getInt("entry_category", 0) ?: 0
-        categories.getTabAt(selectedCategory)?.select()
-        cardAdapter.setCategory(EntryListPresentation.Category.entries.getOrElse(selectedCategory) { EntryListPresentation.Category.OTP })
+        cardAdapter.setCategory(EntryListPresentation.Category.entries.getOrElse(selectedCategory) {
+            EntryListPresentation.Category.OTP
+        })
         NotificationHelper.initializeNotificationChannels(this)
         restoreSortMode()
-
-        var durationScale = AndroidSettings.Global.getFloat(getContentResolver(),
-            AndroidSettings.Global.ANIMATOR_DURATION_SCALE, 0f)
-        if (durationScale == 0f)
-            durationScale = 1f
-
-        animatorDuration = (1000 / durationScale).toLong()
 
         cardAdapter.setCallback(object : AndroidVaultController.Callback {
             override fun onMoveEventStart() {
@@ -711,21 +552,10 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
         screenTimers = ScreenTimerController(HandlerTimerScheduler(), Runnable { renderTokenTick() },
             Runnable { authenticate(R.string.auth_msg_authenticate) })
 
-        setupDrawer()
-
         if (savedInstanceState != null) {
             setFilterString(savedInstanceState.getString("filterString", ""))
         }
 
-        // These views are retained only as compatibility engines; shared Compose owns the screen.
-        speedDial?.close()
-        setSpeedDialAccessibility(false)
-        findViewById<DrawerLayout>(R.id.drawer_layout)?.setDrawerLockMode(DrawerLayout.LOCK_MODE_LOCKED_CLOSED)
-        findViewById<View>(R.id.main_app_bar)?.visibility = View.GONE
-        findViewById<View>(R.id.speedDialScroll)?.visibility = View.GONE
-        findViewById<View>(R.id.speedDialOverlay)?.visibility = View.GONE
-        findViewById<View>(R.id.speedDial)?.visibility = View.GONE
-        findViewById<View>(R.id.fab_main_layout)?.visibility = View.GONE
     }
 
     private fun checkIntent() {
@@ -781,11 +611,6 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
         if (entry.hasNonDefaultTokenStep())
             lines.add(getString(R.string.security_import_period, entry.getTokenStepSeconds()))
         return lines.filter { it.isNotEmpty() }.joinToString("\n")
-    }
-
-    override fun onPostCreate(savedInstanceState: Bundle?) {
-        super.onPostCreate(savedInstanceState)
-        tagsToggle?.syncState()
     }
 
     // Controls for the updater background task
@@ -878,7 +703,8 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putString("filterString", filterString)
-        outState.putInt("entry_category", findViewById<TabLayout>(R.id.entry_categories)?.selectedTabPosition ?: 0)
+        outState.putInt("entry_category",
+            adapter?.currentCategory()?.ordinal ?: EntryListPresentation.Category.OTP.ordinal)
         outState.putBoolean("password_import_pending", passwordImportPending)
         outState.putString("password_export_name", passwordExportName)
         outState.putString("password_export_digest", passwordExportDigest)
@@ -909,8 +735,7 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
             val mode = settings!!.getSortMode()
             if (adapter?.getSortMode() != mode) {
                 adapter?.setSortMode(mode)
-                invalidateOptionsMenu()
-            }
+                }
         } else if (key == getString(R.string.settings_key_tap_single) ||
                 key == getString(R.string.settings_key_tap_double) ||
                 key == getString(R.string.settings_key_theme) ||
@@ -970,7 +795,6 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
                 if (key != null) adapter?.encryptionKey = key
                 else requireAuthentication = true
             }
-            invalidateOptionsMenu()
 
             if (recreateActivity) {
                 recreate()
@@ -1122,240 +946,11 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
         }
     }
 
-    private fun updateDynamicMenuItems(menu: Menu) {
-        val currentSettings = settings
-        menu.findItem(R.id.action_auto_lock)?.setVisible(currentSettings?.getAuthMethod() != AuthMethod.NONE)
-        menu.findItem(R.id.action_change_password)?.setVisible(
-            currentSettings?.getEncryption() == EncryptionType.PASSWORD &&
-                currentSettings.getAuthMethod() == AuthMethod.PASSWORD
-        )
-    }
-
-    override fun onCreateOptionsMenu(menu: Menu): Boolean {
-        getMenuInflater().inflate(R.menu.menu_main, menu)
-        updateDynamicMenuItems(menu)
-
-        sortMenu = requireNotNull(menu.findItem(R.id.menu_sort))
-
-        val currentAdapter = adapter
-        if (currentAdapter != null) {
-            val mode = currentAdapter.getSortMode()
-
-            if (mode == SortMode.UNSORTED) {
-                sortMenu?.setIcon(R.drawable.ic_sort_inverted_white)
-                menu.findItem(R.id.menu_sort_none)?.setChecked(true)
-            } else if (mode == SortMode.ISSUER) {
-                sortMenu?.setIcon(R.drawable.ic_sort_inverted_label_white)
-                menu.findItem(R.id.menu_sort_issuer)?.setChecked(true)
-            } else if (mode == SortMode.LABEL) {
-                sortMenu?.setIcon(R.drawable.ic_sort_inverted_label_white)
-                menu.findItem(R.id.menu_sort_label)?.setChecked(true)
-            } else if (mode == SortMode.LAST_USED) {
-                sortMenu?.setIcon(R.drawable.ic_sort_inverted_time_white)
-                menu.findItem(R.id.menu_sort_last_used)?.setChecked(true)
-            } else if (mode == SortMode.MOST_USED) {
-                sortMenu?.setIcon(R.drawable.ic_sort_inverted_time_white)
-                menu.findItem(R.id.menu_sort_most_used)?.setChecked(true)
-            }
-        }
-
-        val menuSearch = requireNotNull(menu.findItem(R.id.menu_search))
-        searchMenu = menuSearch
-        val searchView = menuSearch.getActionView() as SearchView
-        searchView.setOnQueryTextListener(object : SearchView.OnQueryTextListener {
-            override fun onQueryTextSubmit(query: String?): Boolean {
-                return false
-            }
-
-            override fun onQueryTextChange(newText: String?): Boolean {
-                setFilterString(newText ?: "")
-                return false
-            }
-        })
-
-        menuSearch.setOnActionExpandListener(object : MenuItem.OnActionExpandListener {
-            override fun onMenuItemActionExpand(menuItem: MenuItem): Boolean {
-                speedDial?.visibility = View.GONE
-                sortMenu?.setVisible(false)
-                return true
-            }
-
-            override fun onMenuItemActionCollapse(menuItem: MenuItem): Boolean {
-                speedDial?.visibility = View.VISIBLE
-
-
-                sortMenu?.setVisible(true)
-
-                return true
-            }
-        })
-
-        if (focusSearchOnCreate) {
-            menuSearch.expandActionView()
-            focusSearchOnCreate = false
-        }
-
-        return true
-    }
-
-    /** Expands the search view (deferred to the next menu creation if needed). */
-    private fun focusSearchMenu() {
-        val menu = searchMenu
-        if (menu != null)
-            menu.expandActionView()
-        else
-            focusSearchOnCreate = true
-    }
-
     /** Applies the search text, or the tag filter when the search is empty. */
     private fun setFilterString(newText: String) {
         val currentAdapter = adapter ?: return
         currentAdapter.setSearchQuery(newText)
         filterString = newText
-    }
-
-    override fun onOptionsItemSelected(item: MenuItem): Boolean {
-        val id = item.getItemId()
-
-        if (id == R.id.action_tools) {
-            openVaultToolsDialog()
-            return true
-        } else if (id == R.id.action_backup) {
-            val backupIntent = Intent(this, BackupActivity::class.java)
-            if (VaultSession.getKey() == null) return true
-            startActivityForResult(backupIntent, Constants.INTENT_MAIN_BACKUP)
-        } else if (id == R.id.action_hardware) {
-            if (VaultSession.getKey() == null) return true
-            startActivity(Intent(this, HardwareKeyActivity::class.java))
-            return true
-        } else if (id == R.id.action_card_display) {
-            if (VaultSession.getKey() == null) return true
-            openCardDisplayDialog()
-            return true
-        } else if (id == R.id.action_search_fields) {
-            if (VaultSession.getKey() == null) return true
-            openSearchFieldsDialog()
-            return true
-        } else if (id == R.id.action_auto_lock) {
-            if (VaultSession.getKey() == null) return true
-            openAutoLockDialog()
-            return true
-        } else if (id == R.id.action_change_password) {
-            if (VaultSession.getKey() == null) return true
-            openPasswordChangeDialog()
-            return true
-        } else if (id == R.id.action_settings) {
-            val settingsIntent = Intent(this, SettingsActivity::class.java)
-            if (VaultSession.getKey() == null) return true
-            startActivityForResult(settingsIntent, Constants.INTENT_MAIN_SETTINGS)
-        } else if (id == R.id.action_about) {
-            val aboutIntent = Intent(this, AboutActivity::class.java)
-            startActivity(aboutIntent)
-            return true
-        } else if (id == R.id.menu_sort_none) {
-            item.setChecked(true)
-            sortMenu?.setIcon(R.drawable.ic_sort_inverted_white)
-            saveSortMode(SortMode.UNSORTED)
-            if (adapter != null) {
-                adapter!!.setSortMode(SortMode.UNSORTED)
-            }
-        } else if (id == R.id.menu_sort_issuer) {
-            item.setChecked(true)
-            sortMenu?.setIcon(R.drawable.ic_sort_inverted_label_white)
-            saveSortMode(SortMode.ISSUER)
-            if (adapter != null) {
-                adapter!!.setSortMode(SortMode.ISSUER)
-            }
-        } else if (id == R.id.menu_sort_label) {
-            item.setChecked(true)
-            sortMenu?.setIcon(R.drawable.ic_sort_inverted_label_white)
-            saveSortMode(SortMode.LABEL)
-            if (adapter != null) {
-                adapter!!.setSortMode(SortMode.LABEL)
-            }
-        } else if (id == R.id.menu_sort_last_used) {
-            item.setChecked(true)
-            sortMenu?.setIcon(R.drawable.ic_sort_inverted_time_white)
-            saveSortMode(SortMode.LAST_USED)
-            if (adapter != null) {
-                adapter!!.setSortMode(SortMode.LAST_USED)
-            }
-            if (!settings!!.getUsedTokensDialogShown())
-                showUsedTokensDialog()
-        } else if (id == R.id.menu_sort_most_used) {
-            item.setChecked(true)
-            sortMenu?.setIcon(R.drawable.ic_sort_inverted_time_white)
-            saveSortMode(SortMode.MOST_USED)
-            if (adapter != null) {
-                adapter!!.setSortMode(SortMode.MOST_USED)
-            }
-            if (!settings!!.getUsedTokensDialogShown())
-                showUsedTokensDialog()
-        } else if (tagsToggle?.onOptionsItemSelected(item) == true) {
-            return true
-        }
-
-        return super.onOptionsItemSelected(item)
-    }
-
-    /** Only platform operations stay here; grouping and rendering belong to shared Compose. */
-    private fun openVaultToolsDialog() {
-        if (VaultSession.getKey() == null || isFinishing()) return
-        val generation = VaultSession.generation()
-        toolsPrompt?.dismiss()
-        var host: VaultToolsComposeView? = null
-        val closeHost = {
-            val h = host
-            if (toolsPrompt === h) toolsPrompt = null
-            h?.dismiss()
-            Unit
-        }
-        val actions = VaultActions(
-            onImportUri = { openUriImportDialog() },
-            onImportPasswords = { choosePasswordImport() },
-            onImportEmail = { chooseEmailImport() },
-            onImportThunderbird = { chooseThunderbirdImport() },
-            onImportLinScp = { chooseLinScpImport() },
-            onExportEncrypted = { launchBackupTool(Constants.INTENT_BACKUP_SAVE_DOCUMENT_CRYPT) },
-            onRestoreEncrypted = { launchBackupTool(Constants.INTENT_BACKUP_OPEN_DOCUMENT_CRYPT) },
-            onExportPreferences = { launchPreferencesTool(Constants.INTENT_SETTINGS_PREFERENCES_EXPORT) },
-            onImportPreferences = { launchPreferencesTool(Constants.INTENT_SETTINGS_PREFERENCES_IMPORT) },
-            onExportArchives = { openArchiveExportDialog() },
-            onExportPasswords = { requestPasswordCsvExport(null) },
-            onExportEmail = { chooseEmailExport() },
-            onExportThunderbird = { chooseThunderbirdExport() },
-            onExportLinScp = { chooseLinScpExport() },
-            onStorageLocation = { openStorageLocationDialog() },
-            onConfigureLayout = { openCardDisplayDialog() },
-            onConfigureSearchFields = { openSearchFieldsDialog() },
-            onConfigureAutoLock = if (settings!!.getAuthMethod() != AuthMethod.NONE) {
-                { openAutoLockDialog() }
-            } else null,
-            onChangePassword = { openPasswordChangeDialog() },
-            onToggleBackupTimestamp = {
-                val saved = AppPreferences.getDefaultSharedPreferences(this).edit()
-                    .putBoolean(getString(R.string.settings_key_backup_append_date_time),
-                        !settings!!.getIsAppendingDateTimeToBackups()).commit()
-                if (!saved) showVaultFeedback(R.string.backup_timestamp_save_failed)
-            },
-            onOpenAbout = { startActivity(Intent(this, AboutActivity::class.java)) },
-            onOpenSettings = { startActivityForResult(Intent(this, SettingsActivity::class.java), Constants.INTENT_MAIN_SETTINGS) },
-            onHardwareOath = { startActivity(Intent(this, HardwareKeyActivity::class.java)) }
-        ).guarded {
-            VaultSession.isCurrent(generation) && VaultSession.getKey() != null && !isFinishing()
-        }
-        host = VaultToolsComposeView(
-            this,
-            actions,
-            AndroidVaultStrings.of(this).copy(
-                backupTimestamp = AndroidVaultStrings.backupTimestamp(
-                    this, settings!!.getIsAppendingDateTimeToBackups()
-                )
-            ),
-            closeHost
-        )
-        toolsPrompt = host
-        host.show()
     }
 
     private fun launchBackupTool(action: Int) {
@@ -1454,12 +1049,7 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
                 } else {
                     recreateActivity = false
                     closeHost()
-                    hideProgressBar()
-                    if (settings!!.isHideGlobalTimeoutEnabled()) {
-                        timeoutAnimator?.cancel()
-                    } else {
-                        renderTokenTick()
-                    }
+                    renderTokenTick()
                     adapter?.notifyDataSetChanged()
                 }
             },
@@ -1740,132 +1330,6 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
         host.show()
     }
 
-    private fun setupDrawer() {
-        val drawerList = requireNotNull(findViewById<ListView>(R.id.tags_list_in_drawer))
-        tagsDrawerListView = drawerList
-        val drawerLayout = requireNotNull(findViewById<DrawerLayout>(R.id.drawer_layout))
-        tagsDrawerLayout = drawerLayout
-
-        val toggle = object : ActionBarDrawerToggle(this, drawerLayout, R.string.drawer_open, R.string.drawer_close) {
-            override fun onDrawerOpened(drawerView: View) {
-                super.onDrawerOpened(drawerView)
-
-                getSupportActionBar()?.setTitle(R.string.label_tags)
-
-                invalidateOptionsMenu()
-            }
-
-            override fun onDrawerClosed(view: View) {
-                super.onDrawerClosed(view)
-
-                getSupportActionBar()?.setTitle(R.string.app_name)
-
-                invalidateOptionsMenu()
-            }
-        }
-        tagsToggle = toggle
-
-        toggle.setDrawerIndicatorEnabled(true)
-        drawerLayout.addDrawerListener(toggle)
-
-        val noTagsButton = requireNotNull(findViewById<CheckedTextView>(R.id.no_tags_entries))
-        val allTagsButton = requireNotNull(findViewById<CheckedTextView>(R.id.all_tags_in_drawer))
-        val drawerAdapter = requireNotNull(tagsDrawerAdapter)
-
-        allTagsButton.setOnClickListener { view ->
-            val checkedTextView = view as CheckedTextView
-            checkedTextView.isChecked = !checkedTextView.isChecked
-
-            settings!!.setAllTagsToggle(checkedTextView.isChecked)
-
-            for (i in 0 until drawerList.childCount) {
-                val childCheckBox = drawerList.getChildAt(i) as CheckedTextView
-                childCheckBox.isChecked = checkedTextView.isChecked
-            }
-
-            for (tag in drawerAdapter.getTags()) {
-                drawerAdapter.setTagState(tag, checkedTextView.isChecked)
-                settings!!.setTagToggle(tag, checkedTextView.isChecked)
-            }
-
-            if (checkedTextView.isChecked &&
-                    settings!!.getTagFunctionality() == Constants.TagFunctionality.SINGLE &&
-                    !noTagsButton.isChecked) {
-                noTagsButton.isChecked = true
-                settings!!.setNoTagsToggle(true)
-            }
-
-            if (checkedTextView.isChecked) {
-                adapter?.filterByTags(drawerAdapter.getActiveTags())
-            } else {
-                adapter?.filterByTags(ArrayList())
-            }
-        }
-        allTagsButton.isChecked = settings!!.getAllTagsToggle()
-
-        noTagsButton.setOnClickListener { view ->
-            val checkedTextView = view as CheckedTextView
-            checkedTextView.isChecked = !checkedTextView.isChecked
-
-            if (settings!!.getTagFunctionality() == Constants.TagFunctionality.SINGLE) {
-                checkedTextView.isChecked = true
-                allTagsButton.isChecked = false
-                settings!!.setAllTagsToggle(false)
-
-                for (tag in drawerAdapter.getTags()) {
-                    settings!!.setTagToggle(tag, false)
-                    drawerAdapter.setTagState(tag, false)
-                }
-            }
-
-            settings!!.setNoTagsToggle(checkedTextView.isChecked)
-            adapter?.filterByTags(drawerAdapter.getActiveTags())
-        }
-        noTagsButton.isChecked = settings!!.getNoTagsToggle()
-
-        drawerList.adapter = drawerAdapter
-        drawerList.onItemClickListener = AdapterView.OnItemClickListener { _, view, position, _ ->
-            val checkedTextView = view as CheckedTextView
-            // The row text carries the entry count (#994, "tag (3)"), so the clicked tag is
-            // resolved by position; parsing the text stored a toggle for a tag that does not exist
-            // and left the filter unchanged.
-            val tag = drawerAdapter.getItem(position) ?: return@OnItemClickListener
-
-            if (settings!!.getTagFunctionality() == Constants.TagFunctionality.SINGLE) {
-                allTagsButton.isChecked = false
-                settings!!.setAllTagsToggle(false)
-                noTagsButton.isChecked = false
-                settings!!.setNoTagsToggle(false)
-
-                for (tag in drawerAdapter.getTags()) {
-                    settings!!.setTagToggle(tag, false)
-                    drawerAdapter.setTagState(tag, false)
-                }
-                checkedTextView.isChecked = true
-            } else {
-                checkedTextView.isChecked = !checkedTextView.isChecked
-            }
-
-            settings!!.setTagToggle(tag, checkedTextView.isChecked)
-            drawerAdapter.setTagState(tag, checkedTextView.isChecked)
-
-            if (!checkedTextView.isChecked) {
-                allTagsButton.isChecked = false
-                settings!!.setAllTagsToggle(false)
-            }
-
-            if (settings!!.getTagFunctionality() != Constants.TagFunctionality.SINGLE &&
-                    drawerAdapter.allTagsActive()) {
-                allTagsButton.isChecked = true
-                settings!!.setAllTagsToggle(true)
-            }
-
-            adapter?.filterByTags(drawerAdapter.getActiveTags())
-        }
-
-        adapter?.filterByTags(drawerAdapter.getActiveTags())
-    }
-
     /** Rebuilds the tag drawer after entries were added or removed. */
     fun refreshTags() {
         val drawerAdapter = tagsDrawerAdapter ?: return
@@ -1915,20 +1379,6 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
 
     /** Rendering stays in the Activity; scheduling and teardown do not. */
     private fun renderTokenTick() {
-        if (!settings!!.isHideGlobalTimeoutEnabled()) {
-            val progress = (TokenCalculator.TOTP_DEFAULT_PERIOD -
-                    (System.currentTimeMillis() / 1000) % TokenCalculator.TOTP_DEFAULT_PERIOD).toInt()
-            val bar = progressBar
-            if (bar != null) {
-                bar.progress = progress * 100
-                timeoutAnimator?.cancel()
-                val animation = ObjectAnimator.ofInt(bar, "progress", (progress - 1) * 100)
-                animation.setDuration(animatorDuration)
-                animation.setInterpolator(LinearInterpolator())
-                timeoutAnimator = animation
-                animation.start()
-            }
-        }
         adapter?.updateTimeBasedTokens()
         publishComposeVault()
     }
@@ -2008,10 +1458,7 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
             onHardwareOath = { startActivity(Intent(this, HardwareKeyActivity::class.java)) },
             onLock = { authenticate(R.string.auth_msg_authenticate) },
             onQueryChange = { setFilterString(it) },
-            onSelectCategory = { category ->
-                findViewById<TabLayout>(R.id.entry_categories)?.getTabAt(category.ordinal)?.select()
-                controller.setCategory(category)
-            },
+            onSelectCategory = { category -> controller.setCategory(category) },
             onSelectSort = {
                 saveSortMode(it); controller.setSortMode(it)
                 if ((it == SortMode.LAST_USED || it == SortMode.MOST_USED) && !settings!!.getUsedTokensDialogShown()) showUsedTokensDialog()
@@ -2068,10 +1515,10 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
     }
 
     fun showEntryCategory(entry: Entry) {
-        // One mapping for both clients: the tab strip and the projection are built from the same
-        // category list, so a new entry kind lands in its tab without a second lookup table.
-        val category = EntryListPresentation.categoryOf(entry)
-        findViewById<TabLayout>(R.id.entry_categories)?.getTabAt(category.ordinal)?.select()
+        // One mapping for both clients: the shared category bar and the projection are built from
+        // the same category list, so a new entry kind lands in its category without a second
+        // lookup table.
+        adapter?.setCategory(EntryListPresentation.categoryOf(entry))
     }
 
     private fun chooseEmailImport() {
@@ -2213,7 +1660,7 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
             val result = adapter?.importEntries(incoming)
             if (result == null) throw IllegalStateException("Vault unavailable")
             showVaultFeedback(R.string.email_import_success, generation)
-            findViewById<TabLayout>(R.id.entry_categories)?.getTabAt(EntryListPresentation.Category.EMAILS.ordinal)?.select()
+            adapter?.setCategory(EntryListPresentation.Category.EMAILS)
         } catch (error: Exception) {
             incoming.forEach { it.destroy() }
             throw error
@@ -2375,7 +1822,7 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
                         }
                         cleanup()
                         showVaultFeedback(R.string.password_import_success, generation)
-                        findViewById<TabLayout>(R.id.entry_categories)?.getTabAt(EntryListPresentation.Category.PASSWORDS.ordinal)?.select()
+                        adapter?.setCategory(EntryListPresentation.Category.PASSWORDS)
                         outcome != null
                     } catch (_: Exception) {
                         false // The shared import form renders the retry failure.
@@ -2453,7 +1900,7 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
                         throw IllegalStateException()
                     }
                     showVaultFeedback(R.string.thunderbird_import_success, generation)
-                    findViewById<TabLayout>(R.id.entry_categories)?.getTabAt(EntryListPresentation.Category.EMAILS.ordinal)?.select()
+                    adapter?.setCategory(EntryListPresentation.Category.EMAILS)
                 } catch (_: Exception) {
                     showVaultFeedback(R.string.thunderbird_import_failed, generation)
                 }
@@ -2637,7 +2084,7 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
                     if (result != null) {
                         showVaultFeedback(R.string.linscp_import_success, generation)
                         val category = if (hasKeys) EntryListPresentation.Category.SSH_KEYS else EntryListPresentation.Category.PASSWORDS
-                        findViewById<TabLayout>(R.id.entry_categories)?.getTabAt(category.ordinal)?.select()
+                        adapter?.setCategory(category)
                         null
                     } else "Could not save the selected entries. Check storage and try again."
                 }
@@ -3415,24 +2862,6 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
         }
     }
 
-    public override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
-        if (keyCode == KeyEvent.KEYCODE_BACK) {
-            if (speedDial?.isOpen() == true) {
-                speedDial?.close()
-                return true
-            }
-
-            if (tagsDrawerLayout?.isDrawerOpen(GravityCompat.START) == true) {
-                tagsDrawerLayout?.closeDrawer(GravityCompat.START)
-                return true
-            }
-
-            return super.onKeyDown(keyCode, event)
-        }
-
-        return super.onKeyDown(keyCode, event)
-    }
-
     override fun onDestroy() {
         clearVaultFeedbackTimer()
         dismissPendingImport()
@@ -3453,8 +2882,6 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
         thunderbirdExportSelectionDialog = null
         passwordExportPrompt?.dismiss()
         passwordExportPrompt = null
-        toolsPrompt?.dismiss()
-        toolsPrompt = null
         storagePrompt?.dismiss()
         storagePrompt = null
         usedTokensPrompt?.dismiss()
@@ -3472,8 +2899,6 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
         passwordChangePrompt = null
         vaultUnavailablePrompt?.dismiss()
         vaultUnavailablePrompt = null
-        timeoutAnimator?.cancel()
-        timeoutAnimator = null
         settings!!.unregisterPreferenceChangeListener(this)
         ProcessLifecycleOwner.get().lifecycle.removeObserver(processObserver)
         adapter?.lockEntries()
@@ -3488,17 +2913,6 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
             VaultSession.lock()
         }
         super.onDestroy()
-    }
-
-    /**
-     * Hides the progress bar (also when the global timeout is turned off) and shows the
-     * "how to add tokens" hint while the list is empty.
-     */
-    private fun hideProgressBar() {
-        val itemCount = adapter?.getItemCount() ?: 0
-        progressBar?.visibility =
-            if (settings!!.isHideGlobalTimeoutEnabled() || itemCount <= 0) View.GONE else View.VISIBLE
-        emptyListView?.visibility = View.GONE // Empty states are part of the shared frame.
     }
 
     override fun shouldDestroyOnScreenOff(): Boolean {
