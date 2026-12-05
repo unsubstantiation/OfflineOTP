@@ -1170,14 +1170,33 @@ private class SettingsFixture(fixtureContext: SettingsContext = SettingsContext(
 
 /** The intro wizard, with the protected lifecycle method the platform calls for the check. */
 private class IntroWizard : IntroScreenActivity() {
-    private val pager = ViewPager()
-    @Suppress("UNCHECKED_CAST")
-    override fun <T : View> findViewById(id: Int): T? =
-        if (id == com.heinrichreimersoftware.materialintro.R.id.mi_pager) pager as T else null
     fun createWizard() {
         onCreate(null)
     }
 }
+
+/** Step content for the shared wizard checks; the wording is irrelevant to the guards. */
+private fun wizardStrings() = com.fairuniversal.offlineotp.ui.host.SetupWizardStrings(
+    welcomeTitle = "Welcome", welcomeDescription = "Welcome description",
+    encryptionTitle = "Encryption", encryptionDescription = "Encryption description",
+    encryptionChoice = "Password", encryptionChoiceDescription = "Password description",
+    authTitle = "Authentication", authDescription = "Authentication description",
+    authChoices = listOf("None", "Password", "Device"), authEnabledChoices = setOf(1),
+    passwordRequired = true, passwordLabel = "Password", confirmationLabel = "Confirm",
+    syncTitle = "Backup", syncDescription = "Backup description", syncStatus = "Disabled",
+    createLabel = "Create", restoreLabel = "Restore",
+    completionTitle = "Choose", completionMessage = "Choose a step",
+    progressTitle = "Working", progressMessage = "Working description",
+    failedTitle = "Failed", doneTitle = "Done", doneMessage = "Done description")
+
+/** A shared wizard wired to the given callbacks, as the intro activity wires it. */
+private fun setupWizard(
+    validate: (Int, String, String) -> String? = { _, _, _ -> null },
+    finish: () -> Unit = {},
+    create: (Int, String, Boolean) -> Unit = { _, _, _ -> },
+    restore: () -> Unit = {}
+) = com.fairuniversal.offlineotp.ui.host.SetupWizardComposeView(android.app.Activity(), wizardStrings(),
+    com.fairuniversal.offlineotp.ui.unlock.SharedSetupStrings(), "Back", "Next", validate, finish, create, restore)
 
 /** An inflated entry card: scripted children per id, so the card binding can be observed. */
 private class CardRoot : View() {
@@ -6409,25 +6428,6 @@ fun main() {
     }
 
 
-    check("a completed intro slide keeps the finish button enabled after it is recreated") {
-        val finished = IntroScreenActivity.IntroFinishedFragment()
-        expect(!finished.canGoForward(), { "a new finish slide must not be completable" })
-        finished.restoreCompletedSetup()
-        expect(finished.canGoForward(), { "restoring a completed setup must enable finish" })
-        val saved = android.os.Bundle()
-        finished.onSaveInstanceState(saved)
-        val restored = IntroScreenActivity.IntroFinishedFragment()
-        restored.onCreate(saved)
-        expect(restored.canGoForward(),
-                { "the pager-restored finish slide must stay completable without the activity field" })
-        val blank = android.os.Bundle()
-        val fresh = IntroScreenActivity.IntroFinishedFragment()
-        fresh.onSaveInstanceState(blank)
-        val stillFresh = IntroScreenActivity.IntroFinishedFragment()
-        stillFresh.onCreate(blank)
-        expect(!stillFresh.canGoForward(), { "an unfinished slide must not become completable" })
-    }
-
     check("a phone copy is armed to expire and never erases another app's clip") {
         // The rule itself is :core ExpiringClipboard; this proves the phone is wired to it, which a
         // source guard alone could not show.
@@ -6467,21 +6467,6 @@ fun main() {
                 { "enabling screenshots must clear FLAG_SECURE" })
         expect(allowed.flagCalls.none { it.first == WindowManager.LayoutParams.FLAG_SECURE },
                 { "enabling screenshots must not set FLAG_SECURE" })
-    }
-
-    check("intro slide fragments expose public no-arg constructors for Android recreation") {
-        for (fragmentType in listOf(
-            IntroScreenActivity.EncryptionFragment::class.java,
-            IntroScreenActivity.AuthenticationFragment::class.java,
-            IntroScreenActivity.AndroidSyncFragment::class.java,
-            IntroScreenActivity.IntroFinishedFragment::class.java
-        )) {
-            val noArg = fragmentType.getConstructor()
-            expect(Modifier.isPublic(noArg.modifiers),
-                    { "${fragmentType.simpleName} no-arg constructor must be public" })
-            val instance = noArg.newInstance()
-            expect(instance != null, { "failed to instantiate ${fragmentType.simpleName}()" })
-        }
     }
 
     check("hardware discovery discards late worker results and releases owned inputs once") {
@@ -9655,126 +9640,74 @@ fun main() {
         expect(message().isEmpty(), { "closed page retained or republished feedback" })
     }
 
-    check("Shared setup shell guards backward bounds and destroyed navigation") {
-        val finishedFragment = IntroScreenActivity.IntroFinishedFragment()
-        expect(finishedFragment.canGoBackward() && !finishedFragment.canGoForward(), { "initial completion navigation changed" })
-        finishedFragment.restoreCompletedSetup()
-        expect(!finishedFragment.canGoBackward() && finishedFragment.canGoForward(), { "completed pager permits credential-step edits" })
+    check("the intro activity mounts the shared Compose wizard instead of the library pager") {
         val wizard = IntroWizard()
         wizard.createWizard()
-        expect(wizard.contentView is com.fairuniversal.offlineotp.ui.host.SetupShellComposeView,
-            { "wizard still mounts the native library controls" })
-        val moves = mutableListOf<Int>()
-        val host = com.fairuniversal.offlineotp.ui.host.SetupShellComposeView(Context(), View(), 5, "Back", "Next",
-            com.fairuniversal.offlineotp.ui.unlock.SharedSetupStrings()) { moves.add(it) }
-        host.navigate(-1); host.navigate(5); host.navigate(1)
-        expect(moves == listOf(1), { "invalid shell direction was dispatched" })
-        host.render(3); host.navigate(-1)
-        expect(moves == listOf(1, -1), { "back from later step was lost" })
-        host.render(3, busy = true)
-        host.navigate(-1); host.navigate(1)
-        expect(moves == listOf(1, -1), { "busy wizard navigated" })
-        host.render(4)
-        host.navigate(1)
-        expect(moves == listOf(1, -1), { "unfinished wizard returned success" })
-        host.render(4, completed = true)
-        host.navigate(-1)
-        expect(moves == listOf(1, -1), { "completed wizard reopened credential steps" })
-        host.navigate(1)
-        expect(moves == listOf(1, -1, 1), { "completed wizard could not finish" })
-        host.close(); host.navigate(1)
-        expect(moves == listOf(1, -1, 1), { "destroyed wizard navigated" })
+        expect(wizard.contentView is com.fairuniversal.offlineotp.ui.host.SetupWizardComposeView,
+            { "the wizard still mounts the native library controls" })
     }
 
-    check("Shared setup choices reject invalid and destroyed view callbacks") {
-        val selected = ArrayList<Int>()
-        val view = com.fairuniversal.offlineotp.ui.host.SetupChoiceComposeView(android.app.Activity()) { selected.add(it) }
-        view.render("Encryption", "Choose", listOf("Password", "Keystore"), 0, "Password description")
-        view.selectChoice(-1); view.selectChoice(2)
-        expect(selected.isEmpty(), { "invalid setup index dispatched" })
-        view.selectChoice(1)
-        expect(selected == listOf(1), { "shared setup choice did not dispatch" })
+    check("the shared wizard gates the credentials step and stops navigating when destroyed") {
+        val view = setupWizard(validate = { _, password, confirmation ->
+            if (password != confirmation) "Passwords must match." else null
+        })
+        expect(view.currentStep() == 0, { "the wizard must open on the welcome step" })
+        view.goNext(); view.goNext()
+        expect(view.currentStep() == 2, { "welcome and encryption steps did not advance" })
+        view.changePassword("secret"); view.changeConfirmation("other")
+        view.goNext()
+        expect(view.currentStep() == 2, { "mismatched credentials advanced the wizard" })
+        view.changeConfirmation("secret")
+        view.goNext()
+        expect(view.currentStep() == 3, { "valid credentials did not advance" })
+        view.goBack()
+        expect(view.currentStep() == 2, { "back from the sync step was lost" })
+        view.render(busy = true, completed = false)
+        view.goNext(); view.goBack()
+        expect(view.currentStep() == 2, { "busy wizard navigated" })
+        view.render(busy = false, completed = false)
         view.close()
-        view.render("Replacement", "", listOf("New"), 0, "")
-        view.selectChoice(0)
-        expect(selected == listOf(1), { "destroyed setup view changed replacement fragment" })
-        val info = com.fairuniversal.offlineotp.ui.host.SetupChoiceComposeView(android.app.Activity()) { selected.add(it) }
-        info.render("Backup", "Disabled", emptyList(), -1, "Use portable backups")
-        info.selectChoice(0)
-        expect(selected == listOf(1), { "information-only setup step exposed an action" })
-        info.close()
+        view.goNext(); view.goBack(); view.submitCreate(); view.submitRestore()
+        expect(view.currentStep() == 2, { "destroyed wizard navigated" })
     }
 
-    check("Shared setup completion prevents duplicates and releases retry after validation failure") {
+    check("the shared wizard sends one completion action and finishes only after success") {
         var creates = 0
         var restores = 0
-        val screen = com.fairuniversal.offlineotp.ui.host.SetupCompletionComposeView(android.app.Activity(), { creates++ }, { restores++ })
-        screen.render("Setup", "Choose", "Create", "Restore", false, false)
-        screen.selectAction(true); screen.selectAction(false)
-        expect(restores == 1 && creates == 0, { "setup completion dispatched duplicate actions" })
-        screen.render("Failed", "Retry", "Create", "Restore", false, false)
-        screen.selectAction(false)
-        expect(creates == 1, { "setup completion retry remained blocked" })
-        screen.render("Finished", "Done", "Create", "Restore", false, true)
-        screen.selectAction(true)
-        expect(restores == 1, { "completed setup accepted restore" })
-        screen.close()
-        screen.render("Replacement", "", "Create", "Restore", false, false)
-        screen.selectAction(false)
-        expect(creates == 1, { "destroyed completion screen changed replacement setup" })
-        val fragment = IntroScreenActivity.IntroFinishedFragment()
-        val type = IntroScreenActivity.IntroFinishedFragment::class.java
-        val progress = android.widget.ProgressBar(android.app.Activity()).apply { visibility = View.VISIBLE }
-        val retry = com.fairuniversal.offlineotp.ui.host.SetupCompletionComposeView(android.app.Activity(), { creates++ }, { restores++ })
-        retry.render("Reading", "", "Create", "Restore", true, false)
-        type.getDeclaredField("progress").apply { isAccessible = true }.set(fragment, progress)
-        type.getDeclaredField("sharedCompletion").apply { isAccessible = true }.set(fragment, retry)
-        fragment.saveSettings(Constants.EncryptionType.PASSWORD, Constants.AuthMethod.PASSWORD, null, false)
-        retry.selectAction(false)
-        expect(creates == 2 && progress.visibility == View.INVISIBLE,
-            { "invalid setup credentials left shared completion busy" })
-        fragment.onDestroyView()
-        retry.render("Old", "", "Create", "Restore", false, false)
-        retry.selectAction(true)
-        expect(restores == 1, { "fragment view destruction did not revoke completion callbacks" })
+        var finishes = 0
+        val view = setupWizard(finish = { finishes++ },
+            create = { _, _, _ -> creates++ }, restore = { restores++ })
+        view.goNext(); view.goNext(); view.goNext(); view.goNext()
+        expect(view.currentStep() == 4, { "the wizard did not reach the completion step" })
+        view.submitRestore(); view.submitCreate(); view.submitRestore()
+        expect(restores == 1 && creates == 0, { "the completion step dispatched more than one action" })
+        view.goNext()
+        expect(finishes == 0, { "an unfinished setup finished the wizard" })
+        view.render(busy = false, completed = true)
+        view.goNext()
+        expect(finishes == 1, { "a completed setup could not finish" })
+        view.submitCreate()
+        expect(creates == 0, { "a completed setup created another vault" })
+        view.goBack()
+        expect(view.currentStep() == 4, { "a completed setup reopened the credential steps" })
+        view.close()
     }
 
-    check("Shared setup credentials enforce mode bounds and clear native and Compose snapshots on destruction") {
-        val selections = ArrayList<Int>()
-        val passwords = ArrayList<String>()
-        val confirmations = ArrayList<String>()
-        var nexts = 0
-        val screen = com.fairuniversal.offlineotp.ui.host.SetupCredentialsComposeView(android.app.Activity(),
-            { selections.add(it) }, { passwords.add(it) }, { confirmations.add(it) }, { nexts++ })
-        fun render(required: Boolean, selected: Int, allowed: Set<Int>) = screen.render("Auth", "Description",
-            listOf("None", "Password", "Device"), selected, allowed, required, "secret", "secret", "Password", "Confirm", "")
-        render(true, 1, setOf(1))
-        screen.selectChoice(0); screen.selectChoice(9)
-        screen.changePassword("x".repeat(InputPolicy.MAX_TEXT_CHARS + 1))
-        expect(selections.isEmpty() && passwords.isEmpty(), { "disabled mode or oversized setup password dispatched" })
-        screen.changePassword("new-password"); screen.changeConfirmation("new-password")
-        expect(passwords == listOf("new-password") && confirmations == listOf("new-password"), { "credential changes were not bridged" })
-        screen.clearCredentials()
-        val getter = screen.javaClass.getDeclaredMethod("getPassword").apply { isAccessible = true }
-        expect(getter.invoke(screen) == "", { "explicit credential clear left Compose password snapshot" })
-        render(false, 0, setOf(0, 1, 2))
-        screen.changePassword("not-allowed")
-        expect(passwords.size == 1 && getter.invoke(screen) == "", { "non-password mode retained or accepted credentials" })
-        screen.selectChoice(1); screen.next()
-        expect(selections == listOf(1) && nexts == 1, { "allowed mode/navigation did not dispatch" })
-        val fragment = IntroScreenActivity.AuthenticationFragment()
-        val type = IntroScreenActivity.AuthenticationFragment::class.java
-        val native = com.google.android.material.textfield.TextInputEditText().apply { setText("secret") }
-        val confirm = android.widget.EditText().apply { setText("secret") }
-        type.getDeclaredField("sharedCredentials").apply { isAccessible = true }.set(fragment, screen)
-        type.getDeclaredField("passwordInput").apply { isAccessible = true }.set(fragment, native)
-        type.getDeclaredField("passwordConfirm").apply { isAccessible = true }.set(fragment, confirm)
-        fragment.onDestroyView()
-        screen.changePassword("stale"); screen.changeConfirmation("stale"); screen.next(); screen.selectChoice(2)
-        expect(native.text.toString().isEmpty() && confirm.text.toString().isEmpty() && getter.invoke(screen) == "",
-            { "fragment destruction retained credentials" })
-        expect(passwords.size == 1 && confirmations.size == 1 && nexts == 1 && selections == listOf(1),
-            { "destroyed credential bridge dispatched callbacks" })
+    check("the shared wizard bounds credential input and drops it once setup owns it") {
+        val view = setupWizard()
+        view.goNext(); view.goNext()
+        view.changePassword("x".repeat(InputPolicy.MAX_TEXT_CHARS + 1))
+        expect(view.passwordSnapshot().isEmpty(), { "oversized setup password was accepted" })
+        view.changePassword("secret"); view.changeConfirmation("secret")
+        expect(view.passwordSnapshot() == "secret" && view.authSelection() == 0, { "credential changes were not bridged" })
+        view.selectChoice(0)
+        expect(view.authSelection() == 0, { "a disabled credential mode was selected" })
+        view.clearCredentials()
+        expect(view.passwordSnapshot().isEmpty(), { "credential snapshot survived ownership transfer" })
+        view.changePassword("later")
+        view.close()
+        view.changePassword("stale"); view.changeConfirmation("stale"); view.selectChoice(1); view.goNext()
+        expect(view.passwordSnapshot().isEmpty() && view.authSelection() == 0, { "destroyed wizard accepted a late credential" })
     }
 
     check("Shared authentication host rejects hidden shortcuts and stale/background actions") {

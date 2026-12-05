@@ -9,18 +9,14 @@ package com.fairuniversal.offlineotp
 
 import android.app.AlertDialog
 import android.content.Context
-import android.os.SystemClock
-import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.EditText
 import android.widget.ListView
-import android.widget.Spinner
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -143,7 +139,7 @@ class AndroidThemeDeviceTest {
     }
 
     @Test
-    fun onboardingSlidesAndDropdownsRemainLegibleIncludingDisabledChoices() {
+    fun onboardingMountsTheSharedComposeWizard() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         assumeTrue("refusing to clear preferences beside an existing vault", DatabaseHelper.canInitialize(context))
         DeviceTestSupport.finishActivities()
@@ -151,59 +147,17 @@ class AndroidThemeDeviceTest {
         try {
             ActivityScenario.launch(IntroScreenActivity::class.java).use { scenario ->
                 scenario.onActivity { activity ->
-                    assertEquals(5, activity.getCount())
-                    for (index in 0 until activity.getCount())
-                        assertEquals(R.color.forest_surface, activity.getBackground(index))
-                    assertTrue(activity.goToSlide(1))
-                }
-                awaitIntroSlide(scenario, 1, R.id.introEncryptionSelection)
-                scenario.onActivity { activity ->
-                    val background = ContextCompat.getColor(activity, R.color.forest_surface)
-                    val description = requireNotNull(activity.findViewById<TextView>(R.id.introEncryptionDesc))
-                    ThemeDeviceTestSupport.assertTextReadable("onboarding description", description, background)
-                    val spinner = requireNotNull(activity.findViewById<Spinner>(R.id.introEncryptionSelection))
-                    assertSpinnerReadable(activity, spinner, "onboarding encryption")
-                    assertTrue(activity.goToSlide(2))
-                }
-                awaitIntroSlide(scenario, 2, R.id.introAuthSelection)
-                scenario.onActivity { activity ->
-                    val spinner = requireNotNull(activity.findViewById<Spinner>(R.id.introAuthSelection))
-                    assertSpinnerReadable(activity, spinner, "onboarding authentication")
-                    val adapter = spinner.adapter as ArrayAdapter<*>
-                    // PASSWORD encryption disables the "none" option; it must stay legible too.
-                    val disabled = adapter.getDropDownView(0, null, spinner)
-                    assertFalse(disabled.isEnabled)
-                    ThemeDeviceTestSupport.assertTextReadable("disabled onboarding choice",
-                        requireNotNull(ThemeDeviceTestSupport.firstText(disabled)), ThemeDeviceTestSupport.surface(activity))
+                    val content = requireNotNull(activity.findViewById<android.view.ViewGroup>(android.R.id.content))
+                    val wizard = content.getChildAt(0)
+                    assertTrue("the wizard must mount the shared Compose host, not the library pager",
+                        wizard is com.fairuniversal.offlineotp.ui.host.SetupWizardComposeView)
+                    assertEquals(0, (wizard as com.fairuniversal.offlineotp.ui.host.SetupWizardComposeView).currentStep())
                 }
             }
         } finally {
             DeviceTestSupport.finishActivities()
             DeviceTestSupport.wipePreferences(context)
         }
-    }
-
-    private fun awaitIntroSlide(scenario: ActivityScenario<IntroScreenActivity>, position: Int, id: Int) {
-        val deadline = SystemClock.uptimeMillis() + 5_000
-        while (SystemClock.uptimeMillis() < deadline) {
-            InstrumentationRegistry.getInstrumentation().waitForIdleSync()
-            var ready = false
-            scenario.onActivity { activity ->
-                ready = activity.currentSlidePosition == position && activity.findViewById<Spinner>(id) != null
-            }
-            if (ready) return
-            SystemClock.sleep(40)
-        }
-        throw AssertionError("onboarding slide $position did not become visible")
-    }
-
-    private fun assertSpinnerReadable(context: Context, spinner: Spinner, label: String) {
-        val surface = ThemeDeviceTestSupport.surface(context)
-        ThemeDeviceTestSupport.assertDrawableColor("$label popup", requireNotNull(spinner.getPopupBackground()),
-            surface, context)
-        val adapter = spinner.adapter as ArrayAdapter<*>
-        val row = adapter.getDropDownView(1, null, spinner)
-        ThemeDeviceTestSupport.assertTextReadable("$label choice", requireNotNull(ThemeDeviceTestSupport.firstText(row)), surface)
     }
 
     private fun assertDialog(label: String, dialog: AlertDialog, context: Context, standardButtons: Boolean = true) {

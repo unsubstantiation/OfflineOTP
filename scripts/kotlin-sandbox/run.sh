@@ -332,6 +332,7 @@ APP_SOURCES=(
     "$KOTLIN_APP/ui/AndroidSharedCodeAreaStrings.kt"
     "$KOTLIN_APP/ui/AndroidSharedNavigationStrings.kt"
     "$KOTLIN_APP/ui/AndroidSharedSetupStrings.kt"
+    "$KOTLIN_APP/ui/AndroidSetupWizardStrings.kt"
     "$KOTLIN_APP/ui/AndroidPreferencesExportStrings.kt"
     "$KOTLIN_APP/ui/AndroidBackupDialogStrings.kt"
     "$KOTLIN_APP/ui/AndroidHardwareOathDialogStrings.kt"
