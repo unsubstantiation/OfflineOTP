@@ -13,10 +13,13 @@ Two tables, because there are two shapes and they are counted differently:
   `VaultSettingsStrings`, `VaultOperationStrings`) and a `strings` property, so a host can translate
   them without a Kotlin change. A surface that builds its own sentence again fails below.
 * `FILE_PROSE` counts every three-word literal in the module outside a `*Strings.kt` file, which is how
-  the controller-shaped messages were found: `PortableVaultController.kt` alone holds 135 of them
-  ("Auto-lock settings updated.", "Quick unlock could not be enabled."). They are user-facing status text,
+  the controller-shaped messages were found: `PortableVaultController.kt` alone held 135 of them
+  ("Auto-lock settings updated.", "Quick unlock could not be enabled."). They were user-facing status text,
   not diagnostics, and they were invisible to the audit's first measurement because it only looked at
-  constructor arguments.
+  constructor arguments. That file is at zero now — it reads `strings.<member>` from
+  `VaultControllerStrings` — and it keeps its row so it cannot drift back. The catalogue itself is the
+  one place in the module allowed to hold sentences, which is why `file_counts` skips `*Strings.kt`;
+  `ControllerStringsTest` below keeps that file from becoming an empty gesture.
 
 Both tables may only shrink, and a file that gains a literal fails: a new sentence in this module has to
 arrive as a value, or the next audit has to argue for it here.
@@ -54,7 +57,7 @@ FILE_PROSE = {
     "PortablePayloadImportController.kt": 8,
     "PortablePresentation.kt": 27,
     "PortableRekeyInput.kt": 7,
-    "PortableVaultController.kt": 135,
+    "PortableVaultController.kt": 0,
     "PortableVectorDocument.kt": 4,
     "VaultDeletePrompt.kt": 1,
 }
@@ -149,6 +152,52 @@ class FileProseTest(unittest.TestCase):
 
     def test_the_scan_sees_the_module(self):
         self.assertGreater(len(list(CONTRACT.glob("*.kt"))), 20)
+
+
+CATALOGUE = CONTRACT / "VaultControllerStrings.kt"
+CONTROLLER = CONTRACT / "PortableVaultController.kt"
+MEMBER = re.compile(r"^    val (\w+)(?:: String|: \(Long\) -> String)? = ", re.M)
+MESSAGE = re.compile(r'^    val (\w+): String = "((?:[^"\\]|\\.)*)"', re.M)
+COUNTED = re.compile(r"^    val (\w+): \(Long\) -> String = \{ count ->", re.M)
+
+
+def catalogue_members():
+    return MEMBER.findall(strip_comments(CATALOGUE.read_text(encoding="utf-8")))
+
+
+class ControllerStringsTest(unittest.TestCase):
+    """The controller messages live in one value, and that value is a real one.
+
+    A file at zero in `FILE_PROSE` proves only that the sentences left `PortableVaultController.kt`.
+    These tests are the other half: that they arrived somewhere a host can replace, that the catalogue
+    is a `data class` so a host can `copy` a translated one, and that no member is a placeholder that
+    would silently render as nothing.
+    """
+
+    def test_the_controller_takes_its_messages_as_one_value(self):
+        text = strip_comments(CONTROLLER.read_text(encoding="utf-8"))
+        self.assertIn("var strings: VaultControllerStrings = VaultControllerStrings()", text)
+        self.assertIn("strings.progressSaving", text)
+
+    def test_the_catalogue_is_a_data_class(self):
+        text = strip_comments(CATALOGUE.read_text(encoding="utf-8"))
+        self.assertIn("data class VaultControllerStrings(", text)
+
+    def test_every_message_the_controller_showed_is_named(self):
+        members = catalogue_members()
+        self.assertGreaterEqual(len(members), 116)
+        self.assertEqual(len(members), len(set(members)), "two members share a name")
+
+    def test_no_member_renders_as_nothing(self):
+        text = CATALOGUE.read_text(encoding="utf-8")
+        for member, value in MESSAGE.findall(text):
+            self.assertTrue(value.strip(), member)
+            self.assertNotIn(value.strip().upper(), {"TODO", "TBD", "FIXME"}, member)
+
+    def test_the_counted_messages_are_functions(self):
+        text = CATALOGUE.read_text(encoding="utf-8")
+        self.assertEqual(sorted(["settingsImported", "mergedEntries", "restoredEntries"]),
+                         sorted(COUNTED.findall(text)))
 
 
 if __name__ == "__main__":
