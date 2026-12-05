@@ -17,66 +17,70 @@ class VaultSettingsSnapshot(
 
 /** Shared menu definitions and capability projection, not a platform menu adapter. */
 class VaultSettingsSurfaces {
+    /**
+     * Every word these screens show. A host assigns its own [VaultSettingsStrings] to translate them; the
+     * default is the English they have always produced, so an existing host that assigns nothing renders
+     * what it rendered before.
+     */
+    var strings: VaultSettingsStrings = VaultSettingsStrings()
+
     fun settings(state: VaultSettingsSnapshot): PortableSurfaceState {
+        val text = strings
         val quick = if (state.biometricAvailable) listOf(PortableRow("biometric",
-            if (state.biometricEnabled) "Disable quick unlock" else "Enable quick unlock",
-            detail = "Unlock with ${state.biometricTitle} on this device.")) else emptyList()
-        val seconds = state.inactivitySeconds
-        val timeout = when {
-            seconds <= 0 -> "Disabled"
-            seconds == 60L -> "Currently 1 minute"
-            seconds % 60 == 0L -> "Currently ${seconds / 60} minutes"
-            else -> "Currently $seconds seconds"
-        }
-        val search = listOf("LABEL" to "Account", "ISSUER" to "Issuer", "TAGS" to "Tags")
-            .filter { it.first in state.searchFields }.joinToString(", ") { it.second }
-        val layout = state.cardLayout.lowercase().replaceFirstChar { it.uppercase() }
-        return PortableSurfaceState("settings", "Settings", listOf(
-            PortableSection("Quick unlock", quick),
-            PortableSection("Security", listOf(
-                PortableRow("autoLock", "Auto-lock after inactivity", detail = timeout),
-                PortableRow("passwordChange", "Change vault password"))),
-            PortableSection("Vault", listOf(
-                PortableRow("cardLayout", "Card layout", detail = "Currently $layout"),
-                PortableRow("searchIncludes", "Search fields", detail = search),
-                PortableRow("hideIssuer", if (state.hideIssuer) "Show issuer while concealed" else "Hide issuer while concealed",
-                    detail = if (state.hideIssuer) "Hidden until revealed" else "Shown while concealed"),
-                PortableRow("info", "Entries", value = state.entryCount.toString(), kind = PortableRow.KIND_INFO),
+            if (state.biometricEnabled) text.disableQuickUnlock else text.enableQuickUnlock,
+            detail = text.quickUnlockDetail(state.biometricTitle))) else emptyList()
+        val timeout = text.timeout(state.inactivitySeconds)
+        val search = text.searchSummary(listOf("LABEL" to text.searchAccount, "ISSUER" to text.searchIssuer,
+            "TAGS" to text.searchTags).filter { it.first in state.searchFields }.map { it.second })
+        return PortableSurfaceState("settings", text.title, listOf(
+            PortableSection(text.quickUnlockSection, quick),
+            PortableSection(text.securitySection, listOf(
+                PortableRow("autoLock", text.autoLock, detail = timeout),
+                PortableRow("passwordChange", text.changePassword))),
+            PortableSection(text.vaultSection, listOf(
+                PortableRow("cardLayout", text.cardLayout, detail = text.layoutDetail(state.cardLayout)),
+                PortableRow("searchIncludes", text.searchFields, detail = search),
+                PortableRow("hideIssuer", if (state.hideIssuer) text.showIssuer else text.hideIssuer,
+                    detail = if (state.hideIssuer) text.hiddenUntilRevealed else text.shownWhileConcealed),
+                PortableRow("info", text.entries, value = state.entryCount.toString(), kind = PortableRow.KIND_INFO),
                 PortableRow("info2", state.folderPath, kind = PortableRow.KIND_INFO),
-                PortableRow("storageLocation", "Storage location…"))),
-            PortableSection("Hardware", listOf(
-                PortableRow("hardwareOath", "Security-key OATH accounts…", detail = "NFC / USB-C OATH read and explicit calculation; compatible keys only"),
-                PortableRow("hardwareSeedCopy", "Copy vault OTP account to security key…"),
-                PortableRow("hardwareEnroll", "Enroll / replace hardware vault unlock…"),
-                PortableRow("hardwareRemove", "Remove local hardware unlock…", enabled = state.hardwareUnlockAvailable))),
-            PortableSection("Preferences", listOf(PortableRow("prefsExport", "Export preferences…"), PortableRow("prefsImport", "Import preferences…"))),
-            PortableSection("About", listOf(PortableRow("about", "About OfflineOTP")))
-        ), confirmLabel = "Done", dismissLabel = "Close", showConfirm = false, message = state.message)
+                PortableRow("storageLocation", text.storageLocation))),
+            PortableSection(text.hardwareSection, listOf(
+                PortableRow("hardwareOath", text.hardwareOath, detail = text.hardwareOathDetail),
+                PortableRow("hardwareSeedCopy", text.hardwareSeedCopy),
+                PortableRow("hardwareEnroll", text.hardwareEnroll),
+                PortableRow("hardwareRemove", text.hardwareRemove, enabled = state.hardwareUnlockAvailable))),
+            PortableSection(text.preferencesSection, listOf(
+                PortableRow("prefsExport", text.prefsExport), PortableRow("prefsImport", text.prefsImport))),
+            PortableSection(text.aboutSection, listOf(PortableRow("about", text.about)))
+        ), confirmLabel = text.done, dismissLabel = text.close, showConfirm = false, message = state.message)
     }
 
-    fun backups(appendDateTime: Boolean, message: String): PortableSurfaceState = PortableSurfaceState(
-        "backups", "Backups and links", listOf(
-            PortableSection("Encrypted backup", listOf(
-                PortableRow("backupExport", "Export encrypted backup…", detail = "Argon2id + AES-256-GCM"),
-                PortableRow("backupImport", "Import encrypted backup…"),
-                PortableRow("automaticBackup", "Automatic encrypted backups…", detail = "Foreground unlocked-session scheduling, separate password and retention"),
-                PortableRow("backupTimestamp", "Timestamp backup filenames: ${if (appendDateTime) "On" else "Off"}",
-                    detail = if (appendDateTime) "Appends YYYY-MM-DD_HH-mm-ss to exported backup filenames"
-                        else "Uses fixed otp_accounts.json.aes filename"))),
-            PortableSection("Other formats", listOf(
-                PortableRow("csvExport", "Export passwords as browser CSV…"),
-                PortableRow("archiveExport", "Export password archive…"),
-                PortableRow("importPasswordsCsv", "Import browser passwords…"),
-                PortableRow("uriImport", "Import an otpauth:// link…"),
-                PortableRow("qrCamera", "Scan an otpauth:// QR code…"),
-                PortableRow("qrImageFromTools", "Import QR image…"))),
-            PortableSection("Email clients", listOf(
-                PortableRow("fairEmailExport", "Export FairEmail backup…"), PortableRow("fairEmailImport", "Import FairEmail backup…"),
-                PortableRow("thunderbirdExport", "Export Thunderbird CSV…"), PortableRow("thunderbirdImport", "Import Thunderbird CSV…"))),
-            PortableSection("OfflineOTP links", listOf(
-                PortableRow("linScpExport", "Export to LinSCP vault…"), PortableRow("linScpImport", "Import from LinSCP vault…")))
-        ), confirmLabel = "Done", dismissLabel = "Close", showConfirm = false, message = message
-    )
+    fun backups(appendDateTime: Boolean, message: String): PortableSurfaceState {
+        val text = strings
+        return PortableSurfaceState(
+            "backups", text.backupsTitle, listOf(
+                PortableSection(text.encryptedBackupSection, listOf(
+                    PortableRow("backupExport", text.backupExport, detail = text.backupExportDetail),
+                    PortableRow("backupImport", text.backupImport),
+                    PortableRow("automaticBackup", text.automaticBackup, detail = text.automaticBackupDetail),
+                    PortableRow("backupTimestamp", text.timestampLabel(appendDateTime),
+                        detail = if (appendDateTime) text.timestampOnDetail else text.timestampOffDetail))),
+                PortableSection(text.otherFormatsSection, listOf(
+                    PortableRow("csvExport", text.csvExport),
+                    PortableRow("archiveExport", text.archiveExport),
+                    PortableRow("importPasswordsCsv", text.importPasswordsCsv),
+                    PortableRow("uriImport", text.uriImport),
+                    PortableRow("qrCamera", text.qrCamera),
+                    PortableRow("qrImageFromTools", text.qrImage))),
+                PortableSection(text.emailClientsSection, listOf(
+                    PortableRow("fairEmailExport", text.fairEmailExport), PortableRow("fairEmailImport", text.fairEmailImport),
+                    PortableRow("thunderbirdExport", text.thunderbirdExport), PortableRow("thunderbirdImport", text.thunderbirdImport))),
+                PortableSection(text.linksSection, listOf(
+                    PortableRow("linScpExport", text.linScpExport), PortableRow("linScpImport", text.linScpImport)))
+            ), confirmLabel = text.done, dismissLabel = text.close, showConfirm = false, message = message
+        )
+    }
 
     fun toolGroups(state: VaultSettingsSnapshot, appendDateTime: Boolean): List<PortableToolGroup> =
         (backups(appendDateTime, state.message).sections + settings(state).sections)

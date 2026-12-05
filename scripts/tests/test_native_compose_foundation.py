@@ -119,7 +119,7 @@ class NativeComposeFoundationTest(unittest.TestCase):
                       'try store.saveAutoLockSettings(seconds: Int(request.seconds), relockOnBackground: request.relockOnBackground)',
                       'controller.beginAutoLock(', 'closeSurface()'):
             self.assertIn(guard, swift)
-        self.assertIn('PortableRow("autoLock", "Auto-lock after inactivity"', (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultSettingsSurfaces.kt').read_text())
+        self.assertIn('PortableRow("autoLock", text.autoLock', (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultSettingsSurfaces.kt').read_text())
 
     def test_password_change_has_one_ephemeral_form_and_guarded_native_adapter(self):
         form = (COMMON / 'com/fairuniversal/offlineotp/ui/vault/PasswordChangeDialog.kt').read_text()
@@ -129,7 +129,7 @@ class NativeComposeFoundationTest(unittest.TestCase):
         self.assertIn('it.length <= maxFieldChars', form)
         self.assertIn('next != current && next == confirmation', form)
         swift = (ROOT / 'ios/App/Sources/ComposeVaultHost.swift').read_text()
-        self.assertIn('PortableRow("passwordChange", "Change vault password")', (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultSettingsSurfaces.kt').read_text())
+        self.assertIn('PortableRow("passwordChange", text.changePassword)', (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultSettingsSurfaces.kt').read_text())
         self.assertIn('case "passwordChange":', swift)
         self.assertIn('store.changePassword(currentPassword: credentials.current, newPassword: credentials.next,', swift)
         self.assertIn('controller.beginRekey(', swift)
@@ -155,7 +155,7 @@ class NativeComposeFoundationTest(unittest.TestCase):
         self.assertIn('platformName: String = "desktop"', form)
         self.assertIn('enabled = !busy && count != null && !failed', form)
         swift = (ROOT / 'ios/App/Sources/ComposeVaultHost.swift').read_text()
-        self.assertIn('PortableRow("prefsImport", "Import preferences…")', (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultSettingsSurfaces.kt').read_text())
+        self.assertIn('PortableRow("prefsImport", text.prefsImport)', (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultSettingsSurfaces.kt').read_text())
         self.assertIn('case "prefsImport": kind = "preferences"', swift)
         self.assertIn('SharedPreferences.apply(pendingImport, into: store.preferencesPort)', swift)
         self.assertIn('store.reloadInactivityLock()', swift)
@@ -477,7 +477,7 @@ class NativeComposeFoundationTest(unittest.TestCase):
         self.assertIn('onViewDetails = { onAction("details") }', ios_vc)
         self.assertIn('onExportArchive = if (rowValue("archiveMode") == "true")', ios_vc)
         self.assertIn('command == "archiveExportSelect" || command == "exportArchive"', host)
-        self.assertIn('PortableRow("qrImageFromTools", "Import QR image…")', (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultSettingsSurfaces.kt').read_text())
+        self.assertIn('PortableRow("qrImageFromTools", text.qrImage)', (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultSettingsSurfaces.kt').read_text())
         self.assertIn('count = rowValue("count").toIntOrNull(),', ios_vc)
         self.assertIn('dismissOnConfirm = false,', ios_vc)
         self.assertIn('allowKeyFileSelection = true', ios_vc)

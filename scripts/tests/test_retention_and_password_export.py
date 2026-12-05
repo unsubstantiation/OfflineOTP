@@ -174,7 +174,7 @@ class BrowserPasswordExportTest(unittest.TestCase):
         self.assertIn("case\"csvExport\":", view.replace(" ", ""))
         self.assertIn("onExport(csv.data, \"passwords.csv\")", view)
         self.assertIn("SharedPasswordEntryAdapter.supportsCommonEdit(entry)", view)
-        self.assertIn('PortableRow("csvExport", "Export passwords as browser CSV…")', (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultSettingsSurfaces.kt').read_text())
+        self.assertIn('PortableRow("csvExport", text.csvExport)', (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultSettingsSurfaces.kt').read_text())
         self.assertIn("public func exportBrowserPasswordsCsv()", read(IOS_APP / "VaultStore.swift"))
         store = read(IOS_APP / "VaultStore.swift")
         self.assertIn("public func exportBrowserPasswordsCsv() -> ExportedBackup?", store)

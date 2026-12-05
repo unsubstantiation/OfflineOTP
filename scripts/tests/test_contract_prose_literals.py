@@ -38,9 +38,7 @@ KEY_FIRST = {"PortableRow", "PortableSurfaceState"}
 # Sentences handed to a row/section/surface, per file. The two cleared files are absent on purpose:
 # their wording lives in `*Strings.kt` now, and a literal reappearing there fails the file-level table.
 SURFACE_PROSE = {
-    "VaultSettingsSurfaces.kt": 50,
     "VaultOperationSurfaces.kt": 36,
-    "VaultPreferenceSurfaces.kt": 21,
 }
 
 # Every three-word literal in the module outside a `*Strings.kt` file, per file. This is the ledger that
@@ -61,8 +59,6 @@ FILE_PROSE = {
     "PortableVectorDocument.kt": 4,
     "VaultDeletePrompt.kt": 1,
     "VaultOperationSurfaces.kt": 94,
-    "VaultPreferenceSurfaces.kt": 22,
-    "VaultSettingsSurfaces.kt": 37,
 }
 
 
@@ -133,7 +129,8 @@ class SurfaceProseTest(unittest.TestCase):
     def test_a_cleared_surface_stays_clear(self):
         # The two migrated surfaces must not drift back into literals just because they left the table.
         actual = file_counts()
-        for name in ("PortableAutomaticBackupSettings.kt", "VaultLinScpSurfaces.kt"):
+        for name in ("PortableAutomaticBackupSettings.kt", "VaultLinScpSurfaces.kt",
+                     "VaultPreferenceSurfaces.kt", "VaultSettingsSurfaces.kt"):
             self.assertEqual(0, actual.get(name, 0), name)
 
 

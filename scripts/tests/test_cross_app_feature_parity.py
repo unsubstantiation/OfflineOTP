@@ -76,7 +76,7 @@ class CrossAppFeatureParityTest(unittest.TestCase):
         self.assertIn("fun changePassword(", desktop_ctrl)
         self.assertIn("public func changePassword(", ios_vault)
         self.assertIn("public func changePassword(", ios_store)
-        self.assertIn('PortableRow("passwordChange", "Change vault password")', (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultSettingsSurfaces.kt').read_text())
+        self.assertIn('PortableRow("passwordChange", text.changePassword)', (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultSettingsSurfaces.kt').read_text())
 
         # Manual lock & auto-lock on inactivity
         self.assertIn("UI_INACTIVITY_LOCK_SECONDS", desktop_ctrl)
@@ -128,7 +128,7 @@ class CrossAppFeatureParityTest(unittest.TestCase):
 
         # Direct password editing and bulk CSV export on iOS, and per-entry tag editing on Android
         self.assertIn("SharedPasswordEntryAdapter.supportsCommonEdit(entry)", ios_backup)
-        self.assertIn('PortableRow("csvExport", "Export passwords as browser CSV…")', (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultSettingsSurfaces.kt').read_text())
+        self.assertIn('PortableRow("csvExport", text.csvExport)', (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultSettingsSurfaces.kt').read_text())
         popup_menu = (ROOT / "app/src/main/res/menu/menu_popup.xml").read_text(encoding="utf-8")
         self.assertIn('android:id="@+id/menu_popup_tags"', popup_menu)
         adapter = (ANDROID / "View/AndroidVaultController.kt").read_text(encoding="utf-8")

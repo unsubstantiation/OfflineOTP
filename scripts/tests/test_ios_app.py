@@ -731,7 +731,7 @@ class IosAppTest(unittest.TestCase):
 
     def test_qr_camera_scan_and_image_import_are_available_on_ios(self):
         host = (SOURCES / "ComposeVaultHost.swift").read_text(encoding="utf-8")
-        self.assertIn('PortableRow("qrCamera", "Scan an otpauth:// QR code…")', (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultSettingsSurfaces.kt').read_text())
+        self.assertIn('PortableRow("qrCamera", text.qrCamera)', (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultSettingsSurfaces.kt').read_text())
         self.assertIn('func importUriPayload(_ text: String)', host)
         self.assertIn("store.importPayload(text, allowDuplicateIssuer: request.allowAdditional)", host)
         root = (SOURCES / "AppRootViewController.swift").read_text(encoding="utf-8")
@@ -860,7 +860,10 @@ class IosAppTest(unittest.TestCase):
         self.assertIn("store.canUnlockWithBiometrics", unlock)
         self.assertIn("Unlock with \\(store.biometryTitle)", unlock)
         host = sources["ComposeVaultHost.swift"]
-        self.assertIn('if (state.biometricEnabled) "Disable quick unlock"', (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultSettingsSurfaces.kt').read_text())
+        settings_surface = (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultSettingsSurfaces.kt').read_text()
+        self.assertIn('if (state.biometricEnabled) text.disableQuickUnlock else text.enableQuickUnlock', settings_surface)
+        settings_wording = (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultSettingsStrings.kt').read_text()
+        self.assertIn('val disableQuickUnlock: String = "Disable quick unlock"', settings_wording)
         self.assertIn("store.enableBiometricUnlock(password: password)", host)
         self.assertIn("store.disableBiometricUnlock()", host)
 

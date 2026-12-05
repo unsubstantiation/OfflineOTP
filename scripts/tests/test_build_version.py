@@ -70,7 +70,9 @@ class BuildVersionTest(unittest.TestCase):
         self.assertNotIn("$(TARGET_BUILD_DIR)/$(INFOPLIST_PATH)", phase["outputFiles"])
         about = (ROOT / "ios/App/Sources/ComposeVaultHost.swift").read_text()
         self.assertIn('Bundle.main.object(forInfoDictionaryKey: "OfflineOTPBuildVersion")', about)
-        self.assertIn('PortableRow("build", "Build"', (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultPreferenceSurfaces.kt').read_text())
+        # The row keeps its id; its label comes from the value now (R10).
+        self.assertIn('PortableRow("build", text.build', (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultPreferenceSurfaces.kt').read_text())
+        self.assertIn('val build: String = "Build"', (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultPreferenceStrings.kt').read_text())
 
     def test_actual_ios_timestamp_and_plist_round_trip(self):
         spec = importlib.util.spec_from_file_location("stamp_version", ROOT / "scripts/versioning/stamp-ios-version.py")

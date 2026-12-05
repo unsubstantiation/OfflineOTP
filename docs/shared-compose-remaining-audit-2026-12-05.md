@@ -329,10 +329,16 @@ may-only-shrink tables.
 
 **Landed in the R10 slice** (same branch, after the measurement above):
 
-* `PortableAutomaticBackupSurfaces` and `VaultLinScpSurfaces` no longer build their own English. Each took
-  a value (`PortableAutomaticBackupStrings`, `VaultLinScpStrings`) and a `var strings` property on the
-  surface, so a host translates by assigning a value rather than by asking for a Kotlin change. Two of the
-  five files are at zero; the sections that remain are the three in `SURFACE_PROSE`.
+* `PortableAutomaticBackupSurfaces`, `VaultLinScpSurfaces`, `VaultPreferenceSurfaces` and
+  `VaultSettingsSurfaces` no longer build their own English. Each took a value
+  (`PortableAutomaticBackupStrings`, `VaultLinScpStrings`, `VaultPreferenceStrings`,
+  `VaultSettingsStrings`) and a `var strings` property on the surface, so a host translates by assigning a
+  value rather than by asking for a Kotlin change. Four of the five files are at zero; what remains is
+  `VaultOperationSurfaces` (36 row-shaped sentences, 94 by the file measure).
+* Ten existing guards pinned the moved settings text across six modules (`test_build_unification`,
+  `test_cross_app_feature_parity` twice, `test_ios_app` twice, `test_native_compose_foundation` three
+  times, `test_preferences_export` twice, `test_retention_and_password_export`) and were retargeted at
+  the value files — same intent, new address — rather than deleted.
 * The property rather than a constructor or method parameter is deliberate and not stylistic: Kotlin
   default arguments do not exist in Objective-C, so adding a parameter changes the framework signature and
   would break `ComposeVaultHost.swift`'s twelve call sites — which nothing in this sandbox compiles. A
@@ -423,12 +429,11 @@ Re-run after the R7 slice (same branch, working tree on top of `3e76998` + this 
    that would fix it is imported next door, and the hardware one needs two more fields passed — plus the
    4 literals in `ui/src/jvmHostMain` (`ManualEntryDialog.kt:86`, `VaultComponents.kt:97/107`) and the
    desktop's hardcoded delete paragraph in `ui-model/…/VaultDialogs.kt:61`.
-3. **R10, continued** — two of the five surfaces are cleared and the census now scans `ui-contract`.
-   What is left is `VaultOperationSurfaces` (94 sentences by the file measure), `VaultSettingsSurfaces`
-   (37), `VaultPreferenceSurfaces` (22) and the 135 controller messages, which need a different shape: a
-   status message is produced deep in the controller and carried in `state.message`, so the seam there is
-   a value on the controller rather than a property on a surface. This is the only way an iOS translation
-   can ever exist.
+3. **R10, continued** — four of the five surfaces are cleared and the census scans `ui-contract`. What is
+   left is `VaultOperationSurfaces` (94 sentences by the file measure) and the 135 controller messages,
+   which need a different shape: a status message is produced deep in the controller and carried in
+   `state.message`, so the seam there is a value on the controller rather than a property on a surface.
+   This is the only way an iOS translation can ever exist.
 4. **A translation source for the 345 names**, before the roster grows again — every chunk that lands
    makes this debt bigger, and it is the one item no amount of Kotlin refactoring advances.
 5. **R9's measurement** — extract the three action sets and diff them. It is cheap (a script over 41
