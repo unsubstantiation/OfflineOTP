@@ -72,10 +72,33 @@ CI. *Unverifiable here:* needs Gradle.
 Name the capabilities in `:ui-contract`, map the 32 surface keys and the three hosts' action sets, guard
 that no host offers an action the contract does not name.
 
-**P6 — Retire the device-test renderer.**
-Delete `EntriesCardAdapter`, `EntryViewHolder`, the three `component_card_*` layouts, two `Checks.kt`
-blocks and the instrumentation tests that only exercise them. *Blocked on a device run*, so it stays last
-and stays named.
+**P6 — Retire the device-test renderer** — **started; the first step landed and the shape of the rest is
+recorded here.**
+`TokenCardDeviceTest` is gone: 190 lines that inflated the three `component_card_*` layouts through
+`EntryViewHolder` to assert a renderer no shipping path instantiates. It was the only test that ran those
+layouts on a device.
+
+The rest turned out to be load-bearing in a way the audit did not expect. `EntriesCardAdapter` is not
+just a renderer: it is a thin façade over the **production** `AndroidVaultController`, wiring a no-op
+`Changes` callback, and `scripts/kotlin-sandbox/Checks.kt` uses it as its handle on that controller in
+**26 blocks** — session, save, reorder, archive and export checks that have nothing to do with views. Deleting
+the façade outright would take those checks with it.
+
+So the remaining work is a move, not a delete:
+
+1. `scripts/kotlin-sandbox/Harness.kt` gains `SandboxHarness`, holding exactly the delegation the adapter
+   has today (the `controller` property plus the pass-through methods) and no `RecyclerView` inheritance.
+2. `Checks.kt` renames its 26 call sites to it — a rename, not a rewrite — and loses the view-only blocks:
+   `RecordingListener`, `RecordingDragAdapter`, `SelectableViewHolder`, the `SimpleItemTouchHelperCallback`
+   checks and the two `EntryViewHolder`/`EntriesCardAdapter` reflection blocks.
+3. Then `EntriesCardAdapter`, `EntryViewHolder`, `SimpleDoubleClickListener`, the three `ItemTouchHelper`
+   files and the three `component_card_*` layouts go, with `run.sh`'s source list and the `R` stub.
+4. Fifteen Python guards mention these names; most assert they are *absent* from production and keep
+   passing. The ones that read the files (`test_ui_surface_regressions`, `test_completed_feature_wiring`,
+   `test_android_test_suite`'s file list) have to change with them.
+
+*Exit gate:* sandbox green with the view checks removed, `test_device_test_surface.py` reporting zero
+test-only layouts, and the Python suite green with the guards retargeted rather than deleted.
 
 ## What this audit will not claim
 
