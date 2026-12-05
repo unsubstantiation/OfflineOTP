@@ -47,7 +47,7 @@ PYTHONPATH=/tmp/audit-python-deps python3 -m unittest discover -s scripts/tests 
 | R4 | The shared UI modules have no tests of their own | **gap** | 0 test source sets in `ui-foundation`, `ui-contract`; 411 tests live in `ui-model/src/desktopTest`; 187 Python modules / 1,509 tests check text, not rendering |
 | R5 | Host orchestration is large, platform-shaped and still growing | **gap, worse** | `app/src/main` 98 files / 20,936 lines (was 75 / 20,021); `MainActivity` 3,525; `AndroidVaultController` 2,202 with a 72-line, 16-branch `when`; `ComposeDialogViews` 1,916 |
 | R6 | Device tests exercise a renderer production no longer uses | **difference, wider** | `EntriesCardAdapter` and `EntryViewHolder` exist **only** in `androidTest`; 32 androidTest files (was 26) |
-| R7 | Dead surface accumulates | **gap, slightly smaller** | 68 unreferenced string names (16 dormant, 52 dead); 22 layouts, 5 unreferenced from any source, 1 (`dialog_encryption_progress`) with no guard at all; `RestoreModeComposeView` 0 call sites |
+| R7 | Dead surface accumulates | **gap, shrinking — slice landed below** | 68 unreferenced string names (16 dormant, 52 dead); 22 layouts, 5 unreferenced from any source, 1 (`dialog_encryption_progress`) with no guard at all; `RestoreModeComposeView` 0 call sites |
 | R8 | Settings are read on three models | **difference** | 49 `getBoolean(` + 36 `is…Enabled()` in `app/src/main`; desktop typed `*Settings` objects; iOS keeps its own store in `VaultStore.swift` |
 | R9 | No guard pins which capability each host may execute | **unverified** | `ui-contract` names no capability type; parity is asserted by 9 Python tests that check that files and words exist per client |
 | R10 | **New:** the contract layer words itself | **gap** | 137 rendered English sentences in 5 `ui-contract` files; rendered by Swift at 12 call sites, by no Kotlin host |
@@ -196,9 +196,51 @@ The 2026-11-20 page said "2 unreferenced layouts"; that was a grep that only loo
 Kotlin and missed that two of the seven are pulled in by `<include>` from other layouts. Measured
 properly: 22 on disk, 15 referenced from Kotlin or an attribute, 2 pulled in only by `<include>`, 5 unreferenced.
 
-**What remains:** delete `dialog_encryption_progress.xml`, decide the 4 guarded layouts' fate, and
-either revive or delete the 16 dormant names. **Exit gate:** the dead-name count asserted to shrink
-monotonically, and a check that fails when a new host view has no caller.
+**What remains:** the 16 dormant names (revive or delete), the generated About family, and the
+per-module consequence of R6. **Exit gate:** the dead-name count asserted to shrink monotonically, and a
+check that fails when a new host view has no caller.
+
+**Landed in this slice** (same branch, after the measurement above — every number that follows was
+re-measured):
+
+* `app/src/main/res/layout/dialog_encryption_progress.xml` deleted. Nothing referenced it, and its only
+  string (`settings_toast_encryption_changing`) is still read by `SettingsActivity` for the in-flight
+  encryption notice, so the layout was the whole of the residue.
+* `app/src/main/res/layout/component_authentication.xml` deleted, with its entries dropped from
+  `test_followup_bugfixes.py` (IME actions) and `test_secret_state_guards.py` (secret widgets). Both
+  invariants keep covering the four layouts that remain. The correction that matters: the two guards
+  naming a file are not a reason for the file to exist — the file had no inflater.
+* `component_card_compact/default/full` are **not** dead and are now correctly attributed to R6: the
+  device suite inflates all three through `EntriesCardAdapter`/`TokenCardDeviceTest`. They disappear when
+  the device tests move to the Compose tree, not before.
+* `RestoreModeComposeView` deleted from `ui/src/androidMain/…/ComposeDialogViews.kt`; it was the only one
+  of the fifty-one `*ComposeView` classes with no construction site. `test_backup_dialog_strings.py`'s
+  host count drops 3 → 2 with the reason recorded there.
+* **41 of the 52 dead catalogue names deleted** — the legacy email-form labels, the password-editor
+  labels, the LinSCP export prompt, three orphaned preference keys and the string-inventory names. The
+  base catalogue went 961 → 924 names; no translation moved, because these names had none. The `DEAD`
+  table is now 11 names, all `about_*`, and it says why they are different: `strings_about.xml` is
+  generated from `shared/about/content.json`, which emits every key whether or not a screen reads it, so
+  deleting them means moving the generator and ten dormant `about_*` locale families in one change.
+* **The census's own blind spot, found by deleting from it.** Four of the 52 were not deletable:
+  `password_hidden`, `ssh_key_hidden`, `email_hidden` and `password_file_hidden` are read by
+  `EntryViewHolder.kt` in `app/src/androidTest`, which `test_unreferenced_strings.py` does not scan —
+  deleting them would have broken the instrumented build, and nothing in this sandbox compiles it. They
+  are now a third table, `DEVICE_SUITE_ONLY`, with a test in each direction: a `DEAD` name the device
+  suite reads fails, and a device-suite name it has stopped reading also fails. They disappear with R6's
+  stand-in renderer.
+* So the unreferenced count is **31, not 68**: 16 dormant + 11 generated `about_*` + the 4 the device
+  suite holds. The 68 this audit reported was measured with the same scan and inherits the same blind
+  spot.
+* `scripts/tests/test_dead_surface.py` added: every `*ComposeView` must have a construction site, and
+  every layout must be inflated by something or carry a written reason. Run against the tree as it stood
+  before this slice, the layout rule reports exactly `component_authentication` and
+  `dialog_encryption_progress` — the two files deleted here — which is the evidence that the gate would
+  have caught them on the day they died.
+* The 16 dormant names are **kept, deliberately**: each is a translation for a concept a `compose_*` name
+  now owns in English, so reviving one is a per-name text match (as the About slice did for
+  `about_tab_*`), and deleting one throws away thirty locales of finished work. That decision is recorded
+  in `test_unreferenced_strings.py` rather than left implicit.
 
 ## R8 — settings are read on three models
 
@@ -304,10 +346,22 @@ may-only-shrink tables.
 All five were run on this branch at `3e76998` with the sandbox toolchain restored via
 `scripts/kotlin-sandbox/bootstrap-toolchain.sh`.
 
+Re-run after the R7 slice (same branch, working tree on top of `3e76998` + this change):
+
+| Gate | Result |
+|---|---|
+| `scripts/kotlin-sandbox/compile-ui.sh` | **411** pass, 0 failed (plus 3 harness tests) |
+| `scripts/kotlin-sandbox/compile-desktop.sh` | **487** (485 pass, 2 skipped) |
+| `scripts/kotlin-sandbox/run.sh` | **214** checks, all passed |
+| `scripts/kotlin-sandbox/generate-r-stub.py --check` | R stub up to date |
+| `python3 -m unittest discover -s scripts/tests -t .` | **1,515**, OK (188 modules; 4 in `test_dead_surface.py`, 3 new census tests) |
+
 ## Where to start, in order of return
 
-1. **`dialog_encryption_progress.xml`** — delete it. One file, nothing references it, and it is the only
-   unguarded dead layout in the tree.
+1. ~~`dialog_encryption_progress.xml`~~ — **done**, with `component_authentication.xml`, the dead
+   `RestoreModeComposeView` and 37 dead names; the census is 31 names, down from 68. The next R7 step is
+   the About family (generator + `content.json` + ten dormant locale families in one change), then the
+   16 dormant names one at a time.
 2. **The English a host already knows about**: the 4 missing `strings =` in `ComposeDialogViews.kt`
    (L193, L404, L1083, L1640) — two of them show "Working…"/"Saving…" on a device today while the mapper
    that would fix it is imported next door, and the hardware one needs two more fields passed — plus the

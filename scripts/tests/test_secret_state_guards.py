@@ -17,7 +17,6 @@ ANDROID = "{http://schemas.android.com/apk/res/android}"
 
 # layout file -> ids of the secret-bearing inputs in that layout
 SECRET_INPUTS = {
-    "component_authentication.xml": {"passwordEntry", "passwordConfirm"},
     "component_intro_authentication.xml": {"introPasswordEdit", "introPasswordConfirm"},
     "component_password.xml": {"passwordEntry", "passwordConfirm"},
     "content_authenticate.xml": {"passwordEdit"},

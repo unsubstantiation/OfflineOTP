@@ -18,7 +18,6 @@ class PasswordConfirmationImeGuardTest(unittest.TestCase):
     def test_password_confirmation_inputs_declare_action_done(self):
         layouts = {
             "app/src/main/res/layout/dialog_password_entry.xml": ("passwordInput", "passwordConfirm"),
-            "app/src/main/res/layout/component_authentication.xml": ("passwordEdit", "passwordConfirm"),
             "app/src/main/res/layout/component_password.xml": ("passwordEdit", "passwordConfirm"),
             "app/src/main/res/layout/component_intro_authentication.xml": ("introPasswordEdit", "introPasswordConfirm"),
         }

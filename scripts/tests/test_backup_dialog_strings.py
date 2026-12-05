@@ -156,10 +156,11 @@ class NoLiteralSurvivesTest(unittest.TestCase):
 
 class TheHostsResolveTheStringsTest(unittest.TestCase):
     def test_every_host_view_forwards_a_value(self):
-        # Three views share this surface: the restore prompt, the merge/replace selector and the
-        # export prompt. A fourth added without a value fails here.
+        # Two views share this surface: the restore prompt and the export prompt. A third added without
+        # a value fails here. (`RestoreModeComposeView` was the third until the R7 slice deleted it: it
+        # was a host view with no construction site, kept alive only by this count.)
         hosts = HOST_VIEWS.read_text(encoding="utf-8")
-        self.assertEqual(3, hosts.count("private val strings: BackupDialogStrings = BackupDialogStrings()"))
+        self.assertEqual(2, hosts.count("private val strings: BackupDialogStrings = BackupDialogStrings()"))
         self.assertIn("decodeDescription = decodeDescription,\n                strings = strings", hosts)
         self.assertIn("onDismiss = onDismiss, strings = strings", hosts)
         self.assertIn("onMigrateAndSnapshot = onMigrateAndSnapshot?.let", hosts)

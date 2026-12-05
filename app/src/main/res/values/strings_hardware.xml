@@ -11,7 +11,6 @@
     <string name="hardware_connect">Connect a compatible USB key or hold an NFC key to the phone. Keep it present and touch it if prompted.</string>
     <string name="hardware_failed">The key operation failed or timed out. Check the key protocol and PIN or OATH password, then try again.</string>
     <string name="hardware_empty">No OATH accounts found on this key.</string>
-    <string name="hardware_choose">Choose an account to copy to the key</string>
     <string name="hardware_unnamed">Unnamed account</string>
     <string name="hardware_no_candidates">No compatible TOTP or HOTP accounts are available to copy.</string>
     <string name="hardware_copy_warning">This sends the secret over USB or NFC to the key and leaves the app copy intact. Use a trusted key and a private connection. Key-held accounts are not in app backups. HOTP counters advance separately; do not use both copies interchangeably.</string>
@@ -27,7 +26,6 @@
     <string name="hardware_calculate_hotp">Calculating this HOTP code advances the counter on the hardware key. Continue?</string>
     <string name="hardware_hotp_uncertain">The key counter may have advanced before the connection ended. Check the account before retrying.</string>
     <string name="hardware_hotp_next">Generate next HOTP code</string>
-    <string name="hardware_expired">Expired — refresh the key to calculate another code</string>
     <string name="hardware_fido_pin_hint">FIDO PIN (optional)</string>
     <string name="hardware_unlock_button">Unlock with security key</string>
     <string name="hardware_unlock_notice">Enter the key PIN, not the app password, if needed. Repeated wrong PINs may lock the key. Connect or tap your registered key; the app password remains available if the key is lost.</string>
