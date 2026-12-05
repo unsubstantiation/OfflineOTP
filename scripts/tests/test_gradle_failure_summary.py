@@ -62,8 +62,9 @@ class GradleFailureSummaryTest(unittest.TestCase):
         self.assertIn('Local directory URL round-trip must preserve its path', location)
         self.assertIn('Minimal bookmark must resolve the original directory, not the fallback', location)
         coordinator = (ROOT / 'shared-domain/src/iosTest/kotlin/com/fairuniversal/offlineotp/domain/AppleBackupCoordinatorTest.kt').read_text()
-        self.assertIn('Coordinated local write must succeed', coordinator)
+        self.assertIn('A coordinated write must be saved', coordinator)
         self.assertIn('Coordinated local prune must succeed', coordinator)
+        self.assertIn('A refused coordination must not write', coordinator)
 
     def test_errors_are_also_reported(self):
         with tempfile.TemporaryDirectory() as directory:

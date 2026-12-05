@@ -1223,6 +1223,26 @@ Local validation: 893 Python checks completed successfully (three skipped), shar
 checks and `git diff --check` passed. No Swift/Xcode builds were run. The AGP commonTest host-test
 warning and compiler thread-count warning in the supplied log are not the failing assertion.
 
+### Cocoa 512 resolved to the process context, 2026-12-05
+
+The Kotlin/Native simulator run reported 364 tests, 2 failed — the same two
+`AppleBackupCoordinatorTest` cases, with the same Cocoa 512 and zero accessor invocations. The
+diagnostics added earlier are what identify it: the directory, its canonical form, and a file the test
+had just created all return `calls=0/domain=COCOA/code=512`, while POSIX writes in that directory
+succeed and the embedded test bundle identity passes. Permission, path and coordination-intent
+hypotheses are therefore all rejected by the log.
+
+`NSFileCoordinator` is served by the platform's coordination service, which answers a process it can
+attribute to a container. Gradle runs that test binary as a bare `simctl spawn`ed executable, which is
+not one — so the assertion could never be satisfied there, and this gate has been red since 2026-11-30
+(the iOS build was red for the same span, hiding a Swift error behind it).
+
+Split, not skipped: the coordinator's state machine is now scripted through `FileCoordination` and
+tested anywhere; the single real-service test asserts whichever outcome occurs (coordinated → the whole
+managed path; refused → fail closed, nothing written); and the required success proof moved to the
+app-hosted XCTest `ios/App/Tests/SharedCoordinatedBackupTests.swift`, which runs in an app container.
+Whether that XCTest passes is **not yet observed** — it needs an iOS build run.
+
 ### Reported Swift compile diagnostic: optional entry kind
 
 Read the existing iOS build run 46363707748 check annotations (no build launched). The actual
