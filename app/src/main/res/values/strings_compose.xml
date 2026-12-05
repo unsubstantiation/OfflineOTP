@@ -424,6 +424,10 @@
     <string name="compose_code_description">Code %1$s</string>
     <string name="compose_code_previous_description">Previous token %1$s</string>
     <string name="compose_code_seconds">%1$ds</string>
+    <!-- The settings-export disclosure: the long paragraph was English on every platform until this value. -->
+    <string name="compose_preferences_export_title">Export preferences</string>
+    <string name="compose_preferences_export_message">Exports portable settings for this platform only. Vault entries, entry passwords and vault authentication material are never included. The file is not encrypted; store it safely.</string>
+    <string name="compose_preferences_export_destination">Choose destination</string>
     <!-- The choice button: the separator is the language's, and so is the unknown-value fallback. -->
     <string name="compose_email_choice_line">%1$s: %2$s</string>
     <string name="compose_email_unknown_choice">Unknown (%1$s)</string>

@@ -152,17 +152,21 @@ constant the value reuses, recorded deliberately),
 `Step 1 of 3` counter in the setup shell (`SharedNavigationStrings`, `SharedSetupStrings`) —
 and 10ah took the last literal the wide table could see, the choice button's `"$label: $value"` line and its
 `"Unknown ($value)"` fallback, while 10af and 10ag took the two English constants that lived in `:ui-contract` and
-were therefore invisible to both tables. The surface is **9 prose literals in 6 files (0 visible, 9 hidden)** —
+were therefore invisible to both tables. The surface is **7 prose literals in 5 files (0 visible, 7 hidden)** —
 the wide table is empty for the first time, and what remains is the helper-shaped table only.
 
 10ai then took the two LinSCP files: the import field's hard-coded vault-password label became
 `LinScpImportStrings.secretLabel` with a nullable host override, and `LINSCP_PLAIN_WARNING` moved from the export
 dialog into the value file where its default belongs.
 
-What is left is **9 hidden literals in 6 files**: `EntryCopyDialog` (a title default), `HideableDialog` (a KDoc
-phrase), `PreferencesExportDialog` ×2 (a message and a checkbox label, plus four shorter defaults the prose rule
-does not count), the KDoc phrase in `SharedVaultComponents`, and the two shared constants kept on purpose in
-`HardwareCopyDialog` and `StorageLocationDialog`. Every user-visible sentence the wide pattern can see is a value.
+10aj took the settings-export disclosure, which carried five English defaults in its signature — the shape the
+census cannot see — and one of them, the long message paragraph, was still reaching Android users while the three
+strings the activity passed were translated.
+
+What is left is **7 hidden literals in 5 files**: `EntryCopyDialog` (a title default), two KDoc phrases
+(`HideableDialog`, `SharedVaultComponents`), and the two shared constants kept on purpose in `HardwareCopyDialog`
+and `StorageLocationDialog` (4). Every user-visible sentence the wide pattern can see is a value, and the hidden
+table now holds no sentence a translated host would render in English except `EntryCopyDialog`'s title default.
 
 The setup shell is the one slice whose shared text had no Android face at the start: `SetupShellComposeView`
 passed Back and Next in, but built the counter itself, and `getString(R.string.step_counter, …)` was only ever

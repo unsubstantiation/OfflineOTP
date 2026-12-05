@@ -94,6 +94,7 @@ import com.fairuniversal.offlineotp.ui.host.DeleteConfirmationComposeView
 import com.fairuniversal.offlineotp.ui.host.PreferencesExportComposeView
 import com.fairuniversal.offlineotp.ui.host.EntryDetailsComposeView
 import com.fairuniversal.offlineotp.ui.AndroidPreferencesImportStrings
+import com.fairuniversal.offlineotp.ui.AndroidPreferencesExportStrings
 import com.fairuniversal.offlineotp.ui.host.PreferencesImportComposeView
 import com.fairuniversal.offlineotp.ui.host.StorageLocationComposeView
 
@@ -1682,9 +1683,7 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
         }
         host = PreferencesExportComposeView(
             activity = this,
-            title = getString(R.string.settings_title_preferences_export),
-            backupPasswordLabel = getString(R.string.preferences_export_with_secrets),
-            message = getString(R.string.preferences_export_question) + "\n\n" +
+            detail = getString(R.string.preferences_export_question) + "\n\n" +
                 getString(R.string.preferences_export_question_detail),
             onConfirm = { includeSecrets ->
                 val ownsPrompt = settingsConfirmationPrompt === host
@@ -1694,6 +1693,7 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
                 }
             },
             onDismiss = closeHost,
+            exportStrings = AndroidPreferencesExportStrings.of(this),
             strings = AndroidSharedProgressStrings.of(this)
         )
         showSettingsPrompt(host)

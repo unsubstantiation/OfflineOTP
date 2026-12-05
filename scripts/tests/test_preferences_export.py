@@ -93,7 +93,10 @@ class PreferencesWiringTest(unittest.TestCase):
         activity = read(APP / "Activities/SettingsActivity.kt")
         # The password question is asked before the picker, and the answer travels with the export.
         self.assertIn("fun confirmPreferencesExport()", activity)
-        self.assertIn("preferences_export_with_secrets", activity)
+        self.assertIn("AndroidPreferencesExportStrings.of(this)", activity)
+        self.assertIn("preferences_export_with_secrets",
+                      (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/ui/"
+                       "AndroidPreferencesExportStrings.kt").read_text())
         self.assertIn("PreferencesExportComposeView(", activity)
         self.assertIn("startPreferencesExport(includeSecrets = includeSecrets)", activity)
         self.assertIn("VaultSession.isCurrent(generation)", activity)

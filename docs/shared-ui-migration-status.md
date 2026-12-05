@@ -6796,3 +6796,50 @@ Python **1492** (3 skipped, unchanged — three assertions moved, none added), R
 
 Not evidenced: no Android build, no device. The two host-supplied labels and the new default are checked as text;
 which one a given platform actually renders is not.
+
+## Chunk 10aj — the settings-export disclosure, and the paragraph Android never translated
+
+`PreferencesExportDialog` took five **defaulted** `String` parameters — `title`, `message`,
+`backupPasswordLabel`, `confirmLabel`, `dismissLabel` — with the English in the signature. That is the shape the
+prose census cannot see (a default is not a call site), and the census was right about the count but the defect was
+worse than "untranslated": the Android host passed a translated title and checkbox label and left the long
+`message` paragraph at its default, so **the one platform with translations was the one showing English**. The
+paragraph says the file is not encrypted and names what is never included; it is the disclosure, not decoration.
+
+`PreferencesExportStrings` holds the five; the dialog takes `strings: PreferencesExportStrings` and the Android
+face is `AndroidPreferencesExportStrings` (four `compose_preferences_export_*` plus `compose_cancel`). The desktop
+window and the iOS host pass nothing and render the defaults, exactly as before.
+
+Two judgement calls worth recording:
+
+* **The checkbox label reuses `preferences_export_with_secrets`**, which is already translated in every locale,
+  rather than minting a new name. That meant changing the default English from "Include saved backup password
+  (plaintext)" to "Include the backup password" — the paragraph above it already says the file is not encrypted, so
+  the parenthetical was carrying water for a sentence that is now translated. The census guard in
+  `test_unreferenced_strings.py` had already listed that name as dead once the activity stopped using it; reusing
+  it is cheaper than deleting a translated sentence and adding an untranslated one.
+* **The host view keeps its `strings` parameter for progress.** `PreferencesExportComposeView` now needs two
+  values, and naming the new one `exportStrings` rather than renaming the progress one kept
+  `test_shared_progress_strings.py`'s count of `private val strings: SharedProgressStrings` at four. Renaming it
+  would have been tidier in isolation and would have made an unrelated guard's number meaningless.
+
+The view's own `title`/`message`/`backupPasswordLabel` parameters are gone: it takes the value and the `detail`
+line the activity composes (`preferences_export_question` + a blank line + `preferences_export_question_detail`).
+That concatenation stays for now — it glues two translated strings with a literal blank line, which is a layout
+decision this slice did not want to change silently.
+
+Four guards moved: `test_preferences_export.py` pinned `preferences_export_with_secrets` inside the activity (now
+in the mapper), `test_email_dialog_strings.py` counts `strings = strings,` in the host file (the new view would have
+made it three), `test_shared_progress_strings.py` counts the progress parameter, and
+`test_unreferenced_strings.py` had to stop calling the reused name dead. The new `test_preferences_export_strings.py`
+(10 tests) covers parity, the four resources, the reused name, the surviving `allowBackupPassword` decision, and
+that neither host without resources names the value.
+
+After this slice: **0 visible + 7 hidden = 7** prose literals in 5 files; `compose_*` roster **344 → 345**
+(343 `<string>`, 2 `<plurals>`).
+
+Evidence: `compile-ui` 411, `compile-desktop` 487 (485 pass, 2 skipped), `run.sh` "All sandbox checks passed.",
+Python **1502** (3 skipped, +10), R stub up to date.
+
+Not evidenced: no Android build, no device, no desktop window. The disclosure paragraph now travels through a
+resource; how it wraps beside the two-line question the activity supplies above it is unmeasured.

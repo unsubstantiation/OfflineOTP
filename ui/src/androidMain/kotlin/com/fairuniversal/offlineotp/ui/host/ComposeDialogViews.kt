@@ -29,6 +29,7 @@ import com.fairuniversal.offlineotp.ui.vault.HardwareCopyStrings
 import com.fairuniversal.offlineotp.ui.vault.StorageLocationStrings
 import com.fairuniversal.offlineotp.ui.unlock.HardwareUnlockStrings
 import com.fairuniversal.offlineotp.ui.vault.SharedProgressStrings
+import com.fairuniversal.offlineotp.ui.vault.PreferencesExportStrings
 import com.fairuniversal.offlineotp.ui.vault.SharedNavigationStrings
 import com.fairuniversal.offlineotp.ui.unlock.SharedSetupStrings
 import com.fairuniversal.offlineotp.ui.vault.BackupDialogStrings
@@ -1291,11 +1292,10 @@ class VaultToolsComposeView(
 /** Dedicated settings-export disclosure; no settings bytes or passwords enter Compose state. */
 class PreferencesExportComposeView(
     activity: Activity,
-    private val title: String,
-    private val message: String,
-    private val backupPasswordLabel: String,
+    private val detail: String,
     private val onConfirm: (Boolean) -> Unit,
     private val onDismiss: () -> Unit,
+    private val exportStrings: PreferencesExportStrings,
     private val strings: SharedProgressStrings
 ) : ComposeDialogHost(activity) {
     init {
@@ -1307,12 +1307,11 @@ class PreferencesExportComposeView(
         ForestTheme {
             com.fairuniversal.offlineotp.ui.vault.PreferencesExportDialog(
                 inputKey = this,
-                title = title,
-                detail = message,
+                detail = detail,
                 allowBackupPassword = true,
-                backupPasswordLabel = backupPasswordLabel,
                 onConfirm = onConfirm,
                 onDismiss = onDismiss,
+                strings = exportStrings,
                 progress = strings
             )
         }
