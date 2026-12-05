@@ -146,7 +146,13 @@ Android face because no Android host renders it),
 10aa took `StorageLocationDialog` (3 visible + 2 hidden; the three portable-folder paragraphs stay as a shared
 constant the value reuses, recorded deliberately),
 10ab took `HardwareUnlockDialog` (1 visible + 6 hidden — the table that exists because of this file),
-the surface is **20 prose literals in 15 files (9 visible, 11 hidden)**.
+10ac took the five in-flight verbs shared by four generic dialogs (`SharedProgressStrings`),
+the surface is **15 prose literals in 11 files (4 visible, 11 hidden)**.
+
+What is left is: four visible literals (`SharedSetupShell`, `EmailChoiceField`, `SharedVaultComponents`,
+`SharedVaultScreen`) and eleven hidden ones (`EntryCopyDialog`, `HideableDialog`, `LinScpExportDialog`,
+`LinScpImportDialog`, `PreferencesExportDialog` ×2, `SharedVaultComponents`, plus the two shared constants kept on
+purpose in `HardwareCopyDialog` and `StorageLocationDialog`).
 
 `AutoLockOptions.label` (`ui-contract`) is outside both tables and still returns English durations with a
 hand-written plural; the same is true of `PortableInputBounds.EMAIL_EDIT_WARNING`. The next slice on the dialog

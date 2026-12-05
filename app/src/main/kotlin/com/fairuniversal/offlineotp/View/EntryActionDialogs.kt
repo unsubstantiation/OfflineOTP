@@ -6,6 +6,7 @@ import com.fairuniversal.offlineotp.R
 import com.fairuniversal.offlineotp.Utilities.EntryThumbnail
 import com.fairuniversal.offlineotp.Utilities.Settings
 import com.fairuniversal.offlineotp.ui.host.ComposeDialogHost
+import com.fairuniversal.offlineotp.ui.AndroidSharedProgressStrings
 import com.fairuniversal.offlineotp.ui.host.CounterEntryComposeView
 import com.fairuniversal.offlineotp.ui.host.DeleteConfirmationComposeView
 import com.fairuniversal.offlineotp.ui.host.PinEntryComposeView
@@ -60,7 +61,8 @@ class EntryActionDialogs(private val context: Context, @Suppress("UNUSED_PARAMET
                 }
                 untrack(pending.host)
             },
-            onDismiss = { untrack(pending.host) }
+            onDismiss = { untrack(pending.host) },
+            strings = AndroidSharedProgressStrings.of(activity)
         )
         pending.host = view
         track(view)
@@ -80,7 +82,8 @@ class EntryActionDialogs(private val context: Context, @Suppress("UNUSED_PARAMET
                 save.accept(value)
                 untrack(pending.host)
             },
-            onDismiss = { untrack(pending.host) }
+            onDismiss = { untrack(pending.host) },
+            strings = AndroidSharedProgressStrings.of(activity)
         )
         pending.host = view
         track(view)

@@ -41,6 +41,7 @@ import com.fairuniversal.offlineotp.Utilities.VaultCommitDecision
 import com.fairuniversal.offlineotp.Utilities.VaultSession
 import com.fairuniversal.offlineotp.Utilities.VaultWriteResult
 import com.fairuniversal.offlineotp.ui.host.SettingsOverviewComposeView
+import com.fairuniversal.offlineotp.ui.AndroidSharedProgressStrings
 import com.fairuniversal.offlineotp.ui.host.CardDisplayComposeView
 import com.fairuniversal.offlineotp.ui.host.AutoLockComposeView
 import com.fairuniversal.offlineotp.ui.AndroidAutoLockStrings
@@ -975,7 +976,9 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
                         publishSettingsOverview()
                     }
                 }
-            }, onDismiss = closeHost)
+            }, onDismiss = closeHost,
+            strings = AndroidSharedProgressStrings.of(this)
+        )
         showSettingsPrompt(host)
         host.setOnDismissListener { if (settingsConfirmationPrompt === host) settingsConfirmationPrompt = null }
     }
@@ -1049,7 +1052,9 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
                         publishSettingsOverview()
                     }
                 }
-            }, onDismiss = closeHost)
+            }, onDismiss = closeHost,
+            strings = AndroidSharedProgressStrings.of(this)
+        )
         showSettingsPrompt(host)
         host.setOnDismissListener { if (settingsConfirmationPrompt === host) settingsConfirmationPrompt = null }
     }
@@ -1118,7 +1123,9 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
                         publishSettingsOverview()
                     }
                 }
-            }, onDismiss = closeHost)
+            }, onDismiss = closeHost,
+            strings = AndroidSharedProgressStrings.of(this)
+        )
         showSettingsPrompt(host)
         host.setOnDismissListener { if (settingsConfirmationPrompt === host) settingsConfirmationPrompt = null }
     }
@@ -1218,7 +1225,9 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
                         publishSettingsOverview()
                     }
                 }
-            }, onDismiss = closeHost)
+            }, onDismiss = closeHost,
+            strings = AndroidSharedProgressStrings.of(this)
+        )
         showSettingsPrompt(host)
         host.setOnDismissListener { if (settingsConfirmationPrompt === host) settingsConfirmationPrompt = null }
     }
@@ -1295,7 +1304,9 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
                         publishSettingsOverview()
                     }
                 }
-            }, onDismiss = closeHost)
+            }, onDismiss = closeHost,
+            strings = AndroidSharedProgressStrings.of(this)
+        )
         showSettingsPrompt(host)
         host.setOnDismissListener { if (settingsConfirmationPrompt === host) settingsConfirmationPrompt = null }
     }
@@ -1360,7 +1371,9 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
                         publishSettingsOverview()
                     } else showSettingsFeedback(R.string.settings_save_failed)
                 } else closeHost()
-            }, onDismiss = closeHost)
+            }, onDismiss = closeHost,
+            strings = AndroidSharedProgressStrings.of(this)
+        )
         showSettingsPrompt(host)
     }
 
@@ -1678,7 +1691,8 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
                     startPreferencesExport(includeSecrets = includeSecrets)
                 }
             },
-            onDismiss = closeHost
+            onDismiss = closeHost,
+            strings = AndroidSharedProgressStrings.of(this)
         )
         showSettingsPrompt(host)
     }

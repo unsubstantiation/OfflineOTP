@@ -28,6 +28,7 @@ import com.fairuniversal.offlineotp.ui.vault.AutoLockStrings
 import com.fairuniversal.offlineotp.ui.vault.HardwareCopyStrings
 import com.fairuniversal.offlineotp.ui.vault.StorageLocationStrings
 import com.fairuniversal.offlineotp.ui.unlock.HardwareUnlockStrings
+import com.fairuniversal.offlineotp.ui.vault.SharedProgressStrings
 import com.fairuniversal.offlineotp.ui.vault.BackupDialogStrings
 import com.fairuniversal.offlineotp.ui.vault.BiometricEnableDialog
 import com.fairuniversal.offlineotp.ui.vault.BusyProgressDialog
@@ -207,7 +208,8 @@ class PinEntryComposeView(
     private val dismissLabel: String,
     private val initialPin: String,
     private val onSubmit: (String) -> Unit,
-    private val onDismiss: () -> Unit
+    private val onDismiss: () -> Unit,
+    private val strings: SharedProgressStrings
 ) : ComposeDialogHost(activity) {
 
     init {
@@ -227,7 +229,8 @@ class PinEntryComposeView(
                 initialValue = initialPin,
                 onSubmit = onSubmit,
                 onDismiss = onDismiss,
-                inputKey = this@PinEntryComposeView
+                inputKey = this@PinEntryComposeView,
+                strings = strings
             )
         }
     }
@@ -243,7 +246,8 @@ class CounterEntryComposeView(
     private val dismissLabel: String,
     private val isValid: (String) -> Boolean,
     private val onSubmit: (String) -> Unit,
-    private val onDismiss: () -> Unit
+    private val onDismiss: () -> Unit,
+    private val strings: SharedProgressStrings
 ) : ComposeDialogHost(activity) {
 
     init {
@@ -262,7 +266,8 @@ class CounterEntryComposeView(
                 dismissLabel = dismissLabel,
                 isValid = isValid,
                 onSubmit = onSubmit,
-                onDismiss = onDismiss
+                onDismiss = onDismiss,
+                strings = strings
             )
         }
     }
@@ -579,7 +584,8 @@ class MultiChoiceSelectionComposeView(
     private val onConfirm: (Set<Int>) -> Unit,
     private val onDismiss: () -> Unit,
     val initialSelected: Set<Int> = emptySet(),
-    private val allowEmpty: Boolean = false
+    private val allowEmpty: Boolean = false,
+    private val strings: SharedProgressStrings
 ) : ComposeDialogHost(activity) {
 
     init {
@@ -604,7 +610,8 @@ class MultiChoiceSelectionComposeView(
                 onConfirm = onConfirm,
                 onDismiss = onDismiss,
                 initialSelected = initialSelected,
-                allowEmpty = allowEmpty
+                allowEmpty = allowEmpty,
+                strings = strings
             )
         }
     }
@@ -1286,7 +1293,8 @@ class PreferencesExportComposeView(
     private val message: String,
     private val backupPasswordLabel: String,
     private val onConfirm: (Boolean) -> Unit,
-    private val onDismiss: () -> Unit
+    private val onDismiss: () -> Unit,
+    private val strings: SharedProgressStrings
 ) : ComposeDialogHost(activity) {
     init {
         setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
@@ -1302,7 +1310,8 @@ class PreferencesExportComposeView(
                 allowBackupPassword = true,
                 backupPasswordLabel = backupPasswordLabel,
                 onConfirm = onConfirm,
-                onDismiss = onDismiss
+                onDismiss = onDismiss,
+                progress = strings
             )
         }
     }

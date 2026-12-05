@@ -48,11 +48,6 @@ def is_prose(value):
 REMAINING = {
     "unlock/SharedSetupShell.kt": 1,
     "vault/EmailChoiceField.kt": 1,
-    "vault/EntryConfirmationDialog.kt": 1,
-    "vault/EntryCounterDialog.kt": 1,
-    "vault/MultiChoiceSelectionDialog.kt": 1,
-    "vault/PreferencesExportDialog.kt": 1,
-    "vault/SharedEntryPinDialog.kt": 1,
     "vault/SharedVaultComponents.kt": 1,
     "vault/SharedVaultScreen.kt": 1,
 }

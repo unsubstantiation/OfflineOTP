@@ -26,7 +26,8 @@ fun PreferencesExportDialog(
     dismissLabel: String = "Cancel",
     errorText: String? = null,
     detail: String = "",
-    busy: Boolean = false
+    busy: Boolean = false,
+    progress: SharedProgressStrings = SharedProgressStrings()
 ) {
     var includeBackupPassword by remember(inputKey) { mutableStateOf(false) }
     AlertDialog(
@@ -43,7 +44,7 @@ fun PreferencesExportDialog(
                     }
                 }
                 SharedStatusMessage(errorText)
-                if (busy) Text(text = "Exporting…")
+                if (busy) Text(text = progress.exporting)
             }
         },
         confirmButton = {

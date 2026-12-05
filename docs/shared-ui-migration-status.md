@@ -6506,3 +6506,38 @@ Python **1441** (3 skipped, +11), R stub up to date.
 Not evidenced: no Android build, no device, no desktop window. The busy state is unreachable in the desktop unit
 tests, so "Cancel attempt" replacing "Back to password" is verified as source and as a rendered string, never as
 a press on a real key wait.
+
+## Chunk 10ac — the in-flight verbs
+
+Four dialogs take every word from their caller — title, message, button labels — and each held exactly one
+hardcoded verb. They had no `strings` parameter at all, so the verb was the only English in an otherwise fully
+caller-driven dialog:
+
+| dialog | verb |
+| --- | --- |
+| `EntryConfirmationDialog` | "Working…" |
+| `EntryCounterDialog` | "Saving…" |
+| `MultiChoiceSelectionDialog` | "Saving…" |
+| `SharedEntryPinDialog` | "Saving…" |
+| `PreferencesExportDialog` | "Exporting…" |
+
+`SharedProgressStrings` serves all five call sites: these are verbs, not dialog chrome, and the same action should
+read the same way wherever it is reported. Screens that own a full dictionary keep their own `saving`
+(`EmailDialogStrings`, `SharedPasswordEntryStrings`, `SharedCardLayoutStrings`, `SharedManualEntryStrings`,
+`SharedEmailAccountStrings`, `SharedThumbnailPickerStrings`), so the roster now writes "Saving…" three times:
+`compose_progress_saving`, `compose_email_saving`, `compose_thumbnail_picker_saving`. Folding those together is a
+separate question — a screen may want a more specific verb — but the duplication is recorded, not hidden.
+
+**A design that failed, kept as a lesson.** The first attempt avoided touching eleven Android call sites: widening
+`ComposeDialogHost.activity` to `protected` and resolving the value inside each view's `Content()`. It does not
+compile — `:ui` is built *without* the `app` module on its classpath, so an `:ui` source cannot name
+`AndroidSharedProgressStrings`. The parameter is required instead and the Android callers pass it, exactly as every
+earlier slice did; `Checks.kt` and `compile-desktop` both caught the mistake before it reached the suite.
+
+After this slice: **4 visible + 11 hidden = 15** prose literals in 11 files; `compose_*` roster **328 → 331**.
+
+Evidence: `compile-ui` 411, `compile-desktop` 487 (485 pass, 2 skipped), `run.sh` "All sandbox checks passed.",
+Python **1449** (3 skipped, +8), R stub up to date.
+
+Not evidenced: no Android build, no device, no desktop window. Nothing waits on a real save, so the verbs are
+verified as rendered source and as resolved resources, never as a spinner someone watched.

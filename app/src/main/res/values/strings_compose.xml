@@ -405,4 +405,8 @@
     <string name="compose_hardware_unlock_back">Back to password</string>
     <string name="compose_hardware_unlock_cancel">Cancel attempt</string>
     <string name="compose_hardware_unlock_busy">Waiting for security key… Cancel abandons this attempt: the PIN is discarded, nothing is unlocked, and password unlock stays available.</string>
+    <!-- The shared in-flight verbs (`SharedProgressStrings`). -->
+    <string name="compose_progress_working">Working…</string>
+    <string name="compose_progress_saving">Saving…</string>
+    <string name="compose_progress_exporting">Exporting…</string>
 </resources>

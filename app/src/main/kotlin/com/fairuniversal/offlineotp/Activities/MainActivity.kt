@@ -1,6 +1,7 @@
 package com.fairuniversal.offlineotp.Activities
 
 import com.fairuniversal.offlineotp.ui.host.SingleChoiceSelectionComposeView
+import com.fairuniversal.offlineotp.ui.AndroidSharedProgressStrings
 
 import android.widget.FrameLayout
 import android.view.ViewGroup
@@ -1513,7 +1514,8 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
                     }
                 }
             },
-            onDismiss = closeHost
+            onDismiss = closeHost,
+            strings = AndroidSharedProgressStrings.of(this)
         )
         searchFieldsPrompt = host
         host.show()
@@ -2124,7 +2126,8 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
                     showVaultFeedback(R.string.email_export_failed, selectionGeneration)
                 }
             },
-            onDismiss = closeHost
+            onDismiss = closeHost,
+            strings = AndroidSharedProgressStrings.of(this)
         )
         emailExportSelectionDialog = host
         host.show()
@@ -2505,7 +2508,8 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
                     showVaultFeedback(R.string.thunderbird_export_failed, selectionGeneration)
                 }
             },
-            onDismiss = closeHost
+            onDismiss = closeHost,
+            strings = AndroidSharedProgressStrings.of(this)
         )
         thunderbirdExportSelectionDialog = host
         host.show()

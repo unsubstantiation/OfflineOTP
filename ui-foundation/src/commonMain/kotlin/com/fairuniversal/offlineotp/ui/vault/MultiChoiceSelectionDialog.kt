@@ -39,7 +39,8 @@ fun MultiChoiceSelectionDialog(
     initialSelected: Set<Int> = emptySet(),
     allowEmpty: Boolean = false,
     busy: Boolean = false,
-    error: String? = null
+    error: String? = null,
+    strings: SharedProgressStrings = SharedProgressStrings()
 ) {
     var selected by remember(inputKey) {
         mutableStateOf(initialSelected.filter { it in items.indices }.toSet())
@@ -54,7 +55,7 @@ fun MultiChoiceSelectionDialog(
                     Spacer(Modifier.height(8.dp))
                 }
                 SharedStatusMessage(error)
-                if (busy) Text(text = "Saving…")
+                if (busy) Text(text = strings.saving)
                 items.forEachIndexed { index, label ->
                     val checked = index in selected
                     val toggle = {
