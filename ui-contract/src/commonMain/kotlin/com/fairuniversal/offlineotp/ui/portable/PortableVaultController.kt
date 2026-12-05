@@ -838,7 +838,7 @@ class PortableVaultController {
         if (!valid) { resetSubmission(); return PortableRekeyCompletion(false, false, "", false) }
         pending = null
         if (outcome == "saved" || outcome == "uncertain") {
-            val message = if (outcome == "uncertain") PortableRekeyInput.RECOVERY_MESSAGE else
+            val message = if (outcome == "uncertain") strings.rekeyRecovery else
                 (safeError ?: strings.vaultPasswordUpdated) + strings.rekeyFollowUp
             close()
             return PortableRekeyCompletion(true, true, message, outcome == "saved")

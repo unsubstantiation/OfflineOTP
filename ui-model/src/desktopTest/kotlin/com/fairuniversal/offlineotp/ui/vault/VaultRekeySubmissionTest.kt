@@ -76,7 +76,7 @@ class VaultRekeySubmissionTest {
         assertTrue(completion.accepted)
         assertTrue(completion.closeSurface)
         assertFalse(completion.invalidateRememberedBackups)
-        assertEquals(PortableRekeyInput.RECOVERY_MESSAGE, completion.message)
+        assertEquals(VaultControllerStrings().rekeyRecovery, completion.message)
         assertEquals("", controller.navigation.key)
         val invalid = controller()
         val pending = checkNotNull(invalid.beginRekey(61, true))

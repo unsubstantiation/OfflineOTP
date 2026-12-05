@@ -51,13 +51,8 @@ FILE_PROSE = {
     "PortableCardPresentation.kt": 4,
     "PortableCardText.kt": 1,
     "PortableCodeFormat.kt": 2,
-    "PortableFileArrivalController.kt": 5,
     "PortableInputBounds.kt": 3,
-    "PortableNewVaultRestoreController.kt": 10,
-    "PortablePayloadImportController.kt": 8,
     "PortablePresentation.kt": 27,
-    "PortableRekeyInput.kt": 7,
-    "PortableVaultController.kt": 0,
     "PortableVectorDocument.kt": 4,
     "VaultDeletePrompt.kt": 1,
 }
@@ -156,9 +151,9 @@ class FileProseTest(unittest.TestCase):
 
 CATALOGUE = CONTRACT / "VaultControllerStrings.kt"
 CONTROLLER = CONTRACT / "PortableVaultController.kt"
-MEMBER = re.compile(r"^    val (\w+)(?:: String|: \(Long\) -> String)? = ", re.M)
+MEMBER = re.compile(r"^    val (\w+)", re.M)
 MESSAGE = re.compile(r'^    val (\w+): String = "((?:[^"\\]|\\.)*)"', re.M)
-COUNTED = re.compile(r"^    val (\w+): \(Long\) -> String = \{ count ->", re.M)
+COUNTED = re.compile(r"^    val (\w+): \([^)]*\) -> String = \{", re.M)
 
 
 def catalogue_members():
@@ -185,7 +180,7 @@ class ControllerStringsTest(unittest.TestCase):
 
     def test_every_message_the_controller_showed_is_named(self):
         members = catalogue_members()
-        self.assertGreaterEqual(len(members), 116)
+        self.assertGreaterEqual(len(members), 139)
         self.assertEqual(len(members), len(set(members)), "two members share a name")
 
     def test_no_member_renders_as_nothing(self):
@@ -196,7 +191,8 @@ class ControllerStringsTest(unittest.TestCase):
 
     def test_the_counted_messages_are_functions(self):
         text = CATALOGUE.read_text(encoding="utf-8")
-        self.assertEqual(sorted(["settingsImported", "mergedEntries", "restoredEntries"]),
+        self.assertEqual(sorted(["mergedEntries", "newVaultPasswordRange", "passwordTooLong",
+                                 "passwordTooShort", "restoredEntries", "settingsImported"]),
                          sorted(COUNTED.findall(text)))
 
 

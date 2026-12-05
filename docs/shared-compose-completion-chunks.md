@@ -29,7 +29,7 @@ Two rules for this page, because the last one taught them:
 | # | Gap | Measure at `8aa029a` | How it can be checked here |
 |---|---|---|---|
 | A1 | Contract controller messages were English inside the controller | **closed by S1**: `PortableVaultController.kt` went from **135** three-word literals to **0**; the module now holds **73** across 10 files, all outside the controller | Kotlin sandbox compile + `test_contract_prose_literals.py` |
-| A2 | Other contract files still own sentences | `PortablePresentation` 27, `PortableNewVaultRestoreController` 10, `PortablePayloadImportController` 8, `PortableRekeyInput` 7, `PortableFileArrivalController` 5, `PortableVectorDocument` 4, `PortableCardPresentation` 4, `PortableInputBounds` 3, `PortableCodeFormat` 2, `VaultDeletePrompt` 1 | same |
+| A2 | Other contract files still own sentences | **43**, down from 73: `PortablePresentation` 27, `PortableVectorDocument` 4, `PortableCardPresentation` 4, `PortableInputBounds` 3, `PortableCodeFormat` 2, `PortableCardDetail` 1, `PortableCardText` 1, `VaultDeletePrompt` 1. The four message-bearing files are done (S2a) | same |
 | A3 | Two layouts are referenced by nothing | `component_frame`, `component_tags` (20 layouts, 18 referenced) | text scan |
 | B1 | The iPhone has no localisation plumbing at all | **0** `NSLocalizedString`, **0** `.lproj`; **269** Swift multi-word literals (`ComposeVaultHost` 151, `VaultStore` 79, `BiometricUnlock` 17, `HardwareOathReader` 8, `ComposeUnlockHost` 6, `HardwareFidoReader` 5) | text guards only; real proof needs the iOS build |
 | B2 | No host assigns any `*Strings` value the contract now accepts | 0 assignments across `ios/App/Sources` and `app/src/main` | text scan |
@@ -60,11 +60,20 @@ are still functions. The module compiles under `kotlinc-jvm 2.5.0` (which is not
 below), and a generated `main` printing all 116 members plus both plural forms of each counted message
 was diffed against the literals in the parent commit: same text, no additions, no omissions.
 
-**S2 — Triage and clear the contract's remaining prose** (A2, 73 literals across 10 files).
-Most of these are not screen text: `PortableVectorDocument` and `PortableCodeFormat` parse, `PortableInputBounds`
-bounds. Each is either moved into a value, or recorded in the census as a non-display literal with the
-reason. *Exit gate:* the census table names every remaining literal by file with a justification, and
-`FILE_PROSE` shrinks to exactly that set.
+**S2 — Triage and clear the contract's remaining prose** (A2, 73 literals across 10 files) — **in
+progress.**
+*S2a, landed:* `PortableFileArrivalController`, `PortableNewVaultRestoreController`,
+`PortablePayloadImportController` and `PortableRekeyInput` (30 literals) now read
+`VaultControllerStrings`, which grew by 23 members to 139. The two `object`s keep their old call shapes,
+because Swift calls them through the Kotlin/Native bridge and a default parameter would have changed the
+exported selector: `validationError(…)` and `recoveryMessage()` stay, with `strings`-taking overloads
+beside them, so iOS still compiles against English defaults until S4 hands it a value. The one constant
+that could not survive, `PortableRekeyInput.RECOVERY_MESSAGE`, went with the sentence; the test that
+compared against it now compares against `VaultControllerStrings().rekeyRecovery`.
+*S2b (remaining, 43):* the card and code-format helpers, `PortableInputBounds`'s editor warning,
+`VaultDeletePrompt`, and `PortablePresentation`'s 27 — of which six are empty-state sentences and
+thirteen are the About screen's library catalogue. *Exit gate:* the census table names every remaining
+literal by file with a justification, and `FILE_PROSE` shrinks to exactly that set.
 
 **S3 — Delete the two orphan layouts** (A3).
 Small, mechanical, and it closes R7's last loose end instead of leaving it in a table.

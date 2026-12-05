@@ -91,6 +91,24 @@ data class VaultControllerStrings(
     val thunderbirdInvalid: String = "That file is not a valid Thunderbird CSV export.",
     val passwordFileImportFailed: String = "That password file could not be imported.",
 
+    // File arrival and new-vault restore
+    val importFormatUnsupported: String = "Choose a supported import format.",
+    val newVaultPasswordsDiffer: String = "The new vault passwords do not match.",
+    /** Between a minimum and a maximum, because a language puts the two numbers in different places. */
+    val newVaultPasswordRange: (Long, Long) -> String = { min, max ->
+        "Use a new vault password between $min and $max characters."
+    },
+    val passwordTooShort: (Long) -> String = { min -> "Use at least $min characters." },
+    val passwordTooLong: (Long) -> String = { max -> "Use at most $max characters." },
+    val newVaultRecovery: String = "Restore did not report success, but a vault may have been written. " +
+        "Preserve the vault and backup files. Return to unlock and try the new vault password; " +
+        "do not create a replacement vault.",
+    val vaultAlreadyExists: String = "A vault already exists here.",
+    val newVaultReselect: String = "Select and open the backup again before restoring.",
+    val newVaultReopen: String = "Open the backup again before restoring.",
+    val newVaultRestoreFailed: String = "The backup could not be restored.",
+    val vaultRestored: String = "Vault restored.",
+
     // PIN and counter
     val pinStale: String = "The entry changed. Close and reopen the PIN prompt.",
     val counterStale: String = "The entry changed. Close and reopen the counter editor.",
@@ -139,6 +157,12 @@ data class VaultControllerStrings(
     /** Appended straight after [vaultPasswordUpdated], so it keeps the leading space that joins them. */
     val rekeyFollowUp: String = " Reconfigure remembered backups and re-enroll hardware unlock if enabled.",
     val rekeyFailed: String = "The vault password could not be updated.",
+    val rekeyCurrentPassword: String = "Enter the current vault password.",
+    val rekeyPasswordsDiffer: String = "The two passwords do not match.",
+    val rekeyPasswordReused: String = "Choose a different new password.",
+    val rekeyRecovery: String = "Password change did not report success. Try your current password, " +
+        "then the new password if necessary. Preserve the vault and backup files if neither works; " +
+        "do not create a replacement vault.",
 
     // Entry editor
     val entryEditorStale: String = "The entry or session changed. Close and reopen the editor.",
@@ -173,5 +197,15 @@ data class VaultControllerStrings(
     val passwordUpdateEmpty: String = "The password entry could not be updated. A password cannot be empty.",
     val passwordSaveFailed: String = "The password entry could not be saved to the vault.",
     val passwordEntryAdded: String = "Password added.",
-    val passwordEntryUpdated: String = "Password entry updated."
+    val passwordEntryUpdated: String = "Password entry updated.",
+
+    // Link and QR payload import
+    val vaultContextLost: String = "The vault is locked or backgrounded.",
+    val qrImageMissing: String = "Choose a QR image first.",
+    val linkMissing: String = "Enter a supported link first.",
+    val linkImportAdded: String = "Scanned code imported. Review the new entry before copying a code.",
+    val migrationImported: String = "Migration accounts imported.",
+    val migrationDuplicateIssuer: String = "An account for this issuer already exists. Enable the checkbox to add another.",
+    val migrationProgress: String = "Migration code scanned. Scan the remaining codes.",
+    val linkImportFailed: String = "That code could not be imported."
 )

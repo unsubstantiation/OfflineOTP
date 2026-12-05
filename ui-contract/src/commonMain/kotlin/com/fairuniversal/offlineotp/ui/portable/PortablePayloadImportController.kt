@@ -22,6 +22,9 @@ class PortablePayloadImportCompletion(val accepted: Boolean, val closeSurface: B
 
 /** Main presentation thread only. No asynchronous mutation authority. String cleanup releases references. */
 class PortablePayloadImportController {
+    /** Every message this controller shows. A host assigns its own value to translate them. */
+    var strings: VaultControllerStrings = VaultControllerStrings()
+
     private var pending: PortablePayloadImportRequest? = null
     private var imagePayload: String? = null
     val busy: Boolean get() = pending != null
@@ -46,15 +49,15 @@ class PortablePayloadImportController {
         imagePayload = null; imageFailed = false; message = ""
     }
     fun submitImage(port: PortablePayloadImportPort, allowAdditional: Boolean): PortablePayloadImportCompletion {
-        val payload = imagePayload ?: return PortablePayloadImportCompletion(false, false, "Choose a QR image first.")
+        val payload = imagePayload ?: return PortablePayloadImportCompletion(false, false, strings.qrImageMissing)
         return submit(port, payload, allowAdditional)
     }
     fun submit(port: PortablePayloadImportPort, text: String, allowAdditional: Boolean): PortablePayloadImportCompletion {
         if (busy) return PortablePayloadImportCompletion(false, false, "")
         val context = try { port.payloadContext() } catch (_: Exception) { null }
-        if (context == null || !context.permitted) return PortablePayloadImportCompletion(false, false, "The vault is locked or backgrounded.")
+        if (context == null || !context.permitted) return PortablePayloadImportCompletion(false, false, strings.vaultContextLost)
         val payload = text.trim()
-        if (payload.isEmpty()) return PortablePayloadImportCompletion(false, false, "Enter a supported link first.")
+        if (payload.isEmpty()) return PortablePayloadImportCompletion(false, false, strings.linkMissing)
         val request = PortablePayloadImportRequest(context.generation, allowAdditional, payload)
         pending = request
         message = ""
@@ -86,11 +89,11 @@ class PortablePayloadImportController {
         imagePayload = if (reply.status == "duplicate-issuer") payload else null
         imageFailed = false
         message = when (reply.status) {
-            "added" -> "Scanned code imported. Review the new entry before copying a code."
-            "migration-imported" -> reply.safeMessage?.takeIf { it.isNotBlank() } ?: "Migration accounts imported."
-            "duplicate-issuer" -> "An account for this issuer already exists. Enable the checkbox to add another."
-            "migration-progress" -> reply.safeMessage?.takeIf { it.isNotBlank() } ?: "Migration code scanned. Scan the remaining codes."
-            else -> reply.safeMessage?.takeIf { it.isNotBlank() } ?: "That code could not be imported."
+            "added" -> strings.linkImportAdded
+            "migration-imported" -> reply.safeMessage?.takeIf { it.isNotBlank() } ?: strings.migrationImported
+            "duplicate-issuer" -> strings.migrationDuplicateIssuer
+            "migration-progress" -> reply.safeMessage?.takeIf { it.isNotBlank() } ?: strings.migrationProgress
+            else -> reply.safeMessage?.takeIf { it.isNotBlank() } ?: strings.linkImportFailed
         }
         return PortablePayloadImportCompletion(true, success, message)
     }
