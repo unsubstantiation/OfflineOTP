@@ -607,7 +607,11 @@ class NativeComposeFoundationTest(unittest.TestCase):
         self.assertIn('tapSingleName: store.tapSingle', host)
         self.assertIn('tapDoubleName: store.tapDouble', host)
         self.assertIn('cameraSupported: true, migrationNotice: store.openMigrationImport?.message)', host)
-        self.assertIn('info("cameraSupported", "Camera", cameraSupported.toString())', (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultOperationSurfaces.kt').read_text())
+        # The row id is schema and stays in the surface; its word is a value a host can translate.
+        contract = ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable'
+        self.assertIn('info("cameraSupported", text.camera, cameraSupported.toString())',
+                      (contract / 'VaultOperationSurfaces.kt').read_text())
+        self.assertIn('val camera: String = "Camera"', (contract / 'VaultOperationStrings.kt').read_text())
 
         ios_vc = (ROOT / 'ui-foundation/src/iosMain/kotlin/com/fairuniversal/offlineotp/ui/vault/PortableVaultViewController.kt').read_text(encoding='utf-8')
         self.assertIn('onScanCamera = if (cameraSupported) { { onAction("qrCamera") } } else null', ios_vc)

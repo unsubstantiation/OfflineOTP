@@ -1,0 +1,189 @@
+package com.fairuniversal.offlineotp.ui.portable
+
+/**
+ * Wording for the operation forms: email export/accounts/settings, linking, artwork, Thunderbird
+ * import, storage location, delete, the password forms, PIN and counter, backup export, tags.
+ *
+ * These used to be written inside `:ui-contract`, which the prose census does not scan, so the only
+ * thing a translation could have been handed was a finished English sentence. A host now assigns
+ * [VaultOperationSurfaces.strings]; the defaults are the English the forms shipped with.
+ *
+ * Four members are functions for the same reason the other surfaces' are: the sentence has a name, a
+ * count or a list inside it and a language decides where that goes. [thunderbirdQuestion] is one
+ * function rather than a template plus a noun because "1 credential" and "2 credentials" are a plural
+ * pair, not a suffix. [smtpIdentity] and [resetTo] are whole sentences around a value. [encryption]
+ * selects among the three security words the same form prints as a toggle.
+ *
+ * Field keys, draft keys, row kinds and the codes sent to the store (`"1"`, `"993"`, `"toggle"`) are
+ * not here: they are schema, not words, and a translated one would stop matching.
+ */
+data class VaultOperationStrings(
+    // Shared buttons. `save` is also `form`'s default confirm label.
+    val save: String = "Save",
+    val cancel: String = "Cancel",
+    val close: String = "Close",
+    val done: String = "Done",
+    val export: String = "Export",
+    val import: String = "Import",
+    val add: String = "Add",
+    val change: String = "Change",
+    val enable: String = "Enable",
+    val restore: String = "Restore",
+    val delete: String = "Delete",
+    val reset: String = "Reset",
+    val selected: String = "Selected",
+
+    // Email export.
+    val exportFairEmail: String = "Export FairEmail backup",
+    val exportThunderbirdCsv: String = "Export Thunderbird CSV",
+    val selectAccountsToExport: String = "Select the email accounts to export.",
+    val selectCredentialsToExport: String = "Select the email credentials to export.",
+    val emailAccountFallback: String = "Email account",
+    val credentialFallback: String = "Credential",
+    val choiceLabel: (String, String) -> String = { issuer, label ->
+        listOf(issuer, label).filter { it.isNotEmpty() }.joinToString(" — ")
+    },
+    val noEligibleCredentials: String = "There are no eligible credentials to export.",
+
+    // Email account editor.
+    val addEmailAccount: String = "Add email account",
+    val editEmailAccount: String = "Edit email account",
+    val blankKeepsStored: String = " (blank keeps stored)",
+    val encryption: (String?) -> String = { raw ->
+        when (raw?.toIntOrNull()) { 1 -> "STARTTLS"; 2 -> "None"; else -> "SSL" }
+    },
+    val accountSection: String = "Account",
+    val displayName: String = "Display name",
+    val emailAddress: String = "Email address",
+    val tagsCommaSeparated: String = "Tags (comma separated)",
+    val artwork: String = "Artwork",
+    val catalog: String = "Catalog",
+    val incomingServerSection: String = "Incoming server",
+    val protocol: String = "Protocol",
+    val pop3: String = "POP3",
+    val imap: String = "IMAP",
+    val incomingProtocolCode: String = "Incoming protocol code",
+    val serverHost: String = "Server host",
+    val port: String = "Port",
+    val security: String = "Security",
+    val incomingSecurityCode: String = "Incoming security code",
+    val authenticationType: String = "Authentication type",
+    val userName: String = "User name",
+    val password: String = "Password",
+    val outgoingServerSection: String = "Outgoing SMTP server",
+    val outgoingSecurityCode: String = "Outgoing security code",
+
+    // Email settings editor.
+    val editEmailSettings: String = "Edit email settings",
+    val accountDisplayName: String = "Account display name",
+    val incomingServer: String = "Incoming server",
+    val incomingPort: String = "Incoming port",
+    val incomingEncryption: String = "Incoming encryption",
+    val incomingUsername: String = "Incoming username",
+    val incomingAuth: String = "Incoming auth",
+    val identities: String = "Identities",
+    val removable: String = "Removable",
+    val primary: String = "Primary",
+    val added: String = "Added",
+    val senderName: String = "Sender name",
+    val senderEmail: String = "Sender email",
+    val outgoingServer: String = "Outgoing server",
+    val outgoingPort: String = "Outgoing port",
+    val outgoingEncryption: String = "Outgoing encryption",
+    val outgoingUsername: String = "Outgoing username",
+    val outgoingAuth: String = "Outgoing auth",
+    val addedSenderName: String = "Added sender name",
+    val addedSenderEmail: String = "Added sender email",
+    val addedOutgoingServer: String = "Added outgoing server",
+    val addedOutgoingPort: String = "Added outgoing port",
+    val addedOutgoingEncryption: String = "Added outgoing encryption",
+    val addedOutgoingUsername: String = "Added outgoing username",
+    val addedOutgoingAuth: String = "Added outgoing auth",
+
+    // Email entry editor.
+    val editEmailEntry: String = "Edit email entry",
+    val issuer: String = "Issuer",
+    val account: String = "Account",
+    val tags: String = "Tags",
+    val entrySection: String = "Entry",
+    val incomingAccountSection: String = "Incoming account",
+    val smtpIdentity: (Int) -> String = { index -> "SMTP identity #$index" },
+
+    // Email passwords.
+    val changeEmailPasswords: String = "Change email passwords / tokens",
+
+    // otpauth link import.
+    val importLink: String = "Import otpauth:// link",
+    val oneLinkOrPayload: String = "One link or QR payload",
+    val link: String = "Link",
+    val collecting: String = "Collecting",
+    val imageReady: String = "Image ready",
+    val imageFailed: String = "Image failed",
+    val camera: String = "Camera",
+    val migration: String = "Migration",
+
+    // Artwork chooser.
+    val chooseArtwork: String = "Choose artwork",
+    val resetTo: (String) -> String = { name -> "Reset to $name" },
+
+    // Thunderbird import confirmation.
+    val importThunderbirdCsv: String = "Import Thunderbird CSV",
+    val thunderbirdQuestion: (Int) -> String = { count ->
+        val noun = if (count == 1) "credential" else "credentials"
+        "Import $count email $noun from this Thunderbird CSV? Identical entries will be skipped."
+    },
+
+    // Storage location.
+    val storageLocation: String = "Storage location",
+    val directory: String = "Directory",
+
+    // Delete, empty and confirming.
+    val deleteAccount: String = "Delete account?",
+
+    // Password create.
+    val addPassword: String = "Add password",
+    val websiteLoginSection: String = "Website login",
+    val titleIssuer: String = "Title / Issuer",
+    val url: String = "URL",
+    val username: String = "Username",
+    val note: String = "Note",
+
+    // Vault password change (rekey).
+    val changeVaultPassword: String = "Change vault password",
+    val rekeyDetail: String = "The new password is never used as a backup password",
+    val currentPassword: String = "Current password",
+    val newPassword: String = "New password",
+    val confirmNewPassword: String = "Confirm new password",
+
+    // Quick unlock.
+    val enableQuickUnlock: String = "Enable quick unlock",
+    val enableQuickUnlockDetail: String = "Enter the vault password to turn this on.",
+    val vaultPassword: String = "Vault password",
+
+    // Restore.
+    val restoreEncryptedBackup: String = "Restore encrypted backup",
+    val restoreDetail: String = "Use the export password, or the vault recovery password for a full vault file copy",
+    val backupPassword: String = "Backup password",
+    val entries: String = "Entries",
+
+    // FairEmail import.
+    val importFairEmailBackup: String = "Import FairEmail backup",
+    val backupPasswordOptional: String = "Backup password (optional)",
+    val accounts: String = "Accounts",
+
+    // mOTP PIN and HOTP counter.
+    val enterMotpPin: String = "Enter mOTP PIN",
+    val entry: String = "Entry",
+    val pin: String = "PIN",
+    val setHotpCounter: String = "Set HOTP counter",
+    val counter: String = "Counter",
+
+    // Backup export.
+    val backupExport: String = "Back up or export vault",
+    val backupExportDetail: String = "Full file copy uses your vault recovery password. It copies the saved encrypted vault unchanged, not device preferences or local unlock records. Separate exports below can use another password.",
+    val saveFullVaultCopy: String = "Save full vault file copy",
+    val currentRecoveryPassword: String = "Current vault recovery password (migration only)",
+    val migrateLegacyVault: String = "Migrate legacy vault and save full copy",
+    val migrationInfo: String = "Migration keeps the password and entries, preserves original encrypted bytes in the local rollback file, then upgrades the saved file. Ordinary open/save never migrates.",
+    val confirmBackupPassword: String = "Confirm backup password"
+)

@@ -51,7 +51,7 @@ PYTHONPATH=/tmp/audit-python-deps python3 -m unittest discover -s scripts/tests 
 | R7 | Dead surface accumulates | **gap, shrinking — slice landed below** | 68 unreferenced string names (16 dormant, 52 dead); 22 layouts, 5 unreferenced from any source, 1 (`dialog_encryption_progress`) with no guard at all; `RestoreModeComposeView` 0 call sites |
 | R8 | Settings are read on three models | **difference** | 49 `getBoolean(` + 36 `is…Enabled()` in `app/src/main`; desktop typed `*Settings` objects; iOS keeps its own store in `VaultStore.swift` |
 | R9 | No guard pins which capability each host may execute | **unverified** | `ui-contract` names no capability type; parity is asserted by 9 Python tests that check that files and words exist per client |
-| R10 | **New:** the contract layer words itself | **gap, slice landed below** | 137 sentences handed to rows/sections (107 after the slice); **another 135 in `PortableVaultController`** that the first count missed; rendered by Swift at 12 call sites, by no Kotlin host |
+| R10 | **New:** the contract layer words itself | **gap, surfaces done, controller left** | 0 sentences handed to rows/sections (was 137; the slice cleared all five files); **135 still in `PortableVaultController`**, user-facing, that the first count missed; rendered by Swift at 12 call sites, by no Kotlin host |
 
 ## R1 — localisation: the wording is complete, the languages are not
 
@@ -329,16 +329,27 @@ may-only-shrink tables.
 
 **Landed in the R10 slice** (same branch, after the measurement above):
 
-* `PortableAutomaticBackupSurfaces`, `VaultLinScpSurfaces`, `VaultPreferenceSurfaces` and
-  `VaultSettingsSurfaces` no longer build their own English. Each took a value
-  (`PortableAutomaticBackupStrings`, `VaultLinScpStrings`, `VaultPreferenceStrings`,
-  `VaultSettingsStrings`) and a `var strings` property on the surface, so a host translates by assigning a
-  value rather than by asking for a Kotlin change. Four of the five files are at zero; what remains is
-  `VaultOperationSurfaces` (36 row-shaped sentences, 94 by the file measure).
-* Ten existing guards pinned the moved settings text across six modules (`test_build_unification`,
-  `test_cross_app_feature_parity` twice, `test_ios_app` twice, `test_native_compose_foundation` three
-  times, `test_preferences_export` twice, `test_retention_and_password_export`) and were retargeted at
-  the value files — same intent, new address — rather than deleted.
+* All five surfaces — `PortableAutomaticBackupSurfaces`, `VaultLinScpSurfaces`,
+  `VaultPreferenceSurfaces`, `VaultSettingsSurfaces`, `VaultOperationSurfaces` — no longer build their
+  own English. Each took a value (`PortableAutomaticBackupStrings`, `VaultLinScpStrings`,
+  `VaultPreferenceStrings`, `VaultSettingsStrings`, `VaultOperationStrings`) and a `var strings` property
+  on the surface, so a host translates by assigning a value rather than by asking for a Kotlin change.
+  Both census tables now read zero for these files; `SURFACE_PROSE` is empty, which is the result rather
+  than an omission, and every one of the five files is asserted at zero so it cannot drift back.
+  Field ids, sort ids, row kinds and the protocol codes sent to the store stayed in the surfaces: those
+  are schema, and a translated one would stop matching.
+* Eleven existing guards pinned moved text across seven modules (`test_build_unification`,
+  `test_cross_app_feature_parity` twice, `test_ios_app` twice, `test_native_compose_foundation` four
+  times, `test_preferences_export` twice, `test_retention_and_password_export`, and the operation
+  surface's `cameraSupported` row) and were retargeted at the value files — same intent, new address —
+  rather than deleted. Each still asserts the row id in the surface and the word in the value file.
+* **The move was checked for parity, not just for compilation.** The previous file was compiled beside
+  the new one and all 45 surfaces rendered from both with fixed inputs — every key, title, section
+  title, row title, value, kind, checked flag, enabled flag, detail, confirm and dismiss label,
+  `showConfirm` and message compared — and the output is identical. That covers the plural pair
+  ("1 credential" / "2 credentials"), the em-dash join in an export choice, the blank-label fallback in
+  the delete prompt, the ` (blank keeps stored)` suffix and the clamped identity counters. Same file for
+  both, so a later edit that changes rendered English can be caught the same way.
 * The property rather than a constructor or method parameter is deliberate and not stylistic: Kotlin
   default arguments do not exist in Objective-C, so adding a parameter changes the framework signature and
   would break `ComposeVaultHost.swift`'s twelve call sites — which nothing in this sandbox compiles. A
@@ -351,10 +362,11 @@ may-only-shrink tables.
   `PortableVaultController.kt` holds **135** user-facing status messages ("Auto-lock settings updated.",
   "Quick unlock could not be enabled.", "The vault is locked or backgrounded. Close and try again.").
   They reach `state.message` on every host, which is what the iPhone shows after a failed action — in
-  English. So R10's real size is closer to 240 sentences, not 137, and the controller half is untouched.
+  English. So R10's real size is closer to 240 sentences, not 137, and the controller half is untouched
+  by this slice: the five surfaces are cleared, those 135 are not.
 * `scripts/tests/test_contract_prose_literals.py` added, with both tables: `SURFACE_PROSE` (the row-shaped
   measure, may only shrink) and `FILE_PROSE` (every literal in the module, which is how the controller
-  messages were found). A file that gains a sentence fails; the two cleared files are asserted at zero so
+  messages were found). A file that gains a sentence fails; the five cleared files are asserted at zero so
   they cannot drift back.
 * Three existing guards pinned the moved text (`test_linscp_support.py` twice, `test_ios_app.py` once)
   and were retargeted at the value files rather than deleted — the intent (these words are on this screen)
@@ -429,11 +441,13 @@ Re-run after the R7 slice (same branch, working tree on top of `3e76998` + this 
    that would fix it is imported next door, and the hardware one needs two more fields passed — plus the
    4 literals in `ui/src/jvmHostMain` (`ManualEntryDialog.kt:86`, `VaultComponents.kt:97/107`) and the
    desktop's hardcoded delete paragraph in `ui-model/…/VaultDialogs.kt:61`.
-3. **R10, continued** — four of the five surfaces are cleared and the census scans `ui-contract`. What is
-   left is `VaultOperationSurfaces` (94 sentences by the file measure) and the 135 controller messages,
-   which need a different shape: a status message is produced deep in the controller and carried in
-   `state.message`, so the seam there is a value on the controller rather than a property on a surface.
-   This is the only way an iOS translation can ever exist.
+3. **R10, continued** — all five surfaces are cleared and the census scans `ui-contract`; nothing
+   row-shaped is left. What remains is the 135 status messages in `PortableVaultController`, which need a
+   different shape: a message is produced deep in the controller and carried in `state.message`, so the
+   seam there is a value the controller holds rather than a property on a surface. It also has to settle
+   who owns the wording of a status that a host already has its own words for — Android resolves 28 of the
+   same situations through `R.string`, and the phone hardcodes 14 in Swift — before a value can be handed
+   in. This is the only way an iOS translation can ever exist.
 4. **A translation source for the 345 names**, before the roster grows again — every chunk that lands
    makes this debt bigger, and it is the one item no amount of Kotlin refactoring advances.
 5. **R9's measurement** — extract the three action sets and diff them. It is cheap (a script over 41

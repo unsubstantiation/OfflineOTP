@@ -8,9 +8,10 @@ be given is the English string.
 Two tables, because there are two shapes and they are counted differently:
 
 * `SURFACE_PROSE` counts the sentences handed to a row, section or surface — the text a screen shows.
-  `PortableAutomaticBackupSurfaces` and `VaultLinScpSurfaces` were at 11 and 17 and are now 0: each took a
-  value (`PortableAutomaticBackupStrings`, `VaultLinScpStrings`) and a `strings` property, so a host can
-  translate them without a Kotlin change. The other three are still to do and may only shrink.
+  It is empty now, and that is the result rather than an omission: all five surfaces took a value
+  (`PortableAutomaticBackupStrings`, `VaultLinScpStrings`, `VaultPreferenceStrings`,
+  `VaultSettingsStrings`, `VaultOperationStrings`) and a `strings` property, so a host can translate
+  them without a Kotlin change. A surface that builds its own sentence again fails below.
 * `FILE_PROSE` counts every three-word literal in the module outside a `*Strings.kt` file, which is how
   the controller-shaped messages were found: `PortableVaultController.kt` alone holds 135 of them
   ("Auto-lock settings updated.", "Quick unlock could not be enabled."). They are user-facing status text,
@@ -35,11 +36,9 @@ CONSTRUCTORS = ("PortableRow", "PortableSection", "PortableSurfaceState", "Porta
                 "PortablePrompt", "PortableOption")
 KEY_FIRST = {"PortableRow", "PortableSurfaceState"}
 
-# Sentences handed to a row/section/surface, per file. The two cleared files are absent on purpose:
-# their wording lives in `*Strings.kt` now, and a literal reappearing there fails the file-level table.
-SURFACE_PROSE = {
-    "VaultOperationSurfaces.kt": 36,
-}
+# Sentences handed to a row/section/surface, per file. Empty: every surface's wording lives in a
+# `*Strings.kt` value now, and a literal reappearing there fails the file-level table.
+SURFACE_PROSE = {}
 
 # Every three-word literal in the module outside a `*Strings.kt` file, per file. This is the ledger that
 # keeps the controller messages from growing while their migration is still ahead of us.
@@ -58,7 +57,6 @@ FILE_PROSE = {
     "PortableVaultController.kt": 135,
     "PortableVectorDocument.kt": 4,
     "VaultDeletePrompt.kt": 1,
-    "VaultOperationSurfaces.kt": 94,
 }
 
 
@@ -127,10 +125,11 @@ class SurfaceProseTest(unittest.TestCase):
             self.assertLessEqual(actual.get(name, 0), expected, name)
 
     def test_a_cleared_surface_stays_clear(self):
-        # The two migrated surfaces must not drift back into literals just because they left the table.
+        # A migrated surface must not drift back into literals just because it left the table.
         actual = file_counts()
         for name in ("PortableAutomaticBackupSettings.kt", "VaultLinScpSurfaces.kt",
-                     "VaultPreferenceSurfaces.kt", "VaultSettingsSurfaces.kt"):
+                     "VaultPreferenceSurfaces.kt", "VaultSettingsSurfaces.kt",
+                     "VaultOperationSurfaces.kt"):
             self.assertEqual(0, actual.get(name, 0), name)
 
 
