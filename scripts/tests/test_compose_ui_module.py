@@ -1089,8 +1089,9 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertIn("onClick = submitPassword", screen)
         self.assertEqual(4, screen.count("colors = buttonColors"))
         self.assertIn("if (!creating && onSecurityKeyUnlock != null) Button(", screen)
-        self.assertIn("Restore from encrypted backup…", screen)
-        self.assertLess(screen.index("strings.unlockAction"), screen.index('Text(text = quickUnlockLabel)'))
+        self.assertIn("strings.restoreAction", screen)
+        self.assertLess(screen.index("strings.unlockAction"),
+                        screen.index("Text(text = quickUnlockLabel ?: strings.quickUnlock)"))
         self.assertIn("if (!creating && onHardwareUnlock != null) Button(", screen)
         self.assertIn("controller.isInitialized() && hardwareEnrolled", host)
         self.assertIn("DesktopHardwareUnlockStore(java.io.File(location.dataDirectory)).readEnvelope()", host)

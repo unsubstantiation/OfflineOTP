@@ -210,7 +210,9 @@ class NativeComposeFoundationTest(unittest.TestCase):
     def test_first_run_restore_is_full_replace_with_a_new_device_password(self):
         screen = (COMMON / 'com/fairuniversal/offlineotp/ui/unlock/SharedUnlockScreen.kt').read_text()
         self.assertIn('onRestore: (() -> Unit)? = null', screen)
-        self.assertIn('Restore from encrypted backup…', screen)
+        wording = (COMMON / 'com/fairuniversal/offlineotp/ui/unlock/UnlockStrings.kt').read_text()
+        self.assertIn('val restoreAction: String = "Restore from encrypted backup…"', wording)
+        self.assertIn('Text(text = strings.restoreAction)', screen)
         dialog = (COMMON / 'com/fairuniversal/offlineotp/ui/unlock/NewVaultRestoreDialog.kt').read_text()
         wording = (COMMON / 'com/fairuniversal/offlineotp/ui/vault/BackupDialogStrings.kt').read_text()
         self.assertIn('val newVaultPasswordField: String = "New vault password"', wording)

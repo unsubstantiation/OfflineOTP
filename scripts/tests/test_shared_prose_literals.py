@@ -48,7 +48,6 @@ def is_prose(value):
 REMAINING = {
     "unlock/HardwareUnlockDialog.kt": 1,
     "unlock/SharedSetupShell.kt": 1,
-    "unlock/SharedUnlockScreen.kt": 4,
     "vault/EmailChoiceField.kt": 1,
     "vault/EntryConfirmationDialog.kt": 1,
     "vault/EntryCounterDialog.kt": 1,
@@ -74,7 +73,6 @@ REMAINING = {
 # a new helper-shaped literal cannot slip in unnoticed.
 ARGUMENT_PROSE = {
     "unlock/HardwareUnlockDialog.kt": 6,
-    "unlock/SharedUnlockScreen.kt": 1,
     "vault/EntryCopyDialog.kt": 1,
     "vault/HardwareCopyDialog.kt": 1,
     "vault/HideableDialog.kt": 1,

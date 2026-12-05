@@ -6380,3 +6380,41 @@ Python **1409** (3 skipped, +11), R stub up to date.
 
 Not evidenced: no Android build, no device, no Xcode, no desktop window. The notice is the longest text in this
 dialog and nothing measures it against a real dialog height in any language.
+
+## Chunk 10z — the unlock screen
+
+This screen already had a value: `UnlockStrings` carried the app title, the password label, "Unlock" and
+"Unlocking…" since before the migration began. The rest of the chrome was hardcoded, so a host that filled in
+those four got a translated title above an English "Create vault" button. The six remaining messages were added
+to that same value rather than to a second one beside it — one screen, one value, and the "first run" half of
+the screen is not a separate screen.
+
+**Appending had to respect a positional call.** The `:ui` adapter builds the value by position:
+
+```kotlin
+UnlockStrings(strings.appTitle, strings.passwordLabel, strings.unlockAction, strings.unlocking)
+```
+
+So the new members go at the end, and a guard pins the first four names in order. Inserting `createNote` after
+`passwordLabel` would have compiled and silently mislabelled three fields.
+
+**This is the first slice with no Android face, and that is the finding.** No Android host renders
+`SharedUnlockScreen`: the phone's unlock is the legacy XML activity with its own translated resources, and the
+only Compose hosts are the desktop window and the iOS app, both English. Writing `compose_unlock_*` names here
+would have created resources for a screen Android never draws, so a guard asserts that no Android source calls
+this composable — if that ever changes, the guard fails and the resources become a real task rather than a
+guess.
+
+**One behaviour left exactly as it was.** The iOS host passes `quickUnlockLabel ?: ""`, i.e. when Swift supplies
+no label the button caption is empty; the shared default "Unlock with security key" never appears there. Making
+the parameter nullable did not change that, because `""` is still a host-supplied non-null value. It is a
+question for the iOS host, not one a text-move should answer, so it is recorded rather than fixed.
+
+After this slice: **13 visible + 18 hidden = 31** prose literals in 16 files; `compose_*` roster stays at
+**320** (no new resources, by design).
+
+Evidence: `compile-ui` 411, `compile-desktop` 487 (485 pass, 2 skipped), `run.sh` "All sandbox checks passed.",
+Python **1418** (3 skipped, +9), R stub up to date.
+
+Not evidenced: no desktop window, no iOS build, no device. Nothing renders the create-vault form at a real window
+height in a longer language, and the empty-caption case above is untested on a device.

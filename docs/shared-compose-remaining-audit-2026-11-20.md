@@ -141,7 +141,9 @@ census) and 10s took `PortableVaultScreen` (6 visible, 8 hidden, including seven
 10w took `SharedEmailDetailsDialog` (5 visible, 7 messages, plus the iOS host's copy of the toggle title),
 10x took `AutoLockDialog` (4 visible + 2 hidden, including a prefixed "Selected:" marker and the relock label),
 10y took `HardwareCopyDialog` (4 visible + 1 hidden; its long notice is a public constant the value reuses),
-the surface is **36 prose literals in 17 files (17 visible, 19 hidden)**.
+10z took `SharedUnlockScreen` (4 visible + 1 hidden; it extended its existing `UnlockStrings` and needed no
+Android face because no Android host renders it),
+the surface is **31 prose literals in 16 files (13 visible, 18 hidden)**.
 
 `AutoLockOptions.label` (`ui-contract`) is outside both tables and still returns English durations with a
 hand-written plural; the same is true of `PortableInputBounds.EMAIL_EDIT_WARNING`. The next slice on the dialog

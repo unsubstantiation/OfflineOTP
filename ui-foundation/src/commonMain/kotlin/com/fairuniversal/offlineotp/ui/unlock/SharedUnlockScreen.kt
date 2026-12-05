@@ -56,7 +56,7 @@ fun SharedUnlockScreen(
     busy: Boolean = false,
     hint: String? = null,
     onHardwareUnlock: (() -> Unit)? = null,
-    quickUnlockLabel: String = "Unlock with security key",
+    quickUnlockLabel: String? = null,
     creating: Boolean = false,
     onCreate: (String, String) -> Unit = { _, _ -> },
     onRestore: (() -> Unit)? = null,
@@ -109,7 +109,7 @@ fun SharedUnlockScreen(
                 shape = RoundedCornerShape(12.dp)
             )
             if (creating) {
-                Text(text = "Choose a password for a new vault. It cannot be recovered if you forget it.",
+                Text(text = strings.createNote,
                     style = ForestType.body, color = ForestPalette.textSecondary)
                 OutlinedTextField(
                     value = confirmation,
@@ -122,7 +122,7 @@ fun SharedUnlockScreen(
                         } else false
                     },
                     singleLine = true,
-                    label = { Text(text = "Confirm password") },
+                    label = { Text(text = strings.confirmPassword) },
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(onDone = { submitPassword() }))
@@ -139,25 +139,25 @@ fun SharedUnlockScreen(
                 enabled = canSubmit,
                 onClick = submitPassword
             ) {
-                Text(text = if (busy) strings.unlocking else if (creating) "Create vault" else strings.unlockAction)
+                Text(text = if (busy) strings.unlocking else if (creating) strings.createAction else strings.unlockAction)
             }
             if (onRestore != null) Button(
                 modifier = Modifier.fillMaxWidth(),
                 colors = buttonColors,
                 enabled = !busy,
                 onClick = { password = ""; confirmation = ""; onRestore() }
-            ) { Text(text = "Restore from encrypted backup…") }
+            ) { Text(text = strings.restoreAction) }
             if (!creating && onSecurityKeyUnlock != null) Button(
                 modifier = Modifier.fillMaxWidth(), colors = buttonColors, enabled = !busy,
                 onClick = { password = ""; confirmation = ""; onSecurityKeyUnlock() }
-            ) { Text(text = "Unlock with enrolled security key…") }
+            ) { Text(text = strings.securityKeyUnlockAction) }
             if (!creating && onHardwareUnlock != null) Button(
                 modifier = Modifier.fillMaxWidth(),
                 colors = buttonColors,
                 enabled = !busy,
                 onClick = { password = ""; confirmation = ""; onHardwareUnlock() }
             ) {
-                Text(text = quickUnlockLabel)
+                Text(text = quickUnlockLabel ?: strings.quickUnlock)
             }
         }
     }
