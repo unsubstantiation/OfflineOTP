@@ -10,16 +10,20 @@ only be closed by a build, a device or a translator, the chunk says so before it
 The code is not littered with stubs — there is **one** `TODO`-class marker in the whole Kotlin/Swift
 tree, and it is a comment explaining an exclusion. What is incomplete is larger and quieter:
 
-* **The translation seam is built and unused.** Eight catalogues now exist in `:ui-contract`
-  (`VaultControllerStrings` 133 members, `VaultOperationStrings` 121, `VaultSettingsStrings` 57,
-  `VaultPreferenceStrings` 53, `PortableAutomaticBackupStrings` 21, `VaultLinScpStrings` 14,
-  `PortableCardStrings` 9, `PortableEmptyStateStrings` 9) and **no host assigns one**. On a German
-  phone every Compose dialog those catalogues feed renders the English default, while the app's other
-  1,308 `R.string` references render German. The app is half-translated in a way no test noticed,
-  because nothing fails when a default is used.
-* **98 of those 399 members already have an identical English string resource.** The text a translation
-  would replace is sitting in `values/strings_*.xml`, translated in 30 locales, unreachable from the
-  Compose surface. That is not a translation task; it is wiring.
+* **The contract's eight catalogues are assigned by nobody.** `VaultControllerStrings` 133 members,
+  `VaultOperationStrings` 121, `VaultSettingsStrings` 57, `VaultPreferenceStrings` 53,
+  `PortableAutomaticBackupStrings` 21, `VaultLinScpStrings` 14, `PortableCardStrings` 9,
+  `PortableEmptyStateStrings` 9 — and zero assignments across `app/src/main` and `ios/App`. The one host
+  that builds `PortableVaultController` is the iPhone (the phone and the desktop have their own
+  controllers), so this gap is iOS-shaped: the phone renders the English defaults of every dialog the
+  contract builds for it.
+* **Android is wired, and this audit first said it was not.** 37 `strings = AndroidXxxStrings.of(this)`
+  sites in `app/src/main` map the ui-foundation surfaces onto resources that are translated in 30
+  locales. The correction is recorded here rather than edited away, because the first claim ("a German
+  phone shows English dialogs") would have sent the next reader to build a mapper that already exists.
+* **98 of the contract's 399 catalogue members have an identical English string resource.** For Android
+  those texts are reachable through its own mappers; for the iPhone they are the cheapest 98 sentences to
+  hand over first, because nothing has to be translated to prove the seam works.
 * **The iPhone has no localisation at all**: 0 `NSLocalizedString`, 0 `.lproj`, 349 multi-word literals
   across nine Swift files, and eight catalogues waiting.
 * **Android's Compose catalogue is translated in 0 of 32 locale directories** while
@@ -37,13 +41,17 @@ tree, and it is a comment explaining an exclusion. What is incomplete is larger 
 
 Priority is *user-visible incompleteness first, then the proof that keeps it from regressing*.
 
-**P1 — Make the translations reach the screen** (the half-translated Compose UI).
-*P1a:* one holder on the controller so a host can hand over every dialog catalogue at once, instead of
-five surfaces each defaulting to English. *P1b:* the Android mapper, generated mechanically from the 98
-exact matches so no resource is guessed, plus the assignment where Android builds the controller.
-*Exit gate:* contract compiles + sandbox; the mapper is generated, not typed; a guard proves every mapped
-resource exists, that its English text still equals the catalogue default, and that the assignment site
-exists. Android compiling the mapper is CI's job.
+**P1 — Make the translations reach the screen** — **P1a landed, P1b re-scoped.**
+*P1a (landed):* `VaultSurfaceStrings` holds all seven catalogues and `PortableVaultController`'s three
+helpers are the only places it builds a surface, so one assignment now translates every dialog the
+controller hands a host. `test_contract_surface_wiring.py` fails if a surface is constructed inline
+again. This is what the iPhone needs: it is the only host that builds this controller.
+*P1b (re-scoped by the correction below):* there is no Android mapper to write — it exists, 37 sites of
+it. The remaining work is the iOS side: construct the eight values in Swift (seven from
+`VaultSurfaceStrings`, one from `VaultControllerStrings`), assign them where `ComposeVaultHost` builds
+the controller, and fill the fields a Swift-side catalogue can already answer (the 98 exact-English
+matches are the first candidates). *Exit gate:* text guards here; the iOS build is CI's, and the iOS gate
+was red before this chunk started.
 
 **P2 — Translate the Compose catalogue** (347 keys, 0 locales).
 The infrastructure guard landed in S5. This chunk is the translation itself plus per-locale files; it is
