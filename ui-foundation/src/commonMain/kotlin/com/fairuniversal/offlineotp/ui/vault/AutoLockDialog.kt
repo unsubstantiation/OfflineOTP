@@ -39,7 +39,7 @@ fun AutoLockDialog(
         text = { ScrollableDialogBody {
                 Text(text = strings.note)
                 for (seconds in (options + currentSeconds).distinct()) {
-                    val label = AutoLockOptions.label(seconds)
+                    val label = strings.durationLabel(seconds)
                     ForestTextAction(
                         text = if (seconds == selected) strings.selectedOption(label) else label,
                         onClick = { selected = seconds }

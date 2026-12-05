@@ -1,6 +1,13 @@
 package com.fairuniversal.offlineotp.ui.vault
 
-/** Presentation only: never rounds or changes a stored timeout. */
+/**
+ * The timeout numbers, presentation only: never rounds or changes a stored timeout.
+ *
+ * [label] is the English wording for one timeout row, and it is the **default** of
+ * `AutoLockStrings.durationLabel` rather than a second copy of it: a host with resources maps that formatter
+ * to its own strings (Android to `plurals`), and a host without them — the desktop window, Kotlin/Native —
+ * gets this. The dialog itself never calls it, so a translated row can no longer be bypassed by accident.
+ */
 object AutoLockOptions {
     const val DEFAULT_SECONDS = 600
     val seconds = listOf(0, 30, 60, 120, 300, DEFAULT_SECONDS, 900)

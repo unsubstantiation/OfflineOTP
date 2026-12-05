@@ -6623,3 +6623,49 @@ Python **1465** (3 skipped, +7), R stub up to date.
 
 Not evidenced: no Android build, no device, no RTL device. A right-to-left locale is the case a `/` separator
 formatter exists for, and nothing here renders one — the resource is translatable, the rendering is untested.
+
+## Chunk 10af — the auto-lock timeout rows, and the app's first plurals
+
+The one constant both census tables were blind to. `AutoLockOptions.label` in `:ui-contract` built
+`"Disabled"`, `"1 minute"`, `"30 seconds"` with a hand-written `${seconds / 60} minutes`, and those are the strings
+a user scans before choosing a timeout. It was invisible for a module reason, not a measurement one: the tables scan
+`ui-foundation` for `Text("…")`, and the wording was a function in `:ui-contract`.
+
+**The value now owns the seam and the contract keeps the English.** `AutoLockStrings.durationLabel: (Int) -> String`
+is what the dialog rows and the Android settings row read; its default is `AutoLockOptions::label`, so the five
+branches exist once instead of twice and the desktop and Kotlin/Native hosts still get English without resource
+plumbing. `AutoLockOptions` did not lose its function — it lost its callers on every user-visible surface, which is
+the part the guard pins.
+
+**Android maps it to real plurals.** One string (`compose_auto_lock_disabled`) and the app's **first two `<plurals>`**
+(`compose_auto_lock_minutes`, `compose_auto_lock_seconds`, each with `one`/`other`). The grouping — zero is disabled,
+whole minutes are said in minutes — stays shared, because that is structure; the unit word and its agreement are the
+language's. The quantity passed to the plural is the number the row *shows* (`seconds / 60` for minutes), which is
+the bug a `%1$d minutes` string would have kept.
+
+Two consequences worth recording:
+
+* **The sandbox resources stub grew `getQuantityString`.** It answers with a placeholder id like `getString`, so a
+  check can prove the right plural id was asked for with the right quantity and nothing more. Plural *rules* are not
+  evaluated anywhere in this tree: Russian, Arabic or Welsh agreement is unrendered and unproven. That limit is in
+  the guard's docstring rather than implied away.
+* **The settings screen had a second copy of the problem.** `SettingsActivity` wrote its Auto-lock row subtitle with
+  `AutoLockOptions.label(...)` directly, so even after the dialog was translated the row that opens it stayed
+  English. It now reads `AndroidAutoLockStrings.of(this).durationLabel(...)` — the same value the dialog uses.
+
+One guard was *replaced* rather than deleted: `test_auto_lock_strings.py` had `test_the_option_labels_are_still_shared_english`,
+which asserted the hole on purpose so it could not be forgotten. Its replacement asserts that neither the dialog nor
+the settings row references the contract function, that no shared UI file outside a `*Strings.kt` does, and that the
+default delegates instead of repeating the branches. `test_build_unification.py` pinned
+`AutoLockOptions.label(seconds)` inside the dialog and now pins `strings.durationLabel(seconds)`. The desktop golden
+contract test (`golden/auto-lock-options.json`, shared with the Swift contract) still compares the English wording,
+because that is exactly what the golden is: the default a host without resources gets.
+
+After this slice: **1 visible + 11 hidden = 12** prose literals in 9 files (unchanged — the constant was outside both
+tables); `compose_*` roster **336 → 339** (337 `<string>`, 2 `<plurals>`).
+
+Evidence: `compile-ui` 411, `compile-desktop` 487 (485 pass, 2 skipped), `run.sh` "All sandbox checks passed.",
+Python **1473** (3 skipped, +8), R stub up to date.
+
+Not evidenced: no Android build, no device, no non-English locale. Nothing here shows a plural form being selected —
+the guards show the request, and the agreement itself is assumed.

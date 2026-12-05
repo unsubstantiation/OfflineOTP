@@ -8469,8 +8469,11 @@ fun main() {
             { "AutoLockOptions.DEFAULT_SECONDS must be 600" })
         expect(600 in com.fairuniversal.offlineotp.ui.vault.AutoLockOptions.seconds,
             { "AutoLockOptions.seconds must include 600" })
-        expect(com.fairuniversal.offlineotp.ui.vault.AutoLockOptions.label(600) == "10 minutes",
-            { "AutoLockOptions.label(600) must be 10 minutes" })
+        val durationLabel = com.fairuniversal.offlineotp.ui.vault.AutoLockStrings().durationLabel
+        expect(durationLabel(600) == "10 minutes", { "the shared default must say 10 minutes" })
+        expect(durationLabel(60) == "1 minute" && durationLabel(1) == "1 second" &&
+            durationLabel(0) == "Disabled" && durationLabel(90) == "90 seconds",
+            { "the shared default must keep the singular forms and the disabled row" })
 
         val fixture = SettingsFixture()
         fixture.seed(R.string.settings_key_auth, "password")

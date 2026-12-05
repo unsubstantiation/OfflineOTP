@@ -10,9 +10,17 @@ Two shapes mattered here.
   and the dialog falls back to it when a host passes none. The parameter is nullable for exactly that reason and
   is not a second way to hide the checkbox — that is `relockOnBackground`, a separate `Boolean?`.
 
-What this does not prove: no Android build, no device, no Xcode, no desktop window. `AutoLockOptions.label` still
-builds "Disabled", "1 minute", "30 seconds" in English in `:ui-contract`, so the rows inside a translated dialog
-remain English, and those are the strings a user scans before choosing a timeout.
+* **The timeout rows are plurals.** The labels used to be built by `AutoLockOptions.label` in `:ui-contract` —
+  "Disabled", "1 minute", "30 seconds", with a hand-written plural — so the rows a user scans before choosing a
+  timeout stayed English in a translated dialog. They now come from `AutoLockStrings.durationLabel`, the shared
+  default still answers English, and Android maps it to one string plus two `<plurals>` (minutes, seconds). The
+  grouping (zero is disabled, whole minutes are said in minutes) is structural and stays shared; the unit word and
+  its agreement belong to the language.
+
+What this does not prove: no Android build, no device, no Xcode, no desktop window — and **no plural rules**. The
+sandbox's `Resources` stand-in answers every `getQuantityString` with a placeholder, so these guards can show that
+the right plural id was asked for with the right quantity, not that Android would pick the agreeing form. Russian,
+Arabic or Welsh agreement remains unrendered.
 """
 import re
 import unittest
@@ -45,6 +53,22 @@ def mapped():
                            MAPPER.read_text(encoding="utf-8")))
 
 
+def duration_lookup():
+    """The ids `durationLabel` reads, in order, and the quantities it passes them."""
+    text = MAPPER.read_text(encoding="utf-8")
+    block = text[text.index("durationLabel = {"):text.index("relockOnBackground = ")]
+    return re.findall(r'R\.(string|plurals)\.(\w+)', block)
+
+
+def plurals():
+    found = {}
+    for path in sorted(VALUES.glob("*.xml")):
+        for match in re.finditer(r'<plurals name="([a-z0-9_]+)">(.*?)</plurals>',
+                                 path.read_text(encoding="utf-8"), re.S):
+            found[match.group(1)] = match.group(2)
+    return found
+
+
 def resources():
     found = {}
     for path in sorted(VALUES.glob("*.xml")):
@@ -56,11 +80,13 @@ def resources():
 
 class AutoLockStringsParityTest(unittest.TestCase):
     def test_every_field_is_mapped_on_android(self):
-        self.assertEqual(sorted(field_names()), sorted(mapped()))
+        self.assertEqual(sorted(field_names()), sorted(list(mapped()) + ["durationLabel"]))
 
     def test_every_mapped_resource_exists(self):
         res = resources()
         self.assertEqual([], sorted("R.string.%s" % n for n in mapped().values() if n not in res))
+        self.assertEqual([], sorted("R.%s.%s" % (kind, name) for kind, name in duration_lookup()
+                                    if name not in (res if kind == "string" else plurals())))
 
     def test_the_plain_english_agrees_with_the_default(self):
         res = resources()
@@ -113,11 +139,63 @@ class AutoLockDialogTest(unittest.TestCase):
         self.assertIn('relockOnBackgroundLabel = "Lock immediately when window is minimized"', desktop)
         self.assertIn('relockOnBackgroundLabel = "Lock immediately when app enters background"', ios)
 
-    def test_the_option_labels_are_still_shared_english(self):
-        """Recorded on purpose: this is the next slice, not an oversight."""
-        labels = OPTIONS.read_text(encoding="utf-8")
-        self.assertIn('seconds <= 0 -> "Disabled"', labels)
-        self.assertIn('"${seconds / 60} minutes"', labels)
+    def test_the_dialog_and_the_settings_row_go_through_the_value(self):
+        """`AutoLockOptions.label` is the English default, not a path a user-visible surface takes."""
+        for path in (DIALOG, ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/SettingsActivity.kt"):
+            self.assertNotIn("AutoLockOptions.label", path.read_text(encoding="utf-8"), path.name)
+
+    def test_every_shared_surface_asks_the_value(self):
+        """No file under the shared UI module builds English durations on its own."""
+        offenders = sorted(path.name for path in VAULT.glob("*.kt")
+                           if not path.name.endswith("Strings.kt")
+                           and "AutoLockOptions.label" in path.read_text(encoding="utf-8"))
+        self.assertEqual([], offenders)
+
+    def test_the_english_wording_exists_once(self):
+        """The default delegates to the contract instead of repeating its five branches."""
+        self.assertIn("val durationLabel: (Int) -> String = AutoLockOptions::label",
+                      STRINGS.read_text(encoding="utf-8"))
+        self.assertNotIn('"Disabled"', STRINGS.read_text(encoding="utf-8"))
+
+
+class AutoLockDurationTest(unittest.TestCase):
+    def test_the_shared_default_keeps_the_english_grouping(self):
+        text = OPTIONS.read_text(encoding="utf-8")
+        for line in ('seconds <= 0 -> "Disabled"', 'seconds == 60 -> "1 minute"',
+                     'seconds % 60 == 0 -> "${seconds / 60} minutes"', 'seconds == 1 -> "1 second"'):
+            self.assertIn(line, text)
+
+    def test_the_dialog_rows_ask_the_value(self):
+        text = DIALOG.read_text(encoding="utf-8")
+        self.assertIn("strings.durationLabel(seconds)", text)
+        self.assertNotIn("AutoLockOptions.label", text)
+
+    def test_android_uses_plurals_for_both_units(self):
+        self.assertEqual([("string", "compose_auto_lock_disabled"),
+                          ("plurals", "compose_auto_lock_minutes"),
+                          ("plurals", "compose_auto_lock_seconds")], duration_lookup())
+        catalogue = plurals()
+        for name, unit in (("compose_auto_lock_minutes", "minute"), ("compose_auto_lock_seconds", "second")):
+            self.assertIn('quantity="one"', catalogue[name])
+            self.assertIn('quantity="other"', catalogue[name])
+            self.assertIn("%1$d " + unit, catalogue[name])
+        self.assertEqual("Disabled", resources()["compose_auto_lock_disabled"])
+
+    def test_the_quantity_is_the_unit_count_not_the_seconds(self):
+        """600 seconds is "10 minutes": the plural has to agree with the number the row shows."""
+        text = MAPPER.read_text(encoding="utf-8")
+        self.assertIn("R.plurals.compose_auto_lock_minutes, seconds / 60, seconds / 60", text)
+        self.assertIn("R.plurals.compose_auto_lock_seconds, seconds, seconds", text)
+
+    def test_the_settings_row_reads_the_same_value(self):
+        settings = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/SettingsActivity.kt").read_text()
+        self.assertIn("AndroidAutoLockStrings.of(this).durationLabel(s.currentAutoLockSeconds())", settings)
+        self.assertNotIn("AutoLockOptions.label", settings)
+
+    def test_the_sandbox_can_compile_the_plural_lookup(self):
+        stub = (ROOT / "scripts/kotlin-sandbox/stubs/android/android_content_res.kt").read_text()
+        self.assertIn("open fun getQuantityString(id: Int, quantity: Int): String", stub)
+        self.assertIn("open fun getQuantityString(id: Int, quantity: Int, vararg formatArgs: Any?)", stub)
 
 
 if __name__ == "__main__":

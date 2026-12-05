@@ -77,7 +77,7 @@ class BuildUnificationTest(unittest.TestCase):
         self.assertIn('controller.completeAutoLock(', swift)
         form = (ROOT / 'ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/AutoLockDialog.kt').read_text()
         self.assertIn('(options + currentSeconds).distinct()', form)
-        self.assertIn('AutoLockOptions.label(seconds)', form)
+        self.assertIn('strings.durationLabel(seconds)', form)
         self.assertIn('text = { ScrollableDialogBody {', form)
         for path in ('desktop/src/test/kotlin/com/fairuniversal/offlineotp/desktop/control/AutoLockOptionsContractTest.kt',):
             self.assertIn('auto-lock-options.json', (ROOT / path).read_text())

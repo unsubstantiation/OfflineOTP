@@ -274,7 +274,7 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
         val display = s.currentCardDisplaySelection(this)
         val autoLock = if (s.getAuthMethod() != AuthMethod.NONE) listOf(PortableToolItem(
             key = "autoLock", label = getString(R.string.menu_main_auto_lock),
-            value = com.fairuniversal.offlineotp.ui.vault.AutoLockOptions.label(s.currentAutoLockSeconds())
+            value = AndroidAutoLockStrings.of(this).durationLabel(s.currentAutoLockSeconds())
         )) else emptyList()
         overview.render(
             title = getString(R.string.settings_activity_title),

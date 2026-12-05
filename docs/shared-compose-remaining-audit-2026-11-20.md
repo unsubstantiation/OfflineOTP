@@ -162,9 +162,11 @@ passed Back and Next in, but built the counter itself, and `getString(R.string.s
 formatted by the host. After 10ae the counter arrives as a formatter (`%1$d / %2$d`) and Android maps it, so the
 "no Android host renders this" caveat no longer applies to either page-frame value.
 
-`AutoLockOptions.label` (`ui-contract`) is outside both tables and still returns English durations with a
-hand-written plural; the same is true of `PortableInputBounds.EMAIL_EDIT_WARNING`. The next slice on the dialog
-surface is either of those two shared constants, and neither is visible to the census.
+`AutoLockOptions.label` (`ui-contract`) is outside both tables and returns English durations with a hand-written
+plural. Chunk 10af gave it a seam — `AutoLockStrings.durationLabel`, which the dialog and the Android settings row
+now read, mapped on Android to the app's first two `<plurals>` — so the wording is translatable even though the
+function itself stays as the default for hosts without resources. `PortableInputBounds.EMAIL_EDIT_WARNING` is still
+outside both tables and still pure English; it is the remaining shared constant of that kind.
 
 (The "in N files" figure is the union of the two tables; the 10t–10v entries above said 19, 18 and 17 where the
 measured union was 21, 20 and 19. The literal totals in those entries are correct.)
