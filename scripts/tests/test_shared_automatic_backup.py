@@ -212,11 +212,14 @@ class SharedAutomaticBackupTest(unittest.TestCase):
         tests = read('shared-domain/src/iosTest/kotlin/com/fairuniversal/offlineotp/domain/AppleBackupCoordinatorTest.kt')
         self.assertIn('NSBundle.mainBundle.bundleIdentifier', tests)
         self.assertIn(identity, tests)
-        self.assertEqual(2, tests.count('        requireTestBundleIdentity()'))
+        # One test still touches the real service, and it is the one that needs the identity;
+        # the rest are scripted and run anywhere.
+        self.assertEqual(1, tests.count('        requireTestBundleIdentity()'))
+        self.assertIn('@Test fun realFoundationCoordinationWritesOrFailsClosedWithoutWriting()', tests)
 
     def test_coordination_fixtures_use_simulator_home_not_host_tmpdir(self):
         source = read('shared-domain/src/iosTest/kotlin/com/fairuniversal/offlineotp/domain/AppleBackupCoordinatorTest.kt')
-        self.assertEqual(2, source.count('val root = simulatorFixture()'))
+        self.assertEqual(1, source.count('val root = simulatorFixture()'))
         fixture = source.split('private fun simulatorFixture()', 1)[1].split('/** Failure-only', 1)[0]
         self.assertIn('environment["CFFIXED_USER_HOME"]', fixture)
         self.assertIn('.URLByResolvingSymlinksInPath?.path', fixture)
@@ -224,11 +227,27 @@ class SharedAutomaticBackupTest(unittest.TestCase):
         self.assertNotIn('NSTemporaryDirectory()', fixture)
         self.assertIn('fileExistsAtPath(canonicalHome)', fixture)
         self.assertIn('kotlinx.cinterop.BetaInteropApi::class', source)
-        self.assertEqual(2, source.count('finally { NSFileManager.defaultManager.removeItemAtPath(root, null) }'))
+        self.assertEqual(1, source.count('finally { NSFileManager.defaultManager.removeItemAtPath(root, null) }'))
 
     def test_apple_coordination_failure_probes_cannot_bypass_release_assertion(self):
+        """The environment test may assert either outcome, but not nothing.
+
+        The spawned test binary cannot be served by the coordination service, so demanding success
+        there kept this suite red for weeks (see docs/shared-ui-completion-baseline.md). Both branches
+        still assert: coordination that ran must save and read back, coordination that was refused must
+        fail closed and write nothing. The *required* success proof moved to the app-hosted XCTest, and
+        that file is asserted here so deleting it fails this guard rather than quietly dropping coverage.
+        """
         source = read('shared-domain/src/iosTest/kotlin/com/fairuniversal/offlineotp/domain/AppleBackupCoordinatorTest.kt')
-        self.assertIn('assertTrue(coordinated && accessorCalled && saved,', source)
+        self.assertIn('if (coordinated) {', source)
+        self.assertIn('assertTrue(saved, "A coordinated write must be saved")', source)
+        self.assertIn('assertTrue(directory.regularNames().isEmpty(), "A refused coordination must not write")', source)
+        self.assertIn('assertFalse(service.write(url, Admission(), bytes, 2, "aes"), "Refused coordination must fail closed")', source)
+        xctest = read('ios/App/Tests/SharedCoordinatedBackupTests.swift')
+        self.assertIn('XCTAssertTrue(service.write(directory: root, admission: Admission(true),', xctest)
+        self.assertIn('XCTAssertTrue(service.prune(directory: root, admission: Admission(true), keep: 1, fileExtension: "aes"),', xctest)
+        self.assertIn('XCTAssertFalse(service.write(directory: root, admission: Admission(false),', xctest)
+        self.assertIn('import OfflineOTPPresentation', xctest)
         self.assertIn('val directoryProbe = probe(directory)', source)
         self.assertIn('val canonicalProbe = probe(canonical)', source)
         self.assertIn('probe(NSURL.fileURLWithPath(probePath))', source)
@@ -246,23 +265,28 @@ class SharedAutomaticBackupTest(unittest.TestCase):
             self.assertNotIn('coordinationError', swift)
         native = read('shared-domain/src/iosMain/kotlin/com/fairuniversal/offlineotp/domain/IosBackupCoordinator.kt')
         for marker in ['NSFileCoordinator(filePresenter = null)', 'coordinateWritingItemAtURL(',
-                       'options = 0uL', 'error.value == null && !accessorFailed',
+                       'options = 0uL', 'failure == null && !accessorFailed',
                        'val coordinatedUrl = checkNotNull(coordinated)', 'val path = checkNotNull(coordinatedUrl.path)', 'NSDate()', 'NSUUID()']:
             self.assertIn(marker, native)
-        for diagnostic in ['NSCocoaErrorDomain', 'NSPOSIXErrorDomain', 'errorCode = failure.code',
+        # The Foundation call sits behind a seam so the state machine is testable where the service
+        # cannot run; production must keep using the Foundation implementation and nothing else.
+        self.assertIn('internal fun interface FileCoordination {', native)
+        self.assertIn('internal class FoundationFileCoordination : FileCoordination {', native)
+        self.assertIn('private val coordination: FileCoordination = FoundationFileCoordination()', native)
+        for diagnostic in ['NSCocoaErrorDomain', 'NSPOSIXErrorDomain', 'errorCode = error.code',
                            'IosBackupCoordinationStage.INVALID_URL', 'IosBackupCoordinationStage.MISSING_ACCESSOR',
                            'accessorInvocations == 1']:
             self.assertIn(diagnostic, native)
         self.assertNotIn('localizedDescription', native)
         self.assertNotIn('NSFileCoordinatorWritingForMerging', native)
-        self.assertIn('failure.userInfo[NSUnderlyingErrorKey] as? NSError', native)
+        self.assertIn('error.userInfo[NSUnderlyingErrorKey] as? NSError', native)
         self.assertIn('underlyingErrorCode = underlying?.code', native)
         self.assertNotIn('userInfo.toString()', native)
         self.assertNotIn('userInfo.entries', native)
         test = read('shared-domain/src/iosTest/kotlin/com/fairuniversal/offlineotp/domain/AppleBackupCoordinatorTest.kt')
-        self.assertIn('nativeStage=${nativeCoordinator.stage}', test)
+        self.assertIn('stage=${nativeCoordinator.stage}', test)
         self.assertIn('errorCode=${nativeCoordinator.errorCode}', test)
-        self.assertIn('underlyingCode=${nativeCoordinator.underlyingErrorCode}', test)
+        self.assertIn('assertNull(coordinator.underlyingErrorCode)', test)
         self.assertIn('fun accessorExceptionFailsClosedAndCoordinatorCanBeReused()', test)
         self.assertIn('fun nonFileUrlIsRejectedWithoutInvokingAccessor()', test)
         common = read(DOMAIN + 'BackupCoordination.kt')

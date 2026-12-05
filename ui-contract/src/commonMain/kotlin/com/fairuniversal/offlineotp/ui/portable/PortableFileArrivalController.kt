@@ -20,13 +20,16 @@ class PortableFileArrivalCompletion(val accepted: Boolean, val destination: Stri
  * Source tokens identify the exact file selection, not its filename or bytes. Never persist them.
  */
 class PortableFileArrivalController {
+    /** Every message this controller shows. A host assigns its own value to translate them. */
+    var strings: VaultControllerStrings = VaultControllerStrings()
+
     private var pending: PortableFileArrivalRequest? = null
     val busy: Boolean get() = pending != null
     fun cancel() { pending = null }
     fun submit(port: PortableFileArrivalPort, kind: String): PortableFileArrivalCompletion {
         if (busy) return rejected()
         if (kind !in setOf("backup", "preferences", "fairEmail", "passwordsCsv", "thunderbird", "linScp"))
-            return PortableFileArrivalCompletion(true, "", emptyMap(), true, "Choose a supported import format.")
+            return PortableFileArrivalCompletion(true, "", emptyMap(), true, strings.importFormatUnsupported)
         val context = try { port.fileArrivalContext() } catch (_: Exception) { null }
         if (context == null || !context.permitted || !context.hasFile || context.source.isEmpty()) return rejected()
         val request = PortableFileArrivalRequest(kind, context.generation, context.source)
@@ -46,14 +49,14 @@ class PortableFileArrivalController {
                 if (!current()) return rejected()
                 if (imported.saved && imported.addedCount >= 0) {
                     val count = imported.addedCount
-                    val summary = if (count == 0L) "The backup had no entries the vault does not already hold."
-                        else "Merged $count new ${if (count == 1L) "entry" else "entries"} into the vault"
+                    val summary = if (count == 0L) strings.importNoNewEntries
+                        else strings.mergedEntries(count)
                     return PortableFileArrivalCompletion(true, "", emptyMap(), true, summary)
                 }
             }
             if (kind == "thunderbird" && inspection.previewCount !in 1..Int.MAX_VALUE.toLong())
                 return PortableFileArrivalCompletion(true, "", emptyMap(), true,
-                    inspection.safeError?.takeIf { it.isNotBlank() } ?: "That file is not a valid Thunderbird CSV export.")
+                    inspection.safeError?.takeIf { it.isNotBlank() } ?: strings.thunderbirdInvalid)
             val destination = when (kind) {
                 "fairEmail" -> "fairEmailImport"
                 "passwordsCsv" -> "passwordImportChoice"

@@ -118,7 +118,8 @@ class SharedPersistenceWorkflowTest(unittest.TestCase):
         self.assertIn('error == .ioFailure || error == .recoveryRequired', storeRekey)
         self.assertIn('lock()', storeRekey)
         self.assertIn('PortableRekeyInput.shared.recoveryMessage()', storeRekey)
-        contract = text('ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableRekeyInput.kt')
+        # The sentence moved to the catalogue R10 gave the contract; the guard follows the wording.
+        contract = text('ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultControllerStrings.kt')
         self.assertIn('then the new password if necessary', contract)
         self.assertNotIn('persistence.transaction(', vault)
         self.assertNotIn('struct FileByteStore:', vault)

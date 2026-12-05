@@ -12,17 +12,27 @@ interface PortableNewVaultRestorePort {
 class PortableNewVaultRestoreResult(val saved: Boolean, val recoveryRequired: Boolean, val safeError: String?)
 
 object PortableNewVaultRestoreInput {
-    fun validationError(backupPassword: String, newPassword: String, confirmation: String, format: String, variant: String): String? = when {
+    /** English defaults, for a caller that has no host value to hand in (the Swift bridge among them). */
+    fun validationError(backupPassword: String, newPassword: String, confirmation: String, format: String,
+                        variant: String): String? =
+        validationError(backupPassword, newPassword, confirmation, format, variant, VaultControllerStrings())
+
+    fun validationError(backupPassword: String, newPassword: String, confirmation: String, format: String,
+                        variant: String, strings: VaultControllerStrings): String? = when {
         format !in setOf("vault-copy", "offlineotp", "andotp") || variant !in setOf("encrypted", "plain", "pre063") ||
-            (format != "andotp" && variant != "encrypted") -> "Choose a supported backup format and encoding."
+            (format != "andotp" && variant != "encrypted") -> strings.backupFormatUnsupported
         backupPassword.length > PortableInputBounds.MAX_TEXT_CHARS ||
-            (backupPassword.isEmpty() && !(format == "andotp" && variant == "plain")) -> "The backup password is empty or too long."
+            (backupPassword.isEmpty() && !(format == "andotp" && variant == "plain")) -> strings.backupPasswordInvalid
         newPassword.length !in PortableRekeyInput.MIN_PASSWORD_CHARS..PortableRekeyInput.MAX_PASSWORD_CHARS ->
-            "Use a new vault password between 6 and 1024 characters."
-        newPassword != confirmation -> "The new vault passwords do not match."
+            strings.newVaultPasswordRange(PortableRekeyInput.MIN_PASSWORD_CHARS.toLong(),
+                PortableRekeyInput.MAX_PASSWORD_CHARS.toLong())
+        newPassword != confirmation -> strings.newVaultPasswordsDiffer
         else -> null
     }
-    fun recoveryMessage(): String = "Restore did not report success, but a vault may have been written. Preserve the vault and backup files. Return to unlock and try the new vault password; do not create a replacement vault."
+
+    fun recoveryMessage(): String = recoveryMessage(VaultControllerStrings())
+
+    fun recoveryMessage(strings: VaultControllerStrings): String = strings.newVaultRecovery
 }
 class PortableNewVaultRestoreCredentials internal constructor(val backupPassword: String, val vaultPassword: String) {
     override fun toString() = "PortableNewVaultRestoreCredentials(redacted)"
@@ -44,6 +54,9 @@ class PortableNewVaultRestoreRequest internal constructor(val generation: Long, 
  * This is a synchronous handoff, not revocable authority for an asynchronous write.
  */
 class PortableNewVaultRestoreController {
+    /** Every message this controller shows. A host assigns its own value to translate them. */
+    var strings: VaultControllerStrings = VaultControllerStrings()
+
     private var pending: PortableNewVaultRestoreRequest? = null
     var active = true
         private set
@@ -56,10 +69,10 @@ class PortableNewVaultRestoreController {
         if (!active || busy) return null
         error = null
         if (!context.permitted || context.hasVault || context.unlocked || !context.hasFile || context.generation > Long.MAX_VALUE - 2) {
-            error = if (context.hasVault || context.unlocked) "A vault already exists here." else "Select and open the backup again before restoring."
+            error = if (context.hasVault || context.unlocked) strings.vaultAlreadyExists else strings.newVaultReselect
             return null
         }
-        PortableNewVaultRestoreInput.validationError(backupPassword, newPassword, confirmation, format, variant)?.let {
+        PortableNewVaultRestoreInput.validationError(backupPassword, newPassword, confirmation, format, variant, strings)?.let {
             error = it; return null
         }
         return PortableNewVaultRestoreRequest(context.generation, format, variant, backupPassword, newPassword).also { pending = it }
@@ -72,16 +85,16 @@ class PortableNewVaultRestoreController {
         // Native first-run execution begins unlock (+1), then adopts the new key (+1).
         val saved = request.consumed && result.saved && context.permitted && context.hasVault && context.unlocked &&
             context.generation == request.generation + 2
-        if (saved) { close(); return PortableSubmitCompletion(true, true, "Vault restored.") }
+        if (saved) { close(); return PortableSubmitCompletion(true, true, strings.vaultRestored) }
         if (request.consumed && (result.recoveryRequired || context.hasVault)) {
-            val message = PortableNewVaultRestoreInput.recoveryMessage()
+            val message = strings.newVaultRecovery
             close()
             return PortableSubmitCompletion(true, true, message)
         }
         if (!context.permitted || context.unlocked || context.generation !in request.generation..request.generation + 1) {
             close(); return PortableSubmitCompletion(false, false, "")
         }
-        error = result.safeError ?: "The backup could not be restored."
+        error = result.safeError ?: strings.newVaultRestoreFailed
         return PortableSubmitCompletion(true, false, error.orEmpty())
     }
 
@@ -89,7 +102,7 @@ class PortableNewVaultRestoreController {
                format: String, variant: String): PortableSubmitCompletion {
         if (!active || busy) return PortableSubmitCompletion(false, false, error.orEmpty())
         val context = try { port.context() } catch (_: Exception) {
-            error = "Select and open the backup again before restoring."
+            error = strings.newVaultReselect
             return PortableSubmitCompletion(false, false, error.orEmpty())
         }
         val request = begin(context, backupPassword, newPassword, confirmation, format, variant)
@@ -102,8 +115,8 @@ class PortableNewVaultRestoreController {
             val after = try { port.context() } catch (_: Exception) {
                 val consumed = request.consumed
                 close()
-                return PortableSubmitCompletion(true, true, if (consumed) PortableNewVaultRestoreInput.recoveryMessage()
-                    else "Open the backup again before restoring.")
+                return PortableSubmitCompletion(true, true, if (consumed) strings.newVaultRecovery
+                    else strings.newVaultReopen)
             }
             complete(request, result, after)
         } finally { request.discard() }

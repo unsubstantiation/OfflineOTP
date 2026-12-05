@@ -109,8 +109,38 @@ Common tests live under shared-domain `commonTest` unless otherwise stated.
 | Session/hardware admission | core `PortableSessionAuthorityTest`; desktop `DesktopDetachedSaveTest`, `DesktopWriteGateTest`; Android `AuthenticationFlowDeviceTest` | Lock/background/rekey during prompt/IO, duplicate callback, connection loss, timeout, cancelled queued vs active work, key cleanup and no stale unlock |
 | Settings | `VerifiedSettingsStoreTest`; iosTest `ApplePropertyListSettingsTest`; desktop `DesktopSettingsSaveLifetimeTest` | Actual native encoding/readback, preserved unknown fields, observable failures, no nonthrowing bridge hiding transaction failure |
 | Android backups | Android `AutomaticBackupDeviceTest`, `BackupRestoreDeviceTest`; `scripts/check_compose_device_results.py` | APK/manifest + actual provider execution; success, denied/corrupt read, cancellation, payload cleanup, retention and durable retries; external/cloud providers separately |
-| Apple backups | iosTest `AppleBackupCoordinatorTest`, `AppleBackupLocationTest` | Accessor actually invoked; write/readback/prune, exception containment/reuse, grants/cancellation; no test skip or uncoordinated fallback |
+| Apple backups | iosTest `AppleBackupCoordinatorTest` (scripted state machine + fail-closed), app-hosted `SharedCoordinatedBackupTests`, `AppleBackupLocationTest` | Real Foundation execution inside an app container: write/readback/prune, revoked admission, exception containment; the spawned-binary test asserts the coordinator's rules and that a refused service writes nothing — no uncoordinated fallback |
 | Hardware parity | core SDK clients, desktop scripted hardware suite, Apple native bridge tests | Same challenge/envelope/retry/admission semantics across platforms plus real SDK/device evidence; scripts/substitutes alone are not hardware certification |
+
+### Cocoa 512 at 2026-12-05: the process, not the path
+
+The two remaining failures in the Kotlin/Native simulator run (364 tests, 2 failed) are
+`AppleBackupCoordinatorTest`'s Foundation execution tests. The failure output settles what earlier
+attempts could not: `nativeStage=FOUNDATION_ERROR`, `nativeInvocations=0`, Cocoa **512**, and all three
+isolation probes — the directory, its canonical/symlink-resolved form, and a plain file the test had
+just created — returning `calls=0/domain=COCOA/code=512`. POSIX writes in the same directory succeed,
+and `requireTestBundleIdentity()` passes, so this is not a permission, path or coordination-option
+problem; those were the three hypotheses already tried (simulator-home fixtures, canonical paths, and
+`0uL` instead of `NSFileCoordinatorWritingForMerging`) and the supplied log rejects all of them.
+
+What is left is the process context. `NSFileCoordinator` reaches the platform's coordination service
+over XPC, and that service serves a process it can attribute to a container. Gradle's
+`iosSimulatorArm64Test --device` runs the test binary as a bare `simctl spawn`ed executable: no app
+container, and `tempUnderSimulatorHome=false` shows it even inherits the host `TMPDIR`. No assertion
+inside that binary can make the service answer, so demanding success there is not a failing test — it is
+a test that cannot pass, and it held this gate red long enough to hide whatever came after it.
+
+The tests were split rather than skipped:
+
+* `AppleBackupCoordinatorTest` now scripts the Foundation call through `FileCoordination` and asserts
+  the coordinator's own rules — single accessor, duplicate, missing, invalid URL, error classification,
+  exception containment and reuse — wherever the suite runs. One test still touches the real service and
+  asserts whichever outcome this is: coordinated → write/readback/prune must work; refused → writes must
+  fail closed and leave nothing behind. Neither branch can pass by doing nothing.
+* The required success proof moved to the app-hosted XCTest
+  `ios/App/Tests/SharedCoordinatedBackupTests.swift`, which runs in the installed app's container — the
+  environment production uses — under the existing "Run the app unit tests against the real Kotlin
+  framework" step. That outcome is not yet observed on this branch.
 
 ## 4. CI evidence snapshot
 

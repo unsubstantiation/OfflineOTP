@@ -5,6 +5,9 @@ package com.fairuniversal.offlineotp.ui.portable
  * Clearing releases references, not physically wipes immutable strings. Confined to the presentation thread.
  */
 class PortableVaultController {
+    /** Every message this controller hands a host. A host assigns its own value to translate them. */
+    var strings: VaultControllerStrings = VaultControllerStrings()
+
     val navigation = PortableSurfaceNavigation()
     private var draft: Map<String, String> = emptyMap()
     private var pending: PortableSubmitRequest? = null
@@ -42,28 +45,28 @@ class PortableVaultController {
 
     fun autoLockSurface(currentSeconds: Long, currentRelock: Boolean): PortableSurfaceState =
         VaultPreferenceSurfaces().autoLock(currentSeconds, currentRelock, draft).copy(
-            busy = submitting, message = submitError, confirmLabel = if (submitting) "Saving…" else "Save"
+            busy = submitting, message = submitError, confirmLabel = if (submitting) strings.progressSaving else strings.actionSave
         )
 
     fun beginAutoLock(currentRelock: Boolean, sessionGeneration: Long, authorized: Boolean): PortableAutoLockRequest? {
         if (submitting) return null
         submitError = ""
         if (!authorized || navigation.key != "autoLock" || navigation.generation != sessionGeneration) {
-            submitError = "The vault is locked or backgrounded. Close and try again."
+            submitError = strings.vaultLockedOrBackgrounded
             return null
         }
         val seconds = draft["seconds"]?.toLongOrNull()
         if (seconds == null || seconds < 0) {
-            submitError = "Enter a delay of zero or more seconds."
+            submitError = strings.autoLockDelayInvalid
             return null
         }
         if (seconds > Int.MAX_VALUE) {
-            submitError = "Choose a valid auto-lock delay."
+            submitError = strings.autoLockDelayUnsupported
             return null
         }
         val relock = draft["relockOnBackground"] ?: currentRelock.toString()
         if (relock != "true" && relock != "false") {
-            submitError = "Choose a valid background lock policy."
+            submitError = strings.autoLockPolicyInvalid
             return null
         }
         return PortableAutoLockRequest(seconds, relock == "true", sessionGeneration).also { pending = it }
@@ -75,28 +78,28 @@ class PortableVaultController {
         if (!acceptCompletion(request, sessionGeneration, authorized)) return PortableSubmitCompletion(false, false, "")
         if (outcome == "saved") {
             close()
-            return PortableSubmitCompletion(true, true, "Auto-lock settings updated.")
+            return PortableSubmitCompletion(true, true, strings.autoLockSaved)
         }
-        submitError = if (outcome == "invalid") "Choose a valid auto-lock delay."
-            else "The auto-lock settings could not be saved. The previous lock policy is still active."
+        submitError = if (outcome == "invalid") strings.autoLockDelayUnsupported
+            else strings.autoLockSaveFailed
         return PortableSubmitCompletion(true, false, submitError)
     }
 
     fun biometricSurface(): PortableSurfaceState = VaultOperationSurfaces().biometricEnable(draft).copy(
-        busy = submitting, message = submitError, confirmLabel = if (submitting) "Enabling…" else "Enable"
+        busy = submitting, message = submitError, confirmLabel = if (submitting) strings.progressEnabling else strings.actionEnable
     )
 
     fun beginBiometric(sessionGeneration: Long, authorized: Boolean): PortableBiometricRequest? {
         if (submitting) return null
         submitError = ""
         if (!authorized || navigation.key != "biometricEnable" || navigation.generation != sessionGeneration) {
-            submitError = "The vault is locked or backgrounded. Close and try again."
+            submitError = strings.vaultLockedOrBackgrounded
             return null
         }
         // Presence, not non-emptiness, matches the credential service's admission contract.
         val password = draft["password"]
         if (password == null) {
-            submitError = "Quick unlock could not be enabled."
+            submitError = strings.quickUnlockEnableFailed
             return null
         }
         draft = draft - "password"
@@ -109,15 +112,15 @@ class PortableVaultController {
         if (!acceptCompletion(request, sessionGeneration, authorized)) return PortableSubmitCompletion(false, false, "")
         if (saved) {
             close()
-            return PortableSubmitCompletion(true, true, "Quick unlock enabled.")
+            return PortableSubmitCompletion(true, true, strings.quickUnlockEnabled)
         }
-        submitError = safeError ?: "Quick unlock could not be enabled."
+        submitError = safeError ?: strings.quickUnlockEnableFailed
         return PortableSubmitCompletion(true, false, submitError)
     }
 
     fun tagsSurface(entryTags: List<List<String>>): PortableSurfaceState =
         VaultOperationSurfaces().tags(entryTags, draft).copy(
-            busy = submitting, message = submitError, confirmLabel = if (submitting) "Saving…" else "Save"
+            busy = submitting, message = submitError, confirmLabel = if (submitting) strings.progressSaving else strings.actionSave
         )
 
     fun beginTags(entryIndex: Long, entryMatches: Boolean, sessionGeneration: Long,
@@ -125,12 +128,12 @@ class PortableVaultController {
         if (submitting) return null
         submitError = ""
         if (!authorized || navigation.key != "tagEdit" || navigation.generation != sessionGeneration) {
-            submitError = "The vault is locked or backgrounded. Close and try again."
+            submitError = strings.vaultLockedOrBackgrounded
             return null
         }
         val raw = draft["tags"]
         if (entryIndex < 0 || !entryMatches || raw == null) {
-            submitError = "The entry changed or no tags were entered."
+            submitError = strings.tagsNothingSelected
             return null
         }
         // Match comma/newline splitting. Keep whitespace and duplicates for the domain tag validator.
@@ -143,15 +146,15 @@ class PortableVaultController {
         if (!acceptCompletion(request, sessionGeneration, authorized)) return PortableSubmitCompletion(false, false, "")
         if (saved) {
             close()
-            return PortableSubmitCompletion(true, true, "Tags updated.")
+            return PortableSubmitCompletion(true, true, strings.tagsUpdated)
         }
-        submitError = safeError ?: "The tags could not be saved."
+        submitError = safeError ?: strings.tagsSaveFailed
         return PortableSubmitCompletion(true, false, submitError)
     }
 
     fun deleteSurface(issuer: String?, label: String): PortableSurfaceState =
         VaultOperationSurfaces().deleteEntry(issuer, label).copy(
-            busy = submitting, message = submitError, confirmLabel = if (submitting) "Removing…" else "Delete"
+            busy = submitting, message = submitError, confirmLabel = if (submitting) strings.progressRemoving else strings.actionDelete
         )
 
     /** No entry content enters the controller. The host checks the opened identity snapshot.
@@ -162,15 +165,15 @@ class PortableVaultController {
         if (submitting) return PortableDeleteSubmission(null, "", false)
         submitError = ""
         if (!authorized || navigation.key != "delete" || navigation.generation != sessionGeneration) {
-            submitError = "The vault is locked or backgrounded. Close and try again."
+            submitError = strings.vaultLockedOrBackgrounded
             return PortableDeleteSubmission(null, submitError, false)
         }
         if (entryIndex < 0) {
-            submitError = "The entry could not be removed."
+            submitError = strings.deleteFailed
             return PortableDeleteSubmission(null, submitError, false)
         }
         if (!entryMatches) {
-            submitError = "The entry changed. Close and reopen delete confirmation."
+            submitError = strings.deleteStale
             return PortableDeleteSubmission(null, submitError, true)
         }
         val request = PortableDeleteRequest(entryIndex, sessionGeneration)
@@ -183,9 +186,9 @@ class PortableVaultController {
         if (!acceptCompletion(request, sessionGeneration, authorized)) return PortableSubmitCompletion(false, false, "")
         if (saved) {
             close()
-            return PortableSubmitCompletion(true, true, "Entry removed.")
+            return PortableSubmitCompletion(true, true, strings.entryRemoved)
         }
-        submitError = safeError ?: "The entry could not be removed."
+        submitError = safeError ?: strings.deleteFailed
         return PortableSubmitCompletion(true, false, submitError)
     }
 
@@ -197,16 +200,16 @@ class PortableVaultController {
         if (submitting) return PortableArtworkSubmission(null, "", false)
         submitError = ""
         if (!authorized || navigation.key != "thumbnailEdit" || navigation.generation != sessionGeneration) {
-            submitError = "The vault is locked or backgrounded. Close and try again."
+            submitError = strings.vaultLockedOrBackgrounded
             return PortableArtworkSubmission(null, submitError, false)
         }
         if (entryIndex < 0 || !entryMatches) {
-            submitError = "The entry changed. Close and reopen the artwork picker."
+            submitError = strings.artworkStale
             return PortableArtworkSubmission(null, submitError, true)
         }
         val chosen = draft["thumbnail"].orEmpty()
         if (chosen.isNotEmpty() && chosen !in catalog) {
-            submitError = "Unknown brand logo name."
+            submitError = strings.artworkUnknownName
             return PortableArtworkSubmission(null, submitError, false)
         }
         val request = PortableArtworkRequest(entryIndex, chosen, sessionGeneration)
@@ -219,30 +222,30 @@ class PortableVaultController {
         if (!acceptCompletion(request, sessionGeneration, authorized)) return PortableSubmitCompletion(false, false, "")
         if (saved) {
             close()
-            return PortableSubmitCompletion(true, true, "Artwork updated.")
+            return PortableSubmitCompletion(true, true, strings.artworkUpdated)
         }
-        submitError = safeError ?: "The artwork could not be saved."
+        submitError = safeError ?: strings.artworkSaveFailed
         return PortableSubmitCompletion(true, false, submitError)
     }
 
     fun backupExportSurface(): PortableSurfaceState = VaultOperationSurfaces().backupExport(draft).copy(
-        busy = submitting, message = submitError, confirmLabel = if (submitting) "Exporting…" else "Export"
+        busy = submitting, message = submitError, confirmLabel = if (submitting) strings.progressExporting else strings.actionExport
     )
 
     fun beginBackupExport(sessionGeneration: Long, authorized: Boolean): PortableBackupExportRequest? {
         if (submitting) return null
         submitError = ""
         if (!authorized || navigation.key != "backupExportDialog" || navigation.generation != sessionGeneration) {
-            submitError = "The vault is locked or backgrounded. Close and try again."
+            submitError = strings.vaultLockedOrBackgrounded
             return null
         }
         val password = draft["backupPassword"].orEmpty()
         if (password.isEmpty()) {
-            submitError = "Enter a backup password first."
+            submitError = strings.backupPasswordMissing
             return null
         }
         if (password != draft["backupConfirm"].orEmpty()) {
-            submitError = "The backup passwords do not match."
+            submitError = strings.backupPasswordMismatch
             return null
         }
         draft = draft - setOf("backupPassword", "backupConfirm")
@@ -259,7 +262,7 @@ class PortableVaultController {
             close()
             return PortableSubmitCompletion(true, true, "")
         }
-        submitError = safeError ?: "The backup could not be written."
+        submitError = safeError ?: strings.backupWriteFailed
         return PortableSubmitCompletion(true, false, submitError)
     }
 
@@ -281,13 +284,13 @@ class PortableVaultController {
         submitError = ""
         val operation = navigation.key
         if (!authorized || operation !in PREFERENCE_OPERATIONS || navigation.generation != sessionGeneration) {
-            submitError = "The vault is locked or backgrounded. Close and try again."
+            submitError = strings.vaultLockedOrBackgrounded
             return null
         }
         val surfaces = VaultPreferenceSurfaces()
         val values = if (operation == "cardLayout") surfaces.cardChanges(draft) else emptyMap()
         if (values == null) {
-            submitError = "Choose valid card display settings."
+            submitError = strings.cardDisplayInvalid
             return null
         }
         val selection = if (operation == "searchIncludes") surfaces.searchSelection(draft["selectedIndices"].orEmpty()) else emptyList()
@@ -296,7 +299,7 @@ class PortableVaultController {
             return null
         }
         if (operation == "prefsConfirm" && !hasImportData) {
-            submitError = "That file is not an OfflineOTP preferences file this version can read."
+            submitError = strings.preferencesUnreadable
             return null
         }
         return PortablePreferenceRequest(operation, values, selection,
@@ -310,20 +313,20 @@ class PortableVaultController {
         val operation = request.operation
         if (outcome != "saved" || (operation == "prefsConfirm" && importedCount < 0)) {
             submitError = when (operation) {
-                "cardLayout" -> if (outcome == "invalid") "Choose valid card display settings."
-                    else "The card display settings could not be saved. No changes were applied."
-                "prefsExportConfirm" -> "The preferences could not be exported."
-                "prefsConfirm" -> if (outcome == "invalid") "That file is not an OfflineOTP preferences file this version can read."
-                    else "The preferences could not be saved. No settings were imported. Check available storage and try again."
-                "searchIncludes" -> "The search settings could not be saved."
-                else -> "The token usage preference could not be saved."
+                "cardLayout" -> if (outcome == "invalid") strings.cardDisplayInvalid
+                    else strings.cardDisplaySaveFailed
+                "prefsExportConfirm" -> strings.preferencesExportFailed
+                "prefsConfirm" -> if (outcome == "invalid") strings.preferencesUnreadable
+                    else strings.preferencesImportFailed
+                "searchIncludes" -> strings.searchSettingsSaveFailed
+                else -> strings.tokenUsageSaveFailed
             }
             return PortablePreferenceCompletion(true, false, submitError, false, false, false)
         }
         val message = when (operation) {
-            "cardLayout" -> "Card layout updated."
+            "cardLayout" -> strings.cardLayoutUpdated
             "searchIncludes" -> VaultPreferenceSurfaces().searchSavedMessage
-            "prefsConfirm" -> "$importedCount settings imported."
+            "prefsConfirm" -> strings.settingsImported(importedCount)
             else -> ""
         }
         close()
@@ -350,23 +353,23 @@ class PortableVaultController {
         val confirmation = draft["automaticConfirmation"].orEmpty()
         clearBackupCredentials()
         if (!authorized || navigation.key != "automaticBackup" || navigation.generation != sessionGeneration || action !in setOf("enable", "disable")) {
-            submitError = "Reopen automatic backup settings."
+            submitError = strings.automaticBackupReopen
             return null
         }
         if (action == "disable") return PortableAutomaticBackupRequest(action, true, 15, 10, "", sessionGeneration).also { pending = it }
         if (state.enabled || state.workerBusy) {
-            submitError = "Automatic backups are already enabled or busy."
+            submitError = strings.automaticBackupBusy
             return null
         }
         val minutes = (draft["automaticMinutes"] ?: state.minutes.toString()).toLongOrNull()
         val keep = (draft["automaticKeep"] ?: state.keep.toString()).toLongOrNull()
         val copy = draft["automaticVaultCopy"]?.let { it == "true" } ?: state.vaultCopy
         if (minutes == null || minutes !in 1..1440 || keep == null || keep !in 1..100) {
-            submitError = "Choose an interval from 1–1440 minutes and retention from 1–100 files."
+            submitError = strings.automaticBackupBounds
             return null
         }
         if (!copy && (password.length !in 1..PortableInputBounds.MAX_TEXT_CHARS || password != confirmation)) {
-            submitError = "Enter matching backup passwords within the supported length."
+            submitError = strings.automaticBackupPasswords
             return null
         }
         return PortableAutomaticBackupRequest(action, copy, minutes, keep, if (copy) "" else password, sessionGeneration).also { pending = it }
@@ -376,8 +379,8 @@ class PortableVaultController {
                                 sessionGeneration: Long, authorized: Boolean): PortableSubmitCompletion {
         if (!acceptCompletion(request, sessionGeneration, authorized)) return PortableSubmitCompletion(false, false, "")
         if (!succeeded || enabled != (request.action == "enable") || (request.action == "enable" && !request.consumed)) {
-            submitError = if (request.action == "disable") "Could not remove saved configuration. It may resume on a later unlock."
-                else "Could not enable or remember backups. Check destination permissions, matching passwords, interval and retention."
+            submitError = if (request.action == "disable") strings.automaticBackupRemovalFailed
+                else strings.automaticBackupEnableFailed
             return PortableSubmitCompletion(true, false, submitError)
         }
         if (request.action == "disable") draft = draft - setOf("automaticMinutes", "automaticKeep", "automaticVaultCopy")
@@ -402,7 +405,7 @@ class PortableVaultController {
         draft = draft - setOf("password", "previewCount")
         if (!authorized || !hasData || source.isEmpty() || source != fileSource || navigation.generation != sessionGeneration ||
             navigation.key !in setOf("fairEmailImport", "passwordImportChoice") || password.length > PortableInputBounds.MAX_TEXT_CHARS) {
-            submitError = "Select and read this file again before importing."
+            submitError = strings.fileImportReselect
             return null
         }
         filePreviewPassword = if (navigation.key == "fairEmailImport") password else null
@@ -422,7 +425,7 @@ class PortableVaultController {
             (request.operation == "fairEmailImport" && !request.consumed)) {
             filePreviewPassword = null
             filePreviewReady = false
-            submitError = safeError?.takeIf { it.isNotBlank() } ?: "The file could not be read. Select it and read it again."
+            submitError = safeError?.takeIf { it.isNotBlank() } ?: strings.fileImportReadFailed
             return PortableSubmitCompletion(true, false, submitError)
         }
         filePreviewReady = true
@@ -438,14 +441,14 @@ class PortableVaultController {
             filePreviewPassword = null
             filePreviewReady = false
             draft = draft - "previewCount"
-            submitError = "The vault is locked or backgrounded. Close and try again."
+            submitError = strings.vaultLockedOrBackgrounded
             return null
         }
         if (!hasData || source.isEmpty() || source != fileSource || !filePreviewReady) {
             filePreviewPassword = null
             filePreviewReady = false
             draft = draft - "previewCount"
-            submitError = "Read this file again before importing."
+            submitError = strings.fileImportReread
             return null
         }
         val password = filePreviewPassword?.takeIf { it.isNotEmpty() }
@@ -464,22 +467,22 @@ class PortableVaultController {
             submitError = safeError?.takeIf { it.isNotBlank() } ?: fileImportError(request.operation)
             return PortableSubmitCompletion(true, false, submitError)
         }
-        val summary = if (addedCount == 0L) "The backup had no entries the vault does not already hold."
-            else "Merged $addedCount new ${if (addedCount == 1L) "entry" else "entries"} into the vault"
+        val summary = if (addedCount == 0L) strings.importNoNewEntries
+            else strings.mergedEntries(addedCount)
         close()
         return PortableSubmitCompletion(true, true, summary)
     }
 
     private fun fileImportError(operation: String): String = when (operation) {
-        "fairEmailImport" -> "The FairEmail backup could not be read."
-        "thunderbirdConfirm" -> "That file is not a valid Thunderbird CSV export."
-        else -> "That password file could not be imported."
+        "fairEmailImport" -> strings.fairEmailReadFailed
+        "thunderbirdConfirm" -> strings.thunderbirdInvalid
+        else -> strings.passwordFileImportFailed
     }
 
     fun otpFieldSurface(entryIndex: Long): PortableSurfaceState {
         val forms = VaultOperationSurfaces()
         val state = if (navigation.key == "pinEdit") forms.pin(entryIndex, draft) else forms.counter(draft)
-        return state.copy(busy = submitting, message = submitError, confirmLabel = if (submitting) "Saving…" else "Save")
+        return state.copy(busy = submitting, message = submitError, confirmLabel = if (submitting) strings.progressSaving else strings.actionSave)
     }
 
     fun beginOtpField(entryIndex: Long, entryMatches: Boolean, entryKind: String, sessionGeneration: Long,
@@ -488,30 +491,30 @@ class PortableVaultController {
         submitError = ""
         val operation = navigation.key
         if (!authorized || operation !in setOf("pinEdit", "counterEdit") || navigation.generation != sessionGeneration) {
-            submitError = "The vault is locked or backgrounded. Close and try again."
+            submitError = strings.vaultLockedOrBackgrounded
             return null
         }
         val pinEdit = operation == "pinEdit"
         if (entryIndex < 0 || !entryMatches || entryKind != if (pinEdit) "MOTP" else "HOTP") {
-            submitError = if (pinEdit) "The entry changed. Close and reopen the PIN prompt."
-                else "The entry changed. Close and reopen the counter editor."
+            submitError = if (pinEdit) strings.pinStale
+                else strings.counterStale
             return null
         }
         var counter = 0L
         val pin = if (pinEdit) draft["pin"] else null
         if (pinEdit) {
             if (pin == null || pin.length > PortableInputBounds.MAX_TAG_CHARS) {
-                submitError = "The PIN could not be saved."
+                submitError = strings.pinSaveFailed
                 return null
             }
         } else {
             val parsed = (draft["counter"] ?: "0").trim().toLongOrNull()
             if (parsed == null) {
-                submitError = "HOTP counter must be a number"
+                submitError = strings.counterNotANumber
                 return null
             }
             if (!PortableOtpFieldInput.validCounter(parsed)) {
-                submitError = "The counter could not be saved."
+                submitError = strings.counterSaveFailed
                 return null
             }
             counter = parsed
@@ -524,10 +527,10 @@ class PortableVaultController {
                          sessionGeneration: Long, authorized: Boolean): PortableSubmitCompletion {
         if (!acceptCompletion(request, sessionGeneration, authorized)) return PortableSubmitCompletion(false, false, "")
         if (!saved) {
-            submitError = safeError ?: if (request.operation == "pinEdit") "The PIN could not be saved." else "The counter could not be saved."
+            submitError = safeError ?: if (request.operation == "pinEdit") strings.pinSaveFailed else strings.counterSaveFailed
             return PortableSubmitCompletion(true, false, submitError)
         }
-        val message = if (request.operation == "pinEdit") "PIN updated." else "Counter updated."
+        val message = if (request.operation == "pinEdit") strings.pinUpdated else strings.counterUpdated
         close()
         return PortableSubmitCompletion(true, true, message)
     }
@@ -559,11 +562,11 @@ class PortableVaultController {
         linScpImportCandidates = null
         submitError = ""
         if (!acceptsLinScpSource(sessionGeneration, authorized) || !hasFile) {
-            submitError = "The vault or file changed. Close and reopen the import."
+            submitError = strings.linScpImportStale
             return null
         }
         if (keyByteCount !in 0..4096 || password.length > PortableInputBounds.MAX_TEXT_CHARS) {
-            submitError = "The selected key or password is too large."
+            submitError = strings.linScpOversized
             return null
         }
         return PortableLinScpReadRequest(password, sessionGeneration).also { pending = it }
@@ -575,8 +578,8 @@ class PortableVaultController {
         if (!decoded || candidates.isEmpty() || candidates.withIndex().any { (index, candidate) ->
                 candidate.index != index || candidate.kind !in setOf("SSH_KEY", "PASSWORD") }) {
             linScpImportCandidates = null
-            submitError = if (decoded && candidates.isEmpty()) "No keys or sessions were found in this LinSCP file."
-                else "Could not read the file. Check the format and password."
+            submitError = if (decoded && candidates.isEmpty()) strings.linScpNothingFound
+                else strings.linScpReadFailed
             return PortableSubmitCompletion(true, false, submitError)
         }
         linScpImportCandidates = candidates.toList()
@@ -590,7 +593,7 @@ class PortableVaultController {
         val indices = draft["selectedIndices"].orEmpty().split(',').map { it.toIntOrNull() }
         if (!acceptsLinScpSource(sessionGeneration, authorized) || candidates == null || candidateCount != candidates.size.toLong() ||
             indices.any { it == null || it !in candidates.indices } || indices.distinct().size != indices.size) {
-            submitError = "Read the file and select at least one valid key or session to import."
+            submitError = strings.linScpImportSelectionMissing
             return null
         }
         return PortableLinScpImportRequest(indices.map { it.toString() }, sessionGeneration).also { pending = it }
@@ -600,11 +603,11 @@ class PortableVaultController {
                              sessionGeneration: Long, authorized: Boolean): PortableSubmitCompletion {
         if (!acceptCompletion(request, sessionGeneration, authorized)) return PortableSubmitCompletion(false, false, "")
         if (!saved || addedCount < 0) {
-            submitError = safeError?.takeIf { it.isNotBlank() } ?: "The LinSCP selection could not be imported."
+            submitError = safeError?.takeIf { it.isNotBlank() } ?: strings.linScpImportFailed
             return PortableSubmitCompletion(true, false, submitError)
         }
-        val summary = if (addedCount == 0L) "The backup had no entries the vault does not already hold."
-            else "Merged $addedCount new ${if (addedCount == 1L) "entry" else "entries"} into the vault"
+        val summary = if (addedCount == 0L) strings.importNoNewEntries
+            else strings.mergedEntries(addedCount)
         close()
         return PortableSubmitCompletion(true, true, summary)
     }
@@ -637,18 +640,18 @@ class PortableVaultController {
         val snapshot = linScpExport
         if (!authorized || snapshot == null || navigation.key != "linScpExport" || navigation.generation != sessionGeneration ||
             snapshot.revision != currentRevision) {
-            submitError = "The selection changed. Close and reopen the export."
+            submitError = strings.linScpExportStaleSelection
             return null
         }
         val indices = draft["selectedIndices"].orEmpty().split(',').map { it.toIntOrNull() }
         if (indices.any { it == null || snapshot.candidates.none { candidate -> candidate.index == it } || it.toString() !in eligibleIndices } ||
             indices.distinct().size != indices.size) {
-            submitError = "Select at least one valid key or session to export."
+            submitError = strings.linScpExportSelectionMissing
             return null
         }
         val plain = draft["linScpPlain"] == "true"
         if (!plain && (password.isEmpty() || password.length > PortableInputBounds.MAX_TEXT_CHARS || password != confirmation)) {
-            submitError = if (password != confirmation) "The export passwords do not match." else "Enter an export password within the supported length."
+            submitError = if (password != confirmation) strings.exportPasswordMismatch else strings.exportPasswordInvalid
             return null
         }
         return PortableLinScpExportRequest(indices.map { it.toString() }, currentRevision, sessionGeneration, plain,
@@ -659,8 +662,8 @@ class PortableVaultController {
                              sessionGeneration: Long, authorized: Boolean): PortableSubmitCompletion {
         if (!acceptCompletion(request, sessionGeneration, authorized)) return PortableSubmitCompletion(false, false, "")
         if (currentRevision != request.revision || !generated) {
-            submitError = if (currentRevision != request.revision) "The selection changed. Close and reopen the export."
-                else safeError?.takeIf { it.isNotBlank() } ?: "The LinSCP vault could not be written."
+            submitError = if (currentRevision != request.revision) strings.linScpExportStaleSelection
+                else safeError?.takeIf { it.isNotBlank() } ?: strings.linScpExportFailed
             return PortableSubmitCompletion(true, false, submitError)
         }
         close()
@@ -688,7 +691,7 @@ class PortableVaultController {
         val snapshot = emailExport
         if (!authorized || snapshot == null || navigation.key != snapshot.operation || navigation.generation != sessionGeneration ||
             currentRevision != snapshot.revision) {
-            submitError = "The vault or selection changed. Close and reopen the export."
+            submitError = strings.linScpExportStale
             return null
         }
         val raw = draft["selectedIndices"].orEmpty()
@@ -696,8 +699,8 @@ class PortableVaultController {
         val allowed = snapshot.choices.map { it.entryIndex }.toSet()
         val eligible = eligibleIndices.mapNotNull { it.toLongOrNull() }.toSet()
         if (indices.isEmpty() || indices.any { it == null || it !in allowed || it !in eligible } || indices.distinct().size != indices.size) {
-            submitError = if (snapshot.operation == "fairEmailExportSelect") "Select at least one valid email account to export."
-                else "Select at least one valid credential to export."
+            submitError = if (snapshot.operation == "fairEmailExportSelect") strings.emailExportNoAccounts
+                else strings.emailExportNoCredentials
             return null
         }
         return PortableEmailExportRequest(snapshot.operation, indices.map { it.toString() }, currentRevision,
@@ -708,12 +711,12 @@ class PortableVaultController {
                             sessionGeneration: Long, authorized: Boolean): PortableSubmitCompletion {
         if (!acceptCompletion(request, sessionGeneration, authorized)) return PortableSubmitCompletion(false, false, "")
         if (currentRevision != request.revision) {
-            submitError = "The vault or selection changed. Close and reopen the export."
+            submitError = strings.linScpExportStale
             return PortableSubmitCompletion(true, false, submitError)
         }
         if (!generated) {
-            submitError = safeError ?: if (request.operation == "fairEmailExportSelect") "The FairEmail backup could not be written."
-                else "The Thunderbird CSV could not be written."
+            submitError = safeError ?: if (request.operation == "fairEmailExportSelect") strings.fairEmailWriteFailed
+                else strings.thunderbirdWriteFailed
             return PortableSubmitCompletion(true, false, submitError)
         }
         close()
@@ -727,7 +730,7 @@ class PortableVaultController {
         val variant = draft["andOtpVariant"] ?: "encrypted"
         if (format !in setOf("vault-copy", "offlineotp", "andotp") || variant !in setOf("encrypted", "plain", "pre063") ||
             (format != "andotp" && variant != "encrypted")) {
-            submitError = "Choose a supported backup format and encoding."
+            submitError = strings.backupFormatUnsupported
             return null
         }
         return format to variant
@@ -739,12 +742,12 @@ class PortableVaultController {
         val password = draft["password"].orEmpty()
         draft = draft - setOf("password", "previewCount")
         if (!authorized || navigation.key != "restore" || navigation.generation != sessionGeneration || !hasFile) {
-            submitError = "Select and open this backup again before restoring."
+            submitError = strings.restoreReselect
             return null
         }
         val (format, variant) = restoreOptions() ?: return null
         if (password.length > PortableInputBounds.MAX_TEXT_CHARS || (password.isEmpty() && !(format == "andotp" && variant == "plain"))) {
-            submitError = "The backup password is empty or too long."
+            submitError = strings.backupPasswordInvalid
             return null
         }
         return PortableRestorePreviewRequest(format, variant, password, sessionGeneration).also { pending = it }
@@ -755,7 +758,7 @@ class PortableVaultController {
         if (!acceptCompletion(request, sessionGeneration, authorized)) return PortableSubmitCompletion(false, false, "")
         if (count <= 0 || count > Int.MAX_VALUE) {
             draft = draft - "previewCount"
-            submitError = safeError ?: "The backup could not be read."
+            submitError = safeError ?: strings.backupReadFailed
             return PortableSubmitCompletion(true, false, submitError)
         }
         draft = draft + ("previewCount" to count.toString())
@@ -769,12 +772,12 @@ class PortableVaultController {
         if (!authorized || navigation.key != "restore" || navigation.generation != sessionGeneration || !hasFile || !previewReady ||
             draft["previewCount"]?.toLongOrNull()?.let { it in 1..Int.MAX_VALUE.toLong() } != true) {
             draft = draft - "previewCount"
-            submitError = "Open and preview this backup again before restoring."
+            submitError = strings.restoreRepreview
             return null
         }
         val (format, variant) = restoreOptions() ?: return null
         val replace = draft["replace"] ?: "false"
-        if (replace !in setOf("true", "false")) { submitError = "Choose merge or replace before restoring."; return null }
+        if (replace !in setOf("true", "false")) { submitError = strings.restoreModeMissing; return null }
         return PortableRestoreRequest(replace == "true", format, variant, sessionGeneration).also { pending = it }
     }
 
@@ -784,12 +787,12 @@ class PortableVaultController {
         // The decoded ticket was consumed even when installation failed. Retry must preview again.
         draft = draft - "previewCount"
         if (!saved || addedCount < 0 || resultCount < 0 || addedCount > resultCount) {
-            submitError = safeError ?: "The backup could not be restored. Open and preview it again before retrying."
+            submitError = safeError ?: strings.restoreFailed
             return PortableRestoreCompletion(true, false, submitError, false, true)
         }
-        val summary = if (request.replace) "Restored $resultCount ${if (resultCount == 1L) "entry" else "entries"}"
-            else if (addedCount == 0L) "The backup had no entries the vault does not already hold."
-            else "Merged $addedCount new ${if (addedCount == 1L) "entry" else "entries"} into the vault"
+        val summary = if (request.replace) strings.restoredEntries(resultCount)
+            else if (addedCount == 0L) strings.importNoNewEntries
+            else strings.mergedEntries(addedCount)
         close()
         return PortableRestoreCompletion(true, true, summary, true, true)
     }
@@ -804,7 +807,7 @@ class PortableVaultController {
         val confirmation = draft["confirmation"].orEmpty()
         draft = draft - setOf("current", "next", "confirmation")
         if (!authorized || navigation.key != "passwordChange" || navigation.generation != sessionGeneration) {
-            submitError = "The vault is locked or backgrounded. Close and try again."
+            submitError = strings.vaultLockedOrBackgrounded
             return null
         }
         PortableRekeyInput.validationError(current, next, confirmation)?.let { submitError = it; return null }
@@ -835,12 +838,12 @@ class PortableVaultController {
         if (!valid) { resetSubmission(); return PortableRekeyCompletion(false, false, "", false) }
         pending = null
         if (outcome == "saved" || outcome == "uncertain") {
-            val message = if (outcome == "uncertain") PortableRekeyInput.RECOVERY_MESSAGE else
-                (safeError ?: "Vault password updated.") + " Reconfigure remembered backups and re-enroll hardware unlock if enabled."
+            val message = if (outcome == "uncertain") strings.rekeyRecovery else
+                (safeError ?: strings.vaultPasswordUpdated) + strings.rekeyFollowUp
             close()
             return PortableRekeyCompletion(true, true, message, outcome == "saved")
         }
-        submitError = safeError ?: "The vault password could not be updated."
+        submitError = safeError ?: strings.rekeyFailed
         return PortableRekeyCompletion(true, false, submitError, false)
     }
 
@@ -852,18 +855,18 @@ class PortableVaultController {
         draft = draft - setOf("secret", "pin", "hiddenLabel", "privateKey", "sshPassword")
         if (!authorized || navigation.key != "editor" || navigation.generation != sessionGeneration ||
             (editing && (entryIndex < 0 || !entryMatches || !revealed || existingKind == null))) {
-            submitError = "The entry or session changed. Close and reopen the editor."
+            submitError = strings.entryEditorStale
             return null
         }
         val kind = values["type"] ?: defaultKind
         if (kind !in setOf("TOTP", "HOTP", "STEAM", "MOTP", "NOTE", "SSH_KEY")) {
-            submitError = "Choose a supported entry type."
+            submitError = strings.entryTypeInvalid
             return null
         }
         if (editing && existingKind != kind) {
             val otp = setOf("TOTP", "HOTP", "STEAM", "MOTP")
-            if (existingKind !in otp || kind !in otp) { submitError = "Only OTP types can be changed."; return null }
-            if (values["secret"].isNullOrBlank()) { submitError = "Re-enter the secret when changing OTP type."; return null }
+            if (existingKind !in otp || kind !in otp) { submitError = strings.entryTypeOtpOnly; return null }
+            if (values["secret"].isNullOrBlank()) { submitError = strings.entrySecretRequired; return null }
         }
         val fields = values.filterKeys { it in ENTRY_FIELDS }
         val tags = values["tags"].orEmpty().split(',', '\n', '\r', '\u000B', '\u000C', '\u0085', '\u2028', '\u2029')
@@ -875,11 +878,11 @@ class PortableVaultController {
                       authorized: Boolean): PortableSubmitCompletion {
         if (!acceptCompletion(request, sessionGeneration, authorized)) return PortableSubmitCompletion(false, false, "")
         if (!saved) {
-            submitError = safeError ?: "The entry could not be saved."
+            submitError = safeError ?: strings.entrySaveFailed
             return PortableSubmitCompletion(true, false, submitError)
         }
         close()
-        return PortableSubmitCompletion(true, true, "Entry saved.")
+        return PortableSubmitCompletion(true, true, strings.entrySaved)
     }
 
     fun emailAccountSurface(editing: Boolean, catalog: List<String>): PortableSurfaceState =
@@ -893,18 +896,18 @@ class PortableVaultController {
         draft = draft - setOf("inPass", "outPass")
         if (!authorized || navigation.key != "emailEditor" || navigation.generation != sessionGeneration ||
             (editing && (entryIndex < 0 || !entryMatches || !revealed))) {
-            submitError = "The email entry or session changed. Close and reopen the editor."
+            submitError = strings.emailEditorStale
             return null
         }
         if (listOf("inPort", "outPort").any { fields[it]?.trim()?.toIntOrNull()?.let { port -> port in 1..65535 } != true }) {
-            submitError = "Server ports must be between 1 and 65535."
+            submitError = strings.emailPortInvalid
             return null
         }
         if (listOf("inAuth", "outAuth").any { key ->
                 val value = (fields[key] ?: "1").trim()
                 value.length !in 1..10 || value.any { it !in '0'..'9' }
             }) {
-            submitError = "Authentication types must be numeric FairEmail IDs."
+            submitError = strings.emailAuthInvalid
             return null
         }
         val address = fields["address"].orEmpty().trim()
@@ -914,7 +917,7 @@ class PortableVaultController {
             address.count { it == '@' } != 1 || address.startsWith('@') || address.endsWith('@') || address.any { it.isWhitespace() } ||
             (fields["inProto"] ?: "0").toIntOrNull() !in 0..1 ||
             listOf("inEnc", "outEnc").any { (fields[it] ?: "0").toIntOrNull() !in 0..2 }) {
-            submitError = "Check the email address, host names, and credential fields."
+            submitError = strings.emailFieldsInvalid
             return null
         }
         val tags = draft["tags"].orEmpty().split(',', '\n', '\r', '\u000B', '\u000C', '\u0085', '\u2028', '\u2029')
@@ -926,12 +929,12 @@ class PortableVaultController {
                              sessionGeneration: Long, authorized: Boolean): PortableSubmitCompletion {
         if (!acceptCompletion(request, sessionGeneration, authorized)) return PortableSubmitCompletion(false, false, "")
         if (outcome != "saved") {
-            submitError = safeError ?: if (outcome == "invalid") "Check the email address, host names, and credential fields."
-                else "The email account could not be saved."
+            submitError = safeError ?: if (outcome == "invalid") strings.emailFieldsInvalid
+                else strings.emailAccountSaveFailed
             return PortableSubmitCompletion(true, false, submitError)
         }
         close()
-        return PortableSubmitCompletion(true, true, "Email account saved.")
+        return PortableSubmitCompletion(true, true, strings.emailAccountSaved)
     }
 
     fun emailSettingsSurface(): PortableSurfaceState = withSubmissionState(VaultOperationSurfaces().emailSettings(draft))
@@ -944,11 +947,11 @@ class PortableVaultController {
         draft = draft.filterKeys { !it.startsWith("addPass:") }
         if (!authorized || navigation.key != "emailSettingsEdit" || navigation.generation != sessionGeneration ||
             entryIndex < 0 || !entryMatches || !revealed || initial == null) {
-            submitError = "The email entry or session changed. Close and reopen the editor."
+            submitError = strings.emailEditorStale
             return null
         }
         val input = try { PortableEmailSettingsInput.merge(initial, values) } catch (_: IllegalArgumentException) {
-            submitError = "Could not save email settings. Check server, port and sender fields; original retained."
+            submitError = strings.emailSettingsFieldsFailed
             return null
         }
         return PortableEmailSettingsRequest(entryIndex, input, sessionGeneration).also { pending = it }
@@ -959,12 +962,12 @@ class PortableVaultController {
         if (!acceptCompletion(request, sessionGeneration, authorized)) return PortableSubmitCompletion(false, false, "")
         if (outcome != "saved") {
             submitError = safeError ?: if (outcome == "invalid")
-                "Could not save email settings. Check server, port and sender fields; original retained."
-                else "Could not save email settings. Original retained."
+                strings.emailSettingsFieldsFailed
+                else strings.emailSettingsSaveFailed
             return PortableSubmitCompletion(true, false, submitError)
         }
         close()
-        return PortableSubmitCompletion(true, true, "Email settings updated.")
+        return PortableSubmitCompletion(true, true, strings.emailSettingsSaved)
     }
 
     fun emailEditSurface(initial: PortableEmailEditDraft, catalog: List<String>): PortableSurfaceState =
@@ -979,19 +982,19 @@ class PortableVaultController {
         draft = draft.filterKeys { !it.startsWith("acctVal:") && !it.startsWith("idVal:") }
         if (!authorized || navigation.key != "emailEdit" || navigation.generation != sessionGeneration ||
             entryIndex < 0 || !entryMatches || !revealed || initial == null) {
-            submitError = "The email entry or session changed. Close and reopen the editor."
+            submitError = strings.emailEditorStale
             return null
         }
         if (initial.identities.size !in 1..PortableInputBounds.MAX_EMAIL_PASSWORD_IDENTITIES ||
             initial.account.size > 32768 || initial.identities.any { it.size > 32768 }) {
-            submitError = "Invalid email entry. Check field values and JSON structure."
+            submitError = strings.emailEntryInvalid
             return null
         }
         val allowed = initial.account.indices.map { "acctVal:$it" }.toSet() +
             initial.identities.flatMapIndexed { i, fields -> fields.indices.map { "idVal:$i:$it" } }
         if (values.keys.any { (it.startsWith("acctVal:") || it.startsWith("idVal:")) && it !in allowed } ||
             values.filterKeys { it in allowed }.values.any { it.length > PortableInputBounds.MAX_EMAIL_BYTES }) {
-            submitError = "Invalid email entry. Check field values and JSON structure."
+            submitError = strings.emailEntryInvalid
             return null
         }
         fun fields(source: List<PortableEmailField>, prefix: String): List<PortableEmailField> {
@@ -1013,12 +1016,12 @@ class PortableVaultController {
                          sessionGeneration: Long, authorized: Boolean): PortableSubmitCompletion {
         if (!acceptCompletion(request, sessionGeneration, authorized)) return PortableSubmitCompletion(false, false, "")
         if (outcome != "saved") {
-            submitError = safeError ?: if (outcome == "invalid") "Invalid email entry. Check field values and JSON structure."
-                else "Could not save email entry. Original retained."
+            submitError = safeError ?: if (outcome == "invalid") strings.emailEntryInvalid
+                else strings.emailEntrySaveFailed
             return PortableSubmitCompletion(true, false, submitError)
         }
         close()
-        return PortableSubmitCompletion(true, true, "Email entry updated.")
+        return PortableSubmitCompletion(true, true, strings.emailEntrySaved)
     }
 
     fun emailPasswordSurface(): PortableSurfaceState =
@@ -1033,14 +1036,14 @@ class PortableVaultController {
         draft = draft.filterKeys { it != "inPass" && !it.startsWith("outPass:") }
         if (!authorized || navigation.key != "emailPasswordEdit" || navigation.generation != sessionGeneration ||
             entryIndex < 0 || !entryMatches || !revealed || identityCount !in 1..PortableInputBounds.MAX_EMAIL_PASSWORD_IDENTITIES) {
-            submitError = "The email entry or session changed. Close and reopen the editor."
+            submitError = strings.emailEditorStale
             return null
         }
         val outgoing = List(identityCount) { outgoingFields["outPass:$it"].orEmpty() }
         if (incoming.length > PortableInputBounds.MAX_EMAIL_CREDENTIAL_CHARS ||
             outgoing.any { it.length > PortableInputBounds.MAX_EMAIL_CREDENTIAL_CHARS } ||
             outgoingFields.keys.any { key -> (0 until identityCount).none { key == "outPass:$it" } }) {
-            submitError = "Invalid email credentials. Re-enter changes to retry."
+            submitError = strings.emailCredentialsInvalid
             return null
         }
         return PortableEmailPasswordsRequest(entryIndex, incoming, outgoing, sessionGeneration).also { pending = it }
@@ -1051,12 +1054,12 @@ class PortableVaultController {
         if (!acceptCompletion(request, sessionGeneration, authorized)) return PortableSubmitCompletion(false, false, "")
         if (outcome != "saved") {
             submitError = safeError ?: if (outcome == "invalid")
-                "Could not save email credentials. Original entry retained; re-enter changes to retry."
-                else "Could not save email credentials. Original retained."
+                strings.emailCredentialsSaveFailed
+                else strings.emailCredentialsRetained
             return PortableSubmitCompletion(true, false, submitError)
         }
         close()
-        return PortableSubmitCompletion(true, true, "Email credentials updated.")
+        return PortableSubmitCompletion(true, true, strings.emailCredentialsSaved)
     }
 
     private fun releasePasswordDraft() {
@@ -1073,20 +1076,20 @@ class PortableVaultController {
             it.startsWith("pwColVal:") }
         releasePasswordDraft()
         if (!authorized || (!creating && !operation.startsWith("passwordEdit:")) || navigation.generation != sessionGeneration) {
-            submitError = if (creating) "The vault locked. Close and try again."
-                else "The entry or session changed. Close and reopen the editor."
+            submitError = if (creating) strings.vaultLocked
+                else strings.entryEditorStale
             return null
         }
         if (!creating && (entryIndex < 0 || !entryMatches || !revealed)) {
-            submitError = "The entry or session changed. Close and reopen the editor."
+            submitError = strings.entryEditorStale
             return null
         }
         if (creating && fields["password"].isNullOrEmpty()) {
-            submitError = "Enter a password to add."
+            submitError = strings.passwordEmpty
             return null
         }
         if (creating && listOf("issuer", "url", "username").all { fields[it].isNullOrBlank() }) {
-            submitError = "Enter a title, URL, or username."
+            submitError = strings.passwordFieldsMissing
             return null
         }
         val tags = draft["tags"].orEmpty().split(',', '\n', '\r', '\u000B', '\u000C', '\u0085', '\u2028', '\u2029')
@@ -1099,12 +1102,12 @@ class PortableVaultController {
                               sessionGeneration: Long, authorized: Boolean): PortableSubmitCompletion {
         if (!acceptCompletion(request, sessionGeneration, authorized)) return PortableSubmitCompletion(false, false, "")
         if (outcome != "saved") {
-            submitError = safeError ?: if (request.creating) "The password entry could not be added."
-                else if (outcome == "invalid") "The password entry could not be updated. A password cannot be empty."
-                else "The password entry could not be saved to the vault."
+            submitError = safeError ?: if (request.creating) strings.passwordAddFailed
+                else if (outcome == "invalid") strings.passwordUpdateEmpty
+                else strings.passwordSaveFailed
             return PortableSubmitCompletion(true, false, submitError)
         }
-        val message = if (request.creating) "Password added." else "Password entry updated."
+        val message = if (request.creating) strings.passwordEntryAdded else strings.passwordEntryUpdated
         close()
         return PortableSubmitCompletion(true, true, message)
     }

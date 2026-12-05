@@ -24,10 +24,22 @@ KIT = IOS / "Sources/OfflineOTPKit"
 UTILITIES = ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities"
 ANDROID_VALUES = ROOT / "app/src/main/res/values"
 WORKFLOW = (ROOT / ".github/workflows/ios.yml").read_text(encoding="utf-8")
+CONTRACT = ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable"
 
 
 def app_sources():
     return {path.name: path.read_text(encoding="utf-8") for path in SOURCES.glob("*.swift")}
+
+
+def contract_wording():
+    """The controller and the value it now reads its messages from.
+
+    R10 moved every host-visible sentence out of `PortableVaultController` into
+    `VaultControllerStrings`, so a guard about what a person reads has to look at both: the code that
+    chooses the message, and the value that holds its words.
+    """
+    return ((CONTRACT / "PortableVaultController.kt").read_text(encoding="utf-8")
+            + (CONTRACT / "VaultControllerStrings.kt").read_text(encoding="utf-8"))
 
 
 def swift_names(name):
@@ -192,7 +204,7 @@ class IosAppTest(unittest.TestCase):
         action = sources["ComposeVaultHost.swift"].split("private func submitPreferences()", 1)[1].split("private func exportLinScpSelection()", 1)[0]
         self.assertIn("try store.saveCardDisplaySettings(request.values)", action)
         self.assertNotIn("store.setCardLayout", action)
-        controller = (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableVaultController.kt').read_text()
+        controller = contract_wording()
         self.assertIn("No changes were applied", controller)
         self.assertIn('guard completion.accepted', action)
         store = sources["VaultStore.swift"]
@@ -218,7 +230,7 @@ class IosAppTest(unittest.TestCase):
         host = app_sources()["VaultStore.swift"]
         self.assertIn("PreferencesExport.AtomicSettingsPort", host)
         self.assertIn("try settings.mergeAtomic(changes)", host)
-        controller = (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableVaultController.kt').read_text()
+        controller = contract_wording()
         self.assertIn("No settings were imported", controller)
         self.assertIn('controller.completePreferences(', app_sources()["ComposeVaultHost.swift"])
 
@@ -880,7 +892,11 @@ class IosAppTest(unittest.TestCase):
         self.assertIn("fun spoken(code: String): String", code)
         self.assertIn('code.toCharArray().joinToString(" ")', code)
         self.assertIn("fun remainingDescription(seconds: Int?): String", code)
-        self.assertIn('1 -> "1 second left"', code)
+        self.assertIn("PortableCardStrings.current.secondsLeft(it)", code)
+        # The words themselves are the card catalogue's now, singular and plural in one function.
+        card = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableCardStrings.kt").read_text()
+        self.assertIn('val secondsLeft: (Int) -> String', card)
+        self.assertIn('"1 second left"', card)
         self.assertFalse((SOURCES / "CodeFormat.swift").exists())
 
         renderer = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/PortableVaultScreen.kt").read_text(encoding="utf-8") + card_render_chain()

@@ -18,6 +18,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 PROMPT = ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultDeletePrompt.kt"
+WORDS = ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultOperationStrings.kt"
 SURFACES = ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultOperationSurfaces.kt"
 DIALOGS = ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultDialogs.kt"
 DESKTOP_HOST = ROOT / "desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt"
@@ -26,14 +27,18 @@ IOS_HOST = ROOT / "ui-foundation/src/iosMain/kotlin/com/fairuniversal/offlineotp
 
 class TheQuestionIsWrittenOnceTest(unittest.TestCase):
     def test_one_file_owns_the_sentence(self):
+        # The sentence lives in the operation catalogue, which is where a translation can reach it;
+        # `VaultDeletePrompt` asks that value rather than spelling the question a second time.
+        words = WORDS.read_text(encoding="utf-8")
+        self.assertIn("val deleteQuestion: (String) -> String =", words)
+        self.assertIn('? This cannot be undone."', words)
         prompt = PROMPT.read_text(encoding="utf-8")
         self.assertIn("object VaultDeletePrompt {", prompt)
-        self.assertIn("fun question(name: String): String =", prompt)
-        self.assertIn('? This cannot be undone."', prompt)
-        self.assertIn("object VaultDeletePrompt", (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultDeletePrompt.kt").read_text(encoding="utf-8"))
+        self.assertIn("fun question(name: String): String = VaultOperationStrings().deleteQuestion(name)", prompt)
+        self.assertNotIn('? This cannot be undone.', prompt, "the prompt spells the question a second time")
 
     def test_the_shared_surface_asks_it(self):
-        self.assertIn('info("info", VaultDeletePrompt.question(name))', SURFACES.read_text(encoding="utf-8"))
+        self.assertIn('info("info", text.deleteQuestion(name))', SURFACES.read_text(encoding="utf-8"))
 
     def test_the_sandbox_compiles_the_file(self):
         # `run.sh` lists `:ui-contract` sources one by one; a file it does not list is not compiled.
@@ -51,7 +56,7 @@ class TheQuestionIsWrittenOnceTest(unittest.TestCase):
             if (path.name.endswith("Test.kt") or "/src/test/" in rel or "/desktopTest/" in rel
                     or "/androidTest/" in rel or rel.startswith("scripts/") or rel.startswith("reports/")):
                 continue
-            self.assertEqual(PROMPT.relative_to(ROOT).as_posix(), rel, rel)
+            self.assertEqual(WORDS.relative_to(ROOT).as_posix(), rel, rel)
 
     def test_the_shared_surface_names_by_the_label_first(self):
         surfaces = SURFACES.read_text(encoding="utf-8")

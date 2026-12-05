@@ -139,6 +139,8 @@ data class VaultOperationStrings(
 
     // Delete, empty and confirming.
     val deleteAccount: String = "Delete account?",
+    /** The question itself, with the entry's name inside it; `VaultDeletePrompt` asks the same one. */
+    val deleteQuestion: (String) -> String = { name -> "Are you sure you want to remove the account \"$name\"? This cannot be undone." },
 
     // Password create.
     val addPassword: String = "Add password",

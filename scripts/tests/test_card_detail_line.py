@@ -31,7 +31,7 @@ class CardDetailLineGuardTest(unittest.TestCase):
             "fun sshContent(publicKey: String): String = publicKey.lineSequence().firstOrNull().orEmpty()",
             "fun emailContent(address: String, name: String): String = address.ifBlank { name }",
             "fun passwordContent(url: String, host: String, site: String, columns: String): String",
-            "fun archiveContent(bytes: Int): String = \"Password archive ($bytes bytes)\"",
+            "fun archiveContent(bytes: Int): String = PortableCardStrings.current.archive(bytes)",
         ):
             self.assertIn(signature, text)
         # Every argument is a string or a count: no entry type, list or map reaches the shared rule.

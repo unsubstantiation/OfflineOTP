@@ -124,7 +124,7 @@ class SharedDeletePromptNamesTheEntryTheSameWayTest(unittest.TestCase):
                       ENTRY.read_text(encoding="utf-8"))
         surfaces = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultOperationSurfaces.kt").read_text(encoding="utf-8")
         self.assertLess(surfaces.index("val name = label.ifBlank { issuer }"),
-                        surfaces.index('VaultDeletePrompt.question(name)'))
+                        surfaces.index('text.deleteQuestion(name)'))
 
     def test_the_surface_test_pins_the_order(self):
         pinned = (ROOT / "ui-model/src/desktopTest/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultOperationSurfacesTest.kt").read_text(encoding="utf-8")

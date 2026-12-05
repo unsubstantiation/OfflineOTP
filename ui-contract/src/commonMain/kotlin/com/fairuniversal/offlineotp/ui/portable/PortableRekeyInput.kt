@@ -4,15 +4,23 @@ package com.fairuniversal.offlineotp.ui.portable
 object PortableRekeyInput {
     const val MIN_PASSWORD_CHARS = 6
     const val MAX_PASSWORD_CHARS = 1024
-    const val RECOVERY_MESSAGE = "Password change did not report success. Try your current password, then the new password if necessary. Preserve the vault and backup files if neither works; do not create a replacement vault."
-    fun recoveryMessage(): String = RECOVERY_MESSAGE
-    fun validationError(current: String, next: String, confirmation: String): String? = when {
-        current.isEmpty() -> "Enter the current vault password."
-        current.length > MAX_PASSWORD_CHARS -> "Use at most $MAX_PASSWORD_CHARS characters."
-        next.length < MIN_PASSWORD_CHARS -> "Use at least $MIN_PASSWORD_CHARS characters."
-        next.length > MAX_PASSWORD_CHARS -> "Use at most $MAX_PASSWORD_CHARS characters."
-        next != confirmation -> "The two passwords do not match."
-        next == current -> "Choose a different new password."
+
+    /** English defaults, for a caller that has no host value to hand in (the Swift bridge among them). */
+    fun recoveryMessage(): String = recoveryMessage(VaultControllerStrings())
+
+    fun recoveryMessage(strings: VaultControllerStrings): String = strings.rekeyRecovery
+
+    fun validationError(current: String, next: String, confirmation: String): String? =
+        validationError(current, next, confirmation, VaultControllerStrings())
+
+    fun validationError(current: String, next: String, confirmation: String,
+                        strings: VaultControllerStrings): String? = when {
+        current.isEmpty() -> strings.rekeyCurrentPassword
+        current.length > MAX_PASSWORD_CHARS -> strings.passwordTooLong(MAX_PASSWORD_CHARS.toLong())
+        next.length < MIN_PASSWORD_CHARS -> strings.passwordTooShort(MIN_PASSWORD_CHARS.toLong())
+        next.length > MAX_PASSWORD_CHARS -> strings.passwordTooLong(MAX_PASSWORD_CHARS.toLong())
+        next != confirmation -> strings.rekeyPasswordsDiffer
+        next == current -> strings.rekeyPasswordReused
         else -> null
     }
 }
