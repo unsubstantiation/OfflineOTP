@@ -150,12 +150,15 @@ constant the value reuses, recorded deliberately),
 10ad took the code area's countdown suffix and both accessibility prefixes (`SharedCodeAreaStrings`),
 10ae took what the page frame says about itself — the "Back" label on the shared page chrome and the
 `Step 1 of 3` counter in the setup shell (`SharedNavigationStrings`, `SharedSetupStrings`) —
-the surface is **12 prose literals in 9 files (1 visible, 11 hidden)**.
+and 10ah took the last literal the wide table could see, the choice button's `"$label: $value"` line and its
+`"Unknown ($value)"` fallback, while 10af and 10ag took the two English constants that lived in `:ui-contract` and
+were therefore invisible to both tables. The surface is **11 prose literals in 8 files (0 visible, 11 hidden)** —
+the wide table is empty for the first time, and what remains is the helper-shaped table only.
 
-What is left is one visible literal — the `EmailChoiceField` label/value line — and eleven hidden ones
-(`EntryCopyDialog`, `HideableDialog`, `LinScpExportDialog`, `LinScpImportDialog`, `PreferencesExportDialog` ×2,
-the KDoc phrase in `SharedVaultComponents`, plus the two shared constants kept on purpose in
-`HardwareCopyDialog` and `StorageLocationDialog`).
+What is left is eleven hidden literals (`EntryCopyDialog`, `HideableDialog`, `LinScpExportDialog`,
+`LinScpImportDialog`, `PreferencesExportDialog` ×2, the KDoc phrase in `SharedVaultComponents`, plus the two
+shared constants kept on purpose in `HardwareCopyDialog` and `StorageLocationDialog`). Every user-visible
+sentence the wide pattern can see is now a value.
 
 The setup shell is the one slice whose shared text had no Android face at the start: `SetupShellComposeView`
 passed Back and Next in, but built the counter itself, and `getString(R.string.step_counter, …)` was only ever

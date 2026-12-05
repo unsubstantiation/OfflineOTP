@@ -61,5 +61,9 @@ data class SharedEmailAccountStrings(
     val cancel: String = "Cancel",
 
     /** The same edit warning the other four email dialogs show; one sentence, one resource. */
-    val warning: String = PortableInputBounds.EMAIL_EDIT_WARNING
+    val warning: String = PortableInputBounds.EMAIL_EDIT_WARNING,
+
+    val choiceLine: (String, String) -> String = { label, shown -> "$label: $shown" },
+    val unknownChoice: (String) -> String = { raw -> "Unknown ($raw)" },
+    val noneUnencrypted: String = "None (unencrypted)"
 )

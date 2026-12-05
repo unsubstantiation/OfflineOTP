@@ -423,6 +423,10 @@
     <string name="compose_code_description">Code %1$s</string>
     <string name="compose_code_previous_description">Previous token %1$s</string>
     <string name="compose_code_seconds">%1$ds</string>
+    <!-- The choice button: the separator is the language's, and so is the unknown-value fallback. -->
+    <string name="compose_email_choice_line">%1$s: %2$s</string>
+    <string name="compose_email_unknown_choice">Unknown (%1$s)</string>
+    <string name="compose_email_none_unencrypted">None (unencrypted)</string>
     <!-- One paragraph, five email editors on both faces: translated once, never paraphrased per dialog. -->
     <string name="compose_email_edit_warning">Warning: You should only make edits if you know what you are doing and that it will work. No changes you make here will be reflected on your server, If you make a mistake in edits you may disable your ability to connect, there is no edit history, edits are not recoverable</string>
     <!-- The shared page frame (`SharedNavigationStrings`) and first-run counter (`SharedSetupStrings`). -->

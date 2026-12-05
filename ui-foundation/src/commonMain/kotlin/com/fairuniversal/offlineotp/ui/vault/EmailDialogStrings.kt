@@ -85,5 +85,12 @@ data class EmailDialogStrings(
      * The paragraph every email editor shows above its rows. Same words in all five dialogs, same resource on
      * Android: a translator translates it once and no dialog can drift into its own paraphrase.
      */
-    val warning: String = PortableInputBounds.EMAIL_EDIT_WARNING
+    val warning: String = PortableInputBounds.EMAIL_EDIT_WARNING,
+
+    /** The choice button's line, and the fallback for a stored value with no matching option. */
+    val choiceLine: (String, String) -> String = { label, shown -> "$label: $shown" },
+    val unknownChoice: (String) -> String = { raw -> "Unknown ($raw)" },
+
+    /** The third encryption choice. SSL and STARTTLS are protocol names; this one is a sentence. */
+    val noneUnencrypted: String = "None (unencrypted)"
 )

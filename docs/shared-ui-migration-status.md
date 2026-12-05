@@ -6711,3 +6711,52 @@ Python **1482** (3 skipped, +9), R stub up to date.
 
 Not evidenced: no Android build, no device, no rendered dialog. A 41-word paragraph wraps differently in every
 language, and nothing here measures it against a narrow dialog or a large font.
+
+## Chunk 10ah — the choice button's line, and the empty wide table
+
+The last literal the wide census could see. `EmailChoiceField` — the compact selector used for protocol,
+encryption and the yes/no fields — built its button text itself:
+
+```kotlin
+Text("$label: ${options.firstOrNull { it.first == value }?.second ?: "Unknown ($value)"}")
+```
+
+Two decisions were in that one line: the **colon** (a language may use a full-width one, space it differently, or
+prefer a dash) and the **fallback sentence** "Unknown (…)" for a stored value with no matching option. Both are now
+parameters of the field with English defaults, and the four call sites (three in `SharedEmailEditDialog`, two in
+`SharedEmailAccountDialog`) pass `strings.choiceLine` and `strings.unknownChoice` from the value they already hold.
+`onChange` stays the final parameter, so every call site keeps its trailing lambda.
+
+**The third encryption choice was the other word in the file.** `EMAIL_ENCRYPTION_OPTIONS` held
+`"2" to "None (unencrypted)"` — a sentence in a list no census table counts (it is not a call argument, and at two
+words it is under the prose table's threshold). IMAP, POP3, SSL and STARTTLS are protocol names and are *not*
+translatable, so the constant became `emailEncryptionOptions(noneLabel)` and the sentence is
+`noneUnencrypted` in both values. `EMAIL_ENCRYPTION_OPTIONS` is gone; a name that mixes one sentence with four
+protocol names is a name that invites the wrong edit.
+
+Three resources: `compose_email_choice_line` (`%1$s: %2$s` — two placeholders, because the value travels too),
+`compose_email_unknown_choice` (`Unknown (%1$s)`) and `compose_email_none_unencrypted`. Both mappers map all three.
+`compose_email_choice_line` is the second two-placeholder resource in the roster (the first was the setup step
+counter in 10ae), which is the shape a translator needs when the *order* of label and value is the thing that
+differs.
+
+**The wide census table is now empty.** `test_shared_prose_literals.py`'s `REMAINING` map held
+`vault/EmailChoiceField.kt: 1` and now holds nothing, with a comment saying that an entry re-appearing there is a
+regression. That does not mean the module is done: the second table (`ARGUMENT_PROSE`) still counts 11 helper-shaped
+literals in 8 files, and the KDoc-phrase entry in `SharedVaultComponents` documents the census's own blind spot
+rather than a sentence a user reads.
+
+One guard had to loosen a regex instead of tightening it: `test_shared_email_account_strings.py` matched Android
+mappings with `\{ [a-z]+ ->` (a one-argument formatter), and `choiceLine` takes two. It now matches the lambda head
+loosely. The new `test_email_choice_field.py` (10 tests) checks the field itself: no visible literal, the two
+seams present with English defaults, `onChange` still last, the protocol names untouched, both values declaring
+three members, both dialogs passing them, and both mappers reading the three names.
+
+After this slice: **0 visible + 11 hidden = 11** prose literals in 8 files; `compose_*` roster **340 → 343**
+(341 `<string>`, 2 `<plurals>`).
+
+Evidence: `compile-ui` 411, `compile-desktop` 487 (485 pass, 2 skipped), `run.sh` "All sandbox checks passed.",
+Python **1492** (3 skipped, +10), R stub up to date.
+
+Not evidenced: no Android build, no device, no rendered dropdown. A full-width colon's spacing against a long
+protocol label, and the fallback line for a corrupted stored value, are both unrendered.

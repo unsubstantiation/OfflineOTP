@@ -87,7 +87,8 @@ fun SharedEmailAccountDialog(
                 SharedEmailField(strings.addressField, input.address, enabled = !busy, limit = maxTextChars) {
                     input = input.copy(address = it)
                 }
-                EmailChoiceField(strings.protocolField, input.protocol.toString(), EMAIL_PROTOCOL_OPTIONS, enabled = !busy) {
+                EmailChoiceField(strings.protocolField, input.protocol.toString(), EMAIL_PROTOCOL_OPTIONS, enabled = !busy,
+                    line = strings.choiceLine, unknown = strings.unknownChoice) {
                     input = input.copy(protocol = it.toInt())
                 }
                 SharedEmailField(strings.incomingHost, input.incomingHost, enabled = !busy, limit = maxTextChars) {
@@ -175,7 +176,9 @@ fun SharedEmailAccountDialog(
 @Composable
 private fun SharedEmailEncryption(strings: SharedEmailAccountStrings, section: String, selected: Int,
                                  enabled: Boolean, change: (Int) -> Unit) {
-    EmailChoiceField(strings.encryptionLine(section), selected.toString(), EMAIL_ENCRYPTION_OPTIONS, enabled = enabled) {
+    EmailChoiceField(strings.encryptionLine(section), selected.toString(),
+        emailEncryptionOptions(strings.noneUnencrypted), enabled = enabled,
+        line = strings.choiceLine, unknown = strings.unknownChoice) {
         change(it.toInt())
     }
 }

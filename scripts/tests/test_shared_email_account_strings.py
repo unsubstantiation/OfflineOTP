@@ -54,7 +54,8 @@ def field_names():
 
 
 def mapped():
-    return dict(re.findall(r'(\w+) = (?:res\.getString|\{ [a-z]+ ->\s*res\.getString)\(R\.string\.(\w+)',
+    # `choiceLine` is a two-argument formatter, so the lambda head is matched loosely rather than as one word.
+    return dict(re.findall(r'(\w+) = (?:res\.getString|\{ [a-z][^}]*?->\s*res\.getString)\(R\.string\.(\w+)',
                            MAPPER.read_text(encoding="utf-8")))
 
 

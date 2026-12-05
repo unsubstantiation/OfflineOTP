@@ -55,7 +55,10 @@ object AndroidSharedEmailAccountStrings {
             save = res.getString(R.string.button_save),
             saving = res.getString(R.string.compose_email_saving),
             cancel = res.getString(R.string.compose_cancel),
-            warning = res.getString(R.string.compose_email_edit_warning)
+            warning = res.getString(R.string.compose_email_edit_warning),
+            choiceLine = { label, shown -> res.getString(R.string.compose_email_choice_line, label, shown) },
+            unknownChoice = { raw -> res.getString(R.string.compose_email_unknown_choice, raw) },
+            noneUnencrypted = res.getString(R.string.compose_email_none_unencrypted)
         )
     }
 }

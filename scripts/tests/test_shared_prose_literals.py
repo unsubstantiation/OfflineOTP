@@ -46,7 +46,8 @@ def is_prose(value):
     return not value.startswith("http")
 
 REMAINING = {
-    "vault/EmailChoiceField.kt": 1,
+    # Empty on purpose: chunk 10ah moved the last literal this table could see (the label/value line in
+    # `EmailChoiceField`) into the values that already reach it. An entry added back here is a regression.
 }
 
 
