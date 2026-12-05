@@ -1,6 +1,15 @@
 package com.fairuniversal.offlineotp.ui.vault
 
 /**
+ * The plaintext warning: "Warning: Exported secrets will be accessible by software on your device."
+ *
+ * It lives here rather than in the dialog because it *is* a value's default, and because the export validation
+ * and the other SSH copy paths speak of the same warning — one sentence, one home. It does not move to
+ * `:ui-contract`: nothing outside the shared UI reads it.
+ */
+const val LINSCP_PLAIN_WARNING = "Warning: Exported secrets will be accessible by software on your device."
+
+/**
  * Wording for the LinSCP export prompt.
  *
  * Same rule as the other shared wording values: `:ui-foundation` may not depend on `:ui-model`, so the

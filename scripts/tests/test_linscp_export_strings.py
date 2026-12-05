@@ -37,9 +37,10 @@ VALUES = ROOT / "app/src/main/res/values"
 def defaults():
     found = dict(re.findall(r'val (\w+): String = "([^"]*)"',
                             STRINGS.read_text(encoding="utf-8")))
-    # `plainWarning` defaults to the module constant rather than a literal; read it from there.
+    # `plainWarning` defaults to the module constant rather than a literal; read it from the value file,
+    # which is where it lives (moving it out of the dialog is what let the prose census reach zero here).
     constant = re.search(r'const val LINSCP_PLAIN_WARNING = "([^"]*)"',
-                         DIALOG.read_text(encoding="utf-8"))
+                         STRINGS.read_text(encoding="utf-8"))
     if constant is not None:
         found["plainWarning"] = constant.group(1)
     return found
@@ -78,8 +79,10 @@ class LinScpStringsParityTest(unittest.TestCase):
     def test_the_warning_keeps_its_single_constant(self):
         source = STRINGS.read_text(encoding="utf-8")
         self.assertIn("val plainWarning: String = LINSCP_PLAIN_WARNING", source)
+        self.assertEqual(1, source.count('const val LINSCP_PLAIN_WARNING ='))
         dialog = DIALOG.read_text(encoding="utf-8")
-        self.assertEqual(1, dialog.count('const val LINSCP_PLAIN_WARNING ='))
+        self.assertNotIn("LINSCP_PLAIN_WARNING", dialog,
+                         "the English belongs to the value; the dialog only renders it")
         self.assertIn("Text(strings.plainWarning)", dialog)
 
 

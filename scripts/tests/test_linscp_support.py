@@ -135,7 +135,11 @@ class LinScpSupportTest(unittest.TestCase):
     def test_plain_export_is_explicit_and_both_imports_show_a_selection(self):
         form = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/LinScpExportDialog.kt").read_text()
         self.assertIn("mutableStateOf(false)", form)
-        self.assertIn("Exported secrets will be accessible by software on your device", form)
+        # The warning is a value's default now, so it is pinned where it lives and the form only renders it.
+        self.assertIn("Text(strings.plainWarning)", form)
+        self.assertIn("Exported secrets will be accessible by software on your device",
+                      (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/"
+                       "LinScpExportStrings.kt").read_text())
         self.assertIn("selected.isNotEmpty()", form)
         self.assertNotIn("rememberSaveable", form)
         ios = (IOS / "App/Sources/ComposeVaultHost.swift").read_text()

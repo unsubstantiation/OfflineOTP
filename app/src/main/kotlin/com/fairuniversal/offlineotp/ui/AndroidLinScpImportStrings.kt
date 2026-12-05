@@ -7,10 +7,10 @@ import com.fairuniversal.offlineotp.ui.vault.LinScpImportStrings
 /**
  * The Android face of the shared LinSCP key/session import.
  *
- * `VaultComposeView` opens the dialog for both the read step and the choice step, so all thirteen messages
- * are translated: `compose_lin_scp_import_*` in `values/strings_compose.xml`. The field label is not here —
- * the host passes its own, because it knows whether it is asking for a vault password, a backup password or
- * a base64 key, and `MainActivity` already resolves that label from a string resource.
+ * `VaultComposeView` opens the dialog for both the read step and the choice step, so all fourteen messages
+ * are translated: `compose_lin_scp_import_*` in `values/strings_compose.xml`. The field label is the common
+ * case — a vault password — and a host that asks for something else passes its own, because it knows whether
+ * it wants a backup password or a base64 key.
  *
  * Parity is checked by `scripts/tests/test_lin_scp_import_strings.py`.
  */
@@ -19,6 +19,7 @@ object AndroidLinScpImportStrings {
         val res = context.resources
         return LinScpImportStrings(
             title = res.getString(R.string.compose_lin_scp_import_title),
+            secretLabel = res.getString(R.string.compose_lin_scp_import_secret_label),
             note = res.getString(R.string.compose_lin_scp_import_note),
             keySelected = res.getString(R.string.compose_lin_scp_import_key_selected),
             keyPrompt = res.getString(R.string.compose_lin_scp_import_key_prompt),

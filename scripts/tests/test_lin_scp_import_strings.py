@@ -92,11 +92,14 @@ class LinScpImportDialogTest(unittest.TestCase):
         self.assertEqual([], LITERAL.findall(text))
         self.assertIn("strings.readyLine(count)", text)
 
-    def test_the_field_label_stays_the_hosts(self):
+    def test_the_field_label_is_the_values_with_a_host_override(self):
+        """The vault-password wording is the common case, so it is a member; a host may still pass its own."""
         text = DIALOG.read_text(encoding="utf-8")
-        self.assertIn("secretLabel: String", text)
-        self.assertIn("Text(text = secretLabel)", text)
-        self.assertNotIn("val secretLabel", STRINGS.read_text(encoding="utf-8"))
+        self.assertIn("secretLabel: String? = null", text)
+        self.assertIn("Text(text = secretLabel ?: strings.secretLabel)", text)
+        self.assertIn('val secretLabel: String = "Vault password (blank for unencrypted backups)"',
+                      STRINGS.read_text(encoding="utf-8"))
+        self.assertNotIn('secretLabel: String = "', text)
 
     def test_every_field_is_referenced(self):
         text = DIALOG.read_text(encoding="utf-8")

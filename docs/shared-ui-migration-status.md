@@ -6760,3 +6760,39 @@ Python **1492** (3 skipped, +10), R stub up to date.
 
 Not evidenced: no Android build, no device, no rendered dropdown. A full-width colon's spacing against a long
 protocol label, and the fallback line for a corrupted stored value, are both unrendered.
+
+## Chunk 10ai — the LinSCP import label, and a constant that was a default all along
+
+Two hidden literals, and they were hidden for two different reasons.
+
+**A Kotlin default that a host could ignore.** `LinScpImportDialog` declared
+`secretLabel: String = "Vault password (blank for unencrypted backups)"`. The design was deliberate — the host
+knows whether it is asking for a vault password, a backup password or a base64 sessions key, and passes its own
+label — but the *fallback* was English in the dialog. It is now `secretLabel: String? = null` with
+`LinScpImportStrings.secretLabel` behind it, the same override-with-a-value shape the auto-lock dialog's background
+label uses: null means "use the value", nothing else. The iOS host keeps passing
+`"Backup password or base64 sessions.key"`, the Android host keeps passing its resolved label, and a host that
+passes nothing now gets a translated default instead of an English one.
+
+**A constant that was a value's default.** `LINSCP_PLAIN_WARNING` sat in `LinScpExportDialog.kt` while
+`LinScpExportStrings.plainWarning` used it as its default. The census counts literals in the shared module outside
+`*Strings.kt`, so the sentence was counted in the wrong file: it is not dialog chrome, it is the value's English.
+It moved to `LinScpExportStrings.kt`, next to the member that defaults to it, with a KDoc note saying why it does
+not go to `:ui-contract` (nothing outside the shared UI reads it). This is the same judgement as 10y and 10aa, run
+the other way: those slices kept a constant in the dialog and recorded the census cost; here the constant had no
+reason to be in the dialog at all.
+
+Two guards moved with it: `test_linscp_export_strings.py` read the constant out of the dialog (and asserted it was
+there exactly once) and now reads it from the value file; `test_lin_scp_import_strings.py` asserted that
+`secretLabel` was *not* in the value, which was the old design recorded as an invariant. It now asserts the
+override-with-default shape instead. `test_linscp_support.py` pinned the warning sentence inside the dialog and now
+pins `Text(strings.plainWarning)` there and the sentence in its value.
+
+After this slice: **0 visible + 9 hidden = 9** prose literals in 6 files; `compose_*` roster **343 → 344**
+(342 `<string>`, 2 `<plurals>`).
+
+Evidence: `compile-ui` 411, `compile-desktop` 487 (485 pass, 2 skipped), `run.sh` "All sandbox checks passed.",
+Python **1492** (3 skipped, unchanged — three assertions moved, none added), R stub up to date.
+
+Not evidenced: no Android build, no device. The two host-supplied labels and the new default are checked as text;
+which one a given platform actually renders is not.

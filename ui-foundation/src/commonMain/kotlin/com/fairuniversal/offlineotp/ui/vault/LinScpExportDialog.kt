@@ -13,8 +13,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import com.fairuniversal.offlineotp.ui.portable.PortableInputBounds
 
-const val LINSCP_PLAIN_WARNING = "Warning: Exported secrets will be accessible by software on your device."
-
 @Composable
 fun LinScpChoices(choices: List<String>, selected: Set<Int>, enabled: Boolean,
                   strings: LinScpExportStrings = LinScpExportStrings(), change: (Set<Int>) -> Unit) {

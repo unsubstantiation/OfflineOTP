@@ -274,6 +274,7 @@
     <string name="compose_uri_import_close_batch">Close / cancel batch</string>
     <!-- The shared LinSCP import prompt (`LinScpImportStrings`), and the first shared `Cancel`. -->
     <string name="compose_lin_scp_import_title">Import LinSCP Key/Sessions</string>
+    <string name="compose_lin_scp_import_secret_label">Vault password (blank for unencrypted backups)</string>
     <string name="compose_lin_scp_import_note">Read an encrypted vault, backup bundle or sessions.ini (maximum 16 MiB). Source and key files remain unchanged.</string>
     <string name="compose_lin_scp_import_key_selected">Session master-key file selected.</string>
     <string name="compose_lin_scp_import_key_prompt">Select sessions.key if this session file needs an external master key.</string>

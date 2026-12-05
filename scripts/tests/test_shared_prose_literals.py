@@ -66,8 +66,6 @@ ARGUMENT_PROSE = {
     "vault/EntryCopyDialog.kt": 1,
     "vault/HardwareCopyDialog.kt": 1,
     "vault/HideableDialog.kt": 1,
-    "vault/LinScpExportDialog.kt": 1,
-    "vault/LinScpImportDialog.kt": 1,
     "vault/PreferencesExportDialog.kt": 2,
     # The one remaining hit in this file is a quoted phrase inside a KDoc comment ("time left in this step"),
     # not user-visible text. Recorded rather than reworded, so the table stays exact and the census keeps its

@@ -19,7 +19,7 @@ import com.fairuniversal.offlineotp.ui.portable.PortableInputBounds
 fun LinScpImportDialog(inputKey: Any, busy: Boolean, count: Int?, failed: Boolean, keySelected: Boolean,
                        onChooseKey: () -> Unit, onClearKey: () -> Unit,
                        onRead: (String) -> Unit, onConfirm: (Set<Int>) -> Unit, onDismiss: () -> Unit, choices: List<String>,
-                       secretLabel: String = "Vault password (blank for unencrypted backups)",
+                       secretLabel: String? = null,
                        allowKeyFileSelection: Boolean = true,
                        strings: LinScpImportStrings = LinScpImportStrings()) {
     var selected by remember(inputKey, count) { mutableStateOf<Set<Int>>(emptySet()) }
@@ -31,7 +31,7 @@ fun LinScpImportDialog(inputKey: Any, busy: Boolean, count: Int?, failed: Boolea
             if (count == null) {
                 OutlinedTextField(value = password,
                     onValueChange = { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) password = it }, enabled = !busy,
-                    singleLine = true, label = { Text(text = secretLabel) },
+                    singleLine = true, label = { Text(text = secretLabel ?: strings.secretLabel) },
                     visualTransformation = PasswordVisualTransformation())
                 if (allowKeyFileSelection) {
                     Text(text = if (keySelected) strings.keySelected else strings.keyPrompt)
