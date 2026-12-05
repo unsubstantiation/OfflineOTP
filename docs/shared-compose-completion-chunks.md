@@ -80,17 +80,27 @@ Removing two instrumentation tests, their adapter, three layouts and two `Checks
 it green because Python still passes, is exactly the claim this page exists to prevent. It stays named
 here so the next reader knows the set is bounded, not invisible.
 
-**S4 — Give the iPhone the same string seam the other hosts have** (B1, B2 — 349 literals).
-Introduce a Swift-side value mirroring `VaultStrings` and a way to assign the contract's `*Strings`
-values — including `VaultControllerStrings`, `PortableCardStrings` and the surface catalogues — then
-migrate `BiometricUnlock` (21), `ComposeVaultHost`'s surface titles, and `VaultStore`'s status text.
-*Exit gate:* text guards proving no literal regressed, plus the iOS build once a run exists.
+**S4 — Give the iPhone the same string seam the other hosts have** (B1, B2 — 349 literals) — **bounded,
+not migrated.**
+`test_ios_string_surface.py` records every Swift file's count as a ceiling that can only shrink, records
+the eighteen sentences spelled both in Swift and in a contract catalogue (the migration's first targets,
+and a number that may only go down), and records the absence of localisation — that last test is written
+to go red when the seam lands, so it cannot quietly become a rule.
+*What is left:* the seam itself — a Swift value mirroring `VaultStrings`, eight catalogue assignments, and
+the migrations in order (`BiometricUnlock` 21, then `ComposeVaultHost`'s 220, then `VaultStore`'s 81).
+*Exit gate:* the ceilings fall file by file, the duplicate count reaches zero, and the iOS build runs.
+Neither of the last two can be proven here.
 
-**S5 — Android Compose catalogue parity** (C1).
-A guard that every one of `strings_compose`'s 348 keys is referenced and that the file's key set matches
-what the shared surfaces ask for; translations are a separate task, but the *infrastructure* being the
-only untranslated catalogue in 32 locale directories is a gap a scan can close today.
-*Exit gate:* parity scan green.
+**S5 — Android Compose catalogue parity** (C1) — **landed as a guard.**
+`test_compose_string_catalogue.py` checks the three things a scan can decide: every key in
+`strings_compose.xml` (347, plus nine `compose_*` keys that live in `strings_main.xml` — Compose's words
+are split across two files and both are now read) is read by Kotlin; every `R.string.compose_*` the code
+reads is defined exactly once; and a locale that translates the catalogue at all must translate at least
+90% of it, so a partial file cannot pass as a localised screen. It also pins the header's instruction to
+a translator, which is the only place the fallback behaviour is written down.
+*Not done, and not this chunk's:* the translation. 32 locale directories exist, `strings_settings` and
+`strings_backup` are translated in 30 of them, and the Compose catalogue in none. Android falls back to
+English silently, which is why the gap survived the migration.
 
 **S6 — Capability vocabulary in the contract** (I1).
 Name the capabilities (`Backup`, `Hardware`, `Camera`, `FilePicker`, …) in `:ui-contract`, map the 32
