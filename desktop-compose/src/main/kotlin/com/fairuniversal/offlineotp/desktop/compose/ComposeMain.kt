@@ -34,6 +34,7 @@ import com.fairuniversal.offlineotp.desktop.control.DesktopPasswordExport
 import com.fairuniversal.offlineotp.ui.vault.PasswordExportDialog
 import com.fairuniversal.offlineotp.ui.vault.PasswordExportStrings
 import com.fairuniversal.offlineotp.ui.vault.SharedEmailDetailsStrings
+import com.fairuniversal.offlineotp.ui.vault.AutoLockStrings
 import com.fairuniversal.offlineotp.desktop.control.DesktopEmailExport
 import com.fairuniversal.offlineotp.desktop.control.DesktopPreferencesExport
 import com.fairuniversal.offlineotp.desktop.control.DesktopLinScpImport
@@ -167,7 +168,9 @@ fun main() {
  */
 private val passwordExportStrings = PasswordExportStrings()
 
+/** English defaults for the shared dialogs the desktop host renders without its own translations. */
 private val emailDetailsStrings = SharedEmailDetailsStrings()
+private val autoLockStrings = AutoLockStrings()
 
 @Composable
 private fun ApplicationScope.ComposeVaultApp(controller: VaultController, location: DesktopStorageLocation) {
@@ -1780,6 +1783,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
         onDismiss = { autoLock.dismiss(timeoutRequest); revision++ },
         relockOnBackground = timeoutRequest.relockOnBackground,
         relockOnBackgroundLabel = "Lock immediately when window is minimized",
+        strings = autoLockStrings,
         onSaveWithBackground = { seconds, relockBackground ->
             autoLock.submit(timeoutRequest, seconds, relockBackground, lifetime)
             revision++

@@ -139,7 +139,12 @@ census) and 10s took `PortableVaultScreen` (6 visible, 8 hidden, including seven
 10u took `ArchiveExportDialog` (5 visible),
 10v took `PasswordExportDialog` (5 visible, including two interpolated sentences),
 10w took `SharedEmailDetailsDialog` (5 visible, 7 messages, plus the iOS host's copy of the toggle title),
-the surface is **47 prose literals in 18 files (25 visible, 22 hidden)**.
+10x took `AutoLockDialog` (4 visible + 2 hidden, including a prefixed "Selected:" marker and the relock label),
+the surface is **41 prose literals in 17 files (21 visible, 20 hidden)**.
+
+`AutoLockOptions.label` (`ui-contract`) is outside both tables and still returns English durations with a
+hand-written plural; the same is true of `PortableInputBounds.EMAIL_EDIT_WARNING`. The next slice on the dialog
+surface is either of those two shared constants, and neither is visible to the census.
 
 (The "in N files" figure is the union of the two tables; the 10t–10v entries above said 19, 18 and 17 where the
 measured union was 21, 20 and 19. The literal totals in those entries are correct.)

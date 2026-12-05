@@ -49,7 +49,6 @@ REMAINING = {
     "unlock/HardwareUnlockDialog.kt": 1,
     "unlock/SharedSetupShell.kt": 1,
     "unlock/SharedUnlockScreen.kt": 4,
-    "vault/AutoLockDialog.kt": 4,
     "vault/EmailChoiceField.kt": 1,
     "vault/EntryConfirmationDialog.kt": 1,
     "vault/EntryCounterDialog.kt": 1,
@@ -77,7 +76,6 @@ REMAINING = {
 ARGUMENT_PROSE = {
     "unlock/HardwareUnlockDialog.kt": 6,
     "unlock/SharedUnlockScreen.kt": 1,
-    "vault/AutoLockDialog.kt": 2,
     "vault/EntryCopyDialog.kt": 1,
     "vault/HardwareCopyDialog.kt": 2,
     "vault/HideableDialog.kt": 1,

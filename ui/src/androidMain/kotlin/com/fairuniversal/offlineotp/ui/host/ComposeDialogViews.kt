@@ -24,6 +24,7 @@ import com.fairuniversal.offlineotp.ui.vault.ArchiveExportDialog
 import com.fairuniversal.offlineotp.ui.vault.ArchiveExportStrings
 import com.fairuniversal.offlineotp.ui.vault.AutoLockDialog
 import com.fairuniversal.offlineotp.ui.vault.AutoLockOptions
+import com.fairuniversal.offlineotp.ui.vault.AutoLockStrings
 import com.fairuniversal.offlineotp.ui.vault.BackupDialogStrings
 import com.fairuniversal.offlineotp.ui.vault.BiometricEnableDialog
 import com.fairuniversal.offlineotp.ui.vault.BusyProgressDialog
@@ -1143,7 +1144,8 @@ class AutoLockComposeView(
     val relockOnBackground: Boolean = false,
     private val failed: Boolean = false,
     private val onSave: (Int, Boolean) -> Unit,
-    private val onDismiss: () -> Unit
+    private val onDismiss: () -> Unit,
+    private val strings: AutoLockStrings
 ) : ComposeDialogHost(activity) {
 
     init {
@@ -1166,7 +1168,8 @@ class AutoLockComposeView(
                 onSave = { seconds -> onSave(seconds, relockOnBackground) },
                 onDismiss = onDismiss,
                 relockOnBackground = relockOnBackground,
-                onSaveWithBackground = onSave
+                onSaveWithBackground = onSave,
+                strings = strings
             )
         }
     }

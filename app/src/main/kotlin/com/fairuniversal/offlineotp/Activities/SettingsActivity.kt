@@ -43,6 +43,7 @@ import com.fairuniversal.offlineotp.Utilities.VaultWriteResult
 import com.fairuniversal.offlineotp.ui.host.SettingsOverviewComposeView
 import com.fairuniversal.offlineotp.ui.host.CardDisplayComposeView
 import com.fairuniversal.offlineotp.ui.host.AutoLockComposeView
+import com.fairuniversal.offlineotp.ui.AndroidAutoLockStrings
 import com.fairuniversal.offlineotp.ui.host.MultiChoiceSelectionComposeView
 import com.fairuniversal.offlineotp.ui.portable.PortableToolGroup
 import com.fairuniversal.offlineotp.ui.portable.PortableToolItem
@@ -398,6 +399,7 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
             Unit
         }
         host = AutoLockComposeView(this, settings!!.currentAutoLockSeconds(), settings!!.getRelockOnBackground(), failed,
+            strings = AndroidAutoLockStrings.of(this),
             onSave = { seconds, background ->
                 val owned = settingsConfirmationPrompt === host
                 closeHost()

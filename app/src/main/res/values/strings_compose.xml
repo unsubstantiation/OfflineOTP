@@ -382,4 +382,11 @@
     <string name="compose_email_details_change_passwords">Change passwords / tokens</string>
     <string name="compose_email_details_show_secrets">Show passwords</string>
     <string name="compose_email_details_hide_secrets">Hide passwords</string>
+    <!-- The shared auto-lock timeout dialog (`AutoLockStrings`). -->
+    <string name="compose_auto_lock_title">Auto-lock timeout</string>
+    <string name="compose_auto_lock_note">Lock after inactivity. Disabled keeps the vault open until you lock or close it.</string>
+    <string name="compose_auto_lock_selected">Selected: %1$s</string>
+    <string name="compose_auto_lock_relock">Lock immediately when app is backgrounded or minimized</string>
+    <string name="compose_auto_lock_save_failed">Could not save the setting. The previous timeout is still active.</string>
+    <string name="compose_auto_lock_save">Save</string>
 </resources>

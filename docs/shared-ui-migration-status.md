@@ -6288,3 +6288,54 @@ from one place, but neither is translated, and nothing renders this dialog in a 
 A note on the file count in these entries: the earlier chunks reported it as narrow + hidden tables rather than
 as their union, which undercounted by one or two. Measured at each tip, the union went 21 → 20 → 19 → **18**
 files across 10t → 10u → 10v → 10w. The literal totals were always exact.
+
+## Chunk 10x — the auto-lock timeout dialog
+
+Four visible literals and two hidden ones became seven messages. Two shapes need explaining.
+
+**The "Selected:" marker is a formatter.** The current row was built by prefixing in code:
+
+```kotlin
+text = if (seconds == selected) "Selected: $label" else label,
+```
+
+The marker is first and the colon is English, so `selectedOption(label)` now fills one `%1$s` placeholder and a
+translation can move the marker behind the label, drop the colon or use a different word. This is the same
+decision slice 10t made for the artwork picker's `(selected)`, reached from the opposite side: the picker
+appended, this prefixed, and both are now arguments.
+
+**The background-relock label became an override with a shared fallback.** All three hosts already said
+something different, because the affordance differs:
+
+| host | phrase |
+| --- | --- |
+| Android | "backgrounded or minimized" (the shared default) |
+| desktop | "window is minimized" |
+| iOS | "enters background" |
+
+The parameter was `String` with an English default baked into the signature, so the shared default was invisible
+to every census table and the three hosts were four copies of one idea. It is now `String? = null` and the
+dialog falls back to `strings.relockOnBackground`. Null means "use the shared wording" and nothing else: whether
+the checkbox exists is still decided by `relockOnBackground: Boolean?`, so the nullable parameter does not grow
+a second meaning.
+
+Adding a required `strings` to `AutoLockComposeView` also caught a second Android opener in `SettingsActivity`
+that the vault's own menu path had hidden — `run.sh` failed on it with "no value passed for parameter 'strings'",
+which is exactly what a required parameter is for.
+
+**The biggest remaining hole in this dialog is next door.** The option rows — "Disabled", "1 minute",
+"30 minutes", "30 seconds" — come from `AutoLockOptions.label` in `:ui-contract`, which writes them with a
+hand-rolled plural (`"${seconds / 60} minutes"`). They are the strings a user actually scans before choosing a
+timeout, they are not in any census table because they live in another module, and a translated dialog would
+still show them in English. A guard now records that on purpose rather than leaving it as an oversight.
+
+After this slice: **21 visible + 20 hidden = 41** prose literals in 17 files; `compose_*` roster **309 → 315**
+(six new, cancel reuses `compose_cancel`).
+
+Evidence: `compile-ui` 411, `compile-desktop` 487 (485 pass, 2 skipped), `run.sh` "All sandbox checks passed.",
+Python **1398** (3 skipped, +12), R stub up to date.
+
+Not evidenced: no Android build, no device, no Xcode, no desktop window; and this slice's `/tmp` — the Kotlin
+toolchain and the Python deps — was wiped between turns and re-bootstrapped, so the first suite run reported
+import errors for six modules until `pyyaml`/`cryptography` were reinstalled. Nothing in the repository changed
+because of that; the numbers above come from a clean run after the rebuild.

@@ -16,6 +16,7 @@ import com.fairuniversal.offlineotp.ui.AndroidEmailImportStrings
 import com.fairuniversal.offlineotp.ui.AndroidUriImportStrings
 import com.fairuniversal.offlineotp.ui.AndroidArchiveExportStrings
 import com.fairuniversal.offlineotp.ui.AndroidPasswordExportStrings
+import com.fairuniversal.offlineotp.ui.AndroidAutoLockStrings
 import com.fairuniversal.offlineotp.ui.AndroidPasswordChangeStrings
 import com.fairuniversal.offlineotp.ui.AndroidSharedThumbnailPickerStrings
 import com.fairuniversal.offlineotp.ui.AndroidSharedEmailAccountStrings
@@ -1535,6 +1536,7 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
             currentSeconds = settings!!.currentAutoLockSeconds(),
             relockOnBackground = settings!!.getRelockOnBackground(),
             failed = failed,
+            strings = AndroidAutoLockStrings.of(this),
             onSave = { seconds, relockOnBackground ->
                 if (!VaultSession.isCurrent(generation) || VaultSession.getKey() == null || isFinishing()) {
                     closeHost()

@@ -18,6 +18,8 @@ import platform.UIKit.UIViewController
  */
 private val emailDetailsStrings = SharedEmailDetailsStrings()
 
+private val autoLockStrings = AutoLockStrings()
+
 /** Native vault actions. Every value here is re-checked by the host against its live session. */
 interface PortableVaultActions {
     fun selectTab(position: Int)
@@ -190,6 +192,7 @@ private fun RenderSharedSurface(
             onDismiss = onDismiss,
             relockOnBackground = row("relockOnBackground")?.let { it.value == "true" || it.checked },
             relockOnBackgroundLabel = "Lock immediately when app enters background",
+            strings = autoLockStrings,
             onSaveWithBackground = if (row("relockOnBackground") != null) {
                 { seconds, relockBackground ->
                     surfaceActions.change("seconds", seconds.toString())

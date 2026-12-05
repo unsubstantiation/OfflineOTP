@@ -27,20 +27,21 @@ fun AutoLockDialog(
     onSave: (Int) -> Unit,
     onDismiss: () -> Unit,
     relockOnBackground: Boolean? = null,
-    relockOnBackgroundLabel: String = "Lock immediately when app is backgrounded or minimized",
-    onSaveWithBackground: ((Int, Boolean) -> Unit)? = null
+    relockOnBackgroundLabel: String? = null,
+    onSaveWithBackground: ((Int, Boolean) -> Unit)? = null,
+    strings: AutoLockStrings = AutoLockStrings()
 ) {
     var selected by remember(inputKey) { mutableStateOf(currentSeconds) }
     var relockChecked by remember(inputKey) { mutableStateOf(relockOnBackground == true) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(text = "Auto-lock timeout") },
+        title = { Text(text = strings.title) },
         text = { ScrollableDialogBody {
-                Text(text = "Lock after inactivity. Disabled keeps the vault open until you lock or close it.")
+                Text(text = strings.note)
                 for (seconds in (options + currentSeconds).distinct()) {
                     val label = AutoLockOptions.label(seconds)
                     ForestTextAction(
-                        text = if (seconds == selected) "Selected: $label" else label,
+                        text = if (seconds == selected) strings.selectedOption(label) else label,
                         onClick = { selected = seconds }
                     )
                 }
@@ -57,14 +58,14 @@ fun AutoLockDialog(
                             checked = relockChecked,
                             onCheckedChange = { relockChecked = it }
                         )
-                        Text(text = relockOnBackgroundLabel)
+                        Text(text = relockOnBackgroundLabel ?: strings.relockOnBackground)
                     }
                 }
-                if (failed) SharedStatusMessage("Could not save the setting. The previous timeout is still active.")
+                if (failed) SharedStatusMessage(strings.saveFailed)
             } },
         confirmButton = {
             ForestTextAction(
-                text = "Save",
+                text = strings.save,
                 onClick = {
                     if (onSaveWithBackground != null) {
                         onSaveWithBackground(selected, relockChecked)
@@ -74,6 +75,6 @@ fun AutoLockDialog(
                 }
             )
         },
-        dismissButton = { ForestTextAction(text = "Cancel", onClick = onDismiss) }
+        dismissButton = { ForestTextAction(text = strings.cancel, onClick = onDismiss) }
     )
 }
