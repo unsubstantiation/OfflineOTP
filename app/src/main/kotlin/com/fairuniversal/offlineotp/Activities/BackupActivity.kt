@@ -34,6 +34,9 @@ import com.fairuniversal.offlineotp.ui.host.BackupOverviewComposeView
 import com.fairuniversal.offlineotp.ui.AndroidSharedNavigationStrings
 import com.fairuniversal.offlineotp.ui.portable.PortableToolGroup
 import com.fairuniversal.offlineotp.ui.portable.PortableToolItem
+import com.fairuniversal.offlineotp.ui.portable.SurfaceHost
+import com.fairuniversal.offlineotp.ui.portable.SurfacePage
+import com.fairuniversal.offlineotp.ui.portable.VaultSurfaceCatalogue
 import com.fairuniversal.offlineotp.ui.AndroidBackupDialogStrings
 import com.fairuniversal.offlineotp.ui.host.ComposeDialogHost
 import com.fairuniversal.offlineotp.ui.host.CheckboxConfirmationComposeView
@@ -178,17 +181,22 @@ open class BackupActivity : BackgroundTaskActivity<BackupTaskResult>() {
             PortableToolItem(key = "format:" + type.name, label = label,
                 value = if (type == backupType) "Selected" else "", enabled = ready)
         }
+        val actions = mapOf(
+            "backup" to PortableToolItem(key = "backup", label = getString(R.string.backup_button_backup),
+                enabled = ready && backupEnabled),
+            "restore" to PortableToolItem(key = "restore", label = getString(R.string.backup_button_restore),
+                enabled = ready && restoreEnabled)
+        )
+        // The inventory fixes the order of the actions; this page only supplies the words and state.
+        val ordered = VaultSurfaceCatalogue.rows(SurfacePage.BACKUPS, SurfaceHost.ANDROID)
+            .filter { it.section == VaultSurfaceCatalogue.BACKUP }
+            .mapNotNull { actions[it.key] }
         view.render(
             title = getString(R.string.backup_activity_title),
             description = backupDescription,
             groups = listOf(
                 PortableToolGroup(getString(R.string.backup_label_type), formats),
-                PortableToolGroup("", listOf(
-                    PortableToolItem(key = "backup", label = getString(R.string.backup_button_backup),
-                        enabled = ready && backupEnabled),
-                    PortableToolItem(key = "restore", label = getString(R.string.backup_button_restore),
-                        enabled = ready && restoreEnabled)
-                ))
+                PortableToolGroup("", ordered)
             ),
             warning = backupWarning.orEmpty(),
             busy = !allowExit

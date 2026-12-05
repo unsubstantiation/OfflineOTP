@@ -6976,3 +6976,33 @@ check that reflected `prepareExpandedSpeedDial` removed).
 Not evidenced: no Kotlin compiler or Android SDK was available in the environment that made this change, so
 `MainActivity` and the rewritten device test were verified by source review and the Python guards only; no
 device, no desktop window, and `scripts/kotlin-sandbox/run.sh` was not run.
+
+## One inventory for the settings and backups rows
+
+The three builds each grew their own settings and backups rows: Android in `SettingsActivity` (30 rows in
+four inline groups) and `BackupActivity`, iOS through `VaultSettingsSurfaces.settings()`/`backups()`, Android
+and desktop through the `VaultTool` enum. They drifted — the same concept under two names, a row on one build
+only, a row a host renders but cannot answer.
+
+`VaultSurfaceCatalogue` (`ui-contract/.../ui/portable/VaultSurfaceCatalogue.kt`) is now the single list: every
+row once, in display order, on one of three pages (`SETTINGS`, `BACKUPS`, `TOOLS`) and in one section, with the
+builds that show it. It is an inventory, not a renderer — no platform text, no platform handle — so each host
+still supplies its own words, state and dispatch. Keys are deliberately *not* renamed into one vocabulary:
+where a host already answers `backup` and another answers `EXPORT_ENCRYPTED`, both keys are recorded, because
+the difference is what the inventory exists to make visible. `MOBILE`/`JVM` are shorthand for the common host
+sets; a row that only one build shows states that build.
+
+The Android settings page and the Android backups page now take their section order, their row order and their
+grouping from the inventory and only attach content to a key; a key the host has nothing for is dropped, so a
+conditional row (`autoLock` without a password) disappears without leaving a gap.
+
+`scripts/tests/test_vault_surface_catalogue.py` (9 checks) compares each host's own list to the inventory:
+the iOS settings and backups pages, the Android settings page and its dispatch, the Android backups page and
+its dispatch, and the `VaultTool` enum. Each must match exactly; the tools comparison also records the three
+hardware rows as desktop-only, which is the Android gap the reachability check already pins. These checks read
+text — they do not run Android, iOS or desktop.
+
+Not evidenced: the same limitation as the previous slice — no Kotlin compiler or Android SDK in this
+environment, so the two edited activities and the new `ui-contract` file were verified by source review and the
+Python guards only. `VaultSurfaceCatalogue.kt` is added to the `scripts/kotlin-sandbox/run.sh` source list (it
+depends on nothing but the standard library); the sandbox itself was not run.

@@ -232,12 +232,19 @@ plus `PYTHONPATH=/tmp/deps python3 -m pytest scripts/tests -q`.
    three layouts, `component_frame.xml`, and `SharedIntroScreen.kt`; rewrite the `Checks.kt` blocks
    that covered them so credential-clearing and concealment assertions move to
    `ConfirmedSecretPreferenceComposeView` / shared entry form.
-3. **One settings/backup row model (F3).** Move the Android settings page's four inline groups,
-   the Android backups page, and the desktop tool list onto `VaultSettingsCatalog`, with
-   Android-only preference rows expressed as catalog rows carrying an availability predicate, then
-   render them through one shared page body. Acceptance: a test enumerates the catalog keys and
-   asserts every host's row builder produces exactly the rows whose predicate is true, and asserts
-   no host file contains a hand-built `PortableToolItem` list.
+3. **One settings/backup row model (F3).** *Landed: the inventory and the hosts' agreement with
+   it.* `VaultSurfaceCatalogue` (`ui-contract`) lists every settings, backups and tools row once, in
+   display order, as `VaultSurfaceRow(key, page, section, hosts)`; the key is the identifier each
+   host's dispatch already answers, so no translation table sits between the inventory and a
+   handler, and the two vocabularies (Android's `backup`, the JVM's `EXPORT_ENCRYPTED`, …) are
+   recorded side by side instead of being renamed into one. The Android settings page and backups
+   page now take their section order and row order *from* the inventory (they supply words, values,
+   enabled state and dispatch), and `scripts/tests/test_vault_surface_catalogue.py` asserts that the
+   iOS pages, the Android pages, the Android dispatch handlers and the `VaultTool` enum each match
+   the inventory exactly — a row added to one build and forgotten on another, an invented key, or a
+   row with no handler fails there. *Still open:* the desktop tool list is only compared, not built,
+   from the inventory; rows are still constructed per host (`items["key"] = PortableToolItem(…)`),
+   which is what the shared page body in step 4 removes.
 4. **One secondary-surface frame (F2, F5).** Desktop and Android render the shared page body
    (`SharedVaultToolsScreen` + `SharedPageNavigation`); iOS keeps its sheet but uses the same body
    composable. About becomes `AboutContent` inside that frame everywhere.
