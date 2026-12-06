@@ -89,9 +89,8 @@ class SetupStringsTest(unittest.TestCase):
         hosts = HOST_VIEWS.read_text(encoding="utf-8")
         block = hosts[hosts.index("class SetupWizardComposeView("):]
         block = block[:block.index(") : AbstractComposeView(context)")]
-        self.assertIn("private val chrome: com.fairuniversal.offlineotp.ui.unlock.SharedSetupStrings,", block)
-        self.assertLess(block.index("chrome: com.fairuniversal.offlineotp.ui.unlock.SharedSetupStrings"),
-                        block.index("onFinish"))
+        self.assertIn("private val chrome: SharedSetupStrings,", block)
+        self.assertLess(block.index("chrome: SharedSetupStrings"), block.index("onFinish"))
         self.assertLess(block.index("onCreateVault"), block.index("onRestore"))
 
 

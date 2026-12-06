@@ -662,45 +662,56 @@ closing removes the view and that a closed host accepts nothing. A guard
 (`test_the_about_page_is_a_frame_overlay_not_a_window`) fails if the activity comes back, if the
 frame stops closing the page on back or destroy, or if the host grows a `setContentView`.
 
-### F24 — The setup wizard is three readable steps, and "Open backup" does something again
+### F24 — The first-run wizard is one shared flow, three readable steps, and a restore that runs
 
-The first-run wizard was five steps and four of them needed a decision. Two did not: "Database
-encryption" offered one option (password) with "none" disabled beside it, and "Android cloud backup"
-was a page of text about a service this app does not support. Both are gone. The wizard is welcome →
-password → create-or-restore: `STEP_WELCOME = 0`, `STEP_CREDENTIALS = 1`, `STEP_COMPLETION = 2`,
-`STEP_COUNT = 3`. The encryption sentence that step used to hold is now the password step's own
-description (`intro_slide2_desc_password`), and the step body passes `emptyList(), -1, emptySet()`
-to the shared credentials screen, so there is no choice row to disable. `SetupWizardStrings` lost the
-`encryption*`, `sync*` and `authChoices`/`authEnabledChoices` fields with the steps, and
-`AndroidSetupWizardStrings` no longer reads `settings_entries_auth` or `settings_entries_encryption`.
+The wizard was an Android possession: the steps, the gate, the strings and the step bodies all lived
+in `ui/src/androidMain`, while the desktop drew a one-screen "create a vault" form on the shared
+unlock screen (`creating = true`) and the iPhone drew the same form. First run is not an Android
+feature, and a step list in one host is a second wizard nobody meant to write.
 
-The text was black on dark green because the wizard paints no surface. Material resolves
-`LocalContentColor` to black outside a `Surface`, and the shared setup screens called `Text` with no
-colour while sitting directly on the window's dark background. `ForestTheme` now provides
-`LocalContentColor = ForestPalette.textPrimary`, and the three setup screens name their own type:
-`ForestType.wizardTitle` (28 sp) and `ForestType.wizardBody` (18 sp) are two steps above the app-bar
-title and the body copy, and every line states its colour.
+It is `ui-foundation`'s now. `ui/unlock/SharedSetupWizard.kt` holds the step table
+(`SharedSetupSteps`: welcome 0, credentials 1, completion 2, count 3), the state machine
+(`SetupWizardState`: the gate, one-press-per-submission, the busy/completed/restoring flags and the
+clearing of the typed password) and the screen (`SharedSetupWizardScreen`, which composes the shared
+shell and step bodies). Its words are `SharedSetupWizardStrings`, one value with English defaults so
+a host without a catalogue still renders the whole flow; Android resolves the same fields from
+`strings_intro.xml`.
 
-**The restore bug was a stale session generation, not a missing callback.** Choosing a file starts
-`ACTION_OPEN_DOCUMENT`, which stops the process; with `relock-on-background` on, `MainActivity`'s
-`ProcessLifecycleObserver` then locks the vault, which advances `VaultSession.generation()`. The
-wizard's password prompt gated its callbacks on `VaultSession.isCurrent(setupGeneration)` — a
-generation captured when the activity was constructed, before any vault existed — so every press of
-"Open backup" was discarded in silence and the dialog stayed up. The gate is now this activity's own
-lifetime (`firstRunPasswordDialog === view && !isFinishing() && !isDestroyed()`), which is what a
-late callback needs. The handoff had the same flaw one step later: `handleTaskResult` now records
-`setupGeneration = result.generation`, so the derived key is offered under the generation the vault
-was actually committed under instead of the pre-picker one.
+Each build keeps only its own half. Android's `SetupWizardComposeView` is a `View` around the shared
+state and screen; `IntroScreenActivity` still owns the document picker, `FinishIntroTask` and the key
+handoff. The desktop host mounts the same screen when the folder holds no vault, and keeps its
+`DesktopSavePicker` and `VaultController`. The iPhone's `UnlockPresentation` mounts it while
+`creating`, and keeps its store behind `UnlockActions`. A guard
+(`test_shared_first_run_wizard.py`) fails if a build declares a step of its own or stops mounting the
+shared screen.
 
-The andOTP restore picker no longer offers the two encodings that were never supported: the source
-format is `vault-copy` or `andotp`, and `andotp` means the 0.6.3+ encrypted backup. `variant` is a
-wire identifier now (`ENCRYPTED_ANDOTP`), not a choice; the password field is always present and the
-confirm button always needs it. Six catalogue strings and their wording left with the options
-(`compose_backup_andotp_encoding_title`, the three `encoding*`, `pre063_warning`, `plain_warning`),
-which took `andOtpEncodingTitle`/`encodingPlain`/`encodingPre063`/`pre063Warning`/`plainWarning` out
-of `BackupDialogStrings` and its Android mapper with them.
+**Five steps became three, on every build.** "Database encryption" offered one option (password)
+beside a disabled "none", and "Android cloud backup" described a service this app does not support.
+The encryption sentence is the password step's own description (`intro_slide2_desc_password`), and
+the step passes `emptyList(), -1, emptySet()` to the shared credentials screen — no choice row, no
+alternative. The next-step after the password is create-or-restore.
 
-*Still open, deliberately:* the codec still knows how to decode `PLAIN` and `ANDOTP_PRE063` — those
-routes are unreachable from every screen but still carry their tests, which is where the password
-wiping and the modern-format rejection are pinned. Deleting the routes is a codec change with its own
-vectors; it is not a UI change and is not part of this slice.
+**Black on dark green was the theme.** The wizard paints no surface, and Material resolves
+`LocalContentColor` to black outside a `Surface`, so the shared setup screens' bare `Text` calls drew
+black on the dark background. `ForestTheme` provides `LocalContentColor = ForestPalette.textPrimary`,
+and the setup screens name `ForestType.wizardTitle` (28 sp) and `ForestType.wizardBody` (18 sp) —
+two steps above the app-bar title and the body copy — with a colour on every line.
+
+**"Open backup" did nothing (Android).** The password prompt gated its callbacks on
+`VaultSession.isCurrent(setupGeneration)`. Opening the document picker stops the process,
+`relock-on-background` locks the vault, and the lock advances the generation; the captured generation
+was from before any vault existed, so the press was discarded in silence. The gate is the activity's
+own lifetime (`firstRunPasswordDialog === view && !isFinishing() && !isDestroyed()`), and
+`handleTaskResult` records `setupGeneration = result.generation` so the derived key is offered under
+the generation the vault was committed under.
+
+**andOTP's unsupported encodings left the shared picker.** `FullBackupFormatSelection` offers two
+source formats and no encoding list: `andotp` means the 0.6.3+ encrypted backup, `variant` is a wire
+constant (`ENCRYPTED_ANDOTP`), the password field is never optional, and the six catalogue strings
+that described the unencrypted and pre-0.6.3 options are deleted from the base and the locales.
+
+*Still open, deliberately:* the desktop restore prompt still asks for the new vault password a
+second time (`NewVaultRestoreDialog` owns those fields), so a desktop restore types it twice; folding
+that into the wizard's step-2 password is a change to a shared dialog the iPhone also mounts. The
+codec also still decodes `PLAIN` and `ANDOTP_PRE063` — unreachable from every screen, and their tests
+are where password wiping and modern-format rejection are pinned.

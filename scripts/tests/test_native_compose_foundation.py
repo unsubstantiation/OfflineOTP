@@ -50,7 +50,9 @@ class NativeComposeFoundationTest(unittest.TestCase):
         bridge = (MODULE / 'src/iosMain/kotlin/com/fairuniversal/offlineotp/ui/unlock/UnlockViewController.kt').read_text()
         self.assertIn('ComposeUIViewController', bridge)
         self.assertIn('SharedUnlockScreen(', bridge)
-        self.assertIn('if (active && !busy && !creating) actions.unlock(password)', bridge)
+        self.assertIn('if (active && !busy) actions.unlock(password)', bridge)
+        # First run mounts the shared wizard; the build has no creating mode of its own.
+        self.assertIn('if (creating) SharedSetupWizardScreen(setup,', bridge)
         self.assertIn('fun close() { active = false;', bridge)
         self.assertNotIn('SwiftUI', bridge)
 
@@ -224,7 +226,7 @@ class NativeComposeFoundationTest(unittest.TestCase):
         self.assertIn('no merge choice is needed', wording)
         self.assertIn('Text(strings.newVaultPasswordField)', dialog)
         desktop = (ROOT / 'desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt').read_text()
-        self.assertIn('onRestore = if (!controller.isInitialized())', desktop)
+        self.assertIn('if (!controller.isInitialized()) SharedSetupWizardScreen(', desktop)
         self.assertIn('EncryptedBackupCodec.openSelected(backupPassword, bytes, format, variant)', desktop)
         self.assertIn('controller.createVault(newPassword, imported!!)', desktop)
 

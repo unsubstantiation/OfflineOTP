@@ -1144,11 +1144,11 @@ private class IntroWizard : IntroScreenActivity() {
     }
 }
 
-/** Step content for the shared wizard checks; the wording is irrelevant to the guards. */
-private fun wizardStrings() = com.fairuniversal.offlineotp.ui.host.SetupWizardStrings(
+/** Step wording for the shared wizard checks; the text is irrelevant to the guards. */
+private fun wizardStrings() = com.fairuniversal.offlineotp.ui.unlock.SharedSetupWizardStrings(
     welcomeTitle = "Welcome", welcomeDescription = "Welcome description",
-    authTitle = "Password", authDescription = "Password description",
-    passwordRequired = true, passwordLabel = "Password", confirmationLabel = "Confirm",
+    passwordTitle = "Password", passwordDescription = "Password description",
+    passwordLabel = "Password", confirmationLabel = "Confirm",
     createLabel = "Create", restoreLabel = "Restore",
     completionTitle = "Choose", completionMessage = "Choose a step",
     progressTitle = "Working", progressMessage = "Working description",
@@ -1161,7 +1161,7 @@ private fun setupWizard(
     create: (String) -> Unit = {},
     restore: () -> Unit = {}
 ) = com.fairuniversal.offlineotp.ui.host.SetupWizardComposeView(android.app.Activity(), wizardStrings(),
-    com.fairuniversal.offlineotp.ui.unlock.SharedSetupStrings(), "Back", "Next", validate, finish, create, restore)
+    com.fairuniversal.offlineotp.ui.unlock.SharedSetupStrings(), validate, finish, create, restore)
 
 /** An inflated entry card: scripted children per id, so the card binding can be observed. */
 private class CardRoot : View() {

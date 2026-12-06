@@ -24,10 +24,10 @@ import java.util.Arrays
 /**
  * First-run wizard.
  *
- * The three steps — welcome, password, create-or-restore — are rendered by the shared Compose
- * wizard ([SetupWizardComposeView]), the same shared surfaces the desktop build uses. There is no
- * encryption-type step (a new vault is always password-encrypted) and no Android-backup step
- * (Android cloud backup is not supported). This activity owns everything the wizard must not: the storage and settings
+ * The three steps — welcome, password, create-or-restore — are the shared wizard
+ * (`ui-foundation`'s `SharedSetupWizardScreen`); [SetupWizardComposeView] is the platform lifetime
+ * around it, and this activity is the platform half: it supplies the translation, and it owns what
+ * the wizard must not. This activity owns everything the wizard must not: the storage and settings
  * contract ([FinishIntroTask]), the first-run backup picker and its password prompt, the derived
  * key handoff to [VaultSession], and the result contract with [MainActivity].
  *
@@ -76,8 +76,6 @@ open class IntroScreenActivity : ThemedActivity() {
             this,
             AndroidSetupWizardStrings.of(this),
             AndroidSharedSetupStrings.of(this),
-            getString(R.string.button_back),
-            getString(R.string.button_next),
             validate = { password, confirmation -> validateCredentials(password, confirmation) },
             onFinish = { finishSetup() },
             onCreateVault = { password -> createVault(password) },

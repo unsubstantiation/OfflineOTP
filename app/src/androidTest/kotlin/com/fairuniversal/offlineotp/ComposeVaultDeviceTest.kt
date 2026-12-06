@@ -178,10 +178,10 @@ class ComposeVaultDeviceTest {
     fun setupWizardRendersSharedStepsAndGuardsDisposedNavigation() {
         lateinit var view: com.fairuniversal.offlineotp.ui.host.SetupWizardComposeView
         var creates = 0
-        val strings = com.fairuniversal.offlineotp.ui.host.SetupWizardStrings(
+        val strings = com.fairuniversal.offlineotp.ui.unlock.SharedSetupWizardStrings(
             welcomeTitle = "Welcome fixture", welcomeDescription = "",
-            authTitle = "Credentials fixture", authDescription = "",
-            passwordRequired = true, passwordLabel = "Password fixture", confirmationLabel = "Confirm fixture",
+            passwordTitle = "Credentials fixture", passwordDescription = "",
+            passwordLabel = "Password fixture", confirmationLabel = "Confirm fixture",
             createLabel = "Create fixture", restoreLabel = "Restore fixture",
             completionTitle = "Completion fixture", completionMessage = "",
             progressTitle = "Working fixture", progressMessage = "",

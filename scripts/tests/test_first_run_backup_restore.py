@@ -9,11 +9,17 @@ class FirstRunBackupRestoreTest(unittest.TestCase):
         activity = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/IntroScreenActivity.kt").read_text()
         # The last step is the shared completion screen; its two actions are the only way a vault is
         # created, so reaching the step can never provision one.
-        wizard = (ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/"
-                         "ComposeDialogViews.kt").read_text().split("class SetupWizardComposeView(", 1)[1]
-        completion = wizard.split("STEP_COMPLETION ->", 1)[1].split("else ->", 1)[0]
+        # The flow is shared: the completion step is the foundation's, and Android only translates
+        # it and mounts it. The activity's two callbacks are still the only way a vault is created.
+        wizard = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/unlock/SharedSetupWizard.kt").read_text()
+        completion = wizard.split("SharedSetupSteps.COMPLETION ->", 1)[1].split("else ->", 1)[0]
         self.assertIn("SharedSetupCompletionScreen(", completion)
-        self.assertIn("::submitCreate, ::submitRestore", completion)
+        self.assertIn("state.pressCreate()", completion)
+        self.assertIn("state.pressRestore()", completion)
+        host = (ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/"
+                        "ComposeDialogViews.kt").read_text()
+        self.assertIn("SharedSetupWizardScreen(state, strings, chrome,", host)
+        self.assertIn("fun submitRestore() { if (state.pressRestore()) onRestore() }", host)
         strings = (ROOT / "app/src/main/res/values/strings_intro.xml").read_text()
         self.assertIn('name="intro_slide4_create_vault"', strings)
         self.assertIn('name="intro_slide4_restore_backup"', strings)

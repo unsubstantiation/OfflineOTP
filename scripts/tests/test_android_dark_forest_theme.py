@@ -201,10 +201,13 @@ class AndroidDarkForestThemeTest(unittest.TestCase):
         intro = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/IntroScreenActivity.kt").read_text()
         self.assertNotIn(".background(R.color", intro)
         hosts = (ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt").read_text()
-        wizard = hosts.split("class SetupWizardComposeView(")[1].split("private companion object")[0]
-        self.assertIn("ForestTheme {", wizard)
+        wizard = hosts.split("class SetupWizardComposeView(")[1].split("/** Android lifetime adapter")[0]
+        # The flow is shared; Android mounts it and supplies a translation, never a second wizard.
+        self.assertIn("SharedSetupWizardScreen(state, strings, chrome,", wizard)
+        shared = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/unlock/SharedSetupWizard.kt").read_text()
+        self.assertIn("ForestTheme {", shared)
         for screen in ("SharedSetupChoiceScreen", "SharedSetupCredentialsScreen", "SharedSetupCompletionScreen"):
-            self.assertIn(screen, wizard)
+            self.assertIn(screen, shared)
         credentials = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/unlock/"
                               "SharedSetupCredentialsScreen.kt").read_text()
         self.assertIn("ForestPalette.warning", credentials)

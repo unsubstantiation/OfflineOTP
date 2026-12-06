@@ -37,6 +37,12 @@ fun LaunchedEffect(key1: Any?, key2: Any?, block: suspend kotlinx.coroutines.Cor
     // The real effect starts a coroutine; the stub does nothing.
 }
 
+/** The real API takes `vararg keys`; hosts with more than two dependencies are ordinary. */
+@Composable
+fun LaunchedEffect(vararg keys: Any?, block: suspend kotlinx.coroutines.CoroutineScope.() -> Unit) {
+    // The real effect starts a coroutine; the stub does nothing.
+}
+
 fun DisposableEffect(key1: Any?, effect: DisposableEffectScope.() -> DisposableEffectResult) {
     // No-op in the gate.
 }

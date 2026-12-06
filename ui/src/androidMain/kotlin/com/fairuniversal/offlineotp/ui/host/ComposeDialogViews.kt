@@ -31,7 +31,11 @@ import com.fairuniversal.offlineotp.ui.unlock.HardwareUnlockStrings
 import com.fairuniversal.offlineotp.ui.vault.SharedProgressStrings
 import com.fairuniversal.offlineotp.ui.vault.PreferencesExportStrings
 import com.fairuniversal.offlineotp.ui.vault.SharedNavigationStrings
+import com.fairuniversal.offlineotp.ui.unlock.SetupAdvance
+import com.fairuniversal.offlineotp.ui.unlock.SetupWizardState
 import com.fairuniversal.offlineotp.ui.unlock.SharedSetupStrings
+import com.fairuniversal.offlineotp.ui.unlock.SharedSetupWizardScreen
+import com.fairuniversal.offlineotp.ui.unlock.SharedSetupWizardStrings
 import com.fairuniversal.offlineotp.ui.vault.BackupDialogStrings
 import com.fairuniversal.offlineotp.ui.vault.BiometricEnableDialog
 import com.fairuniversal.offlineotp.ui.vault.BusyProgressDialog
@@ -1707,195 +1711,52 @@ class AboutScreenComposeView(
 }
 
 /**
- * Step wording and content for the shared first-run wizard; supplied by the Android activity.
+ * The Android host for the shared first-run wizard.
  *
- * There is no encryption-type wording and no Android-backup wording any more: a new vault is always
- * password-encrypted and Android cloud backup is not a thing this app supports, so neither is a step
- * and neither is a choice. The credential step is the only form, and it asks for a password twice.
- */
-data class SetupWizardStrings(
-    val welcomeTitle: String,
-    val welcomeDescription: String,
-    val authTitle: String,
-    val authDescription: String,
-    val passwordRequired: Boolean,
-    val passwordLabel: String,
-    val confirmationLabel: String,
-    val createLabel: String,
-    val restoreLabel: String,
-    val completionTitle: String,
-    val completionMessage: String,
-    val progressTitle: String,
-    val progressMessage: String,
-    val failedTitle: String,
-    val doneTitle: String,
-    val doneMessage: String
-)
-
-/**
- * The first-run wizard, rendered entirely by shared Compose screens.
- *
- * Every step body is a shared composable — `SharedSetupChoiceScreen`, `SharedSetupCredentialsScreen`
- * or `SharedSetupCompletionScreen` — inside `SharedSetupShell`, so the step content and the
- * navigation chrome come from the same surface the desktop build uses. No library pager, fragment
- * or native wizard control is mounted, which is what left the released wizard with chrome and an
- * empty content area.
- *
- * Three steps: welcome, the password, create-or-restore. Encryption type is not a step — a new
- * vault is always password-encrypted — and Android cloud backup is not a step either, because this
- * app does not support it; the wizard cannot offer what the app cannot do.
- *
- * The host owns presentation state only: the step index, the credential snapshots, the validation
- * warning and the busy/completed flags. Storage, key derivation, the document picker and the
- * settings contract stay in the activity, which also owns credential validation via [validate].
- * Credential snapshots are cleared when setup takes ownership, so a destroyed view cannot dispatch
- * a late credential.
+ * The flow, its steps, its gate and its wording are `ui-foundation`'s ([SharedSetupWizardScreen],
+ * [SetupWizardState], [SharedSetupWizardStrings]); this class is the platform lifetime around them —
+ * a `View` the activity can mount and call — and nothing else. Android supplies a translation, not a
+ * different wizard: the desktop and the iPhone mount the same screen.
  */
 class SetupWizardComposeView(
     context: android.content.Context,
-    private val strings: SetupWizardStrings,
-    private val chrome: com.fairuniversal.offlineotp.ui.unlock.SharedSetupStrings,
-    private val backLabel: String,
-    private val nextLabel: String,
+    private val strings: SharedSetupWizardStrings,
+    private val chrome: SharedSetupStrings,
     private val validate: (password: String, confirmation: String) -> String?,
     private val onFinish: () -> Unit,
     private val onCreateVault: (password: String) -> Unit,
     private val onRestore: () -> Unit
 ) : AbstractComposeView(context) {
-    private var step by mutableStateOf(STEP_WELCOME)
-    private var busy by mutableStateOf(false)
-    private var completed by mutableStateOf(false)
-    private var restoring by mutableStateOf(false)
-    private var notice by mutableStateOf("")
-    private var password by mutableStateOf("")
-    private var confirmation by mutableStateOf("")
-    private var warning by mutableStateOf("")
-    private var closed = false
+    private val state = SetupWizardState(validate)
     init { setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow); isSaveEnabled = false }
 
     /** Publishes provisioning state; the activity calls this after every task transition. */
-    fun render(busy: Boolean, completed: Boolean) {
-        if (closed) return
-        this.busy = busy
-        this.completed = completed
-    }
+    fun render(busy: Boolean, completed: Boolean) = state.render(busy, completed)
 
     /** Publishes restore feedback for the completion step. A non-empty [notice] reports failure. */
-    fun renderRestore(restoring: Boolean, notice: String) {
-        if (closed) return
-        this.restoring = restoring
-        this.notice = notice
-    }
+    fun renderRestore(restoring: Boolean, notice: String) = state.renderRestore(restoring, notice)
 
-    fun currentStep(): Int = step
-    fun passwordSnapshot(): String = password
+    fun currentStep(): Int = state.currentStep()
+    fun passwordSnapshot(): String = state.passwordSnapshot()
+    fun changePassword(value: String) = state.changePassword(value)
+    fun changeConfirmation(value: String) = state.changeConfirmation(value)
+    fun clearCredentials() = state.clearCredentials()
+    fun close() = state.close()
+    fun goBack() = state.goBack()
 
-    fun changePassword(value: String) {
-        if (closed || !strings.passwordRequired) return
-        if (value.length > com.fairuniversal.offlineotp.ui.portable.PortableInputBounds.MAX_TEXT_CHARS) return
-        password = value
-        warning = ""
-    }
-
-    fun changeConfirmation(value: String) {
-        if (closed || !strings.passwordRequired) return
-        if (value.length > com.fairuniversal.offlineotp.ui.portable.PortableInputBounds.MAX_TEXT_CHARS) return
-        confirmation = value
-        warning = ""
-    }
-
-    /** Drops both credential snapshots; the activity calls this once setup owns the password. */
-    fun clearCredentials() {
-        password = ""
-        confirmation = ""
-    }
-
-    fun close() {
-        closed = true
-        clearCredentials()
-        warning = ""
-    }
-
-    fun goBack() {
-        if (closed || busy || completed || step == STEP_WELCOME) return
-        step -= 1
-        warning = ""
-    }
-
+    /** Advances, or finishes a completed setup; the shared state decides which. */
     fun goNext() {
-        if (closed || busy) return
-        if (step == STEP_COMPLETION) {
-            if (completed) onFinish()
-            return
-        }
-        if (step == STEP_CREDENTIALS) {
-            val problem = validate(password, confirmation)
-            if (problem != null) {
-                warning = problem
-                return
-            }
-        }
-        warning = ""
-        step += 1
+        if (state.goNext() == SetupAdvance.FINISH) onFinish()
     }
 
-    fun submitCreate() {
-        if (closed || busy || completed) return
-        busy = true
-        restoring = false
-        notice = ""
-        onCreateVault(password)
-    }
+    /** One action per submission; the shared state refuses a second press. */
+    fun submitCreate() { state.pressCreate()?.let { onCreateVault(it) } }
 
-    fun submitRestore() {
-        if (closed || busy || completed) return
-        busy = true
-        restoring = true
-        notice = ""
-        onRestore()
-    }
-
-    private fun completionTitle(): String = when {
-        restoring -> strings.progressTitle
-        notice.isNotEmpty() -> strings.failedTitle
-        completed -> strings.doneTitle
-        else -> strings.completionTitle
-    }
-
-    private fun completionMessage(): String = when {
-        restoring -> strings.progressMessage
-        notice.isNotEmpty() -> notice
-        completed -> strings.doneMessage
-        else -> strings.completionMessage
-    }
+    fun submitRestore() { if (state.pressRestore()) onRestore() }
 
     @Composable override fun Content() {
-        ForestTheme {
-            com.fairuniversal.offlineotp.ui.unlock.SharedSetupShell(step, STEP_COUNT, backLabel, nextLabel, busy, completed,
-                ::goBack, ::goNext, strings = chrome) {
-                when (step) {
-                    // Password is the only credential a new vault can have, so the step offers no
-                    // choice rows at all: an empty list is what "no other option" looks like here.
-                    STEP_CREDENTIALS -> com.fairuniversal.offlineotp.ui.unlock.SharedSetupCredentialsScreen(
-                        strings.authTitle, strings.authDescription, emptyList(), -1, emptySet(),
-                        strings.passwordRequired, password, confirmation,
-                        strings.passwordLabel, strings.confirmationLabel, warning,
-                        {}, ::changePassword, ::changeConfirmation, ::goNext)
-                    STEP_COMPLETION -> com.fairuniversal.offlineotp.ui.unlock.SharedSetupCompletionScreen(
-                        completionTitle(), completionMessage(), strings.createLabel, strings.restoreLabel,
-                        busy, completed, ::submitCreate, ::submitRestore)
-                    else -> com.fairuniversal.offlineotp.ui.unlock.SharedSetupChoiceScreen(
-                        strings.welcomeTitle, strings.welcomeDescription, emptyList(), -1, "", {})
-                }
-            }
-        }
-    }
-
-    private companion object {
-        const val STEP_WELCOME = 0
-        const val STEP_CREDENTIALS = 1
-        const val STEP_COMPLETION = 2
-        const val STEP_COUNT = 3
+        SharedSetupWizardScreen(state, strings, chrome,
+            onCreate = { password, _ -> onCreateVault(password) }, onRestore = onRestore, onFinish = onFinish)
     }
 }
 

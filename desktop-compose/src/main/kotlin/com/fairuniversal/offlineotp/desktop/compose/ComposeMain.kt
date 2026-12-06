@@ -21,6 +21,7 @@ import com.fairuniversal.offlineotp.desktop.storage.DesktopHardwareUnlockStore
 import com.fairuniversal.offlineotp.ui.vault.HardwareOathDialog
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import com.fairuniversal.offlineotp.desktop.control.DesktopQrImageRead
 import com.fairuniversal.offlineotp.desktop.control.DesktopEmailDetails
 import com.fairuniversal.offlineotp.ui.vault.EmailDetailsDialog
@@ -114,6 +115,8 @@ import com.fairuniversal.offlineotp.desktop.control.DesktopVaultState
 import com.fairuniversal.offlineotp.desktop.control.VaultController
 import com.fairuniversal.offlineotp.desktop.storage.DesktopStorage
 import com.fairuniversal.offlineotp.ui.theme.ForestTheme
+import com.fairuniversal.offlineotp.ui.unlock.SetupWizardState
+import com.fairuniversal.offlineotp.ui.unlock.SharedSetupWizardScreen
 import com.fairuniversal.offlineotp.ui.unlock.UnlockScreen
 import com.fairuniversal.offlineotp.ui.vault.VaultDialogs
 import com.fairuniversal.offlineotp.ui.vault.VaultDialogKind
@@ -350,26 +353,38 @@ private fun DesktopUnlockContent(controller: VaultController, location: DesktopS
     DisposableEffect(operation) {
         onDispose { restoreActive.set(false); hardwareUnlock.close(); operation.close(); worker.shutdown() }
     }
-    UnlockScreen(
+    // First run is the shared wizard — the same steps, gate and wording Android and the iPhone
+    // mount. Until now this build drew its own one-screen "create a vault" form, which is how the
+    // Android flow and the desktop flow came to disagree about what first run even is.
+    val setup = remember(controller) {
+        SetupWizardState(validate = { password, confirmation ->
+            if (password == confirmation) null else "The new vault passwords do not match."
+        })
+    }
+    LaunchedEffect(busy, restoreBusy, hardwareDialog, failure, restoreError) {
+        setup.render(busy = busy || restoreBusy || hardwareDialog, completed = false)
+        setup.renderRestore(restoring = busy || restoreBusy || hardwareDialog,
+            notice = if (busy || restoreBusy || hardwareDialog) "" else (failure ?: restoreError ?: ""))
+    }
+    if (!controller.isInitialized()) SharedSetupWizardScreen(
+        state = setup,
+        onCreate = { password, _ ->
+            if (!busy && !hardwareDialog && storageAvailable()) {
+                failure = null
+                operation.submit(password)
+            }
+        },
+        onRestore = {
+            if (!busy && !restoreBusy && storageAvailable()) {
+                restoreError = null; restoreFile = null; restoreOpen = true
+            }
+        },
+        onFinish = {})
+    else UnlockScreen(
         strings = VaultStrings.English,
         error = if (hardwareDialog) null else failure,
         busy = busy || hardwareDialog,
-        creating = !controller.isInitialized(),
-        onCreate = { password, confirmation ->
-            if (!busy && !hardwareDialog && storageAvailable()) {
-                if (password != confirmation) {
-                    failure = "The new vault passwords do not match."
-                } else {
-                    failure = null
-                    operation.submit(password)
-                }
-            }
-        },
-        onRestore = if (!controller.isInitialized()) ({ if (!busy && !restoreBusy && storageAvailable()) {
-            restoreError = null; restoreFile = null; restoreOpen = true
-        } }) else null,
-        onHardwareUnlock = if (controller.isInitialized() && hardwareEnrolled) ({ if (!busy && storageAvailable()) { failure = null; hardwareDialog = true } }) else null,
-        hint = if (controller.isInitialized()) null else "There is no vault in this folder yet. Choose a password to create one.",
+        onHardwareUnlock = if (hardwareEnrolled) ({ if (!busy && storageAvailable()) { failure = null; hardwareDialog = true } }) else null,
         onSubmit = { password -> if (!busy && !hardwareDialog && storageAvailable()) { failure = null; operation.submit(password) }; Unit }
     )
     if (restoreOpen) NewVaultRestoreDialog(

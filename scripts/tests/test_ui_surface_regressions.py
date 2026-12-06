@@ -149,13 +149,14 @@ class PinLoginRemovalTest(unittest.TestCase):
         text = self.INTRO.read_text(encoding="utf-8")
         for retired in ("setupForPinInput", "AuthMethod.PIN", "setupForPasswordInput"):
             self.assertNotIn(retired, text)
-        self.assertIn("SharedSetupCredentialsScreen(", (ROOT / "ui/src/androidMain/kotlin/com/"
-            "fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt").read_text(encoding="utf-8"))
+        # The form is the shared wizard's, mounted from ui-foundation; the host only translates it.
+        self.assertIn("SharedSetupCredentialsScreen(", (ROOT / "ui-foundation/src/commonMain/kotlin/com/"
+            "fairuniversal/offlineotp/ui/unlock/SharedSetupWizard.kt").read_text(encoding="utf-8"))
         # The wizard offers no credential choice at all: password is the only method it can
         # provision, so there is no "None" row to disable and no array to read.
         mapper = (APP_KOTLIN / "ui/AndroidSetupWizardStrings.kt").read_text(encoding="utf-8")
         self.assertNotIn("settings_entries_auth", mapper)
-        self.assertIn("authTitle = res.getString(R.string.intro_password_title)", mapper)
+        self.assertIn("passwordTitle = res.getString(R.string.intro_password_title)", mapper)
 
     def test_the_auth_enum_has_no_pin_member(self):
         text = self.CONSTANTS.read_text(encoding="utf-8")

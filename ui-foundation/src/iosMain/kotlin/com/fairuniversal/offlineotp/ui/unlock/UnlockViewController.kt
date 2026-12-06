@@ -35,6 +35,8 @@ class UnlockPresentation {
     private var hardwareVisible by mutableStateOf(false)
     private var hardwareError by mutableStateOf<String?>(null)
     private var active by mutableStateOf(true)
+    // The first-run wizard is the shared one; the store's own error is its failure notice.
+    private val setup = SetupWizardState()
 
     fun update(busy: Boolean, error: String?, creating: Boolean, quickUnlockLabel: String?, hint: String?) {
         if (!active) return
@@ -43,6 +45,9 @@ class UnlockPresentation {
         this.creating = creating
         this.quickUnlockLabel = quickUnlockLabel
         this.hint = hint
+        // First run renders the shared wizard; the store's message is its failed-setup notice.
+        setup.render(busy = busy, completed = false)
+        setup.renderRestore(restoring = busy, notice = if (busy) "" else (error ?: ""))
     }
 
     fun updateHardware(available: Boolean, visible: Boolean, error: String?, nfcAvailable: Boolean, usbAvailable: Boolean) {
@@ -51,22 +56,26 @@ class UnlockPresentation {
         this.nfcAvailable = nfcAvailable; this.usbAvailable = usbAvailable
     }
 
-    fun close() { active = false; nfcAvailable = false; usbAvailable = false; hardwareAvailable = false; hardwareVisible = false; hardwareError = null; error = null; busy = false; hint = null; quickUnlockLabel = null }
+    fun close() { active = false; setup.close(); nfcAvailable = false; usbAvailable = false; hardwareAvailable = false; hardwareVisible = false; hardwareError = null; error = null; busy = false; hint = null; quickUnlockLabel = null }
 
     fun viewController(strings: UnlockStrings, actions: UnlockActions): UIViewController =
         ComposeUIViewController {
             ForestTheme {
                 if (active) AboutNavigation(onAbout = { if (active && !busy) actions.about() }) {
-                    SharedUnlockScreen(strings, onSubmit = { password ->
-                        if (active && !busy && !creating) actions.unlock(password)
-                    }, busy = busy, error = error, hint = hint, creating = creating,
-                        onCreate = { password, confirmation ->
-                            if (active && !busy && creating) actions.create(password, confirmation)
-                        }, quickUnlockLabel = quickUnlockLabel ?: "",
-                        onSecurityKeyUnlock = if (!hardwareAvailable) null else ({ if (active && !busy && !creating) actions.hardwareUnlock() }),
-                        onRestore = if (creating) ({ if (active && !busy) actions.restore() }) else null,
+                    // First run: the same three-step wizard Android and the desktop mount. The
+                    // platform half is the store behind `actions`; the flow is not this build's.
+                    if (creating) SharedSetupWizardScreen(setup,
+                        onCreate = { password, confirmation -> if (active && !busy && creating) actions.create(password, confirmation) },
+                        onRestore = { if (active && !busy && creating) actions.restore() },
+                        onFinish = {})
+                    else SharedUnlockScreen(strings, onSubmit = { password ->
+                        if (active && !busy) actions.unlock(password)
+                    }, busy = busy, error = error, hint = hint, creating = false,
+                        quickUnlockLabel = quickUnlockLabel ?: "",
+                        onSecurityKeyUnlock = if (!hardwareAvailable) null else ({ if (active && !busy) actions.hardwareUnlock() }),
+                        onRestore = null,
                         onHardwareUnlock = if (quickUnlockLabel == null) null else ({
-                            if (active && !busy && !creating) actions.quickUnlock()
+                            if (active && !busy) actions.quickUnlock()
                         }))
                     if (hardwareVisible) HardwareTransportDialog(busy = busy, error = hardwareError,
                         nfcAvailable = nfcAvailable, usbAvailable = usbAvailable,

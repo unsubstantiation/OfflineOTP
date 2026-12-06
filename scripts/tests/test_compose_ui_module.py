@@ -1113,7 +1113,7 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertLess(screen.index("strings.unlockAction"),
                         screen.index("Text(text = quickUnlockLabel ?: strings.quickUnlock)"))
         self.assertIn("if (!creating && onHardwareUnlock != null) Button(", screen)
-        self.assertIn("controller.isInitialized() && hardwareEnrolled", host)
+        self.assertIn("onHardwareUnlock = if (hardwareEnrolled)", host)
         self.assertIn("DesktopHardwareUnlockStore(java.io.File(location.dataDirectory)).readEnvelope()", host)
 
     def test_desktop_unlock_runs_off_ui_thread_and_releases_late_results(self):
@@ -1597,8 +1597,10 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertIn("onCreate: (String, String) -> Unit", unlock_adapter)
 
         desktop_host = (COMPOSE_HOST / "ComposeMain.kt").read_text(encoding="utf-8")
-        self.assertIn("creating = !controller.isInitialized()", desktop_host)
-        self.assertIn("onCreate = { password, confirmation ->", desktop_host)
+        # First run is the shared wizard on every build; this host no longer owns a creating form.
+        self.assertIn("if (!controller.isInitialized()) SharedSetupWizardScreen(", desktop_host)
+        self.assertNotIn("creating = !controller.isInitialized()", desktop_host)
+        self.assertIn("onCreate = { password, _ ->", desktop_host)
 
         components = (UI_MAIN / "vault/VaultComponents.kt").read_text(encoding="utf-8") + card_render_chain()
         # Both screen-reader descriptions come from the value, so a translated vault reads its controls
