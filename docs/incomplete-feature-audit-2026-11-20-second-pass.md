@@ -284,7 +284,38 @@ Those eleven stay, and so do the 27 remaining dormant names, for the reasons the
 the `about_*` names are live *data* in `shared/about/content.json` that the shared About screen does not read,
 so deleting them means editing the generator and ten locale families together; and a dormant name is finished
 translation work for a concept a `compose_*` name now owns in English, so the honest fix is to point a screen
-back at it — which is what C5 did for eight of them, and what three About link labels (`about_label_changelog`,
+back at it — which is what C5 did for seven of them, and what three About link labels (`about_label_changelog`,
 `about_label_source`, `about_label_contributors`) are next in line for, once `AboutStrings` grows the
 `linkLabel(id)` hook they need. That is a shared-UI change with no build here, so it is written down rather
 than attempted. Evidence: Python 1613.
+
+## Where this pass leaves the tree
+
+Eight chunks, each committed with its own evidence, and every guard that pinned the old shape rewritten to the
+new one rather than dropped. What a user can do now that they could not before:
+
+* reach the three hardware rows on Android (C1) — enrol, remove, and copy an OTP to the key;
+* have the iPhone assign every catalogue from Kotlin instead of rendering English because nobody assigned it
+  (C2);
+* see "Cancel", "Save", "Counter", "Password", "Restore backup" and the two "Confirm password" prompts in
+  their own language wherever the shared Compose dialogs are drawn (C5);
+* nothing else visibly — and that is the honest result, not a shortfall of effort. C3, C4, C6, C7 and C8 are
+  structural: one vocabulary for card actions, tests where there were none, one prompt instead of two, one page
+  model instead of two, and a census that no longer miscounts.
+
+What is still incomplete, in the order the next pass should take it:
+
+1. **Android's one-frame fold (C7's remainder).** The page model is shared; the four Activities are not. Exit
+   gate: an Android build and a device pass over Settings, Backups, About and the hardware key screen.
+2. **348 untranslated Compose words.** Needs a translator. The reuse rule is exhausted at seven; the About link
+   labels (`about_label_changelog`, `about_label_source`, `about_label_contributors`) are three more once
+   `AboutStrings` grows a `linkLabel(id)` hook.
+3. **Eleven generated `about_*` names and 27 dormant translations.** Needs the generator and ten locale families
+   edited together, or a screen pointed back at each name.
+4. **The Swift card switch still spells its keys as strings.** Kotlin/Native exports `PortableCardCommands`, but
+   `case "a", "b":` is Swift syntax; the guard holds the two sides together until someone writes the mapping.
+5. **The tools list has two presentations** (bar and page, three group titles against the inventory's sections).
+   Converging them moves rows between groups on every build, so it needs a screenshot, not a source review.
+6. **Nothing here was compiled.** No JDK, Gradle, Android SDK or Xcode exists in this workspace: the Kotlin and
+   Swift are verified by source review and by 1,613 Python assertions, and the new `commonTest` source sets by
+   their CI wiring. The first real execution of C4's tests is the CI gate.
