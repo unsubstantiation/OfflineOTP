@@ -172,12 +172,6 @@
     <string name="compose_backup_format_current">OfflineOTP backup (current)</string>
     <string name="compose_backup_format_andotp">andOTP portable backup</string>
     <string name="compose_backup_selected">%1$s — selected</string>
-    <string name="compose_backup_andotp_encoding_title">andOTP backup encoding</string>
-    <string name="compose_backup_encoding_encrypted">Password-encrypted (andOTP 0.6.3 and later)</string>
-    <string name="compose_backup_encoding_plain">Unencrypted JSON</string>
-    <string name="compose_backup_encoding_pre063">Legacy encrypted (before andOTP 0.6.3)</string>
-    <string name="compose_backup_pre063_warning">Legacy recovery only: this old format uses an unsalted SHA-256 password key. Nothing will be written in this format. Never retry this option automatically after a newer-format failure.</string>
-    <string name="compose_backup_plain_warning">This file contains unencrypted secrets. Keep it private and remove unneeded plaintext copies after verifying recovery.</string>
     <string name="compose_backup_merge_disclosure">Merge keeps current entries and adds entries not already present.</string>
     <string name="compose_backup_merge_selected">Selected: Merge</string>
     <string name="compose_backup_merge">Merge</string>

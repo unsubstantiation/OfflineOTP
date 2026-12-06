@@ -42,7 +42,6 @@
     <string name="settings_title_backup_broadcasts">Säkerhetskopierings-Broadcasts</string>
     <string name="settings_title_special_features">Aktivera specialfunktioner</string>
     <string name="settings_title_enable_screenshot">Aktivera skärmdumpar</string>
-    <string name="settings_title_enable_android_backup_service">Aktivera Android-synkronisering</string>
     <string name="settings_title_clear_keystore">Rensa KeyStore</string>
     <!-- Descriptions -->
     <string name="settings_desc_tap_to_reveal_timeout">Välj tiden (i sekunder) varefter du ska dölja

@@ -42,7 +42,6 @@
     <string name="settings_title_backup_broadcasts">Příkazy k zálohování</string>
     <string name="settings_title_special_features">Povolit speciální funkce</string>
     <string name="settings_title_enable_screenshot">Povolit snímání obrazovky</string>
-    <string name="settings_title_enable_android_backup_service">Povolit Android sync</string>
     <string name="settings_title_clear_keystore">Vymazat úložiště klíčů</string>
     <!-- Descriptions -->
     <string name="settings_desc_tap_to_reveal_timeout">Zvolte časový limit (ve vteřinách),

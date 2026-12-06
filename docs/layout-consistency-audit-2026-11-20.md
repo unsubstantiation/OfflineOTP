@@ -171,7 +171,7 @@ they cover security behaviour (credential clearing, concealment).
 ### F7 — A dead shared screen
 
 `ui-foundation/src/commonMain/.../ui/intro/SharedIntroScreen.kt` (301 lines) has **zero**
-references in Kotlin or Swift; the five-step setup wizard replaced it. Dead shared code is worse
+references in Kotlin or Swift; the shared Compose setup wizard replaced it. Dead shared code is worse
 than dead host code because it looks canonical.
 
 ### F8 — Two vault-page compositions over one component set
@@ -260,10 +260,12 @@ plus `PYTHONPATH=/tmp/deps python3 -m pytest scripts/tests -q`.
    the body now owns the frame on every host — Android's two page hosts hand their `onBack` and
    navigation words to `SharedVaultToolsScreen`/`SharedBackupScreen` instead of drawing
    `SharedPageNavigation` themselves. Remaining: Android still *hosts* each page in its own activity
-   (Settings, Backups, About, hardware keys); folding those into `MainActivity`'s one frame means
-   moving thirty settings handlers and the backup flows, and is deliberately left open. The
-   hardware page is the first of the four to move, and F22 records what that costs: three commits,
-   the sandbox fixture rewritten rather than dropped, and nine guards repointed with the code.
+   (Settings, Backups, hardware keys); folding those into `MainActivity`'s one frame means moving
+   thirty settings handlers and the backup flows, and is deliberately left open. The hardware page
+   is the first of the four to move, and F22 records what that costs: three commits, the sandbox
+   fixture rewritten rather than dropped, and nine guards repointed with the code. About followed
+   as the second and is done — see F23 — because it is 172 lines and the page body was already the
+   contract's.
 5. **One vault page composition (F8).** *Already true:* Android's `VaultComposeView` renders the
    same `VaultScreen` desktop calls, through `VaultScreenHost`, with the one `VaultAppearance`; there
    is no second composition left. About (F5) is likewise one `AboutContent` on all three builds.
@@ -612,3 +614,93 @@ reached for the activity's private members keep reaching for the same members), 
 enrollment check builds its own controller over the activity as context. All sandbox checks pass at
 this commit, which is the point of doing hardware keys first: the fold of the remaining three pages
 has no local execution story yet.
+
+*Second commit landed.* `HardwarePageHost` draws the same shared page over the frame: it takes the
+activity, the container and the settings getter, builds a controller for the current generation,
+hands it the page, and forwards `resume`/`pause`/`stop`/`locked`/`close`. `MainActivity` owns one
+host: the tools bar's enroll, remove and copy rows and the OATH row all call `openHardwarePage`,
+which opens the overlay instead of starting the activity, back closes the page before the frame
+does, and `onDestroy` closes it. The container is the activity's content view rather than the
+vault's `cardList`, because `publishComposeVault` clears that container whenever the generation or
+the appearance changes and would take an open page with it.
+
+One sandbox check and one guard pin it: the check opens the page over a stand-in frame, asserts the
+overlay is exactly one shared `HardwareKeysComposeView`, that a second shortcut does not stack a
+second copy, that closing removes it, and that a locked session opens nothing; the guard fails if
+`MainActivity` builds the shortcut extra again, stops forwarding an event, or moves the overlay into
+`cardList`. Repointing `test_ui_feature_reachability` was the only guard that noticed the change,
+which is the intended shape: it used to assert the frame built `EXTRA_HARDWARE_PAGE_ACTION`, and it
+now asserts the frame opens the page in place.
+
+*Still open, deliberately:* `SettingsActivity` is a page of its own, so its four hardware rows still
+start `HardwareKeyActivity` with the same extra. Deleting the activity — the third commit — waits
+for the settings page to move into the frame, because that is where those four rows live. The two
+hosts draw the same page from the same controller in the meantime, so nothing about the layout or
+the hardware protocol is duplicated; what remains duplicated is the window.
+
+### F23 — About is a page in the frame, and the tests that used it as a window have a host of their own
+
+About was the second Android page to move inside the vault frame, and the first to finish the move:
+`AboutActivity` is deleted. `AboutPageHost` draws the same shared `AboutScreenComposeView` over the
+frame's content view and owns what is genuinely this platform's — the generated version and
+AboutLibraries JSON, the external link intent with its clipboard fallback, the version-tap
+celebration and the special-features confirmation — while the page body, its words and its
+navigation stay the contract's. The tools bar's About row opens it with `openAboutPage()`; back
+closes it before the frame; `onDestroy` releases it.
+
+Two strings and one test fixture were only there for the window. `about_activity_title` is gone
+from `shared/about/content.json`, which regenerates `strings_about.xml` and the sandbox R stub (the
+ids below it shift, so the stub is regenerated rather than edited). And About was, by accident, the
+only activity in the app that required neither an unlocked vault nor a flow of its own, which is why
+`AuthenticationFlowDeviceTest` used it to cover the frame and `ObscuredTouchDeviceTest` used it to
+dispatch taps. Both now use `TestHostActivity`, declared in the debug manifest only; the About
+reachability case is gone with the activity it reached.
+
+The sandbox check moved with the page instead of being dropped: the fixture is a frame subclass with
+a container, the version-tap check reflects on the host's own tap state, and the same check pins that
+closing removes the view and that a closed host accepts nothing. A guard
+(`test_the_about_page_is_a_frame_overlay_not_a_window`) fails if the activity comes back, if the
+frame stops closing the page on back or destroy, or if the host grows a `setContentView`.
+
+### F24 — The setup wizard is three readable steps, and "Open backup" does something again
+
+The first-run wizard was five steps and four of them needed a decision. Two did not: "Database
+encryption" offered one option (password) with "none" disabled beside it, and "Android cloud backup"
+was a page of text about a service this app does not support. Both are gone. The wizard is welcome →
+password → create-or-restore: `STEP_WELCOME = 0`, `STEP_CREDENTIALS = 1`, `STEP_COMPLETION = 2`,
+`STEP_COUNT = 3`. The encryption sentence that step used to hold is now the password step's own
+description (`intro_slide2_desc_password`), and the step body passes `emptyList(), -1, emptySet()`
+to the shared credentials screen, so there is no choice row to disable. `SetupWizardStrings` lost the
+`encryption*`, `sync*` and `authChoices`/`authEnabledChoices` fields with the steps, and
+`AndroidSetupWizardStrings` no longer reads `settings_entries_auth` or `settings_entries_encryption`.
+
+The text was black on dark green because the wizard paints no surface. Material resolves
+`LocalContentColor` to black outside a `Surface`, and the shared setup screens called `Text` with no
+colour while sitting directly on the window's dark background. `ForestTheme` now provides
+`LocalContentColor = ForestPalette.textPrimary`, and the three setup screens name their own type:
+`ForestType.wizardTitle` (28 sp) and `ForestType.wizardBody` (18 sp) are two steps above the app-bar
+title and the body copy, and every line states its colour.
+
+**The restore bug was a stale session generation, not a missing callback.** Choosing a file starts
+`ACTION_OPEN_DOCUMENT`, which stops the process; with `relock-on-background` on, `MainActivity`'s
+`ProcessLifecycleObserver` then locks the vault, which advances `VaultSession.generation()`. The
+wizard's password prompt gated its callbacks on `VaultSession.isCurrent(setupGeneration)` — a
+generation captured when the activity was constructed, before any vault existed — so every press of
+"Open backup" was discarded in silence and the dialog stayed up. The gate is now this activity's own
+lifetime (`firstRunPasswordDialog === view && !isFinishing() && !isDestroyed()`), which is what a
+late callback needs. The handoff had the same flaw one step later: `handleTaskResult` now records
+`setupGeneration = result.generation`, so the derived key is offered under the generation the vault
+was actually committed under instead of the pre-picker one.
+
+The andOTP restore picker no longer offers the two encodings that were never supported: the source
+format is `vault-copy` or `andotp`, and `andotp` means the 0.6.3+ encrypted backup. `variant` is a
+wire identifier now (`ENCRYPTED_ANDOTP`), not a choice; the password field is always present and the
+confirm button always needs it. Six catalogue strings and their wording left with the options
+(`compose_backup_andotp_encoding_title`, the three `encoding*`, `pre063_warning`, `plain_warning`),
+which took `andOtpEncodingTitle`/`encodingPlain`/`encodingPre063`/`pre063Warning`/`plainWarning` out
+of `BackupDialogStrings` and its Android mapper with them.
+
+*Still open, deliberately:* the codec still knows how to decode `PLAIN` and `ANDOTP_PRE063` — those
+routes are unreachable from every screen but still carry their tests, which is where the password
+wiping and the modern-format rejection are pinned. Deleting the routes is a codec change with its own
+vectors; it is not a UI change and is not part of this slice.

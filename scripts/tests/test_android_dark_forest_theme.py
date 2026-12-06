@@ -170,6 +170,31 @@ class AndroidDarkForestThemeTest(unittest.TestCase):
                           "ForestPalette.kt").read_text()
         self.assertIn("val appBar = Color(0xFF1B4D2E)", palette)
 
+    def test_the_setup_pages_are_legible_on_the_dark_background(self):
+        """The wizard paints no surface, so its text needs the theme's colour and a readable size.
+
+        Material resolves `LocalContentColor` to black outside a `Surface`; the wizard draws straight
+        on the window's dark green, so a bare `Text` was black on dark green. The theme now provides
+        the content colour, and the setup screens name the wizard's own type scale, two steps above
+        the app-bar title and the body copy.
+        """
+        theme = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/theme/"
+                         "ForestTheme.kt").read_text()
+        self.assertIn("val wizardTitle = TextStyle(fontSize = 28.sp", theme)
+        self.assertIn("val wizardBody = TextStyle(fontSize = 18.sp", theme)
+        self.assertIn("CompositionLocalProvider(LocalContentColor provides ForestPalette.textPrimary",
+                      theme)
+        self.assertIn("import androidx.compose.material3.LocalContentColor", theme)
+        unlock = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/unlock")
+        # The completion screen shares the choice screen's file; both name the colour on every line.
+        for name, count in (("SharedSetupChoiceScreen.kt", 4), ("SharedSetupCredentialsScreen.kt", 2)):
+            text = (unlock / name).read_text()
+            self.assertNotIn("Text(text = title, style = ForestType.title)", text, name)
+            self.assertNotIn("Text(text = description)", text, name)
+            self.assertIn("ForestType.wizardTitle", text, name)
+            self.assertIn("ForestPalette.textPrimary", text, name)
+            self.assertGreaterEqual(text.count("ForestPalette.textPrimary"), count, name)
+
     def test_setup_slides_and_add_menu_are_not_light_unreadable_surfaces(self):
         # The wizard is shared Compose now: no native slide paints its own background. Surface and
         # text colour come from ForestTheme, so a slide cannot end up a light unreadable panel.

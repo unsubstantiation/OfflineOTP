@@ -42,7 +42,6 @@
     <string name="settings_title_backup_broadcasts">Додатки для створення резервних копій</string>
     <string name="settings_title_special_features">Увімкнути спеціальні можливості</string>
     <string name="settings_title_enable_screenshot">Увімкнути знімки екрану</string>
-    <string name="settings_title_enable_android_backup_service">Увімкнути синхронізацію Android</string>
     <string name="settings_title_clear_keystore">Очистити KeyStore</string>
     <!-- Descriptions -->
     <string name="settings_desc_tap_to_reveal_timeout">Виберіть час (в секундах), після якого показані токени

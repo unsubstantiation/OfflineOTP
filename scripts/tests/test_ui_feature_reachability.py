@@ -50,10 +50,12 @@ class UiFeatureReachabilityTest(unittest.TestCase):
                             ('onHardwareCopy', 'COPY')):
             self.assertIn(f'{row} = {{ openHardwarePage(HardwarePageAction.{action}) }}', main)
         self.assertIn('private fun openHardwarePage(action: String)', main)
-        self.assertIn('Constants.EXTRA_HARDWARE_PAGE_ACTION', main)
-        for callback, destination in (('onOpenSettings', 'SettingsActivity::class.java'),
-                                      ('onHardwareOath', 'HardwareKeyActivity::class.java')):
-            self.assertRegex(frame, callback + r'\s*=\s*\{[^\n]*' + re.escape(destination))
+        # The page is the frame's overlay now: the OATH row opens it in place instead of starting
+        # the old window, so the frame never builds the intent extra that window reads.
+        self.assertIn('onHardwareOath = { openHardwarePage(HardwarePageAction.LIST) }', main)
+        self.assertIn('HardwarePageHost(this, container, { settings })', main)
+        # Settings is still a page of its own, so the tools bar still starts it.
+        self.assertRegex(frame, r'onOpenSettings\s*=\s*\{[^\n]*' + re.escape('SettingsActivity::class.java'))
         publish = main.split('private fun publishComposeVault()', 1)[1].split('private fun toggleSharedTag', 1)[0]
         self.assertIn('.guarded { VaultSession.isCurrent(generation)', publish)
 

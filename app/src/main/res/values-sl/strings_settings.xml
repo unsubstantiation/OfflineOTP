@@ -42,7 +42,6 @@
     <string name="settings_title_backup_broadcasts">Varnostno kopiranje preko zunanjih naprav</string>
     <string name="settings_title_special_features">Omogočite posebne možnosti</string>
     <string name="settings_title_enable_screenshot">Omogoči zajemanje posnetka zaslona</string>
-    <string name="settings_title_enable_android_backup_service">Omogoči android sinhronizacijo</string>
     <string name="settings_title_clear_keystore">Izbriši KeyStore</string>
     <!-- Descriptions -->
     <string name="settings_desc_tap_to_reveal_timeout">Izberite čas (v sekundah) po katerem se

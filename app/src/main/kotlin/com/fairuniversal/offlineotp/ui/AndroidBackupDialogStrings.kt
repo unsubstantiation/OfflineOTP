@@ -40,12 +40,6 @@ object AndroidBackupDialogStrings {
             formatCurrent = res.getString(R.string.compose_backup_format_current),
             formatAndOtp = res.getString(R.string.compose_backup_format_andotp),
             selected = { title -> res.getString(R.string.compose_backup_selected, title) },
-            andOtpEncodingTitle = res.getString(R.string.compose_backup_andotp_encoding_title),
-            encodingEncrypted = res.getString(R.string.compose_backup_encoding_encrypted),
-            encodingPlain = res.getString(R.string.compose_backup_encoding_plain),
-            encodingPre063 = res.getString(R.string.compose_backup_encoding_pre063),
-            pre063Warning = res.getString(R.string.compose_backup_pre063_warning),
-            plainWarning = res.getString(R.string.compose_backup_plain_warning),
 
             mergeDisclosure = res.getString(R.string.compose_backup_merge_disclosure),
             mergeSelected = res.getString(R.string.compose_backup_merge_selected),

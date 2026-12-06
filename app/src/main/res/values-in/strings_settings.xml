@@ -42,7 +42,6 @@
     <string name="settings_title_backup_broadcasts">Pencadangan Siar</string>
     <string name="settings_title_special_features">Aktifkan fitur khusus</string>
     <string name="settings_title_enable_screenshot">Aktifkan tangkapan layar</string>
-    <string name="settings_title_enable_android_backup_service">Aktifkan sinkronisasi Android</string>
     <string name="settings_title_clear_keystore">Hapus KeyStore</string>
     <!-- Descriptions -->
     <string name="settings_desc_tap_to_reveal_timeout">Pilih durasi (dalam detik) yang setelahnya entri yang terungkapkan disembunyikan lagi</string>

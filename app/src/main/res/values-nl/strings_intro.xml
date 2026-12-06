@@ -2,7 +2,6 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <string name="intro_slide1_title">Laten we aan de slag gaan</string>
     <string name="intro_slide1_desc">Welkom bij <b>OfflineOTP</b>, deze wizard zal je tijdens het instellen begeleiden. Let goed op en lees alles zorgvuldig anders kun je je gegevens verliezen!    \n\nGeen zorgen, je kunt hierna nog wijzigingen maken bij de <b>Instellingen</b>.</string>
-    <string name="intro_slide2_desc">Om de veiligheid van uw accounts te verzekeren zal <b>OfflineOTP</b> ze alleen opslaan in versleutelde gegevensbestanden. Hier kan je kiezen welke versleutelingsmethode er zal gebruikt worden.</string>
     <string name="intro_slide3_desc_keystore">Hier kun je een opstartbeveiliging instellen voor <b>OfflineOTP</b>. Aangezien je de <b>Android sleutelopslag</b> als versleutelingsmethode hebt gekozen is dit optioneel.</string>
     <string name="intro_slide3_warn_no_password">Stel alsjeblief een wachtwoord in voordat je verder gaat!</string>
     <string name="intro_slide3_warn_confirm_password">Bevestig je wachtwoord om verder te gaan!</string>

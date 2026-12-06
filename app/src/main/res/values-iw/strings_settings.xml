@@ -42,7 +42,6 @@
     <string name="settings_title_backup_broadcasts">שידורי גיבוי</string>
     <string name="settings_title_special_features">אפשר תכונות מיוחדות</string>
     <string name="settings_title_enable_screenshot">אפשר צילומי מסך</string>
-    <string name="settings_title_enable_android_backup_service">אפשר סינכרון אנדרואיד</string>
     <string name="settings_title_clear_keystore">נקה KeyStore</string>
     <!-- Descriptions -->
     <string name="settings_desc_tap_to_reveal_timeout">בחר את הזמן (בשניות) שאחריו להסתיר

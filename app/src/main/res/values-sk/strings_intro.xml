@@ -3,8 +3,6 @@
     <string name="intro_slide1_title">Začíname</string>
     <string name="intro_slide1_desc">Vitajte v <b>OfflineOTP</b>, tento sprievodca vám pomôže s úvodným nastavením. Prosím dávajte pozor a čítajte pozorne, inak môžete prísť o dáta!
 \n\nŽiadny strach, ktorékoľvek nastavenie môžete neskôr zmeniť v <b>Nastaveniach</b>.</string>
-    <string name="intro_slide2_desc">K zaištení bezpečnosti vašich účtov <b>OfflineOTP</b> ukladá dáta výhradne do šifrovaných dátových súborov.
-Tu si môžete zvoliť, ktorá metóda šifrovania sa bude používať.</string>
     <string name="intro_slide3_desc_keystore">Tu si môžete nastaviť bezpečnostný zámok <b>OfflineOTP</b>. Ak ste zvolili šifrovanie pomocou <b>Android KeyStore</b>, tento krok voliteľný.</string>
     <string name="intro_slide3_warn_no_password">Prosím nastavte heslo pre pokračovanie!</string>
     <string name="intro_slide3_warn_confirm_password">Prosím potvrďte heslo pre pokračovanie!</string>

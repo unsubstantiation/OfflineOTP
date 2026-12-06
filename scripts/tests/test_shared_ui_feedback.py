@@ -332,20 +332,25 @@ class SharedUiFeedbackTest(unittest.TestCase):
         strings = (ROOT / "app/src/main/res/values/strings_settings.xml").read_text()
         self.assertIn("Saving does not run them now", strings)
 
-    def test_setup_encryption_and_platform_backup_steps_use_common_compose(self):
-        # Both informational steps are shared choice screens now; the native spinners, their hidden
-        # containers and the disabled switch are gone with the pager.
+    def test_setup_has_no_encryption_type_or_platform_backup_step(self):
+        # Neither step exists any more: a new vault is always password-encrypted and Android cloud
+        # backup is not supported, so the wizard cannot offer either as a choice. What the encryption
+        # step used to explain now rides on the password step's own description.
         hosts = (ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt").read_text()
         wizard = hosts.split("class SetupWizardComposeView(", 1)[1]
-        encryption = wizard.split("STEP_ENCRYPTION ->", 1)[1].split("STEP_SYNC ->", 1)[0]
-        self.assertIn("SharedSetupChoiceScreen(", encryption)
-        self.assertIn("listOf(strings.encryptionChoice),", encryption)
-        sync = wizard.split("STEP_SYNC ->", 1)[1].split("else ->", 1)[0]
-        self.assertIn("SharedSetupChoiceScreen(", sync)
-        self.assertIn("emptyList(), -1", sync)
+        for retired in ("STEP_ENCRYPTION", "STEP_SYNC", "syncEnabled", "syncSnapshot", "encryptionChoice"):
+            self.assertNotIn(retired, wizard)
+        self.assertIn("const val STEP_CREDENTIALS = 1", wizard)
+        self.assertIn("const val STEP_COMPLETION = 2", wizard)
+        self.assertIn("const val STEP_COUNT = 3", wizard)
+        credentials = wizard.split("STEP_CREDENTIALS ->", 1)[1].split("STEP_COMPLETION ->", 1)[0]
+        # No choice rows at all: an empty list is what "there is no other option" looks like.
+        self.assertIn("emptyList(), -1, emptySet(),", credentials)
         mapper = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/ui/AndroidSetupWizardStrings.kt").read_text()
-        # Only the password mode is enabled: a new vault always needs portable recovery.
-        self.assertIn("authEnabledChoices = setOf(passwordIndex)", mapper)
+        for retired in ("settings_entries_auth", "settings_entries_encryption", "authEnabledChoices",
+                        "syncTitle", "encryptionTitle"):
+            self.assertNotIn(retired, mapper)
+        self.assertIn("authDescription = res.getString(R.string.intro_slide2_desc_password)", mapper)
         self.assertIn("passwordRequired = true", mapper)
         shared = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/unlock/SharedSetupChoiceScreen.kt").read_text()
         self.assertIn("fun SharedSetupChoiceScreen(", shared)
@@ -356,7 +361,7 @@ class SharedUiFeedbackTest(unittest.TestCase):
         self.assertIn("R.string.intro_restore_cancelled_unchanged", intro)
         hosts = (ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt").read_text()
         wizard = hosts.split("class SetupWizardComposeView(", 1)[1]
-        step = wizard.split("STEP_COMPLETION ->", 1)[1].split("STEP_ENCRYPTION ->", 1)[0]
+        step = wizard.split("STEP_COMPLETION ->", 1)[1].split("else ->", 1)[0]
         self.assertIn("SharedSetupCompletionScreen(", step)
         self.assertIn("busy, completed, ::submitCreate, ::submitRestore", step)
         # The host, not the shared screen, enforces one action per submission.
@@ -501,7 +506,7 @@ class SharedUiFeedbackTest(unittest.TestCase):
         for key in ("authentication", "encryption"):
             self.assertIn(f'PortableToolItem("{key}"', settings)
         self.assertIn("pendingMigrationImport !== pending", main)
-        about = (base / "AboutActivity.kt").read_text()
+        about = (base / "AboutPageHost.kt").read_text()
         self.assertIn("AboutScreenComposeView(", about)
         for field in ("artifactVersion", "licenseContent", "website"):
             self.assertIn(field, about)
@@ -743,12 +748,14 @@ class SharedUiFeedbackTest(unittest.TestCase):
         self.assertIn("Toast.makeText(getBaseContext(), R.string.toast_auth_failed_fatal", main)
 
     def test_about_feedback_uses_shared_page_and_cleans_up(self):
-        about = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/AboutActivity.kt").read_text()
+        about = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/AboutPageHost.kt").read_text()
         self.assertNotIn("Toast.makeText", about)
         self.assertIn("Runnable { host.dismissNotice(revision) }", about)
-        destruction = about.split("override fun onDestroy()", 1)[1]
+        # The page leaves with the frame now: close() is the destruction path the activity had.
+        destruction = about.split("fun close() {", 1)[1].split("private fun clearFeedback", 1)[0]
         self.assertIn("clearFeedback()", destruction)
         self.assertIn("page?.close()", destruction)
+        self.assertIn("container.removeView(it)", destruction)
 
     def test_recoverable_biometric_authentication_feedback_is_shared(self):
         auth = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/AuthenticateActivity.kt").read_text()

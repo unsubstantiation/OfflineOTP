@@ -25,7 +25,7 @@ VAULT = ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp
 STRINGS = VAULT / "AboutStrings.kt"
 DIALOG = VAULT / "AboutDialog.kt"
 MAPPER = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/ui/AndroidAboutStrings.kt"
-ACTIVITY = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/AboutActivity.kt"
+ACTIVITY = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/AboutPageHost.kt"
 HOST_VIEWS = ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt"
 VALUES = ROOT / "app/src/main/res/values"
 
@@ -110,7 +110,7 @@ class AboutStringsTest(unittest.TestCase):
         self.assertNotIn('text = "Back"', text)
         host = HOST_VIEWS.read_text(encoding="utf-8")
         self.assertIn("private val navigation: SharedNavigationStrings", host)
-        self.assertIn("navigation = AndroidSharedNavigationStrings.of(this)",
+        self.assertIn("navigation = AndroidSharedNavigationStrings.of(activity)",
                       ACTIVITY.read_text(encoding="utf-8"))
 
     def test_the_android_host_view_forwards_it(self):
@@ -118,7 +118,7 @@ class AboutStringsTest(unittest.TestCase):
         self.assertIn("private val strings: AboutStrings", hosts)
         self.assertIn("onVersionTap = onVersionTap, onBack = onClose,", hosts)
         self.assertIn("strings = strings, navigation = navigation)", hosts)
-        self.assertIn("strings = AndroidAboutStrings.of(this)",
+        self.assertIn("strings = AndroidAboutStrings.of(activity)",
                       ACTIVITY.read_text(encoding="utf-8"))
 
 

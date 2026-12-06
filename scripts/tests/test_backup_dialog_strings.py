@@ -151,7 +151,10 @@ class NoLiteralSurvivesTest(unittest.TestCase):
         self.assertIn("strings: BackupDialogStrings = BackupDialogStrings(),", picker)
         first_run = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/"
                             "unlock/NewVaultRestoreDialog.kt").read_text(encoding="utf-8")
-        self.assertIn("FullBackupFormatSelection(format, variant, busy, strings)", first_run)
+        # One picker over the source format only: with the two unsupported andOTP encodings gone,
+        # there is no encoding left to name, so the call carries no variant.
+        self.assertIn("FullBackupFormatSelection(format, busy, strings)", first_run)
+        self.assertNotIn("variant", first_run)
 
 
 class TheHostsResolveTheStringsTest(unittest.TestCase):

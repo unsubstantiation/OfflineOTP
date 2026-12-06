@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="about_activity_title">Σχετικά</string>
     <string name="about_tab_about">Περί</string>
     <string name="about_tab_libraries">Βιβλιοθήκες</string>
     <!-- Misc -->

@@ -4,9 +4,6 @@
     <string name="intro_slide1_desc">Välkommen till <b>OfflineOTP</b>, den här guiden guidar dig genom
         den initiala inställningen. Var uppmärksam och läs noga annars kan du förlora data!
         \n\nOroa dig inte, du kan fortfarande ändra alternativen senare i <b>Inställningar</b>.</string>
-    <string name="intro_slide2_desc">För att säkerställa säkerheten för dina konton lagrar <b>OfflineOTP</b>
-        endast dem i krypterade datafiler. Här kan du välja vilken krypteringsmetod som ska
-        användas.</string>
     <string name="intro_slide3_desc_keystore">Här kan du ställa in en autentisering för att låsa
         <b>OfflineOTP</b>. Eftersom du har valt <b>Android KeyStore</b> som krypteringsmetod är detta
         valfritt.</string>

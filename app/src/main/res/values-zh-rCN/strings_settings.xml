@@ -42,7 +42,6 @@
     <string name="settings_title_backup_broadcasts">备份广播</string>
     <string name="settings_title_special_features">启用特别功能</string>
     <string name="settings_title_enable_screenshot">启用屏幕截图</string>
-    <string name="settings_title_enable_android_backup_service">启用 Android 同步</string>
     <string name="settings_title_clear_keystore">清除密钥库</string>
     <!-- Descriptions -->
     <string name="settings_desc_tap_to_reveal_timeout">选择重新隐藏已显示条目的时间（秒）</string>

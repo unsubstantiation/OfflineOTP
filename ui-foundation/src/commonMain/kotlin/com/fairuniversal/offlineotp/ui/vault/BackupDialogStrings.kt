@@ -44,12 +44,8 @@ data class BackupDialogStrings(
     val formatAndOtp: String = "andOTP portable backup",
     /** @param title the format's own title, so a language can mark the selection differently. */
     val selected: (String) -> String = { title -> "$title — selected" },
-    val andOtpEncodingTitle: String = "andOTP backup encoding",
-    val encodingEncrypted: String = "Password-encrypted (andOTP 0.6.3 and later)",
-    val encodingPlain: String = "Unencrypted JSON",
-    val encodingPre063: String = "Legacy encrypted (before andOTP 0.6.3)",
-    val pre063Warning: String = "Legacy recovery only: this old format uses an unsalted SHA-256 password key. Nothing will be written in this format. Never retry this option automatically after a newer-format failure.",
-    val plainWarning: String = "This file contains unencrypted secrets. Keep it private and remove unneeded plaintext copies after verifying recovery.",
+    // No encoding picker: the andOTP family has one supported encoding, the 0.6.3+ encrypted backup.
+    // The unencrypted and pre-0.6.3 wordings are gone with the options they described.
 
     // Merge or replace, in both the decoded-preview path and the picker-first path.
     val mergeDisclosure: String = "Merge keeps current entries and adds entries not already present.",

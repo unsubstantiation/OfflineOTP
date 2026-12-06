@@ -42,7 +42,6 @@
     <string name="settings_title_backup_broadcasts">バックアップブロードキャスト</string>
     <string name="settings_title_special_features">特別機能を有効化</string>
     <string name="settings_title_enable_screenshot">スクリーンショットを有効化</string>
-    <string name="settings_title_enable_android_backup_service">Android sync を有効化</string>
     <string name="settings_title_clear_keystore">キーストアをクリア</string>
     <!-- Descriptions -->
     <string name="settings_desc_tap_to_reveal_timeout">表示されたエントリを再度非表示にするまでの時間 (秒) を選択してください</string>

@@ -1050,7 +1050,8 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertNotIn("rememberSaveable", form)
         self.assertIn("strings.replaceAllEntries", form)
         self.assertIn('val text = password; password = "";', form)
-        self.assertIn('onDecodeSelected(text, format, variant)', form)
+        # The host still receives a variant, but the dialog no longer lets the user choose one.
+        self.assertIn('onDecodeSelected(text, format, ENCRYPTED_ANDOTP)', form)
         self.assertIn('else onDecode(text)', form)
 
     def test_encrypted_export_uses_a_worker_and_rechecks_after_native_picker(self):

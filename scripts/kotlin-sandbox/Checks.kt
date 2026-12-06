@@ -105,7 +105,6 @@ import com.fairuniversal.offlineotp.View.TagsAdapter
 import com.fairuniversal.offlineotp.View.ThumbnailSelectionAdapter
 import com.fairuniversal.offlineotp.View.AutoFillable.AutoFillableTextInputEditText
 import com.fairuniversal.offlineotp.Dialogs.TagsDialog
-import com.fairuniversal.offlineotp.Activities.AboutActivity
 import com.fairuniversal.offlineotp.Activities.BaseActivity
 import com.fairuniversal.offlineotp.Activities.PanicResponderActivity
 import com.fairuniversal.offlineotp.Activities.SecureCaptureActivity
@@ -1148,12 +1147,8 @@ private class IntroWizard : IntroScreenActivity() {
 /** Step content for the shared wizard checks; the wording is irrelevant to the guards. */
 private fun wizardStrings() = com.fairuniversal.offlineotp.ui.host.SetupWizardStrings(
     welcomeTitle = "Welcome", welcomeDescription = "Welcome description",
-    encryptionTitle = "Encryption", encryptionDescription = "Encryption description",
-    encryptionChoice = "Password", encryptionChoiceDescription = "Password description",
-    authTitle = "Authentication", authDescription = "Authentication description",
-    authChoices = listOf("None", "Password", "Device"), authEnabledChoices = setOf(1),
+    authTitle = "Password", authDescription = "Password description",
     passwordRequired = true, passwordLabel = "Password", confirmationLabel = "Confirm",
-    syncTitle = "Backup", syncDescription = "Backup description", syncStatus = "Disabled",
     createLabel = "Create", restoreLabel = "Restore",
     completionTitle = "Choose", completionMessage = "Choose a step",
     progressTitle = "Working", progressMessage = "Working description",
@@ -1161,9 +1156,9 @@ private fun wizardStrings() = com.fairuniversal.offlineotp.ui.host.SetupWizardSt
 
 /** A shared wizard wired to the given callbacks, as the intro activity wires it. */
 private fun setupWizard(
-    validate: (Int, String, String) -> String? = { _, _, _ -> null },
+    validate: (String, String) -> String? = { _, _ -> null },
     finish: () -> Unit = {},
-    create: (Int, String, Boolean) -> Unit = { _, _, _ -> },
+    create: (String) -> Unit = {},
     restore: () -> Unit = {}
 ) = com.fairuniversal.offlineotp.ui.host.SetupWizardComposeView(android.app.Activity(), wizardStrings(),
     com.fairuniversal.offlineotp.ui.unlock.SharedSetupStrings(), "Back", "Next", validate, finish, create, restore)
@@ -1289,15 +1284,16 @@ private class AboutHost : FragmentActivity() {
 }
 
 /**
- * Active shared About activity fixture: localized strings and generated library metadata.
+ * Active shared About page fixture: localized strings, generated library metadata, and the frame
+ * container the page is drawn into now that it is not a window of its own.
  */
-private class AboutScreenActivity(private val libJson: String) : AboutActivity() {
+private class AboutScreenActivity(private val libJson: String) : MainActivity() {
+    val container = FrameLayout(this)
     override fun getString(resId: Int): String = settingsKey(resId)
     override val resources: Resources get() = AboutLibResources(libJson)
 
-    fun create() {
-        onCreate(null)
-    }
+    fun host(): com.fairuniversal.offlineotp.Activities.AboutPageHost =
+        com.fairuniversal.offlineotp.Activities.AboutPageHost(this, container).also { it.open() }
 
     fun up(): Boolean = onSupportNavigateUp()
 
@@ -4854,41 +4850,46 @@ fun main() {
 
     check("Active Compose About version taps publish counts and ignore destroyed hosts") {
         val activity = AboutScreenActivity("{}")
-        activity.create()
-        val page = activity.contentView as com.fairuniversal.offlineotp.ui.host.AboutScreenComposeView
-        val type = AboutActivity::class.java
+        val host = activity.host()
+        val page = activity.container.getChildAt(0) as com.fairuniversal.offlineotp.ui.host.AboutScreenComposeView
+        val type = com.fairuniversal.offlineotp.Activities.AboutPageHost::class.java
         val taps = type.getDeclaredField("taps").apply { isAccessible = true }
         val lastTap = type.getDeclaredField("lastTap").apply { isAccessible = true }
         val tap = type.getDeclaredMethod("versionTap").apply { isAccessible = true }
-        taps.setInt(activity, 2)
-        lastTap.setLong(activity, System.currentTimeMillis())
-        tap.invoke(activity)
+        taps.setInt(host, 2)
+        lastTap.setLong(host, System.currentTimeMillis())
+        tap.invoke(host)
         val notice = page.javaClass.getDeclaredField("notice\$delegate").apply { isAccessible = true }
         fun message() = (notice.get(page) as androidx.compose.runtime.MutableState<String>).value
-        expect(taps.getInt(activity) == 3 && message() == "3", { "active About count missing" })
-        lastTap.setLong(activity, 0L)
-        tap.invoke(activity)
-        expect(taps.getInt(activity) == 0 && message().isEmpty(), { "slow tap retained old count" })
-        type.getDeclaredMethod("onDestroy").apply { isAccessible = true }.invoke(activity)
-        tap.invoke(activity)
+        expect(taps.getInt(host) == 3 && message() == "3", { "active About count missing" })
+        lastTap.setLong(host, 0L)
+        tap.invoke(host)
+        expect(taps.getInt(host) == 0 && message().isEmpty(), { "slow tap retained old count" })
+        host.close()
+        tap.invoke(host)
         expect(message().isEmpty(), { "destroyed About host accepted taps" })
+        expect(activity.container.childCount == 0 && !host.isOpen, { "closing left the About page on screen" })
     }
 
-    check("About activity hosts shared content and preserves generated library licenses and flavor actions") {
+    check("About page hosts shared content and preserves generated library licenses and flavor actions") {
         val json = """{"libraries":[{"name":"Example","artifactVersion":"1.2","uniqueId":"example:a","licenses":["mit"]}],"licenses":{"mit":{"name":"MIT","url":"https://example.org/license","licenseContent":"Full license text"}}}"""
-        val notices = AboutActivity.parseLibraryNotices(json)
+        val notices = com.fairuniversal.offlineotp.Activities.AboutPageHost.parseLibraryNotices(json)
         expect(notices.single().name == "Example 1.2", { "library version missing" })
         expect(notices.single().license == "MIT\n\nhttps://example.org/license\n\nFull license text", { "full license lost" })
-        expect(AboutActivity.parseLibraryNotices("{}").isEmpty(), { "empty catalog invented dependencies" })
+        expect(com.fairuniversal.offlineotp.Activities.AboutPageHost.parseLibraryNotices("{}").isEmpty(),
+            { "empty catalog invented dependencies" })
         val activity = AboutScreenActivity(json)
-        activity.create()
-        val view = activity.contentView as com.fairuniversal.offlineotp.ui.host.AboutScreenComposeView
+        val host = activity.host()
+        val view = activity.container.getChildAt(0) as com.fairuniversal.offlineotp.ui.host.AboutScreenComposeView
         expect(view.libraries == notices, { "generated metadata not passed to common UI" })
         expect(AboutFlavorLinks.extras().size == 2, { "F-Droid donations missing" })
-        val before = activity.finishes
-        expect(activity.up(), { "up refused" })
-        activity.back()
-        expect(activity.finishes == before + 2, { "navigation did not finish" })
+        host.close()
+        expect(activity.container.childCount == 0, { "closing left the About page on screen" })
+        host.open()
+        expect(activity.container.childCount == 1 && host.isOpen, { "the page did not come back" })
+        // A locked or finishing frame closes the page with it; opening again is a no-op afterwards.
+        host.close()
+        expect(activity.container.childCount == 0, { "the closed page stayed on screen" })
     }
 
     check("direct note and SSH editors preselect and validate the existing fields") {
@@ -8619,6 +8620,44 @@ fun main() {
         }
     }
 
+    check("the vault frame hosts the hardware page instead of opening a window") {
+        // The activity is only the context and the content view: the page the host adds is the
+        // same shared Compose view the standalone activity inflates, and nothing here touches an
+        // Intent, a task or a second window.
+        val activity = object : com.fairuniversal.offlineotp.Activities.MainActivity() {
+            val overlay = FrameLayout(this)
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : View> findViewById(id: Int): T? = when (id) {
+                android.R.id.content -> overlay as T?
+                else -> null
+            }
+        }
+        val host = com.fairuniversal.offlineotp.Activities.HardwarePageHost(
+            activity, activity.overlay, { null })
+        VaultSession.open(SecretKeySpec(ByteArray(16) { 12 }, "AES"))
+        try {
+            host.open(com.fairuniversal.offlineotp.ui.vault.HardwarePageAction.LIST)
+            expect(host.isOpen, { "the hardware page did not open over the vault frame" })
+            expect(activity.overlay.childCount == 1, { "the page is not the frame's only overlay" })
+            expect(activity.overlay.getChildAt(0) is com.fairuniversal.offlineotp.ui.host.HardwareKeysComposeView,
+                { "the overlay is not the shared hardware page" })
+            host.open(com.fairuniversal.offlineotp.ui.vault.HardwarePageAction.COPY)
+            expect(activity.overlay.childCount == 1, { "a second shortcut stacked another page" })
+            host.pause(); host.resume(); host.locked()
+            host.close()
+            expect(!host.isOpen && activity.overlay.childCount == 0,
+                { "closing the page left it on screen" })
+            // A locked session must not open it at all: the page reads the key, never a cached one.
+            VaultSession.lock()
+            host.open()
+            expect(!host.isOpen && activity.overlay.childCount == 0,
+                { "a locked session opened the hardware page" })
+        } finally {
+            host.close()
+            VaultSession.lock()
+        }
+    }
+
     check("Shared hardware unlock PIN form is single-use and session/lifecycle guarded") {
         val activity = com.fairuniversal.offlineotp.Activities.HardwareUnlockActivity()
         var submissions = 0
@@ -9675,28 +9714,28 @@ fun main() {
             { "the wizard still mounts the native library controls" })
     }
 
-    check("the shared wizard gates the credentials step and stops navigating when destroyed") {
-        val view = setupWizard(validate = { _, password, confirmation ->
+    check("the shared wizard is welcome, password and completion, and gates the password step") {
+        val view = setupWizard(validate = { password, confirmation ->
             if (password != confirmation) "Passwords must match." else null
         })
         expect(view.currentStep() == 0, { "the wizard must open on the welcome step" })
-        view.goNext(); view.goNext()
-        expect(view.currentStep() == 2, { "welcome and encryption steps did not advance" })
+        view.goNext()
+        expect(view.currentStep() == 1, { "the welcome step did not advance to the password step" })
         view.changePassword("secret"); view.changeConfirmation("other")
         view.goNext()
-        expect(view.currentStep() == 2, { "mismatched credentials advanced the wizard" })
+        expect(view.currentStep() == 1, { "mismatched credentials advanced the wizard" })
         view.changeConfirmation("secret")
         view.goNext()
-        expect(view.currentStep() == 3, { "valid credentials did not advance" })
+        expect(view.currentStep() == 2, { "valid credentials did not reach the completion step" })
         view.goBack()
-        expect(view.currentStep() == 2, { "back from the sync step was lost" })
+        expect(view.currentStep() == 1, { "back from the completion step was lost" })
         view.render(busy = true, completed = false)
         view.goNext(); view.goBack()
-        expect(view.currentStep() == 2, { "busy wizard navigated" })
+        expect(view.currentStep() == 1, { "busy wizard navigated" })
         view.render(busy = false, completed = false)
         view.close()
         view.goNext(); view.goBack(); view.submitCreate(); view.submitRestore()
-        expect(view.currentStep() == 2, { "destroyed wizard navigated" })
+        expect(view.currentStep() == 1, { "destroyed wizard navigated" })
     }
 
     check("the shared wizard sends one completion action and finishes only after success") {
@@ -9704,9 +9743,9 @@ fun main() {
         var restores = 0
         var finishes = 0
         val view = setupWizard(finish = { finishes++ },
-            create = { _, _, _ -> creates++ }, restore = { restores++ })
-        view.goNext(); view.goNext(); view.goNext(); view.goNext()
-        expect(view.currentStep() == 4, { "the wizard did not reach the completion step" })
+            create = { _ -> creates++ }, restore = { restores++ })
+        view.goNext(); view.goNext(); view.goNext()
+        expect(view.currentStep() == 2, { "the wizard did not reach the completion step" })
         view.submitRestore(); view.submitCreate(); view.submitRestore()
         expect(restores == 1 && creates == 0, { "the completion step dispatched more than one action" })
         view.goNext()
@@ -9717,25 +9756,23 @@ fun main() {
         view.submitCreate()
         expect(creates == 0, { "a completed setup created another vault" })
         view.goBack()
-        expect(view.currentStep() == 4, { "a completed setup reopened the credential steps" })
+        expect(view.currentStep() == 2, { "a completed setup reopened the credential step" })
         view.close()
     }
 
     check("the shared wizard bounds credential input and drops it once setup owns it") {
         val view = setupWizard()
-        view.goNext(); view.goNext()
+        view.goNext()
         view.changePassword("x".repeat(InputPolicy.MAX_TEXT_CHARS + 1))
         expect(view.passwordSnapshot().isEmpty(), { "oversized setup password was accepted" })
         view.changePassword("secret"); view.changeConfirmation("secret")
-        expect(view.passwordSnapshot() == "secret" && view.authSelection() == 0, { "credential changes were not bridged" })
-        view.selectChoice(0)
-        expect(view.authSelection() == 0, { "a disabled credential mode was selected" })
+        expect(view.passwordSnapshot() == "secret", { "credential changes were not bridged" })
         view.clearCredentials()
         expect(view.passwordSnapshot().isEmpty(), { "credential snapshot survived ownership transfer" })
         view.changePassword("later")
         view.close()
-        view.changePassword("stale"); view.changeConfirmation("stale"); view.selectChoice(1); view.goNext()
-        expect(view.passwordSnapshot().isEmpty() && view.authSelection() == 0, { "destroyed wizard accepted a late credential" })
+        view.changePassword("stale"); view.changeConfirmation("stale"); view.goNext()
+        expect(view.passwordSnapshot().isEmpty(), { "destroyed wizard accepted a late credential" })
     }
 
     check("Shared authentication host rejects hidden shortcuts and stale/background actions") {
