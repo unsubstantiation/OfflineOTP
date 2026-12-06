@@ -612,3 +612,26 @@ reached for the activity's private members keep reaching for the same members), 
 enrollment check builds its own controller over the activity as context. All sandbox checks pass at
 this commit, which is the point of doing hardware keys first: the fold of the remaining three pages
 has no local execution story yet.
+
+*Second commit landed.* `HardwarePageHost` draws the same shared page over the frame: it takes the
+activity, the container and the settings getter, builds a controller for the current generation,
+hands it the page, and forwards `resume`/`pause`/`stop`/`locked`/`close`. `MainActivity` owns one
+host: the tools bar's enroll, remove and copy rows and the OATH row all call `openHardwarePage`,
+which opens the overlay instead of starting the activity, back closes the page before the frame
+does, and `onDestroy` closes it. The container is the activity's content view rather than the
+vault's `cardList`, because `publishComposeVault` clears that container whenever the generation or
+the appearance changes and would take an open page with it.
+
+One sandbox check and one guard pin it: the check opens the page over a stand-in frame, asserts the
+overlay is exactly one shared `HardwareKeysComposeView`, that a second shortcut does not stack a
+second copy, that closing removes it, and that a locked session opens nothing; the guard fails if
+`MainActivity` builds the shortcut extra again, stops forwarding an event, or moves the overlay into
+`cardList`. Repointing `test_ui_feature_reachability` was the only guard that noticed the change,
+which is the intended shape: it used to assert the frame built `EXTRA_HARDWARE_PAGE_ACTION`, and it
+now asserts the frame opens the page in place.
+
+*Still open, deliberately:* `SettingsActivity` is a page of its own, so its four hardware rows still
+start `HardwareKeyActivity` with the same extra. Deleting the activity — the third commit — waits
+for the settings page to move into the frame, because that is where those four rows live. The two
+hosts draw the same page from the same controller in the meantime, so nothing about the layout or
+the hardware protocol is duplicated; what remains duplicated is the window.

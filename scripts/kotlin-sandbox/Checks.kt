@@ -8619,6 +8619,44 @@ fun main() {
         }
     }
 
+    check("the vault frame hosts the hardware page instead of opening a window") {
+        // The activity is only the context and the content view: the page the host adds is the
+        // same shared Compose view the standalone activity inflates, and nothing here touches an
+        // Intent, a task or a second window.
+        val activity = object : com.fairuniversal.offlineotp.Activities.MainActivity() {
+            val overlay = FrameLayout(this)
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : View> findViewById(id: Int): T? = when (id) {
+                android.R.id.content -> overlay as T?
+                else -> null
+            }
+        }
+        val host = com.fairuniversal.offlineotp.Activities.HardwarePageHost(
+            activity, activity.overlay, { null })
+        VaultSession.open(SecretKeySpec(ByteArray(16) { 12 }, "AES"))
+        try {
+            host.open(com.fairuniversal.offlineotp.ui.vault.HardwarePageAction.LIST)
+            expect(host.isOpen, { "the hardware page did not open over the vault frame" })
+            expect(activity.overlay.childCount == 1, { "the page is not the frame's only overlay" })
+            expect(activity.overlay.getChildAt(0) is com.fairuniversal.offlineotp.ui.host.HardwareKeysComposeView,
+                { "the overlay is not the shared hardware page" })
+            host.open(com.fairuniversal.offlineotp.ui.vault.HardwarePageAction.COPY)
+            expect(activity.overlay.childCount == 1, { "a second shortcut stacked another page" })
+            host.pause(); host.resume(); host.locked()
+            host.close()
+            expect(!host.isOpen && activity.overlay.childCount == 0,
+                { "closing the page left it on screen" })
+            // A locked session must not open it at all: the page reads the key, never a cached one.
+            VaultSession.lock()
+            host.open()
+            expect(!host.isOpen && activity.overlay.childCount == 0,
+                { "a locked session opened the hardware page" })
+        } finally {
+            host.close()
+            VaultSession.lock()
+        }
+    }
+
     check("Shared hardware unlock PIN form is single-use and session/lifecycle guarded") {
         val activity = com.fairuniversal.offlineotp.Activities.HardwareUnlockActivity()
         var submissions = 0

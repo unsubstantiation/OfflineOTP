@@ -112,6 +112,23 @@ class KotlinSandboxHarnessTest(unittest.TestCase):
                    if "ui-contract/src/commonMain" in listed and "*" not in listed]
         self.assertEqual([], singles, "a single contract file is listed beside the directory pattern")
 
+    def test_every_app_source_is_compiled(self):
+        """
+        `APP_SOURCES` is a hand-kept list, so a new app file is invisible until someone adds it.
+
+        That is how `HardwarePageHost.kt` first landed: `MainActivity` used the type and the harness
+        reported fourteen unresolved references for a class that simply was not in its argument list.
+        The contract half of this file already compiles a directory; this keeps the app half honest
+        until it can do the same.
+        """
+        entries = run_sh_sources("APP_SOURCES")
+        listed = {entry.split("$KOTLIN_APP/", 1)[1] for entry in entries if "$KOTLIN_APP/" in entry}
+        app = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp"
+        files = {str(path.relative_to(app)) for path in app.rglob("*.kt")}
+        self.assertTrue(files)
+        self.assertEqual(sorted(files - listed), [], "an app source is not compiled by run.sh")
+        self.assertEqual(sorted(listed - files), [], "run.sh lists an app source that is not there")
+
     def test_no_stub_shadows_production_class(self):
         """A stub must not declare a type with the same fully-qualified name as an app class."""
         import re

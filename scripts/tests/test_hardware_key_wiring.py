@@ -221,5 +221,33 @@ class HardwareKeyWiringTest(unittest.TestCase):
         # One shipping page view, constructed by the host and handed to the controller.
         self.assertEqual(1, screen.count("HardwareKeysComposeView(this, ::dispatchHardwarePageAction)"))
 
+    def test_the_vault_frame_hosts_the_page_instead_of_opening_a_window(self):
+        """The page is the frame's overlay now; only the settings page still opens the old window."""
+        main = source("Activities/MainActivity.kt")
+        host = source("Activities/HardwarePageHost.kt")
+        self.assertNotIn("Intent(this, HardwareKeyActivity::class.java)", main)
+        self.assertIn("private var hardwarePageHost: HardwarePageHost? = null", main)
+        self.assertIn("HardwarePageHost(this, container, { settings })", main)
+        self.assertIn("onHardwareOath = { openHardwarePage(HardwarePageAction.LIST) }", main)
+        self.assertIn("hardwarePageHost?.resume()", main)
+        self.assertIn("hardwarePageHost?.pause()", main)
+        self.assertIn("hardwarePageHost?.stop()", main)
+        self.assertIn("hardwarePageHost?.locked()", main)
+        self.assertIn("hardwarePageHost?.close()", main)
+        # Back closes the page before the frame, so the overlay cannot be stranded behind it.
+        back = main.split("override fun onBackPressed() {", 1)[1].split("override fun onStop()", 1)[0]
+        self.assertIn("host.isOpen", back)
+        self.assertIn("host.close()", back)
+        # The overlay lives on the activity's content view: publishComposeVault clears cardList.
+        opened = main.split("private fun openHardwarePage(action: String) {", 1)[1].split("}", 1)[0]
+        self.assertIn("findViewById<ViewGroup>(android.R.id.content)", opened)
+        self.assertNotIn("cardList", opened)
+        # The host draws a page, it does not own one: no window, no second composition.
+        self.assertNotIn("startActivity(", host)
+        self.assertNotIn("setContentView(", host)
+        self.assertIn("HardwareKeysComposeView(activity)", host)
+        self.assertIn("container.addView(view", host)
+        self.assertIn("container.removeView(view)", host)
+
 if __name__ == "__main__":
     unittest.main()

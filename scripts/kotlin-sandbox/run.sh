@@ -209,6 +209,7 @@ APP_SOURCES=(
     "$KOTLIN_APP/Activities/BackupActivity.kt"
     "$KOTLIN_APP/Activities/BaseActivity.kt"
     "$KOTLIN_APP/Activities/HardwareKeyActivity.kt"
+    "$KOTLIN_APP/Activities/HardwarePageHost.kt"
     "$KOTLIN_APP/Activities/HardwareUnlockActivity.kt"
     "$KOTLIN_APP/Activities/IntroScreenActivity.kt"
     "$KOTLIN_APP/Activities/MainActivity.kt"

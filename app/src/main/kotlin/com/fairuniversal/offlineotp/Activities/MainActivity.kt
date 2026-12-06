@@ -155,6 +155,8 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
     private var linScpExportPending: ByteArray? = null
     private var linScpExportGeneration: Long = -1L
     private var composeVaultView: VaultComposeView? = null
+    /** The hardware page, drawn over this frame instead of in a window of its own. */
+    private var hardwarePageHost: HardwarePageHost? = null
     private var composeVaultGeneration: Long = -1L
     private var composeVaultAppearance: VaultAppearance? = null
 
@@ -308,6 +310,7 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
     }
 
     override fun onVaultLocked() {
+        hardwarePageHost?.locked()
         pendingBackupNotice = null
         clearVaultFeedbackTimer()
         thunderbirdExportPending?.fill(0)
@@ -637,6 +640,7 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
 
     public override fun onResume() {
         super.onResume()
+        hardwarePageHost?.resume()
 
         if (isFinishing() || authenticationPending || introPending) return
         if (!settings!!.getFirstTimeWarningShown()) return
@@ -690,6 +694,7 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
     }
 
     public override fun onPause() {
+        hardwarePageHost?.pause()
         if (settings!!.getAuthMethod() == AuthMethod.DEVICE)
             runOnUiThread {
                 requireNotNull(findViewById<View>(R.id.cardList)).visibility = View.INVISIBLE
@@ -954,11 +959,16 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
         filterString = newText
     }
 
-    /** Opens the hardware page on [action]; the page re-checks the session before it acts. */
+    /**
+     * Opens the hardware page over this frame on [action]; the page re-checks the session and the
+     * key before it acts, which is why nothing about the hardware state is cached here.
+     */
     private fun openHardwarePage(action: String) {
         if (VaultSession.getKey() == null || isFinishing()) return
-        startActivity(Intent(this, HardwareKeyActivity::class.java)
-            .putExtra(Constants.EXTRA_HARDWARE_PAGE_ACTION, action))
+        val container = findViewById<ViewGroup>(android.R.id.content) ?: return
+        val host = hardwarePageHost ?: HardwarePageHost(this, container, { settings })
+            .also { hardwarePageHost = it }
+        host.open(action)
     }
 
     private fun launchBackupTool(action: Int) {
@@ -1466,7 +1476,7 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
             // The backups row opens the page BackupActivity already is; a launch without a tool
             // action lands on its overview rather than on a picker.
             onOpenBackups = { startActivityForResult(Intent(this, BackupActivity::class.java), Constants.INTENT_MAIN_BACKUP) },
-            onHardwareOath = { startActivity(Intent(this, HardwareKeyActivity::class.java)) },
+            onHardwareOath = { openHardwarePage(HardwarePageAction.LIST) },
             // The hardware page performs these; the bar opens it on the command it names.
             onEnrollHardwareUnlock = { openHardwarePage(HardwarePageAction.ENROLL) },
             onRemoveHardwareUnlock = { openHardwarePage(HardwarePageAction.REMOVE) },
@@ -2877,7 +2887,24 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
         }
     }
 
+    /** Back closes the page first; the frame keeps its own behaviour once nothing covers it. */
+    override fun onBackPressed() {
+        val host = hardwarePageHost
+        if (host != null && host.isOpen) {
+            host.close()
+            return
+        }
+        super.onBackPressed()
+    }
+
+    override fun onStop() {
+        hardwarePageHost?.stop()
+        super.onStop()
+    }
+
     override fun onDestroy() {
+        hardwarePageHost?.close()
+        hardwarePageHost = null
         clearVaultFeedbackTimer()
         dismissPendingImport()
         dismissMigrationImport()
