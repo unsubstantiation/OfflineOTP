@@ -13,11 +13,13 @@ package com.fairuniversal.offlineotp.ui.portable
  */
 data class VaultSettingsStrings(
     val title: String = "Settings",
+    val description: String = "Change how this window, this vault and its backups behave.",
     val quickUnlockSection: String = "Quick unlock",
     val securitySection: String = "Security",
     val vaultSection: String = "Vault",
     val hardwareSection: String = "Hardware",
     val preferencesSection: String = "Preferences",
+    val backupPolicySection: String = "Backup",
     val aboutSection: String = "About",
 
     val enableQuickUnlock: String = "Enable quick unlock",
@@ -63,6 +65,8 @@ data class VaultSettingsStrings(
     val about: String = "About OfflineOTP",
 
     val backupsTitle: String = "Backups and links",
+    val backupsDescription: String = "Export, restore and transfer the accounts in this vault.",
+    val importExportSection: String = "Import and export",
     val encryptedBackupSection: String = "Encrypted backup",
     val backupExport: String = "Export encrypted backup…",
     val backupExportDetail: String = "Argon2id + AES-256-GCM",

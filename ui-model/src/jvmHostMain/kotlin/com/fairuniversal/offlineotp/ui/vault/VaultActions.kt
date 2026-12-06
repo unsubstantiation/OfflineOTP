@@ -77,6 +77,8 @@ class VaultActions(
     val onImportPreferences: (() -> Unit)? = null,
     val onToggleBackupTimestamp: (() -> Unit)? = null,
     val onOpenSettings: (() -> Unit)? = null,
+    /** Open the backups page. Null hides the row: a host without that page must not advertise it. */
+    val onOpenBackups: (() -> Unit)? = null,
     val onOpenAbout: (() -> Unit)? = null,
     val onAutomaticBackup: (() -> Unit)? = null
 ) {

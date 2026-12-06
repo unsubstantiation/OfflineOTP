@@ -6927,3 +6927,199 @@ Python **1509** (3 skipped, +7), R stub up to date.
 Not evidenced: no Android build, no device, no desktop window. And the census's own limits are unchanged: it counts
 literals, not sentences, and it cannot see a default argument, which is why four of this run's slices came from
 constants and defaults rather than from the tables.
+
+## The native Android main screen is deleted, not hidden
+
+`MainActivity` mounted `VaultComposeView` into `R.id.cardList` and then hid everything around it: the app bar
+(progress bar plus the `entry_categories` TabLayout), the tag `DrawerLayout`, `emptyListView`, the speed dial and
+the FAB, with the comment "retained only as compatibility engines". That shell was still driven — `getTabAt(...)
+.select()` in six places, 15 `speedDial` references, a drawer click listener and an options menu — and two device
+tests asserted on views the user never saw.
+
+This slice deletes it. `activity_main.xml` is one `FrameLayout` (`@+id/cardList`) holding the Compose host;
+`component_tags.xml`, `menu_main.xml` and `menu_fab.xml` are gone; `MainActivity` drops from 3525 to 2947 lines
+and loses its toolbar, menu, tabs, drawer, speed dial, progress bar, empty-list view and the accessibility
+juggling that went with them. Category selection is model state now (`AndroidVaultController.currentCategory()`
+feeds saved state, `setCategory` receives the shared bar's choice), search and tag filtering already ran through
+the shared frame, and every add/import/export action the menu and speed dial carried is a `VaultActions`
+callback on that frame — the QR paths survive both as intent actions and through the URI-import dialog.
+
+`AddEntryMenuDeviceTest` is deleted: it opened the retired native editor from the hidden speed dial, so it was
+asserting on a dialog production never shows. Its size and validation limits are pinned by
+`PortableInputBounds`, `PortablePresentationTest` and `core`'s `SecureNoteTest`.
+`MainActivityAccessibilityDeviceTest` is rewritten: the frame holds exactly one accessible `VaultComposeView`,
+the content view holds exactly the frame, and the screen fills it. `VaultToolsComposeView` — the Android tools
+dialog the options menu opened — is deleted with it; `SharedVaultToolsBar`/`SharedVaultToolsDialog` are the one
+tool surface.
+
+Guards were rewritten rather than dropped, and each now describes the shared surface: `test_add_entry_menu.py`
+(the frame, the `VaultTool` catalogue, the callback set and its session guard, the shared entry form, and "no
+device test drives a retired add menu"), `test_kotlin_tag_drawer_click.py` (the chip path parity for #994),
+`test_issue39_regression_coverage.py` (the shared bars' accessibility labels), the dark-forest contrast checks
+(the shared top bar paints `ForestPalette.appBar`), Thunderbird and desktop tab-order coverage (the mapper is
+the one place the tab order is stated), and the reachability check, which now pins the *one* frame and records
+the three hardware-unlock callbacks as known Android gaps.
+
+Two gaps the slice exposed, both pre-existing and now pinned: Android has no hardware-unlock enrollment,
+removal or copy path at all, so the shared tools bar cannot offer those rows there; and the Android frame no
+longer formats the "timestamp backup filenames: on/off" label the deleted tools dialog supplied, because the
+shared bar shows `compose_backup_timestamp`. Both belong to the catalogue work in
+[the layout audit](layout-consistency-audit-2026-11-20.md).
+
+Newly dormant names are classified: nine translated ones in `DORMANT` (the toolbar menu, drawer, empty-list and
+speed-dial labels) and six that never had a translation in `DEAD`.
+
+Evidence: Python **1566** (3 skipped, 360 subtests; unchanged count, guards rewritten in place), R stub
+regenerated, `Checks.kt` mirror updated (no `SpeedDialView`, no `speedDialScroll` lookup, the layout-callback
+check that reflected `prepareExpandedSpeedDial` removed).
+
+Not evidenced: no Kotlin compiler or Android SDK was available in the environment that made this change, so
+`MainActivity` and the rewritten device test were verified by source review and the Python guards only; no
+device, no desktop window, and `scripts/kotlin-sandbox/run.sh` was not run.
+
+## One inventory for the settings and backups rows
+
+The three builds each grew their own settings and backups rows: Android in `SettingsActivity` (30 rows in
+four inline groups) and `BackupActivity`, iOS through `VaultSettingsSurfaces.settings()`/`backups()`, Android
+and desktop through the `VaultTool` enum. They drifted — the same concept under two names, a row on one build
+only, a row a host renders but cannot answer.
+
+`VaultSurfaceCatalogue` (`ui-contract/.../ui/portable/VaultSurfaceCatalogue.kt`) is now the single list: every
+row once, in display order, on one of three pages (`SETTINGS`, `BACKUPS`, `TOOLS`) and in one section, with the
+builds that show it. It is an inventory, not a renderer — no platform text, no platform handle — so each host
+still supplies its own words, state and dispatch. Keys are deliberately *not* renamed into one vocabulary:
+where a host already answers `backup` and another answers `EXPORT_ENCRYPTED`, both keys are recorded, because
+the difference is what the inventory exists to make visible. `MOBILE`/`JVM` are shorthand for the common host
+sets; a row that only one build shows states that build.
+
+The Android settings page and the Android backups page now take their section order, their row order and their
+grouping from the inventory and only attach content to a key; a key the host has nothing for is dropped, so a
+conditional row (`autoLock` without a password) disappears without leaving a gap.
+
+`scripts/tests/test_vault_surface_catalogue.py` (9 checks) compares each host's own list to the inventory:
+the iOS settings and backups pages, the Android settings page and its dispatch, the Android backups page and
+its dispatch, and the `VaultTool` enum. Each must match exactly; the tools comparison also records the three
+hardware rows as desktop-only, which is the Android gap the reachability check already pins. These checks read
+text — they do not run Android, iOS or desktop.
+
+Not evidenced: the same limitation as the previous slice — no Kotlin compiler or Android SDK in this
+environment, so the two edited activities and the new `ui-contract` file were verified by source review and the
+Python guards only. `VaultSurfaceCatalogue.kt` is added to the `scripts/kotlin-sandbox/run.sh` source list (it
+depends on nothing but the standard library); the sandbox itself was not run.
+
+## The desktop window gets a real settings page
+
+Desktop had no settings page: `SETTINGS` sat in the tools bar with a null callback, so the row was hidden and
+the window's settings were a 27-row bar of operations. It now asks its presenter for `openSettings`, and while
+that page is open it draws the shared body — `SharedVaultToolsScreen` — instead of the vault screen, with the
+shared `SharedPageNavigation` Back above it. Android and iOS are unchanged: a host that reaches the body some
+other way leaves `onBack` null and gets no Back control.
+
+The page's rows are not written anywhere: `VaultSecondaryPage.SETTINGS` names five `VaultSurfaceCatalogue`
+sections (security, vault, hardware, backup policy, preferences) and the page asks the inventory for their rows
+in order, drops any key `VaultTool.available` does not offer this host, and takes its labels from the
+`VaultTool` labels the bar already used. That is why the page shows the ten desktop rows the bar drew before —
+storage location, change password, card layout, search fields, auto-lock, backup timestamp, preferences
+export/import, and the hardware-key rows — and nothing it cannot dispatch.
+
+Its words are defaults on `VaultSettingsStrings` (`title`, the new `description`, the section headings, the new
+`backupPolicySection`), which is the existing home for settings wording, so the JVM adapter still holds no
+user-visible English — the prose census in `test_host_prose_literals.py` caught the first draft that did, and it
+is unchanged at an empty allowlist.
+
+Evidence: Python **1576** (3 skipped, 360 subtests), including a new check that the host opens the page from the
+tools bar, renders `VaultSecondaryScreen` with Back, and that the page file reads its rows from
+`VaultSurfaceCatalogue.rows(SurfacePage.TOOLS, SurfaceHost.DESKTOP)` rather than listing `PortableToolItem`s.
+
+## The backups page, and the row that opens it
+
+The second page needed an entry point, and the honest one was a row in the shared tool catalogue rather than a
+private corner of the desktop page: `VaultTool.BACKUPS`, first in the backups group, labelled from
+`VaultStrings.backupsPage` (`Backups`, which Android maps to the `backup_activity_title` resource it already
+ships).
+
+Then each host answers that one row with the page it actually has:
+
+* desktop opens `VaultSecondaryPage.BACKUPS` — the same shared body and the same Back, drawing the inventory's
+  backup, transfer and import/export sections, i.e. automatic backup, encrypted export and restore, the password
+  and archive exports, and the five importers;
+* Android opens `BackupActivity`, which was already a real page with a real Back but was reachable only from a
+  tool shortcut that pre-selected a picker — the row now lands on its overview.
+
+Because a page would otherwise offer a way into itself, the inventory now says which rows *navigate* rather than
+act (`VaultSurfaceCatalogue.NAVIGATION` = `SETTINGS`, `ABOUT`, `BACKUPS`), and no page body draws them.
+
+Evidence: Python **1576** (3 skipped, 360 subtests) plus the JVM `VaultToolsTest`, which enumerates every tool
+in order and now expects 28 and the new first call. Guards added: the navigation rows must be in the inventory,
+the desktop page must filter them, both pages must open from their own row, and Android's row must launch
+`BackupActivity` from its overview.
+
+Not evidenced: no Kotlin compiler or JVM here, so `VaultToolsTest` was updated by reading it rather than by
+running it. `ComposeMain`, `VaultSecondaryScreen` and the two activities were checked by source review and the
+Python guards; `scripts/kotlin-sandbox/run.sh` was not run.
+
+Not evidenced: as before, no Kotlin compiler or Android SDK, so `ComposeMain`, the presenter signature change
+and the two new/edited shared files were verified by source review and the Python guards. The edited files are
+listed in `scripts/kotlin-sandbox/run.sh`; the sandbox was not run.
+
+## The last two AppCompat dialogs are deleted
+
+The audit's second slice was the dead dialogs, held back until the catalogue landed. Two of the three were
+dead; the third was not, which is worth recording because the audit note that named all three was wrong:
+
+* `Dialogs/PasswordEntryDialog.kt` — read by nothing in `app/src/main`. An encrypted backup password now
+  arrives through `EncryptedExportComposeView` / `EncryptedRestorePasswordComposeView`, so the AppCompat prompt
+  and its `dialog_password_entry.xml` layout are gone with it. Its behaviour contract survives: the sandbox
+  check that pinned "restoring stays open to a short legacy password, exporting needs the minimum and a
+  matching confirmation" is dropped with the class, but the rule itself is alive in the shared dialogs — the
+  export dialog still requires a non-empty, exactly repeated password, and the restore prompt still accepts
+  any password a historical backup might have been created with.
+* `Dialogs/HideableDialog.kt` — read by nothing either; the Compose `ui-foundation` `HideableDialog` is the one
+  desktop and iOS draw. Its `dialog_dont_show_again.xml` layout went with it.
+* `Dialogs/TagsDialog.kt` — **not** dead: `Dialogs/ManualEntryDialog.kt` still calls it on Android. It stays.
+
+Deleted with them: the AppCompat dialog's four sandbox checks (178 lines of `Checks.kt`), its two run.sh source
+entries, its layout, the "don't show again" layout, and three string names that no longer had a reader
+(`dialog_title_enter_password`, `dialog_label_enter_password`, `dialog_label_confirm_password`, 31 files).
+
+Guards were rewritten to the shared surface rather than dropped: `test_android_window_modernization` and
+`test_carryover_issue_fixes` now assert the AppCompat prompt is gone and that the shared Compose prompts are
+what the insets/IME contracts belong to; `test_secret_state_guards` asserts the shared export dialog clears both
+fields on dismissal; `test_device_test_surface` and `test_secret_state_guards` lost the two layout entries that
+no longer exist; the R stub was regenerated.
+
+Evidence: Python **1577** (3 skipped, 358 subtests — two lower because two layout subtests went with the
+layouts). Not evidenced: no Kotlin compiler, so the rewritten device-test method was checked by source review;
+`scripts/kotlin-sandbox/run.sh` was not run.
+
+## The page frame has one owner, and About was already one composable
+
+Two audit items turned out to be mostly done, which is worth saying plainly rather than re-doing them:
+
+* **About (F5).** All three builds already render the same `AboutContent`; only the shell around it differs —
+  desktop and iOS open it through `AboutDialog`, Android mounts it in `AboutScreenComposeView`. Nothing to
+  rewrite, so what landed is the guard that says so.
+* **One vault page (F8).** Android reaches the vault through `VaultComposeView` → `VaultScreenHost` → the same
+  `VaultScreen` desktop calls, with the same `VaultAppearance`. There is no second page composition left to
+  collapse.
+
+What did need doing was the frame. Android's two page hosts drew `SharedPageNavigation` themselves around the
+body while the body now knows how to draw its own Back, so the frame had two owners and only one of them was
+shared with desktop. The hosts now pass `onBack` and their navigation words into `SharedVaultToolsScreen` /
+`SharedBackupScreen`, and the body owns the frame everywhere — the same Back control, in the host's language,
+on the same body, whether the page is drawn in a desktop window or an Android activity.
+
+`test_page_frame_strings.py` was rewritten for that: it used to require `strings = navigation` twice in the
+Android hosts, and now requires the hosts to hand their words to the body and never to draw the frame
+themselves. A new reachability check pins the About and page-frame claims above.
+
+Evidence: Python **1577** (3 skipped, 358 subtests), plus the sandbox source list unchanged for this slice.
+
+What is still *not* shared is the shell, not the page: Android opens Settings, Backups, About and the hardware
+key screen as separate activities that each mount a shared Compose view, where desktop swaps the body into its
+window. Making those pages part of `MainActivity`'s one frame is a different, much larger change — it means
+moving thirty settings handlers and the backup flows into the activity and deleting four activities — and it is
+the one item from the audit that this branch leaves open on purpose rather than half-done.
+
+Not evidenced: no Kotlin compiler or Android SDK here; the edited Compose hosts and the rewritten Python guards
+were verified by source review. `scripts/kotlin-sandbox/run.sh` was not run.

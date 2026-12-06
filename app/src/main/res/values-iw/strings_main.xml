@@ -76,10 +76,7 @@
     <string name="dialog_title_used_tokens">שימוש באסימונים</string>
     <string name="dialog_title_qr_code">קוד QR</string>
     <string name="dialog_title_pin">PIN</string>
-    <string name="dialog_title_enter_password">הכנס סיסמה</string>
     <string name="dialog_title_auto_time">Automatic time</string>
-    <string name="dialog_label_enter_password">הכנס סיסמה</string>
-    <string name="dialog_label_confirm_password">אשר סיסמה</string>
     <string name="dialog_msg_auth">אנא הכנס את האישורים המזהים של מכשירך כדי להפעיל את OfflineOTP.</string>
     <string name="dialog_msg_confirm_delete">האם אתה בטוח שברצונך להסיר את החשבון \"%1$s\"?</string>
     <string name="dialog_msg_used_tokens">OfflineOTP יעקוב אחר השימוש באסימונים שלך (באמצעות הפיטצ\'ר \"הקש

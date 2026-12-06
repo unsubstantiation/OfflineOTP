@@ -1,125 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.coordinatorlayout.widget.CoordinatorLayout
-    xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
+<!--
+    The vault screen is the shared Compose surface; this layout only supplies the frame it fills.
+    Everything the user sees (top bar, tools bar, search, categories, tags, cards, empty state)
+    is composed by ui-foundation, so this file must not grow a second copy of it.
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/cardList"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="?attr/windowBackground"
+    android:clipToPadding="false"
     android:fitsSystemWindows="true"
-    tools:context="com.fairuniversal.offlineotp.Activities.MainActivity">
-
-    <com.google.android.material.appbar.AppBarLayout
-        android:id="@+id/main_app_bar"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:theme="@style/AppTheme.AppBarOverlay">
-
-        <RelativeLayout
-            android:gravity="top"
-            android:background="@color/forest_appbar"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content">
-
-
-            <androidx.appcompat.widget.Toolbar
-                android:id="@+id/toolbar"
-                android:layout_width="match_parent"
-                android:layout_height="?attr/actionBarSize"
-                android:background="@color/forest_appbar"
-                app:navigationIcon="?homeAsUpIndicator"
-                app:popupTheme="?attr/actionBarPopupTheme" />
-
-            <me.zhanghai.android.materialprogressbar.MaterialProgressBar
-                android:id="@+id/progressBar"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_alignBottom="@+id/toolbar"
-                android:max="3000"
-                android:progress="1500"
-                app:mpb_progressStyle="horizontal"
-                app:mpb_useIntrinsicPadding="false"
-                app:mpb_showProgressBackground="false"
-                style="@style/Widget.MaterialProgressBar.ProgressBar.Horizontal.NoPadding" />
-
-        </RelativeLayout>
-
-        <com.google.android.material.tabs.TabLayout
-            android:id="@+id/entry_categories"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            app:tabMode="scrollable" />
-
-    </com.google.android.material.appbar.AppBarLayout>
-
-    <RelativeLayout
-        android:id="@+id/main_content"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        app:layout_behavior="@string/appbar_scrolling_view_behavior" >
-
-        <androidx.drawerlayout.widget.DrawerLayout
-            android:id="@+id/drawer_layout"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent">
-
-            <FrameLayout
-                android:id="@+id/cardList"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:layout_alignParentStart="true"
-                android:clipToPadding="false" />
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:paddingStart="@dimen/activity_margin_large"
-                android:paddingEnd="@dimen/activity_margin_large"
-                android:clipToPadding="false"
-                android:text="@string/empty_list_view_text"
-                android:textSize="18sp"
-                android:textStyle="bold"
-                android:gravity="center"
-                tools:visibility="visible"
-                android:visibility="gone"
-                android:id="@+id/emptyListView"/>
-            <include layout="@layout/component_tags" />
-
-        </androidx.drawerlayout.widget.DrawerLayout>
-
-    </RelativeLayout>
-
-    <com.leinardi.android.speeddial.SpeedDialOverlayLayout
-        android:id="@+id/speedDialOverlay"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:background="@color/forest_scrim"
-        android:contentDescription="@string/button_close_menu"
-        android:clickable="true"
-        android:focusable="true"
-        android:importantForAccessibility="yes" />
-
-    <!-- Keep every add action reachable when the expanded menu is taller than the screen.
-         The wrapper must be above the overlay, and retain the speed dial's snackbar behavior. -->
-    <ScrollView
-        android:id="@+id/speedDialScroll"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="bottom|end"
-        android:elevation="@dimen/sd_open_elevation"
-        android:fillViewport="false"
-        android:scrollbars="vertical"
-        android:fadeScrollbars="false"
-        app:layout_behavior="com.leinardi.android.speeddial.SpeedDialView$SnackbarBehavior">
-
-        <com.leinardi.android.speeddial.SpeedDialView
-            android:id="@+id/speedDial"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            app:sdMainFabClosedSrc="@drawable/ic_add_white"
-            app:sdMainFabClosedIconColor="@color/forest_on_secondary"
-            app:sdMainFabOpenedIconColor="@color/forest_on_secondary"
-            app:sdOverlayLayout="@id/speedDialOverlay" />
-
-    </ScrollView>
-
-</androidx.coordinatorlayout.widget.CoordinatorLayout>
+    tools:context="com.fairuniversal.offlineotp.Activities.MainActivity" />

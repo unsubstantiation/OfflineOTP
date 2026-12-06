@@ -1257,37 +1257,6 @@ class PasswordChangeComposeView(
 }
 
 
-/** Android lifecycle seam for the same capability-filtered tools used by Desktop. */
-class VaultToolsComposeView(
-    activity: Activity,
-    private val actions: com.fairuniversal.offlineotp.ui.vault.VaultActions,
-    private val strings: com.fairuniversal.offlineotp.ui.vault.VaultStrings,
-    private val onDismiss: () -> Unit
-) : ComposeDialogHost(activity) {
-    init {
-        setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
-    }
-
-    fun selectTool(key: String) {
-        val tool = com.fairuniversal.offlineotp.ui.vault.VaultTool.available(actions)
-            .firstOrNull { it.name == key } ?: return
-        onDismiss()
-        tool.invoke(actions)
-    }
-
-    @Composable
-    override fun Content() {
-        ForestTheme {
-            com.fairuniversal.offlineotp.ui.vault.SharedVaultToolsDialog(
-                title = strings.tools,
-                groups = com.fairuniversal.offlineotp.ui.vault.vaultToolGroups(actions, strings),
-                closeLabel = strings.closeTools,
-                onSelectTool = ::selectTool,
-                onDismiss = onDismiss
-            )
-        }
-    }
-}
 
 /** Dedicated settings-export disclosure; no settings bytes or passwords enter Compose state. */
 class PreferencesExportComposeView(
@@ -1378,13 +1347,10 @@ class BackupOverviewComposeView(
         ForestTheme {
             val revision = noticeRevision
             com.fairuniversal.offlineotp.ui.vault.SharedFeedbackPage(notice, { dismissNotice(revision) }) {
-                com.fairuniversal.offlineotp.ui.vault.SharedPageNavigation(
-                    onBack?.let { { navigateBack() } }, !busy, strings = navigation
-                ) {
-                    com.fairuniversal.offlineotp.ui.vault.SharedBackupScreen(
-                        title, description, groups, warning, busy, ::selectTool
-                    )
-                }
+                com.fairuniversal.offlineotp.ui.vault.SharedBackupScreen(
+                    title, description, groups, warning, busy, ::selectTool,
+                    onBack = onBack?.let { { navigateBack() } }, navigation = navigation
+                )
             }
         }
     }
@@ -1546,13 +1512,11 @@ class SettingsOverviewComposeView(
         ForestTheme {
             val revision = noticeRevision
             com.fairuniversal.offlineotp.ui.vault.SharedFeedbackPage(notice, { dismissNotice(revision) }) {
-                com.fairuniversal.offlineotp.ui.vault.SharedPageNavigation(
-                    onBack?.let { { navigateBack() } }, !busy, strings = navigation
-                ) {
-                    com.fairuniversal.offlineotp.ui.vault.SharedVaultToolsScreen(
-                        title, description, groups, "", busy, ::selectTool
-                    )
-                }
+                // The shared body owns the page frame, including Back, so the host only supplies it.
+                com.fairuniversal.offlineotp.ui.vault.SharedVaultToolsScreen(
+                    title, description, groups, "", busy, ::selectTool,
+                    onBack = onBack?.let { { navigateBack() } }, navigation = navigation
+                )
             }
         }
     }

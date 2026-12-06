@@ -76,10 +76,7 @@
     <string name="dialog_title_used_tokens">權杖用法</string>
     <string name="dialog_title_qr_code">QR Code</string>
     <string name="dialog_title_pin">PIN 碼</string>
-    <string name="dialog_title_enter_password">請輸入密碼</string>
     <string name="dialog_title_auto_time">自動判定時間</string>
-    <string name="dialog_label_enter_password">輸入密碼</string>
-    <string name="dialog_label_confirm_password">確認密碼</string>
     <string name="dialog_msg_auth">請鍵入設備憑證來開啟 OfflineOTP。</string>
     <string name="dialog_msg_confirm_delete">確認要移除帳戶「%1$s」嗎？</string>
     <string name="dialog_msg_used_tokens">OfflineOTP 將會追蹤您何時使用您的權杖（使用「輕點

@@ -23,6 +23,7 @@ class VaultToolsTest {
         onConfigureLayout = { calls.add("layout") }, onConfigureSearchFields = { calls.add("search-fields") }, onConfigureAutoLock = { calls.add("lock") },
         onAutomaticBackup = { calls.add("automatic-backup") },
         onToggleBackupTimestamp = { calls.add("backup-timestamp") }, onOpenSettings = { calls.add("settings") },
+            onOpenBackups = { calls.add("backups") },
             onOpenAbout = { calls.add("about") })
 
     @Test fun unavailableToolsAndEmptyGroupsAreAbsent() {
@@ -38,7 +39,7 @@ class VaultToolsTest {
         val tools = VaultTool.available(actions)
         assertEquals(VaultTool.values().toList(), tools)
         tools.forEach { it.invoke(actions) }
-        assertEquals(listOf("uri", "passwords", "email", "thunderbird", "linscp", "automatic-backup", "archive-export", "password-export", "email-export", "thunderbird-export", "export", "restore", "linscp-export", "hardware-enroll", "hardware-remove", "hardware-copy", "hardware", "storage", "rekey", "layout", "search-fields", "lock", "backup-timestamp", "preferences", "preferences-import", "settings", "about"), calls)
+        assertEquals(listOf("backups", "uri", "passwords", "email", "thunderbird", "linscp", "automatic-backup", "archive-export", "password-export", "email-export", "thunderbird-export", "export", "restore", "linscp-export", "hardware-enroll", "hardware-remove", "hardware-copy", "hardware", "storage", "rekey", "layout", "search-fields", "lock", "backup-timestamp", "preferences", "preferences-import", "settings", "about"), calls)
         assertTrue(tools.all { it.label(VaultStrings.English).isNotBlank() })
     }
     @Test fun storedToolIdsDoNotRetainCallbacksAndRespectTerminalGuards() {
@@ -46,10 +47,10 @@ class VaultToolsTest {
         val ids = VaultTool.available(actions(old))
         val guarded = actions(current).guarded { active }
         ids.forEach { it.invoke(guarded) }
-        assertEquals(27, current.size); assertTrue(old.isEmpty())
+        assertEquals(28, current.size); assertTrue(old.isEmpty())
         active = false
         ids.forEach { it.invoke(guarded) }
-        assertEquals(27, current.size)
+        assertEquals(28, current.size)
         ids.forEach { it.invoke(VaultActions()) }
     }
     @Test fun labelsUseHostSuppliedStrings() {

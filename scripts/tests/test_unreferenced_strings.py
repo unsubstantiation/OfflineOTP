@@ -14,7 +14,7 @@ The tables are pinned so the census can only change deliberately: an unreference
 table fails, and so does a pinned name that becomes referenced again without the table being edited.
 
 The R7 slice took the deletion half of that: 41 dead names went, and `DEAD` is down to the eleven
-generated `about_*` names the comment in it explains. `DORMANT` stays at sixteen on purpose — those are
+generated `about_*` names the comment in it explains. `DORMANT` stays deliberately non-empty — those are
 live translations for concepts a `compose_*` name now owns in English, so reviving one is a per-name text
 match and deleting one discards ~30 locales of finished work.
 
@@ -66,6 +66,20 @@ DORMANT = {
     "label_hidden",
     "settings_desc_backup_location_set",
     "settings_lang_sys_default",
+    # The native main shell is deleted, not hidden: its toolbar menu, tag drawer, empty-list label
+    # and speed-dial add menu painted these. The shared Compose top bar, tag chips, empty state and
+    # tools bar own those concepts now, under `compose_*` names or under the entry form's own
+    # labels, so these are translated but unread. Removing them means editing every locale family
+    # at once; that is a separate slice, and reviving one is a per-name decision.
+    "button_close_menu",
+    "button_enter_details",
+    "button_no_tags",
+    "empty_list_view_text",
+    "drawer_close",
+    "drawer_open",
+    "menu_main_about",
+    "menu_main_backup",
+    "menu_main_search",
 }
 
 # Only in the base catalogue, read by nothing.
@@ -82,6 +96,14 @@ DORMANT = {
 # dormant `about_*` locale families at the same time (a locale may not define a name the base catalogue
 # no longer declares). That slice is tracked in the audit, not forced here.
 DEAD = {
+    # The native add menu and toolbar menu declared these in the base catalogue only: no locale
+    # ever translated them, and the shared tools bar labels the same actions from `compose_*`.
+    "button_add_secure_note",
+    "button_add_ssh_key",
+    "menu_main_card_display",
+    "menu_main_hardware",
+    "password_export_all",
+    "password_import",
     "about_copyright",
     "about_label_faq",
     "about_label_faq_long",

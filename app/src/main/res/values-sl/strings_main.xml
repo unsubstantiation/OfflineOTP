@@ -76,10 +76,7 @@
     <string name="dialog_title_used_tokens">Tokens usage</string>
     <string name="dialog_title_qr_code">QR Code</string>
     <string name="dialog_title_pin">PIN</string>
-    <string name="dialog_title_enter_password">Vnesite geslo</string>
     <string name="dialog_title_auto_time">Automatic time</string>
-    <string name="dialog_label_enter_password">Vnesite geslo</string>
-    <string name="dialog_label_confirm_password">Potrdite geslo</string>
     <string name="dialog_msg_auth">Prosim, vnesite podatke o napravi za zagon OfflineOTP.</string>
     <string name="dialog_msg_confirm_delete">Ali res želite odstraniti %1$s?</string>
     <string name="dialog_msg_used_tokens">OfflineOTP will track when you use your tokens (using the \"Tap

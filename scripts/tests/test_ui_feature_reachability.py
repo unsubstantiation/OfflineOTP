@@ -32,17 +32,25 @@ class UiFeatureReachabilityTest(unittest.TestCase):
         self.assertIn('actions.onCycleTagRule', components)
         self.assertIn('onAdd = actions.onAddEntry', toolbar)
 
-    def test_android_alternate_tools_offer_the_same_secondary_callbacks_as_main(self):
+    def test_the_single_android_frame_supplies_every_secondary_callback(self):
+        # There is one tool surface on Android now (the shared tools bar), so the secondary
+        # callbacks it draws and the frame the Activity publishes must be the same set.
         main = (ANDROID / 'MainActivity.kt').read_text()
-        tools = main.split('private fun openVaultToolsDialog()', 1)[1].split('private fun launchBackupTool', 1)[0]
+        self.assertNotIn('openVaultToolsDialog', main)
         frame = main.split('view.render(published.state, VaultActions(', 1)[1].split(').guarded', 1)[0]
         secondary = set(re.findall(r'-> actions\.(on\w+)', (MODEL / 'VaultTools.kt').read_text()))
-        provided = lambda text: set(re.findall(r'\b(on\w+)\s*=', text)) & secondary
-        self.assertEqual(provided(frame), provided(tools))
+        provided = set(re.findall(r'\b(on\w+)\s*=', frame)) & secondary
+        # Android still has no hardware-unlock enrollment/removal/copy path at all, so the tools
+        # bar cannot offer those three rows there. Pinned as a set, so closing the gap is noticed.
+        # `onAutomaticBackup` configures itself in the settings page instead of the tools bar.
+        known_android_gaps = {'onEnrollHardwareUnlock', 'onRemoveHardwareUnlock', 'onHardwareCopy',
+                              'onAutomaticBackup'}
+        self.assertEqual(known_android_gaps, secondary - provided)
         for callback, destination in (('onOpenSettings', 'SettingsActivity::class.java'),
                                       ('onHardwareOath', 'HardwareKeyActivity::class.java')):
-            self.assertRegex(tools, callback + r'\s*=\s*\{[^\n]*' + re.escape(destination))
-        self.assertIn('VaultSession.isCurrent(generation)', tools)
+            self.assertRegex(frame, callback + r'\s*=\s*\{[^\n]*' + re.escape(destination))
+        publish = main.split('private fun publishComposeVault()', 1)[1].split('private fun toggleSharedTag', 1)[0]
+        self.assertIn('.guarded { VaultSession.isCurrent(generation)', publish)
 
     def test_android_settings_catalog_entries_have_dispatch_handlers(self):
         settings = (ANDROID / 'SettingsActivity.kt').read_text()
@@ -57,8 +65,47 @@ class UiFeatureReachabilityTest(unittest.TestCase):
         presenter = (MODEL / 'VaultPresenter.kt').read_text().split('fun actions(', 1)[1].split('): VaultActions', 1)[0]
         supplied = set(re.findall(r'(\w+): \(\(\) -> Unit\)\?', presenter))
         desktop = (ROOT / 'desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt').read_text()
-        frame = desktop.split('actions = presenter.actions(', 1)[1].split('appearance = presenter.appearance', 1)[0]
+        frame = desktop.split('val vaultActions = presenter.actions(', 1)[1].split('appearance = presenter.appearance', 1)[0]
         self.assertEqual(set(), supplied - set(re.findall(r'\b(\w+)\s*=', frame)))
+
+    def test_desktop_opens_a_real_settings_page_over_the_vault(self):
+        desktop = (ROOT / 'desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt').read_text()
+        self.assertIn('openSettings = {', desktop)
+        self.assertIn('secondaryPage = VaultSecondaryPage.SETTINGS', desktop)
+        self.assertIn('VaultSecondaryScreen(page = page, actions = vaultActions, strings = effectiveStrings', desktop)
+        self.assertIn('onBack = { secondaryPage = null }', desktop)
+        for row, page in (('openBackups = {', 'VaultSecondaryPage.BACKUPS'),
+                          ('openSettings = {', 'VaultSecondaryPage.SETTINGS')):
+            self.assertIn(row, desktop)
+            self.assertIn('secondaryPage = ' + page, desktop)
+        # Android answers the same row with the page it already has, from its overview.
+        main = (ANDROID / 'MainActivity.kt').read_text()
+        self.assertRegex(main, r'onOpenBackups = \{ startActivityForResult\(Intent\(this, BackupActivity::class\.java\), Constants\.INTENT_MAIN_BACKUP\) \}')
+        page = (ROOT / 'ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultSecondaryScreen.kt').read_text()
+        # Rows, sections and their order come from the inventory, never from a list written here.
+        self.assertIn('VaultSurfaceCatalogue.rows(SurfacePage.TOOLS, SurfaceHost.DESKTOP)', page)
+        self.assertIn('VaultTool.available(actions)', page)
+        self.assertIn('VaultSecondaryPage.BACKUPS', page)
+        self.assertIn('VaultSurfaceCatalogue.BACKUP,', page)
+        self.assertNotIn('PortableToolItem(key = "', page)
+        self.assertIn('onBack = onBack', page)
+
+    def test_every_build_draws_the_same_secondary_page_and_about(self):
+        # One body, one frame: the shared composable draws the page and its Back on every host.
+        views = (ROOT / 'ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt').read_text()
+        self.assertNotIn('SharedPageNavigation(', views)
+        self.assertEqual(2, views.count('onBack = onBack?.let { { navigateBack() } }, navigation = navigation'))
+        body = (ROOT / 'ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedBackupScreen.kt').read_text()
+        self.assertIn('SharedPageNavigation(onBack = onBack, strings = navigation)', body)
+        # About is one composable on all three builds; only the shell around it differs.
+        about = (ROOT / 'ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/AboutDialog.kt').read_text()
+        self.assertIn('fun AboutContent(', about)
+        self.assertIn('AboutContent(version = version', about)
+        self.assertIn('AboutContent(', views)
+        desktop = (ROOT / 'desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt').read_text()
+        self.assertIn('AboutDialog(', desktop)
+        ios = (ROOT / 'ui-foundation/src/iosMain/kotlin/com/fairuniversal/offlineotp/ui/vault/PortableVaultViewController.kt').read_text()
+        self.assertIn('AboutDialog(', ios)
 
     def test_ios_top_level_tool_actions_have_host_dispatch_cases(self):
         host = (ROOT / 'ios/App/Sources/ComposeVaultHost.swift').read_text()

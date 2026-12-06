@@ -115,8 +115,10 @@ class TheHostsUseTheMapperTest(unittest.TestCase):
     def test_the_vault_screen_and_the_tools_menu_ask_the_mapper(self):
         activity = (ANDROID_MAIN / "com/fairuniversal/offlineotp/Activities/MainActivity.kt").read_text(encoding="utf-8")
         self.assertIn("val strings = AndroidVaultStrings.of(this)", activity)
-        self.assertIn("AndroidVaultStrings.of(this).copy(", activity)
-        self.assertIn("AndroidVaultStrings.backupTimestamp(", activity)
+        # One mapper call feeds the frame and the tools bar it draws; the old tools dialog that
+        # copied the bundle is gone, so there is no second, hand-edited copy to drift.
+        self.assertEqual(1, activity.count("AndroidVaultStrings.of(this)"))
+        self.assertNotIn("AndroidVaultStrings.of(this).copy(", activity)
         # The hand-copied sixteen-field list is gone.
         self.assertNotIn("copyContent = getString(R.string.compose_copy_content)", activity)
         self.assertNotIn('"Timestamp backup filenames: On"', activity)

@@ -158,12 +158,17 @@ class AndroidDarkForestThemeTest(unittest.TestCase):
             self.assertGreaterEqual(contrast(foreground, background), 4.5, (foreground, background))
         self.assertEqual("@color/forest_text_primary",
                          inherited_item(self.default, "Theme.OfflineOTP.DarkForest.AppBarOverlay", "android:textColorPrimary"))
-        # The app-bar overlay uses light text, so both the wrapper and toolbar need its dark surface.
-        for name in ("activity_main.xml", "activity_container.xml"):
-            appbar = ET.parse(RES / "layout" / name).getroot().find(
-                ".//com.google.android.material.appbar.AppBarLayout")
-            self.assertEqual("@color/forest_appbar", appbar.find("RelativeLayout").get(ANDROID + "background"))
-            self.assertEqual("@color/forest_appbar", appbar.find(".//androidx.appcompat.widget.Toolbar").get(ANDROID + "background"))
+        # The app-bar overlay uses light text, so the wrapper and toolbar need its dark surface.
+        # activity_main.xml no longer has one: the shared top bar paints `ForestPalette.appBar`.
+        appbar = ET.parse(RES / "layout" / "activity_container.xml").getroot().find(
+            ".//com.google.android.material.appbar.AppBarLayout")
+        self.assertEqual("@color/forest_appbar", appbar.find("RelativeLayout").get(ANDROID + "background"))
+        self.assertEqual("@color/forest_appbar", appbar.find(".//androidx.appcompat.widget.Toolbar").get(ANDROID + "background"))
+        main = ET.parse(RES / "layout" / "activity_main.xml").getroot()
+        self.assertIsNone(main.find(".//com.google.android.material.appbar.AppBarLayout"))
+        palette = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/theme/"
+                          "ForestPalette.kt").read_text()
+        self.assertIn("val appBar = Color(0xFF1B4D2E)", palette)
 
     def test_setup_slides_and_add_menu_are_not_light_unreadable_surfaces(self):
         # The wizard is shared Compose now: no native slide paints its own background. Surface and
@@ -178,14 +183,14 @@ class AndroidDarkForestThemeTest(unittest.TestCase):
         credentials = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/unlock/"
                               "SharedSetupCredentialsScreen.kt").read_text()
         self.assertIn("ForestPalette.warning", credentials)
+        # The add menu and its overlay were native views; the shared bars paint themselves from
+        # ForestPalette, so a light unreadable add surface cannot come back through XML.
         layout = ET.parse(RES / "layout/activity_main.xml").getroot()
-        dial = layout.find(".//com.leinardi.android.speeddial.SpeedDialView")
-        for attr in ("sdMainFabClosedIconColor", "sdMainFabOpenedIconColor"):
-            self.assertEqual("@color/forest_on_secondary", dial.get(APP + attr))
-        overlay = layout.find(".//com.leinardi.android.speeddial.SpeedDialOverlayLayout")
-        self.assertEqual("@color/forest_scrim", overlay.get(ANDROID + "background"))
-        self.assertEqual("@color/forest_text_primary", palette()["sd_label_text_color"])
-        self.assertEqual("@color/forest_surface_elevated", palette()["sd_label_background_color"])
+        self.assertIsNone(layout.find(".//com.leinardi.android.speeddial.SpeedDialView"))
+        self.assertIsNone(layout.find(".//com.leinardi.android.speeddial.SpeedDialOverlayLayout"))
+        bars = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/"
+                        "SharedVaultComponents.kt").read_text()
+        self.assertIn(".background(ForestPalette.appBar)", bars)
         night = {item.attrib["name"]: (item.text or "").strip()
                  for item in ET.parse(RES / "values-night/colors.xml").getroot().findall("color")}
         self.assertEqual(palette()["sd_label_text_color"], night["sd_label_text_color"])

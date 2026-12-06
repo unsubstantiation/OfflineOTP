@@ -93,6 +93,7 @@ neither proof of a current vulnerability nor proof that later code is safe.
 - [Incomplete-feature audit — 2026-11-06](incomplete-feature-audit-2026-11-06.md)
 - [Kotlin extraction record](kotlin-extracted-helpers.md)
 - [Language conversion assessment: security and Android compatibility](language-security-assessment.md)
+- [Layout and UI consistency audit — 2026-11-20](layout-consistency-audit-2026-11-20.md)
 - [OTP and note parity audit](otp-note-parity-audit.md)
 - [Scaffold audit — 2026-11-06 (second pass)](scaffold-audit-2026-11-06-second-pass.md)
 - [UI decomposition plan](ui-decomposition-plan.md)

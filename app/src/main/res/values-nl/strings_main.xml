@@ -76,10 +76,7 @@
     <string name="dialog_title_used_tokens">Gebruik van tokens</string>
     <string name="dialog_title_qr_code">QR-code</string>
     <string name="dialog_title_pin">Pincode</string>
-    <string name="dialog_title_enter_password">Wachtwoord invoeren</string>
     <string name="dialog_title_auto_time">Automatische tijd</string>
-    <string name="dialog_label_enter_password">Wachtwoord invoeren</string>
-    <string name="dialog_label_confirm_password">Wachtwoord bevestigen</string>
     <string name="dialog_msg_auth">Voer de referenties van uw apparaat in om te beginnen met OfflineOTP.</string>
     <string name="dialog_msg_confirm_delete">Weet je zeker dat je account \"%1$s\" wil verwijderen?</string>
     <string name="dialog_msg_used_tokens">OfflineOTP zal bijhouden wanneer u uw tokens gebruikt (met behulp van de \"Tik

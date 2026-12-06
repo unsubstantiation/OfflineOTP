@@ -50,6 +50,9 @@ import com.fairuniversal.offlineotp.ui.AndroidStorageLocationStrings
 import com.fairuniversal.offlineotp.ui.host.MultiChoiceSelectionComposeView
 import com.fairuniversal.offlineotp.ui.portable.PortableToolGroup
 import com.fairuniversal.offlineotp.ui.portable.PortableToolItem
+import com.fairuniversal.offlineotp.ui.portable.SurfaceHost
+import com.fairuniversal.offlineotp.ui.portable.SurfacePage
+import com.fairuniversal.offlineotp.ui.portable.VaultSurfaceCatalogue
 import com.fairuniversal.offlineotp.Utilities.currentCardDisplaySelection
 import com.fairuniversal.offlineotp.Utilities.applyCardDisplaySelection
 import com.fairuniversal.offlineotp.Utilities.currentAutoLockSeconds
@@ -273,60 +276,72 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
         if (!overviewSessionReady()) return
         val s = settings ?: return
         val display = s.currentCardDisplaySelection(this)
-        val autoLock = if (s.getAuthMethod() != AuthMethod.NONE) listOf(PortableToolItem(
+        val items = linkedMapOf<String, PortableToolItem>()
+        if (s.getAuthMethod() != AuthMethod.NONE) items["autoLock"] = PortableToolItem(
             key = "autoLock", label = getString(R.string.menu_main_auto_lock),
             value = AndroidAutoLockStrings.of(this).durationLabel(s.currentAutoLockSeconds())
-        )) else emptyList()
+        )
+        items["authentication"] = PortableToolItem("authentication", getString(R.string.settings_title_auth))
+        items["encryption"] = PortableToolItem("encryption", getString(R.string.settings_title_encryption))
+        items["biometricUnlock"] = PortableToolItem("biometricUnlock", getString(R.string.settings_title_biometric),
+            enabled = s.getEncryption() == EncryptionType.PASSWORD && s.getAuthMethod() == AuthMethod.PASSWORD)
+        items["panicActions"] = PortableToolItem("panicActions", getString(R.string.settings_title_panic))
+        items["screenPrivacy"] = PortableToolItem("screenPrivacy", getString(R.string.settings_title_screen_privacy))
+        items["inputProtection"] = PortableToolItem("inputProtection", getString(R.string.settings_title_input_protection))
+        items["revealTimeout"] = PortableToolItem("revealTimeout", getString(R.string.settings_title_tap_to_reveal_timeout),
+            value = "${s.getTapToRevealTimeout()} s")
+        items["language"] = PortableToolItem("language", getString(R.string.settings_title_lang))
+        items["themeMode"] = PortableToolItem("themeMode", getString(R.string.settings_title_theme_mode),
+            enabled = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
+        items["blackAuto"] = PortableToolItem("blackAuto", getString(R.string.settings_title_theme_black_auto),
+            enabled = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
+                s.currentAppearanceValue(this, AppearancePreference.THEME_MODE) == "auto")
+        items["theme"] = PortableToolItem("theme", getString(R.string.settings_title_theme),
+            enabled = Build.VERSION.SDK_INT < Build.VERSION_CODES.Q ||
+                s.currentAppearanceValue(this, AppearancePreference.THEME_MODE) != "auto")
+        items["display"] = PortableToolItem("display", getString(R.string.settings_title_card_layout),
+            value = display.layout.name)
+        items["vaultBehavior"] = PortableToolItem("vaultBehavior", getString(R.string.settings_title_vault_behavior))
+        items["tagBehavior"] = PortableToolItem("tagBehavior", getString(R.string.settings_title_tag_functionality))
+        items["singleTap"] = PortableToolItem("singleTap", getString(R.string.settings_title_tap_single))
+        items["doubleTap"] = PortableToolItem("doubleTap", getString(R.string.settings_title_tap_double))
+        items["search"] = PortableToolItem("search", getString(R.string.settings_title_search_includes),
+            value = s.getSearchValues().joinToString { it.name.lowercase(Locale.ROOT) })
+        items["backupBroadcasts"] = PortableToolItem("backupBroadcasts", getString(R.string.settings_title_backup_broadcasts))
+        items["separateBackupPassword"] = PortableToolItem("separateBackupPassword",
+            getString(R.string.settings_title_backup_password))
+        items["backupPasswordSource"] = PortableToolItem("backupPasswordSource",
+            getString(R.string.settings_title_backup_password_source))
+        items["autoBackupMode"] = PortableToolItem("autoBackupMode",
+            getString(R.string.settings_title_auto_backup_password_enc))
+        items["backupFiles"] = PortableToolItem("backupFiles", getString(R.string.settings_title_backup_files))
+        items["backupRetention"] = PortableToolItem("backupRetention", getString(R.string.settings_title_auto_backup_keep))
+        items["backupFolder"] = PortableToolItem("backupFolder", getString(R.string.settings_title_backup_location))
+        items["storage"] = PortableToolItem("storage", getString(R.string.settings_title_storage_location))
+        items["exportPreferences"] = PortableToolItem("exportPreferences", getString(R.string.settings_title_preferences_export))
+        items["importPreferences"] = PortableToolItem("importPreferences", getString(R.string.settings_title_preferences_import))
+        items["specialFeatures"] = PortableToolItem("specialFeatures", getString(R.string.settings_title_special_features))
+        items["resetKeyStore"] = PortableToolItem("resetKeyStore", getString(R.string.settings_title_clear_keystore),
+            enabled = s.getSpecialFeatures())
+        // Order and grouping come from the shared inventory, so a row cannot sit in a different place
+        // (or a different section) on this build than the catalogue says it does.
+        val sectionTitles = mapOf(
+            VaultSurfaceCatalogue.SECURITY to getString(R.string.settings_category_title_security),
+            VaultSurfaceCatalogue.APPEARANCE to getString(R.string.settings_category_title_ui),
+            VaultSurfaceCatalogue.BACKUP_POLICY to getString(R.string.settings_category_title_backup),
+            VaultSurfaceCatalogue.SPECIAL to getString(R.string.about_title_special_features)
+        )
+        val groups = sectionTitles.mapNotNull { (section, title) ->
+            val members = VaultSurfaceCatalogue.rows(SurfacePage.SETTINGS, SurfaceHost.ANDROID)
+                .filter { it.section == section }
+                .mapNotNull { items[it.key] }
+            if (members.isEmpty()) null else PortableToolGroup(title, members)
+        }
         overview.render(
             title = getString(R.string.settings_activity_title),
             description = getString(R.string.settings_shared_overview_description),
-            groups = listOf(
-                PortableToolGroup(getString(R.string.settings_category_title_security), autoLock + listOf(
-                    PortableToolItem("authentication", getString(R.string.settings_title_auth)),
-                    PortableToolItem("encryption", getString(R.string.settings_title_encryption)),
-                    PortableToolItem("biometricUnlock", getString(R.string.settings_title_biometric),
-                        enabled = s.getEncryption() == EncryptionType.PASSWORD && s.getAuthMethod() == AuthMethod.PASSWORD),
-                    PortableToolItem("panicActions", getString(R.string.settings_title_panic)),
-                    PortableToolItem("screenPrivacy", getString(R.string.settings_title_screen_privacy)),
-                    PortableToolItem("inputProtection", getString(R.string.settings_title_input_protection)),
-                    PortableToolItem("revealTimeout", getString(R.string.settings_title_tap_to_reveal_timeout),
-                        value = "${s.getTapToRevealTimeout()} s"))),
-                PortableToolGroup(getString(R.string.settings_category_title_ui), listOf(
-                    PortableToolItem("language", getString(R.string.settings_title_lang)),
-                    PortableToolItem("themeMode", getString(R.string.settings_title_theme_mode),
-                        enabled = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q),
-                    PortableToolItem("blackAuto", getString(R.string.settings_title_theme_black_auto),
-                        enabled = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
-                            s.currentAppearanceValue(this, AppearancePreference.THEME_MODE) == "auto"),
-                    PortableToolItem("theme", getString(R.string.settings_title_theme),
-                        enabled = Build.VERSION.SDK_INT < Build.VERSION_CODES.Q ||
-                            s.currentAppearanceValue(this, AppearancePreference.THEME_MODE) != "auto"),
-                    PortableToolItem("display", getString(R.string.settings_title_card_layout), value = display.layout.name),
-                    PortableToolItem("vaultBehavior", getString(R.string.settings_title_vault_behavior)),
-                    PortableToolItem("tagBehavior", getString(R.string.settings_title_tag_functionality)),
-                    PortableToolItem("singleTap", getString(R.string.settings_title_tap_single)),
-                    PortableToolItem("doubleTap", getString(R.string.settings_title_tap_double)),
-                    PortableToolItem("search", getString(R.string.settings_title_search_includes),
-                        value = s.getSearchValues().joinToString { it.name.lowercase(Locale.ROOT) })
-                )),
-                PortableToolGroup(getString(R.string.settings_category_title_backup), listOf(
-                    PortableToolItem("backupBroadcasts", getString(R.string.settings_title_backup_broadcasts)),
-                    PortableToolItem("separateBackupPassword", getString(R.string.settings_title_backup_password)),
-                    PortableToolItem("backupPasswordSource", getString(R.string.settings_title_backup_password_source)),
-                    PortableToolItem("autoBackupMode", getString(R.string.settings_title_auto_backup_password_enc)),
-                    PortableToolItem("backupFiles", getString(R.string.settings_title_backup_files)),
-                    PortableToolItem("backupRetention", getString(R.string.settings_title_auto_backup_keep)),
-                    PortableToolItem("backupFolder", getString(R.string.settings_title_backup_location)),
-                    PortableToolItem("storage", getString(R.string.settings_title_storage_location)),
-                    PortableToolItem("exportPreferences", getString(R.string.settings_title_preferences_export)),
-                    PortableToolItem("importPreferences", getString(R.string.settings_title_preferences_import))
-                )),
-                PortableToolGroup(getString(R.string.about_title_special_features), listOf(
-                    PortableToolItem("specialFeatures", getString(R.string.settings_title_special_features)),
-                    PortableToolItem("resetKeyStore", getString(R.string.settings_title_clear_keystore),
-                        enabled = s.getSpecialFeatures())
-                ))
-            ), busy = !canGoBack || overviewPickerPending
+            groups = groups,
+            busy = !canGoBack || overviewPickerPending
         )
     }
 

@@ -76,10 +76,7 @@
     <string name="dialog_title_used_tokens">Usu de pases</string>
     <string name="dialog_title_qr_code">Códigu QR</string>
     <string name="dialog_title_pin">PIN</string>
-    <string name="dialog_title_enter_password">Introducción de contraseña</string>
     <string name="dialog_title_auto_time">Automatic time</string>
-    <string name="dialog_label_enter_password">Introduz la contraseña</string>
-    <string name="dialog_label_confirm_password">Confirma la contraseña</string>
     <string name="dialog_msg_auth">Introduz les credenciales del preséu p\'aniciar OfflineOTP, por favor.</string>
     <string name="dialog_msg_confirm_delete">¿De xuru que quies desaniciar la cuenta «%1$s»?</string>
     <string name="dialog_msg_used_tokens">OfflineOTP va saber cuándo uses los pases (col usu de la

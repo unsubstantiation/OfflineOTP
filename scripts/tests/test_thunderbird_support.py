@@ -46,9 +46,13 @@ class ThunderbirdSupportTest(unittest.TestCase):
                     "chooseThunderbirdImport", "chooseThunderbirdExport",
                     "ThunderbirdImport", "thunderbird_import", "thunderbird_export"):
             self.assertIn(sym, main)
-        fab = (ROOT / "app/src/main/res/menu/menu_fab.xml").read_text(encoding="utf-8")
-        self.assertIn("fabImportThunderbird", fab)
-        self.assertIn("fabExportThunderbird", fab)
+        # The add menu is gone; both tools are rows of the shared catalogue the tools bar renders.
+        tools = (ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/"
+                 "VaultTools.kt").read_text(encoding="utf-8")
+        self.assertIn("IMPORT_THUNDERBIRD(Group.IMPORT)", tools)
+        self.assertIn("EXPORT_THUNDERBIRD(Group.BACKUP)", tools)
+        self.assertIn("onImportThunderbird = { chooseThunderbirdImport() }", main)
+        self.assertIn("onExportThunderbird = { chooseThunderbirdExport() }", main)
         strings = (ROOT / "app/src/main/res/values/strings_main.xml").read_text(encoding="utf-8")
         for key in ("thunderbird_import", "thunderbird_export", "thunderbird_import_success",
                     "thunderbird_export_success", "thunderbird_export_warning"):

@@ -8,6 +8,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
 APP = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp"
+UI_FOUNDATION = ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp"
 CORE = ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp"
 TEST = ROOT / "app/src/test/kotlin/com/fairuniversal/offlineotp"
 CORE_TEST = ROOT / "core/src/test/kotlin/com/fairuniversal/offlineotp"
@@ -37,20 +38,28 @@ class Issue39RegressionCoverageTest(unittest.TestCase):
         self.assertLess(update.index("EntryIndexGuard.isValid"), update.index("ownedEntries[realIndex]"))
         self.assertIn("acceptsOnlyIndexesInsideTheCurrentList", guards)
 
-    def test_talkback_speed_dial_scope_focus_and_labels_are_pinned(self):
+    def test_shared_bars_carry_the_accessibility_labels_that_replaced_the_speed_dial(self):
         main = read(APP / "Activities/MainActivity.kt")
-        device_test = read(ANDROID_TEST / "MainActivityAccessibilityDeviceTest.kt")
-        self.assertIn("performAccessibilityAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS", main)
-        self.assertIn("IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS", main)
-        self.assertIn("R.string.button_close_menu", main)
+        # The speed dial and its TalkBack scope handling went with the hidden main shell; the shared
+        # bars own the labels, so they must describe add/tools/lock for screen readers.
+        self.assertNotIn("SpeedDial", main)
+        self.assertNotIn("IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS", main)
+        bars = read(UI_FOUNDATION / "ui/vault/SharedVaultToolsDialog.kt")
+        self.assertIn("fun SharedVaultToolsBar(", bars)
+        for label in ("addContentDescription", "toolsContentDescription"):
+            self.assertIn(label + ": String? = null", bars, label)
+        screen = read(UI_FOUNDATION / "ui/vault/PortableVaultScreen.kt")
+        self.assertIn("addEntryDescription", screen)
+        self.assertIn("toolsDescription", screen)
         # The card button descriptions the device renderer spelled itself live in the shared card
         # catalogue now; P6 deleted the renderer, so the labels are pinned where they are read.
         card = read(ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/"
                     "PortableCardStrings.kt")
         self.assertIn("val commandDescription:", card)
         self.assertIn("val revealDescription:", card)
-        self.assertIn("openingAndClosingSpeedDialUpdatesAccessibilityScopeAndLabels", device_test)
-        self.assertIn("TalkBack traversal itself still requires a manual", device_test)
+        device_test = read(ANDROID_TEST / "MainActivityAccessibilityDeviceTest.kt")
+        self.assertIn("sharedVaultFrameExposesOneAccessibleScreen", device_test)
+        self.assertIn("TalkBack traversal itself still", device_test)
 
     def test_encrypted_backup_has_host_crypto_and_fake_saf_round_trips(self):
         crypto = read(TEST / "Utilities/EncryptionHelperTest.kt")

@@ -148,11 +148,7 @@
     <string name="dialog_title_qr_code">QR code</string>
     <string name="dialog_title_pin">PIN</string>
 
-    <string name="dialog_title_enter_password">Enter password</string>
     <string name="dialog_title_auto_time">Automatic time</string>
-
-    <string name="dialog_label_enter_password">Enter password</string>
-    <string name="dialog_label_confirm_password">Confirm password</string>
 
     <string name="dialog_msg_auth">Enter your device credentials to start OfflineOTP.</string>
     <string name="dialog_msg_confirm_delete">Are you sure you want to remove the account \"%1$s\"?</string>

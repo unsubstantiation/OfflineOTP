@@ -19,7 +19,6 @@ ANDROID = "{http://schemas.android.com/apk/res/android}"
 SECRET_INPUTS = {
     "component_password.xml": {"passwordEntry", "passwordConfirm"},
     "content_authenticate.xml": {"passwordEdit"},
-    "dialog_password_entry.xml": {"passwordEntry", "passwordConfirm"},
     "dialog_manual_entry.xml": {"manual_secret", "manual_secret_view"},
 }
 
@@ -96,13 +95,14 @@ class SecretWidgetCleanupTest(unittest.TestCase):
         self.assertIn('secretInput.setText("")', text)
         self.assertIn('secretView.setText("")', text)
 
-    def test_password_entry_dialog_clears_when_dismissed(self):
-        """dismiss() clears both inputs, including when the callback throws."""
-        text = self.app_source("Dialogs/PasswordEntryDialog.kt")
-        self.assertIn("private fun clearSensitiveInputs() {\n        passwordInput.setText(\"\")\n        passwordConfirm.setText(\"\")", text)
-        self.assertIn("override fun dismiss() {\n        clearSensitiveInputs()\n        super.dismiss()", text)
-        self.assertIn("try {", text)
-        self.assertIn("} finally {\n            dismiss()", text)
+    def test_password_prompt_clears_when_dismissed(self):
+        """The prompt that replaced the AppCompat dialog clears both fields on dismiss."""
+        self.assertFalse((ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Dialogs/PasswordEntryDialog.kt").exists())
+        text = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/EncryptedExportDialog.kt").read_text()
+        self.assertIn('fun clear() { password = ""; confirmation = ""; recoveryPassword = "" }', text)
+        self.assertIn("fun dismiss() { clear(); onDismiss() }", text)
+        # Nothing else may keep the typed secrets: clearing is the only way they leave the dialog.
+        self.assertEqual(1, text.count('password = ""; confirmation = ""; recoveryPassword = ""'))
 
     def test_intro_clears_credentials_after_transfer(self):
         # The shared wizard holds the typed password; the activity must drop that snapshot once

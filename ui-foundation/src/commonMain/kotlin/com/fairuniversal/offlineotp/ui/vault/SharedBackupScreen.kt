@@ -24,12 +24,20 @@ fun SharedBackupScreen(
     groups: List<PortableToolGroup>,
     warning: String,
     busy: Boolean,
-    onSelectTool: (String) -> Unit
+    onSelectTool: (String) -> Unit,
+    onBack: (() -> Unit)? = null,
+    navigation: SharedNavigationStrings = SharedNavigationStrings()
 ) {
-    SharedVaultToolsScreen(title, description, groups, warning, busy, onSelectTool)
+    SharedVaultToolsScreen(title, description, groups, warning, busy, onSelectTool, onBack, navigation)
 }
 
-/** Shared full-page grouped settings/tools surface; format and platform policy stay in the host. */
+/**
+ * Shared full-page grouped settings/tools surface; format and platform policy stay in the host.
+ *
+ * A host that shows this page *over* its main screen supplies [onBack] and gets the shared page
+ * navigation above the body; a host that reaches the page some other way leaves it null and the page
+ * has no Back control, as before.
+ */
 @Composable
 fun SharedVaultToolsScreen(
     title: String,
@@ -37,16 +45,20 @@ fun SharedVaultToolsScreen(
     groups: List<PortableToolGroup>,
     warning: String,
     busy: Boolean,
-    onSelectTool: (String) -> Unit
+    onSelectTool: (String) -> Unit,
+    onBack: (() -> Unit)? = null,
+    navigation: SharedNavigationStrings = SharedNavigationStrings()
 ) {
-    Column(
-        modifier = Modifier.fillMaxSize().background(ForestPalette.backgroundDeep)
-            .verticalScroll(rememberScrollState()).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Text(text = title, style = ForestType.title, color = ForestPalette.textPrimary)
-        Text(text = description, style = ForestType.body, color = ForestPalette.textSecondary)
-        if (busy) LinearProgressIndicator()
-        SharedVaultToolGroups(groups = groups, message = warning, enabled = !busy, onSelectTool = onSelectTool)
+    SharedPageNavigation(onBack = onBack, strings = navigation) {
+        Column(
+            modifier = Modifier.fillMaxSize().background(ForestPalette.backgroundDeep)
+                .verticalScroll(rememberScrollState()).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text(text = title, style = ForestType.title, color = ForestPalette.textPrimary)
+            Text(text = description, style = ForestType.body, color = ForestPalette.textSecondary)
+            if (busy) LinearProgressIndicator()
+            SharedVaultToolGroups(groups = groups, message = warning, enabled = !busy, onSelectTool = onSelectTool)
+        }
     }
 }

@@ -166,10 +166,15 @@ class DialogImeTest(unittest.TestCase):
         self.assertEqual("ScrollView", dialog.tag,
                          "the entry form must stay scrollable so Save/Cancel remain reachable")
 
-    def test_password_dialog_resizes_with_the_ime(self):
-        text = read(KOTLIN_APP / "Dialogs/PasswordEntryDialog.kt")
-        self.assertIn("ActivityContentInsets.installDialog(", text)
-        self.assertNotIn("SOFT_INPUT_ADJUST_RESIZE", text)
+    def test_password_prompt_is_the_shared_compose_dialog(self):
+        # The AppCompat password dialog is gone. What replaced it is a Compose host, so the prompt
+        # follows the keyboard through Compose's insets instead of a window soft-input flag.
+        self.assertFalse((KOTLIN_APP / "Dialogs/PasswordEntryDialog.kt").exists())
+        self.assertFalse((LAYOUTS / "dialog_password_entry.xml").exists())
+        views = (ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt").read_text()
+        self.assertIn("class EncryptedExportComposeView(", views)
+        self.assertIn("class EncryptedRestorePasswordComposeView(", views)
+        self.assertNotIn("SOFT_INPUT_ADJUST_RESIZE", views)
 
 
 if __name__ == "__main__":

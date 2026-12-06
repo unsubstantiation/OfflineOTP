@@ -1,0 +1,282 @@
+# Layout and UI consistency audit — 2026-11-20
+
+Read at `29343ac` (merge of PR #204) on branch `arena/04671a6d-offlineotp`; F1's deletions landed
+on that branch afterwards. This page records
+where the three builds still render *different* layout and UI for the same feature, and what it
+costs to converge each one on the shared Compose surface. It is an inventory plus an ordered plan,
+not a status report; see [shared-ui-migration-status.md](shared-ui-migration-status.md) for what
+already moved.
+
+Method: source inspection only (`app/src/main`, `ui/src/androidMain`, `ui/src/jvmHostMain`,
+`desktop-compose/src/main`, `ui-foundation/src/commonMain`, `ui-foundation/src/iosMain`,
+`ios/App/Sources`, `ui-contract`). "Hidden at runtime" claims come from visibility calls in code,
+not from screenshots or a device run. No Gradle/Xcode build was available, so host wiring is
+verified textually, and the Kotlin sandbox (`scripts/kotlin-sandbox/run.sh`) is the only compiler
+check.
+
+## 1. What renders what
+
+| Surface | Android | Desktop | iOS | Body actually shared? |
+| --- | --- | --- | --- | --- |
+| Unlocked vault | `VaultComposeView` (`ui/src/androidMain/.../vault/VaultComposeView.kt`, 520) mounted into `R.id.cardList` of `activity_main.xml`, inside a native shell that is hidden at runtime (see F1) | `VaultContent` (`ComposeMain.kt`) → `VaultScreen.kt` (`ui/src/jvmHostMain`, 122) | `PortableVaultScreen` (`ui-foundation/src/commonMain`, 266) via `PortableVaultViewController` (1205) | Yes in parts: both pages compose the same `SharedVault*` components (`SharedVaultComponents.kt`, 608). Two hand-written page compositions (F8). |
+| Add / edit entry | `VaultComposeView.showEntryEditor` | `ManualEntryDialog.kt` adapter | `SharedManualEntryDialog` | Yes — one form (`SharedManualEntryDialog`), Android reaches it through the vault host. |
+| Settings | `SettingsActivity` (1908) inflating `activity_container.xml` + `content_settings.xml`, hosting `SettingsOverviewComposeView` | No page: `VaultToolsBar` menu entries open dialogs | `PortableSurfaceDialog` page from `PortableSurfaceCatalog` | Frame differs, catalogue differs (F2, F3). |
+| Backups / import-export | `BackupActivity` (882) inflating `content_backup.xml` | dialogs | `PortableSurfaceDialog` page | Frame differs, catalogue differs (F2, F3). |
+| Unlock | `AuthenticateActivity` (436) inflating `content_authenticate.xml` (79), hosting `SharedAuthenticationScreen` (34, a bare column) | `DesktopUnlockContent` → `SharedUnlockScreen` (164) | `SharedUnlockScreen` | **No** (F4). |
+| About | `AboutActivity` → `AboutScreenComposeView` (own back row + `AboutContent`) | `AboutDialog` | `AboutDialog` (two call sites) | Frame differs (F5). |
+| Hardware keys | `HardwareKeyActivity` (536) / `HardwareUnlockActivity`, dialogs from `ComposeDialogViews.kt` (1969) | `HardwareEnrollmentDialog`, `HardwareUnlockDialog`, `HardwareCopyDialog` | `HardwareTransportDialog` | Partly (F9). |
+
+## 2. Findings
+
+### F1 — The Android main screen is a native shell that is hidden and still driven
+
+`MainActivity` (3525 lines) keeps the whole pre-Compose screen in `activity_main.xml` (125 lines)
+and hides it at startup:
+
+```
+// app/.../Activities/MainActivity.kt:721-730
+// These views are retained only as compatibility engines; shared Compose owns the screen.
+speedDial?.close()
+setSpeedDialAccessibility(false)
+findViewById<DrawerLayout>(R.id.drawer_layout)?.setDrawerLockMode(LOCK_MODE_LOCKED_CLOSED)
+findViewById<View>(R.id.main_app_bar)?.visibility = View.GONE      // toolbar + progress + TabLayout
+findViewById<View>(R.id.speedDialScroll)?.visibility = View.GONE
+findViewById<View>(R.id.speedDialOverlay)?.visibility = View.GONE
+findViewById<View>(R.id.speedDial)?.visibility = View.GONE
+findViewById<View>(R.id.fab_main_layout)?.visibility = View.GONE
+```
+
+The activity still reads and writes them: `entry_categories` 8 references (including
+`getTabAt(category.ordinal)?.select()` at 2012, 2074, 2216, 2378, 2456, 2640), `speedDial` 15,
+`drawer_layout` 2, `emptyListView` 3 (forced `GONE` at 3501), `progressBar` 4, `cardList` 6,
+`setFilterString` 8. Supporting XML that exists only for these views:
+
+| File | Lines | Status |
+| --- | --- | --- |
+| `app/src/main/res/layout/activity_main.xml` | 125 | inflated, contents hidden |
+| `app/src/main/res/layout/component_tags.xml` | 52 | `<include>`d at `activity_main.xml:85`, hidden with the app bar |
+| `app/src/main/res/menu/menu_main.xml` | 93 | menu of the hidden toolbar |
+| `app/src/main/res/menu/menu_fab.xml` | 58 | hidden speed dial |
+| `app/src/main/res/menu/menu_popup.xml` | 47 | controller popup path |
+
+Two device tests and their sandbox mirrors assert on those invisible views:
+`MainActivityAccessibilityDeviceTest` (app bar / speed dial / overlay) and
+`AddEntryMenuDeviceTest` (`R.id.speedDial`, `R.id.speedDialOverlay`), mirrored in
+`scripts/kotlin-sandbox/Checks.kt`. So the repository currently pins the visibility of UI the user
+never sees, and a future flip of one of those `GONE` lines would put two toolbars on screen.
+
+Impact: ~200 lines of dead layout/menu XML plus a few hundred lines of code and test that exist to
+keep it breathing; the single largest consistency liability on Android.
+
+**Landed on this branch.** `activity_main.xml` is now one `FrameLayout` (`@+id/cardList`) holding
+the Compose host; `component_tags.xml`, `menu_main.xml` and `menu_fab.xml` are deleted; the toolbar,
+tab strip, drawer, speed dial, progress bar and empty-list views and the code that drove them are
+gone from `MainActivity` (3525 → 2947 lines), with category selection, search and tag filtering
+driven by the model instead. `MainActivityAccessibilityDeviceTest` now asserts the frame holds one
+accessible Compose host and nothing else, and `AddEntryMenuDeviceTest` — which drove the hidden
+speed dial into the retired native editor — is deleted; the size and validation limits it covered
+are pinned by `PortableInputBounds` and its tests. `VaultToolsComposeView` went with the menu that
+opened it. Newly dormant names are classified in `scripts/tests/test_unreferenced_strings.py`.
+
+### F2 — Secondary screens use three different frames
+
+* Android: full-screen **page** — a stub layout (`content_settings.xml`, `content_backup.xml`,
+  `content_authenticate.xml`) inside `activity_container.xml`, with `SharedPageNavigation` +
+  `SharedFeedbackPage` chrome added inside `ComposeDialogViews.kt`.
+* iOS: **sheet-style dialog** — every secondary surface is emitted from
+  `PortableVaultViewController`'s `PortableSurfaceDialog` routing (`"about"`, tool keys, payload
+  import).
+* Desktop: **no page at all** — `VaultToolsBar` opens a stack of independent dialogs from
+  `ComposeMain.kt`; there is no settings or backups screen to navigate back from.
+
+Same feature, three different navigation models, three different back/dismiss conventions.
+
+### F3 — Four settings/backup catalogues, three vocabularies
+
+| Host | Catalogue source | Item keys |
+| --- | --- | --- |
+| Android + desktop (tool bar / tools dialog) | `VaultTool` enum, `ui-model/src/jvmHostMain/.../vault/VaultTools.kt` (27 tools, three groups), rendered by `VaultToolsBar` (`ui/src/jvmHostMain`) on desktop and `SharedVaultToolsDialog` on Android | enum names: `EXPORT_ENCRYPTED`, `RESTORE_ENCRYPTED`, `HARDWARE_COPY`, `SEARCH_FIELDS`, `CARD_LAYOUT`, `EXPORT_PREFERENCES`, … |
+| iOS | `ui-contract` `VaultSettingsCatalog` (`VaultSettingsSurfaces.kt`) — `settings()` 16 rows, `backups()` 16 rows, plus `toolGroups()` | `biometric`, `autoLock`, `cardLayout`, `searchIncludes`, `hideIssuer`, `hardwareSeedCopy`, `qrCamera`, `csvExport`, `fairEmailExport`, … |
+| Android settings page | `SettingsActivity.publishSettingsOverview` builds four `PortableToolGroup`s inline (30 `PortableToolItem(` sites) | `authentication`, `encryption`, `biometricUnlock`, `panicActions`, `screenPrivacy`, `inputProtection`, `revealTimeout`, `language`, `themeMode`, `blackAuto`, … |
+| Android backups page | `BackupActivity` builds three items inline | `backup`, `format:ENCRYPTED`, `format:PLAIN`, `restore` |
+
+`PortableSurfaceCatalog` / `PortableSurfaceState` are referenced only from `ui-contract`, the iOS
+host and `ui-model` tests; `VaultTool` is referenced only from `ui-model`, `VaultToolsBar` and the
+Android tools dialog. The Android *pages* read neither. Consequences:
+
+* a tool exists on one build only if each list remembers to carry it. Against `VaultTool`, iOS has
+  no row for `hardwareCopy`, `exportEncrypted` or `restoreEncrypted`; against the iOS catalogue,
+  the A/D `VaultTool` has no `info` (entry count), `info2` (folder path), `hideIssuer`,
+  `hardwareSeedCopy`, `qrCamera` or `qrImageFromTools` row;
+* the Android settings page is an **app-preferences page** (security of the app, appearance,
+  backup policy, special features) while the iOS `settings()` page is a **vault-operations page**
+  (auto-lock, card layout, search fields, hardware enrollment, storage location, about). Overlap
+  happens under different keys — Android's `display` is iOS's `cardLayout`, `search` is
+  `searchIncludes`, `storage` is `storageLocation`, `exportPreferences` is `prefsExport` — and each
+  page carries a dozen rows the other has never had: Android-only `language`, `themeMode`,
+  `blackAuto`, `theme`, `vaultBehavior`, `tagBehavior`, `singleTap`, `doubleTap`, `panicActions`,
+  `screenPrivacy`, `inputProtection`, `revealTimeout`, `backupBroadcasts`,
+  `separateBackupPassword`, `backupPasswordSource`, `autoBackupMode`, `backupFiles`,
+  `backupRetention`, `backupFolder`, `specialFeatures`, `resetKeyStore`; iOS-only `biometric`,
+  `hardwareSeedCopy`, `info`/`info2`, `hideIssuer`. On iOS the vault operations sit in the same
+  page; on Android they sit in the tools dialog and the backups page; on desktop they sit in the
+  tools bar;
+* ordering, grouping and section titles drift independently: four sections on iOS, four groups on
+  the Android page with different names and members, three groups for `VaultTool`;
+* a string-presence census of the 31 catalog keys inside each host tree is **not** evidence of a
+  missing feature — Android dispatches many of the same operations through `VaultActions` lambdas
+  (`onExportEncrypted`, `onExportPreferences`, `onExportArchives`, `onExportPasswords`,
+  `onExportEmail`) under different names. The divergence is real in the *catalogue*, not proven in
+  the *behaviour*.
+
+Convergence: define two shared pages in `ui-contract` — Settings (preferences, with per-platform
+availability predicates for Android-only rows) and Backups (vault operations) — render both through
+one page body on all three hosts, and keep `VaultTool` only as the A/D `VaultActions` dispatch
+table whose keys match the catalogue keys so there is one vocabulary from model to UI.
+
+### F4 — Unlock is two different screens
+
+`SharedAuthenticationScreen` (34 lines) is a plain scrolling column — title, message, the host's
+credential input, status line, action buttons — used only by Android in `content_authenticate.xml`.
+Desktop and iOS render `SharedUnlockScreen` (164 lines): card, product mark, error banner,
+create-vault and restore links, hardware/biometric actions. The Android unlock therefore has
+different hierarchy and no create-vault/restore affordances in the shared layout (they live in the
+native activity/host).
+
+### F5 — About is a page on Android and a tabbed dialog elsewhere
+
+`AboutActivity` mounts `AboutScreenComposeView`, which adds its own back row around the shared
+`AboutContent`; desktop (`ComposeMain.kt:226`) and iOS (`AboutViewController.kt:24`,
+`PortableVaultViewController.kt:179`) call `AboutDialog`. Same content, different container and
+different dismissal gesture.
+
+### F6 — Native dialogs and layouts with no production caller
+
+| File | Lines | Only remaining references |
+| --- | --- | --- |
+| `app/.../Dialogs/ManualEntryDialog.kt` | 656 | static `ManualEntryDialog.dismissActive()` at `AndroidVaultController.kt:1188`; `AddEntryMenuDeviceTest`; `scripts/kotlin-sandbox/Checks.kt` |
+| `app/src/main/res/layout/dialog_manual_entry.xml` | 420 | that dialog |
+| `app/.../Dialogs/PasswordEntryDialog.kt` | 177 | `AndroidThemeDeviceTest`; `Checks.kt` (4 test blocks) |
+| `app/src/main/res/layout/dialog_password_entry.xml` | 71 | that dialog |
+| `app/.../Dialogs/HideableDialog.kt` | 50 | `Checks.kt` import only |
+| `app/src/main/res/layout/dialog_dont_show_again.xml` | 39 | that dialog |
+| `app/.../Dialogs/TagsDialog.kt` | 125 | `Checks.kt` (5 call sites); production uses the shared `ui.vault.TagsDialog` through `activeTagsDialog: ComposeDialogHost` |
+
+The add/edit entry form in production is the shared one (`VaultComposeView.showEntryEditor` —
+"Uses the same form and draft validation as desktop"), so these files are pure legacy. Note that
+`scripts/kotlin-sandbox/Checks.kt` (9745 lines) mirrors the device suite and still contains ~47
+references to them; those blocks must be rewritten against the shared surface, not deleted, if
+they cover security behaviour (credential clearing, concealment).
+
+### F7 — A dead shared screen
+
+`ui-foundation/src/commonMain/.../ui/intro/SharedIntroScreen.kt` (301 lines) has **zero**
+references in Kotlin or Swift; the five-step setup wizard replaced it. Dead shared code is worse
+than dead host code because it looks canonical.
+
+### F8 — Two vault-page compositions over one component set
+
+`VaultScreen.kt` (Android + desktop, `jvmHostMain`, 122) and `PortableVaultScreen.kt` (iOS,
+`commonMain`, 266) both build the page from `SharedVaultScaffold`, `SharedVaultTopBar`,
+`SharedVaultGlobalProgressBar`, `SharedVaultToolsBar`, `SharedVaultFilterHeader`,
+`SharedVaultCategoryBar`, `SharedVaultTagBar`, `SharedVaultSearchField`, `SharedVaultSortBar`,
+`SharedVaultList`, `SharedVaultEmptyState`, `SharedVaultRenderedCard`. Their deltas, all
+observable:
+
+| Aspect | `VaultScreen` (A+D) | `PortableVaultScreen` (iOS) |
+| --- | --- | --- |
+| Scaffold background | `ForestPalette.backgroundDeep` | `ForestPalette.background` |
+| Empty-state centering | centered | `centerEmpty = false` |
+| Top bar padding | 16 / 10 dp | 12 / 8 dp |
+| Filter header padding | 16 dp | 12 dp |
+| Top-bar actions | lock only (plus tools bar) | lock, plus add/sort/backups/settings fallbacks when `toolGroups` is empty |
+| Count label | host `countLabel` string | `${label} (${count})` built in the page |
+| Card content | `vaultCardContent(...)` adapter in `VaultComponents.kt` | inline `SharedVaultRenderedCard` call |
+
+Because the two pages are maintained separately, any change to the shared list/filter behaviour has
+to be made twice. Convergence: one composition in `commonMain` taking a state + strings + actions
+(structurally `PortableVaultScreen`'s shape), with `VaultScreen` becoming a thin adapter that maps
+`VaultUiState`/`VaultActions` onto it.
+
+### F9 — Shared dialogs adopted by only one side of the split
+
+* `ConfirmedSecretPreferenceDialog` (shared, `credentialInput` slot) is used only by Android,
+  which passes a **native** `component_password.xml` field into the slot; desktop has its own
+  enrollment/change-password dialogs.
+* `HardwareEnrollmentDialog`/`HardwareUnlockDialog`/`HardwareCopyDialog` are Android+desktop only;
+  iOS routes hardware through `HardwareTransportDialog`. `HardwareOath{Delete,Rename}Dialog` and
+  the OATH dialogs are Android-only.
+* `SharedVaultToolsScreen` (page of groups) vs `SharedVaultToolsDialog` (Android dialog) vs
+  `SharedVaultToolsBar` (desktop dropdown) are three presentations of one catalogue.
+
+None of these is a bug on its own; together they are why "the same feature" looks different per
+build. The target state is one row model (F3) with one page presentation, and host-specific only
+where the platform forces it (native credential entry, native file pickers).
+
+## 3. Ordered convergence plan
+
+Each slice is independently shippable and verifiable with the sandbox (`scripts/kotlin-sandbox/run.sh`)
+plus `PYTHONPATH=/tmp/deps python3 -m pytest scripts/tests -q`.
+
+1. ~~**Delete the hidden Android shell (F1).**~~ Done on this branch; see the note under F1. The
+   acceptance it was written against holds: no `R.id.speedDial*`, `main_app_bar`, `drawer_layout`,
+   `entry_categories` or `menu_*` references remain, the device test describes the shared frame,
+   and `scripts/tests` is green.
+
+   Two gaps this slice exposed, both pre-existing and pinned by guards rather than hidden:
+   Android has no hardware-unlock enrollment/removal/copy path at all (so the shared tools bar
+   cannot offer those rows there), and the Android frame no longer carries the
+   "timestamp backup filenames: on/off" label that the deleted tools dialog formatted, because the
+   shared bar shows `compose_backup_timestamp`. Both belong to the catalogue work in step 3.
+2. **Retire the dead legacy dialogs and layouts (F6, F7).** *Landed, with one correction:* two of
+   the three dialog classes were dead, not all three — `Dialogs/TagsDialog.kt` is still called by
+   `Dialogs/ManualEntryDialog.kt` on Android and stays. Deleted: `Dialogs/PasswordEntryDialog.kt`,
+   `Dialogs/HideableDialog.kt`, their `dialog_password_entry.xml` and `dialog_dont_show_again.xml`
+   layouts, `component_frame.xml`, `SharedIntroScreen.kt`, the sandbox checks and run.sh entries
+   that existed only for them, and three string names that lost their last reader. The
+   credential-clearing assertion moved to the shared export dialog, and the insets/IME contracts
+   moved to the Compose prompts (see the migration log).
+3. **One settings/backup row model (F3).** *Landed: the inventory and the hosts' agreement with
+   it.* `VaultSurfaceCatalogue` (`ui-contract`) lists every settings, backups and tools row once, in
+   display order, as `VaultSurfaceRow(key, page, section, hosts)`; the key is the identifier each
+   host's dispatch already answers, so no translation table sits between the inventory and a
+   handler, and the two vocabularies (Android's `backup`, the JVM's `EXPORT_ENCRYPTED`, …) are
+   recorded side by side instead of being renamed into one. The Android settings page and backups
+   page now take their section order and row order *from* the inventory (they supply words, values,
+   enabled state and dispatch), and `scripts/tests/test_vault_surface_catalogue.py` asserts that the
+   iOS pages, the Android pages, the Android dispatch handlers and the `VaultTool` enum each match
+   the inventory exactly — a row added to one build and forgotten on another, an invented key, or a
+   row with no handler fails there. *Still open:* the desktop tool list is only compared, not built,
+   from the inventory; rows are still constructed per host (`items["key"] = PortableToolItem(…)`),
+   which is what the shared page body in step 4 removes.
+4. **One secondary-surface frame (F2, F5).** Desktop and Android render the shared page body
+   (`SharedVaultToolsScreen` + `SharedPageNavigation`); iOS keeps its sheet but uses the same body
+   composable. About becomes `AboutContent` inside that frame everywhere. *Partly landed:* the body
+   accepts an optional `onBack` and draws the shared navigation, and desktop now opens a real
+   settings page over the vault through it (`VaultSecondaryPage.SETTINGS`, rows and order from the
+   inventory), and desktop opens the same body for the backups sections while Android answers the
+   one `VaultTool.BACKUPS` row with its existing `BackupActivity`; the inventory also records which
+   rows navigate (`VaultSurfaceCatalogue.NAVIGATION`) so no page draws its own way in. *Also landed:*
+   the body now owns the frame on every host — Android's two page hosts hand their `onBack` and
+   navigation words to `SharedVaultToolsScreen`/`SharedBackupScreen` instead of drawing
+   `SharedPageNavigation` themselves. Remaining: Android still *hosts* each page in its own activity
+   (Settings, Backups, About, hardware keys); folding those into `MainActivity`'s one frame means
+   moving thirty settings handlers and the backup flows, and is deliberately left open.
+5. **One vault page composition (F8).** *Already true:* Android's `VaultComposeView` renders the
+   same `VaultScreen` desktop calls, through `VaultScreenHost`, with the one `VaultAppearance`; there
+   is no second composition left. About (F5) is likewise one `AboutContent` on all three builds.
+6. **Unlock (F4).** Replace `SharedAuthenticationScreen` with `SharedUnlockScreen` plus a host
+   `credentialInput` slot, so Android's native field is the only host-specific part.
+
+Steps 1–2 are pure deletion and can land without design decisions. Steps 3–6 change what the user
+sees and should land one at a time with a screenshot check per platform.
+
+## 4. Not verified
+
+* No device or desktop run: all "hidden", "identical" and "divergent" claims come from reading the
+  visibility calls and composable arguments. `activity_main.xml` being fully covered by the Compose
+  view at every window size was inferred from the `GONE` calls, not observed.
+* The settings-key census in F3 measures literal key strings; host-specific routing by lambda means
+  a key absent from a host tree may still be reachable there. Only the catalogue lists are compared.
+* iOS frames (`SharedUnlockScreen`, `PortableSurfaceDialog`) were read from Kotlin; the Swift
+  wrapper's presentation style (sheet vs full screen) was not confirmed.
