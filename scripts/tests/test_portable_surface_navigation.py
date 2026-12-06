@@ -203,7 +203,7 @@ class PortableSurfaceNavigationTest(unittest.TestCase):
 
     def test_apple_navigation_uses_shared_state_and_effect_plan_before_publication(self):
         host = (ROOT / 'ios/App/Sources/ComposeVaultHost.swift').read_text()
-        self.assertIn('private let controller = PortableVaultController()', host)
+        self.assertIn('private let controller = VaultHostWording.shared.assignController(to: PortableVaultController())', host)
         self.assertIn('private var surfaceNavigation: PortableSurfaceNavigation { controller.navigation }', host)
         self.assertNotIn('surfaceEpoch = store.generation', host)
         self.assertNotIn('surfaceKey = key', host)

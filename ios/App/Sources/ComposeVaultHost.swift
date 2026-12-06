@@ -60,11 +60,13 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
     private var sessionChanges: AnyCancellable?
     private var toast: String = ""
     private var toastExpiry: Date = .distantPast
-    private let controller = PortableVaultController()
+    // Every catalogue comes from one assignment, so a surface the contract builds cannot render
+    // English by omission. See VaultHostWording in the contract.
+    private let controller = VaultHostWording.shared.assignController(to: PortableVaultController())
     private var surfaceNavigation: PortableSurfaceNavigation { controller.navigation }
-    private let preferenceSurfaces = VaultPreferenceSurfaces()
-    private let operationSurfaces = VaultOperationSurfaces()
-    private let settingsSurfaces = VaultSettingsSurfaces()
+    private let preferenceSurfaces = VaultHostWording.shared.assignPreferences(to: VaultPreferenceSurfaces())
+    private let operationSurfaces = VaultHostWording.shared.assignOperations(to: VaultOperationSurfaces())
+    private let settingsSurfaces = VaultHostWording.shared.assignSettings(to: VaultSettingsSurfaces())
     private var surfaceKey: String { surfaceNavigation.key }
     private var draft: [String: String] {
         get { controller.draftSnapshot() }

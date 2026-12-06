@@ -2,8 +2,10 @@
 
 The contract has eight catalogues a host can assign (`VaultControllerStrings` 139 members,
 `PortableAutomaticBackupStrings`, `PortableCardStrings`, `PortableEmptyStateStrings`,
-`VaultLinScpStrings`, `VaultOperationStrings`, `VaultPreferenceStrings`, `VaultSettingsStrings`) and
-**no host assigns one**:
+`VaultLinScpStrings`, `VaultOperationStrings`, `VaultPreferenceStrings`, `VaultSettingsStrings`).
+**The phone assigns all eight now**, through one object (`VaultHostWording` in the contract), which is
+what the first test below holds; the rest of this page records what that leaves — the sentences still
+spelled in Swift:
 the phone still builds its words in Swift, inside `ComposeVaultHost` (220 multi-word literals),
 `VaultStore` (81) and five smaller files, for 349 in all, with no `NSLocalizedString` and no `.lproj`
 anywhere in `ios/`. That is the largest single gap in the audit and the only one whose real proof is an
@@ -91,6 +93,23 @@ class IosStringSurfaceTest(unittest.TestCase):
         self.assertLessEqual(len(duplicated), DUPLICATED_SENTENCES,
                              "another sentence is now written in Swift and in a catalogue: %s"
                              % sorted(duplicated)[:3])
+
+    def test_the_ios_host_assigns_every_catalogue_through_the_one_object(self):
+        host = (SOURCES / "ComposeVaultHost.swift").read_text(encoding="utf-8")
+        for call in ("assignController(to: PortableVaultController())",
+                     "assignPreferences(to: VaultPreferenceSurfaces())",
+                     "assignOperations(to: VaultOperationSurfaces())",
+                     "assignSettings(to: VaultSettingsSurfaces())"):
+            self.assertIn("VaultHostWording.shared." + call, host, call)
+        # The surfaces may only be constructed as the argument of that assignment: a bare
+        # `VaultPreferenceSurfaces()` would render the English defaults again.
+        for factory in ("PortableVaultController()", "VaultPreferenceSurfaces()",
+                        "VaultOperationSurfaces()", "VaultSettingsSurfaces()"):
+            self.assertEqual(1, host.count(factory), factory)
+        wording = (CONTRACT / "VaultHostWording.kt").read_text(encoding="utf-8")
+        for field in ("surface", "controller", "assignController", "assignPreferences",
+                      "assignOperations", "assignSettings"):
+            self.assertIn(field, wording, field)
 
     def test_the_catalogues_the_seam_would_consume_exist(self):
         # If a chunk moves one of these, this guard should move with it rather than silently pass.

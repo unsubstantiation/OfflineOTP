@@ -59,7 +59,7 @@ reads, then the proof that keeps either from regressing.
 | # | Chunk | Size | Exit gate here? |
 | --- | --- | --- | --- |
 | C1 | Wire Android's three hardware rows to the page that performs them | small | **landed** |
-| C2 | Give the iPhone its eight catalogues from Kotlin, not Swift | medium | partly — Kotlin readable, no Xcode |
+| C2 | Give the iPhone its eight catalogues from Kotlin, not Swift | medium | **landed** (no Xcode here) |
 | C3 | Name the hosts' action vocabulary in the contract | medium | yes |
 | C4 | Seed `commonTest` for `ui-contract` and `ui-foundation` | medium | work yes, run no (CI) |
 | C5 | Make the Compose catalogue's existing translations reach it | medium | yes, for the reuse; translations are not invented |
@@ -83,3 +83,28 @@ Consequences: the bar shows the same rows on Android as on desktop; the three ca
 `DESKTOP`-only to `JVM`; the reachability guard's known-gap set fell from four callbacks to one
 (`onAutomaticBackup`, which is a settings row by design); and `test_vault_surface_catalogue` now requires
 *every* `VaultTool` to have an Android row. Evidence: Python 1578 (3 skipped, 358 subtests).
+
+### C2 — the iPhone assigns its catalogues (landed)
+
+The first pass called this a Swift mapping problem: 139 controller members, 121 operation members, and
+Kotlin/Native exporting only prefix constructors, so a Swift file would have to spell out every member
+before the one it wanted. The shorter path was to stop writing the mapping in Swift at all. `VaultHostWording`
+in the contract holds the eight catalogues and one assignment per surface, and the phone now builds its
+controller and its three hand-built surfaces through it:
+
+```swift
+private let controller = VaultHostWording.shared.assignController(to: PortableVaultController())
+private let preferenceSurfaces = VaultHostWording.shared.assignPreferences(to: VaultPreferenceSurfaces())
+```
+
+The object is also where a translation starts: `surface` and `controller` are the values every assignment
+reads, so replacing them there reaches every host that assigns through it, and a host with its own
+translated catalogue passes it to `VaultSurfaceStrings.copy(...)`.
+
+`test_ios_string_surface.py` gained the check that matters — each surface may be constructed **once**, as
+the argument of that assignment — because a bare `VaultPreferenceSurfaces()` is exactly how the phone
+rendered English without anything failing. `test_portable_surface_navigation.py` was retargeted to the new
+construction. Evidence: Python 1579.
+
+What this does **not** do: translate anything. The phone still has no `.lproj` and no `NSLocalizedString`;
+what it no longer has is a surface that silently falls back to English because nobody assigned it.
