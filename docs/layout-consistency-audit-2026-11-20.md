@@ -491,7 +491,15 @@ has NFC and not when it does not, masks the typed PIN, shows the reader's progre
 and disables every *action* row while busy (the explanation row stays, which is why the check is
 about action rows); removal describes what it does not touch and carries the reader's failure line.
 
-Still open in this family: `hardwareOath` (read, calculate, rename, delete on the key) and
-`hardwareSeedCopy` (export a seed to the key). Those two carry an account list, a code and a
-rename/delete sub-flow, so they need the account half of the summary; they are the last 29 Swift row
-sites in the hardware family.
+The account half followed in the same slice: `oath(summary)` and `seedCopy(summary)` carry the
+list of accounts the key holds (`label`, `counterBased`, `canRename`), the code and its expiry, the
+rename and delete sub-flows with their typed confirmation words, and the copy picker's candidates.
+Two more sandbox checks pin them: the OATH page lists the key's accounts with the rename command
+refused for an ID the host cannot rename, keeps both confirmation commands disabled until the word
+is typed exactly, names the account in the delete warning, and draws no code row when the code has
+expired; the seed picker shows the empty row when the host filtered everything out, then the picked
+account with consent defaulting to *off* and each transport following its own capability.
+
+With that, **no hardware surface is built in Swift any more**: `hardwareOath`, `hardwareSeedCopy`,
+`hardwareEnroll` and `hardwareRemove` are four calls through one summary, and the iOS host keeps the
+readers, the transports, the FIDO call and the Keychain record.

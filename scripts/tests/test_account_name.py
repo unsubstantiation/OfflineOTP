@@ -122,7 +122,8 @@ class AccountNameGuardTest(unittest.TestCase):
         self.assertIn('type: entry.kind?.rawValue ?? "",', swift,
                       "the Apple picker stopped naming the type the key will hold")
         self.assertIn('private static let hardwareUnnamedAccount = "Unnamed account"', swift)
-        self.assertEqual(2, swift.count("hardwareCopyName(entry)"),
+        # One picker row and one selected-account line, both through the shared naming helper.
+        self.assertEqual(2, swift.count("hardwareCopyName(entry)") + swift.count("hardwareCopyName($0)"),
                          "a seed-export row joins the name itself again")
         self.assertNotIn('entry.issuer + " — " + entry.label', swift)
         # The Apple host's copy for a nameless entry is the phone's `hardware_unnamed` resource.

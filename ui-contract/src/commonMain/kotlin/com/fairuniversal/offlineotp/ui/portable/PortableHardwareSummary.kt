@@ -28,4 +28,50 @@ class PortableHardwareSummary {
 
     /** The whole status the screens end with: the progress line followed by the failure, if any. */
     fun status(): String = transportStatus + message
+
+    // ---- copying one vault account's seed to the key
+
+    /** The vault entry the user picked to copy, or -1 while the picker is showing. */
+    var copyIndex: Int = -1
+    /** The picked entry's display name; empty while the picker is showing. */
+    var copyName: String = ""
+    /** The entries this vault can send to a key, already filtered by the host's own policy. */
+    var copyCandidates: List<PortableHardwareCandidate> = emptyList()
+    /** The OATH password typed for this copy. */
+    var copyPassword: String = ""
+    /** Whether the copied credential should require a touch for each code. */
+    var copyTouch: Boolean = true
+    /** The user's explicit authorization to send this seed to the key. */
+    var copyConsent: Boolean = false
+
+    // ---- the accounts the key is holding
+
+    var oathPassword: String = ""
+    var counterConsent: Boolean = false
+    var accounts: List<PortableHardwareAccount> = emptyList()
+    /** The account whose rename is being confirmed, or -1; the typed names and the typed word. */
+    var renameIndex: Int = -1
+    var renameIssuer: String = ""
+    var renameName: String = ""
+    var renameConfirmation: String = ""
+    /** The account whose deletion is being confirmed, or -1, and the typed word. */
+    var deleteIndex: Int = -1
+    var deleteConfirmation: String = ""
+    /** The calculated code and the word the user must type to rename or delete. */
+    var code: String = ""
 }
+
+/** One vault entry the host may send to a key. */
+class PortableHardwareCandidate(val index: Int, val name: String)
+
+/**
+ * One account the key itself is holding.
+ *
+ * [counterBased] is the key's own report (HOTP advances its counter); [canRename] is whether the
+ * key's ID is canonical enough for the rename command the host implements.
+ */
+class PortableHardwareAccount(
+    val label: String,
+    val counterBased: Boolean,
+    val canRename: Boolean
+)

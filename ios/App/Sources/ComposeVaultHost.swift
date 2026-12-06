@@ -952,71 +952,13 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         case "automaticBackup":
             return controller.automaticBackupSurface(state: automaticBackupState())
         case "hardwareSeedCopy":
-            var rows = [row("hardwareSeedInfo", "Export an OTP seed to a security key", kind: "info",
-                detail: "The seed leaves this vault and is stored on the connected key. No existing ID is overwritten. This does not remove the vault entry. HOTP copies start at the vault counter but will advance independently; avoid using both copies.")]
-            if let index = hardwareCopyIndex, store.entries.indices.contains(index) {
-                let entry = store.entries[index]
-                rows += [row("hardwareSeedSelected", "Selected account", value: hardwareCopyName(entry), kind: "info"),
-                    row("hardwareSeedPassword", "OATH password (not FIDO PIN)", value: draft["hardwareSeedPassword"] ?? "", kind: "secure", enabled: !hardwareBusy),
-                    row("hardwareSeedTouch", "Require touch for codes", value: draft["hardwareSeedTouch"] ?? "true", kind: "toggle", checked: draft["hardwareSeedTouch"] != "false", enabled: !hardwareBusy),
-                    row("hardwareSeedConsent", "I authorize exporting this account's seed to the connected key", value: draft["hardwareSeedConsent"] ?? "false", kind: "toggle", checked: draft["hardwareSeedConsent"] == "true", enabled: !hardwareBusy),
-                    row("hardwareSeedNFC", "Copy seed using NFC", enabled: !hardwareBusy && HardwareNativeOperation.supportsNFC),
-                    row("hardwareSeedUSB", "Copy seed using USB-C", enabled: !hardwareBusy && HardwareNativeOperation.supportsUSBC)]
-            } else {
-                // Same shape as the vault frame above: a multi-line closure that returns nil where it
-                // skips an entry has to say what it returns, or Swift infers a non-optional result.
-                rows += store.entries.enumerated().compactMap { index, entry -> PortableRow? in
-                    guard let kind = entry.kind,
-                          OathCopyPolicy().names(kind: kind.rawValue, digits: Int32(entry.digits),
-                      period: Int64(entry.period), counter: entry.counter, issuer: entry.issuer, account: entry.label) != nil else { return nil }
-                    return row("hardwareSeedSelect:\(index)", hardwareCopyName(entry))
-                }
-                if rows.count == 1 { rows.append(row("hardwareSeedEmpty", "No compatible TOTP/HOTP accounts in this vault.", kind: "info")) }
-            }
-            return surface(key: key, title: "Copy account to security key", sections: [PortableSection(title: "", rows: rows)],
-                confirmLabel: "Done", dismissLabel: "Close / cancel", showConfirm: false,
-                message: hardwareBusy ? "Copying to key… Cancellation cannot undo a completed write." : hardwareTransportStatus + hardwareMessage)
+            return controller.hardwareSeedCopySurface(summary: hardwareSummary())
         case "hardwareEnroll":
             return controller.hardwareEnrollSurface(summary: hardwareSummary())
         case "hardwareRemove":
             return controller.hardwareRemoveSurface(summary: hardwareSummary())
         case "hardwareOath":
-            var rows = [
-                row("hardwareInfo", "OATH accounts on your security key", kind: "info", detail: "Read accounts, then explicitly calculate one code. HOTP advances the key counter and requires consent. Deleting an account requires typed confirmation and OATH password re-entry. No seed export or key reset; vault unchanged."),
-                row("hardwarePassword", "OATH password (if set, enter for each operation)", value: draft["hardwarePassword"] ?? "", kind: "secure", enabled: !hardwareBusy),
-                row("hardwareCounterConsent", "Allow one HOTP calculation to advance the key counter", value: draft["hardwareCounterConsent"] ?? "false", kind: "toggle", checked: draft["hardwareCounterConsent"] == "true", enabled: !hardwareBusy),
-                row("hardwareNFC", "Read with NFC", enabled: !hardwareBusy && HardwareNativeOperation.supportsNFC),
-                row("hardwareUSB", "Read with USB-C", enabled: !hardwareBusy && HardwareNativeOperation.supportsUSBC)]
-            rows += hardwareAccounts.enumerated().map { index, account in
-                row("hardwareCalculate:\(index)", "Calculate: \(account.label)",
-                    enabled: !hardwareBusy, detail: account.counterBased ? "HOTP — advances the key counter" : "Time-based code; may require touch")
-            }
-            rows += hardwareAccounts.enumerated().map { index, account in
-                row("hardwareDeleteSelect:\(index)", "Delete from key: \(account.label)", enabled: !hardwareBusy)
-            }
-            rows += hardwareAccounts.enumerated().map { index, account in
-                row("hardwareRenameSelect:\(index)", "Rename on key: \(account.label)", enabled: !hardwareBusy && account.canRename,
-                    detail: account.canRename ? "Requires OATH rename support (YubiKey 5.3 or later)" : "Noncanonical hardware ID cannot safely use this SDK rename API")
-            }
-            if let selected = draft["hardwareRenameIndex"].flatMap(Int.init), hardwareAccounts.indices.contains(selected) {
-                rows.append(row("hardwareRenameWarning", "Rename \(hardwareAccounts[selected].label) on the key only. Enter full new names; blank issuer removes it. Vault, seed, period and counter unchanged. Existing IDs are refused, never overwritten. A started command may finish after cancellation.", kind: "info"))
-                rows.append(row("hardwareRenameIssuer", "New issuer (optional)", value: draft["hardwareRenameIssuer"] ?? "", kind: "text", enabled: !hardwareBusy))
-                rows.append(row("hardwareRenameName", "New account name", value: draft["hardwareRenameName"] ?? "", kind: "text", enabled: !hardwareBusy))
-                rows.append(row("hardwareRenameConfirmation", "Type RENAME to confirm this account", value: draft["hardwareRenameConfirmation"] ?? "", kind: "text", enabled: !hardwareBusy))
-                rows.append(row("hardwareRenameConfirm", "Rename selected account on key", enabled: !hardwareBusy && draft["hardwareRenameConfirmation"] == "RENAME"))
-            }
-            if let selected = draft["hardwareDeleteIndex"].flatMap(Int.init), hardwareAccounts.indices.contains(selected) {
-                rows.append(row("hardwareDeleteWarning", "Permanently delete \(hardwareAccounts[selected].label) from this key? This cannot be undone. Vault unchanged.", kind: "info"))
-                rows.append(row("hardwareDeleteConfirmation", "Type DELETE to confirm this account", value: draft["hardwareDeleteConfirmation"] ?? "", kind: "text", enabled: !hardwareBusy))
-                rows.append(row("hardwareDeleteConfirm", "Permanently delete selected account", enabled: !hardwareBusy && draft["hardwareDeleteConfirmation"] == "DELETE"))
-            }
-            if let code = hardwareCode, let expires = hardwareCodeExpiry, expires > Date() {
-                rows.append(row("hardwareCode", "Code", value: code, kind: "info"))
-                rows.append(row("hardwareCopy", "Copy code", enabled: !hardwareBusy))
-            }
-            return surface(key: key, title: "Security-key OATH accounts", sections: [PortableSection(title: "", rows: rows)],
-                confirmLabel: "Done", dismissLabel: "Close", showConfirm: false,
-                message: hardwareBusy ? "Waiting for security key… Close to cancel." : hardwareTransportStatus + hardwareMessage)
+            return controller.hardwareOathSurface(summary: hardwareSummary())
         case "editor": return editorSurface()
         case "autoLock":
             return controller.autoLockSurface(currentSeconds: Int64(store.inactivityLockSeconds),
@@ -1206,6 +1148,34 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         summary.fidoPin = draft["hardwareFidoPIN"] ?? ""
         summary.transportStatus = hardwareTransportStatus
         summary.message = hardwareMessage
+        summary.copyIndex = hardwareCopyIndex ?? -1
+        summary.copyName = hardwareCopyIndex.flatMap { store.entries.indices.contains($0) ? store.entries[$0] : nil }
+            .map { hardwareCopyName($0) } ?? ""
+        // Which entries can go to a key is the copy policy's answer, not the screen's.
+        summary.copyCandidates = store.entries.enumerated().compactMap { index, entry -> PortableHardwareCandidate? in
+            guard let kind = entry.kind,
+                  OathCopyPolicy().names(kind: kind.rawValue, digits: Int32(entry.digits),
+                      period: Int64(entry.period), counter: entry.counter, issuer: entry.issuer,
+                      account: entry.label) != nil else { return nil }
+            return PortableHardwareCandidate(index: Int32(index), name: hardwareCopyName(entry))
+        }
+        summary.copyPassword = draft["hardwareSeedPassword"] ?? ""
+        summary.copyTouch = draft["hardwareSeedTouch"] != "false"
+        summary.copyConsent = draft["hardwareSeedConsent"] == "true"
+        summary.oathPassword = draft["hardwarePassword"] ?? ""
+        summary.counterConsent = draft["hardwareCounterConsent"] == "true"
+        summary.accounts = hardwareAccounts.map { account in
+            PortableHardwareAccount(label: account.label, counterBased: account.counterBased,
+                canRename: account.canRename)
+        }
+        summary.renameIndex = draft["hardwareRenameIndex"].flatMap(Int32.init) ?? -1
+        summary.renameIssuer = draft["hardwareRenameIssuer"] ?? ""
+        summary.renameName = draft["hardwareRenameName"] ?? ""
+        summary.renameConfirmation = draft["hardwareRenameConfirmation"] ?? ""
+        summary.deleteIndex = draft["hardwareDeleteIndex"].flatMap(Int32.init) ?? -1
+        summary.deleteConfirmation = draft["hardwareDeleteConfirmation"] ?? ""
+        // A code that has expired is not a code: the host decides, because only it holds the clock.
+        if let code = hardwareCode, let expires = hardwareCodeExpiry, expires > Date() { summary.code = code }
         return summary
     }
 

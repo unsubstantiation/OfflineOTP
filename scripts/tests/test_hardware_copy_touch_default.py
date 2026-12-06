@@ -52,9 +52,16 @@ class HardwareCopyTouchDefaultGuardTest(unittest.TestCase):
 
     def test_the_apple_picker_keeps_the_same_default(self):
         swift = SWIFT_HOST.read_text()
-        self.assertIn('draft["hardwareSeedTouch"] ?? "true"', swift)
+        # The row itself is the contract's now, and its default is the summary's; the host resets the
+        # draft to true when it opens the picker and reads "false" as the only way to opt out.
         self.assertIn('draft["hardwareSeedTouch"] = "true"', swift)
         self.assertIn('draft["hardwareSeedTouch"] != "false"', swift)
+        self.assertIn("summary.copyTouch = draft[\"hardwareSeedTouch\"] != \"false\"", swift)
+        surfaces = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/"
+                           "VaultHardwareSurfaces.kt").read_text()
+        self.assertIn("var copyTouch: Boolean = true", (ROOT / "ui-contract/src/commonMain/kotlin/"
+            "com/fairuniversal/offlineotp/ui/portable/PortableHardwareSummary.kt").read_text())
+        self.assertIn("value = summary.copyTouch.toString(), kind = PortableRow.KIND_TOGGLE", surfaces)
 
 
 if __name__ == "__main__":

@@ -19,5 +19,58 @@ class VaultHardwareStrings {
     val removeAction: String = "Remove local record"
     val done: String = "Done"
     val close: String = "Close / cancel"
+    val closeOnly: String = "Close"
     val cancel: String = "Cancel"
+
+    // ---- copying one vault account's seed to the key
+    val seedTitle: String = "Copy account to security key"
+    val seedInfo: String = "Export an OTP seed to a security key"
+    val seedDetail: String =
+        "The seed leaves this vault and is stored on the connected key. No existing ID is overwritten. " +
+            "This does not remove the vault entry. HOTP copies start at the vault counter but will " +
+            "advance independently; avoid using both copies."
+    val seedSelected: String = "Selected account"
+    val seedPassword: String = "OATH password (not FIDO PIN)"
+    val seedTouch: String = "Require touch for codes"
+    val seedConsent: String = "I authorize exporting this account's seed to the connected key"
+    val seedNfc: String = "Copy seed using NFC"
+    val seedUsb: String = "Copy seed using USB-C"
+    val seedEmpty: String = "No compatible TOTP/HOTP accounts in this vault."
+    val seedBusy: String = "Copying to key… Cancellation cannot undo a completed write."
+
+    // ---- the accounts the key is holding
+    val oathTitle: String = "Security-key OATH accounts"
+    val oathInfo: String = "OATH accounts on your security key"
+    val oathDetail: String =
+        "Read accounts, then explicitly calculate one code. HOTP advances the key counter and requires " +
+            "consent. Deleting an account requires typed confirmation and OATH password re-entry. No seed " +
+            "export or key reset; vault unchanged."
+    val oathPassword: String = "OATH password (if set, enter for each operation)"
+    val oathCounterConsent: String = "Allow one HOTP calculation to advance the key counter"
+    val oathNfc: String = "Read with NFC"
+    val oathUsb: String = "Read with USB-C"
+    fun calculate(label: String): String = "Calculate: $label"
+    val calculateHotpDetail: String = "HOTP — advances the key counter"
+    val calculateTimeDetail: String = "Time-based code; may require touch"
+    fun deleteSelect(label: String): String = "Delete from key: $label"
+    fun renameSelect(label: String): String = "Rename on key: $label"
+    val renameDetail: String = "Requires OATH rename support (YubiKey 5.3 or later)"
+    val renameUnsupportedDetail: String = "Noncanonical hardware ID cannot safely use this SDK rename API"
+    fun renameWarning(label: String): String =
+        "Rename $label on the key only. Enter full new names; blank issuer removes it. Vault, seed, " +
+            "period and counter unchanged. Existing IDs are refused, never overwritten. A started " +
+            "command may finish after cancellation."
+    val renameIssuer: String = "New issuer (optional)"
+    val renameName: String = "New account name"
+    val renameConfirmation: String = "Type RENAME to confirm this account"
+    val renameConfirm: String = "Rename selected account on key"
+    fun deleteWarning(label: String): String =
+        "Permanently delete $label from this key? This cannot be undone. Vault unchanged."
+    val deleteConfirmation: String = "Type DELETE to confirm this account"
+    val deleteConfirm: String = "Permanently delete selected account"
+    val code: String = "Code"
+    val copyCode: String = "Copy code"
+    val oathBusy: String = "Waiting for security key… Close to cancel."
+    val renameWord: String = "RENAME"
+    val deleteWord: String = "DELETE"
 }

@@ -9294,6 +9294,65 @@ fun main() {
             { "busy message: ${busy.message}" })
     }
 
+    check("OATH page lists what the key holds and gates the typed confirmations") {
+        val surfaces = com.fairuniversal.offlineotp.ui.portable.VaultHardwareSurfaces()
+        val summary = com.fairuniversal.offlineotp.ui.portable.PortableHardwareSummary()
+        summary.supportedNfc = true
+        summary.accounts = listOf(
+            com.fairuniversal.offlineotp.ui.portable.PortableHardwareAccount("alice@example.org", false, true),
+            com.fairuniversal.offlineotp.ui.portable.PortableHardwareAccount("bob@example.org", true, false))
+        summary.renameIndex = 0
+        summary.renameConfirmation = "RENAM"
+        val rows = surfaces.oath(summary).sections.flatMap { it.rows }
+        val keys = rows.map { it.key }
+        expect(keys.take(5) == listOf("hardwareInfo", "hardwarePassword", "hardwareCounterConsent",
+            "hardwareNFC", "hardwareUSB"), { "oath header rows: $keys" })
+        expect(keys.contains("hardwareCalculate:1") && keys.contains("hardwareDeleteSelect:1"),
+            { "account rows missing: $keys" })
+        // A key whose ID cannot be renamed safely says so instead of offering the command.
+        val rename = rows.first { it.key == "hardwareRenameSelect:1" }
+        expect(!rename.enabled && rename.detail.contains("Noncanonical"), { "rename gate: ${rename.detail}" })
+        // The rename command stays disabled until the word is typed exactly.
+        expect(!rows.first { it.key == "hardwareRenameConfirm" }.enabled, { "rename confirmed too early" })
+        summary.renameConfirmation = "RENAME"
+        val confirmed = surfaces.oath(summary).sections.flatMap { it.rows }
+        expect(confirmed.first { it.key == "hardwareRenameConfirm" }.enabled, { "typed word ignored" })
+        // A delete confirmation is gated the same way, and its explanation names the account.
+        summary.renameIndex = -1
+        summary.deleteIndex = 1
+        summary.deleteConfirmation = "DELETE"
+        val deleting = surfaces.oath(summary).sections.flatMap { it.rows }
+        expect(deleting.first { it.key == "hardwareDeleteConfirm" }.enabled, { "typed delete word ignored" })
+        expect(deleting.first { it.key == "hardwareDeleteWarning" }.title.contains("bob@example.org"),
+            { "delete warning does not name the account" })
+        // No code, no code row: an expired code is the host's to withhold.
+        expect(!deleting.any { it.key == "hardwareCode" }, { "an expired code was still drawn" })
+    }
+
+    check("Seed copy picks a candidate, or says there is none") {
+        val surfaces = com.fairuniversal.offlineotp.ui.portable.VaultHardwareSurfaces()
+        val summary = com.fairuniversal.offlineotp.ui.portable.PortableHardwareSummary()
+        val picker = surfaces.seedCopy(summary).sections.flatMap { it.rows }
+        expect(picker.map { it.key } == listOf("hardwareSeedInfo", "hardwareSeedEmpty"),
+            { "empty picker rows: ${picker.map { it.key }}" })
+        summary.copyCandidates = listOf(
+            com.fairuniversal.offlineotp.ui.portable.PortableHardwareCandidate(4, "Example: alice"))
+        val listed = surfaces.seedCopy(summary).sections.flatMap { it.rows }
+        expect(listed.map { it.key } == listOf("hardwareSeedInfo", "hardwareSeedSelect:4"),
+            { "picker rows: ${listed.map { it.key }}" })
+        summary.copyIndex = 4
+        summary.copyName = "Example: alice"
+        summary.supportedUsb = true
+        val chosen = surfaces.seedCopy(summary).sections.flatMap { it.rows }
+        expect(chosen.map { it.key } == listOf("hardwareSeedInfo", "hardwareSeedSelected",
+            "hardwareSeedPassword", "hardwareSeedTouch", "hardwareSeedConsent",
+            "hardwareSeedNFC", "hardwareSeedUSB"), { "chosen rows: ${chosen.map { it.key }}" })
+        expect(chosen.first { it.key == "hardwareSeedConsent" }.checked == false,
+            { "consent was pre-granted" })
+        expect(!chosen.first { it.key == "hardwareSeedNFC" }.enabled && chosen.first { it.key == "hardwareSeedUSB" }.enabled,
+            { "transport availability ignored" })
+    }
+
     check("Removing hardware unlock describes what it does not touch") {
         val surfaces = com.fairuniversal.offlineotp.ui.portable.VaultHardwareSurfaces()
         val summary = com.fairuniversal.offlineotp.ui.portable.PortableHardwareSummary()

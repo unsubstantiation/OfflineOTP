@@ -73,4 +73,5 @@ class SwiftBridgeCompileContractsTest(unittest.TestCase):
     def test_the_two_fixed_closures_keep_their_result_types(self):
         host = (SOURCES / "ComposeVaultHost.swift").read_text(encoding="utf-8")
         self.assertIn("let cards: [PortableCard] = indices.compactMap { index -> PortableCard? in", host)
-        self.assertIn("rows += store.entries.enumerated().compactMap { index, entry -> PortableRow? in", host)
+        self.assertIn("summary.copyCandidates = store.entries.enumerated().compactMap "
+                      "{ index, entry -> PortableHardwareCandidate? in", host)

@@ -1011,6 +1011,13 @@ class PortableVaultController {
     fun hardwareRemoveSurface(summary: PortableHardwareSummary): PortableSurfaceState =
         hardware().remove(summary)
 
+    /** The two hardware surfaces that move OATH material between the vault and the key. */
+    fun hardwareOathSurface(summary: PortableHardwareSummary): PortableSurfaceState =
+        hardware().oath(summary)
+
+    fun hardwareSeedCopySurface(summary: PortableHardwareSummary): PortableSurfaceState =
+        hardware().seedCopy(summary)
+
     fun copySelectSurface(summary: PortableEntrySummary): PortableSurfaceState =
         withSubmissionState(operations().copySelect(summary))
 

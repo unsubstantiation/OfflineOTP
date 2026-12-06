@@ -103,9 +103,16 @@ class IosKotlinCutoverTest(unittest.TestCase):
                       / "PortableVaultController.kt").read_text(encoding="utf-8")
         self.assertIn("fun hardwareEnrollSurface(summary: PortableHardwareSummary)", controller)
         self.assertIn("fun hardwareRemoveSurface(summary: PortableHardwareSummary)", controller)
+        for builder in ("fun seedCopy(summary: PortableHardwareSummary)",
+                        "fun oath(summary: PortableHardwareSummary)"):
+            self.assertIn(builder, surfaces, builder)
+        self.assertIn("fun hardwareOathSurface(summary: PortableHardwareSummary)", controller)
+        self.assertIn("fun hardwareSeedCopySurface(summary: PortableHardwareSummary)", controller)
         host = (APP / "ComposeVaultHost.swift").read_text(encoding="utf-8")
         for call in ("controller.hardwareEnrollSurface(summary: hardwareSummary())",
-                     "controller.hardwareRemoveSurface(summary: hardwareSummary())"):
+                     "controller.hardwareRemoveSurface(summary: hardwareSummary())",
+                     "controller.hardwareOathSurface(summary: hardwareSummary())",
+                     "controller.hardwareSeedCopySurface(summary: hardwareSummary())"):
             self.assertIn(call, host)
         # The two cases are calls: no row, no title and no condition of their own.
         start = host.index('case "hardwareEnroll":')
