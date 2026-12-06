@@ -76,10 +76,7 @@
     <string name="dialog_title_used_tokens">Tokens användning</string>
     <string name="dialog_title_qr_code">QR-kod</string>
     <string name="dialog_title_pin">PIN-kod</string>
-    <string name="dialog_title_enter_password">Ange lösenord</string>
     <string name="dialog_title_auto_time">Automatisk tid</string>
-    <string name="dialog_label_enter_password">Ange lösenord</string>
-    <string name="dialog_label_confirm_password">Bekräfta lösenord</string>
     <string name="dialog_msg_auth">Ange dina enhetsuppgifter för att starta OfflineOTP.</string>
     <string name="dialog_msg_confirm_delete">Är du säker på att du vill ta bort kontot \"%1$s\"?</string>
     <string name="dialog_msg_used_tokens">OfflineOTP kommer att spåra när du använder dina tokens (med hjälp av funktionen \"Tryck på

@@ -76,10 +76,7 @@
     <string name="dialog_title_used_tokens">Użycie tokenów</string>
     <string name="dialog_title_qr_code">Kod QR</string>
     <string name="dialog_title_pin">Kod PIN</string>
-    <string name="dialog_title_enter_password">Wprowadź hasło</string>
     <string name="dialog_title_auto_time">Automatyczny czas</string>
-    <string name="dialog_label_enter_password">Wprowadź hasło</string>
-    <string name="dialog_label_confirm_password">Potwierdź hasło</string>
     <string name="dialog_msg_auth">Podaj swoje dane uwierzytelniające, aby uruchomić OfflineOTP.</string>
     <string name="dialog_msg_confirm_delete">Czy na pewno chcesz usunąć konto „%1$s”?</string>
     <string name="dialog_msg_used_tokens">OfflineOTP będzie śledzić, kiedy użyjesz swoich tokenów (używając funkcji

@@ -228,10 +228,14 @@ plus `PYTHONPATH=/tmp/deps python3 -m pytest scripts/tests -q`.
    cannot offer those rows there), and the Android frame no longer carries the
    "timestamp backup filenames: on/off" label that the deleted tools dialog formatted, because the
    shared bar shows `compose_backup_timestamp`. Both belong to the catalogue work in step 3.
-2. **Retire the dead legacy dialogs and layouts (F6, F7).** Delete the four dialog classes, their
-   three layouts, `component_frame.xml`, and `SharedIntroScreen.kt`; rewrite the `Checks.kt` blocks
-   that covered them so credential-clearing and concealment assertions move to
-   `ConfirmedSecretPreferenceComposeView` / shared entry form.
+2. **Retire the dead legacy dialogs and layouts (F6, F7).** *Landed, with one correction:* two of
+   the three dialog classes were dead, not all three — `Dialogs/TagsDialog.kt` is still called by
+   `Dialogs/ManualEntryDialog.kt` on Android and stays. Deleted: `Dialogs/PasswordEntryDialog.kt`,
+   `Dialogs/HideableDialog.kt`, their `dialog_password_entry.xml` and `dialog_dont_show_again.xml`
+   layouts, `component_frame.xml`, `SharedIntroScreen.kt`, the sandbox checks and run.sh entries
+   that existed only for them, and three string names that lost their last reader. The
+   credential-clearing assertion moved to the shared export dialog, and the insets/IME contracts
+   moved to the Compose prompts (see the migration log).
 3. **One settings/backup row model (F3).** *Landed: the inventory and the hosts' agreement with
    it.* `VaultSurfaceCatalogue` (`ui-contract`) lists every settings, backups and tools row once, in
    display order, as `VaultSurfaceRow(key, page, section, hosts)`; the key is the identifier each

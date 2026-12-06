@@ -76,10 +76,7 @@
     <string name="dialog_title_used_tokens">Използване на токените</string>
     <string name="dialog_title_qr_code">QR код</string>
     <string name="dialog_title_pin">PIN</string>
-    <string name="dialog_title_enter_password">Въведете парола</string>
     <string name="dialog_title_auto_time">Automatic time</string>
-    <string name="dialog_label_enter_password">Въведете парола</string>
-    <string name="dialog_label_confirm_password">Потвърдете паролата</string>
     <string name="dialog_msg_auth">Моля, въведете идентификационните данни на устройството си, за да стартирате OfflineOTP.</string>
     <string name="dialog_msg_confirm_delete">Сигурни ли сте, че искате да премахнете акаунт \"%1$s\"?</string>
     <string name="dialog_msg_used_tokens">OfflineOTP ще проследява, когато използвате токените си (използвайки \"Докоснете, за да

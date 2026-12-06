@@ -76,10 +76,7 @@
     <string name="dialog_title_used_tokens">令牌使用情况</string>
     <string name="dialog_title_qr_code">二维码</string>
     <string name="dialog_title_pin">PIN 码</string>
-    <string name="dialog_title_enter_password">输入密码</string>
     <string name="dialog_title_auto_time">自动确定时间</string>
-    <string name="dialog_label_enter_password">输入密码</string>
-    <string name="dialog_label_confirm_password">确认密码</string>
     <string name="dialog_msg_auth">请输入您的设备凭据以启动 OfflineOTP。</string>
     <string name="dialog_msg_confirm_delete">您确定要删除账户“%1$s”吗？</string>
     <string name="dialog_msg_used_tokens">OfflineOTP 会跟踪您的令牌使用情况（通过 \"点击显示\"功能或复制到剪贴板），以便能够按「最常用」或「最近使用」排序。\n\n此消息将不会再次显示。</string>

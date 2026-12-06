@@ -17,12 +17,14 @@ class AndroidWindowModernizationTest(unittest.TestCase):
     def test_dialogs_own_insets_after_their_content_exists(self):
         manual = (APP / 'Dialogs/ManualEntryDialog.kt').read_text()
         self.assertLess(manual.index('dialog.show()'), manual.index('ActivityContentInsets.installDialog('))
-        password = (APP / 'Dialogs/PasswordEntryDialog.kt').read_text()
-        self.assertIn('override fun onCreate(savedInstanceState: android.os.Bundle?)', password)
-        self.assertLess(password.index('super.onCreate(savedInstanceState)'),
-                        password.index('ActivityContentInsets.installDialog('))
-        for text in (manual, password):
-            self.assertNotIn('SOFT_INPUT_ADJUST_RESIZE', text)
+        self.assertNotIn('SOFT_INPUT_ADJUST_RESIZE', manual)
+        # The AppCompat password dialog is deleted; a backup password now arrives through the shared
+        # Compose prompts, which Compose sizes for the keyboard instead of a window flag.
+        self.assertFalse((APP / 'Dialogs/PasswordEntryDialog.kt').exists())
+        views = (ROOT / 'ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt').read_text()
+        for prompt in ('class EncryptedExportComposeView(', 'class EncryptedRestorePasswordComposeView('):
+            self.assertIn(prompt, views)
+        self.assertNotIn('SOFT_INPUT_ADJUST_RESIZE', views)
         helper = (APP / 'Utilities/ActivityContentInsets.kt').read_text()
         self.assertIn('window.decorView.findViewById<View>(android.R.id.content)', helper)
         self.assertIn('WindowCompat.setDecorFitsSystemWindows(window, false)', helper)

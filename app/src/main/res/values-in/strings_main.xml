@@ -76,10 +76,7 @@
     <string name="dialog_title_used_tokens">Penggunaan token</string>
     <string name="dialog_title_qr_code">Kode QR</string>
     <string name="dialog_title_pin">PIN</string>
-    <string name="dialog_title_enter_password">Masukkan kata sandi</string>
     <string name="dialog_title_auto_time">Waktu otomatis</string>
-    <string name="dialog_label_enter_password">Masukkan kata sandi</string>
-    <string name="dialog_label_confirm_password">Konfirmasi kata sandi</string>
     <string name="dialog_msg_auth">Masukkan kredensial perangkat untuk memulai OfflineOTP.</string>
     <string name="dialog_msg_confirm_delete">Anda yakin ingin menghapus akun \"%1$s\"?</string>
     <string name="dialog_msg_used_tokens">OfflineOTP akan melacak ketika Anda menggunakan token Anda (menggunakan fitur \"Tekan untuk menampilkan\" atau menyalin ke papan klip) untuk bisa mengurutkannya berdasarkan \"Paling sering digunakan\" atau \"Terakhir digunakan.\" \n\nPesan ini tidak akan ditampilkan lagi.</string>

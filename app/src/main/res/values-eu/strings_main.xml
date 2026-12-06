@@ -76,10 +76,7 @@
     <string name="dialog_title_used_tokens">Tokenen erabilera</string>
     <string name="dialog_title_qr_code">QR kodea</string>
     <string name="dialog_title_pin">PIN</string>
-    <string name="dialog_title_enter_password">Pasahitza sartu</string>
     <string name="dialog_title_auto_time">Ordu automatikoa</string>
-    <string name="dialog_label_enter_password">Pasahitza sartu</string>
-    <string name="dialog_label_confirm_password">Pasahitza berretsi</string>
     <string name="dialog_msg_auth">Sartu zure gailuaren kredentzialak OfflineOTP hasteko.</string>
     <string name="dialog_msg_confirm_delete">\"%1$s\" ezabatu nahi duzu?</string>
     <string name="dialog_msg_used_tokens">OfflineOTPk zure tokean noiz erabiltzen dituzun

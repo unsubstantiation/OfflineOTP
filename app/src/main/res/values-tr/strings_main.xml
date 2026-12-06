@@ -76,10 +76,7 @@
     <string name="dialog_title_used_tokens">Token kod kullanımı</string>
     <string name="dialog_title_qr_code">QR Kodu</string>
     <string name="dialog_title_pin">PIN</string>
-    <string name="dialog_title_enter_password">Şifre girin</string>
     <string name="dialog_title_auto_time">Otomatik zaman</string>
-    <string name="dialog_label_enter_password">Şifre Girin</string>
-    <string name="dialog_label_confirm_password">Şifreyi doğrula</string>
     <string name="dialog_msg_auth">Lütfen OfflineOTP\'yi başlatmak için cihaz kimlik bilgilerinizi girin.</string>
     <string name="dialog_msg_confirm_delete">\"%1$s\" Hesabını kaldırmak istiyor musunuz?</string>
     <string name="dialog_msg_used_tokens">OfflineOTP 2fa token kodlarınızı kullanıp kullanmadığınızı

@@ -76,10 +76,7 @@
     <string name="dialog_title_used_tokens">کاربرد توکن</string>
     <string name="dialog_title_qr_code">کد QR</string>
     <string name="dialog_title_pin">پین</string>
-    <string name="dialog_title_enter_password">گذرواژه را وارد کنید</string>
     <string name="dialog_title_auto_time">زمان خودکار</string>
-    <string name="dialog_label_enter_password">گذرواژه را وارد کنید</string>
-    <string name="dialog_label_confirm_password">تایید گذرواژه</string>
     <string name="dialog_msg_auth">برای شروع OfflineOTP لطفا اعتبارنامه دستگاه خود را وارد کنید.</string>
     <string name="dialog_msg_confirm_delete">آیا مطمئن هستید که می‌خواهید حساب «%1$s» را حذف کنید؟</string>
     <string name="dialog_msg_used_tokens">OfflineOTP اینکه چه زمانی شما از توکن هایتان استفاده میکنید را ردیابی خواهد کرد

@@ -7061,3 +7061,33 @@ Python guards; `scripts/kotlin-sandbox/run.sh` was not run.
 Not evidenced: as before, no Kotlin compiler or Android SDK, so `ComposeMain`, the presenter signature change
 and the two new/edited shared files were verified by source review and the Python guards. The edited files are
 listed in `scripts/kotlin-sandbox/run.sh`; the sandbox was not run.
+
+## The last two AppCompat dialogs are deleted
+
+The audit's second slice was the dead dialogs, held back until the catalogue landed. Two of the three were
+dead; the third was not, which is worth recording because the audit note that named all three was wrong:
+
+* `Dialogs/PasswordEntryDialog.kt` — read by nothing in `app/src/main`. An encrypted backup password now
+  arrives through `EncryptedExportComposeView` / `EncryptedRestorePasswordComposeView`, so the AppCompat prompt
+  and its `dialog_password_entry.xml` layout are gone with it. Its behaviour contract survives: the sandbox
+  check that pinned "restoring stays open to a short legacy password, exporting needs the minimum and a
+  matching confirmation" is dropped with the class, but the rule itself is alive in the shared dialogs — the
+  export dialog still requires a non-empty, exactly repeated password, and the restore prompt still accepts
+  any password a historical backup might have been created with.
+* `Dialogs/HideableDialog.kt` — read by nothing either; the Compose `ui-foundation` `HideableDialog` is the one
+  desktop and iOS draw. Its `dialog_dont_show_again.xml` layout went with it.
+* `Dialogs/TagsDialog.kt` — **not** dead: `Dialogs/ManualEntryDialog.kt` still calls it on Android. It stays.
+
+Deleted with them: the AppCompat dialog's four sandbox checks (178 lines of `Checks.kt`), its two run.sh source
+entries, its layout, the "don't show again" layout, and three string names that no longer had a reader
+(`dialog_title_enter_password`, `dialog_label_enter_password`, `dialog_label_confirm_password`, 31 files).
+
+Guards were rewritten to the shared surface rather than dropped: `test_android_window_modernization` and
+`test_carryover_issue_fixes` now assert the AppCompat prompt is gone and that the shared Compose prompts are
+what the insets/IME contracts belong to; `test_secret_state_guards` asserts the shared export dialog clears both
+fields on dismissal; `test_device_test_surface` and `test_secret_state_guards` lost the two layout entries that
+no longer exist; the R stub was regenerated.
+
+Evidence: Python **1577** (3 skipped, 358 subtests — two lower because two layout subtests went with the
+layouts). Not evidenced: no Kotlin compiler, so the rewritten device-test method was checked by source review;
+`scripts/kotlin-sandbox/run.sh` was not run.

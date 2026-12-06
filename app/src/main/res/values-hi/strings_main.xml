@@ -76,10 +76,7 @@
     <string name="dialog_title_used_tokens">टोकन का उपयोग</string>
     <string name="dialog_title_qr_code">क्यूआर कोड</string>
     <string name="dialog_title_pin">पिन</string>
-    <string name="dialog_title_enter_password">अपना पासवोर्ड डाले</string>
     <string name="dialog_title_auto_time">स्वचालित समय</string>
-    <string name="dialog_label_enter_password">अपना पासवोर्ड डाले</string>
-    <string name="dialog_label_confirm_password">पासवर्ड की पुष्टि करें</string>
     <string name="dialog_msg_auth">OfflineOTP शुरू करने के लिए कृपया अपनी यंत्र साख दर्ज करें।</string>
     <string name="dialog_msg_confirm_delete">क्या आप वाकई \"%1$s\" खाता हटाना चाहते हैं?</string>
     <string name="dialog_msg_used_tokens">एंडओटीपी तब ट्रैक करेगा जब आप अपने टोकन(\"प्रकट करने के लिए टैप करें\" फ़ीचर का उपयोग करके या क्लिपबोर्ड पर कॉपी करके) का उपयोग करके उन्हें \"सबसे अधिक उपयोग\" या \"अंतिम उपयोग\" के आधार पर छाँटने में सक्षम होंगे।\n\nयह संदेश फिर से नहीं दिखाया जाएगा।</string>

@@ -1,15 +1,20 @@
 /*
  * Copyright (c) 2026 unsubstantiation (fairuniversal.com)
  *
- * Exercise shared Settings credential adapters and the AppCompat password dialog. In
+ * Exercise shared Settings credential adapters and the AppCompat dialogs that remain. In
  * particular, inspect the window drawable itself: AppCompat's stock drawable is white when a
  * framework AlertDialog loads it without AppCompat's tint manager.
+ *
+ * The AppCompat password prompt this test used to theme is deleted: an encrypted backup password
+ * now arrives through the shared Compose prompts (`EncryptedExportComposeView` /
+ * `EncryptedRestorePasswordComposeView`), which are Compose hosts and are themed by ForestTheme
+ * rather than by an AppCompat window drawable. The protected-input forms below are the Compose
+ * hosts this test can still inspect.
  */
 package com.fairuniversal.offlineotp
 
 import android.app.AlertDialog
 import android.content.Context
-import android.widget.Button
 import android.widget.EditText
 import android.widget.ListView
 import android.widget.TextView
@@ -26,7 +31,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import com.fairuniversal.offlineotp.Activities.IntroScreenActivity
 import com.fairuniversal.offlineotp.Activities.SettingsActivity
-import com.fairuniversal.offlineotp.Dialogs.PasswordEntryDialog
 import com.fairuniversal.offlineotp.Utilities.DatabaseHelper
 import com.fairuniversal.offlineotp.Utilities.SessionCommandResult
 import com.fairuniversal.offlineotp.Utilities.VaultSession
@@ -120,16 +124,6 @@ class AndroidThemeDeviceTest {
                             requireNotNull(alert.getButton(AlertDialog.BUTTON_POSITIVE)), surface)
                     } finally { alert.dismiss() }
 
-                    val prompt = PasswordEntryDialog(activity, PasswordEntryDialog.Mode.ENTER, false, false, null)
-                    prompt.show()
-                    try {
-                        ThemeDeviceTestSupport.assertDialogSurface("AppCompat password prompt", prompt.window, activity)
-                        val input = requireNotNull(prompt.findViewById<EditText>(R.id.passwordInput))
-                        ThemeDeviceTestSupport.assertTextReadable("password prompt input", input, surface)
-                        ThemeDeviceTestSupport.assertTextReadable("password prompt hint", input, surface, hint = true)
-                        ThemeDeviceTestSupport.assertTextReadable("password prompt cancel",
-                            requireNotNull(prompt.findViewById<Button>(R.id.buttonCancel)), surface)
-                    } finally { prompt.dismiss() }
                 }
             }
         } finally {

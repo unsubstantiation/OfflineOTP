@@ -104,8 +104,6 @@ import com.fairuniversal.offlineotp.Utilities.UIHelper
 import com.fairuniversal.offlineotp.View.TagsAdapter
 import com.fairuniversal.offlineotp.View.ThumbnailSelectionAdapter
 import com.fairuniversal.offlineotp.View.AutoFillable.AutoFillableTextInputEditText
-import com.fairuniversal.offlineotp.Dialogs.HideableDialog
-import com.fairuniversal.offlineotp.Dialogs.PasswordEntryDialog
 import com.fairuniversal.offlineotp.Dialogs.TagsDialog
 import com.fairuniversal.offlineotp.Activities.AboutActivity
 import com.fairuniversal.offlineotp.Activities.BaseActivity
@@ -515,31 +513,6 @@ private class FakePasswordInput : TextInputEditText() {
     }
 }
 
-/** Fresh recording widgets for one password dialog construction, served through the lookup hook. */
-private class FakePasswordDialogWidgets {
-    val layout = TextInputLayout()
-    val input = TextInputEditText()
-    val confirm = android.widget.EditText()
-    val warning = android.widget.TextView()
-    val ok = android.widget.Button()
-    val cancel = android.widget.Button()
-
-    init {
-        ok.id = R.id.buttonOk
-        cancel.id = R.id.buttonCancel
-        AppCompatDialog.viewProvider = { id ->
-            when (id) {
-                R.id.passwordInputLayout -> layout
-                R.id.passwordInput -> input
-                R.id.passwordConfirm -> confirm
-                R.id.tooShortWarning -> warning
-                R.id.buttonOk -> ok
-                R.id.buttonCancel -> cancel
-                else -> null
-            }
-        }
-    }
-}
 
 // --- fakes for the background runner checks ----------------------------------------------------
 
@@ -1986,134 +1959,6 @@ fun main() {
         expect(writes == 0, { "opening numeric preferences changed saved value" })
     }
 
-    check("hideable dialog keeps its Java entry points") {
-        val dialog = HideableDialog::class.java
-        expect(!Modifier.isFinal(dialog.modifiers), { "dialog must remain extendable" })
-        dialog.getConstructor(Context::class.java, Int::class.javaPrimitiveType!!, Int::class.javaPrimitiveType!!, Int::class.javaPrimitiveType!!)
-        val show = dialog.getMethod("ShowHidableDialog", Context::class.java, Int::class.javaPrimitiveType!!,
-                Int::class.javaPrimitiveType!!, Int::class.javaPrimitiveType!!)
-        expect(Modifier.isStatic(show.modifiers), { "legacy Java show spelling/static API" })
-        expect(View.OnClickListener::class.java.isAssignableFrom(dialog), { "click listener" })
-        expect(android.widget.CompoundButton.OnCheckedChangeListener::class.java.isAssignableFrom(dialog), { "checkbox listener" })
-    }
-
-    check("password entry dialog keeps its enable rules, editor actions and dismissal flow") {
-        val enterWidgets = FakePasswordDialogWidgets()
-        try {
-            var entered: String? = null
-            val dialog = PasswordEntryDialog(Context(), PasswordEntryDialog.Mode.ENTER, true, false,
-                    PasswordEntryDialog.PasswordEnteredCallback { entered = it })
-
-            expect(dialog.titleResource == R.string.dialog_title_enter_password, { "dialog title changed" })
-            expect(dialog.contentResource == R.layout.dialog_password_entry, { "dialog layout changed" })
-            expect(!enterWidgets.ok.isEnabled, { "OK must start disabled" })
-            expect(enterWidgets.confirm.visibility == View.GONE, { "ENTER mode must hide the confirmation field" })
-            expect(enterWidgets.input.transformationMethod is PasswordTransformationMethod &&
-                    enterWidgets.confirm.transformationMethod is PasswordTransformationMethod,
-                    { "both fields must start masked" })
-            expect(enterWidgets.layout.importantForAccessibilityMode == View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS &&
-                    enterWidgets.confirm.importantForAccessibilityMode == View.IMPORTANT_FOR_ACCESSIBILITY_NO,
-                    { "the accessibility block is not applied to the right views" })
-            expect(enterWidgets.layout.importantForAutofillMode == 0 && enterWidgets.confirm.importantForAutofillMode == 0,
-                    { "autofill must not be blocked when it was not requested" })
-            expect(enterWidgets.warning.text == "text:${R.string.settings_label_short_password}",
-                    { "the short-password warning text changed" })
-
-            // ENTER decrypts an existing file, whose password may be shorter than the policy
-            // minimum (Settings' own password field enforces none), so it must stay submittable.
-            enterWidgets.input.setText("abcde")
-            dialog.onTextChanged("", 0, 0, 0)
-            expect(enterWidgets.warning.visibility == View.GONE && enterWidgets.ok.isEnabled,
-                    { "an existing backup's short password must remain submittable" })
-
-            enterWidgets.input.setText("")
-            dialog.onTextChanged("", 0, 0, 0)
-            expect(!enterWidgets.ok.isEnabled, { "an empty password must keep OK disabled" })
-
-            enterWidgets.input.setText("abcdef")
-            dialog.onTextChanged("", 0, 0, 0)
-            expect(enterWidgets.warning.visibility == View.GONE && enterWidgets.ok.isEnabled,
-                    { "ENTER mode must enable OK at the minimum length" })
-
-            expect(dialog.onEditorAction(enterWidgets.input, EditorInfo.IME_ACTION_DONE, null),
-                    { "the done action must be consumed" })
-            expect(entered == "abcdef", { "OK did not deliver the entered password" })
-            expect(dialog.dismissals == 1, { "OK must dismiss the dialog" })
-
-            // The enter-key release that follows a hardware enter is swallowed, without a second delivery.
-            expect(dialog.onEditorAction(enterWidgets.input, 0, KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_ENTER)),
-                    { "the enter-key release must be consumed" })
-            expect(entered == "abcdef" && dialog.dismissals == 1, { "the enter-key release must be a no-op" })
-
-            // Non-Done IME actions carry a null KeyEvent on soft keyboards and must be ignored
-            // cleanly rather than crashing the UI thread with a NullPointerException.
-            expect(!dialog.onEditorAction(enterWidgets.input, EditorInfo.IME_ACTION_NEXT, null),
-                    { "a non-Done IME action without a KeyEvent must not be consumed or crash" })
-        } finally {
-            AppCompatDialog.viewProvider = null
-        }
-
-        val updateWidgets = FakePasswordDialogWidgets()
-        try {
-            var entered: String? = null
-            var canceled = 0
-            val dialog = PasswordEntryDialog(Context(), PasswordEntryDialog.Mode.UPDATE, false, true,
-                    PasswordEntryDialog.PasswordEnteredCallback { entered = it },
-                    PasswordEntryDialog.PasswordCanceledCallback { canceled++ })
-
-            expect(updateWidgets.confirm.visibility == View.VISIBLE,
-                    { "UPDATE mode must show the confirmation field" })
-            expect(updateWidgets.layout.importantForAutofillMode == View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS &&
-                    updateWidgets.confirm.importantForAutofillMode == View.IMPORTANT_FOR_AUTOFILL_NO,
-                    { "the autofill block is not applied to the right views" })
-            expect(!updateWidgets.ok.isEnabled, { "OK must start disabled" })
-
-            updateWidgets.input.setText("abcdef")
-            updateWidgets.confirm.setText("abcdxf")
-            dialog.onTextChanged("", 0, 0, 0)
-            expect(updateWidgets.warning.visibility == View.GONE && !updateWidgets.ok.isEnabled,
-                    { "a mismatched confirmation must keep OK disabled" })
-
-            updateWidgets.confirm.setText("abcdef")
-            dialog.onTextChanged("", 0, 0, 0)
-            expect(updateWidgets.ok.isEnabled, { "matching inputs must enable OK" })
-
-            updateWidgets.input.setText("abc")
-            updateWidgets.confirm.setText("abc")
-            dialog.onTextChanged("", 0, 0, 0)
-            expect(updateWidgets.warning.visibility == View.VISIBLE && !updateWidgets.ok.isEnabled,
-                    { "matching but short inputs must still warn" })
-
-            updateWidgets.cancel.performClick()
-            expect(dialog.dismissals == 1 && entered == null && canceled == 1,
-                    { "cancel must dismiss without delivering a password and notify its owner" })
-
-            updateWidgets.input.setText("secret1")
-            updateWidgets.confirm.setText("secret1")
-            dialog.onTextChanged("", 0, 0, 0)
-            updateWidgets.ok.performClick()
-            expect(entered == "secret1" && dialog.dismissals == 2 && canceled == 1,
-                    { "OK must deliver the password and dismiss without a cancel callback" })
-
-            // The platform also calls the cancel listener for Back/outside dismissal.
-            val cancelWidgets = FakePasswordDialogWidgets()
-            var systemCanceled = 0
-            val cancelDialog = PasswordEntryDialog(Context(), PasswordEntryDialog.Mode.ENTER, false, false, null,
-                    PasswordEntryDialog.PasswordCanceledCallback { systemCanceled++ })
-            cancelDialog.cancel()
-            expect(systemCanceled == 1,
-                    { "system cancellation did not notify the owner" })
-
-            // The Java code tolerated a missing callback and still dismissed.
-            val widgets = FakePasswordDialogWidgets()
-            val silent = PasswordEntryDialog(Context(), PasswordEntryDialog.Mode.ENTER, false, false, null)
-            widgets.ok.performClick()
-            expect(silent.dismissals == 1, { "a missing callback must still dismiss" })
-        } finally {
-            AppCompatDialog.viewProvider = null
-        }
-    }
-
     check("tag dialog wires the picker and the new-tag flow to the adapter") {
         val context = Context()
         val states = HashMap<String, Boolean?>()
@@ -2177,30 +2022,6 @@ fun main() {
                 .onClick(AlertDialog.Builder.created[3], DialogInterface.BUTTON_POSITIVE)
         expect(tagsAdapter.getTagState("more") == true, { "the new-tag flow must survive missing callables" })
         bare.positiveButtonListener!!.onClick(bare, DialogInterface.BUTTON_POSITIVE)
-    }
-
-    check("the password dialogs and tag picker keep their Java entry points") {
-        val entryDialog = PasswordEntryDialog::class.java
-        expect(Modifier.isPublic(entryDialog.modifiers), { "PasswordEntryDialog is not public" })
-        expect(!Modifier.isFinal(entryDialog.modifiers), { "PasswordEntryDialog must stay extendable" })
-        entryDialog.getConstructor(Context::class.java, PasswordEntryDialog.Mode::class.java,
-                BOOLEAN_TYPE, BOOLEAN_TYPE, PasswordEntryDialog.PasswordEnteredCallback::class.java)
-        expect(PasswordEntryDialog.Mode.values().map { it.name } == listOf("ENTER", "UPDATE"),
-                { "Mode constants changed" })
-        val callback = PasswordEntryDialog.PasswordEnteredCallback::class.java
-        expect(callback.isInterface, { "PasswordEnteredCallback is not an interface" })
-        expectMethod(callback, "void onPasswordEntered(String)")
-        expect(View.OnClickListener::class.java.isAssignableFrom(entryDialog), { "click listener" })
-        expect(TextWatcher::class.java.isAssignableFrom(entryDialog), { "text watcher" })
-        expect(android.widget.TextView.OnEditorActionListener::class.java.isAssignableFrom(entryDialog),
-                { "editor action listener" })
-
-        val tags = TagsDialog::class.java
-        expect(Modifier.isPublic(tags.modifiers) && Modifier.isFinal(tags.modifiers),
-                { "the static-only Java class becomes a final object" })
-        expect(tags.getField("INSTANCE") != null, { "TagsDialog lost its INSTANCE singleton" })
-        expectMethod(tags, "static void show(Context,TagsAdapter,Callable,Callable)")
-
     }
 
     check("the converted vault repository keeps its Java-visible surface and fails closed") {
@@ -6199,32 +6020,6 @@ fun main() {
         expect(entry.getTags() == arrayListOf("new"), { "the entry aliases the caller's tag list: ${entry.getTags()}" })
         entry.destroy()
         hotp.destroy()
-    }
-
-    check("restoring a backup accepts a short legacy password, setting one still needs the minimum") {
-        val enter = PasswordEntryDialog.Mode.ENTER
-        val update = PasswordEntryDialog.Mode.UPDATE
-        // ENTER decrypts an existing file: the password it was created with must be accepted even
-        // below AUTH_MIN_PASSWORD_LENGTH (Settings' own password field enforces no minimum).
-        expect(PasswordEntryDialog.canSubmit(enter, "abc", ""),
-                { "a 3-character backup password cannot be entered" })
-        expect(PasswordEntryDialog.canSubmit(enter, "sixsix", ""),
-                { "a valid backup password was rejected" })
-        expect(!PasswordEntryDialog.canSubmit(enter, "", ""), { "an empty backup password was accepted" })
-        expect(!PasswordEntryDialog.canSubmit(enter, null, null), { "a missing backup password was accepted" })
-
-        // UPDATE creates the password that later protects the file, so it needs the minimum and
-        // matching confirmation.
-        expect(!PasswordEntryDialog.canSubmit(update, "abc", "abc"),
-                { "a new backup password below the minimum was accepted" })
-        expect(PasswordEntryDialog.canSubmit(update, "abcdef", "abcdef"),
-                { "a valid new backup password was rejected" })
-        expect(!PasswordEntryDialog.canSubmit(update, "abcdef", "abcdeg"),
-                { "an unconfirmed new backup password was accepted" })
-        expect(!PasswordEntryDialog.canSubmit(update, "abcdef", ""),
-                { "a new backup password without confirmation was accepted" })
-        expect(!PasswordEntryDialog.canSubmit(update, "", ""),
-                { "an empty new backup password was accepted" })
     }
 
     check("thumbnail search ignores the default locale's case rules") {

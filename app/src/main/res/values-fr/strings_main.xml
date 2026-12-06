@@ -76,10 +76,7 @@
     <string name="dialog_title_used_tokens">Utilisation des jetons</string>
     <string name="dialog_title_qr_code">QR Code</string>
     <string name="dialog_title_pin">Code PIN</string>
-    <string name="dialog_title_enter_password">Saisir le mot de passe</string>
     <string name="dialog_title_auto_time">Heure automatique</string>
-    <string name="dialog_label_enter_password">Saisir le mot de passe</string>
-    <string name="dialog_label_confirm_password">Confirmer le mot de passe</string>
     <string name="dialog_msg_auth">Veuillez entrer les informations d\'identification du périphérique pour démarrer OfflineOTP.</string>
     <string name="dialog_msg_confirm_delete">Êtes-vous sûr(e) de vouloir supprimer le compte \"%1$s\" ?</string>
     <string name="dialog_msg_used_tokens">OfflineOTP suivra votre usage de vos jetons (via la fonction
