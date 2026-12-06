@@ -63,7 +63,7 @@ reads, then the proof that keeps either from regressing.
 | C3 | Name the hosts' action vocabulary in the contract | medium | **landed** |
 | C4 | Seed `commonTest` for `ui-contract` and `ui-foundation` | medium | **landed** (runs in CI) |
 | C5 | Make the Compose catalogue's existing translations reach it | medium | **landed**, for the reuse; the rest needs a translator |
-| C6 | Retire the Android-only tools duplication | small | yes |
+| C6 | Retire the Android-only tools duplication | small | **landed** (the duplicated prompt; the page/bar grouping is C7's) |
 | C7 | Fold Android's secondary pages into one frame | large | work yes, build no |
 | C8 | Clear the dormant and dead names | small | yes |
 
@@ -202,3 +202,33 @@ What is left is the rest of the catalogue: **348 words have no translation anywh
 chunk cannot supply them without inventing text. That is a translator's task, and the guard above is the
 contract they work to — add a value to `values-<lang>/strings_compose.xml` and it is accepted; reuse an
 existing one and provenance is checked. Evidence: Python 1597.
+
+### C6 — one confirmed-secret prompt instead of two (landed)
+
+The layout audit's F9 asked why `ConfirmedSecretPreferenceDialog` is used by Android alone. The answer was
+not that the desktop needs it: the desktop changes the vault password through `PasswordChangeDialog`, which is
+already shared. The Android-only part was that **Android wrote the prompt out twice** — once for the vault
+credentials and once for the separate backup password — with 60-odd identical lines in each: the
+`component_password` inflation, `isSaveEnabled = false` on both fields, the password keyboard type, the
+accessibility and autofill blocking when the settings ask for them,
+`ConfirmedPasswordTransformationHelper.setup`, hiding the layout's own buttons, the host construction, the
+watcher, the wipe on close and the wipe on dismiss. Every one of those had to be edited twice, and the two
+copies had already drifted (one started invalid, the other valid, and they used different validity rules).
+
+There is one `showConfirmedSecretPrompt(title, description, initiallyValid, canConfirm, onSave)` now. The two
+preferences are three lines of delegation each, and the differences that are real stay visible at the call
+site: the vault credentials start invalid and are judged by `CredentialPolicy.canSaveCredentials` with
+`AUTH_MIN_PASSWORD_LENGTH`; the backup password starts *valid*, because blank-in-both-fields clears it, and is
+judged by the input cap plus equality.
+
+Four guards pinned the old duplicated bodies — `test_shared_ui_feedback`, `test_ui_surface_regressions`,
+`test_bugfix_2026_10_26`, `test_kotlin_credential_gating`. They were retargeted to the one prompt rather than
+weakened: the markers they require (protected field, no remembered state, accessibility and autofill blocking,
+release on dismiss, the session check before the write) are all still asserted, and
+`test_android_confirm_secret_prompt.py` adds the structural half — one inflation, one host construction, no
+`TextWatcher` in either delegator — so a third copy cannot appear.
+
+What this does **not** do: the other half of F9 — the tools list drawn as a bar *and* as a settings-page
+grouping, with three group titles in one place and the inventory's sections in the other. Converging those two
+presentations moves rows between groups on every host, which needs a device and a screenshot, so it stays in
+C7 with the rest of the page shell. Evidence: Python 1606.

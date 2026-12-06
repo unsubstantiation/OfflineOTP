@@ -14,7 +14,8 @@ class CredentialGatingGuardTest(unittest.TestCase):
     def test_save_state_comes_from_the_shared_predicate(self):
         form = ACTIVITY.read_text().split("private fun showSharedAuthenticationPassword", 1)[1].split("private fun showSharedSeparateBackupPassword", 1)[0]
         self.assertIn("CredentialPolicy.canSaveCredentials(", form)
-        self.assertIn("host.updateValidity(false)", form)
+        # The one prompt takes its starting state from the caller; the vault credentials start invalid.
+        self.assertIn("initiallyValid = false", form)
 
     def test_a_too_short_credential_does_not_leave_save_enabled(self):
         self.assertIn("typed.length >= minLength", self.text)
@@ -25,5 +26,5 @@ class CredentialGatingGuardTest(unittest.TestCase):
         self.assertIn("method == Constants.AuthMethod.NONE || method == Constants.AuthMethod.DEVICE", self.text)
 
     def test_the_minimum_comes_from_the_shared_constant(self):
-        self.assertIn("AuthMethod.PASSWORD, Constants.AUTH_MIN_PASSWORD_LENGTH, text, confirmation.text", ACTIVITY.read_text())
+        self.assertIn("AuthMethod.PASSWORD, Constants.AUTH_MIN_PASSWORD_LENGTH, value, repeated", ACTIVITY.read_text())
         self.assertNotIn("AUTH_MIN_PIN_LENGTH", self.text)

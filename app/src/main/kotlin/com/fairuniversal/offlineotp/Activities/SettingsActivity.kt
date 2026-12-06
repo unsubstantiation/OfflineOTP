@@ -769,7 +769,27 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
         host.setOnDismissListener { if (settingsConfirmationPrompt === host) settingsConfirmationPrompt = null }
     }
 
-    private fun showSharedAuthenticationPassword() {
+    /**
+     * The one confirmed-secret prompt on this screen.
+     *
+     * The field pair is a native `component_password` layout handed to the shared
+     * `ConfirmedSecretPreferenceDialog`, because the credential has to stay in a platform-protected
+     * input the shared shell never reads. Everything around it — non-remembering fields, the
+     * accessibility and autofill blocking, the shell's own buttons, the wipe on close and the
+     * session checks — was written out twice, once for the vault credentials and once for the
+     * separate backup password. It is written here once.
+     *
+     * [canConfirm] decides the shared confirm button's state as the user types; both callers still
+     * require the two fields to match before saving, and [onSave] runs only while the session that
+     * opened the prompt is still current.
+     */
+    private fun showConfirmedSecretPrompt(
+        title: String,
+        description: String,
+        initiallyValid: Boolean,
+        canConfirm: (value: String, repeated: String) -> Boolean,
+        onSave: (value: String) -> Unit
+    ) {
         if (!overviewSessionReady() || !canGoBack) return
         val generation = overviewGeneration
         val input = android.view.LayoutInflater.from(this).inflate(R.layout.component_password, null)
@@ -791,6 +811,8 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
         ConfirmedPasswordTransformationHelper.setup(layout, password, confirmation)
         input.findViewById<View>(R.id.btnSave)?.visibility = View.GONE
         input.findViewById<View>(R.id.btnCancel)?.visibility = View.GONE
+        fun typed() = password.text?.toString().orEmpty()
+        fun repeated() = confirmation.text?.toString().orEmpty()
         var host: ConfirmedSecretPreferenceComposeView? = null
         val closeHost = {
             val h = host
@@ -800,29 +822,26 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
             Unit
         }
         host = ConfirmedSecretPreferenceComposeView(this, input,
-            title = getString(R.string.settings_title_auth),
-            description = getString(R.string.settings_hint_password),
+            title = title, description = description,
             confirmLabel = getString(android.R.string.ok), dismissLabel = getString(android.R.string.cancel),
             onSave = {
                 val owned = settingsConfirmationPrompt === host
-                val value = password.text?.toString().orEmpty()
-                val matches = value == confirmation.text?.toString().orEmpty()
+                val value = typed()
+                val matches = value == repeated()
                 closeHost()
                 if (owned && matches && canGoBack && overviewSessionReady() && VaultSession.isCurrent(generation)) {
-                    startSharedCredentialsChange(AuthMethod.PASSWORD, value)
+                    onSave(value)
                 }
             }, onDismiss = closeHost)
         val watcher = object : android.text.TextWatcher {
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-                val text = password.text?.toString().orEmpty()
-                host?.updateValidity(com.fairuniversal.offlineotp.Utilities.CredentialPolicy.canSaveCredentials(
-                    AuthMethod.PASSWORD, Constants.AUTH_MIN_PASSWORD_LENGTH, text, confirmation.text))
+                host?.updateValidity(canConfirm(typed(), repeated()))
             }
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) { }
             override fun afterTextChanged(s: android.text.Editable?) { }
         }
         password.addTextChangedListener(watcher); confirmation.addTextChangedListener(watcher)
-        host.updateValidity(false)
+        host.updateValidity(initiallyValid)
         showSettingsPrompt(host)
         host.setOnDismissListener {
             if (settingsConfirmationPrompt === host) settingsConfirmationPrompt = null
@@ -831,67 +850,33 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
         }
     }
 
+    private fun showSharedAuthenticationPassword() {
+        showConfirmedSecretPrompt(
+            title = getString(R.string.settings_title_auth),
+            description = getString(R.string.settings_hint_password),
+            initiallyValid = false,
+            canConfirm = { value, repeated ->
+                com.fairuniversal.offlineotp.Utilities.CredentialPolicy.canSaveCredentials(
+                    AuthMethod.PASSWORD, Constants.AUTH_MIN_PASSWORD_LENGTH, value, repeated)
+            },
+            onSave = { value -> startSharedCredentialsChange(AuthMethod.PASSWORD, value) }
+        )
+    }
+
     private fun showSharedSeparateBackupPassword() {
-        if (!overviewSessionReady() || !canGoBack) return
-        val generation = overviewGeneration
-        val input = android.view.LayoutInflater.from(this).inflate(R.layout.component_password, null)
-        val layout = requireNotNull(input.findViewById<com.google.android.material.textfield.TextInputLayout>(R.id.passwordLayout))
-        val password = requireNotNull(input.findViewById<com.google.android.material.textfield.TextInputEditText>(R.id.passwordEdit))
-        val confirmation = requireNotNull(input.findViewById<android.widget.EditText>(R.id.passwordConfirm))
-        password.isSaveEnabled = false; confirmation.isSaveEnabled = false
-        password.setText(""); confirmation.setText("")
-        password.inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
-        confirmation.inputType = password.inputType
-        if (settings!!.getBlockAccessibility()) {
-            layout.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS)
-            confirmation.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO)
-        }
-        if (settings!!.getBlockAutofill()) {
-            layout.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS)
-            confirmation.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO)
-        }
-        ConfirmedPasswordTransformationHelper.setup(layout, password, confirmation)
-        input.findViewById<View>(R.id.btnSave)?.visibility = View.GONE
-        input.findViewById<View>(R.id.btnCancel)?.visibility = View.GONE
-        var host: ConfirmedSecretPreferenceComposeView? = null
-        val closeHost = {
-            val h = host
-            if (settingsConfirmationPrompt === h) settingsConfirmationPrompt = null
-            password.setText(""); confirmation.setText("")
-            h?.releaseInput(); h?.dismiss()
-            Unit
-        }
-        host = ConfirmedSecretPreferenceComposeView(this, input,
+        showConfirmedSecretPrompt(
             title = getString(R.string.settings_title_backup_password),
             description = getString(R.string.settings_desc_shared_backup_password),
-            confirmLabel = getString(android.R.string.ok), dismissLabel = getString(android.R.string.cancel),
-            onSave = {
-                val owned = settingsConfirmationPrompt === host
-                val value = password.text?.toString().orEmpty()
-                val matches = value == confirmation.text?.toString().orEmpty()
-                closeHost()
-                if (owned && matches && canGoBack && overviewSessionReady() && VaultSession.isCurrent(generation)) {
-                    if (!settings!!.applySeparateBackupPassword(this, value))
-                        showSettingsFeedback(R.string.settings_save_failed)
-                    publishSettingsOverview()
-                }
-            }, onDismiss = closeHost)
-        val watcher = object : android.text.TextWatcher {
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-                val text = password.text?.toString().orEmpty()
-                host?.updateValidity(text.length <= com.fairuniversal.offlineotp.Utilities.InputPolicy.MAX_TEXT_CHARS && text == confirmation.text?.toString().orEmpty())
+            initiallyValid = true, // Both fields blank intentionally clear the separate credential.
+            canConfirm = { value, repeated ->
+                value.length <= com.fairuniversal.offlineotp.Utilities.InputPolicy.MAX_TEXT_CHARS && value == repeated
+            },
+            onSave = { value ->
+                if (!settings!!.applySeparateBackupPassword(this, value))
+                    showSettingsFeedback(R.string.settings_save_failed)
+                publishSettingsOverview()
             }
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) { }
-            override fun afterTextChanged(s: android.text.Editable?) { }
-        }
-        password.addTextChangedListener(watcher); confirmation.addTextChangedListener(watcher)
-        host.updateValidity(true) // Both blank intentionally clears the separate credential.
-        showSettingsPrompt(host)
-        host.setOnDismissListener {
-            if (settingsConfirmationPrompt === host) settingsConfirmationPrompt = null
-            host?.releaseInput()
-            password.setText(""); confirmation.setText("")
-        }
+        )
     }
 
     private fun showSharedBackupPasswordSource() {

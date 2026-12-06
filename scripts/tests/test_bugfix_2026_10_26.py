@@ -21,7 +21,8 @@ class BackupPasswordDialogTest(unittest.TestCase):
         self.assertIn("?: return false", adapter)
         self.assertIn("finally { plain.fill(0) }", adapter)
         self.assertIn(".commit()", adapter)
-        form = read("Activities/SettingsActivity.kt").split("private fun showSharedSeparateBackupPassword", 1)[1].split("private fun showSharedBackupPasswordSource", 1)[0]
+        # One prompt builds both preferences, so the security assertions belong to that prompt.
+        form = read("Activities/SettingsActivity.kt").split("private fun showConfirmedSecretPrompt(", 1)[1].split("private fun showSharedBackupPasswordSource", 1)[0]
         self.assertIn("if (!settings!!.applySeparateBackupPassword(this, value))", form)
         self.assertIn("showSettingsFeedback(R.string.settings_save_failed)", form)
         self.assertIn("owned && matches && canGoBack && overviewSessionReady() && VaultSession.isCurrent(generation)", form)
