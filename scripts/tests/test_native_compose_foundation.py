@@ -377,9 +377,9 @@ class NativeComposeFoundationTest(unittest.TestCase):
         self.assertIn('importedQrImagePayload(', root)
 
         screen = (COMMON / 'com/fairuniversal/offlineotp/ui/vault/PortableVaultScreen.kt').read_text() + card_render_chain()
-        self.assertIn('PortableTapMode.REVEAL -> "reveal"', screen)
-        self.assertIn('command("pin", "Enter PIN")', screen)
-        self.assertIn('if (card.revealed) command("edit", "Edit")', screen)
+        self.assertIn("PortableTapMode.REVEAL -> PortableCardCommands.REVEAL", screen)
+        self.assertIn('command(PortableCardCommands.PIN, "Enter PIN")', screen)
+        self.assertIn('if (card.revealed) command(PortableCardCommands.EDIT, "Edit")', screen)
 
         host = (ROOT / 'ios/App/Sources/ComposeVaultHost.swift').read_text()
         self.assertIn('func selectTab(position: Int32)', host)
@@ -586,7 +586,7 @@ class NativeComposeFoundationTest(unittest.TestCase):
         self.assertIn('showSecondsText = content.showSecondsText', screen)
         self.assertIn('counterText = card.counterLabel.takeIf { card.revealed && it.isNotEmpty() }', screen)
         self.assertIn('?.let { PortableCardText.counter(PortableCardText.COUNTER, it) }', screen)
-        self.assertIn('command("emailDetails", "Connection details")', screen)
+        self.assertIn('command(PortableCardCommands.EMAIL_DETAILS, "Connection details")', screen)
 
         host = (ROOT / 'ios/App/Sources/ComposeVaultHost.swift').read_text(encoding='utf-8')
         self.assertIn('showCountdown: showCountdown', host)

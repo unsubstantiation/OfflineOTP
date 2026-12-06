@@ -60,7 +60,7 @@ reads, then the proof that keeps either from regressing.
 | --- | --- | --- | --- |
 | C1 | Wire Android's three hardware rows to the page that performs them | small | **landed** |
 | C2 | Give the iPhone its eight catalogues from Kotlin, not Swift | medium | **landed** (no Xcode here) |
-| C3 | Name the hosts' action vocabulary in the contract | medium | yes |
+| C3 | Name the hosts' action vocabulary in the contract | medium | **landed** |
 | C4 | Seed `commonTest` for `ui-contract` and `ui-foundation` | medium | work yes, run no (CI) |
 | C5 | Make the Compose catalogue's existing translations reach it | medium | yes, for the reuse; translations are not invented |
 | C6 | Retire the Android-only tools duplication | small | yes |
@@ -108,3 +108,33 @@ construction. Evidence: Python 1579.
 
 What this does **not** do: translate anything. The phone still has no `.lproj` and no `NSLocalizedString`;
 what it no longer has is a surface that silently falls back to English because nobody assigned it.
+
+### C3 — one vocabulary for card actions (landed)
+
+A card sends its host a key: `"copy"`, `"reveal"`, `"step"`, `"confirm"`. The contract built them, three
+hosts matched them in a `when`/`switch`, and both ends spelled them by hand — `command("copyPassword", …)`
+here, `case "copyPassword"` there. A typo in either spelling failed silently in the worst way: the row still
+rendered, and the tap did nothing. `PortableCardCommands` in `ui-contract` now names the seventeen keys once,
+`ALL` holds the set, and every sender and every dispatch site refers to the constant:
+
+```kotlin
+if (card.detailsVisible && card.canCopyPassword) command(PortableCardCommands.COPY_PASSWORD, strings.copyPassword)
+...
+PortableCardCommands.COPY_PASSWORD -> actions.onCopyPassword?.invoke(card)
+```
+
+The set is a union rather than a rule that each host answers all of it: the phone answers the reorder pair
+from a different surface, and a host with no password copy answers nothing for `COPY_PASSWORD` — but no host
+may invent a key. `test_card_command_vocabulary.py` pins the seventeen names, checks `ALL` covers them,
+forbids the literals in the three card senders (comments stripped first, because the false positives here are
+real: `doubleTap` is also a settings preference, `delete` is also a surface key), requires the Swift card
+cases to be a subset of the declared keys, and requires the JVM dispatch to answer every key its own frame
+sends — the exact asymmetry that made a key editable in one place and dead in another.
+
+Four pre-existing guards pinned the literal spelling (`command("moveUp", "Move up"`, `longPress = "counter"`,
+`PortableTapMode.REVEAL -> "reveal"`). They were retargeted to the constant, which is the point: the guard now
+fails when a key *changes*, not when its spelling is reformatted. Evidence: Python 1584 (3 skipped, 358
+subtests).
+
+What this does **not** do: give the Swift side constants. Kotlin/Native exports the object, but the phone's
+switch on `case "a", "b":` is string syntax in Swift; the guard holds the two sides together instead.

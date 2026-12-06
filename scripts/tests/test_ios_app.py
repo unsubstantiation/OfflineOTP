@@ -905,7 +905,7 @@ class IosAppTest(unittest.TestCase):
                       (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/"
                                "SharedCodeAreaStrings.kt").read_text(encoding="utf-8"))
         self.assertIn('if (card.hasCode) "Copy Token" else "Copy"', renderer)
-        self.assertIn('command("edit", "Edit")', renderer)
+        self.assertIn('command(PortableCardCommands.EDIT, "Edit")', renderer)
         self.assertNotIn('onCard(card.index, "details")', renderer)
         self.assertNotIn('onCard(card.index, "more")', renderer)
         wording = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/PortableVaultScreenStrings.kt").read_text()
