@@ -61,7 +61,7 @@ reads, then the proof that keeps either from regressing.
 | C1 | Wire Android's three hardware rows to the page that performs them | small | **landed** |
 | C2 | Give the iPhone its eight catalogues from Kotlin, not Swift | medium | **landed** (no Xcode here) |
 | C3 | Name the hosts' action vocabulary in the contract | medium | **landed** |
-| C4 | Seed `commonTest` for `ui-contract` and `ui-foundation` | medium | work yes, run no (CI) |
+| C4 | Seed `commonTest` for `ui-contract` and `ui-foundation` | medium | **landed** (runs in CI) |
 | C5 | Make the Compose catalogue's existing translations reach it | medium | yes, for the reuse; translations are not invented |
 | C6 | Retire the Android-only tools duplication | small | yes |
 | C7 | Fold Android's secondary pages into one frame | large | work yes, build no |
@@ -138,3 +138,33 @@ subtests).
 
 What this does **not** do: give the Swift side constants. Kotlin/Native exports the object, but the phone's
 switch on `case "a", "b":` is string syntax in Swift; the guard holds the two sides together instead.
+
+### C4 — the shared modules get tests of their own (landed)
+
+`ui-contract` holds the seventeen-key card vocabulary, the 43 surface keys, the settings/backups inventory
+and the whole controller; `ui-foundation` holds every shared Compose body. Both had `commonMain` and nothing
+else — 47 test files lived in `ui-model`, so a rule the contract *states* was only ever asserted through the
+JVM adapter that consumes it, and the Apple path had no test at all. Both modules now declare a `commonTest`
+with `kotlin-test`, and the first tests are written against rules, not widgets:
+
+| File | What it asserts |
+| --- | --- |
+| `ui-contract/.../PortableCodeRulesTest.kt` | right-aligned grouping at the configured size, the "never chosen means 3" rule, mOTP's ten-second step against TOTP/STEAM's period, HOTP having no countdown, a clock sampled before the epoch, the ring fraction, and a clipboard expiry that refuses NaN or infinite timestamps |
+| `ui-contract/.../PortableContractVocabularyTest.kt` | the 17 card keys and their exact spellings, 43 surface keys all `isKnown`, hardware/import sets inside the declared keys, every page row shown by at least one build, no page drawing a way into itself, every host filter keeping its page's rows, and `VaultHostWording` assigning `controller`, `surfaceStrings` and the module-scoped card labels |
+| `ui-contract/.../PortableContractGeometryTest.kt` | the reorder step crossing the neighbour's midpoint and only then, the first/last entries moving inwards only, an id outside the order staying put, the ten input caps, and the brand index resolving to `thumb_*` stems |
+| `ui-foundation/.../SharedFrameRulesTest.kt` | the viewport auto-scroll at both edges and with a host's own step, `IMAP`/`POP3` under their stored values, the third encryption choice staying the words the host supplied, and every About link being a whole address with a unique id |
+
+The split is deliberate: **nothing that needs a composition is in these files.** A `ui-foundation` test may
+not import `androidx.compose.`, and a `ui-contract` test may not import `androidx`, `android.content`,
+`java.` or `platform.` — `test_shared_module_tests.py` fails on either, and on a `commonTest` that is empty
+or thinner than five tests, because an empty source set satisfies Gradle and proves nothing.
+
+The tests only mean something if CI runs them, so `:ui-contract:desktopTest` and `:ui-foundation:desktopTest`
+joined the three gates that already run `:ui-model:desktopTest` — the desktop validation job, `ios.yml` and
+`kotlin-native-ios-validation.yml` — and `test_compose_desktop_validation.py`'s pinned task list grew with
+them. Evidence: Python 1590 (3 skipped, 358 subtests).
+
+What this does **not** do: run them here. There is no JDK, no Gradle and no Android SDK in this workspace, so
+the Kotlin is verified by source review and by the Python guards above; the first real execution is the CI
+gate. `scripts/kotlin-sandbox/compile-ui.sh` still covers `ui-model` only — it has a JUnit shim, not
+`kotlin-test`.
