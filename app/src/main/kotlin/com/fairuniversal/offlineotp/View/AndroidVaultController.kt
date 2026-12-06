@@ -1246,8 +1246,12 @@ class AndroidVaultController(
         notifyDataSetChanged()
     }
 
-    /** The category both the shared bar and the projection are showing. */
-    fun currentCategory(): EntryListPresentation.Category = presentation.selection().category
+    /**
+     * The category both the shared bar and the projection are showing, or null while the projection shows
+     * every category: the presentation keeps "all" as the absence of a category, and the shared bar has no
+     * chip for it, so the caller decides what an unset selection means.
+     */
+    fun currentCategory(): EntryListPresentation.Category? = presentation.selection().category
 
     fun setCategory(category: EntryListPresentation.Category) {
         clearFilter()

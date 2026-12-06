@@ -93,15 +93,31 @@ class AboutStringsTest(unittest.TestCase):
         self.assertIn("strings.linkFailed(it)", text)
         self.assertIn("strings.thumbnailDisclaimer.forEach", text)
 
-    def test_the_three_entries_take_the_value(self):
+    def test_the_four_entries_take_the_value(self):
         text = DIALOG.read_text(encoding="utf-8")
-        self.assertEqual(3, text.count("strings: AboutStrings = AboutStrings()"),
-                         "AboutContent, AboutDialog and AboutNavigation must all take the wording")
+        self.assertEqual(4, text.count("strings: AboutStrings = AboutStrings()"),
+                         "AboutContent, AboutDialog, SharedAboutScreen and AboutNavigation must all take "
+                         "the wording")
+
+    def test_the_page_takes_its_navigation_word_from_the_host(self):
+        """
+        The About page drew its own English "Back" until the frame moved into `SharedAboutScreen`; the
+        page now takes the same `SharedNavigationStrings` the settings and backups pages take.
+        """
+        text = DIALOG.read_text(encoding="utf-8")
+        self.assertIn("SharedPageNavigation(onBack = onBack, strings = navigation)", text)
+        self.assertIn("navigation: SharedNavigationStrings = SharedNavigationStrings()", text)
+        self.assertNotIn('text = "Back"', text)
+        host = HOST_VIEWS.read_text(encoding="utf-8")
+        self.assertIn("private val navigation: SharedNavigationStrings", host)
+        self.assertIn("navigation = AndroidSharedNavigationStrings.of(this)",
+                      ACTIVITY.read_text(encoding="utf-8"))
 
     def test_the_android_host_view_forwards_it(self):
         hosts = HOST_VIEWS.read_text(encoding="utf-8")
         self.assertIn("private val strings: AboutStrings", hosts)
-        self.assertIn("onVersionTap = onVersionTap, strings = strings)", hosts)
+        self.assertIn("onVersionTap = onVersionTap, onBack = onClose,", hosts)
+        self.assertIn("strings = strings, navigation = navigation)", hosts)
         self.assertIn("strings = AndroidAboutStrings.of(this)",
                       ACTIVITY.read_text(encoding="utf-8"))
 

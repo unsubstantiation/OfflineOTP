@@ -69,6 +69,9 @@ data class SharedManualEntryStrings(
     // Edit-mode actions.
     val manageTags: String = "Manage tags",
     val showQrCode: String = "Show QR code",
+    /** The QR overlay [showQrCode] opens, and the action that closes it. */
+    val qrTitle: String = "QR code",
+    val close: String = "Close",
     val shareKeystrokes: String = "Share as keystrokes",
     val viewDetails: String = "View details",
     val delete: String = "Delete",

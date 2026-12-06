@@ -18,6 +18,17 @@ import platform.UIKit.UIViewController
  */
 private val emailDetailsStrings = SharedEmailDetailsStrings()
 
+/**
+ * The entry form's wording, used for the two things this host still has to decide on its own: whether the
+ * surface is the edit form, and what the QR overlay it opens says.
+ *
+ * The mode is carried by the surface *title* the Swift host builds (`Add entry` / `Edit entry`), so it is
+ * compared against the shared defaults rather than against a literal here: one place to translate, and a
+ * guard pins Swift's two titles to these defaults. A future surface field for the mode would remove the
+ * comparison altogether; see the layout audit.
+ */
+private val manualEntryStrings = SharedManualEntryStrings()
+
 private val autoLockStrings = AutoLockStrings()
 private val storageLocationStrings = StorageLocationStrings()
 
@@ -986,6 +997,7 @@ private fun RenderSharedSurface(
             onDismiss = onDismiss
         )
         "editor" -> {
+            val editingEntry = dialog.title == manualEntryStrings.editTitle
             SharedManualEntryDialog(
                 busy = dialog.busy,
                 inputKey = dialogKey,
@@ -1009,41 +1021,41 @@ private fun RenderSharedSurface(
                     tags = rowValue("tags"),
                     thumbnail = rowValue("thumbnail")
                 ),
-                editing = dialog.title == "Edit entry",
+                editing = editingEntry,
                 error = dialog.message.ifEmpty { null },
-                onSwitchToPassword = if (dialog.title != "Edit entry") {
+                onSwitchToPassword = if (!editingEntry) {
                     { onAction("switchToPasswordEditor") }
                 } else {
                     null
                 },
-                onSwitchToEmail = if (dialog.title != "Edit entry") {
+                onSwitchToEmail = if (!editingEntry) {
                     { onAction("switchToEmailEditor") }
                 } else {
                     null
                 },
-                onSwitchToUriImport = if (dialog.title != "Edit entry") {
+                onSwitchToUriImport = if (!editingEntry) {
                     { onAction("switchToUriImport") }
                 } else {
                     null
                 },
                 thumbnailNames = rowValue("thumbnailCatalog").split(",").filter { it.isNotEmpty() },
                 artwork = artwork,
-                onShowQrCode = if (dialog.title == "Edit entry" && rowValue("canShowQr") == "true") {
+                onShowQrCode = if (editingEntry && rowValue("canShowQr") == "true") {
                     { onAction("qrFromEdit") }
                 } else {
                     null
                 },
-                onManageTags = if (dialog.title == "Edit entry") {
+                onManageTags = if (editingEntry) {
                     { onAction("tags") }
                 } else {
                     null
                 },
-                onViewDetails = if (dialog.title == "Edit entry" && rowValue("type") != "NOTE") {
+                onViewDetails = if (editingEntry && rowValue("type") != "NOTE") {
                     { onAction("details") }
                 } else {
                     null
                 },
-                onDelete = if (dialog.title == "Edit entry") {
+                onDelete = if (editingEntry) {
                     { onAction("delete") }
                 } else {
                     null
@@ -1079,10 +1091,10 @@ private fun RenderSharedSurface(
                 val qrBits = rowValue("qrMatrixBits")
                 if (qrSize > 0 && qrBits.length >= qrSize * qrSize) {
                     QrCodeDialog(
-                        title = "QR code",
+                        title = manualEntryStrings.qrTitle,
                         matrixSize = qrSize,
                         matrixBits = qrBits,
-                        confirmLabel = "Close",
+                        confirmLabel = manualEntryStrings.close,
                         onDismiss = { onAction("closeQrFromEdit") }
                     )
                 }
@@ -1147,15 +1159,10 @@ private fun RenderSharedSurface(
             }
             dialog.key.startsWith("details:") && rows.any { it.key.startsWith("emailDetail:") } -> {
                 val entryIdx = dialog.key.removePrefix("details:")
-                val detailRows = buildList {
-                    for (detail in rows.filter { it.key.startsWith("emailDetail:") }) {
-                        add(PortableDetailRow(label = detail.title, value = detail.value))
-                    }
-                    val tags = rowValue("info:Tags")
-                    if (tags.isNotEmpty()) {
-                        add(PortableDetailRow(label = "Tags", value = tags))
-                    }
-                }
+                // The rows the email surface supplies are the whole list: no build shows a tags row here, and
+                // the "info:Tags" key this used to look for is emitted by nothing.
+                val detailRows = rows.filter { it.key.startsWith("emailDetail:") }
+                    .map { detail -> PortableDetailRow(label = detail.title, value = detail.value) }
                 val toggleRow = rows.firstOrNull { it.key.startsWith("toggleEmailSecrets:") }
                 SharedEmailDetailsDialog(
                     rows = detailRows,

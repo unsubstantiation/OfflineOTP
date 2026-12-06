@@ -1667,7 +1667,8 @@ class AboutScreenComposeView(
     private val onOpenLink: (String) -> Boolean,
     private val onVersionTap: () -> Unit,
     private val onClose: () -> Unit,
-    private val strings: AboutStrings
+    private val strings: AboutStrings,
+    private val navigation: SharedNavigationStrings
 ) : AbstractComposeView(activity) {
     private var closed = false
     private var notice by mutableStateOf("")
@@ -1686,12 +1687,12 @@ class AboutScreenComposeView(
         ForestTheme {
             val expected = revision
             com.fairuniversal.offlineotp.ui.vault.SharedFeedbackPage(notice, { dismissNotice(expected) }) {
-            androidx.compose.foundation.layout.Column {
-                com.fairuniversal.offlineotp.ui.vault.ForestTextAction(text = "Back", onClick = onClose)
-                com.fairuniversal.offlineotp.ui.vault.AboutContent(
+                // The page frame comes from the shared layer like the settings and backups pages', so the
+                // Back row is the same component and its word comes from the host, not from this file.
+                com.fairuniversal.offlineotp.ui.vault.SharedAboutScreen(
                     version = version, onOpenLink = onOpenLink, libraries = libraries,
-                    extraLinks = extraLinks, onVersionTap = onVersionTap, strings = strings)
-            }
+                    extraLinks = extraLinks, onVersionTap = onVersionTap, onBack = onClose,
+                    strings = strings, navigation = navigation)
             }
         }
     }

@@ -34,6 +34,7 @@ import com.fairuniversal.offlineotp.R
 import com.fairuniversal.offlineotp.Utilities.Settings
 import com.fairuniversal.offlineotp.Utilities.applySpecialFeatures
 import com.fairuniversal.offlineotp.ui.AndroidAboutStrings
+import com.fairuniversal.offlineotp.ui.AndroidSharedNavigationStrings
 import com.fairuniversal.offlineotp.ui.host.AboutScreenComposeView
 import com.fairuniversal.offlineotp.ui.host.DeleteConfirmationComposeView
 import com.fairuniversal.offlineotp.ui.portable.PortableLibraryNotice
@@ -80,7 +81,8 @@ open class AboutActivity : BaseActivity() {
         }
         val host = AboutScreenComposeView(this, version, libraries, AboutFlavorLinks.extras(),
             onOpenLink = ::openLink, onVersionTap = ::versionTap, onClose = { finish() },
-            strings = AndroidAboutStrings.of(this))
+            strings = AndroidAboutStrings.of(this),
+            navigation = AndroidSharedNavigationStrings.of(this))
         page = host
         setContentView(host)
     }

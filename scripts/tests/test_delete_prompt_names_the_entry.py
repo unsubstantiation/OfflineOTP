@@ -41,8 +41,11 @@ class TheQuestionIsWrittenOnceTest(unittest.TestCase):
         self.assertIn('info("info", text.deleteQuestion(name))', SURFACES.read_text(encoding="utf-8"))
 
     def test_the_sandbox_compiles_the_file(self):
-        # `run.sh` lists `:ui-contract` sources one by one; a file it does not list is not compiled.
-        self.assertIn("VaultDeletePrompt.kt", (ROOT / "scripts/kotlin-sandbox/run.sh").read_text(encoding="utf-8"))
+        # `run.sh` compiles the whole contract directory; a file outside that pattern is not compiled.
+        glob = '"$ROOT"/ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/*/*.kt'
+        self.assertIn(glob, (ROOT / "scripts/kotlin-sandbox/run.sh").read_text(encoding="utf-8"))
+        self.assertTrue((ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/"
+                                 "offlineotp/ui/portable/VaultDeletePrompt.kt").is_file())
 
     def test_no_other_production_file_spells_it(self):
         # Every spelling outside a test is a second copy that can drift out of step with the surface.

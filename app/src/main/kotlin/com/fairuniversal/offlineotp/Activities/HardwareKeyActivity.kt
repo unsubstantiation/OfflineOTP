@@ -79,7 +79,7 @@ class HardwareKeyActivity : BaseActivity() {
         // dispatch a tap uses — confirmations, guards and PIN handling are unchanged. Read once:
         // a recreated activity must not repeat a command the user did not ask for again.
         if (savedInstanceState == null) {
-            intent?.getStringExtra(Constants.EXTRA_HARDWARE_PAGE_ACTION)?.let { action ->
+            getIntent()?.getStringExtra(Constants.EXTRA_HARDWARE_PAGE_ACTION)?.let { action ->
                 if (action in HARDWARE_SHORTCUTS) dispatchHardwarePageAction(action, CharArray(0))
             }
         }

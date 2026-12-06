@@ -23,7 +23,7 @@ check.
 | Settings | `SettingsActivity` (1908) inflating `activity_container.xml` + `content_settings.xml`, hosting `SettingsOverviewComposeView` | No page: `VaultToolsBar` menu entries open dialogs | `PortableSurfaceDialog` page from `PortableSurfaceCatalog` | Frame differs, catalogue differs (F2, F3). |
 | Backups / import-export | `BackupActivity` (882) inflating `content_backup.xml` | dialogs | `PortableSurfaceDialog` page | Frame differs, catalogue differs (F2, F3). |
 | Unlock | `AuthenticateActivity` (436) inflating `content_authenticate.xml` (79), hosting `SharedAuthenticationScreen` (34, a bare column) | `DesktopUnlockContent` → `SharedUnlockScreen` (164) | `SharedUnlockScreen` | **No** (F4). |
-| About | `AboutActivity` → `AboutScreenComposeView` (own back row + `AboutContent`) | `AboutDialog` | `AboutDialog` (two call sites) | Frame differs (F5). |
+| About | `AboutActivity` → `AboutScreenComposeView` → `SharedAboutScreen` (shared frame + `AboutContent`) | `AboutDialog` | `AboutDialog` (two call sites) | Frame differs (F5). |
 | Hardware keys | `HardwareKeyActivity` (536) / `HardwareUnlockActivity`, dialogs from `ComposeDialogViews.kt` (1969) | `HardwareEnrollmentDialog`, `HardwareUnlockDialog`, `HardwareCopyDialog` | `HardwareTransportDialog` | Partly (F9). |
 
 ## 2. Findings
@@ -280,3 +280,100 @@ sees and should land one at a time with a screenshot check per platform.
   a key absent from a host tree may still be reachable there. Only the catalogue lists are compared.
 * iOS frames (`SharedUnlockScreen`, `PortableSurfaceDialog`) were read from Kotlin; the Swift
   wrapper's presentation style (sheet vs full screen) was not confirmed.
+
+## 5. Second pass — iOS wording, the Android compile error, and the harness (2026-12-06)
+
+Read at `b931dcb` (merge of PR #206). This pass looked for the *inconsistencies that survive a
+textual reading*: the ones the earlier sections' call-site counting cannot see because both hosts
+call the same composable but hand it different things. Six findings, all fixed here; three remain
+open and are recorded as such.
+
+### F10 — iOS decided the editor mode from a display string
+
+`PortableVaultViewController` read `dialog.title == "Edit entry"` at seven sites to decide
+whether the form is the edit form, and so whether QR, tags, details and delete are offered and
+whether the create-mode switches are hidden. The title is built by the Swift host
+(`ComposeVaultHost.swift:1261`), so the comparison silently turns every edit-only action off the
+moment the surface title is translated — the same locale-fragile shape the audit called out for
+Android's About page.
+
+Landed: one `val editingEntry = dialog.title == manualEntryStrings.editTitle` and seven uses of it,
+compared against `SharedManualEntryStrings.editTitle` rather than a literal, with a guard that pins
+the Swift host's two titles to the shared defaults. *Still open (F10b):* the mode is still carried
+by display text. The structural fix is a mode field on `PortableSurfaceState` (the contract already
+models the surface as `key`/`title`/`sections`) that Swift sets and Kotlin switches on; it needs a
+Swift change and an Xcode build to be worth doing.
+
+### F11 — iOS rendered a Tags row no host emits
+
+The email-details branch read `rowValue("info:Tags")` and added a `Tags` detail row. Grepping
+`"info:` across the tree returns only that read: no Android, desktop or Swift surface emits the
+row, so on iOS it was dead code and on the other two builds it was absent. Removed. If tags belong
+in the email details, the Swift surface has to emit a row and all three builds will show it; that
+is a feature, not a layout fix.
+
+### F12 — Android's About page drew its own Back row, in English
+
+`AboutScreenComposeView` wrapped `AboutContent` in a hand-written `ForestTextAction(text = "Back")`.
+Settings and Backups had already moved their navigation into the shared body, which is why the
+earlier pass's guard could assert no Android host calls `SharedPageNavigation`. The page frame now
+lives in `ui-foundation` as `SharedAboutScreen` (frame + `AboutContent`), the host passes
+`AndroidSharedNavigationStrings`, and the guard follows: no `text = "Back"` outside a `*Strings`
+value, and the page composable is the whole entry point.
+
+*Still open (F12b):* About is a full page on Android and an `AboutDialog` (plus `AboutNavigation`)
+on desktop and iOS. The content is shared, the shell is not; making Android's a dialog is a
+one-line change but loses the About-as-a-page affordance the activity exists for, so it is a
+product decision.
+
+### F13 — The Android vault controller contradicted its own contract, and master does not compile
+
+`AndroidVaultController.currentCategory()` declared `EntryListPresentation.Category` while
+`EntryListPresentation.Selection.category` is `Category?` — a hard Kotlin type error in the app
+module, not something a stub could explain, because both sides are repository sources.
+
+Evidence that this is not hypothetical: `969d37c8` ("Delete the hidden Android main shell")
+introduced the accessor; the last green `Android build` run (`47540835906`, `506b1db3`, PR #203)
+predates that commit, and every run since — including the merge of #206 and the pre-#206 master run
+`47603777192` at `c71a107d` — fails in the `sign-release` job's "Build signed release APKs" step,
+which is where `:app` is compiled. The step's log is not reachable from this environment, so the
+attribution is corroboration, not proof.
+
+Landed: the accessor returns `Category?`, matching the call site (`onSaveInstanceState` already
+fell back with `?:` to the OTP tab). *Still open (F13b):* "no category" (the projection shows
+every category) is still saved as the OTP ordinal, so a restored Android session shows the OTP tab
+selected while the other two builds have no chip selected. The shared category bar takes a
+`List<Pair<String, Boolean>>`, so it can express "none selected" — the Android frame chooses not to.
+
+### F14 — The Kotlin sandbox had stopped compiling the contract
+
+`scripts/kotlin-sandbox/run.sh` lists `:ui-contract` sources one by one; the list had 17 of the
+module's 40 files, and after #206 it failed on `unresolved reference 'VaultSettingsStrings'` before
+reaching a single app source. So the harness the audit names as "the only compiler check" was
+checking nothing — and nobody could tell from the suite, because no test ran it.
+
+Landed: the list is one directory pattern, the two parsers that read `run.sh`
+(`generate-r-stub.py`, `test_kotlin_sandbox_harness.py`) expand patterns, and a guard asserts the
+pattern still covers exactly the contract's files. `run.sh` compiles the whole contract and every
+app source again, and passes.
+
+### F15 — The manual device suite no longer compiled
+
+`ComposeVaultDeviceTest` constructed `AboutScreenComposeView` with seven arguments; `AboutStrings`
+became its eighth on 2026-12-04 and the device test was not updated. The instrumentation jobs are
+skipped on normal pushes (`compose-validation`, `backup-validation`), so nothing failed until
+someone ran the gate by hand. Fixed, with the host's own wording values.
+
+### F16 — iOS spelled the QR overlay's two words
+
+`QrCodeDialog(title = "QR code", …, confirmLabel = "Close")` in the edit flow. Both are now fields
+on `SharedManualEntryStrings` (`qrTitle`, `close`), read where the overlay is opened, with a guard
+that keeps host-facing fields out of the form body's field census.
+
+### Not verified in this pass
+
+* No Gradle, no Xcode, no device: the compile-error claim is from the sandbox, which compiles both
+  sides of the mismatch, and the CI attribution is from failing-step names, not logs (unreachable).
+* `run.sh` passing means the app sources compile against hand-written Android stubs, not against the
+  platform; it cannot see resources, the manifest or lint.
+* F10b, F12b and F13b are decisions, not defects, and each needs the platform build named above.

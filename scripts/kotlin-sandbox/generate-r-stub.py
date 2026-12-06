@@ -15,6 +15,7 @@ Usage: python3 scripts/kotlin-sandbox/generate-r-stub.py [--check]
   --check exits non-zero when the checked-in stub is stale instead of rewriting it.
 """
 from pathlib import Path
+import glob
 import re
 import sys
 import xml.etree.ElementTree as ET
@@ -31,10 +32,28 @@ RUN = (SANDBOX / "run.sh").read_text()
 
 
 def source_lists(variable):
+    """Every path in run.sh's list for ``variable``, with directory patterns expanded.
+
+    An entry is one path per line, quoted or not: ``"$ROOT/x/Y.kt"`` is a file and
+    ``"$ROOT"/dir/*.kt`` is every file in it. Directories are listed as a pattern so the list cannot
+    fall behind the module it stands for — which is exactly how it drifted before.
+    """
     match = re.search(rf"^{variable}=\((.*?)^\)", RUN, re.MULTILINE | re.DOTALL)
     if not match:
         raise SystemExit(f"could not find {variable} in run.sh")
-    return re.findall(r'"([^"]+)"', match.group(1))
+    paths = []
+    for line in match.group(1).splitlines():
+        line = line.strip().rstrip("\\").strip()
+        if not line or line.startswith("#"):
+            continue
+        entry = line.replace('"', "").strip()
+        if not entry:
+            continue
+        if "*" in entry:
+            paths.extend(sorted(glob.glob(expand(entry))))
+        else:
+            paths.append(expand(entry))
+    return paths
 
 
 def expand(path):
@@ -50,7 +69,7 @@ def collect():
     # compiles and fails loudly if a listed file disappears.
     for variable in ("CORE_SOURCES", "APP_SOURCES", "LEGACY_FIXTURES"):
         for entry in source_lists(variable):
-            source = Path(expand(entry))
+            source = Path(entry)
             if not source.is_file():
                 raise SystemExit(f"listed source is missing: {source}")
             for found in re.finditer(r"\bR\.(\w+)\.(\w+)", source.read_text()):

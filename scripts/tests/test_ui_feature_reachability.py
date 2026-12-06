@@ -109,7 +109,12 @@ class UiFeatureReachabilityTest(unittest.TestCase):
         about = (ROOT / 'ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/AboutDialog.kt').read_text()
         self.assertIn('fun AboutContent(', about)
         self.assertIn('AboutContent(version = version', about)
-        self.assertIn('AboutContent(', views)
+        # The page composable is the whole entry point; the host names neither the content nor the frame.
+        self.assertNotIn('vault.AboutContent(', views)
+        # About takes the same frame as the other pages, from the shared layer.
+        self.assertIn('SharedPageNavigation(onBack = onBack, strings = navigation)', about)
+        self.assertIn('fun SharedAboutScreen(', about)
+        self.assertIn('com.fairuniversal.offlineotp.ui.vault.SharedAboutScreen(', views)
         desktop = (ROOT / 'desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt').read_text()
         self.assertIn('AboutDialog(', desktop)
         ios = (ROOT / 'ui-foundation/src/iosMain/kotlin/com/fairuniversal/offlineotp/ui/vault/PortableVaultViewController.kt').read_text()

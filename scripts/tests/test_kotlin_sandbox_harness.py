@@ -21,12 +21,34 @@ GENERATOR = SANDBOX / "generate-r-stub.py"
 
 
 def run_sh_sources(variable="APP_SOURCES"):
-    """The (shell-expanded) source lists of run.sh, as written in the file."""
+    """The source lists of run.sh, as written in the file (directory patterns included)."""
     text = (SANDBOX / "run.sh").read_text(encoding="utf-8")
     start = text.index(f"{variable}=(")
     end = text.index(")", start)
     body = text[start:end]
-    return [line.strip().strip('"') for line in body.splitlines()[1:] if line.strip().startswith('"')]
+    entries = []
+    for line in body.splitlines()[1:]:
+        line = line.strip().rstrip("\\").strip()
+        if not line or line.startswith("#"):
+            continue
+        entry = line.replace('"', "").strip()
+        if entry:
+            entries.append(entry)
+    return entries
+
+
+def matches(entry):
+    """The files an entry names: one path, or every file under a `dir/*.kt` pattern."""
+    relative = expand_run_path(entry)
+    if "*" not in entry:
+        resolved = ROOT / relative
+        return [resolved] if resolved.is_file() else []
+    return sorted(ROOT.glob(relative.lstrip("./")))
+
+
+def expands_to_nothing(entry):
+    """Whether the entry is a pattern that resolves to no file — a typo the shell would not report."""
+    return "*" in entry and not matches(entry)
 
 
 def expand_run_path(entry):
@@ -66,9 +88,29 @@ class KotlinSandboxHarnessTest(unittest.TestCase):
         missing = []
         for variable in ("CORE_SOURCES", "APP_SOURCES", "LEGACY_FIXTURES"):
             for entry in run_sh_sources(variable):
-                if not (ROOT / expand_run_path(entry)).is_file():
+                if "*" in entry:
+                    if expands_to_nothing(entry):
+                        missing.append(entry)
+                elif not (ROOT / expand_run_path(entry)).is_file():
                     missing.append(entry)
         self.assertEqual([], missing, "run.sh lists sources that are not in the checkout")
+
+    def test_the_contract_is_compiled_whole(self):
+        """
+        `run.sh` compiles `:ui-contract` as a directory, not as a hand-kept list.
+
+        The list had fallen to 17 of its 40 files, and the app sources silently stopped compiling
+        against the real contract: the harness kept passing while it could not see `VaultSettingsStrings`.
+        """
+        entries = run_sh_sources("APP_SOURCES")
+        patterns = [entry for entry in entries if "*" in entry and "ui-contract" in entry]
+        self.assertEqual(1, len(patterns), entries[-3:])
+        contract = ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui"
+        self.assertEqual(sorted(path.name for path in contract.glob("*/*.kt")),
+                         sorted(path.name for path in matches(patterns[0])))
+        singles = [listed for listed in entries
+                   if "ui-contract/src/commonMain" in listed and "*" not in listed]
+        self.assertEqual([], singles, "a single contract file is listed beside the directory pattern")
 
     def test_no_stub_shadows_production_class(self):
         """A stub must not declare a type with the same fully-qualified name as an app class."""

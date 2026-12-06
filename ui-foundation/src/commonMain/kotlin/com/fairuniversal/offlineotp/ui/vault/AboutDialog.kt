@@ -128,6 +128,31 @@ fun AboutDialog(
     )
 }
 
+/**
+ * The About page: the shared frame, then [AboutContent].
+ *
+ * A host that shows About as a page (rather than the [AboutDialog]) calls this, so the Back row is the
+ * same one the settings and backups pages draw and its word comes from the host like theirs does.
+ */
+@Composable
+fun SharedAboutScreen(
+    version: String,
+    onOpenLink: (String) -> Boolean,
+    libraries: List<PortableLibraryNotice> = PortableLibraryCatalog.bundled,
+    extraLinks: List<AboutLink> = emptyList(),
+    onVersionTap: (() -> Unit)? = null,
+    onBack: (() -> Unit)? = null,
+    strings: AboutStrings = AboutStrings(),
+    navigation: SharedNavigationStrings = SharedNavigationStrings()
+) {
+    SharedPageNavigation(onBack = onBack, strings = navigation) {
+        AboutContent(
+            version = version, onOpenLink = onOpenLink, libraries = libraries,
+            extraLinks = extraLinks, onVersionTap = onVersionTap, strings = strings
+        )
+    }
+}
+
 /** Direct navigation, outside the vault: available both before and after unlock. */
 @Composable
 fun AboutNavigation(onAbout: () -> Unit, strings: AboutStrings = AboutStrings(),
