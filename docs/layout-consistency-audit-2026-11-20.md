@@ -261,7 +261,9 @@ plus `PYTHONPATH=/tmp/deps python3 -m pytest scripts/tests -q`.
    navigation words to `SharedVaultToolsScreen`/`SharedBackupScreen` instead of drawing
    `SharedPageNavigation` themselves. Remaining: Android still *hosts* each page in its own activity
    (Settings, Backups, About, hardware keys); folding those into `MainActivity`'s one frame means
-   moving thirty settings handlers and the backup flows, and is deliberately left open.
+   moving thirty settings handlers and the backup flows, and is deliberately left open. The
+   hardware page is the first of the four to move, and F22 records what that costs: three commits,
+   the sandbox fixture rewritten rather than dropped, and nine guards repointed with the code.
 5. **One vault page composition (F8).** *Already true:* Android's `VaultComposeView` renders the
    same `VaultScreen` desktop calls, through `VaultScreenHost`, with the one `VaultAppearance`; there
    is no second composition left. About (F5) is likewise one `AboutContent` on all three builds.
@@ -532,3 +534,44 @@ so they are deleted too. **`ComposeVaultHost.swift` now constructs no `PortableR
 `test_no_surface_is_constructed_in_the_swift_host` fails if one grows back. What remains in Swift is
 what cannot be shared: UIKit hosting, the CoreImage QR matrix, the security-key readers and
 transports, the FIDO call, Keychain records, the file pickers and the preferences-file parser.
+
+### F22 — Folding the hardware page in: what step 4 actually costs
+
+The hardware page is the first Android page to move inside the vault frame, and it is the only one
+with no device test pointing at it. It is also the only one whose logic the sandbox already *runs*,
+which is why the cost of the move is written down before it is made rather than discovered halfway
+through.
+
+`HardwareKeyActivity.kt` (549 lines) is two things. The Compose part is already shared: the page is a
+`HardwareKeysComposeView` from `ui/androidMain` rendered from `PortableToolItem`s, so the activity
+draws no layout of its own and `activity_hardware_keys.xml` is a single full-bleed container. The
+other 520 lines are the reader plumbing the page needs and the frame does not: the OATH/FIDO readers,
+the typed PINs and their wipe paths, the four confirmations, the account list with its clock and its
+revision, the enrollment material, and the status line. None of that has to know which window it sits
+in — it needs a context, a settings read and the session generation — so it is a pure move into a
+`HardwarePageController` with `attach`/`resume`/`pause`/`stop`/`locked`/`close` in place of the
+activity's lifecycle overrides.
+
+The move is not free, because three things currently reach *into* the activity:
+
+- `scripts/kotlin-sandbox/run.sh` compiles `app/Activities/*` against the Android stubs and
+  `Checks.kt` drives the page through the real Compose host. `HardwarePageFixture` reflects on the
+  activity's fields by name (`generation`, `discovery`, `hardwarePage`, `handler`) and calls
+  `publishHardwarePage` and `clearSensitiveUi` reflectively; two further checks reflect on
+  `displayName` and on the two OATH dialog fields. A pure move changes the object those checks
+  reflect on, so the fixture moves with the code — which is also the good news: the fold is compiled
+  and executed locally, unlike a settings or backups fold.
+- Nine pytest guards read `Activities/HardwareKeyActivity.kt` by path and pin bodies that are about
+  to move (the cancel warning, the copy candidates, the copy strings and touch default, the shared
+  dialogs, the account name, the key wiring, the strings census). They are repointed rather than
+  deleted, in the same commit as the code they describe.
+- Four call sites start the activity: `MainActivity.kt:960` (tools bar), `MainActivity.kt:1469`
+  (the OATH row), `SettingsActivity.kt:277` and `SettingsActivity.kt:334` (the four hardware rows,
+  each with a `Constants.EXTRA_HARDWARE_PAGE_ACTION` shortcut), plus the manifest entry at
+  `AndroidManifest.xml:70`. Until the overlay step lands, they keep working against the thin
+  activity, so the fold never has a commit where the page is unreachable.
+
+So the hardware fold is three commits, each green on its own: the controller extraction with the
+guards and the sandbox fixture repointed; the overlay in `MainActivity` with the four call sites
+dispatched into it and the activity reduced to a shortcut-reading shell; and the deletion of the
+shell, its manifest entry, its run.sh entry and the shortcut extra's last reader.
