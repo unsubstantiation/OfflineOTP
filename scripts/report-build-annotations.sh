@@ -37,7 +37,9 @@ case "$mode" in
             | head -10 > "$found" || true
         ;;
     tail)
-        tail -n 10 "$log" > "$found" || true
+        # A failed Gradle run often ends with a daemon stack trace; those frames are thirty lines of noise
+        # between the reader and the sentence that says what went wrong.
+        grep -vE '^[[:space:]]+at ' "$log" | tail -n 10 > "$found" || true
         ;;
     *)
         echo "::error title=Gradle::unknown mode $mode"

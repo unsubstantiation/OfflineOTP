@@ -57,6 +57,20 @@ class BuildFailureAnnotationsTest(unittest.TestCase):
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertIn('BUILD FAILED in 2m 3s', '\n'.join(self.annotations(result.stdout)))
 
+    def test_tail_mode_skips_daemon_stack_frames(self):
+        noisy = "\n".join([
+            "* What went wrong:",
+            "Task 'x' not found in project ':shared-domain'.",
+            "\tat org.gradle.launcher.daemon.server.exec.BuildCommandOnly.execute(BuildCommandOnly.java:37)",
+            "\tat org.gradle.internal.concurrent.ExecutorPolicy.onExecute(ExecutorPolicy.java:65)",
+            "BUILD FAILED in 1m 49s",
+        ])
+        result = self.run_script(noisy, 'tail')
+        joined = '\n'.join(self.annotations(result.stdout))
+        self.assertIn("Task 'x' not found", joined)
+        self.assertIn('BUILD FAILED', joined)
+        self.assertNotIn('ExecutorPolicy', joined)
+
     def test_a_missing_log_or_unknown_mode_still_exits_cleanly(self):
         missing = subprocess.run(['bash', str(SCRIPT), '/nonexistent/compile.log', 'errors'],
                                  text=True, capture_output=True, check=False)
