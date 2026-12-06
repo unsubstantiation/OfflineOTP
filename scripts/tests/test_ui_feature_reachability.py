@@ -87,11 +87,14 @@ class UiFeatureReachabilityTest(unittest.TestCase):
         main = (ANDROID / 'MainActivity.kt').read_text()
         self.assertRegex(main, r'onOpenBackups = \{ startActivityForResult\(Intent\(this, BackupActivity::class\.java\), Constants\.INTENT_MAIN_BACKUP\) \}')
         page = (ROOT / 'ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultSecondaryScreen.kt').read_text()
-        # Rows, sections and their order come from the inventory, never from a list written here.
-        self.assertIn('VaultSurfaceCatalogue.rows(SurfacePage.TOOLS, SurfaceHost.DESKTOP)', page)
+        # Rows, sections and their order come from the inventory, never from a list written here: the
+        # sections are `VaultPageBody`'s statement in the contract, not this file's.
+        self.assertIn('page.body.rows()', page)
         self.assertIn('VaultTool.available(actions)', page)
         self.assertIn('VaultSecondaryPage.BACKUPS', page)
-        self.assertIn('VaultSurfaceCatalogue.BACKUP,', page)
+        self.assertIn('val sections: List<String> get() = body.sections', page)
+        body = (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultPageBody.kt').read_text()
+        self.assertIn('VaultSurfaceCatalogue.BACKUP,', body)
         self.assertNotIn('PortableToolItem(key = "', page)
         self.assertIn('onBack = onBack', page)
 

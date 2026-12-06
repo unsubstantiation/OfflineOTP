@@ -50,8 +50,7 @@ import com.fairuniversal.offlineotp.ui.AndroidStorageLocationStrings
 import com.fairuniversal.offlineotp.ui.host.MultiChoiceSelectionComposeView
 import com.fairuniversal.offlineotp.ui.portable.PortableToolGroup
 import com.fairuniversal.offlineotp.ui.portable.PortableToolItem
-import com.fairuniversal.offlineotp.ui.portable.SurfaceHost
-import com.fairuniversal.offlineotp.ui.portable.SurfacePage
+import com.fairuniversal.offlineotp.ui.portable.VaultPageBody
 import com.fairuniversal.offlineotp.ui.portable.VaultSurfaceCatalogue
 import com.fairuniversal.offlineotp.Utilities.currentCardDisplaySelection
 import com.fairuniversal.offlineotp.Utilities.applyCardDisplaySelection
@@ -323,19 +322,12 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
         items["specialFeatures"] = PortableToolItem("specialFeatures", getString(R.string.settings_title_special_features))
         items["resetKeyStore"] = PortableToolItem("resetKeyStore", getString(R.string.settings_title_clear_keystore),
             enabled = s.getSpecialFeatures())
-        // Order and grouping come from the shared inventory, so a row cannot sit in a different place
-        // (or a different section) on this build than the catalogue says it does.
-        val sectionTitles = mapOf(
-            VaultSurfaceCatalogue.SECURITY to getString(R.string.settings_category_title_security),
-            VaultSurfaceCatalogue.APPEARANCE to getString(R.string.settings_category_title_ui),
-            VaultSurfaceCatalogue.BACKUP_POLICY to getString(R.string.settings_category_title_backup),
-            VaultSurfaceCatalogue.SPECIAL to getString(R.string.about_title_special_features)
-        )
-        val groups = sectionTitles.mapNotNull { (section, title) ->
-            val members = VaultSurfaceCatalogue.rows(SurfacePage.SETTINGS, SurfaceHost.ANDROID)
-                .filter { it.section == section }
-                .mapNotNull { items[it.key] }
-            if (members.isEmpty()) null else PortableToolGroup(title, members)
+        // Order and grouping come from the page body the contract states for this build, so a row cannot
+        // sit in a different place (or a different section) here than the catalogue says it does.
+        val body = VaultPageBody.SETTINGS_ANDROID
+        val groups = body.sections.mapNotNull { section ->
+            val members = body.rows().filter { it.section == section }.mapNotNull { items[it.key] }
+            if (members.isEmpty()) null else PortableToolGroup(settingsSectionTitle(section), members)
         }
         overview.render(
             title = getString(R.string.settings_activity_title),
@@ -343,6 +335,15 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
             groups = groups,
             busy = !canGoBack || overviewPickerPending
         )
+    }
+
+    /** The Android words for one section of the settings page; the sections themselves are the body's. */
+    private fun settingsSectionTitle(section: String): String = when (section) {
+        VaultSurfaceCatalogue.SECURITY -> getString(R.string.settings_category_title_security)
+        VaultSurfaceCatalogue.APPEARANCE -> getString(R.string.settings_category_title_ui)
+        VaultSurfaceCatalogue.BACKUP_POLICY -> getString(R.string.settings_category_title_backup)
+        VaultSurfaceCatalogue.SPECIAL -> getString(R.string.about_title_special_features)
+        else -> ""
     }
 
     private fun dispatchSettingsOverviewAction(key: String) {

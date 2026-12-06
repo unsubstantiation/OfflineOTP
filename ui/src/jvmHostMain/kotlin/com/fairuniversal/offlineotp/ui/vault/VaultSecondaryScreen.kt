@@ -3,8 +3,7 @@ package com.fairuniversal.offlineotp.ui.vault
 import androidx.compose.runtime.Composable
 import com.fairuniversal.offlineotp.ui.portable.PortableToolGroup
 import com.fairuniversal.offlineotp.ui.portable.PortableToolItem
-import com.fairuniversal.offlineotp.ui.portable.SurfaceHost
-import com.fairuniversal.offlineotp.ui.portable.SurfacePage
+import com.fairuniversal.offlineotp.ui.portable.VaultPageBody
 import com.fairuniversal.offlineotp.ui.portable.VaultSettingsStrings
 import com.fairuniversal.offlineotp.ui.portable.VaultSurfaceCatalogue
 
@@ -15,27 +14,16 @@ import com.fairuniversal.offlineotp.ui.portable.VaultSurfaceCatalogue
  * [VaultSettingsStrings], and the dispatch from [VaultActions]. Nothing here lists a row: a row the
  * inventory gives this host appears once the host supplies its callback, and a row it cannot
  * dispatch is dropped by `VaultTool.available` rather than drawn disabled.
+ *
+ * Which sections the page draws is [VaultPageBody]'s answer, in the contract, so this enum holds no
+ * second list of them: the desktop, Android and the guards read the same statement.
  */
-enum class VaultSecondaryPage(
+enum class VaultSecondaryPage(val body: VaultPageBody) {
+    SETTINGS(VaultPageBody.SETTINGS_DESKTOP),
+    BACKUPS(VaultPageBody.BACKUPS_DESKTOP);
+
     /** The `VaultSurfaceCatalogue` sections this page draws, in page order. */
-    val sections: List<String>
-) {
-    SETTINGS(
-        sections = listOf(
-            VaultSurfaceCatalogue.SECURITY,
-            VaultSurfaceCatalogue.VAULT,
-            VaultSurfaceCatalogue.HARDWARE,
-            VaultSurfaceCatalogue.BACKUP_POLICY,
-            VaultSurfaceCatalogue.PREFERENCES
-        )
-    ),
-    BACKUPS(
-        sections = listOf(
-            VaultSurfaceCatalogue.BACKUP,
-            VaultSurfaceCatalogue.TRANSFER,
-            VaultSurfaceCatalogue.IMPORT_EXPORT
-        )
-    )
+    val sections: List<String> get() = body.sections
 }
 
 /** The page heading. */
@@ -72,8 +60,7 @@ fun vaultSecondaryGroups(
 ): List<PortableToolGroup> {
     val available = VaultTool.available(actions)
     return page.sections.mapNotNull { section ->
-        val items = VaultSurfaceCatalogue.rows(SurfacePage.TOOLS, SurfaceHost.DESKTOP)
-            .filter { it.section == section && it.key !in VaultSurfaceCatalogue.NAVIGATION }
+        val items = page.body.rows().filter { it.section == section }
             .mapNotNull { row -> available.firstOrNull { tool -> tool.name == row.key } }
             .map { tool -> PortableToolItem(key = tool.name, label = tool.label(strings)) }
         if (items.isEmpty()) null else PortableToolGroup(vaultSecondarySectionTitle(section, words), items)

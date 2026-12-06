@@ -64,7 +64,7 @@ reads, then the proof that keeps either from regressing.
 | C4 | Seed `commonTest` for `ui-contract` and `ui-foundation` | medium | **landed** (runs in CI) |
 | C5 | Make the Compose catalogue's existing translations reach it | medium | **landed**, for the reuse; the rest needs a translator |
 | C6 | Retire the Android-only tools duplication | small | **landed** (the duplicated prompt; the page/bar grouping is C7's) |
-| C7 | Fold Android's secondary pages into one frame | large | work yes, build no |
+| C7 | Fold Android's secondary pages into one frame | large | **started**: the page model is shared; the Activity shell still needs a build |
 | C8 | Clear the dormant and dead names | small | yes |
 
 Each chunk is committed separately with its own evidence, and each guard is rewritten to the new surface
@@ -232,3 +232,34 @@ What this does **not** do: the other half of F9 — the tools list drawn as a ba
 grouping, with three group titles in one place and the inventory's sections in the other. Converging those two
 presentations moves rows between groups on every host, which needs a device and a screenshot, so it stays in
 C7 with the rest of the page shell. Evidence: Python 1606.
+
+### C7 — the page model is shared, the Activity shell is not (started)
+
+Android hosts Settings, Backups, About and the hardware key screen each in its own Activity, where the desktop
+swaps a page body into its window. Folding those into one frame means moving four Activities' mount, back
+handling and result plumbing at once — a change this workspace cannot compile, let alone screenshot. What
+*could* be done here is the half that was missing and that the fold needs: the pages had no shared model at
+all.
+
+Which rows a page draws was decided in two places and stated nowhere. The desktop kept a list of section
+constants in `ui`; Android kept another inline in `SettingsActivity`, plus a `section == BACKUP` filter in
+`BackupActivity`. That is why the two builds group the same inventory differently:
+
+| Build | Settings page rows | Backups page rows |
+| --- | --- | --- |
+| desktop (shared page) | `TOOLS` rows, five sections | `TOOLS` rows, three sections |
+| Android | its own `SETTINGS` rows, four sections | its own `BACKUPS` rows, two sections |
+
+`VaultPageBody` in `ui-contract` is that decision, once per build and page: host, page, the inventory page the
+rows come from, and the sections drawn in order. `SettingsActivity` derives its groups from
+`SETTINGS_ANDROID.sections` and `rows()` (the words stay the host's, in one `when`); `BackupActivity` reads
+`BACKUPS_ANDROID.rows()`; `VaultSecondaryPage` lost its own list and delegates to `SETTINGS_DESKTOP` /
+`BACKUPS_DESKTOP`. Adding a section to the inventory now means stating it in the model, and
+`test_vault_page_bodies.py` refuses any host that builds a second list of sections while
+`VaultPageBodyTest` (in the contract's new `commonTest`) checks that every section holds a row, that the order
+is the inventory's, that no row is drawn twice, and that a build offers no row its pages do not draw.
+
+What this does **not** do: one Activity. That remains the fold, and its exit gate is an Android build plus a
+device pass over Settings, Backups, About and the hardware key screen — none of which this workspace can run.
+The model above is what makes that fold mechanical: every page a build shows is now a value, so the single
+frame has a list to draw instead of four Activities to merge by hand. Evidence: Python 1613.
