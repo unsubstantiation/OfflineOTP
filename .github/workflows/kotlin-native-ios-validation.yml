@@ -60,7 +60,7 @@ jobs:
           # them (that is how the clipboard and Vision breaks were found) and only the metadata compiler
           # catches Apple API usage that links fine elsewhere. This workflow has a readable log, the default
           # setup does not, so a metadata break shows up here first.
-          ./gradlew --no-daemon --init-script gradle/ci-maven-mirror.init.gradle --stacktrace :shared-domain:compileIosMainKotlinMetadata :ui-contract:compileIosMainKotlinMetadata :ui-foundation:compileIosMainKotlinMetadata :ui-model:desktopTest :ui-contract:desktopTest :ui-foundation:desktopTest :shared-domain:desktopTest :ui-foundation:assembleOfflineOTPPresentationReleaseXCFramework \
+          ./gradlew --no-daemon --init-script gradle/ci-maven-mirror.init.gradle --stacktrace :shared-domain:compileIosMainKotlinMetadata :ui-contract:compileIosMainKotlinMetadata :ui-foundation:compileIosMainKotlinMetadata :shared-domain:compileIosTestKotlinMetadata :ui-contract:compileIosTestKotlinMetadata :ui-foundation:compileIosTestKotlinMetadata :ui-model:desktopTest :ui-contract:desktopTest :ui-foundation:desktopTest :shared-domain:desktopTest :ui-foundation:assembleOfflineOTPPresentationReleaseXCFramework \
             2>&1 | tee reports/kotlin-native-ios/compile.log
           test -f ui-foundation/build/XCFrameworks/release/OfflineOTPPresentation.xcframework/Info.plist
 
