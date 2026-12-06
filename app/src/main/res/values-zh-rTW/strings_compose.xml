@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The words the shared Compose vault screen shows, in this locale.
+
+  Every value here is copied verbatim from a translated resource that already says the same English
+  word; the comment above each entry names that resource after `<-`. Nothing here was translated for
+  this file, and `scripts/tests/test_compose_translations.py` refuses a value that this locale's own
+  resources do not already carry.
+
+  The rest of `values/strings_compose.xml` has no translation anywhere in this tree yet: translating
+  it is a translator's work, not a copy.
+-->
+<resources>
+    <!-- compose_counter_label <- label_counter -->
+    <string name="compose_counter_label">計數器</string>
+    <!-- compose_email_password_field <- auth_hint_password -->
+    <string name="compose_email_password_field">密碼</string>
+    <!-- compose_backup_mode_title <- backup_button_restore -->
+    <string name="compose_backup_mode_title">還原備份</string>
+    <!-- compose_backup_confirm_password_field <- settings_hint_password_confirm -->
+    <string name="compose_backup_confirm_password_field">確認密碼</string>
+    <!-- compose_linscp_confirm_field <- settings_hint_password_confirm -->
+    <string name="compose_linscp_confirm_field">確認密碼</string>
+    <!-- compose_cancel <- button_cancel -->
+    <string name="compose_cancel">取消</string>
+    <!-- compose_auto_lock_save <- button_save -->
+    <string name="compose_auto_lock_save">儲存</string>
+</resources>

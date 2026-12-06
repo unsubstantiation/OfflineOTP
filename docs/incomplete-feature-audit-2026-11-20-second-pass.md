@@ -62,7 +62,7 @@ reads, then the proof that keeps either from regressing.
 | C2 | Give the iPhone its eight catalogues from Kotlin, not Swift | medium | **landed** (no Xcode here) |
 | C3 | Name the hosts' action vocabulary in the contract | medium | **landed** |
 | C4 | Seed `commonTest` for `ui-contract` and `ui-foundation` | medium | **landed** (runs in CI) |
-| C5 | Make the Compose catalogue's existing translations reach it | medium | yes, for the reuse; translations are not invented |
+| C5 | Make the Compose catalogue's existing translations reach it | medium | **landed**, for the reuse; the rest needs a translator |
 | C6 | Retire the Android-only tools duplication | small | yes |
 | C7 | Fold Android's secondary pages into one frame | large | work yes, build no |
 | C8 | Clear the dormant and dead names | small | yes |
@@ -168,3 +168,37 @@ What this does **not** do: run them here. There is no JDK, no Gradle and no Andr
 the Kotlin is verified by source review and by the Python guards above; the first real execution is the CI
 gate. `scripts/kotlin-sandbox/compile-ui.sh` still covers `ui-model` only — it has a JUnit shim, not
 `kotlin-test`.
+
+### C5 — eight words of the Compose catalogue reach their translations (landed, mostly not)
+
+The first pass framed this as "347 keys, 0 of 32 locales" and left it to a translator. Both numbers were
+slightly wrong and the framing hid the part that needed nobody's language skill: the tree already translates
+a lot, and some of the Compose catalogue's words are the same English as a translated resource.
+
+Matching the catalogue's English against every other `values/*.xml` string, exactly and after normalising
+whitespace and escaped apostrophes, finds **seven** words that a translated resource already says:
+
+| Compose name | English | Already translated as | Locales |
+| --- | --- | --- | --- |
+| `compose_cancel` | Cancel | `button_cancel` | 30 |
+| `compose_counter_label` | Counter | `label_counter` | 30 |
+| `compose_email_password_field` | Password | `auth_hint_password` | 30 |
+| `compose_backup_mode_title` | Restore backup | `backup_button_restore` | 30 |
+| `compose_backup_confirm_password_field` | Confirm password | `settings_hint_password_confirm` | 30 |
+| `compose_linscp_confirm_field` | Confirm password | `settings_hint_password_confirm` | 30 |
+| `compose_auto_lock_save` | Save | `button_save` | 30 |
+
+Each got `values-<lang>/strings_compose.xml` — 30 new files, 210 entries — with every value copied verbatim
+from the locale's own resource and a comment naming that resource. Nothing was translated here; `compose_cancel`
+alone is read by ten dialog mappers, so "Cancel" is now in the user's language wherever the shared dialogs
+are drawn.
+
+`test_compose_translations.py` is what keeps this honest: a value must be byte-for-byte one this locale
+already carries for a resource with the same English; a reusable pair that is missing fails (so a future
+translation of a matching word cannot stop at the catalogue); a locale may define only words the catalogue
+defines; and format handles must survive the copy.
+
+What is left is the rest of the catalogue: **348 words have no translation anywhere in this tree**, and this
+chunk cannot supply them without inventing text. That is a translator's task, and the guard above is the
+contract they work to — add a value to `values-<lang>/strings_compose.xml` and it is accepted; reuse an
+existing one and provenance is checked. Evidence: Python 1597.
