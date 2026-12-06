@@ -772,7 +772,7 @@ class SharedUiFeedbackTest(unittest.TestCase):
         self.assertNotIn("Toast.makeText", hardware)
         helper = hardware.split("private fun showHardwareStatus(", 1)[1].split("private fun showComposeDialog", 1)[0]
         self.assertIn("if (!sessionReady()) return", helper)
-        self.assertIn("hardwareStatus = getString(message)", helper)
+        self.assertIn("hardwareStatus = activity.getString(message)", helper)
         self.assertIn("publishHardwarePage()", helper)
         for name in ("copy_done", "enroll_done", "no_candidates", "enroll_password_only"):
             self.assertIn(f"showHardwareStatus(R.string.hardware_{name})", hardware)

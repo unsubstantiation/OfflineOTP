@@ -35,7 +35,7 @@ class HardwareCopyTouchDefaultGuardTest(unittest.TestCase):
 
     def test_the_phone_starts_from_it_and_does_not_override_it(self):
         # The page shows the checkbox label, so its initial state is the shared default.
-        self.assertIn("requireTouchLabel = getString(R.string.hardware_require_touch)", self.page)
+        self.assertIn("requireTouchLabel = activity.getString(R.string.hardware_require_touch)", self.page)
         self.assertNotIn("initialRequireTouch", self.page)
         # The ComposeView's non-checkbox fallback used to hardcode `false`.
         self.assertIn("requireTouch: Boolean = com.fairuniversal.offlineotp.ui.vault.DEFAULT_HARDWARE_COPY_REQUIRE_TOUCH",

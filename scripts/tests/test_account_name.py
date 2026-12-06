@@ -68,7 +68,7 @@ class AccountNameGuardTest(unittest.TestCase):
 
     def test_the_android_page_delegates_and_no_longer_spells_it(self):
         self.assertIn("import com.fairuniversal.offlineotp.domain.AccountName", self.android)
-        self.assertIn("AccountName.of(issuer, account, getString(R.string.hardware_unnamed))", self.android)
+        self.assertIn("AccountName.of(issuer, account, activity.getString(R.string.hardware_unnamed))", self.android)
         self.assertNotIn('joinToString(" / ")', self.android)
         self.assertNotIn(".take(256)", self.android)
 

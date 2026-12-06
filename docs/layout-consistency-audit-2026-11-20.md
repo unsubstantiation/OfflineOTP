@@ -575,3 +575,22 @@ So the hardware fold is three commits, each green on its own: the controller ext
 guards and the sandbox fixture repointed; the overlay in `MainActivity` with the four call sites
 dispatched into it and the activity reduced to a shortcut-reading shell; and the deletion of the
 shell, its manifest entry, its run.sh entry and the shortcut extra's last reader.
+
+*First commit landed.* `HardwarePageController` now holds the readers, the PIN buffers, the four
+confirmations, the account list with its clock and revision, the status line and the enrollment
+material, and is driven by `attach`/`openShortcut`/`resume`/`pause`/`stop`/`locked`/`close`.
+`HardwareKeyActivity` is the host: it inflates the one container, builds the shared page view,
+creates the controller with the generation it captured, forwards the page's dispatch and the five
+lifecycle events, and still answers `EXTRA_HARDWARE_PAGE_ACTION` exactly once. The class sits in the
+activity's file for this commit, so the nine guards that read that path by name kept describing the
+same code; their literal pins moved from `getString(...)` to `activity.getString(...)` and from
+`of(this)` to `of(activity)` because the receiver is now the injected context, and
+`test_the_page_state_lives_on_the_controller_the_frame_will_own` pins the split — no
+`setContentView`, no `startActivity` and no page construction on the controller side.
+
+The sandbox fixture moved with it rather than being softened: `HardwarePageFixture` reflects on the
+controller's fields and methods (adding `revision()` and `confirmHotp(...)` so the two checks that
+reached for the activity's private members keep reaching for the same members), and the copy and
+enrollment check builds its own controller over the activity as context. All sandbox checks pass at
+this commit, which is the point of doing hardware keys first: the fold of the remaining three pages
+has no local execution story yet.

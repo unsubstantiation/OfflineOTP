@@ -1309,7 +1309,8 @@ private class AboutScreenActivity(private val libJson: String) : AboutActivity()
 /** Exercises the Android controller through its actual shared Compose host, not hidden Views. */
 private class HardwarePageFixture : AutoCloseable {
     val activity = com.fairuniversal.offlineotp.Activities.HardwareKeyActivity()
-    private val type = activity.javaClass
+    private val controller: com.fairuniversal.offlineotp.Activities.HardwarePageController
+    private val type: Class<*>
     val discovery: HardwareKeyDiscovery
     val page: com.fairuniversal.offlineotp.ui.host.HardwareKeysComposeView
     val handler: Handler
@@ -1317,21 +1318,26 @@ private class HardwarePageFixture : AutoCloseable {
         Handler.posted.clear()
         VaultSession.open(SecretKeySpec(ByteArray(16) { 75 }, "AES"))
         val generation = VaultSession.generation()
-        discovery = HardwareKeyDiscovery(activity) { VaultSession.isCurrent(generation) }
-        set("generation", generation); set("discovery", discovery)
         page = com.fairuniversal.offlineotp.ui.host.HardwareKeysComposeView(activity, ::dispatch)
-        set("hardwarePage", page)
-        handler = type.getDeclaredField("handler").apply { isAccessible = true }.get(activity) as Handler
+        // The activity is only the context now: the page's state and commands live on the
+        // controller the vault frame will own, so the fixture drives that object directly.
+        controller = com.fairuniversal.offlineotp.Activities.HardwarePageController(
+            activity, { activity.settings }, generation)
+        controller.attach(page)
+        discovery = HardwareKeyDiscovery(activity) { VaultSession.isCurrent(generation) }
+        type = controller.javaClass
+        set("discovery", discovery)
+        handler = type.getDeclaredField("handler").apply { isAccessible = true }.get(controller) as Handler
         publish()
     }
-    fun set(name: String, value: Any) { type.getDeclaredField(name).apply { isAccessible = true }.set(activity, value) }
-    fun publish() { type.getDeclaredMethod("publishHardwarePage").apply { isAccessible = true }.invoke(activity) }
-    fun clear() { type.getDeclaredMethod("clearSensitiveUi").apply { isAccessible = true }.invoke(activity) }
+    fun set(name: String, value: Any) { type.getDeclaredField(name).apply { isAccessible = true }.set(controller, value) }
+    fun publish() { type.getDeclaredMethod("publishHardwarePage").apply { isAccessible = true }.invoke(controller) }
+    fun clear() { type.getDeclaredMethod("clearSensitiveUi").apply { isAccessible = true }.invoke(controller) }
     fun render(accounts: HardwareOathClient.Accounts) {
-        type.getDeclaredMethod("renderAccounts", HardwareOathClient.Accounts::class.java).apply { isAccessible = true }.invoke(activity, accounts)
+        type.getDeclaredMethod("renderAccounts", HardwareOathClient.Accounts::class.java).apply { isAccessible = true }.invoke(controller, accounts)
     }
     fun dispatch(key: String, pin: CharArray) {
-        type.getDeclaredMethod("dispatchHardwarePageAction", String::class.java, CharArray::class.java).apply { isAccessible = true }.invoke(activity, key, pin)
+        type.getDeclaredMethod("dispatch", String::class.java, CharArray::class.java).apply { isAccessible = true }.invoke(controller, key, pin)
     }
     @Suppress("UNCHECKED_CAST")
     fun items(): List<com.fairuniversal.offlineotp.ui.portable.PortableToolItem> =
@@ -1343,11 +1349,20 @@ private class HardwarePageFixture : AutoCloseable {
     fun status(): String = (page.javaClass.getDeclaredField("status\$delegate").apply { isAccessible = true }.get(page)
         as androidx.compose.runtime.MutableState<String>).value
     fun feedback(resource: Int) {
-        type.getDeclaredMethod("showHardwareStatus", Int::class.javaPrimitiveType).apply { isAccessible = true }.invoke(activity, resource)
+        type.getDeclaredMethod("showHardwareStatus", Int::class.javaPrimitiveType).apply { isAccessible = true }.invoke(controller, resource)
     }
+    /** The account list's revision and the HOTP consent, read where the activity used to hold them. */
+    fun revision(): Int = type.getDeclaredField("listRevision").apply { isAccessible = true }.getInt(controller)
+    fun confirmHotp(deviceId: String, account: HardwareOathClient.Account, revision: Int, pin: CharArray) {
+        type.getDeclaredMethod("confirmHotp", String::class.java, HardwareOathClient.Account::class.java,
+            Int::class.javaPrimitiveType, CharArray::class.java)
+            .apply { isAccessible = true }.invoke(controller, deviceId, account, revision, pin)
+    }
+    /** The prompts the controller owns; the fixture reads them where the activity used to hold them. */
+    val dialog: com.fairuniversal.offlineotp.ui.host.ComposeDialogHost? get() = controller.dialog
+    val composeDialog: com.fairuniversal.offlineotp.ui.host.ComposeDialogHost? get() = controller.composeDialog
     override fun close() { clear(); page.close(); discovery.close(); VaultSession.lock(); Handler.posted.clear() }
 }
-
 fun main() {
     val keySha1 = ascii("12345678901234567890")
     val keySha256 = ascii("12345678901234567890123456789012")
@@ -6645,9 +6660,11 @@ fun main() {
 
     check("hardware account pickers sanitize directional and control characters") {
         val activity = com.fairuniversal.offlineotp.Activities.HardwareKeyActivity()
-        val name = activity.javaClass.getDeclaredMethod("displayName", String::class.java, String::class.java)
+        val page = com.fairuniversal.offlineotp.Activities.HardwarePageController(
+            activity, { activity.settings }, VaultSession.generation())
+        val name = page.javaClass.getDeclaredMethod("displayName", String::class.java, String::class.java)
         name.isAccessible = true
-        val result = name.invoke(activity, "Example\u202e", "alice\n\u200fbob") as String
+        val result = name.invoke(page, "Example\u202e", "alice\n\u200fbob") as String
         // The join, the character set and the bound come from `domain.AccountName`, which removes an
         // invisible format character (a bidi override is not a word break) and turns a line separator
         // into a space. This pins both the result and the property.
@@ -6655,7 +6672,7 @@ fun main() {
         expect(result.none {
             it.isISOControl() || it == '\u2028' || it == '\u2029' || Character.getType(it) == Character.FORMAT.toInt()
         }, { "unsafe label characters survived sanitizing" })
-        expect((name.invoke(activity, "", "") as String).isNotEmpty(), { "blank labels were not named" })
+        expect((name.invoke(page, "", "") as String).isNotEmpty(), { "blank labels were not named" })
     }
 
     check("hardware TOTP display rechecks clock rollback and does not copy a stale code") {
@@ -6671,7 +6688,7 @@ fun main() {
             now = 1_500L; val pin = "fresh".toCharArray(); fixture.select("account", pin)
             expect(pin.all { it == '\u0000' }, { "shared page retained submitted password" })
             expect(com.yubico.yubikit.android.YubiKitManager.usbCallback != null, { "stale display copied cached code instead of recalculating" })
-            fixture.activity.dialog!!.dismiss()
+            fixture.dialog!!.dismiss()
             now = 999L; fixture.render(accounts); expect(!codeShown(), { "code shown before validity" })
             now = 2_000L; fixture.render(accounts); expect(!codeShown(), { "code shown at expiry" })
         }
@@ -6683,13 +6700,13 @@ fun main() {
             fixture.render(HardwareOathClient.Accounts("fake-device", listOf(HardwareOathClient.Account(credential, "123456", Long.MAX_VALUE))))
             expect(fixture.items().any { it.label.contains("123456") }, { "cached HOTP omitted" })
             fixture.select("next", "fresh".toCharArray())
-            val confirmation = fixture.activity.composeDialog ?: throw AssertionError("missing HOTP consent")
+            val confirmation = fixture.composeDialog ?: throw AssertionError("missing HOTP consent")
             val confirm = confirmation.javaClass.getDeclaredField("onConfirm").apply { isAccessible = true }.get(confirmation) as () -> Unit
             confirm()
             expect(fixture.items().none { it.label.contains("123456") }, { "old HOTP survived a new calculation" })
-            val progress = fixture.activity.dialog as? com.fairuniversal.offlineotp.ui.host.BusyProgressComposeView ?: throw AssertionError("missing cancellable progress")
+            val progress = fixture.dialog as? com.fairuniversal.offlineotp.ui.host.BusyProgressComposeView ?: throw AssertionError("missing cancellable progress")
             expect(progress.cancelLabel != null, { "progress lost cancellation" }); progress.dismiss()
-            expect(fixture.activity.dialog == null && fixture.status() == fixture.activity.getString(R.string.hardware_hotp_uncertain), { "cancelled HOTP lost uncertainty feedback" })
+            expect(fixture.dialog == null && fixture.status() == fixture.activity.getString(R.string.hardware_hotp_uncertain), { "cancelled HOTP lost uncertainty feedback" })
             expect(com.yubico.yubikit.android.YubiKitManager.usbCallback == null, { "cancel left discovery running" })
         }
     }
@@ -6699,16 +6716,16 @@ fun main() {
             val account = HardwareOathClient.Account(com.yubico.yubikit.oath.Credential(byteArrayOf(4)), "123456", Long.MAX_VALUE)
             val accounts = HardwareOathClient.Accounts("fake-device", listOf(account)); fixture.render(accounts)
             fixture.select("delete")
-            val confirmation = fixture.activity.composeDialog ?: throw AssertionError("missing shared deletion confirmation")
+            val confirmation = fixture.composeDialog ?: throw AssertionError("missing shared deletion confirmation")
             @Suppress("UNCHECKED_CAST")
             val confirm = confirmation.javaClass.getDeclaredField("onConfirm").apply { isAccessible = true }.get(confirmation) as (CharArray) -> Unit
             val pin = "fresh".toCharArray(); confirm(pin)
             expect(fixture.items().none { ':' in it.key }, { "deletion retained stale accounts" })
-            fixture.activity.dialog!!.dismiss()
+            fixture.dialog!!.dismiss()
             expect(fixture.status() == fixture.activity.getString(R.string.hardware_delete_uncertain), { "cancelled deletion lost uncertainty feedback" })
             expect(pin.all { it == '\u0000' }, { "cancelled deletion retained password" })
             fixture.render(accounts); val stale = charArrayOf('x'); confirm(stale)
-            expect(stale.all { it == '\u0000' } && fixture.activity.dialog == null, { "stale deletion started hardware operation or retained password" })
+            expect(stale.all { it == '\u0000' } && fixture.dialog == null, { "stale deletion started hardware operation or retained password" })
         }
     }
 
@@ -6717,25 +6734,25 @@ fun main() {
             val account = HardwareOathClient.Account(com.yubico.yubikit.oath.Credential("old".toByteArray()), null, 0)
             val accounts = HardwareOathClient.Accounts("fake-device", listOf(account)); fixture.render(accounts)
             fixture.select("rename")
-            val confirmation = fixture.activity.composeDialog ?: throw AssertionError("missing shared rename dialog")
+            val confirmation = fixture.composeDialog ?: throw AssertionError("missing shared rename dialog")
             @Suppress("UNCHECKED_CAST")
             val confirm = confirmation.javaClass.getDeclaredField("onConfirm").apply { isAccessible = true }.get(confirmation) as (CharArray, String, String) -> Unit
             val invalid = charArrayOf('x'); confirm(invalid, "bad:issuer", "new")
-            expect(invalid.all { it == '\u0000' } && fixture.activity.dialog == null, { "invalid rename started operation or retained password" })
+            expect(invalid.all { it == '\u0000' } && fixture.dialog == null, { "invalid rename started operation or retained password" })
             expect(fixture.status() == fixture.activity.getString(R.string.hardware_rename_invalid), { "invalid rename lost feedback" })
             val late = charArrayOf('x'); confirm(late, "issuer", "new")
-            expect(late.all { it == '\u0000' } && fixture.activity.dialog == null, { "dismissed rename prompt retained authority" })
+            expect(late.all { it == '\u0000' } && fixture.dialog == null, { "dismissed rename prompt retained authority" })
             fixture.select("rename")
-            val replacement = fixture.activity.composeDialog ?: throw AssertionError("missing replacement rename form")
+            val replacement = fixture.composeDialog ?: throw AssertionError("missing replacement rename form")
             @Suppress("UNCHECKED_CAST")
             val retry = replacement.javaClass.getDeclaredField("onConfirm").apply { isAccessible = true }.get(replacement) as (CharArray, String, String) -> Unit
             val pin = "fresh".toCharArray(); retry(pin, "issuer", "new")
             expect(fixture.items().none { ':' in it.key }, { "rename retained stale account selection" })
-            fixture.activity.dialog!!.dismiss()
+            fixture.dialog!!.dismiss()
             expect(pin.all { it == '\u0000' }, { "cancelled rename retained password" })
             expect(fixture.status() == fixture.activity.getString(R.string.hardware_rename_uncertain), { "cancelled rename lost uncertainty feedback" })
             fixture.render(accounts); val stale = charArrayOf('x'); confirm(stale, "issuer", "new")
-            expect(stale.all { it == '\u0000' } && fixture.activity.dialog == null, { "stale rename started hardware operation" })
+            expect(stale.all { it == '\u0000' } && fixture.dialog == null, { "stale rename started hardware operation" })
         }
     }
 
@@ -6744,15 +6761,15 @@ fun main() {
             val account = HardwareOathClient.Account(com.yubico.yubikit.oath.Credential(byteArrayOf(1)), null, 0)
             fixture.render(HardwareOathClient.Accounts("fake-device", listOf(account)))
             fixture.select("delete")
-            val view = fixture.activity.composeDialog ?: throw AssertionError("no deletion form")
+            val view = fixture.composeDialog ?: throw AssertionError("no deletion form")
             @Suppress("UNCHECKED_CAST")
             val confirm = view.javaClass.getDeclaredField("onConfirm").apply { isAccessible = true }.get(view) as (CharArray) -> Unit
             val dismiss = view.javaClass.getDeclaredField("onDismiss").apply { isAccessible = true }.get(view) as () -> Unit
             dismiss()
-            fixture.select("delete"); val next = fixture.activity.composeDialog
+            fixture.select("delete"); val next = fixture.composeDialog
             val late = charArrayOf('x'); confirm(late)
-            expect(late.all { it == '\u0000' } && fixture.activity.dialog == null, { "dismissed deletion retained authority/password" })
-            expect(fixture.activity.composeDialog === next, { "old deletion dismissed a replacement prompt" })
+            expect(late.all { it == '\u0000' } && fixture.dialog == null, { "dismissed deletion retained authority/password" })
+            expect(fixture.composeDialog === next, { "old deletion dismissed a replacement prompt" })
         }
     }
 
@@ -6760,16 +6777,15 @@ fun main() {
         HardwarePageFixture().use { fixture ->
             val account = HardwareOathClient.Account(com.yubico.yubikit.oath.Credential(byteArrayOf(1), com.yubico.yubikit.oath.OathType.HOTP), null, 0)
             fixture.render(HardwareOathClient.Accounts("fake-device", listOf(account)))
-            val revision = fixture.activity.javaClass.getDeclaredField("listRevision").apply { isAccessible = true }.getInt(fixture.activity)
+            val revision = fixture.revision()
             val pin = "pending".toCharArray()
-            fixture.activity.javaClass.getDeclaredMethod("confirmHotp", String::class.java, HardwareOathClient.Account::class.java, Int::class.javaPrimitiveType, CharArray::class.java)
-                .apply { isAccessible = true }.invoke(fixture.activity, "fake-device", account, revision, pin)
-            val view = fixture.activity.composeDialog ?: throw AssertionError("no consent")
+            fixture.confirmHotp("fake-device", account, revision, pin)
+            val view = fixture.composeDialog ?: throw AssertionError("no consent")
             val lateConfirm = view.javaClass.getDeclaredField("onConfirm").apply { isAccessible = true }.get(view) as () -> Unit
             expect(pin.any { it != '\u0000' }, { "password unavailable before consent" })
             fixture.clear()
             expect(pin.all { it == '\u0000' }, { "stop retained pending password" })
-            lateConfirm(); expect(fixture.activity.dialog == null, { "late consent restarted work" })
+            lateConfirm(); expect(fixture.dialog == null, { "late consent restarted work" })
         }
     }
 
@@ -7827,21 +7843,23 @@ fun main() {
         VaultSession.open(key)
         val generation = VaultSession.generation()
         val discovery = HardwareKeyDiscovery(hwActivity) { VaultSession.isCurrent(generation) }
+        val hwPage = com.fairuniversal.offlineotp.Activities.HardwarePageController(
+            hwActivity, { hwActivity.settings }, generation)
+        hwPage.attach(com.fairuniversal.offlineotp.ui.host.HardwareKeysComposeView(hwActivity) { _, _ -> })
         try {
-            hwActivity.javaClass.getDeclaredField("generation").apply { isAccessible = true }.setLong(hwActivity, generation)
-            hwActivity.javaClass.getDeclaredField("discovery").apply { isAccessible = true }.set(hwActivity, discovery)
-            hwActivity.openCopyChooser(listOf(totp, nonCopyable))
+            hwPage.javaClass.getDeclaredField("discovery").apply { isAccessible = true }.set(hwPage, discovery)
+            hwPage.openCopyChooser(listOf(totp, nonCopyable))
             expect(nonCopyable.getSecret()?.all { it == 0.toByte() } != false, { "non-copyable candidate secret was not destroyed immediately" })
-            val copyView = hwActivity.composeDialog as? com.fairuniversal.offlineotp.ui.host.HardwareCopyComposeView
+            val copyView = hwPage.composeDialog as? com.fairuniversal.offlineotp.ui.host.HardwareCopyComposeView
                 ?: throw AssertionError("expected HardwareCopyComposeView on HardwareKeyActivity")
             expect(copyView.labels == listOf("Example — alice (TOTP)") && copyView.selecting,
                 { "HardwareCopyComposeView must list only OATH-copyable entries, got ${copyView.labels}" })
             copyView.selectEntry(0)
             expect(!copyView.selecting && copyView.selectedIndex == 0,
                 { "selecting an entry did not advance HardwareCopyComposeView to confirmation" })
-            val hwLock = hwActivity.javaClass.getDeclaredMethod("onVaultLocked").apply { isAccessible = true }
-            hwLock.invoke(hwActivity)
-            expect(copyView.dismissals > 0 && hwActivity.composeDialog == null,
+            val hwLock = hwPage.javaClass.getDeclaredMethod("locked").apply { isAccessible = true }
+            hwLock.invoke(hwPage)
+            expect(copyView.dismissals > 0 && hwPage.composeDialog == null,
                 { "locking did not dismiss HardwareCopyComposeView" })
             expect(totp.getSecret()?.all { it == 0.toByte() } != false, { "locking did not destroy staged hardware copy secret" })
 
@@ -7849,12 +7867,12 @@ fun main() {
             hwFixture.seed(R.string.settings_key_auth, "password")
             hwFixture.seed(R.string.settings_key_encryption, "password")
             hwActivity.settings = withPoisonedTransaction { Settings(hwFixture.context) }
-            val confirmEnrollment = hwActivity.javaClass.getDeclaredMethod("confirmEnrollment").apply { isAccessible = true }
-            confirmEnrollment.invoke(hwActivity)
-            val enrollmentView = hwActivity.composeDialog as? com.fairuniversal.offlineotp.ui.host.HardwareEnrollmentComposeView
+            val confirmEnrollment = hwPage.javaClass.getDeclaredMethod("confirmEnrollment").apply { isAccessible = true }
+            confirmEnrollment.invoke(hwPage)
+            val enrollmentView = hwPage.composeDialog as? com.fairuniversal.offlineotp.ui.host.HardwareEnrollmentComposeView
                 ?: throw AssertionError("expected HardwareEnrollmentComposeView on HardwareKeyActivity")
-            hwLock.invoke(hwActivity)
-            expect(enrollmentView.dismissals > 0 && hwActivity.composeDialog == null,
+            hwLock.invoke(hwPage)
+            expect(enrollmentView.dismissals > 0 && hwPage.composeDialog == null,
                 { "locking did not dismiss HardwareEnrollmentComposeView" })
 
             // StorageLocationComposeView on SettingsActivity
@@ -8586,18 +8604,18 @@ fun main() {
             val oldKey = fixture.items().first { it.key.startsWith("account:") }.key
             fixture.render(HardwareOathClient.Accounts("fake-device", listOf(account)))
             val stale = "stale".toCharArray(); fixture.dispatch(oldKey, stale)
-            expect(stale.all { it == '\u0000' } && fixture.activity.dialog == null, { "stale revision dispatched or retained password" })
+            expect(stale.all { it == '\u0000' } && fixture.dialog == null, { "stale revision dispatched or retained password" })
             val current = fixture.items().first { it.key.startsWith("account:") }.key
             fixture.set("deviceBusy", true); fixture.dispatch(current, charArrayOf('x'))
-            expect(fixture.activity.dialog == null, { "busy operation dispatched" })
+            expect(fixture.dialog == null, { "busy operation dispatched" })
             fixture.set("deviceBusy", false)
             val pin = "fresh".toCharArray(); fixture.page.selectTool(current, pin)
-            expect(pin.all { it == '\u0000' } && fixture.activity.dialog != null, { "shared account action failed to own password/dispatch" })
+            expect(pin.all { it == '\u0000' } && fixture.dialog != null, { "shared account action failed to own password/dispatch" })
             fixture.clear()
-            expect(fixture.items().isEmpty() && fixture.activity.dialog == null, { "stop retained shared accounts/work" })
-            fixture.dispatch(current, charArrayOf('x')); expect(fixture.activity.dialog == null, { "stopped callback dispatched" })
+            expect(fixture.items().isEmpty() && fixture.dialog == null, { "stop retained shared accounts/work" })
+            fixture.dispatch(current, charArrayOf('x')); expect(fixture.dialog == null, { "stopped callback dispatched" })
             VaultSession.lock(); fixture.dispatch(current, charArrayOf('x'))
-            expect(fixture.activity.dialog == null, { "locked callback dispatched" })
+            expect(fixture.dialog == null, { "locked callback dispatched" })
         }
     }
 
