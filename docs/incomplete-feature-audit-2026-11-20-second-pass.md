@@ -256,8 +256,10 @@ rows come from, and the sections drawn in order. `SettingsActivity` derives its 
 `BACKUPS_ANDROID.rows()`; `VaultSecondaryPage` lost its own list and delegates to `SETTINGS_DESKTOP` /
 `BACKUPS_DESKTOP`. Adding a section to the inventory now means stating it in the model, and
 `test_vault_page_bodies.py` refuses any host that builds a second list of sections while
-`VaultPageBodyTest` (in the contract's new `commonTest`) checks that every section holds a row, that the order
-is the inventory's, that no row is drawn twice, and that a build offers no row its pages do not draw.
+`VaultPageBodyTest` (in the contract's new `commonTest`) checks that every section holds a row, that inside a
+section the inventory's order is kept (which section comes first is the page's own decision — the shared
+settings page opens with security where the inventory reaches hardware first), that no row is drawn twice, and
+that a build offers no row its pages do not draw.
 
 What this does **not** do: one Activity. That remains the fold, and its exit gate is an Android build plus a
 device pass over Settings, Backups, About and the hardware key screen — none of which this workspace can run.

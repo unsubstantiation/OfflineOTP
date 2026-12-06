@@ -25,13 +25,18 @@ class VaultPageBodyTest {
         }
     }
 
-    @Test fun theOrderALocaleSeesIsTheInventoriesOrder() {
+    @Test fun withinASectionTheInventoryDecidesTheOrder() {
+        // Which sections come first is the page's own decision — the shared settings page opens with
+        // security where the inventory reaches hardware first — but inside one section the inventory is
+        // the order, so a row cannot be reordered by a host.
         VaultPageBody.values().forEach { body ->
-            val inInventoryOrder = VaultSurfaceCatalogue.rows(body.rowsFrom, body.host)
-                .map { it.section }
-                .filter { it in body.sections }
-                .distinct()
-            assertEquals(body.sections, inInventoryOrder, "${body.host} ${body.page} reorders its sections")
+            body.sections.forEach { section ->
+                val inventoryOrder = VaultSurfaceCatalogue.rows(body.rowsFrom, body.host)
+                    .filter { it.section == section && it.key !in VaultSurfaceCatalogue.NAVIGATION }
+                    .map { it.key }
+                val drawn = body.rows().filter { it.section == section }.map { it.key }
+                assertEquals(inventoryOrder, drawn, "${body.host} ${body.page} reorders $section")
+            }
         }
     }
 

@@ -29,10 +29,10 @@ enum class VaultPageBody(
 ) {
     /** Android's settings overview: its own rows, grouped into four sections. */
     SETTINGS_ANDROID(
-        host = SurfaceHost.ANDROID,
-        page = SurfacePage.SETTINGS,
-        rowsFrom = SurfacePage.SETTINGS,
-        sections = listOf(
+        SurfaceHost.ANDROID,
+        SurfacePage.SETTINGS,
+        SurfacePage.SETTINGS,
+        listOf(
             VaultSurfaceCatalogue.SECURITY,
             VaultSurfaceCatalogue.APPEARANCE,
             VaultSurfaceCatalogue.BACKUP_POLICY,
@@ -42,10 +42,10 @@ enum class VaultPageBody(
 
     /** Android's backups page: the format rows, then the two actions. */
     BACKUPS_ANDROID(
-        host = SurfaceHost.ANDROID,
-        page = SurfacePage.BACKUPS,
-        rowsFrom = SurfacePage.BACKUPS,
-        sections = listOf(
+        SurfaceHost.ANDROID,
+        SurfacePage.BACKUPS,
+        SurfacePage.BACKUPS,
+        listOf(
             VaultSurfaceCatalogue.TYPE,
             VaultSurfaceCatalogue.BACKUP
         )
@@ -53,10 +53,10 @@ enum class VaultPageBody(
 
     /** The shared settings page Android and desktop now draw from the tools rows. */
     SETTINGS_DESKTOP(
-        host = SurfaceHost.DESKTOP,
-        page = SurfacePage.SETTINGS,
-        rowsFrom = SurfacePage.TOOLS,
-        sections = listOf(
+        SurfaceHost.DESKTOP,
+        SurfacePage.SETTINGS,
+        SurfacePage.TOOLS,
+        listOf(
             VaultSurfaceCatalogue.SECURITY,
             VaultSurfaceCatalogue.VAULT,
             VaultSurfaceCatalogue.HARDWARE,
@@ -67,10 +67,10 @@ enum class VaultPageBody(
 
     /** The shared backups page, from the same rows. */
     BACKUPS_DESKTOP(
-        host = SurfaceHost.DESKTOP,
-        page = SurfacePage.BACKUPS,
-        rowsFrom = SurfacePage.TOOLS,
-        sections = listOf(
+        SurfaceHost.DESKTOP,
+        SurfacePage.BACKUPS,
+        SurfacePage.TOOLS,
+        listOf(
             VaultSurfaceCatalogue.BACKUP,
             VaultSurfaceCatalogue.TRANSFER,
             VaultSurfaceCatalogue.IMPORT_EXPORT

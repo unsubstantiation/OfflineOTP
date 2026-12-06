@@ -35,9 +35,11 @@ HOST_ROOTS = (
     ROOT / "desktop/src",
 )
 
+# A body declares host, page, the page its rows come from and its sections; the arguments are read
+# positionally or by name, so re-ordering the source cannot silently empty this census.
 BODY = re.compile(
-    r"([A-Z_]+)\(\s*host = SurfaceHost\.(\w+),\s*page = SurfacePage\.(\w+),\s*"
-    r"rowsFrom = SurfacePage\.(\w+),\s*sections = listOf\((.*?)\)\s*\)",
+    r"([A-Z_]+)\(\s*(?:host = )?SurfaceHost\.(\w+),\s*(?:page = )?SurfacePage\.(\w+),\s*"
+    r"(?:rowsFrom = )?SurfacePage\.(\w+),\s*(?:sections = )?listOf\((.*?)\)\s*\)",
     re.S,
 )
 

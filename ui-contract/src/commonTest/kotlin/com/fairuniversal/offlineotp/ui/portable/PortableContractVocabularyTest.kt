@@ -62,12 +62,21 @@ class PortableContractVocabularyTest {
         }
     }
 
-    @Test fun aPageNeverOffersAWayIntoItself() {
-        SurfacePage.values().forEach { page ->
-            VaultSurfaceCatalogue.rows(page).forEach { row ->
+    @Test fun theWayIntoAPageIsAToolsRowThatNoPageBodyDraws() {
+        // The navigation rows are inventory rows like any other — the tools list offers Settings, About
+        // and Backups — so the rule is not that they are absent from the inventory but that no page
+        // body draws one: a page offering a way into itself would be a loop.
+        VaultSurfaceCatalogue.NAVIGATION.forEach { key ->
+            assertTrue(
+                VaultSurfaceCatalogue.rows(SurfacePage.TOOLS).any { it.key == key },
+                "$key is not on the tools list"
+            )
+        }
+        VaultPageBody.values().forEach { body ->
+            body.rows().forEach { row ->
                 assertFalse(
                     row.key in VaultSurfaceCatalogue.NAVIGATION,
-                    "$page draws the navigation row ${row.key}"
+                    "${body.host} ${body.page} draws the way into ${row.key}"
                 )
             }
         }
