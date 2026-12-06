@@ -1038,19 +1038,8 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             return operationSurfaces.storage(directory: store.folderPath, vaultFile: VaultStore.vaultFilename,
                 backupFile: VaultStore.backupFilename, preferencesFile: VaultStore.settingsFilename)
         default:
-            return surface(key: key, title: "Action",
-                sections: [PortableSection(title: "", rows: [])], confirmLabel: "Done",
-                dismissLabel: "Close", showConfirm: false)
+            return controller.unsupportedSurface(key: key)
         }
-    }
-
-    private func surface(key: String, title: String, sections: [PortableSection],
-                         confirmLabel: String = "Save", dismissLabel: String = "Cancel",
-                         showConfirm: Bool = true, message: String = "",
-                         busy: Bool = false) -> PortableSurfaceState {
-        PortableSurfaceState(key: key, title: title, sections: sections, confirmLabel: confirmLabel,
-                             dismissLabel: dismissLabel, showConfirm: showConfirm, message: message,
-                             busy: busy)
     }
 
     /// Host copy for an entry that carries neither an issuer nor a label: the phone's
@@ -1067,12 +1056,6 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         AccountName.shared.forCopy(issuer: entry.issuer, account: entry.label,
                                    type: entry.kind?.rawValue ?? "",
                                    unnamed: VaultCoordinator.hardwareUnnamedAccount)
-    }
-
-    private func row(_ key: String, _ title: String, value: String = "", kind: String = "button",
-                     checked: Bool = false, enabled: Bool = true, detail: String = "") -> PortableRow {
-        PortableRow(key: key, title: title, value: value, kind: kind, checked: checked,
-                    enabled: enabled, detail: detail)
     }
 
     /// What the contract needs to draw one entry: values, flags and indexes, never a title or an order.
@@ -1195,8 +1178,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
     private func emailEditSurface() -> PortableSurfaceState {
         guard let index = editorIndex, store.entries.indices.contains(index),
               let portable = try? SharedEmailEntryAdapter.portableEditInput(store.entries[index]) else {
-            return surface(key: "emailEdit", title: "Edit email entry", sections: [],
-                confirmLabel: "Save", dismissLabel: "Cancel", message: "The email entry changed. Close and reopen the editor.")
+            return controller.staleEmailEditSurface()
         }
         return controller.emailEditSurface(initial: portable, catalog: ThumbnailCatalog.names)
     }

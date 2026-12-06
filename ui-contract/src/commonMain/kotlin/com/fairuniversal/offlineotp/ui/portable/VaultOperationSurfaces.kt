@@ -417,6 +417,23 @@ class VaultOperationSurfaces {
     }
 
     /** The QR overlay for one payload; the matrix is the host's, because drawing it is a platform call. */
+    /**
+     * A surface key this build does not answer, and the email editor's vanished-entry case: both are
+     * empty surfaces with a way out, which the host used to build for itself.
+     */
+    fun unsupported(key: String): PortableSurfaceState {
+        val text = strings
+        return PortableSurfaceState(key, text.unsupportedAction, emptyList(),
+            confirmLabel = text.done, dismissLabel = text.close, showConfirm = false)
+    }
+
+    fun staleEmailEdit(): PortableSurfaceState {
+        val text = strings
+        return PortableSurfaceState("emailEdit", text.emailEditTitle, emptyList(),
+            confirmLabel = text.save, dismissLabel = text.cancel, showConfirm = true,
+            message = text.emailEditStale)
+    }
+
     fun qr(payload: String, matrixSize: Int, matrixBits: String, key: String): PortableSurfaceState {
         val text = strings
         val rows = mutableListOf(PortableRow("info", payload, kind = PortableRow.KIND_INFO))

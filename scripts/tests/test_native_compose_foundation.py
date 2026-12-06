@@ -414,13 +414,10 @@ class NativeComposeFoundationTest(unittest.TestCase):
         self.assertIn('presentation.updateSurface(state: nil)', host)
         self.assertNotIn('presentation.updateVault(vaultState())', host)
         self.assertNotIn('presentation.updateSurface(nil)', host)
-        self.assertEqual(1, host.count('PortableSurfaceState('))
-        self.assertIn(
-            'PortableSurfaceState(key: key, title: title, sections: sections, confirmLabel: confirmLabel,\n'
-            '                             dismissLabel: dismissLabel, showConfirm: showConfirm, message: message,\n'
-            '                             busy: busy)',
-            host,
-        )
+        # No surface is constructed in the host any more: the dispatch answers with what the
+        # controller built, including its two empty fallbacks.
+        self.assertEqual(0, host.count('PortableSurfaceState('))
+        self.assertIn('return controller.unsupportedSurface(key: key)', host)
 
     def test_portable_manual_entry_and_ios_settings_parity(self):
         contract = (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortablePresentation.kt').read_text(encoding='utf-8')

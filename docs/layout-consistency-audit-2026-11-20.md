@@ -524,8 +524,11 @@ dialect in order, with no confirm button of its own so a write cannot start from
 archive picker lists nothing while a picked entry keeps its index in the key; and an unreadable
 preferences file replaces the counts with its reason instead of showing zeroes.
 
-With F20 and F21, **no surface in `ComposeVaultHost.swift` builds a row any more** — a grep for
-`row(`/`surface(key:` finds only the two helpers' own definitions and two empty fallbacks (the
-dispatch `default:` and the email editor's vanished-entry case). What remains in Swift is what cannot
-be shared: UIKit hosting, the CoreImage QR matrix, the security-key readers and transports, the FIDO
-call, Keychain records, the file pickers and the preferences-file parser.
+With F20 and F21 the last two empty fallbacks followed — the dispatch `default:` and the email
+editor's vanished entry are `controller.unsupportedSurface(key:)` and
+`controller.staleEmailEditSurface()` — which left the host's `row`/`surface` helpers with no caller,
+so they are deleted too. **`ComposeVaultHost.swift` now constructs no `PortableRow`, no
+`PortableSection` and no `PortableSurfaceState` at all** (2871 lines), and
+`test_no_surface_is_constructed_in_the_swift_host` fails if one grows back. What remains in Swift is
+what cannot be shared: UIKit hosting, the CoreImage QR matrix, the security-key readers and
+transports, the FIDO call, Keychain records, the file pickers and the preferences-file parser.

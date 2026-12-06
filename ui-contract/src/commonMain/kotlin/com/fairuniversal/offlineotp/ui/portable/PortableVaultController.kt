@@ -1021,6 +1021,11 @@ class PortableVaultController {
     fun hardwareSeedCopySurface(summary: PortableHardwareSummary): PortableSurfaceState =
         hardware().seedCopy(summary)
 
+    /** A key this build does not answer, and the email editor's vanished entry: empty with a way out. */
+    fun unsupportedSurface(key: String): PortableSurfaceState = operations().unsupported(key)
+
+    fun staleEmailEditSurface(): PortableSurfaceState = operations().staleEmailEdit()
+
     /**
      * The four export prompts: preferences out, preferences in, plaintext browser passwords out and a
      * password archive out. The host counts, inspects and names; the rows and the words are here.

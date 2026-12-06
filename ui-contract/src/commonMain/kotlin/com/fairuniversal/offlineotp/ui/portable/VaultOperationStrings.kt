@@ -23,6 +23,10 @@ data class VaultOperationStrings(
     val cancel: String = "Cancel",
     val close: String = "Close",
     val done: String = "Done",
+    /** The title of a surface the host asked for and the contract does not have. */
+    val unsupportedAction: String = "Action",
+    val emailEditTitle: String = "Edit email entry",
+    val emailEditStale: String = "The email entry changed. Close and reopen the editor.",
     val export: String = "Export",
     val import: String = "Import",
     val add: String = "Add",

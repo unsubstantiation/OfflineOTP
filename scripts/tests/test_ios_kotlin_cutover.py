@@ -86,6 +86,22 @@ class IosKotlinCutoverTest(unittest.TestCase):
         self.assertNotIn("row(", summary)
         self.assertNotIn('title: "', summary)
 
+    def test_no_surface_is_constructed_in_the_swift_host(self):
+        """
+        The two empty fallbacks (an unknown key and the email editor's vanished entry) were the last
+        surfaces built in Swift, and with them the `row`/`surface` helpers had no callers left. A
+        `row(` or a `surface(key:` anywhere in this host means a surface has grown back.
+        """
+        host = (APP / "ComposeVaultHost.swift").read_text(encoding="utf-8")
+        for gone in ("PrivateFuncRow",):
+            self.assertNotIn(gone, host)
+        self.assertEqual(0, host.count("row("), "a row is built in the Swift host again")
+        self.assertEqual(0, host.count("PortableRow("), "a row is built in the Swift host again")
+        self.assertEqual(0, host.count("PortableSection("), "a section is built in the Swift host again")
+        self.assertEqual(0, host.count("PortableSurfaceState("), "a surface is built in the Swift host")
+        self.assertIn("return controller.unsupportedSurface(key: key)", host)
+        self.assertIn("return controller.staleEmailEditSurface()", host)
+
     def test_the_export_prompts_are_the_contract_s(self):
         """
         The four export windows were built in Swift: the preferences export and import prompts, the
