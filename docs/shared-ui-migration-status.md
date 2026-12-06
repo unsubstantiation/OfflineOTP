@@ -7091,3 +7091,35 @@ no longer exist; the R stub was regenerated.
 Evidence: Python **1577** (3 skipped, 358 subtests — two lower because two layout subtests went with the
 layouts). Not evidenced: no Kotlin compiler, so the rewritten device-test method was checked by source review;
 `scripts/kotlin-sandbox/run.sh` was not run.
+
+## The page frame has one owner, and About was already one composable
+
+Two audit items turned out to be mostly done, which is worth saying plainly rather than re-doing them:
+
+* **About (F5).** All three builds already render the same `AboutContent`; only the shell around it differs —
+  desktop and iOS open it through `AboutDialog`, Android mounts it in `AboutScreenComposeView`. Nothing to
+  rewrite, so what landed is the guard that says so.
+* **One vault page (F8).** Android reaches the vault through `VaultComposeView` → `VaultScreenHost` → the same
+  `VaultScreen` desktop calls, with the same `VaultAppearance`. There is no second page composition left to
+  collapse.
+
+What did need doing was the frame. Android's two page hosts drew `SharedPageNavigation` themselves around the
+body while the body now knows how to draw its own Back, so the frame had two owners and only one of them was
+shared with desktop. The hosts now pass `onBack` and their navigation words into `SharedVaultToolsScreen` /
+`SharedBackupScreen`, and the body owns the frame everywhere — the same Back control, in the host's language,
+on the same body, whether the page is drawn in a desktop window or an Android activity.
+
+`test_page_frame_strings.py` was rewritten for that: it used to require `strings = navigation` twice in the
+Android hosts, and now requires the hosts to hand their words to the body and never to draw the frame
+themselves. A new reachability check pins the About and page-frame claims above.
+
+Evidence: Python **1577** (3 skipped, 358 subtests), plus the sandbox source list unchanged for this slice.
+
+What is still *not* shared is the shell, not the page: Android opens Settings, Backups, About and the hardware
+key screen as separate activities that each mount a shared Compose view, where desktop swaps the body into its
+window. Making those pages part of `MainActivity`'s one frame is a different, much larger change — it means
+moving thirty settings handlers and the backup flows into the activity and deleting four activities — and it is
+the one item from the audit that this branch leaves open on purpose rather than half-done.
+
+Not evidenced: no Kotlin compiler or Android SDK here; the edited Compose hosts and the rewritten Python guards
+were verified by source review. `scripts/kotlin-sandbox/run.sh` was not run.

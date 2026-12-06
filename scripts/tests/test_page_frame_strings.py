@@ -59,7 +59,10 @@ class NavigationStringsTest(unittest.TestCase):
             block = hosts[hosts.index("class %s(" % view):]
             block = block[:block.index(") : AbstractComposeView(context)")]
             self.assertIn("private val navigation: SharedNavigationStrings", block, view)
-        self.assertEqual(2, hosts.count("strings = navigation"))
+        # The body owns the frame now, so each page hands it the host's words instead of drawing
+        # the navigation itself.
+        self.assertEqual(2, hosts.count("navigation = navigation"))
+        self.assertNotIn("SharedPageNavigation(", hosts)
 
 
 class SetupStringsTest(unittest.TestCase):

@@ -1347,13 +1347,10 @@ class BackupOverviewComposeView(
         ForestTheme {
             val revision = noticeRevision
             com.fairuniversal.offlineotp.ui.vault.SharedFeedbackPage(notice, { dismissNotice(revision) }) {
-                com.fairuniversal.offlineotp.ui.vault.SharedPageNavigation(
-                    onBack?.let { { navigateBack() } }, !busy, strings = navigation
-                ) {
-                    com.fairuniversal.offlineotp.ui.vault.SharedBackupScreen(
-                        title, description, groups, warning, busy, ::selectTool
-                    )
-                }
+                com.fairuniversal.offlineotp.ui.vault.SharedBackupScreen(
+                    title, description, groups, warning, busy, ::selectTool,
+                    onBack = onBack?.let { { navigateBack() } }, navigation = navigation
+                )
             }
         }
     }
@@ -1515,13 +1512,11 @@ class SettingsOverviewComposeView(
         ForestTheme {
             val revision = noticeRevision
             com.fairuniversal.offlineotp.ui.vault.SharedFeedbackPage(notice, { dismissNotice(revision) }) {
-                com.fairuniversal.offlineotp.ui.vault.SharedPageNavigation(
-                    onBack?.let { { navigateBack() } }, !busy, strings = navigation
-                ) {
-                    com.fairuniversal.offlineotp.ui.vault.SharedVaultToolsScreen(
-                        title, description, groups, "", busy, ::selectTool
-                    )
-                }
+                // The shared body owns the page frame, including Back, so the host only supplies it.
+                com.fairuniversal.offlineotp.ui.vault.SharedVaultToolsScreen(
+                    title, description, groups, "", busy, ::selectTool,
+                    onBack = onBack?.let { { navigateBack() } }, navigation = navigation
+                )
             }
         }
     }

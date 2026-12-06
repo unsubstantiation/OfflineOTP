@@ -256,10 +256,15 @@ plus `PYTHONPATH=/tmp/deps python3 -m pytest scripts/tests -q`.
    settings page over the vault through it (`VaultSecondaryPage.SETTINGS`, rows and order from the
    inventory), and desktop opens the same body for the backups sections while Android answers the
    one `VaultTool.BACKUPS` row with its existing `BackupActivity`; the inventory also records which
-   rows navigate (`VaultSurfaceCatalogue.NAVIGATION`) so no page draws its own way in. Remaining:
-   Android's own tools/settings frame (it still uses two activities) and About.
-5. **One vault page composition (F8).** Collapse `VaultScreen` into an adapter over the
-   `commonMain` page; delete the divergent paddings/background/empty-state flags.
+   rows navigate (`VaultSurfaceCatalogue.NAVIGATION`) so no page draws its own way in. *Also landed:*
+   the body now owns the frame on every host — Android's two page hosts hand their `onBack` and
+   navigation words to `SharedVaultToolsScreen`/`SharedBackupScreen` instead of drawing
+   `SharedPageNavigation` themselves. Remaining: Android still *hosts* each page in its own activity
+   (Settings, Backups, About, hardware keys); folding those into `MainActivity`'s one frame means
+   moving thirty settings handlers and the backup flows, and is deliberately left open.
+5. **One vault page composition (F8).** *Already true:* Android's `VaultComposeView` renders the
+   same `VaultScreen` desktop calls, through `VaultScreenHost`, with the one `VaultAppearance`; there
+   is no second composition left. About (F5) is likewise one `AboutContent` on all three builds.
 6. **Unlock (F4).** Replace `SharedAuthenticationScreen` with `SharedUnlockScreen` plus a host
    `credentialInput` slot, so Android's native field is the only host-specific part.
 

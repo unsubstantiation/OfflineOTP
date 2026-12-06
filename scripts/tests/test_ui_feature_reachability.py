@@ -90,6 +90,23 @@ class UiFeatureReachabilityTest(unittest.TestCase):
         self.assertNotIn('PortableToolItem(key = "', page)
         self.assertIn('onBack = onBack', page)
 
+    def test_every_build_draws_the_same_secondary_page_and_about(self):
+        # One body, one frame: the shared composable draws the page and its Back on every host.
+        views = (ROOT / 'ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt').read_text()
+        self.assertNotIn('SharedPageNavigation(', views)
+        self.assertEqual(2, views.count('onBack = onBack?.let { { navigateBack() } }, navigation = navigation'))
+        body = (ROOT / 'ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedBackupScreen.kt').read_text()
+        self.assertIn('SharedPageNavigation(onBack = onBack, strings = navigation)', body)
+        # About is one composable on all three builds; only the shell around it differs.
+        about = (ROOT / 'ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/AboutDialog.kt').read_text()
+        self.assertIn('fun AboutContent(', about)
+        self.assertIn('AboutContent(version = version', about)
+        self.assertIn('AboutContent(', views)
+        desktop = (ROOT / 'desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt').read_text()
+        self.assertIn('AboutDialog(', desktop)
+        ios = (ROOT / 'ui-foundation/src/iosMain/kotlin/com/fairuniversal/offlineotp/ui/vault/PortableVaultViewController.kt').read_text()
+        self.assertIn('AboutDialog(', ios)
+
     def test_ios_top_level_tool_actions_have_host_dispatch_cases(self):
         host = (ROOT / 'ios/App/Sources/ComposeVaultHost.swift').read_text()
         catalogs = (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultSettingsSurfaces.kt').read_text()

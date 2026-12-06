@@ -24,9 +24,11 @@ fun SharedBackupScreen(
     groups: List<PortableToolGroup>,
     warning: String,
     busy: Boolean,
-    onSelectTool: (String) -> Unit
+    onSelectTool: (String) -> Unit,
+    onBack: (() -> Unit)? = null,
+    navigation: SharedNavigationStrings = SharedNavigationStrings()
 ) {
-    SharedVaultToolsScreen(title, description, groups, warning, busy, onSelectTool)
+    SharedVaultToolsScreen(title, description, groups, warning, busy, onSelectTool, onBack, navigation)
 }
 
 /**
@@ -44,9 +46,10 @@ fun SharedVaultToolsScreen(
     warning: String,
     busy: Boolean,
     onSelectTool: (String) -> Unit,
-    onBack: (() -> Unit)? = null
+    onBack: (() -> Unit)? = null,
+    navigation: SharedNavigationStrings = SharedNavigationStrings()
 ) {
-    SharedPageNavigation(onBack = onBack) {
+    SharedPageNavigation(onBack = onBack, strings = navigation) {
         Column(
             modifier = Modifier.fillMaxSize().background(ForestPalette.backgroundDeep)
                 .verticalScroll(rememberScrollState()).padding(16.dp),
