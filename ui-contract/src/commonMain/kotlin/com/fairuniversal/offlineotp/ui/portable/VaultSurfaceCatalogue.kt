@@ -73,10 +73,14 @@ object VaultSurfaceCatalogue {
         row("info", SurfacePage.SETTINGS, VAULT, setOf(SurfaceHost.IOS)),
         row("info2", SurfacePage.SETTINGS, VAULT, setOf(SurfaceHost.IOS)),
         row("storageLocation", SurfacePage.SETTINGS, VAULT, setOf(SurfaceHost.IOS)),
-        row("hardwareOath", SurfacePage.SETTINGS, HARDWARE, setOf(SurfaceHost.IOS)),
-        row("hardwareSeedCopy", SurfacePage.SETTINGS, HARDWARE, setOf(SurfaceHost.IOS)),
-        row("hardwareEnroll", SurfacePage.SETTINGS, HARDWARE, setOf(SurfaceHost.IOS)),
-        row("hardwareRemove", SurfacePage.SETTINGS, HARDWARE, setOf(SurfaceHost.IOS)),
+        // The hardware page is one activity on Android (`HardwareKeyActivity`) and one surface on
+        // iOS; both builds reach it from these four rows, so the rows share a key instead of the two
+        // builds inventing one each. The desktop answers the same four commands from its own tools
+        // rows (`ENROLL_HARDWARE_UNLOCK`, `HARDWARE_OATH`, …), which is why it is not a host here.
+        row("hardwareOath", SurfacePage.SETTINGS, HARDWARE, setOf(SurfaceHost.ANDROID, SurfaceHost.IOS)),
+        row("hardwareSeedCopy", SurfacePage.SETTINGS, HARDWARE, setOf(SurfaceHost.ANDROID, SurfaceHost.IOS)),
+        row("hardwareEnroll", SurfacePage.SETTINGS, HARDWARE, setOf(SurfaceHost.ANDROID, SurfaceHost.IOS)),
+        row("hardwareRemove", SurfacePage.SETTINGS, HARDWARE, setOf(SurfaceHost.ANDROID, SurfaceHost.IOS)),
         row("prefsExport", SurfacePage.SETTINGS, PREFERENCES, setOf(SurfaceHost.IOS)),
         row("prefsImport", SurfacePage.SETTINGS, PREFERENCES, setOf(SurfaceHost.IOS)),
         row("about", SurfacePage.SETTINGS, ABOUT, setOf(SurfaceHost.IOS)),

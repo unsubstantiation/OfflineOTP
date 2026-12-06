@@ -89,6 +89,35 @@ class HostsMatchTheInventoryTest(unittest.TestCase):
         self.assertEqual(set(self.keys_for("SETTINGS", "ANDROID")), emitted,
                          "the Android settings page and the inventory disagree")
 
+    def test_the_hardware_rows_are_one_vocabulary_on_phone_and_tablet(self):
+        """
+        The phone reached the hardware page only from its tools bar, so its settings page had no
+        hardware rows at all while the tablet's had four. The rows are shared keys now, and both
+        builds answer them with the hardware page's own commands rather than with an invented one.
+        """
+        hardware = [key for key, page, _, hosts in self.rows
+                    if key.startswith("hardware") and page == "SETTINGS"]
+        self.assertEqual(["hardwareOath", "hardwareSeedCopy", "hardwareEnroll", "hardwareRemove"],
+                         hardware)
+        for key in hardware:
+            self.assertEqual({"ANDROID", "IOS"}, hosts_of(next(
+                hosts for k, _, _, hosts in self.rows if k == key)), key)
+        settings = SETTINGS.read_text(encoding="utf-8")
+        handler = settings.split("private fun dispatchSettingsOverviewAction", 1)[1].split(
+            "private fun showSharedCardDisplay", 1)[0]
+        for key, action in (("hardwareOath", "LIST"), ("hardwareSeedCopy", "COPY"),
+                            ("hardwareEnroll", "ENROLL"), ("hardwareRemove", "REMOVE")):
+            self.assertIn(f'"{key}" -> openHardwarePage(HardwarePageAction.{action})', handler, key)
+        page = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/"
+                "HardwareKeyActivity.kt").read_text(encoding="utf-8")
+        # The commands exist on the page the activity draws; the settings page does not invent one.
+        for action in ("LIST", "COPY", "ENROLL", "REMOVE"):
+            self.assertIn(f"HardwarePageAction.{action}", page, action)
+        # A row that opens another screen carries no state, so it needs no session snapshot here.
+        launcher = settings.split("private fun openHardwarePage(", 1)[1].split("}", 1)[0]
+        self.assertIn("Constants.EXTRA_HARDWARE_PAGE_ACTION", launcher)
+        self.assertNotIn("VaultSession.getKey()", launcher)
+
     def test_android_settings_dispatch_answers_every_inventory_row(self):
         settings = SETTINGS.read_text(encoding="utf-8")
         handler = settings.split("private fun dispatchSettingsOverviewAction", 1)[1].split(

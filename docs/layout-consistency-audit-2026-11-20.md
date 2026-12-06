@@ -446,3 +446,28 @@ What this does not yet do: `AuthenticateActivity` still inflates `content_authen
 native widgets it moves into the slot and still clicks the legacy buttons, whose screens are behind
 the shared surface. Removing that XML is the next slice of step 6, and it belongs with the settings
 work below because both are the last activities that own a layout of their own.
+
+### F19 — The hardware page was on the phone, but not on the phone's settings page
+
+`HardwareKeyActivity` (536 lines) answers four commands — list the OATH accounts on the key, copy an
+app account to it, enroll it as a second way into the vault, remove that enrollment. On Android they
+were reachable only from the vault tools bar. The tablet's settings page had all four rows; the
+phone's settings page had none, so the inventory recorded them as iOS-only "by fact".
+
+Android's settings page is the shared page body like everywhere else now, so the fix is data, not
+layout: the four rows gained the `ANDROID` host, `VaultPageBody.SETTINGS_ANDROID` gained the
+`HARDWARE` section between the security and appearance rows (the position the other builds use), and
+`SettingsActivity` supplies the Android words (`hardware_list`, `hardware_copy`, `hardware_enroll`,
+`hardware_remove`) and dispatches each row to the page it already had, through
+`HardwarePageAction`. The activity keeps the key protocol, the PIN handling and the account list; the
+settings page caches no hardware state and re-checks the session before it starts the page.
+
+`test_vault_surface_catalogue.py` pins the shape: the four rows are the settings hardware rows, they
+belong to Android and iOS, both builds answer them with the hardware page's own commands, and the
+launcher carries the action extra instead of a session snapshot.
+
+What this deliberately does not do: the phone still *hosts* the hardware page in its own activity,
+and the desktop still answers the same four commands from its tools rows
+(`ENROLL_HARDWARE_UNLOCK`, `HARDWARE_OATH`, …) rather than from a settings page, which is why it is
+not a host on those rows. Folding the remaining page activities into the vault's one frame is the
+rest of plan step 4.

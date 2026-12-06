@@ -27,13 +27,20 @@ enum class VaultPageBody(
     /** The sections of [rowsFrom] it draws, in display order. */
     val sections: List<String>
 ) {
-    /** Android's settings overview: its own rows, grouped into four sections. */
+    /**
+     * Android's settings overview: its own rows, grouped into five sections.
+     *
+     * Hardware sits between the security rows and the appearance rows because that is where it sits
+     * on every other build; before this the phone had no hardware rows on its settings page at all,
+     * even though `HardwareKeyActivity` answers all four commands.
+     */
     SETTINGS_ANDROID(
         SurfaceHost.ANDROID,
         SurfacePage.SETTINGS,
         SurfacePage.SETTINGS,
         listOf(
             VaultSurfaceCatalogue.SECURITY,
+            VaultSurfaceCatalogue.HARDWARE,
             VaultSurfaceCatalogue.APPEARANCE,
             VaultSurfaceCatalogue.BACKUP_POLICY,
             VaultSurfaceCatalogue.SPECIAL
