@@ -9264,6 +9264,117 @@ fun main() {
         expect(message() == null, { "closed authentication page retained feedback" })
     }
 
+    check("Entry action sheet shows the rows the entry has, in the sheet's order") {
+        val surfaces = com.fairuniversal.offlineotp.ui.portable.VaultOperationSurfaces()
+        val summary = com.fairuniversal.offlineotp.ui.portable.PortableEntrySummary()
+        summary.index = 4
+        summary.kind = "HOTP"
+        summary.revealed = true
+        summary.hasOtpUri = true
+        summary.accountToCopy = "alice@example.org"
+        summary.tags = listOf("work")
+        val sheet = surfaces.entryActions(summary)
+        expect(sheet.key == "more:4", { "action sheet key: ${sheet.key}" })
+        expect(!sheet.showConfirm, { "the action sheet offered a confirm button" })
+        val keys = sheet.sections.flatMap { it.rows }.map { it.key }
+        expect(keys == listOf("copy:4", "copyAccount:4", "reveal:4", "edit:4", "details:4", "tags:4",
+            "thumbnail:4", "qr:4", "step:4", "counter:4", "delete:4"), { "action rows: $keys" })
+        // Nothing to copy means no row: a hidden entry offers no copy and no export.
+        val hidden = com.fairuniversal.offlineotp.ui.portable.PortableEntrySummary()
+        hidden.kind = "NOTE"
+        val hiddenKeys = surfaces.entryActions(hidden).sections.flatMap { it.rows }.map { it.key }
+        expect(hiddenKeys == listOf("reveal:0", "tags:0", "thumbnail:0", "delete:0"),
+            { "hidden note rows: $hiddenKeys" })
+        // An entry the host does not have answers with the sheet's own empty shape.
+        val missing = surfaces.entryActions(com.fairuniversal.offlineotp.ui.portable.PortableEntrySummary())
+        expect(missing.key == "more:" && missing.sections.isEmpty(), { "empty action sheet: ${missing.key}" })
+    }
+
+    check("Details page keeps secret fields behind reveal and names its actions") {
+        val surfaces = com.fairuniversal.offlineotp.ui.portable.VaultOperationSurfaces()
+        val summary = com.fairuniversal.offlineotp.ui.portable.PortableEntrySummary()
+        summary.index = 2
+        summary.kind = "TOTP"
+        summary.issuer = "Example"
+        summary.label = "alice"
+        summary.hiddenLabel = "secret note"
+        summary.digits = 6
+        summary.period = 30
+        summary.tags = listOf("work", "ops")
+        val hidden = surfaces.entryDetails(summary, secretsVisible = false)
+        val hiddenRows = hidden.sections.flatMap { it.rows }
+        expect(hiddenRows.none { it.title == "Password" }, { "a concealed entry showed its password field" })
+        expect(hiddenRows.any { it.title == "Tags" && it.value == "work, ops" }, { "tags row missing" })
+        summary.revealed = true
+        val shown = surfaces.entryDetails(summary, secretsVisible = false).sections.flatMap { it.rows }
+        expect(shown.any { it.title == "Password" && it.value == "secret note" }, { "revealed password missing" })
+        expect(shown.any { it.title == "Period" && it.value == "30 s" }, { "period row: ${shown.map { it.title }}" })
+        expect(shown.map { it.key }.takeLast(2) == listOf("edit:2", "delete:2"), { "detail actions" })
+        // Info rows are keyed by position, so a translated label cannot change a key.
+        expect(shown.filter { it.kind == com.fairuniversal.offlineotp.ui.portable.PortableRow.KIND_INFO }
+            .all { it.key.startsWith("info:") || it.key.startsWith("pwField:") }, { "info keys" })
+    }
+
+    check("Password editor tags secret columns and keeps text ones readable") {
+        val surfaces = com.fairuniversal.offlineotp.ui.portable.VaultOperationSurfaces()
+        val summary = com.fairuniversal.offlineotp.ui.portable.PortableEntrySummary()
+        summary.index = 7
+        summary.kind = "PASSWORD"
+        summary.issuer = "Bank"
+        summary.label = "alice"
+        summary.thumbnail = ""
+        summary.passwordColumns = listOf(
+            com.fairuniversal.offlineotp.ui.portable.PortableEntryColumn("username", "alice"),
+            com.fairuniversal.offlineotp.ui.portable.PortableEntryColumn("password", "stored"),
+            com.fairuniversal.offlineotp.ui.portable.PortableEntryColumn("Notes", "kept"))
+        val rows = surfaces.passwordEdit(mapOf("issuer" to "Bank Ltd"), summary, listOf("bank", "mail"))
+            .sections.flatMap { it.rows }
+        val columns = rows.filter { it.key.startsWith("pwCol:") }
+        expect(columns.size == 3, { "column rows: ${columns.map { it.key }}" })
+        expect(columns[0].key == "pwCol:0:TEXT:username", { "text column key: ${columns[0].key}" })
+        expect(columns[0].value == "alice", { "text column value was masked" })
+        expect(columns[1].key == "pwCol:1:SECRET:password" && columns[1].value.isEmpty(),
+            { "secret column key/value: ${columns[1].key} / ${columns[1].value}" })
+        expect(rows.first { it.key == "issuer" }.value == "Bank Ltd", { "the draft did not reach the editor" })
+        expect(rows.any { it.key == "thumbnailCatalog" && it.value == "bank,mail" }, { "catalogue row" })
+        val other = com.fairuniversal.offlineotp.ui.portable.PortableEntrySummary()
+        other.kind = "TOTP"
+        val refused = surfaces.passwordEdit(emptyMap(), other, emptyList())
+        expect(refused.message.isNotEmpty() && refused.sections.isEmpty(), { "password editor accepted an OTP entry" })
+    }
+
+    check("Copy pickers name email identities by their stored position") {
+        val surfaces = com.fairuniversal.offlineotp.ui.portable.VaultOperationSurfaces()
+        val summary = com.fairuniversal.offlineotp.ui.portable.PortableEntrySummary()
+        summary.index = 1
+        summary.kind = "EMAIL"
+        summary.emailIncomingSecret = true
+        summary.emailOutgoingIdentities = listOf(0, 2)
+        val rows = surfaces.copySelect(summary).sections.flatMap { it.rows }
+        expect(rows.map { it.key } == listOf("copyImapPassword:1", "copySmtpPassword:1", "copySmtpPasswordIdx:1:2"),
+            { "email copy rows: ${rows.map { it.key }}" })
+        expect(rows[2].title == "Outgoing #3 password", { "indexed title: ${rows[2].title}" })
+        val passwords = com.fairuniversal.offlineotp.ui.portable.PortableEntrySummary()
+        passwords.index = 1
+        passwords.kind = "PASSWORD"
+        passwords.passwordChoices = listOf("Main", "Old")
+        val choices = surfaces.copyPasswordSelect(passwords).sections.flatMap { it.rows }
+        expect(choices.map { it.key } == listOf("copyPasswordChoice:1:0", "copyPasswordChoice:1:1"),
+            { "choice keys: ${choices.map { it.key }}" })
+    }
+
+    check("QR overlay carries the payload and the matrix the host drew") {
+        val surfaces = com.fairuniversal.offlineotp.ui.portable.VaultOperationSurfaces()
+        val sized = surfaces.qr("otpauth://x", 3, "1110", "qr")
+        expect(sized.title == "QR code" && !sized.showConfirm, { "qr surface title/confirm" })
+        expect(sized.sections.flatMap { it.rows }.map { it.key } == listOf("info", "matrixSize", "matrixBits"),
+            { "qr rows: ${sized.sections.flatMap { it.rows }.map { it.key }}" })
+        // No matrix (the payload had no drawing) leaves the payload row only, which is what the host falls
+        // back on when it has to show the plain surface instead of a QR dialog.
+        val plain = surfaces.qr("otpauth://x", 0, "", "qr")
+        expect(plain.sections.flatMap { it.rows }.map { it.key } == listOf("info"), { "qr fallback rows" })
+    }
+
     check("About feedback replacement and close reject stale dismissal and publication") {
         val page = com.fairuniversal.offlineotp.ui.host.AboutScreenComposeView(
             android.app.Activity(), "fixture", emptyList(), emptyList(), { true }, {}, {},

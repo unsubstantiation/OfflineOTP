@@ -1150,50 +1150,79 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
                     enabled: enabled, detail: detail)
     }
 
-    private func passwordEditSurface(at index: Int) -> PortableSurfaceState {
-        guard store.entries.indices.contains(index) else {
-            return surface(key: "passwordEdit:\(index)", title: "Edit password",
-                sections: [], message: "This entry cannot be edited here.")
-        }
+    /// What the contract needs to draw one entry: values, flags and indexes, never a title or an order.
+    ///
+    /// Everything the action sheet, the details page, the copy pickers, the password editor and the QR
+    /// overlay show is built from this by `VaultOperationSurfaces`, so those five exist once for every
+    /// platform instead of once per host. An entry that is not in the list leaves it empty and the
+    /// contract answers with its own empty surface.
+    private func entrySummary(at index: Int) -> PortableEntrySummary {
+        let summary = PortableEntrySummary()
+        guard store.entries.indices.contains(index) else { return summary }
         let entry = store.entries[index]
-        let isArchive = entry.kind == .passwordArchive
-        guard isArchive || entry.kind == .password else {
-            return surface(key: "passwordEdit:\(index)", title: "Edit password",
-                sections: [], message: "This entry cannot be edited here.")
+        let revealed = store.isRevealed(entry)
+        summary.index = Int32(index)
+        summary.kind = entry.kind?.rawValue ?? ""
+        summary.issuer = entry.issuer
+        summary.label = entry.label
+        summary.hiddenLabel = entry.hiddenLabel
+        summary.thumbnail = entry.thumbnail
+        summary.tags = entry.tags
+        summary.algorithm = entry.algorithm.rawValue
+        summary.digits = Int32(entry.digits)
+        summary.counter = entry.counter
+        summary.period = Int32(entry.period)
+        summary.note = entry.noteText ?? ""
+        summary.sshDestination = entry.sshConnection?.summary ?? ""
+        let keys = try? entry.sshKeys()
+        summary.sshPublicKey = keys?.publicKey ?? ""
+        summary.sshPrivateKey = keys?.privateKey ?? ""
+        summary.sshPassword = entry.sshConnection?.password ?? ""
+        summary.revealed = revealed
+        summary.hasOtpUri = store.otpUri(for: index) != nil
+        summary.accountToCopy = entry.accountToCopy
+        summary.passwordChoices = entry.passwordChoicesToCopy.map { $0.label }
+        summary.passwordColumns = ((try? entry.passwordFields())?.items ?? []).map { column in
+            PortableEntryColumn(name: column.name, value: column.value)
         }
-        let commonEdit = !isArchive && SharedPasswordEntryAdapter.supportsCommonEdit(entry)
-        var rows: [PortableRow] = [
-            row("issuer", "Issuer", value: draft["issuer"] ?? entry.issuer, kind: "text"),
-            row("label", "Account", value: draft["label"] ?? entry.label, kind: "text"),
-            row("tags", "Tags", value: draft["tags"] ?? entry.tags.joined(separator: "\n"), kind: "text"),
-            row("thumbnail", "Artwork", value: draft["thumbnail"] ?? entry.thumbnail, kind: "info"),
-            row("thumbnailCatalog", "Catalog", value: ThumbnailCatalog.names.joined(separator: ","), kind: "info"),
-            row("archiveMode", "Archive", value: isArchive ? "true" : "false", kind: "info"),
-            row("customColumnsMode", "Custom", value: (!isArchive && !commonEdit) ? "true" : "false", kind: "info"),
-            row("archiveSizeBytes", "Archive size", value: String(entry.passwordArchiveBytes?.count ?? 0), kind: "info")
-        ]
-        if !isArchive, let fields = try? entry.passwordFields() {
-            rows.append(row("url", "URL", value: draft["url"] ?? fields.value(PasswordCsvExport.fieldURL), kind: "text"))
-            rows.append(row("username", "Username", value: draft["username"] ?? fields.value(PasswordCsvExport.fieldUsername), kind: "text"))
-            rows.append(row("password", "New password (blank keeps the stored one)", value: draft["password"] ?? "", kind: "secure"))
-            let coreNames: Set<String> = ["url", "username", "password"]
-            let pwNames: Set<String> = ["password", "pass", "login_password", "passphrase", "pwd", "secret"]
-            var extraIdx = 0
-            for item in fields.items {
-                let norm = item.name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-                if commonEdit && coreNames.contains(norm) { continue }
-                let secret = !commonEdit && pwNames.contains(norm)
-                let kindTag = secret ? "SECRET" : "TEXT"
-                rows.append(row("pwCol:\(extraIdx):\(kindTag):\(item.name)", item.name,
-                                value: draft["pwColVal:\(extraIdx)"] ?? (secret ? "" : item.value),
-                                kind: secret ? "secure" : "text"))
-                extraIdx += 1
-            }
+        if entry.kind == .password, revealed,
+           case .exportable(let dialect) = SharedPasswordEntryAdapter.support(entry) {
+            summary.exportPasswordCsvDialect = dialect.browserName
         }
-        return surface(key: "passwordEdit:\(index)", title: isArchive ? "Edit password archive" : "Edit password",
-            sections: [PortableSection(title: "Notes, GUIDs, timestamps and other stored columns are kept as they are.", rows: rows)],
-            confirmLabel: "Save", dismissLabel: "Cancel",
-            message: controller.submitError)
+        summary.archiveBytes = Int32(entry.passwordArchiveBytes?.count ?? 0)
+        summary.archiveMode = entry.kind == .passwordArchive
+        summary.commonPasswordEdit = !summary.archiveMode && SharedPasswordEntryAdapter.supportsCommonEdit(entry)
+        if let account = try? entry.emailAccount() {
+            summary.emailIncomingSecret = !(account.account["password"]?.stringValue ?? "").isEmpty
+            summary.emailOutgoingIdentities = account.identities.enumerated()
+                .filter { !($0.element["password"]?.stringValue ?? "").isEmpty }
+                .map { KotlinInt(int: Int32($0.offset)) }
+        }
+        if entry.kind == .email {
+            summary.emailDetails = SharedEmailEntryAdapter.details(entry, revealSecrets: emailSecretsVisible)
+                .map { PortableDetailRow(label: $0.label, value: $0.value) }
+        }
+        return summary
+    }
+
+    private func passwordEditSurface(at index: Int) -> PortableSurfaceState {
+        controller.passwordEditSurface(summary: entrySummary(at: index), catalog: ThumbnailCatalog.names)
+    }
+
+    private func actionSurface(at index: Int) -> PortableSurfaceState {
+        controller.entryActionsSurface(summary: entrySummary(at: index))
+    }
+
+    private func copySelectSurface(at index: Int) -> PortableSurfaceState {
+        controller.copySelectSurface(summary: entrySummary(at: index))
+    }
+
+    private func copyPasswordSelectSurface(at index: Int) -> PortableSurfaceState {
+        controller.copyPasswordSelectSurface(summary: entrySummary(at: index))
+    }
+
+    private func detailsSurface(at index: Int) -> PortableSurfaceState {
+        controller.entryDetailsSurface(summary: entrySummary(at: index), secretsVisible: emailSecretsVisible)
     }
 
     private func emailEditSurface() -> PortableSurfaceState {
@@ -1231,14 +1260,9 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
 
     private func qrSurface(key: String = "qr") -> PortableSurfaceState {
         let payload = editorIndex.flatMap { store.otpUri(for: $0) } ?? ""
-        var rows = [row("info", payload, kind: "info")]
-        if let matrix = qrMatrix(for: payload) {
-            rows.append(row("matrixSize", "Size", value: String(matrix.size), kind: "info"))
-            rows.append(row("matrixBits", "Bits", value: matrix.bits, kind: "info"))
-        }
-        return surface(key: key, title: "QR code",
-            sections: [PortableSection(title: "Link", rows: rows)],
-            confirmLabel: "Done", dismissLabel: "Close", showConfirm: false)
+        let matrix = qrMatrix(for: payload)
+        return controller.qrSurface(payload: payload, matrixSize: Int32(matrix?.size ?? 0),
+            matrixBits: matrix?.bits ?? "", key: key)
     }
 
     private func qrMatrix(for payload: String) -> (size: Int, bits: String)? {
@@ -1266,192 +1290,6 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             chars.append(pixels[idx * 4] < 128 ? "1" : "0")
         }
         return (width, chars)
-    }
-
-    private func actionSurface(at index: Int) -> PortableSurfaceState {
-        guard store.entries.indices.contains(index) else {
-            return surface(key: "more:", title: "Entry", sections: [], confirmLabel: "Done",
-                           dismissLabel: "Close", showConfirm: false)
-        }
-        let entry = store.entries[index]
-        let revealed = store.isRevealed(entry)
-        var rows: [PortableRow] = []
-        if entry.kind?.isOtp == true {
-            rows.append(row("copy:\(index)", "Copy token"))
-        }
-        if !entry.accountToCopy.isEmpty {
-            rows.append(row("copyAccount:\(index)", "Copy account"))
-        }
-        if !entry.passwordChoicesToCopy.isEmpty {
-            rows.append(row("copyEntryPassword:\(index)", "Copy password"))
-        }
-        rows.append(row("reveal:\(index)", "Reveal or hide"))
-        if revealed {
-            rows.append(row("edit:\(index)", "Edit entry"))
-            rows.append(row("details:\(index)", "Details"))
-        }
-        rows.append(row("tags:\(index)", "Edit tags"))
-        if entry.kind != .sshKey && entry.kind != .passwordArchive {
-            rows.append(row("thumbnail:\(index)", "Change artwork…"))
-        }
-        if revealed, store.otpUri(for: index) != nil {
-            rows.append(row("qr:\(index)", "Show QR code"))
-        }
-        if entry.kind == .hotp {
-            rows.append(row("step:\(index)", "Advance counter"))
-            if revealed {
-                rows.append(row("counter:\(index)", "Set counter…"))
-            }
-        }
-        if entry.kind == .motp {
-            rows.append(row("pin:\(index)", "Set PIN…"))
-        }
-        if let note = entry.noteText, !note.isEmpty { rows.append(row("copyNote:\(index)", "Copy note")) }
-        if let keys = try? entry.sshKeys() {
-            if !keys.publicKey.isEmpty { rows.append(row("copyPublic:\(index)", "Copy public key")) }
-            if !keys.privateKey.isEmpty { rows.append(row("copyPrivate:\(index)", "Copy private key")) }
-        }
-        if let sshPass = entry.sshConnection?.password, !sshPass.isEmpty {
-            rows.append(row("copySshPassword:\(index)", "Copy SSH password"))
-        }
-        if entry.kind == .password, revealed,
-           case .exportable(let dialect) = SharedPasswordEntryAdapter.support(entry) {
-            rows.append(row("exportPasswordCsv:\(index)", "Export as \(dialect.browserName) CSV…"))
-        }
-        if entry.kind == .passwordArchive {
-            rows.append(row("exportArchive:\(index)", "Export password file…"))
-        }
-        if entry.kind == .email, let account = try? entry.emailAccount() {
-            if !(account.account["password"]?.stringValue ?? "").isEmpty {
-                rows.append(row("copyImapPassword:\(index)", "Copy incoming password"))
-            }
-            if !(account.identities.first?["password"]?.stringValue ?? "").isEmpty {
-                rows.append(row("copySmtpPassword:\(index)", "Copy outgoing password"))
-            }
-        }
-        rows.append(row("delete:\(index)", "Delete entry"))
-        return surface(key: "more:\(index)", title: "Entry actions",
-            sections: [PortableSection(title: "", rows: rows)], confirmLabel: "Done",
-            dismissLabel: "Close", showConfirm: false)
-    }
-
-    private func copyPasswordSelectSurface(at index: Int) -> PortableSurfaceState {
-        guard store.entries.indices.contains(index) else {
-            return surface(key: "copySelect:password:\(index)", title: "Choose password to copy", sections: [],
-                           confirmLabel: "Done", dismissLabel: "Cancel", showConfirm: false)
-        }
-        let choices = store.entries[index].passwordChoicesToCopy
-        let rows: [PortableRow] = choices.enumerated().map { choiceIdx, item in
-            row("copyPasswordChoice:\(index):\(choiceIdx)", item.label)
-        }
-        return surface(key: "copySelect:password:\(index)", title: "Choose password to copy",
-            sections: [PortableSection(title: "", rows: rows)], confirmLabel: "Done",
-            dismissLabel: "Cancel", showConfirm: false)
-    }
-
-    private func copySelectSurface(at index: Int) -> PortableSurfaceState {
-        guard store.entries.indices.contains(index) else {
-            return surface(key: "copySelect:\(index)", title: "Choose field to copy", sections: [],
-                           confirmLabel: "Done", dismissLabel: "Cancel", showConfirm: false)
-        }
-        let entry = store.entries[index]
-        var rows: [PortableRow] = []
-        switch entry.kind {
-        case .sshKey:
-            if let keys = try? entry.sshKeys() {
-                if !keys.publicKey.isEmpty { rows.append(row("copyPublic:\(index)", "Public key")) }
-                if !keys.privateKey.isEmpty { rows.append(row("copyPrivate:\(index)", "Private key")) }
-            }
-            if let sshPass = entry.sshConnection?.password, !sshPass.isEmpty {
-                rows.append(row("copySshPassword:\(index)", "Connection password"))
-            }
-        case .password:
-            if let fields = try? entry.passwordFields() {
-                if !fields.value("password").isEmpty { rows.append(row("copyPassword:\(index)", "Password")) }
-                if !fields.value(PasswordCsvExport.fieldUsername).isEmpty {
-                    rows.append(row("copyUsername:\(index)", "Username"))
-                }
-            }
-        case .email:
-            if let account = try? entry.emailAccount() {
-                if !(account.account["password"]?.stringValue ?? "").isEmpty {
-                    rows.append(row("copyImapPassword:\(index)", "Incoming password"))
-                }
-                for (idIdx, identity) in account.identities.enumerated()
-                    where !(identity["password"]?.stringValue ?? "").isEmpty {
-                    if idIdx == 0 {
-                        rows.append(row("copySmtpPassword:\(index)", "Outgoing password"))
-                    } else {
-                        rows.append(row("copySmtpPasswordIdx:\(index):\(idIdx)", "Outgoing #\(idIdx + 1) password"))
-                    }
-                }
-            }
-        default:
-            break
-        }
-        return surface(key: "copySelect:\(index)", title: "Choose field to copy",
-            sections: [PortableSection(title: "", rows: rows)], confirmLabel: "Done",
-            dismissLabel: "Cancel", showConfirm: false)
-    }
-
-    private func detailsSurface(at index: Int) -> PortableSurfaceState {
-        guard store.entries.indices.contains(index) else {
-            return surface(key: "details:\(index)", title: "Details", sections: [],
-                           confirmLabel: "Done", dismissLabel: "Close", showConfirm: false)
-        }
-        let entry = store.entries[index]
-        var rows: [PortableRow] = []
-        var fields: [(String, String)] = [
-            ("Type", entry.kind?.rawValue ?? "ENTRY"), ("Issuer", entry.issuer), ("Account", entry.label)
-        ]
-        if store.isRevealed(entry) {
-            fields.append(("Password", entry.hiddenLabel))
-            if entry.kind == .totp || entry.kind == .hotp {
-                fields.append(("Algorithm", entry.algorithm.rawValue))
-            }
-            if entry.kind?.isOtp == true {
-                fields.append(("Digits", String(entry.digits)))
-                if entry.kind == .hotp {
-                    fields.append(("Counter", String(entry.counter)))
-                } else {
-                    fields.append(("Period", "\(entry.period) s"))
-                }
-            }
-            if let note = entry.noteText { fields.append(("Note", note)) }
-            if let connection = entry.sshConnection {
-                fields.append(("Destination", connection.summary ?? ""))
-            }
-            if entry.kind == .passwordArchive, let bytes = entry.passwordArchiveBytes {
-                fields.append(("Archive size", "\(bytes.count) bytes"))
-            }
-        }
-        fields.append(("Tags", entry.tags.joined(separator: ", ")))
-        for (name, value) in fields where !value.isEmpty {
-            rows.append(row("info:\(name)", name, value: value, kind: "info"))
-        }
-        if entry.kind == .password, let material = try? entry.passwordFields() {
-            if store.isRevealed(entry) {
-                for (idx, item) in material.items.enumerated() where !item.value.isEmpty {
-                    rows.append(row("pwField:\(idx)", item.name, value: item.value, kind: "info"))
-                }
-            }
-            rows.append(row("copyPassword:\(index)", "Copy password", detail: "\(material.items.count) columns"))
-            rows.append(row("copyUsername:\(index)", "Copy user name"))
-        }
-        if entry.kind == .email {
-            let detailRows = SharedEmailEntryAdapter.details(entry, revealSecrets: emailSecretsVisible)
-            for (idx, detail) in detailRows.enumerated() where !detail.value.isEmpty {
-                rows.append(row("emailDetail:\(idx)", detail.label, value: detail.value, kind: "info"))
-            }
-            rows.append(row("toggleEmailSecrets:\(index)",
-                            emailSecretsVisible ? "Hide passwords" : "Show passwords",
-                            kind: "action"))
-        }
-        rows.append(row("edit:\(index)", "Edit entry"))
-        rows.append(row("delete:\(index)", "Delete entry"))
-        return surface(key: "details:\(index)", title: "Details",
-            sections: [PortableSection(title: "", rows: rows)], confirmLabel: "Done",
-            dismissLabel: "Close", showConfirm: false)
     }
 
     private func openDetails(at index: Int) {

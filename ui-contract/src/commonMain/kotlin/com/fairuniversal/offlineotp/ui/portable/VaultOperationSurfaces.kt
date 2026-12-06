@@ -213,6 +213,221 @@ class VaultOperationSurfaces {
             listOf(PortableSection("", rows)), confirmLabel = text.save, dismissLabel = text.cancel)
     }
 
+    /**
+     * The entry action sheet: what can be done with one entry, in the order the sheet offers it.
+     *
+     * Every row was built in `ComposeVaultHost.swift` before, labels included, so the sheet existed only
+     * on iOS and its words could not be translated. The keys are the same schema they were (`copy:$index`,
+     * `reveal:$index`, …), because the host dispatches them.
+     */
+    fun entryActions(summary: PortableEntrySummary): PortableSurfaceState {
+        val text = strings
+        val index = summary.index
+        if (summary.kind.isEmpty()) {
+            return PortableSurfaceState("more:", text.entry, emptyList(), confirmLabel = text.done,
+                dismissLabel = text.close, showConfirm = false)
+        }
+        fun action(key: String, title: String) = PortableRow("$key:$index", title)
+        val rows = mutableListOf<PortableRow>()
+        if (summary.isOtp) rows += action("copy", text.copyToken)
+        if (summary.accountToCopy.isNotEmpty()) rows += action("copyAccount", text.copyAccount)
+        if (summary.passwordChoices.isNotEmpty()) rows += action("copyEntryPassword", text.copyPasswordRow)
+        rows += action("reveal", text.revealOrHide)
+        if (summary.revealed) {
+            rows += action("edit", text.editEntry)
+            rows += action("details", text.details)
+        }
+        rows += action("tags", text.editTags)
+        if (!summary.isSsh && summary.kind != "PASSWORD_ARCHIVE") rows += action("thumbnail", text.changeArtwork)
+        if (summary.revealed && summary.hasOtpUri) rows += action("qr", text.showQrCode)
+        if (summary.kind == "HOTP") {
+            rows += action("step", text.advanceCounter)
+            if (summary.revealed) rows += action("counter", text.setCounter)
+        }
+        if (summary.kind == "MOTP") rows += action("pin", text.setPin)
+        if (summary.note.isNotEmpty()) rows += action("copyNote", text.copyNote)
+        if (summary.sshPublicKey.isNotEmpty()) rows += action("copyPublic", text.copyPublicKey)
+        if (summary.sshPrivateKey.isNotEmpty()) rows += action("copyPrivate", text.copyPrivateKey)
+        if (summary.sshPassword.isNotEmpty()) rows += action("copySshPassword", text.copySshPassword)
+        if (summary.isPassword && summary.revealed && summary.exportPasswordCsvDialect.isNotEmpty()) {
+            rows += action("exportPasswordCsv", text.exportPasswordCsv(summary.exportPasswordCsvDialect))
+        }
+        if (summary.kind == "PASSWORD_ARCHIVE") rows += action("exportArchive", text.exportArchive)
+        if (summary.isEmail) {
+            if (summary.emailIncomingSecret) rows += action("copyImapPassword", text.copyIncomingPassword)
+            if (summary.emailOutgoingIdentities.firstOrNull() == 0) {
+                rows += action("copySmtpPassword", text.copyOutgoingPassword)
+            }
+        }
+        rows += action("delete", text.deleteEntry)
+        return PortableSurfaceState("more:$index", text.entryActions, listOf(PortableSection("", rows)),
+            confirmLabel = text.done, dismissLabel = text.close, showConfirm = false)
+    }
+
+    /** The details page: the entry's fields as information, then the actions that make sense from here. */
+    fun entryDetails(summary: PortableEntrySummary, secretsVisible: Boolean): PortableSurfaceState {
+        val text = strings
+        val index = summary.index
+        if (summary.kind.isEmpty()) {
+            return PortableSurfaceState("details:$index", text.details, emptyList(), confirmLabel = text.done,
+                dismissLabel = text.close, showConfirm = false)
+        }
+        val fields = mutableListOf(text.type to summary.kind, text.issuer to summary.issuer,
+            text.account to summary.label)
+        if (summary.revealed) {
+            fields += text.password to summary.hiddenLabel
+            if (summary.kind == "TOTP" || summary.kind == "HOTP") fields += text.algorithm to summary.algorithm
+            if (summary.isOtp) {
+                fields += text.digits to summary.digits.toString()
+                fields += if (summary.kind == "HOTP") text.counter to summary.counter.toString()
+                else text.periodShort to text.seconds(summary.period)
+            }
+            if (summary.note.isNotEmpty()) fields += text.note to summary.note
+            if (summary.sshDestination.isNotEmpty()) fields += text.destination to summary.sshDestination
+            if (summary.kind == "PASSWORD_ARCHIVE") fields += text.archiveSize to text.bytes(summary.archiveBytes)
+        }
+        fields += text.tags to summary.tags.joinToString(", ")
+        // Info rows are keyed by position: the label is a word, and a word is not a key.
+        val rows = fields.mapIndexedNotNull { position, (title, value) ->
+            if (value.isEmpty()) null else PortableRow("info:$position", title, value = value, kind = PortableRow.KIND_INFO)
+        }.toMutableList()
+        if (summary.isPassword) {
+            if (summary.revealed) {
+                summary.passwordColumns.forEachIndexed { position, column ->
+                    if (column.value.isNotEmpty()) {
+                        rows += PortableRow("pwField:$position", column.name, value = column.value,
+                            kind = PortableRow.KIND_INFO)
+                    }
+                }
+            }
+            rows += PortableRow("copyPassword:$index", text.copyPasswordRow,
+                detail = text.columnsCount(summary.passwordColumns.size))
+            rows += PortableRow("copyUsername:$index", text.copyUserName)
+        }
+        if (summary.isEmail) {
+            summary.emailDetails.forEachIndexed { position, detail ->
+                if (detail.value.isNotEmpty()) {
+                    rows += PortableRow("emailDetail:$position", detail.label, value = detail.value,
+                        kind = PortableRow.KIND_INFO)
+                }
+            }
+            rows += PortableRow("toggleEmailSecrets:$index",
+                if (secretsVisible) text.hidePasswords else text.showPasswords, kind = "action")
+        }
+        rows += PortableRow("edit:$index", text.editEntry)
+        rows += PortableRow("delete:$index", text.deleteEntry)
+        return PortableSurfaceState("details:$index", text.details, listOf(PortableSection("", rows)),
+            confirmLabel = text.done, dismissLabel = text.close, showConfirm = false)
+    }
+
+    /** The field picker behind "copy" when an entry could copy more than one thing. */
+    fun copySelect(summary: PortableEntrySummary): PortableSurfaceState {
+        val text = strings
+        val index = summary.index
+        if (summary.kind.isEmpty()) {
+            return PortableSurfaceState("copySelect:$index", text.chooseFieldToCopy, emptyList(),
+                confirmLabel = text.done, dismissLabel = text.cancel, showConfirm = false)
+        }
+        fun field(key: String, title: String) = PortableRow("$key:$index", title)
+        val rows = mutableListOf<PortableRow>()
+        when {
+            summary.isSsh -> {
+                if (summary.sshPublicKey.isNotEmpty()) rows += field("copyPublic", text.publicKey)
+                if (summary.sshPrivateKey.isNotEmpty()) rows += field("copyPrivate", text.privateKey)
+                if (summary.sshPassword.isNotEmpty()) rows += field("copySshPassword", text.connectionPassword)
+            }
+            summary.isPassword -> {
+                summary.column("password")?.let { column ->
+                    if (column.value.isNotEmpty()) rows += field("copyPassword", text.password)
+                }
+                summary.column("username")?.let { column ->
+                    if (column.value.isNotEmpty()) rows += field("copyUsername", text.username)
+                }
+            }
+            summary.isEmail -> {
+                if (summary.emailIncomingSecret) rows += field("copyImapPassword", text.incomingPassword)
+                // The identity's own index names its row and its title, so a vault whose first identity has
+                // no password still numbers the rest the way the entry stores them.
+                for (identity in summary.emailOutgoingIdentities) {
+                    rows += if (identity == 0) field("copySmtpPassword", text.outgoingPassword)
+                    else PortableRow("copySmtpPasswordIdx:$index:$identity", text.outgoingPasswordAt(identity + 1))
+                }
+            }
+        }
+        return PortableSurfaceState("copySelect:$index", text.chooseFieldToCopy, listOf(PortableSection("", rows)),
+            confirmLabel = text.done, dismissLabel = text.cancel, showConfirm = false)
+    }
+
+    /** The picker for an entry whose passwords are several distinct secrets. */
+    fun copyPasswordSelect(summary: PortableEntrySummary): PortableSurfaceState {
+        val text = strings
+        val rows = summary.passwordChoices.mapIndexed { position, label ->
+            PortableRow("copyPasswordChoice:${summary.index}:$position", label)
+        }
+        return PortableSurfaceState("copySelect:password:${summary.index}", text.choosePasswordToCopy,
+            listOf(PortableSection("", rows)), confirmLabel = text.done, dismissLabel = text.cancel,
+            showConfirm = false)
+    }
+
+    /** The password / password-archive editor, including the entry's own stored columns. */
+    fun passwordEdit(draft: Map<String, String>, summary: PortableEntrySummary,
+                     catalog: List<String>): PortableSurfaceState {
+        val text = strings
+        val index = summary.index
+        if (summary.kind != "PASSWORD" && summary.kind != "PASSWORD_ARCHIVE") {
+            return PortableSurfaceState("passwordEdit:$index", text.editPassword, emptyList(),
+                confirmLabel = text.save, dismissLabel = text.cancel, message = text.passwordEditUnsupported)
+        }
+        fun field(key: String, title: String, fallback: String = "", rowKind: String = PortableRow.KIND_TEXT) =
+            PortableRow(key, title, value = draft[key] ?: fallback, kind = rowKind)
+        val rows = mutableListOf(
+            field("issuer", text.issuer, summary.issuer),
+            field("label", text.account, summary.label),
+            field("tags", text.tags, summary.tags.joinToString("\n")),
+            PortableRow("thumbnail", text.artwork, value = draft["thumbnail"] ?: summary.thumbnail,
+                kind = PortableRow.KIND_INFO),
+            info("thumbnailCatalog", text.catalog, catalog.joinToString(",")),
+            info("archiveMode", text.archiveFlag, summary.archiveMode.toString()),
+            info("customColumnsMode", text.customFlag, (!summary.archiveMode && !summary.commonPasswordEdit).toString()),
+            info("archiveSizeBytes", text.archiveSize, summary.archiveBytes.toString())
+        )
+        if (!summary.archiveMode) {
+            rows += field("url", text.url, summary.column("url")?.value.orEmpty())
+            rows += field("username", text.username, summary.column("username")?.value.orEmpty())
+            rows += PortableRow("password", text.newPasswordKeepsStored, value = draft["password"].orEmpty(),
+                kind = PortableRow.KIND_SECURE)
+            val common = !summary.archiveMode && summary.commonPasswordEdit
+            val core = setOf("url", "username", "password")
+            val secretNames = setOf("password", "pass", "login_password", "passphrase", "pwd", "secret")
+            var position = 0
+            for (column in summary.passwordColumns) {
+                val name = column.name.trim().lowercase()
+                if (common && name in core) continue
+                val secret = !common && name in secretNames
+                val tag = if (secret) "SECRET" else "TEXT"
+                rows += PortableRow("pwCol:$position:$tag:${column.name}", column.name,
+                    value = draft["pwColVal:$position"] ?: if (secret) "" else column.value,
+                    kind = if (secret) PortableRow.KIND_SECURE else PortableRow.KIND_TEXT)
+                position += 1
+            }
+        }
+        return PortableSurfaceState("passwordEdit:$index", if (summary.archiveMode) text.editPasswordArchive
+            else text.editPassword, listOf(PortableSection(text.passwordColumnsKept, rows)),
+            confirmLabel = text.save, dismissLabel = text.cancel)
+    }
+
+    /** The QR overlay for one payload; the matrix is the host's, because drawing it is a platform call. */
+    fun qr(payload: String, matrixSize: Int, matrixBits: String, key: String): PortableSurfaceState {
+        val text = strings
+        val rows = mutableListOf(PortableRow("info", payload, kind = PortableRow.KIND_INFO))
+        if (matrixSize > 0) {
+            rows += info("matrixSize", text.size, matrixSize.toString())
+            rows += info("matrixBits", text.bits, matrixBits)
+        }
+        return PortableSurfaceState(key, text.qrCode, listOf(PortableSection(text.link, rows)),
+            confirmLabel = text.done, dismissLabel = text.close, showConfirm = false)
+    }
+
     fun passwordCreate(draft: Map<String, String>, catalog: List<String>): PortableSurfaceState {
         val text = strings
         return PortableSurfaceState("passwordCreate", text.addPassword, listOf(PortableSection(text.websiteLoginSection, listOf(

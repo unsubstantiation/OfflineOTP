@@ -382,23 +382,32 @@ that keeps host-facing fields out of the form body's field census.
   platform; it cannot see resources, the manifest or lint.
 * F10b, F12b and F13b are decisions, not defects, and each needs the platform build named above.
 
-### F17 — Four surfaces are still built in Swift, and the iOS job does not run on pull requests
+### F17 — The per-entry surfaces are the contract's now; the hardware ones are not
 
-The entry form was the largest host-built surface, and it is the contract's now. What is left in
-`ComposeVaultHost.swift` (3084 lines, of which the surface builders are the part that belongs in the
-contract):
+Six surfaces that were built in `ComposeVaultHost.swift`, titles and conditions included, are in
+`VaultOperationSurfaces` now and the host hands over a `PortableEntrySummary` — values, flags and
+indexes, never a label or an order:
 
-| Builder | What it needs to move |
-| --- | --- |
-| `actionSurface` (~70 lines) | A portable entry summary (kind, labels, whether revealed, which secrets exist). Every action label in it is English. |
-| `detailsSurface` (~115 lines) | The same summary; it also formats the detail rows per kind. |
-| `passwordEditSurface` (~45 lines) | The stored-column list travels as data; the words are a catalogue's. |
-| `qrSurface` (~35 lines) | Mechanical: payload, matrix size and bits, three catalogue words. |
-| `copySelectSurface` / `copyPasswordSelectSurface` (~60 lines) | The copy pickers' labels. |
+| Surface | Was | Now |
+| --- | --- | --- |
+| `actionSurface` (~70 lines) | every action label English, in Swift | `entryActions(summary)` |
+| `detailsSurface` (~115 lines) | field list, reveal gating, per-kind formatting | `entryDetails(summary, secretsVisible)` |
+| `passwordEditSurface` (~45 lines) | column tagging, secret masking, common-field skip | `passwordEdit(draft, summary, catalog)` |
+| `qrSurface` (~35 lines) | payload, size and bits rows | `qr(payload, matrixSize, matrixBits, key)` |
+| `copySelectSurface` / `copyPasswordSelectSurface` (~60 lines) | field pickers, identity numbering | `copySelect(summary)` / `copyPasswordSelect(summary)` |
 
-`emailEditSurface` already delegates to `controller.emailEditSurface`. The rest each need a
-`PortableEntrySummary`-shaped parameter, which does not exist yet — that is the design step, not the
-port.
+`ComposeVaultHost.swift` went from 3084 to 2922 lines, and the five builders are five calls plus the
+one method that fills the summary. The rows, their order, the reveal conditions and the words are
+covered by five sandbox checks (`Checks.kt`) that run on every `run.sh`, because they are behaviour
+and not text: the sheet's row keys in order, the concealed-versus-revealed details page, the
+`pwCol:` secret tagging, the email identity numbering and the QR fallback when the host could not
+draw a matrix.
+
+What is left in Swift, by row-building site: `hardwareOath` (19), `hardwareSeedCopy` (10),
+`hardwareEnroll` (5), `hardwareRemove` (3) — the YubiKey OATH flows, which need a
+`PortableHardwareSummary` the way the entry surfaces needed `PortableEntrySummary` — plus
+`prefsConfirm` (4), `passwordExport` (4), `archiveExport` (2), `prefsExportConfirm` (1) and
+`storageLocation` (1), which are small enough to take one at a time.
 
 Why this mattered enough to write down: `ios.yml` is `workflow_dispatch` only. No pull request
 compiles the Swift, so a host-side surface change is unverified until someone dispatches that job,

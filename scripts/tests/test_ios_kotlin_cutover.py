@@ -42,6 +42,50 @@ class IosKotlinCutoverTest(unittest.TestCase):
         self.assertNotIn('"Add entry"', host)
         self.assertNotIn('"Edit entry"\n            sections', host)
 
+    def test_the_per_entry_surfaces_are_the_contract_s(self):
+        """
+        The action sheet, details page, copy pickers, password editor and QR overlay were built in
+        `ComposeVaultHost.swift`, titles included, which is why they existed only on iOS. They are
+        `VaultOperationSurfaces` now and the host hands over a `PortableEntrySummary` instead.
+        """
+        surfaces = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable"
+                    / "VaultOperationSurfaces.kt").read_text(encoding="utf-8")
+        for function in ("fun entryActions(summary: PortableEntrySummary)",
+                         "fun entryDetails(summary: PortableEntrySummary, secretsVisible: Boolean)",
+                         "fun copySelect(summary: PortableEntrySummary)",
+                         "fun copyPasswordSelect(summary: PortableEntrySummary)",
+                         "fun passwordEdit(draft: Map<String, String>, summary: PortableEntrySummary",
+                         "fun qr(payload: String, matrixSize: Int, matrixBits: String, key: String)"):
+            self.assertIn(function, surfaces, function)
+        controller = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable"
+                      / "PortableVaultController.kt").read_text(encoding="utf-8")
+        for call in ("entryActionsSurface(", "entryDetailsSurface(", "copySelectSurface(",
+                     "copyPasswordSelectSurface(", "passwordEditSurface(", "qrSurface("):
+            self.assertIn(call, controller, call)
+        host = (APP / "ComposeVaultHost.swift").read_text(encoding="utf-8")
+        for call in ("controller.entryActionsSurface(summary:", "controller.entryDetailsSurface(summary:",
+                     "controller.copySelectSurface(summary:", "controller.copyPasswordSelectSurface(summary:",
+                     "controller.passwordEditSurface(summary:", "controller.qrSurface(payload:"):
+            self.assertIn(call, host, call)
+        # The five builders are calls now: no row, no title and no condition of their own.
+        def block(name):
+            start = host.index(name) + len(name)
+            return host[start:host.index("\n    private func", start)]
+
+        for builder in ("private func actionSurface(", "private func detailsSurface(",
+                        "private func copySelectSurface(", "private func copyPasswordSelectSurface(",
+                        "private func passwordEditSurface(", "private func qrSurface("):
+            body = block(builder)
+            self.assertTrue(body.strip(), builder)
+            self.assertNotIn("row(", body, builder)
+            self.assertNotIn("PortableRow(", body, builder)
+            self.assertNotIn('title: "', body, builder)
+        # What is left is the one builder that reads the entry: values and flags, never a label.
+        summary = block("private func entrySummary(")
+        self.assertIn("summary.kind = entry.kind?.rawValue", summary)
+        self.assertNotIn("row(", summary)
+        self.assertNotIn('title: "', summary)
+
     def test_native_clipboard_uses_shared_bounded_policy_and_os_expiry(self):
         adapter = (NATIVE / "IosClipboard.kt").read_text()
         for required in ("PortableClipboardPolicy.expiry(", "UIPasteboard.generalPasteboard.setItems(",

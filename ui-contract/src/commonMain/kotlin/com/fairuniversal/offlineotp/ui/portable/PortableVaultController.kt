@@ -987,6 +987,29 @@ class PortableVaultController {
     }
 
     /**
+     * The five per-entry surfaces: the action sheet, the details page, both copy pickers, the password
+     * editor and the QR overlay. A host fills a [PortableEntrySummary] from its own store and draws what
+     * comes back; the rows, their order, their conditions and their wording are the contract's.
+     */
+    fun entryActionsSurface(summary: PortableEntrySummary): PortableSurfaceState =
+        withSubmissionState(operations().entryActions(summary))
+
+    fun entryDetailsSurface(summary: PortableEntrySummary, secretsVisible: Boolean): PortableSurfaceState =
+        withSubmissionState(operations().entryDetails(summary, secretsVisible))
+
+    fun copySelectSurface(summary: PortableEntrySummary): PortableSurfaceState =
+        withSubmissionState(operations().copySelect(summary))
+
+    fun copyPasswordSelectSurface(summary: PortableEntrySummary): PortableSurfaceState =
+        withSubmissionState(operations().copyPasswordSelect(summary))
+
+    fun passwordEditSurface(summary: PortableEntrySummary, catalog: List<String>): PortableSurfaceState =
+        withSubmissionState(operations().passwordEdit(draft, summary, catalog))
+
+    fun qrSurface(payload: String, matrixSize: Int, matrixBits: String, key: String = VaultSurfaceKeys.QR): PortableSurfaceState =
+        withSubmissionState(operations().qr(payload, matrixSize, matrixBits, key))
+
+    /**
      * The add/edit OTP / note / SSH-key surface. The form's values are already in [draft]; the host supplies
      * only what it alone knows: whether this is the edit form, the artwork catalogue, and the QR matrix when
      * the form is showing one.
