@@ -9265,6 +9265,50 @@ fun main() {
         expect(message() == null, { "closed authentication page retained feedback" })
     }
 
+    check("Hardware enrollment offers only the transports the host has and the PIN it typed") {
+        val surfaces = com.fairuniversal.offlineotp.ui.portable.VaultHardwareSurfaces()
+        val summary = com.fairuniversal.offlineotp.ui.portable.PortableHardwareSummary()
+        summary.supportedNfc = true
+        summary.supportedUsb = false
+        summary.fidoPin = "1234"
+        summary.transportStatus = "Hold the key to the phone"
+        val idle = surfaces.enroll(summary)
+        expect(idle.key == "hardwareEnroll", { "enroll key: ${idle.key}" })
+        val rows = idle.sections.flatMap { it.rows }
+        expect(rows.map { it.key } == listOf("hardwareEnrollInfo", "hardwareFidoPIN",
+            "hardwareEnrollNFC", "hardwareEnrollUSB"), { "enroll rows: ${rows.map { it.key }}" })
+        expect(rows.first { it.key == "hardwareFidoPIN" }.value == "1234", { "typed PIN was not shown" })
+        expect(rows.first { it.key == "hardwareFidoPIN" }.kind ==
+            com.fairuniversal.offlineotp.ui.portable.PortableRow.KIND_SECURE, { "PIN row is not masked" })
+        expect(rows.first { it.key == "hardwareEnrollNFC" }.enabled, { "NFC was offered but unavailable" })
+        expect(!rows.first { it.key == "hardwareEnrollUSB" }.enabled, { "USB was offered but unavailable" })
+        expect(idle.message == "Hold the key to the phone", { "status line: ${idle.message}" })
+        // A running operation disables everything and says what it is waiting for.
+        summary.busy = true
+        summary.message = "The key did not answer."
+        val busy = surfaces.enroll(summary)
+        expect(busy.sections.flatMap { it.rows }.none {
+            it.enabled && it.kind != com.fairuniversal.offlineotp.ui.portable.PortableRow.KIND_INFO
+        }, { "busy enrollment still offered actions" })
+        expect(busy.message.contains("Waiting for key") && !busy.message.contains("did not answer"),
+            { "busy message: ${busy.message}" })
+    }
+
+    check("Removing hardware unlock describes what it does not touch") {
+        val surfaces = com.fairuniversal.offlineotp.ui.portable.VaultHardwareSurfaces()
+        val summary = com.fairuniversal.offlineotp.ui.portable.PortableHardwareSummary()
+        summary.message = "No key unlock is enrolled."
+        val page = surfaces.remove(summary)
+        expect(page.key == "hardwareRemove" && !page.showConfirm, { "remove key/confirm: ${page.key}" })
+        val rows = page.sections.flatMap { it.rows }
+        expect(rows.map { it.key } == listOf("hardwareRemoveInfo", "hardwareRemoveConfirm"),
+            { "remove rows: ${rows.map { it.key }}" })
+        expect(rows.first().kind == com.fairuniversal.offlineotp.ui.portable.PortableRow.KIND_INFO,
+            { "the explanation is not an info row" })
+        expect(page.message == "No key unlock is enrolled.", { "remove message: ${page.message}" })
+        expect(page.dismissLabel == "Cancel", { "remove dismiss: ${page.dismissLabel}" })
+    }
+
     check("Entry action sheet shows the rows the entry has, in the sheet's order") {
         val surfaces = com.fairuniversal.offlineotp.ui.portable.VaultOperationSurfaces()
         val summary = com.fairuniversal.offlineotp.ui.portable.PortableEntrySummary()

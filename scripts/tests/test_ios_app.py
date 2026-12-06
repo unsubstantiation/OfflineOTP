@@ -120,9 +120,18 @@ class IosAppTest(unittest.TestCase):
         self.assertIn("nfcAvailable: HardwareNativeOperation.supportsNFC", host)
         self.assertIn("usbAvailable: HardwareNativeOperation.supportsUSBC", host)
         vault = app_sources()["ComposeVaultHost.swift"]
-        for action, label, capability in [("hardwareEnrollNFC", "Enroll using NFC", "supportsNFC"),
-                                          ("hardwareEnrollUSB", "Enroll using USB-C", "supportsUSBC"),
-                                          ("hardwareSeedNFC", "Copy seed using NFC", "supportsNFC"),
+        # Enrollment is the contract's surface now: the two transport rows and their capability gates
+        # are built there, and the host supplies only the flags its own reader reports.
+        hardware = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/"
+                           "VaultHardwareSurfaces.kt").read_text()
+        for action, word, capability in [("hardwareEnrollNFC", "enrollNfc", "supportedNfc"),
+                                         ("hardwareEnrollUSB", "enrollUsb", "supportedUsb")]:
+            self.assertIn(f'PortableRow("{action}", text.{word}, enabled = enabled && summary.{capability})',
+                          hardware)
+        self.assertIn("summary.supportedNfc = HardwareNativeOperation.supportsNFC", vault)
+        self.assertIn("summary.supportedUsb = HardwareNativeOperation.supportsUSBC", vault)
+        # Copying a seed is still the host's reader flow, so those two rows are still the host's.
+        for action, label, capability in [("hardwareSeedNFC", "Copy seed using NFC", "supportsNFC"),
                                           ("hardwareSeedUSB", "Copy seed using USB-C", "supportsUSBC")]:
             self.assertIn(f'row("{action}", "{label}", enabled: !hardwareBusy && HardwareNativeOperation.{capability})', vault)
         catalog = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortablePresentation.kt").read_text()

@@ -977,19 +977,9 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
                 confirmLabel: "Done", dismissLabel: "Close / cancel", showConfirm: false,
                 message: hardwareBusy ? "Copying to key… Cancellation cannot undo a completed write." : hardwareTransportStatus + hardwareMessage)
         case "hardwareEnroll":
-            return surface(key: key, title: "Enroll hardware vault unlock", sections: [PortableSection(title: "", rows: [
-                row("hardwareEnrollInfo", "Creates a FIDO2 PRF credential and replaces this vault's local unlock record.", kind: "info",
-                    detail: "Keep the vault password and a verified backup. Old copied records are not revoked. Failed/cancelled enrollment may leave a credential on the key. Requires user verification; FIDO PIN is not the OATH password."),
-                row("hardwareFidoPIN", "FIDO PIN (optional for built-in UV)", value: draft["hardwareFidoPIN"] ?? "", kind: "secure", enabled: !hardwareBusy),
-                row("hardwareEnrollNFC", "Enroll using NFC", enabled: !hardwareBusy && HardwareNativeOperation.supportsNFC),
-                row("hardwareEnrollUSB", "Enroll using USB-C", enabled: !hardwareBusy && HardwareNativeOperation.supportsUSBC)] )],
-                confirmLabel: "Done", dismissLabel: "Close / cancel", showConfirm: false,
-                message: hardwareBusy ? "Waiting for key and user verification…" : hardwareTransportStatus + hardwareMessage)
+            return controller.hardwareEnrollSurface(summary: hardwareSummary())
         case "hardwareRemove":
-            return surface(key: key, title: "Remove local hardware unlock?", sections: [PortableSection(title: "", rows: [
-                row("hardwareRemoveInfo", "Only removes the unlock record on this device. Does not reset the key, delete OATH/FIDO credentials, revoke copied records, or change the vault password.", kind: "info"),
-                row("hardwareRemoveConfirm", "Remove local record")])], confirmLabel: "Done", dismissLabel: "Cancel", showConfirm: false,
-                message: hardwareMessage)
+            return controller.hardwareRemoveSurface(summary: hardwareSummary())
         case "hardwareOath":
             var rows = [
                 row("hardwareInfo", "OATH accounts on your security key", kind: "info", detail: "Read accounts, then explicitly calculate one code. HOTP advances the key counter and requires consent. Deleting an account requires typed confirmation and OATH password re-entry. No seed export or key reset; vault unchanged."),
@@ -1202,6 +1192,20 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             summary.emailDetails = SharedEmailEntryAdapter.details(entry, revealSecrets: emailSecretsVisible)
                 .map { PortableDetailRow(label: $0.label, value: $0.value) }
         }
+        return summary
+    }
+
+    /// What the contract needs for the two hardware screens that change the vault's relationship with
+    /// the key: the capability flags, the running operation's status and the typed FIDO PIN. The
+    /// reader, the transport and the FIDO call stay in the host.
+    private func hardwareSummary() -> PortableHardwareSummary {
+        let summary = PortableHardwareSummary()
+        summary.supportedNfc = HardwareNativeOperation.supportsNFC
+        summary.supportedUsb = HardwareNativeOperation.supportsUSBC
+        summary.busy = hardwareBusy
+        summary.fidoPin = draft["hardwareFidoPIN"] ?? ""
+        summary.transportStatus = hardwareTransportStatus
+        summary.message = hardwareMessage
         return summary
     }
 

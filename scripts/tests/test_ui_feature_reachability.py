@@ -143,7 +143,8 @@ class UiFeatureReachabilityTest(unittest.TestCase):
         for key in ('vaultSnapshot', 'migrateVaultSnapshot', 'automaticBackup',
                     'hardwareEnrollNFC', 'hardwareEnrollUSB', 'hardwareSeedNFC', 'hardwareSeedUSB'):
             catalogs = ''.join((ROOT / ('ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/' + name)).read_text()
-                               for name in ['VaultSettingsSurfaces.kt', 'VaultOperationSurfaces.kt'])
+                               for name in ['VaultSettingsSurfaces.kt', 'VaultOperationSurfaces.kt',
+                                            'VaultHardwareSurfaces.kt'])
             self.assertTrue('row("' + key + '"' in host or 'PortableRow("' + key + '"' in catalogs, key)
             self.assertIn(key, swift_cases(host.split('private func surfaceAction(', 1)[1]))
 

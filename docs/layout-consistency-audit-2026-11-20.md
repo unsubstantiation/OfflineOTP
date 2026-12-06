@@ -405,11 +405,11 @@ and not text: the sheet's row keys in order, the concealed-versus-revealed detai
 `pwCol:` secret tagging, the email identity numbering and the QR fallback when the host could not
 draw a matrix.
 
-What is left in Swift, by row-building site: `hardwareOath` (19), `hardwareSeedCopy` (10),
-`hardwareEnroll` (5), `hardwareRemove` (3) — the YubiKey OATH flows, which need a
-`PortableHardwareSummary` the way the entry surfaces needed `PortableEntrySummary` — plus
-`prefsConfirm` (4), `passwordExport` (4), `archiveExport` (2), `prefsExportConfirm` (1) and
-`storageLocation` (1), which are small enough to take one at a time.
+What is left in Swift, by row-building site: `hardwareOath` (19) and `hardwareSeedCopy` (10) — the
+YubiKey OATH read and copy flows, which need the account half of `PortableHardwareSummary` the way
+the entry surfaces needed `PortableEntrySummary` — plus `prefsConfirm` (4), `passwordExport` (4),
+`archiveExport` (2), `prefsExportConfirm` (1) and `storageLocation` (1). See F20 for the two that
+have moved since.
 
 Why this mattered enough to write down: `ios.yml` is `workflow_dispatch` only. No pull request
 compiles the Swift, so a host-side surface change is unverified until someone dispatches that job,
@@ -471,3 +471,27 @@ and the desktop still answers the same four commands from its tools rows
 (`ENROLL_HARDWARE_UNLOCK`, `HARDWARE_OATH`, …) rather than from a settings page, which is why it is
 not a host on those rows. Folding the remaining page activities into the vault's one frame is the
 rest of plan step 4.
+
+### F20 — Two hardware screens were three implementations; they are one now
+
+Enrollment and removal were built three times: in Swift (`hardwareEnroll` 5 row sites,
+`hardwareRemove` 3), in the Android dialogs and in the desktop dialogs. They are
+`VaultHardwareSurfaces` now — `enroll(summary)` and `remove(summary)` — with a
+`PortableHardwareSummary` carrying what only a host's reader knows: which transports this device
+has, whether an operation is running, the typed FIDO PIN, the reader's progress line and its failure
+line. The transports are still the host's (NFC, USB-C, the FIDO PRF call, the Keychain record); what
+moved is which rows exist, in what order, which of them are enabled, and every word.
+
+iOS's `buildSurfaceState` answers both keys with `controller.hardwareEnrollSurface(summary:)` and
+`controller.hardwareRemoveSurface(summary:)`, and its `hardwareSummary()` reads values only — the
+guard checks that block and that method for a `row(` and for a `title:`.
+
+Two sandbox checks pin the behaviour rather than the text: an enrollment offers NFC when the host
+has NFC and not when it does not, masks the typed PIN, shows the reader's progress line while idle,
+and disables every *action* row while busy (the explanation row stays, which is why the check is
+about action rows); removal describes what it does not touch and carries the reader's failure line.
+
+Still open in this family: `hardwareOath` (read, calculate, rename, delete on the key) and
+`hardwareSeedCopy` (export a seed to the key). Those two carry an account list, a code and a
+rename/delete sub-flow, so they need the account half of the summary; they are the last 29 Swift row
+sites in the hardware family.

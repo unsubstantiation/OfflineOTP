@@ -86,6 +86,40 @@ class IosKotlinCutoverTest(unittest.TestCase):
         self.assertNotIn("row(", summary)
         self.assertNotIn('title: "', summary)
 
+    def test_the_hardware_screens_are_the_contract_s_too(self):
+        """
+        Enrollment and removal were built in Swift with their explanations, their transport rows and
+        their enabled conditions. They are `VaultHardwareSurfaces` now; the host fills a
+        `PortableHardwareSummary` with what its reader knows and keeps the reader, the transport and
+        the FIDO call.
+        """
+        surfaces = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable"
+                    / "VaultHardwareSurfaces.kt").read_text(encoding="utf-8")
+        self.assertIn("fun enroll(summary: PortableHardwareSummary)", surfaces)
+        self.assertIn("fun remove(summary: PortableHardwareSummary)", surfaces)
+        self.assertIn('PortableRow("hardwareEnrollNFC", text.enrollNfc, enabled = enabled && summary.supportedNfc)',
+                      surfaces)
+        controller = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable"
+                      / "PortableVaultController.kt").read_text(encoding="utf-8")
+        self.assertIn("fun hardwareEnrollSurface(summary: PortableHardwareSummary)", controller)
+        self.assertIn("fun hardwareRemoveSurface(summary: PortableHardwareSummary)", controller)
+        host = (APP / "ComposeVaultHost.swift").read_text(encoding="utf-8")
+        for call in ("controller.hardwareEnrollSurface(summary: hardwareSummary())",
+                     "controller.hardwareRemoveSurface(summary: hardwareSummary())"):
+            self.assertIn(call, host)
+        # The two cases are calls: no row, no title and no condition of their own.
+        start = host.index('case "hardwareEnroll":')
+        end = host.index('case "hardwareOath":')
+        block = host[start:end]
+        self.assertNotIn("row(", block)
+        self.assertNotIn('title: "', block)
+        # What is left reads values and capabilities, never a label.
+        summary = host[host.index("private func hardwareSummary()"):]
+        summary = summary[:summary.index("\n    private func")]
+        self.assertIn("summary.supportedNfc = HardwareNativeOperation.supportsNFC", summary)
+        self.assertNotIn("row(", summary)
+        self.assertNotIn('title: "', summary)
+
     def test_native_clipboard_uses_shared_bounded_policy_and_os_expiry(self):
         adapter = (NATIVE / "IosClipboard.kt").read_text()
         for required in ("PortableClipboardPolicy.expiry(", "UIPasteboard.generalPasteboard.setItems(",

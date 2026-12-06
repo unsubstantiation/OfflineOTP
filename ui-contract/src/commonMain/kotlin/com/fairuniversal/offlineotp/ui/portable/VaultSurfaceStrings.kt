@@ -22,6 +22,7 @@ data class VaultSurfaceStrings(
     val operations: VaultOperationStrings = VaultOperationStrings(),
     val preferences: VaultPreferenceStrings = VaultPreferenceStrings(),
     val linScp: VaultLinScpStrings = VaultLinScpStrings(),
+    val hardware: VaultHardwareStrings = VaultHardwareStrings(),
     /** Read by the settings and automatic-backup surfaces a host builds outside the controller. */
     val settings: VaultSettingsStrings = VaultSettingsStrings(),
     val automaticBackup: PortableAutomaticBackupStrings = PortableAutomaticBackupStrings(),

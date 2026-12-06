@@ -18,6 +18,9 @@ class PortableVaultController {
     private fun operations(): VaultOperationSurfaces =
         VaultOperationSurfaces().also { it.strings = surfaceStrings.operations }
 
+    private fun hardware(): VaultHardwareSurfaces =
+        VaultHardwareSurfaces().also { it.strings = surfaceStrings.hardware }
+
     private fun preferences(): VaultPreferenceSurfaces =
         VaultPreferenceSurfaces().also { it.strings = surfaceStrings.preferences }
 
@@ -996,6 +999,17 @@ class PortableVaultController {
 
     fun entryDetailsSurface(summary: PortableEntrySummary, secretsVisible: Boolean): PortableSurfaceState =
         withSubmissionState(operations().entryDetails(summary, secretsVisible))
+
+    /**
+     * The two hardware surfaces that change the vault's relationship with the key: enroll it as a
+     * second way in and remove that enrollment. The reader, the transport and the FIDO call stay in
+     * the host; it fills a [PortableHardwareSummary] here.
+     */
+    fun hardwareEnrollSurface(summary: PortableHardwareSummary): PortableSurfaceState =
+        hardware().enroll(summary)
+
+    fun hardwareRemoveSurface(summary: PortableHardwareSummary): PortableSurfaceState =
+        hardware().remove(summary)
 
     fun copySelectSurface(summary: PortableEntrySummary): PortableSurfaceState =
         withSubmissionState(operations().copySelect(summary))
