@@ -15,6 +15,12 @@ kotlin {
     // Match the published Compose iOS variants: ARM64 devices and Apple Silicon simulators.
     iosArm64()
     iosSimulatorArm64()
+    sourceSets {
+        // The rules this module states are pure, so they are asserted once for every target rather
+        // than through the JVM adapter that consumes them. `:ui-model:desktopTest` used to be their
+        // only proof, which left the Apple path with no test at all.
+        commonTest.dependencies { implementation 'org.jetbrains.kotlin:kotlin-test:2.4.21' }
+    }
 }
 // Keep Java sources aligned with Kotlin's JVM 11 target (also for generated Java).
 tasks.withType(JavaCompile).configureEach {

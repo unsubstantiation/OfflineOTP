@@ -20,6 +20,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.fairuniversal.offlineotp.ui.portable.PortableCardCommands
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -165,7 +166,7 @@ fun PortableVaultScreen(
         listContent = {
             SharedVaultList(cards = state.cards, key = { it.stableId }, filterKey = filterKey,
                 canMove = { card, _ -> card.canReorder },
-                onMove = { card, direction -> onCard(card.index, if (direction < 0) "moveUp" else "moveDown") },
+                onMove = { card, direction -> onCard(card.index, if (direction < 0) PortableCardCommands.MOVE_UP else PortableCardCommands.MOVE_DOWN) },
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 24.dp),
                 spacingDp = 0, shadow = 12f
             ) { card ->
@@ -206,7 +207,7 @@ fun PortableSurfaceDialog(
         },
         confirmButton = {
             if (state.showConfirm) ForestTextAction(
-                state.confirmLabel, enabled = !state.busy, onClick = { onAction("confirm") }
+                state.confirmLabel, enabled = !state.busy, onClick = { onAction(PortableCardCommands.CONFIRM) }
             )
         },
         dismissButton = {

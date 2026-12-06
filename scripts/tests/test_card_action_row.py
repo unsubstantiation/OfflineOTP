@@ -21,11 +21,13 @@ APPLE_ADAPTER = ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offl
 JVM_ADAPTER = ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultCardPresentation.kt"
 TEST = ROOT / "ui-model/src/desktopTest/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultRenderContractTest.kt"
 
-ORDER = ["copy", "copyAccount", "copyPassword", "pin", "step", "reveal", "emailDetails", "edit"]
+# The keys are `PortableCardCommands` constants now, so the guard names the constant rather than the
+# string: a key can no longer drift between the two adapters without both of them changing.
+ORDER = ["COPY", "COPY_ACCOUNT", "COPY_PASSWORD", "PIN", "STEP", "REVEAL", "EMAIL_DETAILS", "EDIT"]
 
 
 def positions(text: str, keys, marker: str) -> list[int]:
-    return [text.index('%s("%s"' % (marker, key)) for key in keys]
+    return [text.index("%s(PortableCardCommands.%s" % (marker, key)) for key in keys]
 
 
 class CardActionRowGuardTest(unittest.TestCase):
@@ -40,17 +42,19 @@ class CardActionRowGuardTest(unittest.TestCase):
 
     def test_the_reorder_pair_leads_the_apple_row(self):
         # The Apple card has no drag handle; its move pair stands where that handle sits.
-        self.assertLess(self.apple.index('command("moveUp"'), self.apple.index('command("copy"'))
+        self.assertLess(self.apple.index("command(PortableCardCommands.MOVE_UP"),
+                        self.apple.index("command(PortableCardCommands.COPY"))
 
     def test_the_jvm_row_keeps_the_same_relative_order(self):
         found = positions(self.jvm, ORDER, "command")
         self.assertEqual(sorted(found), found, "the JVM card's action row is out of order again")
-        self.assertNotIn('command("moveUp"', self.jvm,
+        self.assertNotIn("command(PortableCardCommands.MOVE_UP", self.jvm,
                          "the JVM hosts reorder by dragging, not by a command")
 
     def test_reveal_comes_after_the_actions_that_hand_over_secrets(self):
         for name, text in (("apple", self.apple), ("jvm", self.jvm)):
-            self.assertLess(text.index('command("copy"'), text.index('command("reveal"'),
+            self.assertLess(text.index("command(PortableCardCommands.COPY"),
+                            text.index("command(PortableCardCommands.REVEAL"),
                             "%s puts Reveal before Copy" % name)
 
     def test_the_pinned_comparison_no_longer_mirrors_the_apple_row(self):

@@ -75,7 +75,20 @@ class HardwareKeyActivity : BaseActivity() {
         container.addView(page, ViewGroup.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         publishHardwarePage()
+        // A shortcut from the vault's tools bar lands on the command it names, through the same
+        // dispatch a tap uses — confirmations, guards and PIN handling are unchanged. Read once:
+        // a recreated activity must not repeat a command the user did not ask for again.
+        if (savedInstanceState == null) {
+            intent?.getStringExtra(Constants.EXTRA_HARDWARE_PAGE_ACTION)?.let { action ->
+                if (action in HARDWARE_SHORTCUTS) dispatchHardwarePageAction(action, CharArray(0))
+            }
+        }
     }
+
+    /** The page commands a shortcut may open; everything else starts on the page itself. */
+    private val HARDWARE_SHORTCUTS = setOf(
+        HardwarePageAction.ENROLL, HardwarePageAction.REMOVE, HardwarePageAction.COPY
+    )
 
     /** Project native state directly into common Compose; no hidden Views or proxy clicks. */
     private fun publishHardwarePage() {

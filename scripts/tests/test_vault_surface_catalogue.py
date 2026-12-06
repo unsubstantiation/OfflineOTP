@@ -122,9 +122,12 @@ class HostsMatchTheInventoryTest(unittest.TestCase):
         declared = {name.strip().strip('"') for name in declared if name.strip()}
         keys = {key for key, _, _, _ in self.rows}
         self.assertEqual(set(), declared - keys, "a navigation row is not in the inventory")
-        # A page that drew them would offer a way into itself.
-        page = (ROOT / "ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultSecondaryScreen.kt").read_text()
+        # A page that drew them would offer a way into itself. The exclusion lives in the page model
+        # both pages read, so no host can draw a way into itself by writing its own filter.
+        page = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultPageBody.kt").read_text()
         self.assertIn("it.key !in VaultSurfaceCatalogue.NAVIGATION", page)
+        host_page = (ROOT / "ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultSecondaryScreen.kt").read_text()
+        self.assertIn("page.body.rows()", host_page)
 
     def test_the_tools_vocabulary_is_inside_the_inventory(self):
         enum = TOOLS.read_text(encoding="utf-8").split("enum class VaultTool", 1)[1].split("enum class Group", 1)[0]
@@ -135,8 +138,7 @@ class HostsMatchTheInventoryTest(unittest.TestCase):
         # Android's tools bar draws the same enumeration; the three hardware rows have no Android
         # path yet, which the reachability guard pins as a known gap.
         android = set(self.keys_for("TOOLS", "ANDROID"))
-        self.assertEqual({"ENROLL_HARDWARE_UNLOCK", "REMOVE_HARDWARE_UNLOCK", "HARDWARE_COPY"},
-                         names - android)
+        self.assertEqual(set(), names - android)
 
 
 if __name__ == "__main__":

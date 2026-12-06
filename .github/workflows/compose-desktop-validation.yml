@@ -38,7 +38,7 @@ jobs:
           mkdir -p reports/compose-desktop-validation
           git rev-parse HEAD > reports/compose-desktop-validation/commit.txt
           java -version 2> reports/compose-desktop-validation/java.txt
-          bash ./gradlew --no-daemon --init-script gradle/ci-maven-mirror.init.gradle --stacktrace :core:test :ui-model:desktopTest :desktop:test :desktop-compose:test :desktop-compose:installDist 2>&1 | tee reports/compose-desktop-validation/gradle.log
+          bash ./gradlew --no-daemon --init-script gradle/ci-maven-mirror.init.gradle --stacktrace :core:test :ui-model:desktopTest :ui-contract:desktopTest :ui-foundation:desktopTest :desktop:test :desktop-compose:test :desktop-compose:installDist 2>&1 | tee reports/compose-desktop-validation/gradle.log
       - name: Summarize failed Gradle tests
         if: failure()
         shell: bash

@@ -56,7 +56,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          ./gradlew --no-daemon --init-script gradle/ci-maven-mirror.init.gradle --stacktrace :ui-model:desktopTest :shared-domain:desktopTest :ui-foundation:assembleOfflineOTPPresentationReleaseXCFramework \
+          ./gradlew --no-daemon --init-script gradle/ci-maven-mirror.init.gradle --stacktrace :ui-model:desktopTest :ui-contract:desktopTest :ui-foundation:desktopTest :shared-domain:desktopTest :ui-foundation:assembleOfflineOTPPresentationReleaseXCFramework \
             2>&1 | tee reports/kotlin-native-ios/compile.log
           test -f ui-foundation/build/XCFrameworks/release/OfflineOTPPresentation.xcframework/Info.plist
 

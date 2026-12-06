@@ -13,18 +13,18 @@ fun portableCardContent(card: PortableCard, state: PortableVaultState, layout: P
     // used to be built in the mirror order, so an iPhone card offered Reveal where the other two
     // hosts offered Copy.
     // The Apple card has no drag handle, so its reorder pair leads the row in place of one.
-    if (card.canReorder) { command("moveUp", "Move up", strings.moveUp(title)); command("moveDown", "Move down", strings.moveDown(title)) }
-    if (card.canCopy) command("copy", if (card.hasCode) "Copy Token" else "Copy")
-    if (card.canCopyAccount) command("copyAccount", "Copy Account")
-    if (card.canCopyPassword) command("copyPassword", "Copy Password")
-    if (card.pinRequired) command("pin", "Enter PIN")
-    if (card.canStep) command("step", "Next code", longPress = "counter")
-    command("reveal", if (card.revealed) "Hide" else "Reveal", strings.revealDescription(title))
-    if (card.isEmail && card.revealed) command("emailDetails", "Connection details")
-    if (card.revealed) command("edit", "Edit")
+    if (card.canReorder) { command(PortableCardCommands.MOVE_UP, "Move up", strings.moveUp(title)); command(PortableCardCommands.MOVE_DOWN, "Move down", strings.moveDown(title)) }
+    if (card.canCopy) command(PortableCardCommands.COPY, if (card.hasCode) "Copy Token" else "Copy")
+    if (card.canCopyAccount) command(PortableCardCommands.COPY_ACCOUNT, "Copy Account")
+    if (card.canCopyPassword) command(PortableCardCommands.COPY_PASSWORD, "Copy Password")
+    if (card.pinRequired) command(PortableCardCommands.PIN, "Enter PIN")
+    if (card.canStep) command(PortableCardCommands.STEP, "Next code", longPress = PortableCardCommands.COUNTER)
+    command(PortableCardCommands.REVEAL, if (card.revealed) "Hide" else "Reveal", strings.revealDescription(title))
+    if (card.isEmail && card.revealed) command(PortableCardCommands.EMAIL_DETAILS, "Connection details")
+    if (card.revealed) command(PortableCardCommands.EDIT, "Edit")
     fun tap(mode: PortableTapMode): String? = when (mode) {
-        PortableTapMode.REVEAL -> "reveal"
-        PortableTapMode.COPY -> if (card.canCopy) "copy" else null
+        PortableTapMode.REVEAL -> PortableCardCommands.REVEAL
+        PortableTapMode.COPY -> if (card.canCopy) PortableCardCommands.COPY else null
         PortableTapMode.NOTHING -> null
     }
     return VaultCardContent(

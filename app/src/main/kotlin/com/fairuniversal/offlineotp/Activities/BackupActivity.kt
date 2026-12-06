@@ -34,8 +34,7 @@ import com.fairuniversal.offlineotp.ui.host.BackupOverviewComposeView
 import com.fairuniversal.offlineotp.ui.AndroidSharedNavigationStrings
 import com.fairuniversal.offlineotp.ui.portable.PortableToolGroup
 import com.fairuniversal.offlineotp.ui.portable.PortableToolItem
-import com.fairuniversal.offlineotp.ui.portable.SurfaceHost
-import com.fairuniversal.offlineotp.ui.portable.SurfacePage
+import com.fairuniversal.offlineotp.ui.portable.VaultPageBody
 import com.fairuniversal.offlineotp.ui.portable.VaultSurfaceCatalogue
 import com.fairuniversal.offlineotp.ui.AndroidBackupDialogStrings
 import com.fairuniversal.offlineotp.ui.host.ComposeDialogHost
@@ -187,8 +186,9 @@ open class BackupActivity : BackgroundTaskActivity<BackupTaskResult>() {
             "restore" to PortableToolItem(key = "restore", label = getString(R.string.backup_button_restore),
                 enabled = ready && restoreEnabled)
         )
-        // The inventory fixes the order of the actions; this page only supplies the words and state.
-        val ordered = VaultSurfaceCatalogue.rows(SurfacePage.BACKUPS, SurfaceHost.ANDROID)
+        // The page body the contract states for this build fixes the order of the actions; this page
+        // only supplies the words and state.
+        val ordered = VaultPageBody.BACKUPS_ANDROID.rows()
             .filter { it.section == VaultSurfaceCatalogue.BACKUP }
             .mapNotNull { actions[it.key] }
         view.render(

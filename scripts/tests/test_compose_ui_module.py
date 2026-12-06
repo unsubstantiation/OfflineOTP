@@ -396,8 +396,9 @@ class FrameLayerBoundaryTest(unittest.TestCase):
         portable = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortablePresentation.kt").read_text()
         self.assertIn("val canReorder: Boolean = false", portable)
         renderer = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/PortableVaultScreen.kt").read_text() + card_render_chain()
-        self.assertIn('command("moveUp", "Move up"', renderer)
-        self.assertIn('command("moveDown", "Move down"', renderer)
+        # The keys come from the shared vocabulary; the labels stay here, where the words live.
+        self.assertIn('command(PortableCardCommands.MOVE_UP, "Move up"', renderer)
+        self.assertIn('command(PortableCardCommands.MOVE_DOWN, "Move down"', renderer)
         ios = (ROOT / "ios/App/Sources/ComposeVaultHost.swift").read_text()
         self.assertIn("canReorder: store.canReorder", ios)
         self.assertIn('case "moveUp", "moveDown":', ios)
@@ -1368,7 +1369,7 @@ class ComposeUiWiringTest(unittest.TestCase):
         portable_screen = (UI_FOUNDATION / "vault/PortableVaultScreen.kt").read_text(encoding="utf-8") + card_render_chain()
         for call in ("SharedVaultScaffold(", "SharedVaultTopBar(", "SharedVaultEmptyState(", "SharedVaultEntryCard(", "SharedVaultCodeArea("):
             self.assertIn(call, portable_screen)
-        self.assertIn('longPress = "counter"', portable_screen)
+        self.assertIn('longPress = PortableCardCommands.COUNTER', portable_screen)
         self.assertIn("card.visibleRevealedContent()", portable_screen)
         self.assertIn("card.visibleDetailLabel()", portable_screen)
 
@@ -1388,7 +1389,7 @@ class ComposeUiWiringTest(unittest.TestCase):
 
         components = (UI_MAIN / "vault/VaultComponents.kt").read_text(encoding="utf-8") + card_render_chain()
         self.assertIn("card.kind == VaultEntryKind.EMAILS && actions.onViewEmailDetails != null", components)
-        self.assertIn('command("emailDetails", strings.emailDetails', components)
+        self.assertIn('command(PortableCardCommands.EMAIL_DETAILS, strings.emailDetails', components)
 
         email_edit = (UI_FOUNDATION / "vault/SharedEmailEditDialog.kt").read_text(encoding="utf-8")
         self.assertIn("onViewDetails: (() -> Unit)? = null", email_edit)
@@ -1604,7 +1605,7 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertIn('previousToken = content.previousToken', components)
 
         portable_screen = (UI_FOUNDATION / "vault/PortableVaultScreen.kt").read_text(encoding="utf-8") + card_render_chain()
-        self.assertIn('if (card.canStep) command("step", "Next code"', portable_screen)
+        self.assertIn('if (card.canStep) command(PortableCardCommands.STEP, "Next code"', portable_screen)
 
         compose_views = (UI_ANDROID / "host/ComposeDialogViews.kt").read_text(encoding="utf-8")
         self.assertIn("class PasswordChangeComposeView(", compose_views)

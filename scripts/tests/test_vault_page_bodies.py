@@ -1,0 +1,145 @@
+"""Guards for the shared page model.
+
+`VaultSurfaceCatalogue` says which rows exist, on which page and in what order. Which of them a build's page
+actually draws was stated nowhere: the desktop kept a list of section constants in `ui` and Android kept
+another inline in `SettingsActivity` plus a `section == BACKUP` filter in `BackupActivity`. So a section
+added to the inventory could be drawn by nobody and every guard would stay green — and the two lists already
+disagreed, because the builds group the same rows differently.
+
+`VaultPageBody` (ui-contract) is that statement now: one entry per build and page, naming the inventory page
+the rows come from and the sections drawn, in order. This guard holds the hosts to it:
+
+* the contract is the only place that lists more than one section;
+* each Android page reads its sections from its body instead of a literal list;
+* the shared desktop page reads the body's rows instead of the inventory's directly;
+* the model still covers both builds and both pages, so a body cannot be quietly dropped.
+
+Reading text; it does not compile Android or Compose.
+"""
+
+import re
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+CONTRACT = ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultPageBody.kt"
+CATALOGUE = ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultSurfaceCatalogue.kt"
+SHARED_PAGE = ROOT / "ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultSecondaryScreen.kt"
+SETTINGS_ACTIVITY = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/SettingsActivity.kt"
+BACKUP_ACTIVITY = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/BackupActivity.kt"
+
+HOST_ROOTS = (
+    ROOT / "ui/src",
+    ROOT / "app/src/main/kotlin",
+    ROOT / "desktop-compose/src",
+    ROOT / "desktop/src",
+)
+
+# A body declares host, page, the page its rows come from and its sections; the arguments are read
+# positionally or by name, so re-ordering the source cannot silently empty this census.
+BODY = re.compile(
+    r"([A-Z_]+)\(\s*(?:host = )?SurfaceHost\.(\w+),\s*(?:page = )?SurfacePage\.(\w+),\s*"
+    r"(?:rowsFrom = )?SurfacePage\.(\w+),\s*(?:sections = )?listOf\((.*?)\)\s*\)",
+    re.S,
+)
+
+
+SECTION_NAMES = {
+    "QUICK_UNLOCK", "SECURITY", "APPEARANCE", "VAULT", "HARDWARE", "PREFERENCES",
+    "BACKUP_POLICY", "SPECIAL", "ABOUT", "TYPE", "BACKUP", "IMPORT_EXPORT", "TRANSFER",
+}
+
+
+def collection_literals(text):
+    """The body of every `listOf(...)` / `mapOf(...)` / `setOf(...)`, by paren depth."""
+    literals = []
+    for match in re.finditer(r"\b(?:listOf|mapOf|setOf|arrayListOf|mutableListOf)\(", text):
+        depth = 0
+        start = match.end()
+        for index in range(start - 1, len(text)):
+            if text[index] == "(":
+                depth += 1
+            elif text[index] == ")":
+                depth -= 1
+                if depth == 0:
+                    literals.append(text[start:index])
+                    break
+    return literals
+
+
+def bodies():
+    text = CONTRACT.read_text(encoding="utf-8")
+    return [
+        (match.group(1), match.group(2), match.group(3), match.group(4),
+         re.findall(r"VaultSurfaceCatalogue\.([A-Z_]+)", match.group(5)))
+        for match in BODY.finditer(text)
+    ]
+
+
+class VaultPageBodyTest(unittest.TestCase):
+    def test_the_model_covers_both_builds_and_both_pages(self):
+        found = bodies()
+        self.assertEqual(4, len(found), "a page body is missing")
+        self.assertEqual(
+            {("ANDROID", "SETTINGS"), ("ANDROID", "BACKUPS"), ("DESKTOP", "SETTINGS"), ("DESKTOP", "BACKUPS")},
+            {(host, page) for _, host, page, _, _ in found},
+            "the model lost a build's page",
+        )
+
+    def test_every_body_draws_named_sections_of_a_named_page(self):
+        declared = set()
+        catalogue = CATALOGUE.read_text(encoding="utf-8")
+        for name in SECTION_NAMES:
+            if re.search(r"const val %s = " % name, catalogue):
+                declared.add(name)
+        for name, _host, _page, rows_from, drawn in bodies():
+            self.assertTrue(drawn, "%s draws no section" % name)
+            self.assertEqual(len(drawn), len(set(drawn)), "%s lists a section twice" % name)
+            for section in drawn:
+                self.assertIn(section, declared, "%s draws the undeclared section %s" % (name, section))
+            self.assertIn(rows_from, {"SETTINGS", "BACKUPS", "TOOLS"})
+
+    def test_the_contract_is_the_only_place_that_lists_sections(self):
+        # A host may still name a section one at a time — a `when` that gives it words, or a single
+        # filter — but a *list* of them is a second page model, and that is what this refuses.
+        for root in HOST_ROOTS:
+            for path in root.rglob("*.kt"):
+                text = path.read_text(encoding="utf-8", errors="replace")
+                for literal in collection_literals(text):
+                    listed = len(re.findall(r"VaultSurfaceCatalogue\.(%s)\b" % "|".join(SECTION_NAMES), literal))
+                    self.assertLess(
+                        listed, 2,
+                        "%s builds a list of sections; the page body states them" % path.name,
+                    )
+
+    def test_android_settings_reads_its_sections_from_the_body(self):
+        text = SETTINGS_ACTIVITY.read_text(encoding="utf-8")
+        self.assertIn("val body = VaultPageBody.SETTINGS_ANDROID", text)
+        self.assertIn("body.sections.mapNotNull { section ->", text)
+        self.assertIn("body.rows().filter { it.section == section }", text)
+        self.assertNotIn("VaultSurfaceCatalogue.SECURITY to getString", text)
+        self.assertNotIn("mapOf(\n            VaultSurfaceCatalogue.SECURITY", text)
+
+    def test_android_backups_reads_its_rows_from_the_body(self):
+        text = BACKUP_ACTIVITY.read_text(encoding="utf-8")
+        self.assertIn("VaultPageBody.BACKUPS_ANDROID.rows()", text)
+        self.assertNotIn("VaultSurfaceCatalogue.rows(SurfacePage.BACKUPS, SurfaceHost.ANDROID)", text)
+
+    def test_the_shared_page_delegates_to_the_body(self):
+        text = SHARED_PAGE.read_text(encoding="utf-8")
+        self.assertIn("SETTINGS(VaultPageBody.SETTINGS_DESKTOP)", text)
+        self.assertIn("BACKUPS(VaultPageBody.BACKUPS_DESKTOP)", text)
+        self.assertIn("val sections: List<String> get() = body.sections", text)
+        self.assertIn("page.body.rows()", text)
+        self.assertNotIn("VaultSurfaceCatalogue.rows(SurfacePage", text)
+
+    def test_the_body_documents_that_the_phone_is_not_part_of_it(self):
+        text = CONTRACT.read_text(encoding="utf-8")
+        self.assertIn("SurfaceHost.IOS", (ROOT / "ui-contract/src/commonTest/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultPageBodyTest.kt").read_text())
+        self.assertIn("enum class VaultPageBody(", text)
+        self.assertIn("fun rows(): List<VaultSurfaceRow>", text)
+        self.assertIn("it.key !in VaultSurfaceCatalogue.NAVIGATION", text)
+
+
+if __name__ == "__main__":
+    unittest.main()
