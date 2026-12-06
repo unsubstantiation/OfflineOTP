@@ -4,9 +4,6 @@
     <string name="intro_slide1_desc">Üdvözli az <b>OfflineOTP</b>, ez a varázsló végigvezeti a
         kezdeti beállításokon. Olvassa el figyelmesen, különben elveszítheti az adatait!
         \n\nNe aggódjon, ezeket a beállításokat később megváltoztathatja a <b>Beállításokban</b>.</string>
-    <string name="intro_slide2_desc">Hogy biztosítsa a fiókjai biztonságát, az <b>OfflineOTP</b> csak
-        titkosított adatfájlokban tárolja azokat. Itt kiválaszthatja melyik titkosítási eljárást akarja
-        használni.</string>
     <string name="intro_slide3_desc_keystore">Itt beállíthat egy hitelesítést az <b>OfflineOTP</b>
         zárolásához. Mivel titkosítási módszerként az <b>Android KeyStore</b> lehetőséget választotta,
         így ez nem kötelező.</string>

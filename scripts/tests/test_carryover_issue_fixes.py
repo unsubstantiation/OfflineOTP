@@ -77,7 +77,7 @@ class IntroScreenOrientationTest(unittest.TestCase):
         # Provisioning runs only from the wizard's explicit create-or-restore action, so reaching a
         # step can never create a vault by itself.
         self.assertNotIn("getCount() - 1", text)
-        self.assertIn("onCreateVault = { choice, password, syncEnabled ->", text)
+        self.assertIn("onCreateVault = { password ->", text)
         self.assertIn("onRestore = { chooseFirstRunBackup() }", text)
         self.assertIn("if (!setupFinished) return\n        setResult(RESULT_OK", text,
                       "an unfinished setup must not finish the activity")

@@ -11,14 +11,14 @@ class FirstRunBackupRestoreTest(unittest.TestCase):
         # created, so reaching the step can never provision one.
         wizard = (ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/"
                          "ComposeDialogViews.kt").read_text().split("class SetupWizardComposeView(", 1)[1]
-        completion = wizard.split("STEP_COMPLETION ->", 1)[1].split("STEP_ENCRYPTION ->", 1)[0]
+        completion = wizard.split("STEP_COMPLETION ->", 1)[1].split("else ->", 1)[0]
         self.assertIn("SharedSetupCompletionScreen(", completion)
         self.assertIn("::submitCreate, ::submitRestore", completion)
         strings = (ROOT / "app/src/main/res/values/strings_intro.xml").read_text()
         self.assertIn('name="intro_slide4_create_vault"', strings)
         self.assertIn('name="intro_slide4_restore_backup"', strings)
         self.assertIn("onRestore = { chooseFirstRunBackup() }", activity)
-        self.assertIn("onCreateVault = { choice, password, syncEnabled ->", activity)
+        self.assertIn("onCreateVault = { password ->", activity)
         self.assertIn("internal fun createInitialVaultFromSetup(", activity)
         self.assertFalse((ROOT / "app/src/main/res/layout/component_intro_finished.xml").exists(),
                          "the native completion slide must stay retired")
@@ -73,6 +73,41 @@ class FirstRunBackupRestoreTest(unittest.TestCase):
         self.assertNotIn('newPassword.count', restore)
         self.assertIn('hasVault = vault.isInitialized', restore)
         self.assertIn('PortableNewVaultRestoreInput.shared.recoveryMessage()', restore)
+
+    def test_the_password_prompt_does_not_gate_the_restore_on_a_vault_session(self):
+        """The wizard has no session, so a session generation cannot be its lifetime check.
+
+        Choosing a file backgrounds the process, and `relock-on-background` advances the vault
+        generation while the picker is open. Gating "Open backup" on `VaultSession.isCurrent` threw
+        away the password the user had just typed, and the press did nothing at all.
+        """
+        intro = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/IntroScreenActivity.kt").read_text()
+        prompt = intro.split("private fun promptFirstRunBackupPassword", 1)[1].split("firstRunPasswordDialog = view", 1)[0]
+        self.assertNotIn("VaultSession.isCurrent", prompt)
+        self.assertIn("firstRunPasswordDialog === view && !isFinishing() && !isDestroyed()", prompt)
+        # Both callbacks dispatch: the plain one and the format-selected one.
+        self.assertEqual(2, prompt.count("readFirstRunBackup("))
+        # The key handoff must use the generation setup actually committed under.
+        result = intro.split("private fun handleTaskResult", 1)[1].split("internal fun finishSetup", 1)[0]
+        self.assertIn("setupGeneration = result.generation", result)
+
+    def test_the_restore_dialogs_offer_only_supported_encodings(self):
+        """andOTP's unencrypted and pre-0.6.3 encodings are unsupported, so they are not options."""
+        dialog = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/"
+                          "EncryptedRestoreDialog.kt").read_text()
+        picker = dialog.split("fun FullBackupFormatSelection(", 1)[1]
+        for retired in ("\"plain\"", "\"pre063\"", "encodingPlain", "encodingPre063",
+                        "plainWarning", "pre063Warning", "andOtpEncodingTitle"):
+            self.assertNotIn(retired, picker)
+        self.assertIn('const val ENCRYPTED_ANDOTP = "encrypted"', dialog)
+        first_run = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/unlock/"
+                             "NewVaultRestoreDialog.kt").read_text()
+        for retired in ('"plain"', '"pre063"', "variant"):
+            self.assertNotIn(retired, first_run)
+        wording = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/"
+                           "BackupDialogStrings.kt").read_text()
+        for gone in ("encodingPlain", "encodingPre063", "plainWarning", "pre063Warning"):
+            self.assertNotIn(gone, wording)
 
 
 if __name__ == "__main__":

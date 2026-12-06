@@ -2,7 +2,6 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <string name="intro_slide1_title">בוא נתחיל</string>
     <string name="intro_slide1_desc">ברוך הבא ל <b>OfflineOTP</b>, אשף זה ינחה אותך         בהתקנה הראשונית. אנא הקדש תשומת לב וקרא בקפידה, אחרת אתה יכול לאבד את הנתונים שלך!         \n\nאל דאגה, אתה עדיין יכול לשנות כל אחת מהאפשרויות מאוחר יותר ב<b>הגדרות</b>.</string>
-    <string name="intro_slide2_desc">כדי לוודא את אבטחת החשבונות שלך <b>OfflineOTP</b>         יאחסן אותם רק בקבצי נתונים מוצפנים. כאן אתה יכול לבחור איזו שיטת הצפנה תהיה         בשימוש.</string>
     <string name="intro_slide3_desc_keystore">כאן אתה יכול להגדיר אימות לנעילת
          <b>OfflineOTP</b>. היות ובחרת <b>Android KeyStore</b> כשיטת הצפנה, זה
      אופציונלי.</string>

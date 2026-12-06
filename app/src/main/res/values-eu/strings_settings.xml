@@ -42,7 +42,6 @@
     <string name="settings_title_backup_broadcasts">Kanpotik eskatutako segurtasun-kopiak</string>
     <string name="settings_title_special_features">Ezarpen bereziak aktibatu</string>
     <string name="settings_title_enable_screenshot">Pantaila-irudiak ateratzea baimendu</string>
-    <string name="settings_title_enable_android_backup_service">Android sinkronizazioa aktibatu</string>
     <string name="settings_title_clear_keystore">KeyStorea hustu</string>
     <!-- Descriptions -->
     <string name="settings_desc_tap_to_reveal_timeout">Aukeratu zenbat denboraren ondoren (segundotan)

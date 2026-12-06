@@ -35,7 +35,6 @@ fun NewVaultRestoreDialog(
         com.fairuniversal.offlineotp.ui.vault.BackupDialogStrings()
 ) {
     var format by remember { mutableStateOf("vault-copy") }
-    var variant by remember { mutableStateOf("encrypted") }
     var backupPassword by remember { mutableStateOf("") }
     var newPassword by remember { mutableStateOf("") }
     var confirmation by remember { mutableStateOf("") }
@@ -50,15 +49,16 @@ fun NewVaultRestoreDialog(
         title = { Text(strings.newVaultTitle) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                if (onRestoreSelected != null) com.fairuniversal.offlineotp.ui.vault.FullBackupFormatSelection(format, variant, busy, strings) { selected, encoding ->
-                    format = selected; variant = encoding; backupPassword = ""
+                if (onRestoreSelected != null) com.fairuniversal.offlineotp.ui.vault.FullBackupFormatSelection(format, busy, strings) { selected ->
+                    format = selected; backupPassword = ""
                 }
                 Text(strings.newVaultNote)
                 if (allowChooseBackup) TextButton(onClick = onChooseBackup, enabled = !busy) {
                     Text(strings.chooseFullBackup)
                 }
                 Text(backupName ?: strings.noBackupSelected, modifier = Modifier.padding(vertical = 6.dp))
-                if (!(onRestoreSelected != null && format == "andotp" && variant == "plain")) OutlinedTextField(backupPassword, { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) backupPassword = it }, enabled = !busy,
+                // Every readable backup is encrypted, so the password field is never optional.
+                OutlinedTextField(backupPassword, { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) backupPassword = it }, enabled = !busy,
                     label = { Text(strings.backupPasswordField) }, singleLine = true,
                     visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(newPassword, { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) newPassword = it }, enabled = !busy,
@@ -73,9 +73,10 @@ fun NewVaultRestoreDialog(
         confirmButton = { TextButton(onClick = {
             val backup = backupPassword; val password = newPassword; val confirm = confirmation
             backupPassword = ""; newPassword = ""; confirmation = ""
-            if (onRestoreSelected != null) onRestoreSelected(backup, password, confirm, format, variant)
+            if (onRestoreSelected != null) onRestoreSelected(backup, password, confirm, format,
+                com.fairuniversal.offlineotp.ui.vault.ENCRYPTED_ANDOTP)
             else onRestore(backup, password, confirm)
-        }, enabled = !busy && backupName != null && (backupPassword.isNotEmpty() || onRestoreSelected != null && format == "andotp" && variant == "plain")
+        }, enabled = !busy && backupName != null && backupPassword.isNotEmpty()
             && newPassword.isNotEmpty() && newPassword == confirmation) { Text(strings.newVaultRestore) } },
         dismissButton = { TextButton(enabled = !busy, onClick = { dismiss() }) { Text(if (busy) strings.restoring else strings.cancel) } }
     )

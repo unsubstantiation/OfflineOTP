@@ -4,8 +4,6 @@
     <string name="intro_slide1_desc"><b>OfflineOTP</b>\'ye hoş geldiniz, bu araç size ilk kurulum aşamasında yardımcı olacak.
 Lütfen mesajları dikkatlice inceleyin, aksi taktirde veriniz kaybolabilir!
 \n\nMerak etmeyin, şimdi seçeceğiniz ayarların tümü ilerde <b>Ayarlar</b> kısmından değiştirilebilir.</string>
-    <string name="intro_slide2_desc">Hesaplarınızın güvenliği için <b>OfflineOTP</b> onları sadece şifreli verileri olarak saklamakta.
-Buradan hangi yollarla şifreleme yapılacağını seçebilirsiniz.</string>
     <string name="intro_slide3_desc_keystore">Buradan <b>OfflineOTP</b>\'yi kilitlemek için bir kimlik tanımlayabilirsiniz. Hali hazırda <b>Android KeyStore</b>
 seçildiği için bu seçenek isteğe bağlıdır.</string>
     <string name="intro_slide3_warn_no_password">Lütfen devam etmek için bir şifre belirleyiniz!</string>

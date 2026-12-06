@@ -42,7 +42,6 @@
     <string name="settings_title_backup_broadcasts">Broadcasts-Sicherungen</string>
     <string name="settings_title_special_features">Spezielle Funktionen aktivieren</string>
     <string name="settings_title_enable_screenshot">Bildschirmfoto aktivieren</string>
-    <string name="settings_title_enable_android_backup_service">Android-Synchronisation aktivieren</string>
     <string name="settings_title_clear_keystore">KeyStore leeren</string>
     <!-- Descriptions -->
     <string name="settings_desc_tap_to_reveal_timeout">Wählen Sie die Zeit (in Sekunden) nach dem die

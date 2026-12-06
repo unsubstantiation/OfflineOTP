@@ -1706,24 +1706,21 @@ class AboutScreenComposeView(
     }
 }
 
-/** Step wording and content for the shared first-run wizard; supplied by the Android activity. */
+/**
+ * Step wording and content for the shared first-run wizard; supplied by the Android activity.
+ *
+ * There is no encryption-type wording and no Android-backup wording any more: a new vault is always
+ * password-encrypted and Android cloud backup is not a thing this app supports, so neither is a step
+ * and neither is a choice. The credential step is the only form, and it asks for a password twice.
+ */
 data class SetupWizardStrings(
     val welcomeTitle: String,
     val welcomeDescription: String,
-    val encryptionTitle: String,
-    val encryptionDescription: String,
-    val encryptionChoice: String,
-    val encryptionChoiceDescription: String,
     val authTitle: String,
     val authDescription: String,
-    val authChoices: List<String>,
-    val authEnabledChoices: Set<Int>,
     val passwordRequired: Boolean,
     val passwordLabel: String,
     val confirmationLabel: String,
-    val syncTitle: String,
-    val syncDescription: String,
-    val syncStatus: String,
     val createLabel: String,
     val restoreLabel: String,
     val completionTitle: String,
@@ -1744,6 +1741,10 @@ data class SetupWizardStrings(
  * or native wizard control is mounted, which is what left the released wizard with chrome and an
  * empty content area.
  *
+ * Three steps: welcome, the password, create-or-restore. Encryption type is not a step — a new
+ * vault is always password-encrypted — and Android cloud backup is not a step either, because this
+ * app does not support it; the wizard cannot offer what the app cannot do.
+ *
  * The host owns presentation state only: the step index, the credential snapshots, the validation
  * warning and the busy/completed flags. Storage, key derivation, the document picker and the
  * settings contract stay in the activity, which also owns credential validation via [validate].
@@ -1756,9 +1757,9 @@ class SetupWizardComposeView(
     private val chrome: com.fairuniversal.offlineotp.ui.unlock.SharedSetupStrings,
     private val backLabel: String,
     private val nextLabel: String,
-    private val validate: (choice: Int, password: String, confirmation: String) -> String?,
+    private val validate: (password: String, confirmation: String) -> String?,
     private val onFinish: () -> Unit,
-    private val onCreateVault: (choice: Int, password: String, syncEnabled: Boolean) -> Unit,
+    private val onCreateVault: (password: String) -> Unit,
     private val onRestore: () -> Unit
 ) : AbstractComposeView(context) {
     private var step by mutableStateOf(STEP_WELCOME)
@@ -1766,11 +1767,9 @@ class SetupWizardComposeView(
     private var completed by mutableStateOf(false)
     private var restoring by mutableStateOf(false)
     private var notice by mutableStateOf("")
-    private var choice by mutableStateOf(0)
     private var password by mutableStateOf("")
     private var confirmation by mutableStateOf("")
     private var warning by mutableStateOf("")
-    private var syncEnabled by mutableStateOf(false)
     private var closed = false
     init { setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow); isSaveEnabled = false }
 
@@ -1789,16 +1788,7 @@ class SetupWizardComposeView(
     }
 
     fun currentStep(): Int = step
-    fun authSelection(): Int = choice
     fun passwordSnapshot(): String = password
-    fun syncSnapshot(): Boolean = syncEnabled
-
-    fun selectChoice(index: Int) {
-        if (closed || index !in strings.authChoices.indices || index !in strings.authEnabledChoices) return
-        if (index == choice) return
-        choice = index
-        warning = ""
-    }
 
     fun changePassword(value: String) {
         if (closed || !strings.passwordRequired) return
@@ -1839,7 +1829,7 @@ class SetupWizardComposeView(
             return
         }
         if (step == STEP_CREDENTIALS) {
-            val problem = validate(choice, password, confirmation)
+            val problem = validate(password, confirmation)
             if (problem != null) {
                 warning = problem
                 return
@@ -1854,7 +1844,7 @@ class SetupWizardComposeView(
         busy = true
         restoring = false
         notice = ""
-        onCreateVault(choice, password, syncEnabled)
+        onCreateVault(password)
     }
 
     fun submitRestore() {
@@ -1884,19 +1874,16 @@ class SetupWizardComposeView(
             com.fairuniversal.offlineotp.ui.unlock.SharedSetupShell(step, STEP_COUNT, backLabel, nextLabel, busy, completed,
                 ::goBack, ::goNext, strings = chrome) {
                 when (step) {
+                    // Password is the only credential a new vault can have, so the step offers no
+                    // choice rows at all: an empty list is what "no other option" looks like here.
                     STEP_CREDENTIALS -> com.fairuniversal.offlineotp.ui.unlock.SharedSetupCredentialsScreen(
-                        strings.authTitle, strings.authDescription, strings.authChoices, choice,
-                        strings.authEnabledChoices, strings.passwordRequired, password, confirmation,
+                        strings.authTitle, strings.authDescription, emptyList(), -1, emptySet(),
+                        strings.passwordRequired, password, confirmation,
                         strings.passwordLabel, strings.confirmationLabel, warning,
-                        ::selectChoice, ::changePassword, ::changeConfirmation, ::goNext)
+                        {}, ::changePassword, ::changeConfirmation, ::goNext)
                     STEP_COMPLETION -> com.fairuniversal.offlineotp.ui.unlock.SharedSetupCompletionScreen(
                         completionTitle(), completionMessage(), strings.createLabel, strings.restoreLabel,
                         busy, completed, ::submitCreate, ::submitRestore)
-                    STEP_ENCRYPTION -> com.fairuniversal.offlineotp.ui.unlock.SharedSetupChoiceScreen(
-                        strings.encryptionTitle, strings.encryptionDescription, listOf(strings.encryptionChoice),
-                        0, strings.encryptionChoiceDescription, {})
-                    STEP_SYNC -> com.fairuniversal.offlineotp.ui.unlock.SharedSetupChoiceScreen(
-                        strings.syncTitle, strings.syncDescription, emptyList(), -1, strings.syncStatus, {})
                     else -> com.fairuniversal.offlineotp.ui.unlock.SharedSetupChoiceScreen(
                         strings.welcomeTitle, strings.welcomeDescription, emptyList(), -1, "", {})
                 }
@@ -1906,11 +1893,9 @@ class SetupWizardComposeView(
 
     private companion object {
         const val STEP_WELCOME = 0
-        const val STEP_ENCRYPTION = 1
-        const val STEP_CREDENTIALS = 2
-        const val STEP_SYNC = 3
-        const val STEP_COMPLETION = 4
-        const val STEP_COUNT = 5
+        const val STEP_CREDENTIALS = 1
+        const val STEP_COMPLETION = 2
+        const val STEP_COUNT = 3
     }
 }
 

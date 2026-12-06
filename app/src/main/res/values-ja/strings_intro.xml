@@ -4,7 +4,6 @@
     <string name="intro_slide1_desc"><b>OfflineOTP</b> へようこそ、このウィザードでは初期設定をご案内します。注意して慎重に読んでください。誤った操作を行うと、データを失う可能性があります！
 \n\n
 安心してください、いずれの設定も後から <b>設定</b> で変更可能です。</string>
-    <string name="intro_slide2_desc">アカウントのセキュリティを確保するために <b>OfflineOTP</b> はデータを暗号化されたデータファイルに保存します。ここでは、使用する暗号化方式を選択できます。</string>
     <string name="intro_slide3_desc_keystore">ここでは <b>OfflineOTP</b> をロックする認証を設定できます。暗号化方式として <b>Android キーストア</b> を選択したため、これはオプションです。</string>
     <string name="intro_slide3_warn_no_password">続行するにはパスワードを設定してください！</string>
     <string name="intro_slide3_warn_confirm_password">続行するには確認パスワードを入力してください！</string>

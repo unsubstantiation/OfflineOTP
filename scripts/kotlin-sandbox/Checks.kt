@@ -1147,12 +1147,8 @@ private class IntroWizard : IntroScreenActivity() {
 /** Step content for the shared wizard checks; the wording is irrelevant to the guards. */
 private fun wizardStrings() = com.fairuniversal.offlineotp.ui.host.SetupWizardStrings(
     welcomeTitle = "Welcome", welcomeDescription = "Welcome description",
-    encryptionTitle = "Encryption", encryptionDescription = "Encryption description",
-    encryptionChoice = "Password", encryptionChoiceDescription = "Password description",
-    authTitle = "Authentication", authDescription = "Authentication description",
-    authChoices = listOf("None", "Password", "Device"), authEnabledChoices = setOf(1),
+    authTitle = "Password", authDescription = "Password description",
     passwordRequired = true, passwordLabel = "Password", confirmationLabel = "Confirm",
-    syncTitle = "Backup", syncDescription = "Backup description", syncStatus = "Disabled",
     createLabel = "Create", restoreLabel = "Restore",
     completionTitle = "Choose", completionMessage = "Choose a step",
     progressTitle = "Working", progressMessage = "Working description",
@@ -1160,9 +1156,9 @@ private fun wizardStrings() = com.fairuniversal.offlineotp.ui.host.SetupWizardSt
 
 /** A shared wizard wired to the given callbacks, as the intro activity wires it. */
 private fun setupWizard(
-    validate: (Int, String, String) -> String? = { _, _, _ -> null },
+    validate: (String, String) -> String? = { _, _ -> null },
     finish: () -> Unit = {},
-    create: (Int, String, Boolean) -> Unit = { _, _, _ -> },
+    create: (String) -> Unit = {},
     restore: () -> Unit = {}
 ) = com.fairuniversal.offlineotp.ui.host.SetupWizardComposeView(android.app.Activity(), wizardStrings(),
     com.fairuniversal.offlineotp.ui.unlock.SharedSetupStrings(), "Back", "Next", validate, finish, create, restore)
@@ -9718,28 +9714,28 @@ fun main() {
             { "the wizard still mounts the native library controls" })
     }
 
-    check("the shared wizard gates the credentials step and stops navigating when destroyed") {
-        val view = setupWizard(validate = { _, password, confirmation ->
+    check("the shared wizard is welcome, password and completion, and gates the password step") {
+        val view = setupWizard(validate = { password, confirmation ->
             if (password != confirmation) "Passwords must match." else null
         })
         expect(view.currentStep() == 0, { "the wizard must open on the welcome step" })
-        view.goNext(); view.goNext()
-        expect(view.currentStep() == 2, { "welcome and encryption steps did not advance" })
+        view.goNext()
+        expect(view.currentStep() == 1, { "the welcome step did not advance to the password step" })
         view.changePassword("secret"); view.changeConfirmation("other")
         view.goNext()
-        expect(view.currentStep() == 2, { "mismatched credentials advanced the wizard" })
+        expect(view.currentStep() == 1, { "mismatched credentials advanced the wizard" })
         view.changeConfirmation("secret")
         view.goNext()
-        expect(view.currentStep() == 3, { "valid credentials did not advance" })
+        expect(view.currentStep() == 2, { "valid credentials did not reach the completion step" })
         view.goBack()
-        expect(view.currentStep() == 2, { "back from the sync step was lost" })
+        expect(view.currentStep() == 1, { "back from the completion step was lost" })
         view.render(busy = true, completed = false)
         view.goNext(); view.goBack()
-        expect(view.currentStep() == 2, { "busy wizard navigated" })
+        expect(view.currentStep() == 1, { "busy wizard navigated" })
         view.render(busy = false, completed = false)
         view.close()
         view.goNext(); view.goBack(); view.submitCreate(); view.submitRestore()
-        expect(view.currentStep() == 2, { "destroyed wizard navigated" })
+        expect(view.currentStep() == 1, { "destroyed wizard navigated" })
     }
 
     check("the shared wizard sends one completion action and finishes only after success") {
@@ -9747,9 +9743,9 @@ fun main() {
         var restores = 0
         var finishes = 0
         val view = setupWizard(finish = { finishes++ },
-            create = { _, _, _ -> creates++ }, restore = { restores++ })
-        view.goNext(); view.goNext(); view.goNext(); view.goNext()
-        expect(view.currentStep() == 4, { "the wizard did not reach the completion step" })
+            create = { _ -> creates++ }, restore = { restores++ })
+        view.goNext(); view.goNext(); view.goNext()
+        expect(view.currentStep() == 2, { "the wizard did not reach the completion step" })
         view.submitRestore(); view.submitCreate(); view.submitRestore()
         expect(restores == 1 && creates == 0, { "the completion step dispatched more than one action" })
         view.goNext()
@@ -9760,25 +9756,23 @@ fun main() {
         view.submitCreate()
         expect(creates == 0, { "a completed setup created another vault" })
         view.goBack()
-        expect(view.currentStep() == 4, { "a completed setup reopened the credential steps" })
+        expect(view.currentStep() == 2, { "a completed setup reopened the credential step" })
         view.close()
     }
 
     check("the shared wizard bounds credential input and drops it once setup owns it") {
         val view = setupWizard()
-        view.goNext(); view.goNext()
+        view.goNext()
         view.changePassword("x".repeat(InputPolicy.MAX_TEXT_CHARS + 1))
         expect(view.passwordSnapshot().isEmpty(), { "oversized setup password was accepted" })
         view.changePassword("secret"); view.changeConfirmation("secret")
-        expect(view.passwordSnapshot() == "secret" && view.authSelection() == 0, { "credential changes were not bridged" })
-        view.selectChoice(0)
-        expect(view.authSelection() == 0, { "a disabled credential mode was selected" })
+        expect(view.passwordSnapshot() == "secret", { "credential changes were not bridged" })
         view.clearCredentials()
         expect(view.passwordSnapshot().isEmpty(), { "credential snapshot survived ownership transfer" })
         view.changePassword("later")
         view.close()
-        view.changePassword("stale"); view.changeConfirmation("stale"); view.selectChoice(1); view.goNext()
-        expect(view.passwordSnapshot().isEmpty() && view.authSelection() == 0, { "destroyed wizard accepted a late credential" })
+        view.changePassword("stale"); view.changeConfirmation("stale"); view.goNext()
+        expect(view.passwordSnapshot().isEmpty(), { "destroyed wizard accepted a late credential" })
     }
 
     check("Shared authentication host rejects hidden shortcuts and stale/background actions") {

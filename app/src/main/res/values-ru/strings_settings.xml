@@ -42,7 +42,6 @@
     <string name="settings_title_backup_broadcasts">Резервная копия с помощью стороннего приложения</string>
     <string name="settings_title_special_features">Включить специальные возможности</string>
     <string name="settings_title_enable_screenshot">Разрешить скриншоты</string>
-    <string name="settings_title_enable_android_backup_service">Включить синхронизацию Android</string>
     <string name="settings_title_clear_keystore">Очистить хранилище ключей</string>
     <!-- Descriptions -->
     <string name="settings_desc_tap_to_reveal_timeout">Выберите время (в секундах), после которого автоматически скрывать показанные токены</string>

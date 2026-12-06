@@ -42,7 +42,6 @@
     <string name="settings_title_backup_broadcasts">Sauvegardes par diffusion</string>
     <string name="settings_title_special_features">Activer les fonctionnalités spéciales</string>
     <string name="settings_title_enable_screenshot">Permettre les copies d\'écran</string>
-    <string name="settings_title_enable_android_backup_service">Activer la synchronisation Android</string>
     <string name="settings_title_clear_keystore">Effacer le KeyStore</string>
     <!-- Descriptions -->
     <string name="settings_desc_tap_to_reveal_timeout">Sélectionnez la durée (en secondes) après laquelle cacher à nouveau les entrées révélées</string>

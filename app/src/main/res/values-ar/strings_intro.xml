@@ -4,7 +4,6 @@
     <string name="intro_slide1_desc">مرحبا بكم في <b>OfflineOTP</b>. المساعد التالي سوف يساعدكم في الإعداد الأوّلي.
 يرجى الانتباه والقراءة جيدًا لتجنب خسارة البيانات!
 \n\nلا داعٍ للقلق، يمكنك تغيير أي من الخيارات لاحقًا في <b>الإعدادات</b>.</string>
-    <string name="intro_slide2_desc">لضمان أمان حساباتك، يستعمل <b>OfflineOTP</b> التشفير في تخزين بيانات الحساب. يمكنك هنا اختيار أية طريقة تشفير ستستعمل.</string>
     <string name="intro_slide3_desc_keystore">هنا من الممكن تعيين طريقة مصادقة لقَفل <b>OfflineOTP</b>. لأنك اخترت <b>أندرويد KeyStore</b>
 كطريقة التشفير, هذه الخطوة اختيارية.</string>
     <string name="intro_slide3_warn_no_password">الرجاء تعيين كلمة مرور للاستمرار!</string>

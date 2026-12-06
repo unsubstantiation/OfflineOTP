@@ -4,8 +4,6 @@
     <string name="intro_slide1_desc">Bienvenido a <b>OfflineOTP</b>, este asistente te guiará a través de
         la configuración inicial. Por favor, presta atención y lee con detenimiento pues sino podrías perder información.
         \n\nNo te preocupes, siempre podrás modificar la configuración en los <b>Ajustes</b>.</string>
-    <string name="intro_slide2_desc">Para asegurar la seguridad de tus cuentas <b>OfflineOTP</b> solo las almacena
-        en ficheros cifrados. Aquí puedes elegir qué método de cifrado se usará.</string>
     <string name="intro_slide3_desc_keystore">Aquí configurarás un mecanismo de autenticación
         para bloquear <b>OfflineOTP</b>. Puesto que has elegido <b>Almacen de claves de Android</b> como método de cifrado
         esto es opcional.</string>

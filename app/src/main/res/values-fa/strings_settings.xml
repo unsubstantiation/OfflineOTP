@@ -42,7 +42,6 @@
     <string name="settings_title_backup_broadcasts">پشتیبان گیری از Broadcasts</string>
     <string name="settings_title_special_features">فعال‌کردن قابلیت های ویژه</string>
     <string name="settings_title_enable_screenshot">فعال کردن عکس‌برداری از صفحه نمایش</string>
-    <string name="settings_title_enable_android_backup_service">فعال کردن همسان‌سازی اندروید</string>
     <string name="settings_title_clear_keystore">تمیز کردن KeyStore</string>
     <!-- Descriptions -->
     <string name="settings_desc_tap_to_reveal_timeout">زمانی را انتخاب کنید که بعد از آن موارد آشکار شده دوباره پنهان شوند (به ثانیه)</string>

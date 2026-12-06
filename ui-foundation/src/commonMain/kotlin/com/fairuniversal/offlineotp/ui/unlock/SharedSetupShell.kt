@@ -9,6 +9,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.fairuniversal.offlineotp.ui.theme.ForestPalette
+import com.fairuniversal.offlineotp.ui.theme.ForestType
 
 /** Common wizard chrome. Hosts enforce credential readiness and own platform result delivery. */
 @Composable
@@ -17,7 +19,8 @@ fun SharedSetupShell(step: Int, count: Int, backLabel: String, nextLabel: String
                      strings: SharedSetupStrings = SharedSetupStrings(),
                      content: @Composable () -> Unit) {
     Column(Modifier.fillMaxSize()) {
-        Text(strings.stepCounter(step + 1, count), modifier = Modifier.padding(12.dp))
+        Text(strings.stepCounter(step + 1, count), modifier = Modifier.padding(12.dp),
+            style = ForestType.wizardBody, color = ForestPalette.textSecondary)
         Box(Modifier.weight(1f)) { content() }
         Row(Modifier.padding(12.dp)) {
             com.fairuniversal.offlineotp.ui.vault.ForestTextAction(backLabel, onClick = onBack, enabled = step > 0 && !busy && !completed)

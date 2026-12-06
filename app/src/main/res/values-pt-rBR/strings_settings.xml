@@ -42,7 +42,6 @@
     <string name="settings_title_backup_broadcasts">Backup de ativação remota</string>
     <string name="settings_title_special_features">Habilitar recursos especiais</string>
     <string name="settings_title_enable_screenshot">Habilitar capturas de tela</string>
-    <string name="settings_title_enable_android_backup_service">Ativar sincronização com o Android</string>
     <string name="settings_title_clear_keystore">Limpar o armazenamento de chaves</string>
     <!-- Descriptions -->
     <string name="settings_desc_tap_to_reveal_timeout">Seleciona o tempo (em segundos) até ocultar         registros revelados novamente</string>

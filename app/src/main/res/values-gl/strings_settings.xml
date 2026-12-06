@@ -42,7 +42,6 @@
     <string name="settings_title_backup_broadcasts">Respaldo Broadcasts</string>
     <string name="settings_title_special_features">Activar funcionalidades especiais</string>
     <string name="settings_title_enable_screenshot">Activar capturas de pantalla</string>
-    <string name="settings_title_enable_android_backup_service">Activar Android sync</string>
     <string name="settings_title_clear_keystore">Limpar KeyStore</string>
     <!-- Descriptions -->
     <string name="settings_desc_tap_to_reveal_timeout">Selecciona o tempo (en segundos) tras o cal esconder
