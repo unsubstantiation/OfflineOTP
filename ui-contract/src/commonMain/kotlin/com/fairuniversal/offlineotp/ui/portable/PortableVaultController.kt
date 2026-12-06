@@ -21,6 +21,9 @@ class PortableVaultController {
     private fun hardware(): VaultHardwareSurfaces =
         VaultHardwareSurfaces().also { it.strings = surfaceStrings.hardware }
 
+    private fun exports(): VaultExportSurfaces =
+        VaultExportSurfaces().also { it.strings = surfaceStrings.exports }
+
     private fun preferences(): VaultPreferenceSurfaces =
         VaultPreferenceSurfaces().also { it.strings = surfaceStrings.preferences }
 
@@ -1017,6 +1020,21 @@ class PortableVaultController {
 
     fun hardwareSeedCopySurface(summary: PortableHardwareSummary): PortableSurfaceState =
         hardware().seedCopy(summary)
+
+    /**
+     * The four export prompts: preferences out, preferences in, plaintext browser passwords out and a
+     * password archive out. The host counts, inspects and names; the rows and the words are here.
+     */
+    fun preferencesExportSurface(): PortableSurfaceState = exports().preferencesExport()
+
+    fun preferencesImportSurface(summary: PortableExportSummary): PortableSurfaceState =
+        withSubmissionState(exports().preferencesImport(summary))
+
+    fun passwordExportSurface(summary: PortableExportSummary): PortableSurfaceState =
+        withSubmissionState(exports().passwords(summary))
+
+    fun archiveExportSurface(summary: PortableExportSummary): PortableSurfaceState =
+        exports().archives(summary)
 
     fun copySelectSurface(summary: PortableEntrySummary): PortableSurfaceState =
         withSubmissionState(operations().copySelect(summary))

@@ -9265,6 +9265,46 @@ fun main() {
         expect(message() == null, { "closed authentication page retained feedback" })
     }
 
+    check("Export surfaces count what the host found and say what an import would do") {
+        val surfaces = com.fairuniversal.offlineotp.ui.portable.VaultExportSurfaces()
+        val summary = com.fairuniversal.offlineotp.ui.portable.PortableExportSummary()
+        summary.foreignPasswords = 3
+        summary.archives = 1
+        summary.passwordGroups = listOf(
+            com.fairuniversal.offlineotp.ui.portable.PortableExportGroup("Firefox", 2),
+            com.fairuniversal.offlineotp.ui.portable.PortableExportGroup("Chrome", 1))
+        val passwords = surfaces.passwords(summary)
+        val rows = passwords.sections.flatMap { it.rows }
+        expect(rows.map { it.key } == listOf("foreign", "archives", "pwGroup:0", "pwGroup:1"),
+            { "password export rows: ${rows.map { it.key }}" })
+        expect(rows.first { it.key == "foreign" }.value == "3", { "the host's count was ignored" })
+        expect(rows.last().title == "Group 2: Chrome — 1 records", { "group row: ${rows.last().title}" })
+        // The window's own confirm button is the export, and it is not a row: each group is a row the
+        // dispatch answers, so nothing here can start the write early.
+        expect(!passwords.showConfirm && passwords.confirmLabel == "Export",
+            { "export confirm: ${passwords.confirmLabel} / ${passwords.showConfirm}" })
+
+        val archives = surfaces.archives(com.fairuniversal.offlineotp.ui.portable.PortableExportSummary())
+        expect(archives.sections.flatMap { it.rows }.isEmpty(), { "an empty archive picker listed a row" })
+        summary.archiveCandidates = listOf(
+            com.fairuniversal.offlineotp.ui.portable.PortableExportCandidate(6, "Bank archive"))
+        expect(surfaces.archives(summary).sections.flatMap { it.rows }.single().key == "archiveExportSelect:6",
+            { "the picked archive row lost its index" })
+
+        // An unreadable preferences file replaces the counts with its reason.
+        summary.preferencesError = "That file is not an OfflineOTP preferences file this version can read."
+        val refused = surfaces.preferencesImport(summary)
+        val refusedRows = refused.sections.flatMap { it.rows }
+        expect(refusedRows.map { it.key } == listOf("info"), { "refused import rows: ${refusedRows.map { it.key }}" })
+        expect(refused.message.startsWith("That file"), { "refused import message: ${refused.message}" })
+        summary.preferencesError = ""
+        summary.preferencesApplied = 7
+        summary.preferencesSkipped = 2
+        val preview = surfaces.preferencesImport(summary).sections.flatMap { it.rows }
+        expect(preview.map { it.key } == listOf("info", "count", "skipped"), { "preview rows: ${preview.map { it.key }}" })
+        expect(preview.first { it.key == "skipped" }.value == "2", { "skipped count: ${preview.first { it.key == "skipped" }.value}" })
+    }
+
     check("Hardware enrollment offers only the transports the host has and the PIN it typed") {
         val surfaces = com.fairuniversal.offlineotp.ui.portable.VaultHardwareSurfaces()
         val summary = com.fairuniversal.offlineotp.ui.portable.PortableHardwareSummary()

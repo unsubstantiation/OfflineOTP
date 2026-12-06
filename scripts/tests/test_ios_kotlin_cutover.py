@@ -86,6 +86,45 @@ class IosKotlinCutoverTest(unittest.TestCase):
         self.assertNotIn("row(", summary)
         self.assertNotIn('title: "', summary)
 
+    def test_the_export_prompts_are_the_contract_s(self):
+        """
+        The four export windows were built in Swift: the preferences export and import prompts, the
+        plaintext browser-password export and the password-archive export. Their rows and words are
+        `VaultExportSurfaces` now; the host counts, inspects the file and names the entries.
+        """
+        surfaces = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable"
+                    / "VaultExportSurfaces.kt").read_text(encoding="utf-8")
+        for builder in ("fun preferencesExport()", "fun preferencesImport(summary: PortableExportSummary)",
+                        "fun passwords(summary: PortableExportSummary)",
+                        "fun archives(summary: PortableExportSummary)"):
+            self.assertIn(builder, surfaces, builder)
+        controller = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable"
+                      / "PortableVaultController.kt").read_text(encoding="utf-8")
+        for call in ("fun preferencesExportSurface()",
+                     "fun preferencesImportSurface(summary: PortableExportSummary)",
+                     "fun passwordExportSurface(summary: PortableExportSummary)",
+                     "fun archiveExportSurface(summary: PortableExportSummary)"):
+            self.assertIn(call, controller, call)
+        host = (APP / "ComposeVaultHost.swift").read_text(encoding="utf-8")
+        for call in ("controller.preferencesExportSurface()",
+                     "controller.preferencesImportSurface(summary: summary)",
+                     "controller.passwordExportSurface(summary: summary)",
+                     "controller.archiveExportSurface(summary: summary)"):
+            self.assertIn(call, host, call)
+        # Each case is a call: the row, the title and the condition are the contract's.
+        for case, end in (('case "prefsExportConfirm":', 'case "prefsConfirm":'),
+                          ('case "prefsConfirm":', 'case "backupExportDialog":'),
+                          ('case "passwordExport":', 'case "thumbnailEdit":'),
+                          ('case "archiveExport":', 'case "storageLocation":')):
+            block = host[host.index(case):host.index(end)]
+            self.assertNotIn("row(", block, case)
+            self.assertNotIn('title: "', block, case)
+            self.assertNotIn("PortableRow(", block, case)
+        # What the host still decides is the file and the numbers, never the wording.
+        prefs = host[host.index('case "prefsConfirm":'):host.index('case "backupExportDialog":')]
+        self.assertIn("try SharedPreferences.inspect(pendingImport)", prefs)
+        self.assertIn("summary.preferencesApplied", prefs)
+
     def test_the_hardware_screens_are_the_contract_s_too(self):
         """
         Enrollment and removal were built in Swift with their explanations, their transport rows and

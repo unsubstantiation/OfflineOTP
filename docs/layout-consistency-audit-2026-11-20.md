@@ -503,3 +503,29 @@ account with consent defaulting to *off* and each transport following its own ca
 With that, **no hardware surface is built in Swift any more**: `hardwareOath`, `hardwareSeedCopy`,
 `hardwareEnroll` and `hardwareRemove` are four calls through one summary, and the iOS host keeps the
 readers, the transports, the FIDO call and the Keychain record.
+
+### F21 — The last four export windows were Swift's
+
+`prefsExportConfirm`, `prefsConfirm`, `passwordExport` and `archiveExport` were the last surfaces
+built in Swift (11 row sites): the preferences export prompt, the import preview with its counts and
+its "that file cannot be read" reasons, the plaintext browser-password export with one row per
+dialect, and the password-archive picker.
+
+They are `VaultExportSurfaces` now, drawn from a `PortableExportSummary` the host fills with what it
+measured: how many entries the export would carry, the dialects and their record counts, the archive
+entries it can offer, and the applied/skipped counts of a preferences preview — plus the reason when
+the file cannot be read at all. Reading the file, counting and naming stay with the host; the rows,
+the order, the confirm/dismiss words and the section line are the contract's
+(`VaultExportStrings.preferencesSection` is a `var` because which settings a portable file carries is
+a host fact — iOS carries display, sort order and auto-lock settings).
+
+One sandbox check pins the behaviour: the password export keeps the host's counts and one row per
+dialect in order, with no confirm button of its own so a write cannot start from a row; an empty
+archive picker lists nothing while a picked entry keeps its index in the key; and an unreadable
+preferences file replaces the counts with its reason instead of showing zeroes.
+
+With F20 and F21, **no surface in `ComposeVaultHost.swift` builds a row any more** — a grep for
+`row(`/`surface(key:` finds only the two helpers' own definitions and two empty fallbacks (the
+dispatch `default:` and the email editor's vanished-entry case). What remains in Swift is what cannot
+be shared: UIKit hosting, the CoreImage QR matrix, the security-key readers and transports, the FIDO
+call, Keychain records, the file pickers and the preferences-file parser.

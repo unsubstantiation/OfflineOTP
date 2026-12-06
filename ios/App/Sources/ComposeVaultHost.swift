@@ -975,23 +975,21 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             return payloadImport.surface(link: draft["uri"] ?? "", collecting: store.openMigrationImport != nil,
                 cameraSupported: true, migrationNotice: store.openMigrationImport?.message)
         case "prefsExportConfirm":
-            return surface(key: key, title: "Export preferences", sections: [],
-                confirmLabel: "Choose destination", dismissLabel: "Cancel")
+            return controller.preferencesExportSurface()
         case "prefsConfirm":
-            var rows = [row("info", "The vault, its password and its accounts are never included.", kind: "info")]
-            var errorMessage = ""
+            // Reading the file and explaining why it cannot be read is the host's: it owns the bytes
+            // and the platform they came from. The rows and the words are the contract's.
+            let summary = PortableExportSummary()
             do {
                 let preview = try SharedPreferences.inspect(pendingImport)
-                rows.append(row("count", "Settings", value: String(preview.applied), kind: "info"))
-                rows.append(row("skipped", "Skipped", value: String(preview.unknownKeys.count + preview.refusedKeys.count), kind: "info"))
+                summary.preferencesApplied = Int32(preview.applied)
+                summary.preferencesSkipped = Int32(preview.unknownKeys.count + preview.refusedKeys.count)
             } catch PreferencesExport.PreferencesError.wrongPlatform(let source, _) {
-                errorMessage = "That preferences file was exported from \(source) and cannot be imported on iOS."
+                summary.preferencesError = "That preferences file was exported from \(source) and cannot be imported on iOS."
             } catch {
-                errorMessage = "That file is not an OfflineOTP preferences file this version can read."
+                summary.preferencesError = "That file is not an OfflineOTP preferences file this version can read."
             }
-            return surface(key: key, title: "Import preferences?",
-                sections: [PortableSection(title: "Portable iOS display, sort order and auto-lock settings.", rows: rows)],
-                confirmLabel: "Apply", dismissLabel: "Cancel", message: errorMessage)
+            return controller.preferencesImportSurface(summary: summary)
         case "backupExportDialog":
             return controller.backupExportSurface()
         case "restore":
@@ -1014,17 +1012,13 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             return operationSurfaces.thunderbirdImport(previewCount: draft["previewCount"])
         case "passwordExport":
             let plan = store.passwordExportPlan()
-            var rows: [PortableRow] = [
-                row("foreign", "Foreign", value: String(plan.foreignPasswords), kind: "info"),
-                row("archives", "Archives", value: String(plan.archives), kind: "info")
-            ]
-            for (idx, group) in plan.groups.enumerated() {
-                rows.append(row("pwGroup:\(idx)",
-                    "Group \(idx + 1): \(group.dialect.browserName) — \(group.indices.count) records"))
+            let summary = PortableExportSummary()
+            summary.foreignPasswords = Int32(plan.foreignPasswords)
+            summary.archives = Int32(plan.archives)
+            summary.passwordGroups = plan.groups.map { group in
+                PortableExportGroup(dialect: group.dialect.browserName, records: Int32(group.indices.count))
             }
-            return surface(key: key, title: "Export browser passwords (plaintext)",
-                sections: [PortableSection(title: "", rows: rows)],
-                confirmLabel: "Export", dismissLabel: "Cancel", showConfirm: false)
+            return controller.passwordExportSurface(summary: summary)
         case "thumbnailEdit":
             let current = editorIndex.flatMap { store.entries.indices.contains($0) ? store.entries[$0].thumbnail : nil } ?? ""
             let resolvedDefault = editorIndex.flatMap {
@@ -1032,15 +1026,14 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             } ?? ThumbnailCatalog.defaultName
             return controller.artworkSurface(selected: current, defaultName: resolvedDefault, catalog: ThumbnailCatalog.names)
         case "archiveExport":
-            let rows = store.entries.enumerated().compactMap { idx, entry -> PortableRow? in
+            let summary = PortableExportSummary()
+            summary.archiveCandidates = store.entries.enumerated().compactMap { index, entry -> PortableExportCandidate? in
                 guard entry.kind == .passwordArchive else { return nil }
                 let label = AccountName.shared.named(issuer: entry.issuer, account: entry.label,
                                                      unnamed: "Password archive")
-                return row("archiveExportSelect:\(idx)", label)
+                return PortableExportCandidate(index: Int32(index), name: label)
             }
-            return surface(key: key, title: "Export password archive",
-                sections: [PortableSection(title: "", rows: rows)],
-                confirmLabel: "Export", dismissLabel: "Cancel", showConfirm: false)
+            return controller.archiveExportSurface(summary: summary)
         case "storageLocation":
             return operationSurfaces.storage(directory: store.folderPath, vaultFile: VaultStore.vaultFilename,
                 backupFile: VaultStore.backupFilename, preferencesFile: VaultStore.settingsFilename)
