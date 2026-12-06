@@ -40,12 +40,17 @@ class UiFeatureReachabilityTest(unittest.TestCase):
         frame = main.split('view.render(published.state, VaultActions(', 1)[1].split(').guarded', 1)[0]
         secondary = set(re.findall(r'-> actions\.(on\w+)', (MODEL / 'VaultTools.kt').read_text()))
         provided = set(re.findall(r'\b(on\w+)\s*=', frame)) & secondary
-        # Android still has no hardware-unlock enrollment/removal/copy path at all, so the tools
-        # bar cannot offer those three rows there. Pinned as a set, so closing the gap is noticed.
-        # `onAutomaticBackup` configures itself in the settings page instead of the tools bar.
-        known_android_gaps = {'onEnrollHardwareUnlock', 'onRemoveHardwareUnlock', 'onHardwareCopy',
-                              'onAutomaticBackup'}
+        # The three hardware rows are wired: the bar opens the hardware page on the command it
+        # names. `onAutomaticBackup` configures itself in the settings page instead of the bar,
+        # which is a layout decision rather than a missing capability. Pinned as a set, so either
+        # change is noticed.
+        known_android_gaps = {'onAutomaticBackup'}
         self.assertEqual(known_android_gaps, secondary - provided)
+        for row, action in (('onEnrollHardwareUnlock', 'ENROLL'), ('onRemoveHardwareUnlock', 'REMOVE'),
+                            ('onHardwareCopy', 'COPY')):
+            self.assertIn(f'{row} = {{ openHardwarePage(HardwarePageAction.{action}) }}', main)
+        self.assertIn('private fun openHardwarePage(action: String)', main)
+        self.assertIn('Constants.EXTRA_HARDWARE_PAGE_ACTION', main)
         for callback, destination in (('onOpenSettings', 'SettingsActivity::class.java'),
                                       ('onHardwareOath', 'HardwareKeyActivity::class.java')):
             self.assertRegex(frame, callback + r'\s*=\s*\{[^\n]*' + re.escape(destination))

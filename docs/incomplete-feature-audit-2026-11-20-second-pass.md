@@ -1,0 +1,85 @@
+# Incomplete features, second pass: what the app still cannot do
+
+Audited at `c71a107` (the merge of PR #205). This page re-asks the question the first pass asked in
+`incomplete-feature-chunks-2026-11-20.md` — not "what is left of the shared-UI migration" but "what does
+the product not do, or do worse on one build than another" — because #205 changed the answer: the
+secondary surfaces now share one inventory (`VaultSurfaceCatalogue`) and one page body, which makes the
+remaining gaps easier to *name* and, in two cases, cheap to close.
+
+Every number below was produced by a command at this commit. Where a gap can only be closed by a build,
+a device or a translator, the chunk says so before it starts.
+
+## What is incomplete
+
+**The phone's tools bar hides three rows the phone can already perform.** `test_ui_feature_reachability`
+pins the Android callbacks the shared bar cannot offer: `onEnrollHardwareUnlock`, `onRemoveHardwareUnlock`,
+`onHardwareCopy` (and `onAutomaticBackup`, which is a settings row by design). But Android *does* enrol,
+remove and copy: `HardwareKeyActivity` renders `HardwarePageAction.ENROLL` / `REMOVE` / `COPY` and calls
+`HardwareFidoClient.enroll`. The bar cannot open them because `HardwareKeyActivity` has no way to start on a
+page action — the row exists, the capability exists, and no path connects them. This is the cheapest real
+feature gap in the tree.
+
+**The iPhone renders English dialog text.** Eight contract catalogues (`VaultControllerStrings` 133,
+`VaultOperationStrings` 121, `VaultSettingsStrings` 57, `VaultPreferenceStrings` 53,
+`PortableAutomaticBackupStrings` 21, `VaultLinScpStrings` 14, `PortableCardStrings` 9,
+`PortableEmptyStateStrings` 9) are assigned by nobody (`grep "strings =" ios/App/Sources` → 0 hits), so
+`PortableVaultController` hands every surface it builds the English defaults. The first pass scoped this as a
+Swift mapping problem; it is not. Kotlin/Native can build the eight values itself in `ui-foundation`'s
+`iosMain` and export one factory, which turns a several-thousand-line Swift mapping the workspace cannot
+compile into one Kotlin object it can read.
+
+**The Compose half of Android's UI is translated in 0 of 32 locales.** `strings_compose.xml` holds 347
+keys; `strings_settings` and `strings_backup` are translated in 30. That is the largest user-visible
+incompleteness left, and the one chunk an agent must not fake: translations cannot be invented.
+
+**The shared UI modules have no tests.** `ui-contract` (5,965 lines) and `ui-foundation` (10,198) have
+`commonMain` and nothing else; the 47 test files live in `ui-model`. The catalogues, the inventory and the
+page bodies are the most-shared code in the repo and the least tested.
+
+**The contract names surfaces but not actions.** `VaultSurfaceKeys` names the 41 `openSurface` keys, so a
+surface can no longer appear on one host and not another unnoticed. The strings a surface sends *back*
+(`"copy"`, `"reveal"`, `"confirm"`, …) have no vocabulary at all, and three hosts spell them by hand.
+
+**Android hosts each secondary page in its own activity.** Settings, Backups, About and the hardware key
+screen are separate activities that each mount a shared Compose view, where desktop swaps the body into its
+window (the one item #205 left open on purpose).
+
+**The tools list is drawn twice on Android.** The shared bar (`VaultToolsBar`) and the settings page's own
+grouping both come from `VaultTool`, and Android keeps a `ConfirmedSecretPreferenceDialog` the other builds
+do not have.
+
+**Twenty-nine translated names and seventeen untranslated ones are read by nothing** (`DORMANT` 29,
+`DEAD` 17 in `test_unreferenced_strings`). Small, but it is the same drift the earlier slices deleted.
+
+## The chunks, in priority order
+
+Priority is: a capability the user can already reach on one build and not another, then text the user
+reads, then the proof that keeps either from regressing.
+
+| # | Chunk | Size | Exit gate here? |
+| --- | --- | --- | --- |
+| C1 | Wire Android's three hardware rows to the page that performs them | small | **landed** |
+| C2 | Give the iPhone its eight catalogues from Kotlin, not Swift | medium | partly — Kotlin readable, no Xcode |
+| C3 | Name the hosts' action vocabulary in the contract | medium | yes |
+| C4 | Seed `commonTest` for `ui-contract` and `ui-foundation` | medium | work yes, run no (CI) |
+| C5 | Make the Compose catalogue's existing translations reach it | medium | yes, for the reuse; translations are not invented |
+| C6 | Retire the Android-only tools duplication | small | yes |
+| C7 | Fold Android's secondary pages into one frame | large | work yes, build no |
+| C8 | Clear the dormant and dead names | small | yes |
+
+Each chunk is committed separately with its own evidence, and each guard is rewritten to the new surface
+rather than dropped.
+
+## What each chunk changed
+
+### C1 — Android's hardware rows (landed)
+
+`HardwareKeyActivity` now accepts `Constants.EXTRA_HARDWARE_PAGE_ACTION` and, on a first creation only,
+dispatches that command through the same `dispatchHardwarePageAction` a tap uses — so confirmations, the
+session guard, the PIN buffer and its wipe are unchanged. The vault frame supplies `onEnrollHardwareUnlock`,
+`onRemoveHardwareUnlock` and `onHardwareCopy`, each opening the page on its own command.
+
+Consequences: the bar shows the same rows on Android as on desktop; the three catalogue rows moved from
+`DESKTOP`-only to `JVM`; the reachability guard's known-gap set fell from four callbacks to one
+(`onAutomaticBackup`, which is a settings row by design); and `test_vault_surface_catalogue` now requires
+*every* `VaultTool` to have an Android row. Evidence: Python 1578 (3 skipped, 358 subtests).

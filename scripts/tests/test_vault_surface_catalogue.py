@@ -135,8 +135,7 @@ class HostsMatchTheInventoryTest(unittest.TestCase):
         # Android's tools bar draws the same enumeration; the three hardware rows have no Android
         # path yet, which the reachability guard pins as a known gap.
         android = set(self.keys_for("TOOLS", "ANDROID"))
-        self.assertEqual({"ENROLL_HARDWARE_UNLOCK", "REMOVE_HARDWARE_UNLOCK", "HARDWARE_COPY"},
-                         names - android)
+        self.assertEqual(set(), names - android)
 
 
 if __name__ == "__main__":

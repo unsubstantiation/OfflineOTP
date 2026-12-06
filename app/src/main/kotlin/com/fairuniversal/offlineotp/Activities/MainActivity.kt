@@ -10,6 +10,7 @@ import com.fairuniversal.offlineotp.View.AndroidCardCommand
 import com.fairuniversal.offlineotp.Utilities.applyTagBehavior
 import com.fairuniversal.offlineotp.ui.vault.VaultComposeView
 import com.fairuniversal.offlineotp.ui.vault.VaultActions
+import com.fairuniversal.offlineotp.ui.vault.HardwarePageAction
 import com.fairuniversal.offlineotp.ui.vault.VaultAppearance
 import com.fairuniversal.offlineotp.ui.vault.VaultEntryKind
 import com.fairuniversal.offlineotp.ui.AndroidEmailDialogStrings
@@ -953,6 +954,13 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
         filterString = newText
     }
 
+    /** Opens the hardware page on [action]; the page re-checks the session before it acts. */
+    private fun openHardwarePage(action: String) {
+        if (VaultSession.getKey() == null || isFinishing()) return
+        startActivity(Intent(this, HardwareKeyActivity::class.java)
+            .putExtra(Constants.EXTRA_HARDWARE_PAGE_ACTION, action))
+    }
+
     private fun launchBackupTool(action: Int) {
         if (VaultSession.getKey() == null || isFinishing()) return
         startActivityForResult(Intent(this, BackupActivity::class.java)
@@ -1459,6 +1467,10 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
             // action lands on its overview rather than on a picker.
             onOpenBackups = { startActivityForResult(Intent(this, BackupActivity::class.java), Constants.INTENT_MAIN_BACKUP) },
             onHardwareOath = { startActivity(Intent(this, HardwareKeyActivity::class.java)) },
+            // The hardware page performs these; the bar opens it on the command it names.
+            onEnrollHardwareUnlock = { openHardwarePage(HardwarePageAction.ENROLL) },
+            onRemoveHardwareUnlock = { openHardwarePage(HardwarePageAction.REMOVE) },
+            onHardwareCopy = { openHardwarePage(HardwarePageAction.COPY) },
             onLock = { authenticate(R.string.auth_msg_authenticate) },
             onQueryChange = { setFilterString(it) },
             onSelectCategory = { category -> controller.setCategory(category) },

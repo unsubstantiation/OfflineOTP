@@ -101,6 +101,8 @@ object Constants {
     // Shared-tools host handoff: action identifiers only, never secret data or authority.
     const val EXTRA_VAULT_TOOL_ACTION = "vault_tool_action"
     const val EXTRA_VAULT_TOOL_GENERATION = "vault_tool_generation"
+    /** Starts the hardware page on one of its own commands (enroll, remove, copy). */
+    const val EXTRA_HARDWARE_PAGE_ACTION = "hardware_page_action"
 
     // Intent extras
     const val EXTRA_AUTH_PASSWORD_KEY = "password_key"

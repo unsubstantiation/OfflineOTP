@@ -32,6 +32,7 @@ history for removed batch journals rather than treating them as active instructi
 - [Historical shared UI completion checklist](shared-ui-completion-checklist.md)
 - [Historical shared UI completion baseline](shared-ui-completion-baseline.md)
 - [Incomplete-feature audit — 2026-11-20](incomplete-feature-audit-2026-11-20.md)
+- [Incomplete-feature audit, second pass — 2026-11-20](incomplete-feature-audit-2026-11-20-second-pass.md) (current; what the app still cannot do, after PR #205)
 - [Shared UI ownership](shared-ui-ownership.md)
 - [Shared-code consolidation plan](shared-code-migration.md)
 - [iOS Kotlin cutover — in progress](ios-kotlin-cutover.md)
