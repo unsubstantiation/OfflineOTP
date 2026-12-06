@@ -28,17 +28,26 @@ enum class VaultSecondaryPage(
             VaultSurfaceCatalogue.BACKUP_POLICY,
             VaultSurfaceCatalogue.PREFERENCES
         )
+    ),
+    BACKUPS(
+        sections = listOf(
+            VaultSurfaceCatalogue.BACKUP,
+            VaultSurfaceCatalogue.TRANSFER,
+            VaultSurfaceCatalogue.IMPORT_EXPORT
+        )
     )
 }
 
 /** The page heading. */
 fun vaultSecondaryTitle(page: VaultSecondaryPage, words: VaultSettingsStrings): String = when (page) {
     VaultSecondaryPage.SETTINGS -> words.title
+    VaultSecondaryPage.BACKUPS -> words.backupsTitle
 }
 
 /** The sentence under the heading. */
 fun vaultSecondaryDescription(page: VaultSecondaryPage, words: VaultSettingsStrings): String = when (page) {
     VaultSecondaryPage.SETTINGS -> words.description
+    VaultSecondaryPage.BACKUPS -> words.backupsDescription
 }
 
 /** The heading a page draws above a section. */
@@ -48,6 +57,9 @@ fun vaultSecondarySectionTitle(section: String, words: VaultSettingsStrings): St
     VaultSurfaceCatalogue.HARDWARE -> words.hardwareSection
     VaultSurfaceCatalogue.BACKUP_POLICY -> words.backupPolicySection
     VaultSurfaceCatalogue.PREFERENCES -> words.preferencesSection
+    VaultSurfaceCatalogue.BACKUP -> words.encryptedBackupSection
+    VaultSurfaceCatalogue.TRANSFER -> words.otherFormatsSection
+    VaultSurfaceCatalogue.IMPORT_EXPORT -> words.importExportSection
     else -> ""
 }
 
@@ -61,7 +73,7 @@ fun vaultSecondaryGroups(
     val available = VaultTool.available(actions)
     return page.sections.mapNotNull { section ->
         val items = VaultSurfaceCatalogue.rows(SurfacePage.TOOLS, SurfaceHost.DESKTOP)
-            .filter { it.section == section }
+            .filter { it.section == section && it.key !in VaultSurfaceCatalogue.NAVIGATION }
             .mapNotNull { row -> available.firstOrNull { tool -> tool.name == row.key } }
             .map { tool -> PortableToolItem(key = tool.name, label = tool.label(strings)) }
         if (items.isEmpty()) null else PortableToolGroup(vaultSecondarySectionTitle(section, words), items)

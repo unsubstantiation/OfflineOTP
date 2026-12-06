@@ -65,6 +65,8 @@ data class VaultSettingsStrings(
     val about: String = "About OfflineOTP",
 
     val backupsTitle: String = "Backups and links",
+    val backupsDescription: String = "Export, restore and transfer the accounts in this vault.",
+    val importExportSection: String = "Import and export",
     val encryptedBackupSection: String = "Encrypted backup",
     val backupExport: String = "Export encrypted backup…",
     val backupExportDetail: String = "Argon2id + AES-256-GCM",

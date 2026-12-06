@@ -74,10 +74,19 @@ class UiFeatureReachabilityTest(unittest.TestCase):
         self.assertIn('secondaryPage = VaultSecondaryPage.SETTINGS', desktop)
         self.assertIn('VaultSecondaryScreen(page = page, actions = vaultActions, strings = effectiveStrings', desktop)
         self.assertIn('onBack = { secondaryPage = null }', desktop)
+        for row, page in (('openBackups = {', 'VaultSecondaryPage.BACKUPS'),
+                          ('openSettings = {', 'VaultSecondaryPage.SETTINGS')):
+            self.assertIn(row, desktop)
+            self.assertIn('secondaryPage = ' + page, desktop)
+        # Android answers the same row with the page it already has, from its overview.
+        main = (ANDROID / 'MainActivity.kt').read_text()
+        self.assertRegex(main, r'onOpenBackups = \{ startActivityForResult\(Intent\(this, BackupActivity::class\.java\), Constants\.INTENT_MAIN_BACKUP\) \}')
         page = (ROOT / 'ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultSecondaryScreen.kt').read_text()
         # Rows, sections and their order come from the inventory, never from a list written here.
         self.assertIn('VaultSurfaceCatalogue.rows(SurfacePage.TOOLS, SurfaceHost.DESKTOP)', page)
         self.assertIn('VaultTool.available(actions)', page)
+        self.assertIn('VaultSecondaryPage.BACKUPS', page)
+        self.assertIn('VaultSurfaceCatalogue.BACKUP,', page)
         self.assertNotIn('PortableToolItem(key = "', page)
         self.assertIn('onBack = onBack', page)
 

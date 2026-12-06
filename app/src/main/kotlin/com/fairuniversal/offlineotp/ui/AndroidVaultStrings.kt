@@ -33,6 +33,7 @@ object AndroidVaultStrings {
             automaticBackup = res.getString(R.string.compose_automatic_backup),
             backupTimestamp = res.getString(R.string.compose_backup_timestamp),
             settingsAction = res.getString(R.string.menu_main_settings),
+            backupsPage = res.getString(R.string.backup_activity_title),
             aboutApp = res.getString(R.string.compose_about_app),
             emailDetails = res.getString(R.string.compose_email_details),
             importPreferences = res.getString(R.string.compose_import_preferences),

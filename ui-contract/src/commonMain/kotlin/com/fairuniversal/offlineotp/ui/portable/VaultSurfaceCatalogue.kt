@@ -51,6 +51,13 @@ object VaultSurfaceCatalogue {
     const val IMPORT_EXPORT = "importExport"
     const val TRANSFER = "transfer"
 
+    /**
+     * Rows that open a page or a screen instead of changing something. A page body never draws them:
+     * the settings page must not offer a way into itself, and the backups page must not offer a way
+     * into itself either.
+     */
+    val NAVIGATION: Set<String> = setOf("SETTINGS", "ABOUT", "BACKUPS")
+
     private val ALL = SurfaceHost.values().toSet()
     private val JVM = setOf(SurfaceHost.ANDROID, SurfaceHost.DESKTOP)
 
@@ -131,6 +138,7 @@ object VaultSurfaceCatalogue {
 
         // ---- the Android/desktop tools list (VaultTool). One vocabulary per presentation; the
         // inventory pins that no tool exists outside it.
+        row("BACKUPS", SurfacePage.TOOLS, BACKUP, JVM),
         row("IMPORT_URI", SurfacePage.TOOLS, IMPORT_EXPORT, JVM),
         row("IMPORT_PASSWORDS", SurfacePage.TOOLS, IMPORT_EXPORT, JVM),
         row("IMPORT_EMAIL", SurfacePage.TOOLS, IMPORT_EXPORT, JVM),

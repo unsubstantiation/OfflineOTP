@@ -7031,9 +7031,32 @@ Evidence: Python **1576** (3 skipped, 360 subtests), including a new check that 
 tools bar, renders `VaultSecondaryScreen` with Back, and that the page file reads its rows from
 `VaultSurfaceCatalogue.rows(SurfacePage.TOOLS, SurfaceHost.DESKTOP)` rather than listing `PortableToolItem`s.
 
-Still open on the desktop side: the *backups* page. It needs a navigation row of its own (`VaultTool.BACKUPS`,
-which Android would then answer with its existing `BackupActivity`), so it lands with the Android side of the
-same row rather than as a second ad-hoc entry point.
+## The backups page, and the row that opens it
+
+The second page needed an entry point, and the honest one was a row in the shared tool catalogue rather than a
+private corner of the desktop page: `VaultTool.BACKUPS`, first in the backups group, labelled from
+`VaultStrings.backupsPage` (`Backups`, which Android maps to the `backup_activity_title` resource it already
+ships).
+
+Then each host answers that one row with the page it actually has:
+
+* desktop opens `VaultSecondaryPage.BACKUPS` — the same shared body and the same Back, drawing the inventory's
+  backup, transfer and import/export sections, i.e. automatic backup, encrypted export and restore, the password
+  and archive exports, and the five importers;
+* Android opens `BackupActivity`, which was already a real page with a real Back but was reachable only from a
+  tool shortcut that pre-selected a picker — the row now lands on its overview.
+
+Because a page would otherwise offer a way into itself, the inventory now says which rows *navigate* rather than
+act (`VaultSurfaceCatalogue.NAVIGATION` = `SETTINGS`, `ABOUT`, `BACKUPS`), and no page body draws them.
+
+Evidence: Python **1576** (3 skipped, 360 subtests) plus the JVM `VaultToolsTest`, which enumerates every tool
+in order and now expects 28 and the new first call. Guards added: the navigation rows must be in the inventory,
+the desktop page must filter them, both pages must open from their own row, and Android's row must launch
+`BackupActivity` from its overview.
+
+Not evidenced: no Kotlin compiler or JVM here, so `VaultToolsTest` was updated by reading it rather than by
+running it. `ComposeMain`, `VaultSecondaryScreen` and the two activities were checked by source review and the
+Python guards; `scripts/kotlin-sandbox/run.sh` was not run.
 
 Not evidenced: as before, no Kotlin compiler or Android SDK, so `ComposeMain`, the presenter signature change
 and the two new/edited shared files were verified by source review and the Python guards. The edited files are

@@ -1141,6 +1141,8 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
         }
     }, automaticBackup = { if (lifetime.checkActive() && !vault.isLocked) showAutomaticBackup = true }, openSettings = {
         if (lifetime.checkActive() && !vault.isLocked) secondaryPage = VaultSecondaryPage.SETTINGS
+    }, openBackups = {
+        if (lifetime.checkActive() && !vault.isLocked) secondaryPage = VaultSecondaryPage.BACKUPS
     }, openAbout = {
         if (lifetime.checkActive() && !vault.isLocked) {
             onOpenAbout()

@@ -116,6 +116,16 @@ class HostsMatchTheInventoryTest(unittest.TestCase):
         self.assertEqual(set(self.keys_for("BACKUPS", "ANDROID")) - handled, set(),
                          "an Android backups row has no handler")
 
+    def test_navigation_rows_are_in_the_inventory_and_no_page_draws_them(self):
+        text = CATALOGUE.read_text(encoding="utf-8")
+        declared = set(re.findall(r'val NAVIGATION: Set<String> = setOf\(([^)]*)\)', text)[0].split(","))
+        declared = {name.strip().strip('"') for name in declared if name.strip()}
+        keys = {key for key, _, _, _ in self.rows}
+        self.assertEqual(set(), declared - keys, "a navigation row is not in the inventory")
+        # A page that drew them would offer a way into itself.
+        page = (ROOT / "ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultSecondaryScreen.kt").read_text()
+        self.assertIn("it.key !in VaultSurfaceCatalogue.NAVIGATION", page)
+
     def test_the_tools_vocabulary_is_inside_the_inventory(self):
         enum = TOOLS.read_text(encoding="utf-8").split("enum class VaultTool", 1)[1].split("enum class Group", 1)[0]
         names = set(re.findall(r"\b([A-Z][A-Z_]+)\(", enum))

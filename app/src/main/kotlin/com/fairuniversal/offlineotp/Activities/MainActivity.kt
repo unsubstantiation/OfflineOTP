@@ -1455,6 +1455,9 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
             },
             onOpenAbout = { startActivity(Intent(this, AboutActivity::class.java)) },
             onOpenSettings = { startActivityForResult(Intent(this, SettingsActivity::class.java), Constants.INTENT_MAIN_SETTINGS) },
+            // The backups row opens the page BackupActivity already is; a launch without a tool
+            // action lands on its overview rather than on a picker.
+            onOpenBackups = { startActivityForResult(Intent(this, BackupActivity::class.java), Constants.INTENT_MAIN_BACKUP) },
             onHardwareOath = { startActivity(Intent(this, HardwareKeyActivity::class.java)) },
             onLock = { authenticate(R.string.auth_msg_authenticate) },
             onQueryChange = { setFilterString(it) },
