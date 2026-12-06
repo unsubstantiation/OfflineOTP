@@ -986,6 +986,15 @@ class PortableVaultController {
         return PortableSubmitCompletion(true, true, strings.emailSettingsSaved)
     }
 
+    /**
+     * The add/edit OTP / note / SSH-key surface. The form's values are already in [draft]; the host supplies
+     * only what it alone knows: whether this is the edit form, the artwork catalogue, and the QR matrix when
+     * the form is showing one.
+     */
+    fun manualEntrySurface(editing: Boolean, catalog: List<String>, canShowQr: Boolean = false,
+                           qrSize: Int = 0, qrBits: String = ""): PortableSurfaceState =
+        withSubmissionState(operations().manualEntry(draft, editing, catalog, canShowQr, qrSize, qrBits))
+
     fun emailEditSurface(initial: PortableEmailEditDraft, catalog: List<String>): PortableSurfaceState =
         withSubmissionState(operations().emailEdit(initial, draft, catalog))
 

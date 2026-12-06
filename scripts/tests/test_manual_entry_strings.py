@@ -80,20 +80,28 @@ class ManualEntryStringsTest(unittest.TestCase):
             self.assertNotIn("strings." + field, DIALOG.read_text(encoding="utf-8"), field)
             self.assertIn("manualEntryStrings." + field, controller, field)
 
-    def test_the_ios_surface_names_the_editor_with_the_shared_titles(self):
+    def test_the_entry_surface_is_the_contract_s_and_carries_its_mode(self):
         """
-        The Swift host says which form the surface is by naming it; the controller then decides every
-        edit-only action from that one comparison, against the shared value rather than a literal.
+        The editor surface used to be built in Swift, which decided the mode by *naming* it: the title
+        "Edit entry" was the only signal, and both hosts compared against it. The contract builds the
+        surface now and says the mode in a row, so no host reads display text.
         """
-        strings = STRINGS.read_text(encoding="utf-8")
-        self.assertIn('val addTitle: String = "Add entry"', strings)
-        self.assertIn('val editTitle: String = "Edit entry"', strings)
-        host = (ROOT / "ios/App/Sources/ComposeVaultHost.swift").read_text(encoding="utf-8")
-        self.assertIn('title: editorIndex == nil ? "Add entry" : "Edit entry"', host)
+        surfaces = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portal")
+        del surfaces
+        operation_surfaces = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui"
+                              / "portable/VaultOperationSurfaces.kt").read_text(encoding="utf-8")
+        self.assertIn('PortableSurfaceState("editor", if (editing) text.editEntry else text.addEntry', operation_surfaces)
+        self.assertIn('rows += info(editingKey, text.editEntry, editing.toString())', operation_surfaces)
         controller = IOS_CONTROLLER.read_text(encoding="utf-8")
-        self.assertIn("val editingEntry = dialog.title == manualEntryStrings.editTitle", controller)
-        self.assertNotIn('dialog.title == "Edit entry"', controller)
-        self.assertNotIn('dialog.title != "Edit entry"', controller)
+        self.assertIn("val editingEntry = rowValue(VaultOperationSurfaces.editingKey) == \"true\"", controller)
+        self.assertIn("editing = rowValue(VaultOperationSurfaces.editingKey) == \"true\"", controller)
+        # Neither form reads its mode from a title any more, in any build.
+        self.assertNotIn("dialog.title ==", controller)
+        self.assertNotIn('rowValue("editing")', controller)
+        host = (ROOT / "ios/App/Sources/ComposeVaultHost.swift").read_text(encoding="utf-8")
+        self.assertIn("controller.manualEntrySurface(editing:", host)
+        self.assertNotIn('"Add entry"', host)
+        self.assertNotIn('title: editorIndex == nil ?', host)
 
     def test_the_three_removal_actions_stay_separate(self):
         source = STRINGS.read_text(encoding="utf-8")

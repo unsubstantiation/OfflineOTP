@@ -1214,53 +1214,19 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             hardwareUnlockAvailable: store.hasHardwareUnlockRecord, message: store.message ?? "")
     }
 
+    /// The entry form is the contract's surface: it owns the rows, their order and the edit/create mode, so
+    /// this host supplies only the values it holds — including the QR matrix, which is a CoreImage call.
     private func editorSurface() -> PortableSurfaceState {
-        let kind = EntryKind(rawValue: draft["type"] ?? "") ?? editorKind
-        var rows: [PortableRow] = [
-            row("type", "Type", value: kind.rawValue, kind: "action"),
-            row("issuer", "Issuer / title", value: draft["issuer"] ?? "", kind: "text"),
-            row("label", "Account", value: draft["label"] ?? "", kind: "text"),
-            row("hiddenLabel", "Password", value: draft["hiddenLabel"] ?? "", kind: "text")
-        ]
-        if kind == .sshKey {
-            rows.append(row("publicKey", "Public key", value: draft["publicKey"] ?? "", kind: "text"))
-            rows.append(row("privateKey", "Private key", value: draft["privateKey"] ?? "", kind: "secure"))
-            rows.append(row("sshHost", "SSH host", value: draft["sshHost"] ?? "", kind: "text"))
-            rows.append(row("sshPort", "SSH port", value: draft["sshPort"] ?? "", kind: "text"))
-            rows.append(row("sshUsername", "SSH user name", value: draft["sshUsername"] ?? "", kind: "text"))
-            rows.append(row("sshPassword", "SSH password", value: draft["sshPassword"] ?? "", kind: "secure"))
-        } else {
-            rows.append(row("secret", kind == .note ? "Note" : "Secret", value: draft["secret"] ?? "",
-                            kind: kind == .note ? "text" : "secure"))
+        let index = editorIndex
+        let payload = index.flatMap { store.otpUri(for: $0) }
+        var qrSize = 0
+        var qrBits = ""
+        if let payload = payload, draft["showingQr"] == "true", let matrix = qrMatrix(for: payload) {
+            qrSize = matrix.size
+            qrBits = matrix.bits
         }
-        if kind != .note && kind != .sshKey {
-            rows.append(row("digits", "Digits", value: draft["digits"] ?? "6", kind: "text"))
-        }
-        if kind == .totp || kind == .steam || kind == .hotp {
-            rows.append(row(kind == .hotp ? "counter" : "period",
-                            kind == .hotp ? "Counter" : "Period (seconds)",
-                            value: kind == .hotp ? (draft["counter"] ?? "0") : (draft["period"] ?? "30"),
-                            kind: "text"))
-            rows.append(row("algorithm", "Algorithm", value: draft["algorithm"] ?? "SHA1", kind: "info"))
-        }
-        if kind == .motp {
-            rows.append(row("pin", "PIN", value: draft["pin"] ?? "", kind: "text"))
-        }
-        rows.append(row("tags", "Tags (comma separated)", value: draft["tags"] ?? "", kind: "text"))
-        rows.append(row("thumbnail", "Artwork", value: draft["thumbnail"] ?? "", kind: "info"))
-        rows.append(row("thumbnailCatalog", "Artwork catalog",
-                        value: ThumbnailCatalog.names.joined(separator: ","), kind: "info"))
-        if let index = editorIndex {
-            rows.append(row("canShowQr", "QR", value: store.otpUri(for: index) != nil ? "true" : "false", kind: "info"))
-            if draft["showingQr"] == "true", let payload = store.otpUri(for: index), let matrix = qrMatrix(for: payload) {
-                rows.append(row("showingQr", "Showing QR", value: "true", kind: "info"))
-                rows.append(row("qrMatrixSize", "Size", value: String(matrix.size), kind: "info"))
-                rows.append(row("qrMatrixBits", "Bits", value: matrix.bits, kind: "info"))
-            }
-        }
-        return surface(key: "editor", title: editorIndex == nil ? "Add entry" : "Edit entry",
-            sections: [PortableSection(title: "", rows: rows)], confirmLabel: "Save",
-            dismissLabel: "Cancel", message: controller.submitError)
+        return controller.manualEntrySurface(editing: index != nil, catalog: ThumbnailCatalog.names,
+            canShowQr: payload != nil, qrSize: Int32(qrSize), qrBits: qrBits)
     }
 
     private func qrSurface(key: String = "qr") -> PortableSurfaceState {

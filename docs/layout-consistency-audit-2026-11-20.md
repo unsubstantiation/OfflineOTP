@@ -297,12 +297,16 @@ whether the create-mode switches are hidden. The title is built by the Swift hos
 moment the surface title is translated — the same locale-fragile shape the audit called out for
 Android's About page.
 
-Landed: one `val editingEntry = dialog.title == manualEntryStrings.editTitle` and seven uses of it,
-compared against `SharedManualEntryStrings.editTitle` rather than a literal, with a guard that pins
-the Swift host's two titles to the shared defaults. *Still open (F10b):* the mode is still carried
-by display text. The structural fix is a mode field on `PortableSurfaceState` (the contract already
-models the surface as `key`/`title`/`sections`) that Swift sets and Kotlin switches on; it needs a
-Swift change and an Xcode build to be worth doing.
+Landed, then closed properly (F10b): the surface moved into the contract
+(`VaultOperationSurfaces.manualEntry`), so the host no longer *names* the form at all. The mode is a
+row — `VaultOperationSurfaces.editingKey` — and both hosts read that instead of a title, so a
+translated "Edit entry" cannot turn the edit form into a create form. `ComposeVaultHost.swift` lost
+its whole row-building body for the editor (about fifty lines of titles and conditions) and now
+calls `controller.manualEntrySurface(editing:catalog:canShowQr:qrSize:qrBits:)`.
+
+The email account form had the same shape and got the same fix in passing: its edit flag was
+`dialog.title == "Edit email account"`, compared against a word that is a *translatable* catalogue
+member (`VaultOperationStrings.editEmailAccount`). It reads the mode row now too.
 
 ### F11 — iOS rendered a Tags row no host emits
 
@@ -339,11 +343,11 @@ predates that commit, and every run since — including the merge of #206 and th
 which is where `:app` is compiled. The step's log is not reachable from this environment, so the
 attribution is corroboration, not proof.
 
-Landed: the accessor returns `Category?`, matching the call site (`onSaveInstanceState` already
-fell back with `?:` to the OTP tab). *Still open (F13b):* "no category" (the projection shows
-every category) is still saved as the OTP ordinal, so a restored Android session shows the OTP tab
-selected while the other two builds have no chip selected. The shared category bar takes a
-`List<Pair<String, Boolean>>`, so it can express "none selected" — the Android frame chooses not to.
+Landed in two steps. The accessor returns `Category?`, and (F13b) the frame stops inventing a
+selection: `setCategory` takes a nullable category, `onSaveInstanceState` writes `-1` for "no chip
+selected", and a restored session reads that back as null instead of the OTP ordinal. A fresh start
+is null too, which is the state desktop and iOS already open in — the whole vault on screen with no
+chip selected — so rotating the phone no longer narrows the list to OTP.
 
 ### F14 — The Kotlin sandbox had stopped compiling the contract
 
@@ -377,3 +381,27 @@ that keeps host-facing fields out of the form body's field census.
 * `run.sh` passing means the app sources compile against hand-written Android stubs, not against the
   platform; it cannot see resources, the manifest or lint.
 * F10b, F12b and F13b are decisions, not defects, and each needs the platform build named above.
+
+### F17 — Four surfaces are still built in Swift, and the iOS job does not run on pull requests
+
+The entry form was the largest host-built surface, and it is the contract's now. What is left in
+`ComposeVaultHost.swift` (3084 lines, of which the surface builders are the part that belongs in the
+contract):
+
+| Builder | What it needs to move |
+| --- | --- |
+| `actionSurface` (~70 lines) | A portable entry summary (kind, labels, whether revealed, which secrets exist). Every action label in it is English. |
+| `detailsSurface` (~115 lines) | The same summary; it also formats the detail rows per kind. |
+| `passwordEditSurface` (~45 lines) | The stored-column list travels as data; the words are a catalogue's. |
+| `qrSurface` (~35 lines) | Mechanical: payload, matrix size and bits, three catalogue words. |
+| `copySelectSurface` / `copyPasswordSelectSurface` (~60 lines) | The copy pickers' labels. |
+
+`emailEditSurface` already delegates to `controller.emailEditSurface`. The rest each need a
+`PortableEntrySummary`-shaped parameter, which does not exist yet — that is the design step, not the
+port.
+
+Why this mattered enough to write down: `ios.yml` is `workflow_dispatch` only. No pull request
+compiles the Swift, so a host-side surface change is unverified until someone dispatches that job,
+while the Kotlin side of the same seam is compiled by the sandbox and by `kotlin-native`. Moving
+surface construction into the contract is therefore also the only way the layout work gets checked
+before merge.

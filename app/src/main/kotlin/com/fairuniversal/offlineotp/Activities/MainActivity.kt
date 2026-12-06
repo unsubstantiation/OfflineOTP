@@ -533,10 +533,10 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
             override fun itemRemoved(position: Int) = changed()
         })
         adapter = cardAdapter
-        val selectedCategory = savedInstanceState?.getInt("entry_category", 0) ?: 0
-        cardAdapter.setCategory(EntryListPresentation.Category.entries.getOrElse(selectedCategory) {
-            EntryListPresentation.Category.OTP
-        })
+        // No chip selected is a real state, and the one the other clients start in: null keeps the whole
+        // vault on screen. Only a remembered tab narrows it.
+        val selectedCategory = savedInstanceState?.getInt(STATE_ENTRY_CATEGORY, NO_CATEGORY) ?: NO_CATEGORY
+        cardAdapter.setCategory(EntryListPresentation.Category.entries.getOrNull(selectedCategory))
         NotificationHelper.initializeNotificationChannels(this)
         restoreSortMode()
 
@@ -704,8 +704,8 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putString("filterString", filterString)
-        outState.putInt("entry_category",
-            adapter?.currentCategory()?.ordinal ?: EntryListPresentation.Category.OTP.ordinal)
+        outState.putInt(STATE_ENTRY_CATEGORY,
+            adapter?.currentCategory()?.ordinal ?: NO_CATEGORY)
         outState.putBoolean("password_import_pending", passwordImportPending)
         outState.putString("password_export_name", passwordExportName)
         outState.putString("password_export_digest", passwordExportDigest)
@@ -2943,6 +2943,10 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
         private const val STATE_INTRO_PENDING = "main_intro_pending"
         private const val STATE_INTRO_GENERATION = "main_intro_generation"
         private const val INVALID_BACKUP_ACTION = -1
+
+        /** The saved category when no chip was selected; a category ordinal otherwise. */
+        private const val STATE_ENTRY_CATEGORY = "entry_category"
+        private const val NO_CATEGORY = -1
         private const val INTENT_SCAN_QR = "com.fairuniversal.offlineotp.intent.SCAN_QR"
         private const val INTENT_IMPORT_QR = "com.fairuniversal.offlineotp.intent.IMPORT_QR"
         private const val INTENT_ENTER_DETAILS = "com.fairuniversal.offlineotp.intent.ENTER_DETAILS"

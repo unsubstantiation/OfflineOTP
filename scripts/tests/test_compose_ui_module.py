@@ -696,13 +696,16 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertIn("composeEditTarget !== target", controller)
         self.assertIn("openSharedEditor(popupTarget, actual)", controller)
         host = (ROOT / "ios/App/Sources/ComposeVaultHost.swift").read_text()
-        self.assertIn('let kind = EntryKind(rawValue: draft["type"] ?? "")', host)
-        self.assertIn('row("label", "Account"', host)
-        self.assertIn('row("hiddenLabel", "Password"', host)
+        # The form's rows are the contract's now: the host used to spell every field title here.
+        self.assertIn("controller.manualEntrySurface(editing:", host)
+        self.assertNotIn('row("hiddenLabel", "Password"', host)
         self.assertIn("SharedEntryDraftAdapter.preservingMetadata(of: entry, in: built)", host)
         self.assertIn('draft["tags"] = entry?.tags.joined(separator: ", ")', host)
         self.assertIn('controller.tagsSurface(entryTags: store.entries.map { $0.tags })', host)
         shared = (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultOperationSurfaces.kt').read_text()
+        self.assertIn('fun manualEntry(draft: Map<String, String>, editing: Boolean', shared)
+        self.assertIn('field("label", text.account)', shared)
+        self.assertIn('field("hiddenLabel", text.password)', shared)
         self.assertIn('draft["tags"].orEmpty().split(\',\')', shared)
 
     def test_note_and_otp_edit_controls_are_consistent(self):

@@ -32,10 +32,14 @@ class VaultOperationSurfaces {
             PortableRow(key, title, value = draft[key] ?: fallback, kind = kind)
         fun encryption(raw: String?) = text.encryption(raw)
         val hint = if (editing) text.blankKeepsStored else ""
+        // The mode is a row, not the title: the title is a catalogue word, and a translated one would stop
+        // matching whatever host compared against it.
+        val accountRows = listOf(row("name", text.displayName), row("address", text.emailAddress),
+            row("tags", text.tagsCommaSeparated), row("thumbnail", text.artwork),
+            info("thumbnailCatalog", text.catalog, catalog.joinToString(",")),
+            info(editingKey, text.editEmailAccount, editing.toString()))
         return PortableSurfaceState("emailEditor", if (editing) text.editEmailAccount else text.addEmailAccount, listOf(
-            PortableSection(text.accountSection, listOf(row("name", text.displayName), row("address", text.emailAddress),
-                row("tags", text.tagsCommaSeparated), row("thumbnail", text.artwork),
-                info("thumbnailCatalog", text.catalog, catalog.joinToString(",")))),
+            PortableSection(text.accountSection, accountRows),
             PortableSection(text.incomingServerSection, listOf(
                 PortableRow("emailCycleProto", text.protocol, value = if (draft["inProto"] == "1") text.pop3 else text.imap, kind = "action"),
                 info("inProtoNum", text.incomingProtocolCode, draft["inProto"] ?: "0"), row("inHost", text.serverHost), row("inPort", text.port, "993"),
@@ -147,6 +151,67 @@ class VaultOperationSurfaces {
 
     private fun info(key: String, title: String, value: String = "") =
         PortableRow(key, title, value = value, kind = PortableRow.KIND_INFO)
+
+    companion object {
+        /** The row that says whether the entry form is the edit form. A host reads this, never a title. */
+        const val editingKey = "editing"
+    }
+
+    /**
+     * The add/edit OTP / note / SSH-key surface: the form's fields, in the order the form shows them.
+     *
+     * It used to be built in `ComposeVaultHost.swift`, which is where the mode came from a *title* the
+     * Swift host spelled ("Add entry" / "Edit entry") and the Kotlin host compared against. The mode is a
+     * row here ([editingKey]), so no host reads display text to decide what the form offers, and the two
+     * titles are this catalogue's words.
+     */
+    fun manualEntry(draft: Map<String, String>, editing: Boolean, catalog: List<String>, canShowQr: Boolean,
+                    qrSize: Int, qrBits: String): PortableSurfaceState {
+        val text = strings
+        val kind = draft["type"].orEmpty().ifEmpty { "TOTP" }
+        val ssh = kind == "SSH_KEY"
+        val note = kind == "NOTE"
+        fun field(key: String, title: String, fallback: String = "", rowKind: String = PortableRow.KIND_TEXT) =
+            PortableRow(key, title, value = draft[key] ?: fallback, kind = rowKind)
+        val rows = mutableListOf(
+            PortableRow("type", text.type, value = kind, kind = "action"),
+            field("issuer", text.issuer),
+            field("label", text.account),
+            field("hiddenLabel", text.password)
+        )
+        if (ssh) {
+            rows += field("publicKey", text.publicKey)
+            rows += field("privateKey", text.privateKey, rowKind = PortableRow.KIND_SECURE)
+            rows += field("sshHost", text.sshHost)
+            rows += field("sshPort", text.sshPort)
+            rows += field("sshUsername", text.sshUsername)
+            rows += field("sshPassword", text.sshPassword, rowKind = PortableRow.KIND_SECURE)
+        } else {
+            rows += field("secret", if (note) text.note else text.secret,
+                rowKind = if (note) PortableRow.KIND_TEXT else PortableRow.KIND_SECURE)
+        }
+        if (!note && !ssh) rows += field("digits", text.digits, "6")
+        if (kind == "TOTP" || kind == "STEAM" || kind == "HOTP") {
+            rows += if (kind == "HOTP") field("counter", text.counter, "0")
+            else field("period", text.period, "30")
+            rows += info("algorithm", text.algorithm, draft["algorithm"] ?: "SHA1")
+        }
+        if (kind == "MOTP") rows += field("pin", text.pin)
+        rows += field("tags", text.tagsCommaSeparated)
+        rows += info("thumbnail", text.artwork, draft["thumbnail"].orEmpty())
+        rows += info("thumbnailCatalog", text.catalog, catalog.joinToString(","))
+        if (editing) {
+            rows += info("canShowQr", text.qr, canShowQr.toString())
+            if (qrSize > 0 && qrBits.length >= qrSize * qrSize) {
+                rows += info("showingQr", text.showingQr, "true")
+                rows += info("qrMatrixSize", text.size, qrSize.toString())
+                rows += info("qrMatrixBits", text.bits, qrBits)
+            }
+        }
+        rows += info(editingKey, text.editEntry, editing.toString())
+        return PortableSurfaceState("editor", if (editing) text.editEntry else text.addEntry,
+            listOf(PortableSection("", rows)), confirmLabel = text.save, dismissLabel = text.cancel)
+    }
 
     fun passwordCreate(draft: Map<String, String>, catalog: List<String>): PortableSurfaceState {
         val text = strings

@@ -142,6 +142,26 @@ data class VaultOperationStrings(
     /** The question itself, with the entry's name inside it; `VaultDeletePrompt` asks the same one. */
     val deleteQuestion: (String) -> String = { name -> "Are you sure you want to remove the account \"$name\"? This cannot be undone." },
 
+    // OTP / note / SSH-key entry editor. Its rows are built in `VaultOperationSurfaces.manualEntry`, so the
+    // titles live here with the other forms' rather than in the host that used to spell them.
+    val addEntry: String = "Add entry",
+    val editEntry: String = "Edit entry",
+    val type: String = "Type",
+    val secret: String = "Secret",
+    val publicKey: String = "Public key",
+    val privateKey: String = "Private key",
+    val sshHost: String = "SSH host",
+    val sshPort: String = "SSH port",
+    val sshUsername: String = "SSH user name",
+    val sshPassword: String = "SSH password",
+    val digits: String = "Digits",
+    val period: String = "Period (seconds)",
+    val algorithm: String = "Algorithm",
+    val qr: String = "QR",
+    val showingQr: String = "Showing QR",
+    val size: String = "Size",
+    val bits: String = "Bits",
+
     // Password create.
     val addPassword: String = "Add password",
     val websiteLoginSection: String = "Website login",

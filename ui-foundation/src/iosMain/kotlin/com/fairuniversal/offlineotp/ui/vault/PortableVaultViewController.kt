@@ -19,13 +19,9 @@ import platform.UIKit.UIViewController
 private val emailDetailsStrings = SharedEmailDetailsStrings()
 
 /**
- * The entry form's wording, used for the two things this host still has to decide on its own: whether the
- * surface is the edit form, and what the QR overlay it opens says.
- *
- * The mode is carried by the surface *title* the Swift host builds (`Add entry` / `Edit entry`), so it is
- * compared against the shared defaults rather than against a literal here: one place to translate, and a
- * guard pins Swift's two titles to these defaults. A future surface field for the mode would remove the
- * comparison altogether; see the layout audit.
+ * The entry form's wording, for the one part of it this host renders itself: the QR overlay the edit form
+ * opens. The form's own fields are `SharedManualEntryDialog`'s, and the surface behind it — including
+ * whether it is the edit form — is built by the contract, so nothing here reads the surface's title.
  */
 private val manualEntryStrings = SharedManualEntryStrings()
 
@@ -923,7 +919,7 @@ private fun RenderSharedSurface(
                 tags = rowValue("tags"),
                 thumbnail = rowValue("thumbnail")
             ),
-            editing = dialog.title == "Edit email account",
+            editing = rowValue(VaultOperationSurfaces.editingKey) == "true",
             error = dialog.message.ifEmpty { null },
             thumbnailNames = rowValue("thumbnailCatalog").split(",").filter { it.isNotEmpty() },
             artwork = artwork,
@@ -997,7 +993,8 @@ private fun RenderSharedSurface(
             onDismiss = onDismiss
         )
         "editor" -> {
-            val editingEntry = dialog.title == manualEntryStrings.editTitle
+            // The mode is a row the contract sets, not a title this host would have to recognise.
+            val editingEntry = rowValue(VaultOperationSurfaces.editingKey) == "true"
             SharedManualEntryDialog(
                 busy = dialog.busy,
                 inputKey = dialogKey,

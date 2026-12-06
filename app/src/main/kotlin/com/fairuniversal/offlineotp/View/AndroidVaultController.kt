@@ -1253,7 +1253,12 @@ class AndroidVaultController(
      */
     fun currentCategory(): EntryListPresentation.Category? = presentation.selection().category
 
-    fun setCategory(category: EntryListPresentation.Category) {
+    /**
+     * Selects a category tab, or clears the selection with null so the projection shows everything — the
+     * state the desktop and iOS clients start in, where no chip is selected. Persisting a tab that was
+     * never chosen is what made a restored Android session show one category while it had shown all.
+     */
+    fun setCategory(category: EntryListPresentation.Category?) {
         clearFilter()
         presentation.setCategory(category)
         presentation.refreshTags(settings.getNoTagsToggle(), settings.getTagFunctionality())
