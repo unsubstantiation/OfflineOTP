@@ -105,7 +105,6 @@ import com.fairuniversal.offlineotp.View.TagsAdapter
 import com.fairuniversal.offlineotp.View.ThumbnailSelectionAdapter
 import com.fairuniversal.offlineotp.View.AutoFillable.AutoFillableTextInputEditText
 import com.fairuniversal.offlineotp.Dialogs.TagsDialog
-import com.fairuniversal.offlineotp.Activities.AboutActivity
 import com.fairuniversal.offlineotp.Activities.BaseActivity
 import com.fairuniversal.offlineotp.Activities.PanicResponderActivity
 import com.fairuniversal.offlineotp.Activities.SecureCaptureActivity
@@ -1289,15 +1288,16 @@ private class AboutHost : FragmentActivity() {
 }
 
 /**
- * Active shared About activity fixture: localized strings and generated library metadata.
+ * Active shared About page fixture: localized strings, generated library metadata, and the frame
+ * container the page is drawn into now that it is not a window of its own.
  */
-private class AboutScreenActivity(private val libJson: String) : AboutActivity() {
+private class AboutScreenActivity(private val libJson: String) : MainActivity() {
+    val container = FrameLayout(this)
     override fun getString(resId: Int): String = settingsKey(resId)
     override val resources: Resources get() = AboutLibResources(libJson)
 
-    fun create() {
-        onCreate(null)
-    }
+    fun host(): com.fairuniversal.offlineotp.Activities.AboutPageHost =
+        com.fairuniversal.offlineotp.Activities.AboutPageHost(this, container).also { it.open() }
 
     fun up(): Boolean = onSupportNavigateUp()
 
@@ -4854,41 +4854,46 @@ fun main() {
 
     check("Active Compose About version taps publish counts and ignore destroyed hosts") {
         val activity = AboutScreenActivity("{}")
-        activity.create()
-        val page = activity.contentView as com.fairuniversal.offlineotp.ui.host.AboutScreenComposeView
-        val type = AboutActivity::class.java
+        val host = activity.host()
+        val page = activity.container.getChildAt(0) as com.fairuniversal.offlineotp.ui.host.AboutScreenComposeView
+        val type = com.fairuniversal.offlineotp.Activities.AboutPageHost::class.java
         val taps = type.getDeclaredField("taps").apply { isAccessible = true }
         val lastTap = type.getDeclaredField("lastTap").apply { isAccessible = true }
         val tap = type.getDeclaredMethod("versionTap").apply { isAccessible = true }
-        taps.setInt(activity, 2)
-        lastTap.setLong(activity, System.currentTimeMillis())
-        tap.invoke(activity)
+        taps.setInt(host, 2)
+        lastTap.setLong(host, System.currentTimeMillis())
+        tap.invoke(host)
         val notice = page.javaClass.getDeclaredField("notice\$delegate").apply { isAccessible = true }
         fun message() = (notice.get(page) as androidx.compose.runtime.MutableState<String>).value
-        expect(taps.getInt(activity) == 3 && message() == "3", { "active About count missing" })
-        lastTap.setLong(activity, 0L)
-        tap.invoke(activity)
-        expect(taps.getInt(activity) == 0 && message().isEmpty(), { "slow tap retained old count" })
-        type.getDeclaredMethod("onDestroy").apply { isAccessible = true }.invoke(activity)
-        tap.invoke(activity)
+        expect(taps.getInt(host) == 3 && message() == "3", { "active About count missing" })
+        lastTap.setLong(host, 0L)
+        tap.invoke(host)
+        expect(taps.getInt(host) == 0 && message().isEmpty(), { "slow tap retained old count" })
+        host.close()
+        tap.invoke(host)
         expect(message().isEmpty(), { "destroyed About host accepted taps" })
+        expect(activity.container.childCount == 0 && !host.isOpen, { "closing left the About page on screen" })
     }
 
-    check("About activity hosts shared content and preserves generated library licenses and flavor actions") {
+    check("About page hosts shared content and preserves generated library licenses and flavor actions") {
         val json = """{"libraries":[{"name":"Example","artifactVersion":"1.2","uniqueId":"example:a","licenses":["mit"]}],"licenses":{"mit":{"name":"MIT","url":"https://example.org/license","licenseContent":"Full license text"}}}"""
-        val notices = AboutActivity.parseLibraryNotices(json)
+        val notices = com.fairuniversal.offlineotp.Activities.AboutPageHost.parseLibraryNotices(json)
         expect(notices.single().name == "Example 1.2", { "library version missing" })
         expect(notices.single().license == "MIT\n\nhttps://example.org/license\n\nFull license text", { "full license lost" })
-        expect(AboutActivity.parseLibraryNotices("{}").isEmpty(), { "empty catalog invented dependencies" })
+        expect(com.fairuniversal.offlineotp.Activities.AboutPageHost.parseLibraryNotices("{}").isEmpty(),
+            { "empty catalog invented dependencies" })
         val activity = AboutScreenActivity(json)
-        activity.create()
-        val view = activity.contentView as com.fairuniversal.offlineotp.ui.host.AboutScreenComposeView
+        val host = activity.host()
+        val view = activity.container.getChildAt(0) as com.fairuniversal.offlineotp.ui.host.AboutScreenComposeView
         expect(view.libraries == notices, { "generated metadata not passed to common UI" })
         expect(AboutFlavorLinks.extras().size == 2, { "F-Droid donations missing" })
-        val before = activity.finishes
-        expect(activity.up(), { "up refused" })
-        activity.back()
-        expect(activity.finishes == before + 2, { "navigation did not finish" })
+        host.close()
+        expect(activity.container.childCount == 0, { "closing left the About page on screen" })
+        host.open()
+        expect(activity.container.childCount == 1 && host.isOpen, { "the page did not come back" })
+        // A locked or finishing frame closes the page with it; opening again is a no-op afterwards.
+        host.close()
+        expect(activity.container.childCount == 0, { "the closed page stayed on screen" })
     }
 
     check("direct note and SSH editors preselect and validate the existing fields") {

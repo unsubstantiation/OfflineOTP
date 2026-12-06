@@ -157,6 +157,8 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
     private var composeVaultView: VaultComposeView? = null
     /** The hardware page, drawn over this frame instead of in a window of its own. */
     private var hardwarePageHost: HardwarePageHost? = null
+    /** The About page, drawn over this frame instead of in a window of its own. */
+    private var aboutPageHost: AboutPageHost? = null
     private var composeVaultGeneration: Long = -1L
     private var composeVaultAppearance: VaultAppearance? = null
 
@@ -971,6 +973,14 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
         host.open(action)
     }
 
+    /** Opens the About page over this frame; it reads this build's metadata when it opens. */
+    private fun openAboutPage() {
+        if (isFinishing()) return
+        val container = findViewById<ViewGroup>(android.R.id.content) ?: return
+        val host = aboutPageHost ?: AboutPageHost(this, container).also { aboutPageHost = it }
+        host.open()
+    }
+
     private fun launchBackupTool(action: Int) {
         if (VaultSession.getKey() == null || isFinishing()) return
         startActivityForResult(Intent(this, BackupActivity::class.java)
@@ -1471,7 +1481,7 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
                         !settings!!.getIsAppendingDateTimeToBackups()).commit()
                 if (!saved) showVaultFeedback(R.string.backup_timestamp_save_failed)
             },
-            onOpenAbout = { startActivity(Intent(this, AboutActivity::class.java)) },
+            onOpenAbout = { openAboutPage() },
             onOpenSettings = { startActivityForResult(Intent(this, SettingsActivity::class.java), Constants.INTENT_MAIN_SETTINGS) },
             // The backups row opens the page BackupActivity already is; a launch without a tool
             // action lands on its overview rather than on a picker.
@@ -2887,11 +2897,16 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
         }
     }
 
-    /** Back closes the page first; the frame keeps its own behaviour once nothing covers it. */
+    /** Back closes the page on top first; the frame keeps its own behaviour once nothing covers it. */
     override fun onBackPressed() {
-        val host = hardwarePageHost
-        if (host != null && host.isOpen) {
-            host.close()
+        val about = aboutPageHost
+        if (about != null && about.isOpen) {
+            about.close()
+            return
+        }
+        val hardware = hardwarePageHost
+        if (hardware != null && hardware.isOpen) {
+            hardware.close()
             return
         }
         super.onBackPressed()
@@ -2905,6 +2920,8 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
     override fun onDestroy() {
         hardwarePageHost?.close()
         hardwarePageHost = null
+        aboutPageHost?.close()
+        aboutPageHost = null
         clearVaultFeedbackTimer()
         dismissPendingImport()
         dismissMigrationImport()

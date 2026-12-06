@@ -33,7 +33,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
-import com.fairuniversal.offlineotp.Activities.AboutActivity
 import com.fairuniversal.offlineotp.Activities.AuthenticateActivity
 import com.fairuniversal.offlineotp.Activities.MainActivity
 import com.fairuniversal.offlineotp.Utilities.Constants
@@ -333,8 +332,8 @@ class AuthenticationFlowDeviceTest {
 
             // Another activity in front is the device equivalent of the app being backgrounded;
             // the session must not survive on the strength of the idle timer being paused.
-            val cover = DeviceTestSupport.startActivity(context, AboutActivity::class.java)
-            assertNotNull("the covering activity did not resume", DeviceTestSupport.awaitResumed<AboutActivity>())
+            val cover = DeviceTestSupport.startActivity(context, TestHostActivity::class.java)
+            assertNotNull("the covering activity did not resume", DeviceTestSupport.awaitResumed<TestHostActivity>())
             assertNull("covering the screen did not pause MainActivity",
                 DeviceTestSupport.awaitResumed<MainActivity>(timeoutMillis = 500))
             SystemClock.sleep(INACTIVITY_SECONDS * 1_000L + 700L)

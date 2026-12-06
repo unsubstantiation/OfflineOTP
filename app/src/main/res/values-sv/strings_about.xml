@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="about_activity_title">Om</string>
     <string name="about_tab_about">Om</string>
     <string name="about_tab_libraries">Bibliotek</string>
     <!-- Misc -->

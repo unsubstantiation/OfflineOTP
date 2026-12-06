@@ -22,15 +22,18 @@
 
 package com.fairuniversal.offlineotp.Activities
 
+import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.os.Bundle
-import com.fairuniversal.offlineotp.Utilities.AboutFlavorLinks
+import android.os.Handler
+import android.os.Looper
+import android.view.ViewGroup
 import com.fairuniversal.offlineotp.R
+import com.fairuniversal.offlineotp.Utilities.AboutFlavorLinks
 import com.fairuniversal.offlineotp.Utilities.Settings
 import com.fairuniversal.offlineotp.Utilities.applySpecialFeatures
 import com.fairuniversal.offlineotp.ui.AndroidAboutStrings
@@ -41,15 +44,64 @@ import com.fairuniversal.offlineotp.ui.portable.PortableLibraryNotice
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** Shared About/library presentation; Android owns generated build metadata and external intents. */
-open class AboutActivity : BaseActivity() {
+/**
+ * The About page, drawn over the vault frame instead of in a window of its own.
+ *
+ * The page body is the shared `AboutScreenComposeView`; what used to live in a second activity is
+ * the build metadata this platform reads (the generated version and the AboutLibraries JSON), the
+ * external link intents, the version-tap celebration and the special-features confirmation. All of
+ * that stays here, and the host only adds the page to the frame's content and takes it down again.
+ */
+class AboutPageHost(
+    private val activity: Activity,
+    private val container: ViewGroup
+) {
     private var closed = false
     private var confirmation: DeleteConfirmationComposeView? = null
     private var taps = 0
     private var lastTap = 0L
     private var page: AboutScreenComposeView? = null
-    private val feedbackHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private val feedbackHandler = Handler(Looper.getMainLooper())
     private var feedbackExpiry: Runnable? = null
+
+    /** Whether the page is on screen; opening it twice must not stack another copy. */
+    val isOpen: Boolean get() = page != null
+
+    /** Builds the page from this build's metadata and puts it over the frame's content. */
+    fun open() {
+        if (page != null || activity.isFinishing()) return
+        val version = try {
+            activity.getPackageManager().getPackageInfo(activity.getPackageName(), 0).versionName ?: ""
+        } catch (_: android.content.pm.PackageManager.NameNotFoundException) { "" }
+        val libraries = try {
+            activity.resources.openRawResource(R.raw.aboutlibraries).bufferedReader(Charsets.UTF_8).use {
+                parseLibraryNotices(it.readText().ifBlank { "{}" })
+            }
+        } catch (_: Exception) {
+            // Never silently substitute a generic catalog for this build's generated notices.
+            listOf(PortableLibraryNotice("Library notices unavailable",
+                "Please consult the source distribution for this build."))
+        }
+        val view = AboutScreenComposeView(activity, version, libraries, AboutFlavorLinks.extras(),
+            onOpenLink = ::openLink, onVersionTap = ::versionTap, onClose = { close() },
+            strings = AndroidAboutStrings.of(activity),
+            navigation = AndroidSharedNavigationStrings.of(activity))
+        container.addView(view, ViewGroup.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        page = view
+    }
+
+    /** Takes the page down: its confirmation, its feedback timer and the view itself. */
+    fun close() {
+        if (page == null) return
+        closed = true
+        confirmation?.dismiss()
+        confirmation = null
+        clearFeedback()
+        page?.close()
+        page?.let { container.removeView(it) }
+        page = null
+    }
 
     private fun clearFeedback() {
         feedbackExpiry?.let { feedbackHandler.removeCallbacks(it) }
@@ -57,7 +109,7 @@ open class AboutActivity : BaseActivity() {
     }
 
     private fun showFeedback(message: String) {
-        if (closed || isFinishing()) return
+        if (closed || activity.isFinishing()) return
         val host = page ?: return
         clearFeedback()
         val revision = host.showNotice(message)
@@ -66,40 +118,21 @@ open class AboutActivity : BaseActivity() {
         feedbackHandler.postDelayed(expiry, 5000L)
     }
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        setTitle(R.string.about_activity_title)
-        val version = try { getPackageManager().getPackageInfo(getPackageName(), 0).versionName ?: "" }
-            catch (_: android.content.pm.PackageManager.NameNotFoundException) { "" }
-        val libraries = try {
-            resources.openRawResource(R.raw.aboutlibraries).bufferedReader(Charsets.UTF_8).use {
-                parseLibraryNotices(it.readText().ifBlank { "{}" })
-            }
-        } catch (_: Exception) {
-            // Never silently substitute a generic catalog for this build's generated notices.
-            listOf(PortableLibraryNotice("Library notices unavailable", "Please consult the source distribution for this build."))
-        }
-        val host = AboutScreenComposeView(this, version, libraries, AboutFlavorLinks.extras(),
-            onOpenLink = ::openLink, onVersionTap = ::versionTap, onClose = { finish() },
-            strings = AndroidAboutStrings.of(this),
-            navigation = AndroidSharedNavigationStrings.of(this))
-        page = host
-        setContentView(host)
-    }
-
+    /** Opens a link in whatever handles it, or copies it when this device has nothing that does. */
     private fun openLink(url: String): Boolean {
-        if (closed || isFinishing()) return false
-        try { startActivity(Intent(Intent.ACTION_VIEW).apply { data = Uri.parse(url) }) }
+        if (closed || activity.isFinishing()) return false
+        try { activity.startActivity(Intent(Intent.ACTION_VIEW).apply { data = Uri.parse(url) }) }
         catch (_: ActivityNotFoundException) {
-            val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return false
-            clipboard.setPrimaryClip(ClipData.newPlainText(getString(R.string.app_name), url))
-            showFeedback(getString(R.string.about_toast_copied_to_clipboard))
+            val clipboard = activity.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                ?: return false
+            clipboard.setPrimaryClip(ClipData.newPlainText(activity.getString(R.string.app_name), url))
+            showFeedback(activity.getString(R.string.about_toast_copied_to_clipboard))
         }
         return true
     }
 
     private fun versionTap() {
-        if (closed || isFinishing()) return
+        if (closed || activity.isFinishing()) return
         val now = System.currentTimeMillis()
         taps = if (now - lastTap < 500) taps + 1 else 0
         lastTap = now
@@ -107,8 +140,8 @@ open class AboutActivity : BaseActivity() {
         page?.showNotice("")
         if (taps == 7) {
             taps = 0
-            if (Settings(this).getSpecialFeatures()) {
-                showFeedback(getString(R.string.about_toast_special_features_enabled))
+            if (Settings(activity).getSpecialFeatures()) {
+                showFeedback(activity.getString(R.string.about_toast_special_features_enabled))
             } else showSpecialFeatures()
         } else if (taps >= 3) showFeedback(taps.toString())
     }
@@ -116,14 +149,16 @@ open class AboutActivity : BaseActivity() {
     private fun showSpecialFeatures() {
         if (confirmation != null) return
         lateinit var prompt: DeleteConfirmationComposeView
-        prompt = DeleteConfirmationComposeView(this, getString(R.string.about_title_special_features),
-            getString(R.string.about_dialog_special_features), getString(android.R.string.ok),
-            getString(android.R.string.cancel), onConfirm = {
+        prompt = DeleteConfirmationComposeView(activity,
+            activity.getString(R.string.about_title_special_features),
+            activity.getString(R.string.about_dialog_special_features),
+            activity.getString(android.R.string.ok),
+            activity.getString(android.R.string.cancel), onConfirm = {
                 if (confirmation === prompt) {
                     confirmation = null
                     prompt.dismiss()
-                    if (Settings(this).applySpecialFeatures(this, true))
-                        showFeedback(getString(R.string.about_toast_special_features))
+                    if (Settings(activity).applySpecialFeatures(activity, true))
+                        showFeedback(activity.getString(R.string.about_toast_special_features))
                 }
             }, onDismiss = {
                 if (confirmation === prompt) { confirmation = null; prompt.dismiss() }
@@ -132,19 +167,6 @@ open class AboutActivity : BaseActivity() {
         prompt.setOnDismissListener { if (confirmation === prompt) confirmation = null }
         prompt.show()
     }
-
-    override fun onDestroy() {
-        closed = true
-        confirmation?.dismiss()
-        confirmation = null
-        clearFeedback()
-        page?.close()
-        page = null
-        super.onDestroy()
-    }
-
-    override fun onSupportNavigateUp(): Boolean { finish(); return true }
-    override fun onBackPressed() { finish(); super.onBackPressed() }
 
     companion object {
         /** AboutLibraries JSON is build-generated: retain versions, URLs and full license text. */

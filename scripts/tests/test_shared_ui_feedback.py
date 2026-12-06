@@ -501,7 +501,7 @@ class SharedUiFeedbackTest(unittest.TestCase):
         for key in ("authentication", "encryption"):
             self.assertIn(f'PortableToolItem("{key}"', settings)
         self.assertIn("pendingMigrationImport !== pending", main)
-        about = (base / "AboutActivity.kt").read_text()
+        about = (base / "AboutPageHost.kt").read_text()
         self.assertIn("AboutScreenComposeView(", about)
         for field in ("artifactVersion", "licenseContent", "website"):
             self.assertIn(field, about)
@@ -743,12 +743,14 @@ class SharedUiFeedbackTest(unittest.TestCase):
         self.assertIn("Toast.makeText(getBaseContext(), R.string.toast_auth_failed_fatal", main)
 
     def test_about_feedback_uses_shared_page_and_cleans_up(self):
-        about = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/AboutActivity.kt").read_text()
+        about = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/AboutPageHost.kt").read_text()
         self.assertNotIn("Toast.makeText", about)
         self.assertIn("Runnable { host.dismissNotice(revision) }", about)
-        destruction = about.split("override fun onDestroy()", 1)[1]
+        # The page leaves with the frame now: close() is the destruction path the activity had.
+        destruction = about.split("fun close() {", 1)[1].split("private fun clearFeedback", 1)[0]
         self.assertIn("clearFeedback()", destruction)
         self.assertIn("page?.close()", destruction)
+        self.assertIn("container.removeView(it)", destruction)
 
     def test_recoverable_biometric_authentication_feedback_is_shared(self):
         auth = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/AuthenticateActivity.kt").read_text()

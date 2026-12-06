@@ -30,8 +30,8 @@ class AboutSectionTest(unittest.TestCase):
         self.assertIn(WEBSITE + " and " + RELEASES, strings.replace("\n", ""))
 
     def test_android_uses_shared_catalog_page_not_legacy_fragments(self):
-        activity = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/AboutActivity.kt").read_text()
-        self.assertIn("AboutScreenComposeView(this, version, libraries, AboutFlavorLinks.extras()", activity)
+        activity = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/AboutPageHost.kt").read_text()
+        self.assertIn("AboutScreenComposeView(activity, version, libraries, AboutFlavorLinks.extras()", activity)
         self.assertNotIn("AboutFragment", activity)
         dialog = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/AboutDialog.kt").read_text()
         self.assertIn("AboutInfo.links", dialog)
@@ -90,6 +90,25 @@ class AboutSectionTest(unittest.TestCase):
         self.assertIn(RELEASES, readme)
         self.assertIn("About", readme)
 
+
+    def test_the_about_page_is_a_frame_overlay_not_a_window(self):
+        """About was the second page to leave its own activity; the frame draws it now."""
+        main = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/MainActivity.kt").read_text()
+        host = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/AboutPageHost.kt").read_text()
+        self.assertFalse(LAYOUT.parent.parent.joinpath("kotlin/com/fairuniversal/offlineotp/Activities/AboutActivity.kt").exists(),
+                         "the About activity must not come back beside the page the frame draws")
+        self.assertNotIn("AboutActivity", main)
+        self.assertIn("private var aboutPageHost: AboutPageHost? = null", main)
+        self.assertIn("onOpenAbout = { openAboutPage() }", main)
+        self.assertIn("AboutPageHost(this, container)", main)
+        self.assertIn("aboutPageHost?.close()", main)
+        self.assertNotIn("AboutActivity", (ROOT / "app/src/main/AndroidManifest.xml").read_text())
+        # The host draws the page over the frame's content; it never opens a window of its own.
+        self.assertIn("fun open()", host)
+        self.assertIn("container.addView(view", host)
+        self.assertIn("container.removeView(it)", host)
+        self.assertNotIn("setContentView(", host)
+        self.assertNotIn("class AboutPageHost", host.replace("class AboutPageHost(", ""))
 
 if __name__ == "__main__":
     unittest.main()

@@ -22,9 +22,9 @@ class BuildVersionTest(unittest.TestCase):
         self.assertIn("versionCode = rootProject.ext.buildDateVersionCode", app)
         self.assertNotIn("versionNameSuffix", app)
         self.assertNotIn('versionName "0.9.0.1"', app)
-        about = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/AboutActivity.kt").read_text()
-        self.assertIn("getPackageInfo(getPackageName(), 0).versionName", about)
-        self.assertIn("AboutScreenComposeView(this, version, libraries", about)
+        about = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/AboutPageHost.kt").read_text()
+        self.assertIn("getPackageInfo(activity.getPackageName(), 0).versionName", about)
+        self.assertIn("AboutScreenComposeView(activity, version, libraries", about)
 
     def test_timestamp_is_build_time_akst_with_reproducible_override(self):
         script = (ROOT / "gradle/build-version.gradle").read_text()

@@ -203,7 +203,7 @@ CORE_SOURCES=(
 # the Play flavor differs only by having no extras and is pinned by
 # the Python source guards instead.
 APP_SOURCES=(
-    "$KOTLIN_APP/Activities/AboutActivity.kt"
+    "$KOTLIN_APP/Activities/AboutPageHost.kt"
     "$KOTLIN_APP/Activities/AuthenticateActivity.kt"
     "$KOTLIN_APP/Activities/BackgroundTaskActivity.kt"
     "$KOTLIN_APP/Activities/BackupActivity.kt"
