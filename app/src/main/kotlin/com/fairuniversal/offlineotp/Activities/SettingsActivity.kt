@@ -24,6 +24,7 @@ import com.fairuniversal.offlineotp.Tasks.ChangeEncryptionTask
 import com.fairuniversal.offlineotp.Utilities.BackupHelper
 import com.fairuniversal.offlineotp.Utilities.Constants
 import com.fairuniversal.offlineotp.Utilities.Constants.AuthMethod
+import com.fairuniversal.offlineotp.ui.vault.HardwarePageAction
 import com.fairuniversal.offlineotp.Utilities.Constants.EncryptionType
 import com.fairuniversal.offlineotp.Utilities.DatabaseHelper
 import com.fairuniversal.offlineotp.Utilities.EncryptionHelper
@@ -267,6 +268,16 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
         if (savedInstanceState == null) launchRequestedVaultTool()
     }
 
+    /**
+     * Opens the hardware page on [action]. The page re-checks the session and the key before it acts,
+     * which is why nothing about the hardware state is cached here.
+     */
+    private fun openHardwarePage(action: String) {
+        if (isFinishing() || !VaultSession.isCurrent(overviewGeneration)) return
+        startActivity(Intent(this, HardwareKeyActivity::class.java)
+            .putExtra(Constants.EXTRA_HARDWARE_PAGE_ACTION, action))
+    }
+
     private fun overviewSessionReady(): Boolean = VaultSession.isCurrent(overviewGeneration) &&
         encryptionKey != null && VaultSession.getKey() === encryptionKey && !isFinishing()
 
@@ -319,6 +330,13 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
         items["storage"] = PortableToolItem("storage", getString(R.string.settings_title_storage_location))
         items["exportPreferences"] = PortableToolItem("exportPreferences", getString(R.string.settings_title_preferences_export))
         items["importPreferences"] = PortableToolItem("importPreferences", getString(R.string.settings_title_preferences_import))
+        // The same four commands the tools bar offers, on the page the other builds call settings.
+        // They open `HardwareKeyActivity` on the action it already answers; nothing about the key
+        // protocol, the PIN or the account list moves into this activity.
+        items["hardwareOath"] = PortableToolItem("hardwareOath", getString(R.string.hardware_list))
+        items["hardwareSeedCopy"] = PortableToolItem("hardwareSeedCopy", getString(R.string.hardware_copy))
+        items["hardwareEnroll"] = PortableToolItem("hardwareEnroll", getString(R.string.hardware_enroll))
+        items["hardwareRemove"] = PortableToolItem("hardwareRemove", getString(R.string.hardware_remove))
         items["specialFeatures"] = PortableToolItem("specialFeatures", getString(R.string.settings_title_special_features))
         items["resetKeyStore"] = PortableToolItem("resetKeyStore", getString(R.string.settings_title_clear_keystore),
             enabled = s.getSpecialFeatures())
@@ -340,6 +358,7 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
     /** The Android words for one section of the settings page; the sections themselves are the body's. */
     private fun settingsSectionTitle(section: String): String = when (section) {
         VaultSurfaceCatalogue.SECURITY -> getString(R.string.settings_category_title_security)
+        VaultSurfaceCatalogue.HARDWARE -> getString(R.string.hardware_title)
         VaultSurfaceCatalogue.APPEARANCE -> getString(R.string.settings_category_title_ui)
         VaultSurfaceCatalogue.BACKUP_POLICY -> getString(R.string.settings_category_title_backup)
         VaultSurfaceCatalogue.SPECIAL -> getString(R.string.about_title_special_features)
@@ -372,6 +391,10 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
             "authentication" -> showSharedAuthentication()
             "encryption" -> showSharedEncryption()
             "biometricUnlock" -> showSharedBiometricSelection()
+            "hardwareOath" -> openHardwarePage(HardwarePageAction.LIST)
+            "hardwareSeedCopy" -> openHardwarePage(HardwarePageAction.COPY)
+            "hardwareEnroll" -> openHardwarePage(HardwarePageAction.ENROLL)
+            "hardwareRemove" -> openHardwarePage(HardwarePageAction.REMOVE)
             "specialFeatures" -> showSharedSpecialFeatures()
             "resetKeyStore" -> showSharedKeyStoreReset()
             "separateBackupPassword" -> showSharedSeparateBackupPassword()

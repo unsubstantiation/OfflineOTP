@@ -202,9 +202,14 @@ class TheHostsResolveTheStringsTest(unittest.TestCase):
         self.assertIn("strings = emailStrings", view)
 
     def test_the_password_host_view_forwards_them(self):
+        # Per class, not per file: the host file grows hosts for other forms and a file-wide count
+        # then measures the neighbours instead of these two views.
         hosts = HOST_VIEWS.read_text(encoding="utf-8")
-        self.assertEqual(2, hosts.count("private val strings: EmailDialogStrings = EmailDialogStrings()"))
-        self.assertEqual(2, hosts.count("strings = strings,"))
+        for view in ("EmailSettingsComposeView", "EmailPasswordComposeView"):
+            block = hosts[hosts.index("class %s(" % view):]
+            block = block[:block.index("\n}\n")]
+            self.assertIn("private val strings: EmailDialogStrings = EmailDialogStrings()", block, view)
+            self.assertIn("strings = strings,", block, view)
 
     def test_the_settings_wrapper_forwards_it_too(self):
         wrapper = (UI_WRAPPERS / "EmailSettingsDialog.kt").read_text(encoding="utf-8")

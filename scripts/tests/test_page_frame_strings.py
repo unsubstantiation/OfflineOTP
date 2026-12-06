@@ -61,8 +61,11 @@ class NavigationStringsTest(unittest.TestCase):
             self.assertIn("private val navigation: SharedNavigationStrings", block, view)
         # The body owns the frame now, so each page hands it the host's words instead of drawing
         # the navigation itself.
-        self.assertEqual(2, hosts.count("navigation = navigation"))
+        self.assertEqual(3, hosts.count("navigation = navigation"))
+        # No host draws the frame itself, and none spells the Back word: the shared page composables
+        # own both, so a translated page cannot end up under an English button.
         self.assertNotIn("SharedPageNavigation(", hosts)
+        self.assertNotIn('text = "Back"', hosts)
 
 
 class SetupStringsTest(unittest.TestCase):

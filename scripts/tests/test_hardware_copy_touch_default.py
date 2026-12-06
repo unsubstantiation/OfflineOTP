@@ -35,7 +35,7 @@ class HardwareCopyTouchDefaultGuardTest(unittest.TestCase):
 
     def test_the_phone_starts_from_it_and_does_not_override_it(self):
         # The page shows the checkbox label, so its initial state is the shared default.
-        self.assertIn("requireTouchLabel = getString(R.string.hardware_require_touch)", self.page)
+        self.assertIn("requireTouchLabel = activity.getString(R.string.hardware_require_touch)", self.page)
         self.assertNotIn("initialRequireTouch", self.page)
         # The ComposeView's non-checkbox fallback used to hardcode `false`.
         self.assertIn("requireTouch: Boolean = com.fairuniversal.offlineotp.ui.vault.DEFAULT_HARDWARE_COPY_REQUIRE_TOUCH",
@@ -52,9 +52,16 @@ class HardwareCopyTouchDefaultGuardTest(unittest.TestCase):
 
     def test_the_apple_picker_keeps_the_same_default(self):
         swift = SWIFT_HOST.read_text()
-        self.assertIn('draft["hardwareSeedTouch"] ?? "true"', swift)
+        # The row itself is the contract's now, and its default is the summary's; the host resets the
+        # draft to true when it opens the picker and reads "false" as the only way to opt out.
         self.assertIn('draft["hardwareSeedTouch"] = "true"', swift)
         self.assertIn('draft["hardwareSeedTouch"] != "false"', swift)
+        self.assertIn("summary.copyTouch = draft[\"hardwareSeedTouch\"] != \"false\"", swift)
+        surfaces = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/"
+                           "VaultHardwareSurfaces.kt").read_text()
+        self.assertIn("var copyTouch: Boolean = true", (ROOT / "ui-contract/src/commonMain/kotlin/"
+            "com/fairuniversal/offlineotp/ui/portable/PortableHardwareSummary.kt").read_text())
+        self.assertIn("value = summary.copyTouch.toString(), kind = PortableRow.KIND_TOGGLE", surfaces)
 
 
 if __name__ == "__main__":

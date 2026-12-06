@@ -46,6 +46,15 @@ import com.fairuniversal.offlineotp.ui.theme.ForestType
  *
  * [onSubmit] hands the password to a host adapter. Authentication, rate limiting, key derivation
  * and session authority remain outside this module; [error] is supplied by that adapter.
+ *
+ * A host whose OS needs to own the input widget — Android's field carries autofill hints, the
+ * accessibility flags and the platform password transformation — passes [credentialInput] instead
+ * of letting this screen draw a field. The slot is a *capability* adapter: the host's widget keeps
+ * its value, this screen never reads it, and the unlock button calls [onSubmit] with an empty
+ * string because the password never left the host. [title] and [message] are the same seam for the
+ * one line of context a host knows, such as which authentication this is; the layout, the order of
+ * the actions and every other word stay here. Android used to render a second, bare unlock screen
+ * (`SharedAuthenticationScreen`) and this replaced it.
  */
 @Composable
 fun SharedUnlockScreen(
@@ -60,18 +69,34 @@ fun SharedUnlockScreen(
     creating: Boolean = false,
     onCreate: (String, String) -> Unit = { _, _ -> },
     onRestore: (() -> Unit)? = null,
-    onSecurityKeyUnlock: (() -> Unit)? = null
+    onSecurityKeyUnlock: (() -> Unit)? = null,
+    title: String = strings.appTitle,
+    message: String? = null,
+    credentialInput: (@Composable () -> Unit)? = null,
+    hostCanSubmit: Boolean = true,
+    onBiometric: (() -> Unit)? = null,
+    biometricLabel: String? = null
 ) {
     var password by remember(creating) { mutableStateOf("") }
     var confirmation by remember(creating) { mutableStateOf("") }
-    val canSubmit = !busy && password.isNotEmpty() && (!creating || confirmation == password)
+    val hostField = credentialInput
+    val canSubmit = if (hostField != null) {
+        !busy && hostCanSubmit
+    } else {
+        !busy && password.isNotEmpty() && (!creating || confirmation == password)
+    }
     val submitPassword = {
-        if (!busy && password.isNotEmpty() && (!creating || confirmation == password)) {
-            val submitted = password
-            val confirmed = confirmation
-            password = ""
-            confirmation = ""
-            if (creating) onCreate(submitted, confirmed) else onSubmit(submitted)
+        if (canSubmit) {
+            if (hostField != null) {
+                // The host owns the field; the empty argument says so rather than looking like input.
+                onSubmit("")
+            } else {
+                val submitted = password
+                val confirmed = confirmation
+                password = ""
+                confirmation = ""
+                if (creating) onCreate(submitted, confirmed) else onSubmit(submitted)
+            }
         }
     }
     val buttonColors = ButtonDefaults.buttonColors(
@@ -90,8 +115,11 @@ fun SharedUnlockScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text(text = strings.appTitle, style = ForestType.title, color = ForestPalette.textPrimary)
-            OutlinedTextField(
+            Text(text = title, style = ForestType.title, color = ForestPalette.textPrimary)
+            if (message != null) {
+                Text(text = message, style = ForestType.body, color = ForestPalette.textSecondary)
+            }
+            if (hostField != null) hostField() else OutlinedTextField(
                 value = password,
                 enabled = !busy,
                 onValueChange = { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) password = it },
@@ -108,7 +136,7 @@ fun SharedUnlockScreen(
                 visualTransformation = PasswordVisualTransformation(),
                 shape = RoundedCornerShape(12.dp)
             )
-            if (creating) {
+            if (creating && hostField == null) {
                 Text(text = strings.createNote,
                     style = ForestType.body, color = ForestPalette.textSecondary)
                 OutlinedTextField(
@@ -151,6 +179,10 @@ fun SharedUnlockScreen(
                 modifier = Modifier.fillMaxWidth(), colors = buttonColors, enabled = !busy,
                 onClick = { password = ""; confirmation = ""; onSecurityKeyUnlock() }
             ) { Text(text = strings.securityKeyUnlockAction) }
+            if (!creating && onBiometric != null && biometricLabel != null) Button(
+                modifier = Modifier.fillMaxWidth(), colors = buttonColors, enabled = !busy,
+                onClick = { password = ""; confirmation = ""; onBiometric() }
+            ) { Text(text = biometricLabel) }
             if (!creating && onHardwareUnlock != null) Button(
                 modifier = Modifier.fillMaxWidth(),
                 colors = buttonColors,

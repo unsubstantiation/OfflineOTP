@@ -68,7 +68,7 @@ class AccountNameGuardTest(unittest.TestCase):
 
     def test_the_android_page_delegates_and_no_longer_spells_it(self):
         self.assertIn("import com.fairuniversal.offlineotp.domain.AccountName", self.android)
-        self.assertIn("AccountName.of(issuer, account, getString(R.string.hardware_unnamed))", self.android)
+        self.assertIn("AccountName.of(issuer, account, activity.getString(R.string.hardware_unnamed))", self.android)
         self.assertNotIn('joinToString(" / ")', self.android)
         self.assertNotIn(".take(256)", self.android)
 
@@ -122,7 +122,8 @@ class AccountNameGuardTest(unittest.TestCase):
         self.assertIn('type: entry.kind?.rawValue ?? "",', swift,
                       "the Apple picker stopped naming the type the key will hold")
         self.assertIn('private static let hardwareUnnamedAccount = "Unnamed account"', swift)
-        self.assertEqual(2, swift.count("hardwareCopyName(entry)"),
+        # One picker row and one selected-account line, both through the shared naming helper.
+        self.assertEqual(2, swift.count("hardwareCopyName(entry)") + swift.count("hardwareCopyName($0)"),
                          "a seed-export row joins the name itself again")
         self.assertNotIn('entry.issuer + " — " + entry.label', swift)
         # The Apple host's copy for a nameless entry is the phone's `hardware_unnamed` resource.

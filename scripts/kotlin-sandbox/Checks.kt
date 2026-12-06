@@ -1309,7 +1309,8 @@ private class AboutScreenActivity(private val libJson: String) : AboutActivity()
 /** Exercises the Android controller through its actual shared Compose host, not hidden Views. */
 private class HardwarePageFixture : AutoCloseable {
     val activity = com.fairuniversal.offlineotp.Activities.HardwareKeyActivity()
-    private val type = activity.javaClass
+    private val controller: com.fairuniversal.offlineotp.Activities.HardwarePageController
+    private val type: Class<*>
     val discovery: HardwareKeyDiscovery
     val page: com.fairuniversal.offlineotp.ui.host.HardwareKeysComposeView
     val handler: Handler
@@ -1317,21 +1318,26 @@ private class HardwarePageFixture : AutoCloseable {
         Handler.posted.clear()
         VaultSession.open(SecretKeySpec(ByteArray(16) { 75 }, "AES"))
         val generation = VaultSession.generation()
-        discovery = HardwareKeyDiscovery(activity) { VaultSession.isCurrent(generation) }
-        set("generation", generation); set("discovery", discovery)
         page = com.fairuniversal.offlineotp.ui.host.HardwareKeysComposeView(activity, ::dispatch)
-        set("hardwarePage", page)
-        handler = type.getDeclaredField("handler").apply { isAccessible = true }.get(activity) as Handler
+        // The activity is only the context now: the page's state and commands live on the
+        // controller the vault frame will own, so the fixture drives that object directly.
+        controller = com.fairuniversal.offlineotp.Activities.HardwarePageController(
+            activity, { activity.settings }, generation)
+        controller.attach(page)
+        discovery = HardwareKeyDiscovery(activity) { VaultSession.isCurrent(generation) }
+        type = controller.javaClass
+        set("discovery", discovery)
+        handler = type.getDeclaredField("handler").apply { isAccessible = true }.get(controller) as Handler
         publish()
     }
-    fun set(name: String, value: Any) { type.getDeclaredField(name).apply { isAccessible = true }.set(activity, value) }
-    fun publish() { type.getDeclaredMethod("publishHardwarePage").apply { isAccessible = true }.invoke(activity) }
-    fun clear() { type.getDeclaredMethod("clearSensitiveUi").apply { isAccessible = true }.invoke(activity) }
+    fun set(name: String, value: Any) { type.getDeclaredField(name).apply { isAccessible = true }.set(controller, value) }
+    fun publish() { type.getDeclaredMethod("publishHardwarePage").apply { isAccessible = true }.invoke(controller) }
+    fun clear() { type.getDeclaredMethod("clearSensitiveUi").apply { isAccessible = true }.invoke(controller) }
     fun render(accounts: HardwareOathClient.Accounts) {
-        type.getDeclaredMethod("renderAccounts", HardwareOathClient.Accounts::class.java).apply { isAccessible = true }.invoke(activity, accounts)
+        type.getDeclaredMethod("renderAccounts", HardwareOathClient.Accounts::class.java).apply { isAccessible = true }.invoke(controller, accounts)
     }
     fun dispatch(key: String, pin: CharArray) {
-        type.getDeclaredMethod("dispatchHardwarePageAction", String::class.java, CharArray::class.java).apply { isAccessible = true }.invoke(activity, key, pin)
+        type.getDeclaredMethod("dispatch", String::class.java, CharArray::class.java).apply { isAccessible = true }.invoke(controller, key, pin)
     }
     @Suppress("UNCHECKED_CAST")
     fun items(): List<com.fairuniversal.offlineotp.ui.portable.PortableToolItem> =
@@ -1343,11 +1349,20 @@ private class HardwarePageFixture : AutoCloseable {
     fun status(): String = (page.javaClass.getDeclaredField("status\$delegate").apply { isAccessible = true }.get(page)
         as androidx.compose.runtime.MutableState<String>).value
     fun feedback(resource: Int) {
-        type.getDeclaredMethod("showHardwareStatus", Int::class.javaPrimitiveType).apply { isAccessible = true }.invoke(activity, resource)
+        type.getDeclaredMethod("showHardwareStatus", Int::class.javaPrimitiveType).apply { isAccessible = true }.invoke(controller, resource)
     }
+    /** The account list's revision and the HOTP consent, read where the activity used to hold them. */
+    fun revision(): Int = type.getDeclaredField("listRevision").apply { isAccessible = true }.getInt(controller)
+    fun confirmHotp(deviceId: String, account: HardwareOathClient.Account, revision: Int, pin: CharArray) {
+        type.getDeclaredMethod("confirmHotp", String::class.java, HardwareOathClient.Account::class.java,
+            Int::class.javaPrimitiveType, CharArray::class.java)
+            .apply { isAccessible = true }.invoke(controller, deviceId, account, revision, pin)
+    }
+    /** The prompts the controller owns; the fixture reads them where the activity used to hold them. */
+    val dialog: com.fairuniversal.offlineotp.ui.host.ComposeDialogHost? get() = controller.dialog
+    val composeDialog: com.fairuniversal.offlineotp.ui.host.ComposeDialogHost? get() = controller.composeDialog
     override fun close() { clear(); page.close(); discovery.close(); VaultSession.lock(); Handler.posted.clear() }
 }
-
 fun main() {
     val keySha1 = ascii("12345678901234567890")
     val keySha256 = ascii("12345678901234567890123456789012")
@@ -6645,9 +6660,11 @@ fun main() {
 
     check("hardware account pickers sanitize directional and control characters") {
         val activity = com.fairuniversal.offlineotp.Activities.HardwareKeyActivity()
-        val name = activity.javaClass.getDeclaredMethod("displayName", String::class.java, String::class.java)
+        val page = com.fairuniversal.offlineotp.Activities.HardwarePageController(
+            activity, { activity.settings }, VaultSession.generation())
+        val name = page.javaClass.getDeclaredMethod("displayName", String::class.java, String::class.java)
         name.isAccessible = true
-        val result = name.invoke(activity, "Example\u202e", "alice\n\u200fbob") as String
+        val result = name.invoke(page, "Example\u202e", "alice\n\u200fbob") as String
         // The join, the character set and the bound come from `domain.AccountName`, which removes an
         // invisible format character (a bidi override is not a word break) and turns a line separator
         // into a space. This pins both the result and the property.
@@ -6655,7 +6672,7 @@ fun main() {
         expect(result.none {
             it.isISOControl() || it == '\u2028' || it == '\u2029' || Character.getType(it) == Character.FORMAT.toInt()
         }, { "unsafe label characters survived sanitizing" })
-        expect((name.invoke(activity, "", "") as String).isNotEmpty(), { "blank labels were not named" })
+        expect((name.invoke(page, "", "") as String).isNotEmpty(), { "blank labels were not named" })
     }
 
     check("hardware TOTP display rechecks clock rollback and does not copy a stale code") {
@@ -6671,7 +6688,7 @@ fun main() {
             now = 1_500L; val pin = "fresh".toCharArray(); fixture.select("account", pin)
             expect(pin.all { it == '\u0000' }, { "shared page retained submitted password" })
             expect(com.yubico.yubikit.android.YubiKitManager.usbCallback != null, { "stale display copied cached code instead of recalculating" })
-            fixture.activity.dialog!!.dismiss()
+            fixture.dialog!!.dismiss()
             now = 999L; fixture.render(accounts); expect(!codeShown(), { "code shown before validity" })
             now = 2_000L; fixture.render(accounts); expect(!codeShown(), { "code shown at expiry" })
         }
@@ -6683,13 +6700,13 @@ fun main() {
             fixture.render(HardwareOathClient.Accounts("fake-device", listOf(HardwareOathClient.Account(credential, "123456", Long.MAX_VALUE))))
             expect(fixture.items().any { it.label.contains("123456") }, { "cached HOTP omitted" })
             fixture.select("next", "fresh".toCharArray())
-            val confirmation = fixture.activity.composeDialog ?: throw AssertionError("missing HOTP consent")
+            val confirmation = fixture.composeDialog ?: throw AssertionError("missing HOTP consent")
             val confirm = confirmation.javaClass.getDeclaredField("onConfirm").apply { isAccessible = true }.get(confirmation) as () -> Unit
             confirm()
             expect(fixture.items().none { it.label.contains("123456") }, { "old HOTP survived a new calculation" })
-            val progress = fixture.activity.dialog as? com.fairuniversal.offlineotp.ui.host.BusyProgressComposeView ?: throw AssertionError("missing cancellable progress")
+            val progress = fixture.dialog as? com.fairuniversal.offlineotp.ui.host.BusyProgressComposeView ?: throw AssertionError("missing cancellable progress")
             expect(progress.cancelLabel != null, { "progress lost cancellation" }); progress.dismiss()
-            expect(fixture.activity.dialog == null && fixture.status() == fixture.activity.getString(R.string.hardware_hotp_uncertain), { "cancelled HOTP lost uncertainty feedback" })
+            expect(fixture.dialog == null && fixture.status() == fixture.activity.getString(R.string.hardware_hotp_uncertain), { "cancelled HOTP lost uncertainty feedback" })
             expect(com.yubico.yubikit.android.YubiKitManager.usbCallback == null, { "cancel left discovery running" })
         }
     }
@@ -6699,16 +6716,16 @@ fun main() {
             val account = HardwareOathClient.Account(com.yubico.yubikit.oath.Credential(byteArrayOf(4)), "123456", Long.MAX_VALUE)
             val accounts = HardwareOathClient.Accounts("fake-device", listOf(account)); fixture.render(accounts)
             fixture.select("delete")
-            val confirmation = fixture.activity.composeDialog ?: throw AssertionError("missing shared deletion confirmation")
+            val confirmation = fixture.composeDialog ?: throw AssertionError("missing shared deletion confirmation")
             @Suppress("UNCHECKED_CAST")
             val confirm = confirmation.javaClass.getDeclaredField("onConfirm").apply { isAccessible = true }.get(confirmation) as (CharArray) -> Unit
             val pin = "fresh".toCharArray(); confirm(pin)
             expect(fixture.items().none { ':' in it.key }, { "deletion retained stale accounts" })
-            fixture.activity.dialog!!.dismiss()
+            fixture.dialog!!.dismiss()
             expect(fixture.status() == fixture.activity.getString(R.string.hardware_delete_uncertain), { "cancelled deletion lost uncertainty feedback" })
             expect(pin.all { it == '\u0000' }, { "cancelled deletion retained password" })
             fixture.render(accounts); val stale = charArrayOf('x'); confirm(stale)
-            expect(stale.all { it == '\u0000' } && fixture.activity.dialog == null, { "stale deletion started hardware operation or retained password" })
+            expect(stale.all { it == '\u0000' } && fixture.dialog == null, { "stale deletion started hardware operation or retained password" })
         }
     }
 
@@ -6717,25 +6734,25 @@ fun main() {
             val account = HardwareOathClient.Account(com.yubico.yubikit.oath.Credential("old".toByteArray()), null, 0)
             val accounts = HardwareOathClient.Accounts("fake-device", listOf(account)); fixture.render(accounts)
             fixture.select("rename")
-            val confirmation = fixture.activity.composeDialog ?: throw AssertionError("missing shared rename dialog")
+            val confirmation = fixture.composeDialog ?: throw AssertionError("missing shared rename dialog")
             @Suppress("UNCHECKED_CAST")
             val confirm = confirmation.javaClass.getDeclaredField("onConfirm").apply { isAccessible = true }.get(confirmation) as (CharArray, String, String) -> Unit
             val invalid = charArrayOf('x'); confirm(invalid, "bad:issuer", "new")
-            expect(invalid.all { it == '\u0000' } && fixture.activity.dialog == null, { "invalid rename started operation or retained password" })
+            expect(invalid.all { it == '\u0000' } && fixture.dialog == null, { "invalid rename started operation or retained password" })
             expect(fixture.status() == fixture.activity.getString(R.string.hardware_rename_invalid), { "invalid rename lost feedback" })
             val late = charArrayOf('x'); confirm(late, "issuer", "new")
-            expect(late.all { it == '\u0000' } && fixture.activity.dialog == null, { "dismissed rename prompt retained authority" })
+            expect(late.all { it == '\u0000' } && fixture.dialog == null, { "dismissed rename prompt retained authority" })
             fixture.select("rename")
-            val replacement = fixture.activity.composeDialog ?: throw AssertionError("missing replacement rename form")
+            val replacement = fixture.composeDialog ?: throw AssertionError("missing replacement rename form")
             @Suppress("UNCHECKED_CAST")
             val retry = replacement.javaClass.getDeclaredField("onConfirm").apply { isAccessible = true }.get(replacement) as (CharArray, String, String) -> Unit
             val pin = "fresh".toCharArray(); retry(pin, "issuer", "new")
             expect(fixture.items().none { ':' in it.key }, { "rename retained stale account selection" })
-            fixture.activity.dialog!!.dismiss()
+            fixture.dialog!!.dismiss()
             expect(pin.all { it == '\u0000' }, { "cancelled rename retained password" })
             expect(fixture.status() == fixture.activity.getString(R.string.hardware_rename_uncertain), { "cancelled rename lost uncertainty feedback" })
             fixture.render(accounts); val stale = charArrayOf('x'); confirm(stale, "issuer", "new")
-            expect(stale.all { it == '\u0000' } && fixture.activity.dialog == null, { "stale rename started hardware operation" })
+            expect(stale.all { it == '\u0000' } && fixture.dialog == null, { "stale rename started hardware operation" })
         }
     }
 
@@ -6744,15 +6761,15 @@ fun main() {
             val account = HardwareOathClient.Account(com.yubico.yubikit.oath.Credential(byteArrayOf(1)), null, 0)
             fixture.render(HardwareOathClient.Accounts("fake-device", listOf(account)))
             fixture.select("delete")
-            val view = fixture.activity.composeDialog ?: throw AssertionError("no deletion form")
+            val view = fixture.composeDialog ?: throw AssertionError("no deletion form")
             @Suppress("UNCHECKED_CAST")
             val confirm = view.javaClass.getDeclaredField("onConfirm").apply { isAccessible = true }.get(view) as (CharArray) -> Unit
             val dismiss = view.javaClass.getDeclaredField("onDismiss").apply { isAccessible = true }.get(view) as () -> Unit
             dismiss()
-            fixture.select("delete"); val next = fixture.activity.composeDialog
+            fixture.select("delete"); val next = fixture.composeDialog
             val late = charArrayOf('x'); confirm(late)
-            expect(late.all { it == '\u0000' } && fixture.activity.dialog == null, { "dismissed deletion retained authority/password" })
-            expect(fixture.activity.composeDialog === next, { "old deletion dismissed a replacement prompt" })
+            expect(late.all { it == '\u0000' } && fixture.dialog == null, { "dismissed deletion retained authority/password" })
+            expect(fixture.composeDialog === next, { "old deletion dismissed a replacement prompt" })
         }
     }
 
@@ -6760,16 +6777,15 @@ fun main() {
         HardwarePageFixture().use { fixture ->
             val account = HardwareOathClient.Account(com.yubico.yubikit.oath.Credential(byteArrayOf(1), com.yubico.yubikit.oath.OathType.HOTP), null, 0)
             fixture.render(HardwareOathClient.Accounts("fake-device", listOf(account)))
-            val revision = fixture.activity.javaClass.getDeclaredField("listRevision").apply { isAccessible = true }.getInt(fixture.activity)
+            val revision = fixture.revision()
             val pin = "pending".toCharArray()
-            fixture.activity.javaClass.getDeclaredMethod("confirmHotp", String::class.java, HardwareOathClient.Account::class.java, Int::class.javaPrimitiveType, CharArray::class.java)
-                .apply { isAccessible = true }.invoke(fixture.activity, "fake-device", account, revision, pin)
-            val view = fixture.activity.composeDialog ?: throw AssertionError("no consent")
+            fixture.confirmHotp("fake-device", account, revision, pin)
+            val view = fixture.composeDialog ?: throw AssertionError("no consent")
             val lateConfirm = view.javaClass.getDeclaredField("onConfirm").apply { isAccessible = true }.get(view) as () -> Unit
             expect(pin.any { it != '\u0000' }, { "password unavailable before consent" })
             fixture.clear()
             expect(pin.all { it == '\u0000' }, { "stop retained pending password" })
-            lateConfirm(); expect(fixture.activity.dialog == null, { "late consent restarted work" })
+            lateConfirm(); expect(fixture.dialog == null, { "late consent restarted work" })
         }
     }
 
@@ -7827,21 +7843,23 @@ fun main() {
         VaultSession.open(key)
         val generation = VaultSession.generation()
         val discovery = HardwareKeyDiscovery(hwActivity) { VaultSession.isCurrent(generation) }
+        val hwPage = com.fairuniversal.offlineotp.Activities.HardwarePageController(
+            hwActivity, { hwActivity.settings }, generation)
+        hwPage.attach(com.fairuniversal.offlineotp.ui.host.HardwareKeysComposeView(hwActivity) { _, _ -> })
         try {
-            hwActivity.javaClass.getDeclaredField("generation").apply { isAccessible = true }.setLong(hwActivity, generation)
-            hwActivity.javaClass.getDeclaredField("discovery").apply { isAccessible = true }.set(hwActivity, discovery)
-            hwActivity.openCopyChooser(listOf(totp, nonCopyable))
+            hwPage.javaClass.getDeclaredField("discovery").apply { isAccessible = true }.set(hwPage, discovery)
+            hwPage.openCopyChooser(listOf(totp, nonCopyable))
             expect(nonCopyable.getSecret()?.all { it == 0.toByte() } != false, { "non-copyable candidate secret was not destroyed immediately" })
-            val copyView = hwActivity.composeDialog as? com.fairuniversal.offlineotp.ui.host.HardwareCopyComposeView
+            val copyView = hwPage.composeDialog as? com.fairuniversal.offlineotp.ui.host.HardwareCopyComposeView
                 ?: throw AssertionError("expected HardwareCopyComposeView on HardwareKeyActivity")
             expect(copyView.labels == listOf("Example — alice (TOTP)") && copyView.selecting,
                 { "HardwareCopyComposeView must list only OATH-copyable entries, got ${copyView.labels}" })
             copyView.selectEntry(0)
             expect(!copyView.selecting && copyView.selectedIndex == 0,
                 { "selecting an entry did not advance HardwareCopyComposeView to confirmation" })
-            val hwLock = hwActivity.javaClass.getDeclaredMethod("onVaultLocked").apply { isAccessible = true }
-            hwLock.invoke(hwActivity)
-            expect(copyView.dismissals > 0 && hwActivity.composeDialog == null,
+            val hwLock = hwPage.javaClass.getDeclaredMethod("locked").apply { isAccessible = true }
+            hwLock.invoke(hwPage)
+            expect(copyView.dismissals > 0 && hwPage.composeDialog == null,
                 { "locking did not dismiss HardwareCopyComposeView" })
             expect(totp.getSecret()?.all { it == 0.toByte() } != false, { "locking did not destroy staged hardware copy secret" })
 
@@ -7849,12 +7867,12 @@ fun main() {
             hwFixture.seed(R.string.settings_key_auth, "password")
             hwFixture.seed(R.string.settings_key_encryption, "password")
             hwActivity.settings = withPoisonedTransaction { Settings(hwFixture.context) }
-            val confirmEnrollment = hwActivity.javaClass.getDeclaredMethod("confirmEnrollment").apply { isAccessible = true }
-            confirmEnrollment.invoke(hwActivity)
-            val enrollmentView = hwActivity.composeDialog as? com.fairuniversal.offlineotp.ui.host.HardwareEnrollmentComposeView
+            val confirmEnrollment = hwPage.javaClass.getDeclaredMethod("confirmEnrollment").apply { isAccessible = true }
+            confirmEnrollment.invoke(hwPage)
+            val enrollmentView = hwPage.composeDialog as? com.fairuniversal.offlineotp.ui.host.HardwareEnrollmentComposeView
                 ?: throw AssertionError("expected HardwareEnrollmentComposeView on HardwareKeyActivity")
-            hwLock.invoke(hwActivity)
-            expect(enrollmentView.dismissals > 0 && hwActivity.composeDialog == null,
+            hwLock.invoke(hwPage)
+            expect(enrollmentView.dismissals > 0 && hwPage.composeDialog == null,
                 { "locking did not dismiss HardwareEnrollmentComposeView" })
 
             // StorageLocationComposeView on SettingsActivity
@@ -8586,18 +8604,18 @@ fun main() {
             val oldKey = fixture.items().first { it.key.startsWith("account:") }.key
             fixture.render(HardwareOathClient.Accounts("fake-device", listOf(account)))
             val stale = "stale".toCharArray(); fixture.dispatch(oldKey, stale)
-            expect(stale.all { it == '\u0000' } && fixture.activity.dialog == null, { "stale revision dispatched or retained password" })
+            expect(stale.all { it == '\u0000' } && fixture.dialog == null, { "stale revision dispatched or retained password" })
             val current = fixture.items().first { it.key.startsWith("account:") }.key
             fixture.set("deviceBusy", true); fixture.dispatch(current, charArrayOf('x'))
-            expect(fixture.activity.dialog == null, { "busy operation dispatched" })
+            expect(fixture.dialog == null, { "busy operation dispatched" })
             fixture.set("deviceBusy", false)
             val pin = "fresh".toCharArray(); fixture.page.selectTool(current, pin)
-            expect(pin.all { it == '\u0000' } && fixture.activity.dialog != null, { "shared account action failed to own password/dispatch" })
+            expect(pin.all { it == '\u0000' } && fixture.dialog != null, { "shared account action failed to own password/dispatch" })
             fixture.clear()
-            expect(fixture.items().isEmpty() && fixture.activity.dialog == null, { "stop retained shared accounts/work" })
-            fixture.dispatch(current, charArrayOf('x')); expect(fixture.activity.dialog == null, { "stopped callback dispatched" })
+            expect(fixture.items().isEmpty() && fixture.dialog == null, { "stop retained shared accounts/work" })
+            fixture.dispatch(current, charArrayOf('x')); expect(fixture.dialog == null, { "stopped callback dispatched" })
             VaultSession.lock(); fixture.dispatch(current, charArrayOf('x'))
-            expect(fixture.activity.dialog == null, { "locked callback dispatched" })
+            expect(fixture.dialog == null, { "locked callback dispatched" })
         }
     }
 
@@ -9242,7 +9260,8 @@ fun main() {
 
     check("Authentication feedback is foreground-only and cleared on retry background and close") {
         val page = com.fairuniversal.offlineotp.ui.host.AuthenticationComposeView(
-            Context(), android.view.View(Context()), "Authenticate", "Fixture", "Unlock", "Hardware", "Biometric", {})
+            Context(), android.view.View(Context()), "Authenticate", "Fixture", "Unlock", "Unlocking",
+            "Hardware", "Biometric", {})
         val field = page.javaClass.getDeclaredField("feedback\$delegate").apply { isAccessible = true }
         fun message() = (field.get(page) as androidx.compose.runtime.MutableState<String?>).value
         page.showFeedback("Hidden")
@@ -9264,10 +9283,265 @@ fun main() {
         expect(message() == null, { "closed authentication page retained feedback" })
     }
 
+    check("Export surfaces count what the host found and say what an import would do") {
+        val surfaces = com.fairuniversal.offlineotp.ui.portable.VaultExportSurfaces()
+        val summary = com.fairuniversal.offlineotp.ui.portable.PortableExportSummary()
+        summary.foreignPasswords = 3
+        summary.archives = 1
+        summary.passwordGroups = listOf(
+            com.fairuniversal.offlineotp.ui.portable.PortableExportGroup("Firefox", 2),
+            com.fairuniversal.offlineotp.ui.portable.PortableExportGroup("Chrome", 1))
+        val passwords = surfaces.passwords(summary)
+        val rows = passwords.sections.flatMap { it.rows }
+        expect(rows.map { it.key } == listOf("foreign", "archives", "pwGroup:0", "pwGroup:1"),
+            { "password export rows: ${rows.map { it.key }}" })
+        expect(rows.first { it.key == "foreign" }.value == "3", { "the host's count was ignored" })
+        expect(rows.last().title == "Group 2: Chrome — 1 records", { "group row: ${rows.last().title}" })
+        // The window's own confirm button is the export, and it is not a row: each group is a row the
+        // dispatch answers, so nothing here can start the write early.
+        expect(!passwords.showConfirm && passwords.confirmLabel == "Export",
+            { "export confirm: ${passwords.confirmLabel} / ${passwords.showConfirm}" })
+
+        val archives = surfaces.archives(com.fairuniversal.offlineotp.ui.portable.PortableExportSummary())
+        expect(archives.sections.flatMap { it.rows }.isEmpty(), { "an empty archive picker listed a row" })
+        summary.archiveCandidates = listOf(
+            com.fairuniversal.offlineotp.ui.portable.PortableExportCandidate(6, "Bank archive"))
+        expect(surfaces.archives(summary).sections.flatMap { it.rows }.single().key == "archiveExportSelect:6",
+            { "the picked archive row lost its index" })
+
+        // An unreadable preferences file replaces the counts with its reason.
+        summary.preferencesError = "That file is not an OfflineOTP preferences file this version can read."
+        val refused = surfaces.preferencesImport(summary)
+        val refusedRows = refused.sections.flatMap { it.rows }
+        expect(refusedRows.map { it.key } == listOf("info"), { "refused import rows: ${refusedRows.map { it.key }}" })
+        expect(refused.message.startsWith("That file"), { "refused import message: ${refused.message}" })
+        summary.preferencesError = ""
+        summary.preferencesApplied = 7
+        summary.preferencesSkipped = 2
+        val preview = surfaces.preferencesImport(summary).sections.flatMap { it.rows }
+        expect(preview.map { it.key } == listOf("info", "count", "skipped"), { "preview rows: ${preview.map { it.key }}" })
+        expect(preview.first { it.key == "skipped" }.value == "2", { "skipped count: ${preview.first { it.key == "skipped" }.value}" })
+    }
+
+    check("Hardware enrollment offers only the transports the host has and the PIN it typed") {
+        val surfaces = com.fairuniversal.offlineotp.ui.portable.VaultHardwareSurfaces()
+        val summary = com.fairuniversal.offlineotp.ui.portable.PortableHardwareSummary()
+        summary.supportedNfc = true
+        summary.supportedUsb = false
+        summary.fidoPin = "1234"
+        summary.transportStatus = "Hold the key to the phone"
+        val idle = surfaces.enroll(summary)
+        expect(idle.key == "hardwareEnroll", { "enroll key: ${idle.key}" })
+        val rows = idle.sections.flatMap { it.rows }
+        expect(rows.map { it.key } == listOf("hardwareEnrollInfo", "hardwareFidoPIN",
+            "hardwareEnrollNFC", "hardwareEnrollUSB"), { "enroll rows: ${rows.map { it.key }}" })
+        expect(rows.first { it.key == "hardwareFidoPIN" }.value == "1234", { "typed PIN was not shown" })
+        expect(rows.first { it.key == "hardwareFidoPIN" }.kind ==
+            com.fairuniversal.offlineotp.ui.portable.PortableRow.KIND_SECURE, { "PIN row is not masked" })
+        expect(rows.first { it.key == "hardwareEnrollNFC" }.enabled, { "NFC was offered but unavailable" })
+        expect(!rows.first { it.key == "hardwareEnrollUSB" }.enabled, { "USB was offered but unavailable" })
+        expect(idle.message == "Hold the key to the phone", { "status line: ${idle.message}" })
+        // A running operation disables everything and says what it is waiting for.
+        summary.busy = true
+        summary.message = "The key did not answer."
+        val busy = surfaces.enroll(summary)
+        expect(busy.sections.flatMap { it.rows }.none {
+            it.enabled && it.kind != com.fairuniversal.offlineotp.ui.portable.PortableRow.KIND_INFO
+        }, { "busy enrollment still offered actions" })
+        expect(busy.message.contains("Waiting for key") && !busy.message.contains("did not answer"),
+            { "busy message: ${busy.message}" })
+    }
+
+    check("OATH page lists what the key holds and gates the typed confirmations") {
+        val surfaces = com.fairuniversal.offlineotp.ui.portable.VaultHardwareSurfaces()
+        val summary = com.fairuniversal.offlineotp.ui.portable.PortableHardwareSummary()
+        summary.supportedNfc = true
+        summary.accounts = listOf(
+            com.fairuniversal.offlineotp.ui.portable.PortableHardwareAccount("alice@example.org", false, true),
+            com.fairuniversal.offlineotp.ui.portable.PortableHardwareAccount("bob@example.org", true, false))
+        summary.renameIndex = 0
+        summary.renameConfirmation = "RENAM"
+        val rows = surfaces.oath(summary).sections.flatMap { it.rows }
+        val keys = rows.map { it.key }
+        expect(keys.take(5) == listOf("hardwareInfo", "hardwarePassword", "hardwareCounterConsent",
+            "hardwareNFC", "hardwareUSB"), { "oath header rows: $keys" })
+        expect(keys.contains("hardwareCalculate:1") && keys.contains("hardwareDeleteSelect:1"),
+            { "account rows missing: $keys" })
+        // A key whose ID cannot be renamed safely says so instead of offering the command.
+        val rename = rows.first { it.key == "hardwareRenameSelect:1" }
+        expect(!rename.enabled && rename.detail.contains("Noncanonical"), { "rename gate: ${rename.detail}" })
+        // The rename command stays disabled until the word is typed exactly.
+        expect(!rows.first { it.key == "hardwareRenameConfirm" }.enabled, { "rename confirmed too early" })
+        summary.renameConfirmation = "RENAME"
+        val confirmed = surfaces.oath(summary).sections.flatMap { it.rows }
+        expect(confirmed.first { it.key == "hardwareRenameConfirm" }.enabled, { "typed word ignored" })
+        // A delete confirmation is gated the same way, and its explanation names the account.
+        summary.renameIndex = -1
+        summary.deleteIndex = 1
+        summary.deleteConfirmation = "DELETE"
+        val deleting = surfaces.oath(summary).sections.flatMap { it.rows }
+        expect(deleting.first { it.key == "hardwareDeleteConfirm" }.enabled, { "typed delete word ignored" })
+        expect(deleting.first { it.key == "hardwareDeleteWarning" }.title.contains("bob@example.org"),
+            { "delete warning does not name the account" })
+        // No code, no code row: an expired code is the host's to withhold.
+        expect(!deleting.any { it.key == "hardwareCode" }, { "an expired code was still drawn" })
+    }
+
+    check("Seed copy picks a candidate, or says there is none") {
+        val surfaces = com.fairuniversal.offlineotp.ui.portable.VaultHardwareSurfaces()
+        val summary = com.fairuniversal.offlineotp.ui.portable.PortableHardwareSummary()
+        val picker = surfaces.seedCopy(summary).sections.flatMap { it.rows }
+        expect(picker.map { it.key } == listOf("hardwareSeedInfo", "hardwareSeedEmpty"),
+            { "empty picker rows: ${picker.map { it.key }}" })
+        summary.copyCandidates = listOf(
+            com.fairuniversal.offlineotp.ui.portable.PortableHardwareCandidate(4, "Example: alice"))
+        val listed = surfaces.seedCopy(summary).sections.flatMap { it.rows }
+        expect(listed.map { it.key } == listOf("hardwareSeedInfo", "hardwareSeedSelect:4"),
+            { "picker rows: ${listed.map { it.key }}" })
+        summary.copyIndex = 4
+        summary.copyName = "Example: alice"
+        summary.supportedUsb = true
+        val chosen = surfaces.seedCopy(summary).sections.flatMap { it.rows }
+        expect(chosen.map { it.key } == listOf("hardwareSeedInfo", "hardwareSeedSelected",
+            "hardwareSeedPassword", "hardwareSeedTouch", "hardwareSeedConsent",
+            "hardwareSeedNFC", "hardwareSeedUSB"), { "chosen rows: ${chosen.map { it.key }}" })
+        expect(chosen.first { it.key == "hardwareSeedConsent" }.checked == false,
+            { "consent was pre-granted" })
+        expect(!chosen.first { it.key == "hardwareSeedNFC" }.enabled && chosen.first { it.key == "hardwareSeedUSB" }.enabled,
+            { "transport availability ignored" })
+    }
+
+    check("Removing hardware unlock describes what it does not touch") {
+        val surfaces = com.fairuniversal.offlineotp.ui.portable.VaultHardwareSurfaces()
+        val summary = com.fairuniversal.offlineotp.ui.portable.PortableHardwareSummary()
+        summary.message = "No key unlock is enrolled."
+        val page = surfaces.remove(summary)
+        expect(page.key == "hardwareRemove" && !page.showConfirm, { "remove key/confirm: ${page.key}" })
+        val rows = page.sections.flatMap { it.rows }
+        expect(rows.map { it.key } == listOf("hardwareRemoveInfo", "hardwareRemoveConfirm"),
+            { "remove rows: ${rows.map { it.key }}" })
+        expect(rows.first().kind == com.fairuniversal.offlineotp.ui.portable.PortableRow.KIND_INFO,
+            { "the explanation is not an info row" })
+        expect(page.message == "No key unlock is enrolled.", { "remove message: ${page.message}" })
+        expect(page.dismissLabel == "Cancel", { "remove dismiss: ${page.dismissLabel}" })
+    }
+
+    check("Entry action sheet shows the rows the entry has, in the sheet's order") {
+        val surfaces = com.fairuniversal.offlineotp.ui.portable.VaultOperationSurfaces()
+        val summary = com.fairuniversal.offlineotp.ui.portable.PortableEntrySummary()
+        summary.index = 4
+        summary.kind = "HOTP"
+        summary.revealed = true
+        summary.hasOtpUri = true
+        summary.accountToCopy = "alice@example.org"
+        summary.tags = listOf("work")
+        val sheet = surfaces.entryActions(summary)
+        expect(sheet.key == "more:4", { "action sheet key: ${sheet.key}" })
+        expect(!sheet.showConfirm, { "the action sheet offered a confirm button" })
+        val keys = sheet.sections.flatMap { it.rows }.map { it.key }
+        expect(keys == listOf("copy:4", "copyAccount:4", "reveal:4", "edit:4", "details:4", "tags:4",
+            "thumbnail:4", "qr:4", "step:4", "counter:4", "delete:4"), { "action rows: $keys" })
+        // Nothing to copy means no row: a hidden entry offers no copy and no export.
+        val hidden = com.fairuniversal.offlineotp.ui.portable.PortableEntrySummary()
+        hidden.kind = "NOTE"
+        val hiddenKeys = surfaces.entryActions(hidden).sections.flatMap { it.rows }.map { it.key }
+        expect(hiddenKeys == listOf("reveal:0", "tags:0", "thumbnail:0", "delete:0"),
+            { "hidden note rows: $hiddenKeys" })
+        // An entry the host does not have answers with the sheet's own empty shape.
+        val missing = surfaces.entryActions(com.fairuniversal.offlineotp.ui.portable.PortableEntrySummary())
+        expect(missing.key == "more:" && missing.sections.isEmpty(), { "empty action sheet: ${missing.key}" })
+    }
+
+    check("Details page keeps secret fields behind reveal and names its actions") {
+        val surfaces = com.fairuniversal.offlineotp.ui.portable.VaultOperationSurfaces()
+        val summary = com.fairuniversal.offlineotp.ui.portable.PortableEntrySummary()
+        summary.index = 2
+        summary.kind = "TOTP"
+        summary.issuer = "Example"
+        summary.label = "alice"
+        summary.hiddenLabel = "secret note"
+        summary.digits = 6
+        summary.period = 30
+        summary.tags = listOf("work", "ops")
+        val hidden = surfaces.entryDetails(summary, secretsVisible = false)
+        val hiddenRows = hidden.sections.flatMap { it.rows }
+        expect(hiddenRows.none { it.title == "Password" }, { "a concealed entry showed its password field" })
+        expect(hiddenRows.any { it.title == "Tags" && it.value == "work, ops" }, { "tags row missing" })
+        summary.revealed = true
+        val shown = surfaces.entryDetails(summary, secretsVisible = false).sections.flatMap { it.rows }
+        expect(shown.any { it.title == "Password" && it.value == "secret note" }, { "revealed password missing" })
+        expect(shown.any { it.title == "Period" && it.value == "30 s" }, { "period row: ${shown.map { it.title }}" })
+        expect(shown.map { it.key }.takeLast(2) == listOf("edit:2", "delete:2"), { "detail actions" })
+        // Info rows are keyed by position, so a translated label cannot change a key.
+        expect(shown.filter { it.kind == com.fairuniversal.offlineotp.ui.portable.PortableRow.KIND_INFO }
+            .all { it.key.startsWith("info:") || it.key.startsWith("pwField:") }, { "info keys" })
+    }
+
+    check("Password editor tags secret columns and keeps text ones readable") {
+        val surfaces = com.fairuniversal.offlineotp.ui.portable.VaultOperationSurfaces()
+        val summary = com.fairuniversal.offlineotp.ui.portable.PortableEntrySummary()
+        summary.index = 7
+        summary.kind = "PASSWORD"
+        summary.issuer = "Bank"
+        summary.label = "alice"
+        summary.thumbnail = ""
+        summary.passwordColumns = listOf(
+            com.fairuniversal.offlineotp.ui.portable.PortableEntryColumn("username", "alice"),
+            com.fairuniversal.offlineotp.ui.portable.PortableEntryColumn("password", "stored"),
+            com.fairuniversal.offlineotp.ui.portable.PortableEntryColumn("Notes", "kept"))
+        val rows = surfaces.passwordEdit(mapOf("issuer" to "Bank Ltd"), summary, listOf("bank", "mail"))
+            .sections.flatMap { it.rows }
+        val columns = rows.filter { it.key.startsWith("pwCol:") }
+        expect(columns.size == 3, { "column rows: ${columns.map { it.key }}" })
+        expect(columns[0].key == "pwCol:0:TEXT:username", { "text column key: ${columns[0].key}" })
+        expect(columns[0].value == "alice", { "text column value was masked" })
+        expect(columns[1].key == "pwCol:1:SECRET:password" && columns[1].value.isEmpty(),
+            { "secret column key/value: ${columns[1].key} / ${columns[1].value}" })
+        expect(rows.first { it.key == "issuer" }.value == "Bank Ltd", { "the draft did not reach the editor" })
+        expect(rows.any { it.key == "thumbnailCatalog" && it.value == "bank,mail" }, { "catalogue row" })
+        val other = com.fairuniversal.offlineotp.ui.portable.PortableEntrySummary()
+        other.kind = "TOTP"
+        val refused = surfaces.passwordEdit(emptyMap(), other, emptyList())
+        expect(refused.message.isNotEmpty() && refused.sections.isEmpty(), { "password editor accepted an OTP entry" })
+    }
+
+    check("Copy pickers name email identities by their stored position") {
+        val surfaces = com.fairuniversal.offlineotp.ui.portable.VaultOperationSurfaces()
+        val summary = com.fairuniversal.offlineotp.ui.portable.PortableEntrySummary()
+        summary.index = 1
+        summary.kind = "EMAIL"
+        summary.emailIncomingSecret = true
+        summary.emailOutgoingIdentities = listOf(0, 2)
+        val rows = surfaces.copySelect(summary).sections.flatMap { it.rows }
+        expect(rows.map { it.key } == listOf("copyImapPassword:1", "copySmtpPassword:1", "copySmtpPasswordIdx:1:2"),
+            { "email copy rows: ${rows.map { it.key }}" })
+        expect(rows[2].title == "Outgoing #3 password", { "indexed title: ${rows[2].title}" })
+        val passwords = com.fairuniversal.offlineotp.ui.portable.PortableEntrySummary()
+        passwords.index = 1
+        passwords.kind = "PASSWORD"
+        passwords.passwordChoices = listOf("Main", "Old")
+        val choices = surfaces.copyPasswordSelect(passwords).sections.flatMap { it.rows }
+        expect(choices.map { it.key } == listOf("copyPasswordChoice:1:0", "copyPasswordChoice:1:1"),
+            { "choice keys: ${choices.map { it.key }}" })
+    }
+
+    check("QR overlay carries the payload and the matrix the host drew") {
+        val surfaces = com.fairuniversal.offlineotp.ui.portable.VaultOperationSurfaces()
+        val sized = surfaces.qr("otpauth://x", 3, "1110", "qr")
+        expect(sized.title == "QR code" && !sized.showConfirm, { "qr surface title/confirm" })
+        expect(sized.sections.flatMap { it.rows }.map { it.key } == listOf("info", "matrixSize", "matrixBits"),
+            { "qr rows: ${sized.sections.flatMap { it.rows }.map { it.key }}" })
+        // No matrix (the payload had no drawing) leaves the payload row only, which is what the host falls
+        // back on when it has to show the plain surface instead of a QR dialog.
+        val plain = surfaces.qr("otpauth://x", 0, "", "qr")
+        expect(plain.sections.flatMap { it.rows }.map { it.key } == listOf("info"), { "qr fallback rows" })
+    }
+
     check("About feedback replacement and close reject stale dismissal and publication") {
         val page = com.fairuniversal.offlineotp.ui.host.AboutScreenComposeView(
             android.app.Activity(), "fixture", emptyList(), emptyList(), { true }, {}, {},
-            com.fairuniversal.offlineotp.ui.vault.AboutStrings())
+            com.fairuniversal.offlineotp.ui.vault.AboutStrings(),
+            com.fairuniversal.offlineotp.ui.vault.SharedNavigationStrings())
         val field = page.javaClass.getDeclaredField("notice\$delegate").apply { isAccessible = true }
         fun message() = (field.get(page) as androidx.compose.runtime.MutableState<String>).value
         val old = page.showNotice("Copied")
@@ -9468,7 +9742,7 @@ fun main() {
         val actions = ArrayList<String>()
         val input = android.widget.EditText()
         val host = com.fairuniversal.offlineotp.ui.host.AuthenticationComposeView(android.app.Activity(), input,
-            "Unlock", "Message", "Unlock", "Hardware", "Biometric") { actions.add(it) }
+            "Unlock", "Message", "Unlock", "Unlocking", "Hardware", "Biometric") { actions.add(it) }
         host.render(false, false, false, true)
         host.selectAction("hardware"); host.selectAction("biometric"); host.selectAction("unknown")
         expect(actions.isEmpty(), { "unavailable authentication shortcut dispatched" })

@@ -156,7 +156,7 @@ class OathDialogsHaveNoLiteralTest(unittest.TestCase):
         self.assertEqual(2, hosts.count("private val strings: HardwareOathDialogStrings)"))
         self.assertEqual(2, hosts.count("onDismiss = onDismiss, strings = strings)"))
         text = ACTIVITY.read_text(encoding="utf-8")
-        self.assertEqual(2, text.count("AndroidHardwareOathDialogStrings.of(this)"),
+        self.assertEqual(2, text.count("AndroidHardwareOathDialogStrings.of(activity)"),
                          "both the rename and the delete prompt must resolve the wording")
 
 

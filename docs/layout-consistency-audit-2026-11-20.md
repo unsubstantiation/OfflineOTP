@@ -23,7 +23,7 @@ check.
 | Settings | `SettingsActivity` (1908) inflating `activity_container.xml` + `content_settings.xml`, hosting `SettingsOverviewComposeView` | No page: `VaultToolsBar` menu entries open dialogs | `PortableSurfaceDialog` page from `PortableSurfaceCatalog` | Frame differs, catalogue differs (F2, F3). |
 | Backups / import-export | `BackupActivity` (882) inflating `content_backup.xml` | dialogs | `PortableSurfaceDialog` page | Frame differs, catalogue differs (F2, F3). |
 | Unlock | `AuthenticateActivity` (436) inflating `content_authenticate.xml` (79), hosting `SharedAuthenticationScreen` (34, a bare column) | `DesktopUnlockContent` → `SharedUnlockScreen` (164) | `SharedUnlockScreen` | **No** (F4). |
-| About | `AboutActivity` → `AboutScreenComposeView` (own back row + `AboutContent`) | `AboutDialog` | `AboutDialog` (two call sites) | Frame differs (F5). |
+| About | `AboutActivity` → `AboutScreenComposeView` → `SharedAboutScreen` (shared frame + `AboutContent`) | `AboutDialog` | `AboutDialog` (two call sites) | Frame differs (F5). |
 | Hardware keys | `HardwareKeyActivity` (536) / `HardwareUnlockActivity`, dialogs from `ComposeDialogViews.kt` (1969) | `HardwareEnrollmentDialog`, `HardwareUnlockDialog`, `HardwareCopyDialog` | `HardwareTransportDialog` | Partly (F9). |
 
 ## 2. Findings
@@ -261,12 +261,16 @@ plus `PYTHONPATH=/tmp/deps python3 -m pytest scripts/tests -q`.
    navigation words to `SharedVaultToolsScreen`/`SharedBackupScreen` instead of drawing
    `SharedPageNavigation` themselves. Remaining: Android still *hosts* each page in its own activity
    (Settings, Backups, About, hardware keys); folding those into `MainActivity`'s one frame means
-   moving thirty settings handlers and the backup flows, and is deliberately left open.
+   moving thirty settings handlers and the backup flows, and is deliberately left open. The
+   hardware page is the first of the four to move, and F22 records what that costs: three commits,
+   the sandbox fixture rewritten rather than dropped, and nine guards repointed with the code.
 5. **One vault page composition (F8).** *Already true:* Android's `VaultComposeView` renders the
    same `VaultScreen` desktop calls, through `VaultScreenHost`, with the one `VaultAppearance`; there
    is no second composition left. About (F5) is likewise one `AboutContent` on all three builds.
-6. **Unlock (F4).** Replace `SharedAuthenticationScreen` with `SharedUnlockScreen` plus a host
-   `credentialInput` slot, so Android's native field is the only host-specific part.
+6. ~~**Unlock (F4).** Replace `SharedAuthenticationScreen` with `SharedUnlockScreen` plus a host
+   `credentialInput` slot, so Android's native field is the only host-specific part.~~ Done; see F18.
+   One follow-on: `AuthenticateActivity` still inflates `content_authenticate.xml` for the widgets it
+   moves into the slot.
 
 Steps 1–2 are pure deletion and can land without design decisions. Steps 3–6 change what the user
 sees and should land one at a time with a screenshot check per platform.
@@ -280,3 +284,331 @@ sees and should land one at a time with a screenshot check per platform.
   a key absent from a host tree may still be reachable there. Only the catalogue lists are compared.
 * iOS frames (`SharedUnlockScreen`, `PortableSurfaceDialog`) were read from Kotlin; the Swift
   wrapper's presentation style (sheet vs full screen) was not confirmed.
+
+## 5. Second pass — iOS wording, the Android compile error, and the harness (2026-12-06)
+
+Read at `b931dcb` (merge of PR #206). This pass looked for the *inconsistencies that survive a
+textual reading*: the ones the earlier sections' call-site counting cannot see because both hosts
+call the same composable but hand it different things. Six findings, all fixed here; three remain
+open and are recorded as such.
+
+### F10 — iOS decided the editor mode from a display string
+
+`PortableVaultViewController` read `dialog.title == "Edit entry"` at seven sites to decide
+whether the form is the edit form, and so whether QR, tags, details and delete are offered and
+whether the create-mode switches are hidden. The title is built by the Swift host
+(`ComposeVaultHost.swift:1261`), so the comparison silently turns every edit-only action off the
+moment the surface title is translated — the same locale-fragile shape the audit called out for
+Android's About page.
+
+Landed, then closed properly (F10b): the surface moved into the contract
+(`VaultOperationSurfaces.manualEntry`), so the host no longer *names* the form at all. The mode is a
+row — `VaultOperationSurfaces.editingKey` — and both hosts read that instead of a title, so a
+translated "Edit entry" cannot turn the edit form into a create form. `ComposeVaultHost.swift` lost
+its whole row-building body for the editor (about fifty lines of titles and conditions) and now
+calls `controller.manualEntrySurface(editing:catalog:canShowQr:qrSize:qrBits:)`.
+
+The email account form had the same shape and got the same fix in passing: its edit flag was
+`dialog.title == "Edit email account"`, compared against a word that is a *translatable* catalogue
+member (`VaultOperationStrings.editEmailAccount`). It reads the mode row now too.
+
+### F11 — iOS rendered a Tags row no host emits
+
+The email-details branch read `rowValue("info:Tags")` and added a `Tags` detail row. Grepping
+`"info:` across the tree returns only that read: no Android, desktop or Swift surface emits the
+row, so on iOS it was dead code and on the other two builds it was absent. Removed. If tags belong
+in the email details, the Swift surface has to emit a row and all three builds will show it; that
+is a feature, not a layout fix.
+
+### F12 — Android's About page drew its own Back row, in English
+
+`AboutScreenComposeView` wrapped `AboutContent` in a hand-written `ForestTextAction(text = "Back")`.
+Settings and Backups had already moved their navigation into the shared body, which is why the
+earlier pass's guard could assert no Android host calls `SharedPageNavigation`. The page frame now
+lives in `ui-foundation` as `SharedAboutScreen` (frame + `AboutContent`), the host passes
+`AndroidSharedNavigationStrings`, and the guard follows: no `text = "Back"` outside a `*Strings`
+value, and the page composable is the whole entry point.
+
+*Still open (F12b):* About is a full page on Android and an `AboutDialog` (plus `AboutNavigation`)
+on desktop and iOS. The content is shared, the shell is not; making Android's a dialog is a
+one-line change but loses the About-as-a-page affordance the activity exists for, so it is a
+product decision.
+
+### F13 — The Android vault controller contradicted its own contract, and master does not compile
+
+`AndroidVaultController.currentCategory()` declared `EntryListPresentation.Category` while
+`EntryListPresentation.Selection.category` is `Category?` — a hard Kotlin type error in the app
+module, not something a stub could explain, because both sides are repository sources.
+
+Evidence that this is not hypothetical: `969d37c8` ("Delete the hidden Android main shell")
+introduced the accessor; the last green `Android build` run (`47540835906`, `506b1db3`, PR #203)
+predates that commit, and every run since — including the merge of #206 and the pre-#206 master run
+`47603777192` at `c71a107d` — fails in the `sign-release` job's "Build signed release APKs" step,
+which is where `:app` is compiled. The attribution was corroboration rather than proof until the
+log of `47666489581` (Android build #292, `workflow_dispatch` on `b931dcb`) arrived, and that log
+confirms the line exactly: `:app:compilePlayDebugKotlin` fails with
+`Return type mismatch: expected 'EntryListPresentation.Category', actual 'EntryListPresentation.Category?'`
+at `View/AndroidVaultController.kt:1250`, and nothing else in `:app` was reached.
+
+Landed in two steps. The accessor returns `Category?`, and (F13b) the frame stops inventing a
+selection: `setCategory` takes a nullable category, `onSaveInstanceState` writes `-1` for "no chip
+selected", and a restored session reads that back as null instead of the OTP ordinal. A fresh start
+is null too, which is the state desktop and iOS already open in — the whole vault on screen with no
+chip selected — so rotating the phone no longer narrows the list to OTP.
+
+The same log carried a second, independent failure that this section had not seen:
+`:app:processPlayDebugResources` stops at
+`ERROR: AAPT: error: resource style/Theme.Intro (aka com.fairuniversal.offlineotp.dev:style/Theme.Intro)
+not found` — `Theme.Intro.Solid` (the first-run wizard's window, named by the manifest) inherited
+from a `Theme.Intro` base that no longer existed. A resource failure runs before Kotlin, so the two
+errors were always reported together and neither could be attributed from the step name alone.
+
+Both are fixed on this branch. The Kotlin one by the accessor change above; the resource one by
+declaring the missing base (`Theme.Intro` inherits the unified `Theme.OfflineOTP.DarkForest`, which
+is what every other window now uses). The gap that let it through is closed too:
+`test_resource_references.py` checked `R.*` references from Kotlin and `@style/` references from
+XML, but a style's `parent` is a bare name, not a reference — `test_style_parents_resolve` now walks
+every declared style's parent and fails on one that neither this project nor a recorded library
+namespace declares.
+
+### F14 — The Kotlin sandbox had stopped compiling the contract
+
+`scripts/kotlin-sandbox/run.sh` lists `:ui-contract` sources one by one; the list had 17 of the
+module's 40 files, and after #206 it failed on `unresolved reference 'VaultSettingsStrings'` before
+reaching a single app source. So the harness the audit names as "the only compiler check" was
+checking nothing — and nobody could tell from the suite, because no test ran it.
+
+Landed: the list is one directory pattern, the two parsers that read `run.sh`
+(`generate-r-stub.py`, `test_kotlin_sandbox_harness.py`) expand patterns, and a guard asserts the
+pattern still covers exactly the contract's files. `run.sh` compiles the whole contract and every
+app source again, and passes.
+
+### F15 — The manual device suite no longer compiled
+
+`ComposeVaultDeviceTest` constructed `AboutScreenComposeView` with seven arguments; `AboutStrings`
+became its eighth on 2026-12-04 and the device test was not updated. The instrumentation jobs are
+skipped on normal pushes (`compose-validation`, `backup-validation`), so nothing failed until
+someone ran the gate by hand. Fixed, with the host's own wording values.
+
+### F16 — iOS spelled the QR overlay's two words
+
+`QrCodeDialog(title = "QR code", …, confirmLabel = "Close")` in the edit flow. Both are now fields
+on `SharedManualEntryStrings` (`qrTitle`, `close`), read where the overlay is opened, with a guard
+that keeps host-facing fields out of the form body's field census.
+
+### Not verified in this pass
+
+* No Gradle, no Xcode, no device: the compile-error claim is from the sandbox, which compiles both
+  sides of the mismatch, and the CI attribution is from failing-step names, not logs (unreachable).
+* `run.sh` passing means the app sources compile against hand-written Android stubs, not against the
+  platform; it cannot see resources, the manifest or lint.
+* F10b, F12b and F13b are decisions, not defects, and each needs the platform build named above.
+
+### F17 — The per-entry surfaces are the contract's now; the hardware ones are not
+
+Six surfaces that were built in `ComposeVaultHost.swift`, titles and conditions included, are in
+`VaultOperationSurfaces` now and the host hands over a `PortableEntrySummary` — values, flags and
+indexes, never a label or an order:
+
+| Surface | Was | Now |
+| --- | --- | --- |
+| `actionSurface` (~70 lines) | every action label English, in Swift | `entryActions(summary)` |
+| `detailsSurface` (~115 lines) | field list, reveal gating, per-kind formatting | `entryDetails(summary, secretsVisible)` |
+| `passwordEditSurface` (~45 lines) | column tagging, secret masking, common-field skip | `passwordEdit(draft, summary, catalog)` |
+| `qrSurface` (~35 lines) | payload, size and bits rows | `qr(payload, matrixSize, matrixBits, key)` |
+| `copySelectSurface` / `copyPasswordSelectSurface` (~60 lines) | field pickers, identity numbering | `copySelect(summary)` / `copyPasswordSelect(summary)` |
+
+`ComposeVaultHost.swift` went from 3084 to 2922 lines, and the five builders are five calls plus the
+one method that fills the summary. The rows, their order, the reveal conditions and the words are
+covered by five sandbox checks (`Checks.kt`) that run on every `run.sh`, because they are behaviour
+and not text: the sheet's row keys in order, the concealed-versus-revealed details page, the
+`pwCol:` secret tagging, the email identity numbering and the QR fallback when the host could not
+draw a matrix.
+
+What is left in Swift, by row-building site: `hardwareOath` (19) and `hardwareSeedCopy` (10) — the
+YubiKey OATH read and copy flows, which need the account half of `PortableHardwareSummary` the way
+the entry surfaces needed `PortableEntrySummary` — plus `prefsConfirm` (4), `passwordExport` (4),
+`archiveExport` (2), `prefsExportConfirm` (1) and `storageLocation` (1). See F20 for the two that
+have moved since.
+
+Why this mattered enough to write down: `ios.yml` is `workflow_dispatch` only. No pull request
+compiles the Swift, so a host-side surface change is unverified until someone dispatches that job,
+while the Kotlin side of the same seam is compiled by the sandbox and by `kotlin-native`. Moving
+surface construction into the contract is therefore also the only way the layout work gets checked
+before merge.
+
+### F18 — Unlock was two screens: a bare column on Android, a centred card elsewhere
+
+`SharedUnlockScreen` (iOS, desktop) draws the vault title, the message line, the field, the status
+line and a stack of full-width actions inside a 380 dp centred column on the deep background.
+Android drew `SharedAuthenticationScreen`: the same five things in a bare `Column` with 24 dp padding
+and text actions, no title card, no centring, no shared action styling. Same feature, two layouts,
+two action orders, two vocabularies — and the Android one was invisible to the layout guards, which
+is why it survived the earlier passes.
+
+The column is deleted. `SharedUnlockScreen` now accepts what a host genuinely knows and cannot
+compose:
+
+| Seam | Why it is there |
+| --- | --- |
+| `credentialInput: (@Composable () -> Unit)?` | Android's field carries autofill hints, the accessibility flags and the platform password transformation. The slot keeps the widget and its value on the host: this screen never reads it and the unlock action calls `onSubmit("")`. |
+| `title`, `message` | The one line of context a host decides ("Authenticate to generate your encryption key"). |
+| `hostCanSubmit` | With a host field there is no shared state to derive enablement from. |
+| `onBiometric`, `biometricLabel` | Android offers fingerprint/face where iOS and the desktop offer a security key; the *screen* now has a place for it instead of a second layout having a whole one. |
+
+Android's `AuthenticationComposeView` keeps the native field, the autofill listener, the
+accessibility and autofill flags, the `selectAction` bridge and the busy/feedback lifecycle, and its
+`Content()` draws no `Text`, `Button`, `Column` or progress bar of its own — `test_one_unlock_screen.py`
+asserts exactly that, asserts that no file calls `SharedAuthenticationScreen(`, and asserts that all
+three hosts render `SharedUnlockScreen`.
+
+What this does not yet do: `AuthenticateActivity` still inflates `content_authenticate.xml` for the
+native widgets it moves into the slot and still clicks the legacy buttons, whose screens are behind
+the shared surface. Removing that XML is the next slice of step 6, and it belongs with the settings
+work below because both are the last activities that own a layout of their own.
+
+### F19 — The hardware page was on the phone, but not on the phone's settings page
+
+`HardwareKeyActivity` (536 lines) answers four commands — list the OATH accounts on the key, copy an
+app account to it, enroll it as a second way into the vault, remove that enrollment. On Android they
+were reachable only from the vault tools bar. The tablet's settings page had all four rows; the
+phone's settings page had none, so the inventory recorded them as iOS-only "by fact".
+
+Android's settings page is the shared page body like everywhere else now, so the fix is data, not
+layout: the four rows gained the `ANDROID` host, `VaultPageBody.SETTINGS_ANDROID` gained the
+`HARDWARE` section between the security and appearance rows (the position the other builds use), and
+`SettingsActivity` supplies the Android words (`hardware_list`, `hardware_copy`, `hardware_enroll`,
+`hardware_remove`) and dispatches each row to the page it already had, through
+`HardwarePageAction`. The activity keeps the key protocol, the PIN handling and the account list; the
+settings page caches no hardware state and re-checks the session before it starts the page.
+
+`test_vault_surface_catalogue.py` pins the shape: the four rows are the settings hardware rows, they
+belong to Android and iOS, both builds answer them with the hardware page's own commands, and the
+launcher carries the action extra instead of a session snapshot.
+
+What this deliberately does not do: the phone still *hosts* the hardware page in its own activity,
+and the desktop still answers the same four commands from its tools rows
+(`ENROLL_HARDWARE_UNLOCK`, `HARDWARE_OATH`, …) rather than from a settings page, which is why it is
+not a host on those rows. Folding the remaining page activities into the vault's one frame is the
+rest of plan step 4.
+
+### F20 — Two hardware screens were three implementations; they are one now
+
+Enrollment and removal were built three times: in Swift (`hardwareEnroll` 5 row sites,
+`hardwareRemove` 3), in the Android dialogs and in the desktop dialogs. They are
+`VaultHardwareSurfaces` now — `enroll(summary)` and `remove(summary)` — with a
+`PortableHardwareSummary` carrying what only a host's reader knows: which transports this device
+has, whether an operation is running, the typed FIDO PIN, the reader's progress line and its failure
+line. The transports are still the host's (NFC, USB-C, the FIDO PRF call, the Keychain record); what
+moved is which rows exist, in what order, which of them are enabled, and every word.
+
+iOS's `buildSurfaceState` answers both keys with `controller.hardwareEnrollSurface(summary:)` and
+`controller.hardwareRemoveSurface(summary:)`, and its `hardwareSummary()` reads values only — the
+guard checks that block and that method for a `row(` and for a `title:`.
+
+Two sandbox checks pin the behaviour rather than the text: an enrollment offers NFC when the host
+has NFC and not when it does not, masks the typed PIN, shows the reader's progress line while idle,
+and disables every *action* row while busy (the explanation row stays, which is why the check is
+about action rows); removal describes what it does not touch and carries the reader's failure line.
+
+The account half followed in the same slice: `oath(summary)` and `seedCopy(summary)` carry the
+list of accounts the key holds (`label`, `counterBased`, `canRename`), the code and its expiry, the
+rename and delete sub-flows with their typed confirmation words, and the copy picker's candidates.
+Two more sandbox checks pin them: the OATH page lists the key's accounts with the rename command
+refused for an ID the host cannot rename, keeps both confirmation commands disabled until the word
+is typed exactly, names the account in the delete warning, and draws no code row when the code has
+expired; the seed picker shows the empty row when the host filtered everything out, then the picked
+account with consent defaulting to *off* and each transport following its own capability.
+
+With that, **no hardware surface is built in Swift any more**: `hardwareOath`, `hardwareSeedCopy`,
+`hardwareEnroll` and `hardwareRemove` are four calls through one summary, and the iOS host keeps the
+readers, the transports, the FIDO call and the Keychain record.
+
+### F21 — The last four export windows were Swift's
+
+`prefsExportConfirm`, `prefsConfirm`, `passwordExport` and `archiveExport` were the last surfaces
+built in Swift (11 row sites): the preferences export prompt, the import preview with its counts and
+its "that file cannot be read" reasons, the plaintext browser-password export with one row per
+dialect, and the password-archive picker.
+
+They are `VaultExportSurfaces` now, drawn from a `PortableExportSummary` the host fills with what it
+measured: how many entries the export would carry, the dialects and their record counts, the archive
+entries it can offer, and the applied/skipped counts of a preferences preview — plus the reason when
+the file cannot be read at all. Reading the file, counting and naming stay with the host; the rows,
+the order, the confirm/dismiss words and the section line are the contract's
+(`VaultExportStrings.preferencesSection` is a `var` because which settings a portable file carries is
+a host fact — iOS carries display, sort order and auto-lock settings).
+
+One sandbox check pins the behaviour: the password export keeps the host's counts and one row per
+dialect in order, with no confirm button of its own so a write cannot start from a row; an empty
+archive picker lists nothing while a picked entry keeps its index in the key; and an unreadable
+preferences file replaces the counts with its reason instead of showing zeroes.
+
+With F20 and F21 the last two empty fallbacks followed — the dispatch `default:` and the email
+editor's vanished entry are `controller.unsupportedSurface(key:)` and
+`controller.staleEmailEditSurface()` — which left the host's `row`/`surface` helpers with no caller,
+so they are deleted too. **`ComposeVaultHost.swift` now constructs no `PortableRow`, no
+`PortableSection` and no `PortableSurfaceState` at all** (2871 lines), and
+`test_no_surface_is_constructed_in_the_swift_host` fails if one grows back. What remains in Swift is
+what cannot be shared: UIKit hosting, the CoreImage QR matrix, the security-key readers and
+transports, the FIDO call, Keychain records, the file pickers and the preferences-file parser.
+
+### F22 — Folding the hardware page in: what step 4 actually costs
+
+The hardware page is the first Android page to move inside the vault frame, and it is the only one
+with no device test pointing at it. It is also the only one whose logic the sandbox already *runs*,
+which is why the cost of the move is written down before it is made rather than discovered halfway
+through.
+
+`HardwareKeyActivity.kt` (549 lines) is two things. The Compose part is already shared: the page is a
+`HardwareKeysComposeView` from `ui/androidMain` rendered from `PortableToolItem`s, so the activity
+draws no layout of its own and `activity_hardware_keys.xml` is a single full-bleed container. The
+other 520 lines are the reader plumbing the page needs and the frame does not: the OATH/FIDO readers,
+the typed PINs and their wipe paths, the four confirmations, the account list with its clock and its
+revision, the enrollment material, and the status line. None of that has to know which window it sits
+in — it needs a context, a settings read and the session generation — so it is a pure move into a
+`HardwarePageController` with `attach`/`resume`/`pause`/`stop`/`locked`/`close` in place of the
+activity's lifecycle overrides.
+
+The move is not free, because three things currently reach *into* the activity:
+
+- `scripts/kotlin-sandbox/run.sh` compiles `app/Activities/*` against the Android stubs and
+  `Checks.kt` drives the page through the real Compose host. `HardwarePageFixture` reflects on the
+  activity's fields by name (`generation`, `discovery`, `hardwarePage`, `handler`) and calls
+  `publishHardwarePage` and `clearSensitiveUi` reflectively; two further checks reflect on
+  `displayName` and on the two OATH dialog fields. A pure move changes the object those checks
+  reflect on, so the fixture moves with the code — which is also the good news: the fold is compiled
+  and executed locally, unlike a settings or backups fold.
+- Nine pytest guards read `Activities/HardwareKeyActivity.kt` by path and pin bodies that are about
+  to move (the cancel warning, the copy candidates, the copy strings and touch default, the shared
+  dialogs, the account name, the key wiring, the strings census). They are repointed rather than
+  deleted, in the same commit as the code they describe.
+- Four call sites start the activity: `MainActivity.kt:960` (tools bar), `MainActivity.kt:1469`
+  (the OATH row), `SettingsActivity.kt:277` and `SettingsActivity.kt:334` (the four hardware rows,
+  each with a `Constants.EXTRA_HARDWARE_PAGE_ACTION` shortcut), plus the manifest entry at
+  `AndroidManifest.xml:70`. Until the overlay step lands, they keep working against the thin
+  activity, so the fold never has a commit where the page is unreachable.
+
+So the hardware fold is three commits, each green on its own: the controller extraction with the
+guards and the sandbox fixture repointed; the overlay in `MainActivity` with the four call sites
+dispatched into it and the activity reduced to a shortcut-reading shell; and the deletion of the
+shell, its manifest entry, its run.sh entry and the shortcut extra's last reader.
+
+*First commit landed.* `HardwarePageController` now holds the readers, the PIN buffers, the four
+confirmations, the account list with its clock and revision, the status line and the enrollment
+material, and is driven by `attach`/`openShortcut`/`resume`/`pause`/`stop`/`locked`/`close`.
+`HardwareKeyActivity` is the host: it inflates the one container, builds the shared page view,
+creates the controller with the generation it captured, forwards the page's dispatch and the five
+lifecycle events, and still answers `EXTRA_HARDWARE_PAGE_ACTION` exactly once. The class sits in the
+activity's file for this commit, so the nine guards that read that path by name kept describing the
+same code; their literal pins moved from `getString(...)` to `activity.getString(...)` and from
+`of(this)` to `of(activity)` because the receiver is now the injected context, and
+`test_the_page_state_lives_on_the_controller_the_frame_will_own` pins the split — no
+`setContentView`, no `startActivity` and no page construction on the controller side.
+
+The sandbox fixture moved with it rather than being softened: `HardwarePageFixture` reflects on the
+controller's fields and methods (adding `revision()` and `confirmHotp(...)` so the two checks that
+reached for the activity's private members keep reaching for the same members), and the copy and
+enrollment check builds its own controller over the activity as context. All sandbox checks pass at
+this commit, which is the point of doing hardware keys first: the fold of the remaining three pages
+has no local execution story yet.

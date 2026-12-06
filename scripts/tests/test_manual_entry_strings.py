@@ -28,6 +28,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 VAULT = ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault"
+IOS_CONTROLLER = (ROOT / "ui-foundation/src/iosMain/kotlin/com/fairuniversal/offlineotp/ui/vault"
+                  / "PortableVaultViewController.kt")
+# Fields no form body can read: the QR overlay the edit form opens says these two words, and the host
+# that mounts the overlay reads them.
+HOST_FACING = {"qrTitle", "close"}
 STRINGS = VAULT / "SharedManualEntryStrings.kt"
 DIALOG = VAULT / "SharedManualEntryDialog.kt"
 
@@ -60,8 +65,43 @@ class ManualEntryStringsTest(unittest.TestCase):
 
     def test_every_field_is_referenced(self):
         text = DIALOG.read_text(encoding="utf-8")
-        missing = sorted(field for field in fields() if "strings." + field not in text)
+        missing = sorted(field for field in fields()
+                         if field not in HOST_FACING and "strings." + field not in text)
         self.assertEqual([], missing, "unused style fields: %s" % missing)
+
+    def test_the_host_facing_fields_are_the_overlay_the_form_opens(self):
+        """
+        The QR overlay is not part of the form body, so its two words are read where the overlay is
+        opened. Pinning that here keeps them from becoming unused spelling nothing renders.
+        """
+        self.assertEqual({"qrTitle", "close"}, HOST_FACING)
+        controller = IOS_CONTROLLER.read_text(encoding="utf-8")
+        for field in HOST_FACING:
+            self.assertNotIn("strings." + field, DIALOG.read_text(encoding="utf-8"), field)
+            self.assertIn("manualEntryStrings." + field, controller, field)
+
+    def test_the_entry_surface_is_the_contract_s_and_carries_its_mode(self):
+        """
+        The editor surface used to be built in Swift, which decided the mode by *naming* it: the title
+        "Edit entry" was the only signal, and both hosts compared against it. The contract builds the
+        surface now and says the mode in a row, so no host reads display text.
+        """
+        surfaces = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portal")
+        del surfaces
+        operation_surfaces = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui"
+                              / "portable/VaultOperationSurfaces.kt").read_text(encoding="utf-8")
+        self.assertIn('PortableSurfaceState("editor", if (editing) text.editEntry else text.addEntry', operation_surfaces)
+        self.assertIn('rows += info(editingKey, text.editEntry, editing.toString())', operation_surfaces)
+        controller = IOS_CONTROLLER.read_text(encoding="utf-8")
+        self.assertIn("val editingEntry = rowValue(VaultOperationSurfaces.editingKey) == \"true\"", controller)
+        self.assertIn("editing = rowValue(VaultOperationSurfaces.editingKey) == \"true\"", controller)
+        # Neither form reads its mode from a title any more, in any build.
+        self.assertNotIn("dialog.title ==", controller)
+        self.assertNotIn('rowValue("editing")', controller)
+        host = (ROOT / "ios/App/Sources/ComposeVaultHost.swift").read_text(encoding="utf-8")
+        self.assertIn("controller.manualEntrySurface(editing:", host)
+        self.assertNotIn('"Add entry"', host)
+        self.assertNotIn('title: editorIndex == nil ?', host)
 
     def test_the_three_removal_actions_stay_separate(self):
         source = STRINGS.read_text(encoding="utf-8")

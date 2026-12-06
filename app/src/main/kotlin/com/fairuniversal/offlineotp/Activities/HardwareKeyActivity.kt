@@ -1,10 +1,12 @@
 package com.fairuniversal.offlineotp.Activities
 
+import android.app.Activity
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
+import com.fairuniversal.offlineotp.Utilities.Settings
 import com.yubico.yubikit.core.YubiKeyDevice
 import com.yubico.yubikit.core.application.CommandState
 import com.fairuniversal.offlineotp.Database.Entry
@@ -36,9 +38,119 @@ import com.fairuniversal.offlineotp.ui.portable.PortableToolGroup
 import com.fairuniversal.offlineotp.ui.portable.PortableToolItem
 import com.fairuniversal.offlineotp.ui.vault.HardwarePageAction
 
-/** Foreground-only OATH account access and optional FIDO2 vault-unlock enrollment. */
+/** The vault's hardware page, hosted in its own window until the frame takes it. */
 class HardwareKeyActivity : BaseActivity() {
-    private var generation = -1L
+    private var controller: HardwarePageController? = null
+
+    override fun requiresVaultSession(): Boolean = true
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val key = VaultSession.getKey()
+        if (key == null) { finish(); return }
+        val generation = VaultSession.generation()
+        setTitle(R.string.hardware_title)
+        setContentView(R.layout.activity_hardware_keys)
+        val container = requireNotNull(findViewById<ViewGroup>(R.id.hardwareComposeContainer))
+        val page = HardwareKeysComposeView(this, ::dispatchHardwarePageAction)
+        if (settings?.getBlockAccessibility() == true)
+            page.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS)
+        container.addView(page, ViewGroup.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        val controller = HardwarePageController(this, { settings }, generation)
+        controller.attach(page)
+        this.controller = controller
+        // A shortcut from the vault's tools bar lands on the command it names, through the same
+        // dispatch a tap uses — confirmations, guards and PIN handling are unchanged. Read once:
+        // a recreated activity must not repeat a command the user did not ask for again.
+        if (savedInstanceState == null) {
+            getIntent()?.getStringExtra(Constants.EXTRA_HARDWARE_PAGE_ACTION)?.let(controller::openShortcut)
+        }
+    }
+
+    private fun dispatchHardwarePageAction(key: String, typedPassword: CharArray) {
+        controller?.dispatch(key, typedPassword) ?: typedPassword.fill('\u0000')
+    }
+
+    override fun onResume() {
+        super.onResume()
+        controller?.resume()
+    }
+
+    override fun onPause() {
+        controller?.pause()
+        super.onPause()
+    }
+
+    override fun onStop() {
+        controller?.stop()
+        super.onStop()
+    }
+
+    override fun onVaultLocked() {
+        controller?.locked()
+        super.onVaultLocked()
+    }
+
+    override fun onDestroy() {
+        controller?.close()
+        controller = null
+        super.onDestroy()
+    }
+}
+
+/**
+ * Everything the hardware page does, with nothing about the screen that shows it.
+ *
+ * The activity used to own both: the OATH and FIDO readers, the typed PINs and their wipe paths, the
+ * four confirmations, the account list with its clock and its revision — and the window all of it
+ * appeared in. This is the first half of moving the page inside the vault frame: the same members
+ * and the same code, driven by [resume], [pause], [stop], [locked] and [close] instead of by the
+ * activity's lifecycle overrides, and rendered into a `HardwareKeysComposeView` the host owns and
+ * hands over in [attach].
+ *
+ * A host supplies the activity (dialogs and strings are the platform's), the settings the page
+ * should read and the session generation it was opened for; nothing here decides whether the
+ * session is live without asking `VaultSession` the same way the activity did.
+ */
+class HardwarePageController(
+    private val activity: Activity,
+    private val settingsProvider: () -> Settings?,
+    private val generation: Long
+) {
+    /** The page the host owns; every publish goes straight into it, with no proxy views. */
+    fun attach(page: HardwareKeysComposeView) {
+        hardwarePage = page
+        discovery = HardwareKeyDiscovery(activity) { sessionReady() }
+        publishHardwarePage()
+    }
+
+    /** The action a shortcut asked for, dispatched through the same path a tap uses. */
+    fun openShortcut(action: String) {
+        if (action in SHORTCUT_SUFFIXES) dispatch(action, CharArray(0))
+    }
+
+    fun resume() {
+        if (::discovery.isInitialized) discovery.resume()
+        if (sessionReady()) publishHardwarePage()
+    }
+
+    fun pause() {
+        if (::discovery.isInitialized) discovery.pause()
+    }
+
+    /** No operation continues after the page leaves the screen. */
+    fun stop() = clearSensitiveUi()
+
+    fun locked() = clearSensitiveUi()
+
+    fun close() {
+        clearSensitiveUi()
+        hardwarePage?.close()
+        hardwarePage = null
+        if (::discovery.isInitialized) discovery.close()
+    }
+
     private var hardwarePage: HardwareKeysComposeView? = null
     private var deviceBusy = false
     private lateinit var discovery: HardwareKeyDiscovery
@@ -57,39 +169,6 @@ class HardwareKeyActivity : BaseActivity() {
         override fun toString(): String = "EnrollmentMaterial(redacted)"
     }
 
-    override fun requiresVaultSession(): Boolean = true
-
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        val key = VaultSession.getKey()
-        if (key == null) { finish(); return }
-        generation = VaultSession.generation()
-        discovery = HardwareKeyDiscovery(this) { sessionReady() }
-        setTitle(R.string.hardware_title)
-        setContentView(R.layout.activity_hardware_keys)
-        val container = requireNotNull(findViewById<ViewGroup>(R.id.hardwareComposeContainer))
-        val page = HardwareKeysComposeView(this, ::dispatchHardwarePageAction)
-        if (settings?.getBlockAccessibility() == true)
-            page.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS)
-        hardwarePage = page
-        container.addView(page, ViewGroup.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-        publishHardwarePage()
-        // A shortcut from the vault's tools bar lands on the command it names, through the same
-        // dispatch a tap uses — confirmations, guards and PIN handling are unchanged. Read once:
-        // a recreated activity must not repeat a command the user did not ask for again.
-        if (savedInstanceState == null) {
-            intent?.getStringExtra(Constants.EXTRA_HARDWARE_PAGE_ACTION)?.let { action ->
-                if (action in HARDWARE_SHORTCUTS) dispatchHardwarePageAction(action, CharArray(0))
-            }
-        }
-    }
-
-    /** The page commands a shortcut may open; everything else starts on the page itself. */
-    private val HARDWARE_SHORTCUTS = setOf(
-        HardwarePageAction.ENROLL, HardwarePageAction.REMOVE, HardwarePageAction.COPY
-    )
-
     /** Project native state directly into common Compose; no hidden Views or proxy clicks. */
     private fun publishHardwarePage() {
         val page = hardwarePage ?: return
@@ -99,26 +178,27 @@ class HardwareKeyActivity : BaseActivity() {
             val name = displayName(account.credential.issuer.orEmpty(), account.credential.accountName)
             val code = account.code?.takeIf { index !in expiredAccounts && account.usableAt(clock()) }
             buildList {
-                add(PortableToolItem(HardwarePageAction.accountKey(listRevision, index), "$name\n${code ?: getString(R.string.hardware_calculate)}", enabled = enabled))
-                add(PortableToolItem(HardwarePageAction.accountKey(listRevision, index, HardwarePageAction.Account.DELETE), getString(R.string.hardware_delete_account, name), enabled = enabled))
-                add(PortableToolItem(HardwarePageAction.accountKey(listRevision, index, HardwarePageAction.Account.RENAME), getString(R.string.hardware_rename_account, name), enabled = enabled))
+                add(PortableToolItem(HardwarePageAction.accountKey(listRevision, index), "$name\n${code ?: activity.getString(R.string.hardware_calculate)}", enabled = enabled))
+                add(PortableToolItem(HardwarePageAction.accountKey(listRevision, index, HardwarePageAction.Account.DELETE), activity.getString(R.string.hardware_delete_account, name), enabled = enabled))
+                add(PortableToolItem(HardwarePageAction.accountKey(listRevision, index, HardwarePageAction.Account.RENAME), activity.getString(R.string.hardware_rename_account, name), enabled = enabled))
                 if (code != null && account.credential.oathType == com.yubico.yubikit.oath.OathType.HOTP)
-                    add(PortableToolItem(HardwarePageAction.accountKey(listRevision, index, HardwarePageAction.Account.NEXT), getString(R.string.hardware_hotp_next), enabled = enabled))
+                    add(PortableToolItem(HardwarePageAction.accountKey(listRevision, index, HardwarePageAction.Account.NEXT), activity.getString(R.string.hardware_hotp_next), enabled = enabled))
             }
         }.orEmpty()
         page.render(
-            title = getString(R.string.hardware_title), introduction = getString(R.string.hardware_intro),
-            passwordLabel = getString(R.string.hardware_oath_password_hint),
+            title = activity.getString(R.string.hardware_title), introduction = activity.getString(R.string.hardware_intro),
+            passwordLabel = activity.getString(R.string.hardware_oath_password_hint),
             groups = listOf(PortableToolGroup("", listOf(
-                PortableToolItem(HardwarePageAction.LIST, getString(R.string.hardware_list), enabled = enabled),
-                PortableToolItem(HardwarePageAction.COPY, getString(R.string.hardware_copy), enabled = enabled),
-                PortableToolItem(HardwarePageAction.ENROLL, getString(R.string.hardware_enroll), enabled = enabled),
-                PortableToolItem(HardwarePageAction.REMOVE, getString(R.string.hardware_remove), enabled = enabled)
-            )), PortableToolGroup(getString(R.string.hardware_list), accounts)),
+                PortableToolItem(HardwarePageAction.LIST, activity.getString(R.string.hardware_list), enabled = enabled),
+                PortableToolItem(HardwarePageAction.COPY, activity.getString(R.string.hardware_copy), enabled = enabled),
+                PortableToolItem(HardwarePageAction.ENROLL, activity.getString(R.string.hardware_enroll), enabled = enabled),
+                PortableToolItem(HardwarePageAction.REMOVE, activity.getString(R.string.hardware_remove), enabled = enabled)
+            )), PortableToolGroup(activity.getString(R.string.hardware_list), accounts)),
             status = hardwareStatus, busy = deviceBusy)
     }
 
-    private fun dispatchHardwarePageAction(key: String, typedPassword: CharArray) {
+    /** A tap or a shortcut's dispatch; the host forwards the page's callback here. */
+    fun dispatch(key: String, typedPassword: CharArray) {
         try {
             if (!sessionReady() || deviceBusy || composeDialog != null || dialog != null) return
             when (key) {
@@ -140,7 +220,7 @@ class HardwareKeyActivity : BaseActivity() {
                             confirmHotp(accounts.deviceId, account, listRevision, typedPassword.copyOf())
                         HardwarePageAction.Account.ACCOUNT -> {
                             val code = account.code?.takeIf { index !in expiredAccounts && account.usableAt(clock()) }
-                            if (code != null) Tools.copyToClipboard(this, code)
+                            if (code != null) Tools.copyToClipboard(activity, code)
                             else if (account.credential.oathType == com.yubico.yubikit.oath.OathType.HOTP)
                                 confirmHotp(accounts.deviceId, account, listRevision, typedPassword.copyOf())
                             else calculate(accounts.deviceId, account, typedPassword.copyOf())
@@ -152,36 +232,6 @@ class HardwareKeyActivity : BaseActivity() {
     }
 
     private fun sessionReady(): Boolean = VaultSession.isCurrent(generation) && VaultSession.getKey() != null
-
-    override fun onResume() {
-        super.onResume()
-        if (::discovery.isInitialized) discovery.resume()
-        if (sessionReady()) publishHardwarePage()
-    }
-
-    override fun onPause() {
-        if (::discovery.isInitialized) discovery.pause()
-        super.onPause()
-    }
-
-    override fun onStop() {
-        // Permission prompts may pause the activity, but no operation continues after it stops.
-        clearSensitiveUi()
-        super.onStop()
-    }
-
-    override fun onVaultLocked() {
-        clearSensitiveUi()
-        super.onVaultLocked()
-    }
-
-    override fun onDestroy() {
-        clearSensitiveUi()
-        hardwarePage?.close()
-        hardwarePage = null
-        if (::discovery.isInitialized) discovery.close()
-        super.onDestroy()
-    }
 
     private fun clearSensitiveUi() {
         hardwarePage?.clear()
@@ -217,10 +267,10 @@ class HardwareKeyActivity : BaseActivity() {
         if (!sessionReady()) { input.cancel(); return }
         dismissComposeDialog()
         val progress = BusyProgressComposeView(
-            activity = this,
-            title = getString(R.string.hardware_title),
-            message = getString(R.string.hardware_connect),
-            cancelLabel = getString(android.R.string.cancel),
+            activity = activity,
+            title = activity.getString(R.string.hardware_title),
+            message = activity.getString(R.string.hardware_connect),
+            cancelLabel = activity.getString(android.R.string.cancel),
             onCancel = { discovery.cancel() }
         )
         dialog?.dismiss()
@@ -265,7 +315,7 @@ class HardwareKeyActivity : BaseActivity() {
         val revision = ++listRevision
         expiredAccounts.clear()
         handler.removeCallbacksAndMessages(null)
-        hardwareStatus = getString(if (result.items.isEmpty()) R.string.hardware_empty else R.string.hardware_title)
+        hardwareStatus = activity.getString(if (result.items.isEmpty()) R.string.hardware_empty else R.string.hardware_title)
         val now = clock()
         result.items.forEachIndexed { index, account ->
             if (account.code != null && account.credential.oathType == com.yubico.yubikit.oath.OathType.TOTP) {
@@ -290,7 +340,7 @@ class HardwareKeyActivity : BaseActivity() {
     private fun confirmAccountRename(deviceId: String, account: HardwareOathClient.Account, revision: Int) {
         if (revision != listRevision || !sessionReady() || deviceBusy) return
         lateinit var view: HardwareOathRenameComposeView
-        view = HardwareOathRenameComposeView(this,
+        view = HardwareOathRenameComposeView(activity,
             displayName(account.credential.issuer.orEmpty(), account.credential.accountName),
             onConfirm = { pin, issuer, name ->
                 val ownsPrompt = composeDialog === view
@@ -311,14 +361,14 @@ class HardwareKeyActivity : BaseActivity() {
                     }
                 }
             }, onDismiss = { dismissComposeDialog(view) },
-            strings = AndroidHardwareOathDialogStrings.of(this))
+            strings = AndroidHardwareOathDialogStrings.of(activity))
         showComposeDialog(view)
     }
 
     private fun confirmAccountDeletion(deviceId: String, account: HardwareOathClient.Account, revision: Int) {
         if (revision != listRevision || !sessionReady() || deviceBusy) return
         lateinit var view: HardwareOathDeleteComposeView
-        view = HardwareOathDeleteComposeView(this,
+        view = HardwareOathDeleteComposeView(activity,
             displayName(account.credential.issuer.orEmpty(), account.credential.accountName),
             onConfirm = { pin ->
                 val ownsPrompt = composeDialog === view
@@ -336,7 +386,7 @@ class HardwareKeyActivity : BaseActivity() {
                     }
                 }
             }, onDismiss = { dismissComposeDialog(view) },
-            strings = AndroidHardwareOathDialogStrings.of(this))
+            strings = AndroidHardwareOathDialogStrings.of(activity))
         showComposeDialog(view)
     }
 
@@ -345,8 +395,8 @@ class HardwareKeyActivity : BaseActivity() {
         var owned: CharArray? = pin
         lateinit var view: DeleteConfirmationComposeView
         view = DeleteConfirmationComposeView(
-            activity = this, title = getString(R.string.hardware_title), message = getString(R.string.hardware_calculate_hotp),
-            confirmLabel = getString(android.R.string.ok), dismissLabel = getString(android.R.string.cancel),
+            activity = activity, title = activity.getString(R.string.hardware_title), message = activity.getString(R.string.hardware_calculate_hotp),
+            confirmLabel = activity.getString(android.R.string.ok), dismissLabel = activity.getString(android.R.string.cancel),
             onConfirm = {
                 val password = owned; owned = null
                 dismissComposeDialog(view)
@@ -391,7 +441,7 @@ class HardwareKeyActivity : BaseActivity() {
         val key = VaultSession.getKey() ?: return
         val loaded = synchronized(VaultSession.MutationLock) {
             if (!sessionReady() || VaultSession.getKey() !== key) return
-            DatabaseHelper.readVault(this, key)
+            DatabaseHelper.readVault(activity, key)
         }
         if (loaded !is VaultReadResult.Loaded) { showFailure(); return }
         openCopyChooser(loaded.takeEntries())
@@ -406,17 +456,17 @@ class HardwareKeyActivity : BaseActivity() {
         }
         val names = candidates.map {
             AccountName.forCopy(it.getIssuer(), it.getLabel(), it.getType().toString(),
-                getString(R.string.hardware_unnamed))
+                activity.getString(R.string.hardware_unnamed))
         }
         lateinit var copyView: HardwareCopyComposeView
         copyView = HardwareCopyComposeView(
-            activity = this,
+            activity = activity,
             labels = names,
-            transportNotice = getString(R.string.hardware_copy_warning),
-            requireTouchLabel = getString(R.string.hardware_require_touch),
-            confirmLabel = getString(android.R.string.ok),
-            dismissLabel = getString(android.R.string.cancel),
-            strings = AndroidHardwareCopyStrings.of(this),
+            transportNotice = activity.getString(R.string.hardware_copy_warning),
+            requireTouchLabel = activity.getString(R.string.hardware_require_touch),
+            confirmLabel = activity.getString(android.R.string.ok),
+            dismissLabel = activity.getString(android.R.string.cancel),
+            strings = AndroidHardwareCopyStrings.of(activity),
             onConfirm = { index, typedPin, requireTouch ->
                 val selected = candidates.getOrNull(index)
                 if (selected != null) candidates.removeAt(index)
@@ -447,19 +497,19 @@ class HardwareKeyActivity : BaseActivity() {
     }
 
     private fun confirmEnrollment() {
-        if (settings?.getAuthMethod() != Constants.AuthMethod.PASSWORD ||
-            settings?.getEncryption() != Constants.EncryptionType.PASSWORD) {
+        if (settingsProvider()?.getAuthMethod() != Constants.AuthMethod.PASSWORD ||
+            settingsProvider()?.getEncryption() != Constants.EncryptionType.PASSWORD) {
             showHardwareStatus(R.string.hardware_enroll_password_only)
             return
         }
         lateinit var view: HardwareEnrollmentComposeView
         view = HardwareEnrollmentComposeView(
-            activity = this,
-            title = getString(R.string.hardware_enroll),
-            warningMessage = getString(R.string.hardware_enroll_warning),
-            pinLabel = getString(R.string.hardware_password_hint),
-            confirmLabel = getString(android.R.string.ok),
-            dismissLabel = getString(android.R.string.cancel),
+            activity = activity,
+            title = activity.getString(R.string.hardware_enroll),
+            warningMessage = activity.getString(R.string.hardware_enroll_warning),
+            pinLabel = activity.getString(R.string.hardware_password_hint),
+            confirmLabel = activity.getString(android.R.string.ok),
+            dismissLabel = activity.getString(android.R.string.cancel),
             onConfirm = { typedPin ->
                 dismissComposeDialog(view)
                 enroll(typedPin)
@@ -487,7 +537,7 @@ class HardwareKeyActivity : BaseActivity() {
             // Completion and cancellation are serialized on the main thread. Never persist a
             // worker result after its prompt was canceled; the store rechecks the live vault.
             val saved = result?.use {
-                success && HardwareUnlockStore.save(this, generation, key, it.envelope, it.prf) { sessionReady() }
+                success && HardwareUnlockStore.save(activity, generation, key, it.envelope, it.prf) { sessionReady() }
             } == true
             if (!saved) showFailure()
             else showHardwareStatus(R.string.hardware_enroll_done)
@@ -497,15 +547,15 @@ class HardwareKeyActivity : BaseActivity() {
     private fun confirmRemoval() {
         lateinit var view: DeleteConfirmationComposeView
         view = DeleteConfirmationComposeView(
-            activity = this,
-            title = getString(R.string.hardware_remove),
-            message = getString(R.string.hardware_remove_confirm),
-            confirmLabel = getString(android.R.string.ok),
-            dismissLabel = getString(android.R.string.cancel),
+            activity = activity,
+            title = activity.getString(R.string.hardware_remove),
+            message = activity.getString(R.string.hardware_remove_confirm),
+            confirmLabel = activity.getString(android.R.string.ok),
+            dismissLabel = activity.getString(android.R.string.cancel),
             onConfirm = {
                 dismissComposeDialog(view)
                 val key = VaultSession.getKey()
-                val removed = key != null && HardwareUnlockStore.remove(this, generation, key)
+                val removed = key != null && HardwareUnlockStore.remove(activity, generation, key)
                 showHardwareStatus(if (removed) R.string.hardware_remove_done else R.string.hardware_failed)
             },
             onDismiss = { dismissComposeDialog(view) }
@@ -515,7 +565,7 @@ class HardwareKeyActivity : BaseActivity() {
 
     /** Account labels may come from a key or QR; controls must not reorder or spoof the picker. */
     private fun displayName(issuer: String, account: String): String =
-        AccountName.of(issuer, account, getString(R.string.hardware_unnamed))
+        AccountName.of(issuer, account, activity.getString(R.string.hardware_unnamed))
 
     private fun showFailure() = showHardwareStatus(R.string.hardware_failed)
 
@@ -523,7 +573,7 @@ class HardwareKeyActivity : BaseActivity() {
 
     private fun showHardwareStatus(message: Int) {
         if (!sessionReady()) return
-        hardwareStatus = getString(message)
+        hardwareStatus = activity.getString(message)
         publishHardwarePage()
     }
 
@@ -545,5 +595,12 @@ class HardwareKeyActivity : BaseActivity() {
             cleanup?.invoke()
         }
         current.dismiss()
+    }
+
+    private companion object {
+        /** The page commands a shortcut may open; everything else starts on the page itself. */
+        val SHORTCUT_SUFFIXES = setOf(
+            HardwarePageAction.ENROLL, HardwarePageAction.REMOVE, HardwarePageAction.COPY
+        )
     }
 }

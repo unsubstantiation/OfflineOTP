@@ -91,6 +91,7 @@ class VaultActions(
         onImportPreferences = onImportPreferences?.let { action -> { if (isActive()) action() } },
         onToggleBackupTimestamp = onToggleBackupTimestamp?.let { action -> { if (isActive()) action() } },
         onOpenSettings = onOpenSettings?.let { action -> { if (isActive()) action() } },
+        onOpenBackups = onOpenBackups?.let { action -> { if (isActive()) action() } },
         onOpenAbout = onOpenAbout?.let { action -> { if (isActive()) action() } },
         onEnrollHardwareUnlock = onEnrollHardwareUnlock?.let { action -> { if (isActive()) action() } },
         onRemoveHardwareUnlock = onRemoveHardwareUnlock?.let { action -> { if (isActive()) action() } },

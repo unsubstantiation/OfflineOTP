@@ -99,7 +99,7 @@ internal class IosBackupDirectoryCoordinator(
             stage = IosBackupCoordinationStage.FOUNDATION_ERROR
         }
         if (failure == null && accessorInvocations == 0) stage = IosBackupCoordinationStage.MISSING_ACCESSOR
-        failure == null && !accessorFailed && accessorInvocations == 1
+        return failure == null && !accessorFailed && accessorInvocations == 1
     }
     private fun domain(error: NSError): IosBackupCoordinationErrorDomain = when (error.domain) {
         NSCocoaErrorDomain -> IosBackupCoordinationErrorDomain.COCOA

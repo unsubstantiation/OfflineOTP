@@ -56,7 +56,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          ./gradlew --no-daemon --init-script gradle/ci-maven-mirror.init.gradle --stacktrace :ui-model:desktopTest :ui-contract:desktopTest :ui-foundation:desktopTest :shared-domain:desktopTest :ui-foundation:assembleOfflineOTPPresentationReleaseXCFramework \
+          # The three compileIosMainKotlinMetadata tasks are here for CodeQL's sake: its autobuild reaches
+          # them (that is how the clipboard and Vision breaks were found) and only the metadata compiler
+          # catches Apple API usage that links fine elsewhere. This workflow has a readable log, the default
+          # setup does not, so a metadata break shows up here first.
+          ./gradlew --no-daemon --init-script gradle/ci-maven-mirror.init.gradle --stacktrace :shared-domain:compileIosMainKotlinMetadata :ui-contract:compileIosMainKotlinMetadata :ui-foundation:compileIosMainKotlinMetadata :ui-model:desktopTest :ui-contract:desktopTest :ui-foundation:desktopTest :shared-domain:desktopTest :ui-foundation:assembleOfflineOTPPresentationReleaseXCFramework \
             2>&1 | tee reports/kotlin-native-ios/compile.log
           test -f ui-foundation/build/XCFrameworks/release/OfflineOTPPresentation.xcframework/Info.plist
 
@@ -104,6 +108,27 @@ jobs:
         run: |
           set -euo pipefail
           python3 scripts/report-test-failures.py
+
+      - name: Publish the failing task
+        if: failure()
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash scripts/report-build-annotations.sh reports/kotlin-native-ios/compile.log cause
+
+      - name: Publish the compiler errors
+        if: failure()
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash scripts/report-build-annotations.sh reports/kotlin-native-ios/compile.log errors
+
+      - name: Publish the end of the build log
+        if: failure()
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash scripts/report-build-annotations.sh reports/kotlin-native-ios/compile.log tail
 
       - name: Upload Kotlin validation evidence
         if: always()

@@ -1246,10 +1246,19 @@ class AndroidVaultController(
         notifyDataSetChanged()
     }
 
-    /** The category both the shared bar and the projection are showing. */
-    fun currentCategory(): EntryListPresentation.Category = presentation.selection().category
+    /**
+     * The category both the shared bar and the projection are showing, or null while the projection shows
+     * every category: the presentation keeps "all" as the absence of a category, and the shared bar has no
+     * chip for it, so the caller decides what an unset selection means.
+     */
+    fun currentCategory(): EntryListPresentation.Category? = presentation.selection().category
 
-    fun setCategory(category: EntryListPresentation.Category) {
+    /**
+     * Selects a category tab, or clears the selection with null so the projection shows everything — the
+     * state the desktop and iOS clients start in, where no chip is selected. Persisting a tab that was
+     * never chosen is what made a restored Android session show one category while it had shown all.
+     */
+    fun setCategory(category: EntryListPresentation.Category?) {
         clearFilter()
         presentation.setCategory(category)
         presentation.refreshTags(settings.getNoTagsToggle(), settings.getTagFunctionality())

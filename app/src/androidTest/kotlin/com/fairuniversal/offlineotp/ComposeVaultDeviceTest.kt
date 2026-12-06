@@ -230,7 +230,9 @@ class ComposeVaultDeviceTest {
             val notices = listOf(com.fairuniversal.offlineotp.ui.portable.PortableLibraryNotice(
                 "Fixture dependency 1.2.3", "Full fixture license text", "Android test artifact"))
             compose.activity.setContentView(com.fairuniversal.offlineotp.ui.host.AboutScreenComposeView(
-                compose.activity, "fixture-build", notices, emptyList(), { true }, { taps++ }, {}))
+                compose.activity, "fixture-build", notices, emptyList(), { true }, { taps++ }, {},
+                com.fairuniversal.offlineotp.ui.AndroidAboutStrings.of(compose.activity),
+                com.fairuniversal.offlineotp.ui.AndroidSharedNavigationStrings.of(compose.activity)))
         }
         compose.onNodeWithText("Version: fixture-build").performClick()
         compose.runOnIdle { assertEquals(1, taps) }

@@ -120,11 +120,21 @@ class IosAppTest(unittest.TestCase):
         self.assertIn("nfcAvailable: HardwareNativeOperation.supportsNFC", host)
         self.assertIn("usbAvailable: HardwareNativeOperation.supportsUSBC", host)
         vault = app_sources()["ComposeVaultHost.swift"]
-        for action, label, capability in [("hardwareEnrollNFC", "Enroll using NFC", "supportsNFC"),
-                                          ("hardwareEnrollUSB", "Enroll using USB-C", "supportsUSBC"),
-                                          ("hardwareSeedNFC", "Copy seed using NFC", "supportsNFC"),
-                                          ("hardwareSeedUSB", "Copy seed using USB-C", "supportsUSBC")]:
-            self.assertIn(f'row("{action}", "{label}", enabled: !hardwareBusy && HardwareNativeOperation.{capability})', vault)
+        # Enrollment is the contract's surface now: the two transport rows and their capability gates
+        # are built there, and the host supplies only the flags its own reader reports.
+        hardware = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/"
+                           "VaultHardwareSurfaces.kt").read_text()
+        for action, word, capability in [("hardwareEnrollNFC", "enrollNfc", "supportedNfc"),
+                                         ("hardwareEnrollUSB", "enrollUsb", "supportedUsb")]:
+            self.assertIn(f'PortableRow("{action}", text.{word}, enabled = enabled && summary.{capability})',
+                          hardware)
+        self.assertIn("summary.supportedNfc = HardwareNativeOperation.supportsNFC", vault)
+        self.assertIn("summary.supportedUsb = HardwareNativeOperation.supportsUSBC", vault)
+        # Copying a seed is the contract's surface too now; the transport rows live beside these.
+        for action, word, capability in [("hardwareSeedNFC", "seedNfc", "supportedNfc"),
+                                         ("hardwareSeedUSB", "seedUsb", "supportedUsb")]:
+            self.assertIn(f'PortableRow("{action}", text.{word}, enabled = enabled && summary.{capability})',
+                          hardware)
         catalog = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortablePresentation.kt").read_text()
         self.assertIn("Yubico YubiKit Swift 1.5.0", catalog)
         self.assertIn("Apple SwiftLog 1.17.2", catalog)

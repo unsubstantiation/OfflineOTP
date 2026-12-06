@@ -18,6 +18,12 @@ class PortableVaultController {
     private fun operations(): VaultOperationSurfaces =
         VaultOperationSurfaces().also { it.strings = surfaceStrings.operations }
 
+    private fun hardware(): VaultHardwareSurfaces =
+        VaultHardwareSurfaces().also { it.strings = surfaceStrings.hardware }
+
+    private fun exports(): VaultExportSurfaces =
+        VaultExportSurfaces().also { it.strings = surfaceStrings.exports }
+
     private fun preferences(): VaultPreferenceSurfaces =
         VaultPreferenceSurfaces().also { it.strings = surfaceStrings.preferences }
 
@@ -985,6 +991,76 @@ class PortableVaultController {
         close()
         return PortableSubmitCompletion(true, true, strings.emailSettingsSaved)
     }
+
+    /**
+     * The five per-entry surfaces: the action sheet, the details page, both copy pickers, the password
+     * editor and the QR overlay. A host fills a [PortableEntrySummary] from its own store and draws what
+     * comes back; the rows, their order, their conditions and their wording are the contract's.
+     */
+    fun entryActionsSurface(summary: PortableEntrySummary): PortableSurfaceState =
+        withSubmissionState(operations().entryActions(summary))
+
+    fun entryDetailsSurface(summary: PortableEntrySummary, secretsVisible: Boolean): PortableSurfaceState =
+        withSubmissionState(operations().entryDetails(summary, secretsVisible))
+
+    /**
+     * The two hardware surfaces that change the vault's relationship with the key: enroll it as a
+     * second way in and remove that enrollment. The reader, the transport and the FIDO call stay in
+     * the host; it fills a [PortableHardwareSummary] here.
+     */
+    fun hardwareEnrollSurface(summary: PortableHardwareSummary): PortableSurfaceState =
+        hardware().enroll(summary)
+
+    fun hardwareRemoveSurface(summary: PortableHardwareSummary): PortableSurfaceState =
+        hardware().remove(summary)
+
+    /** The two hardware surfaces that move OATH material between the vault and the key. */
+    fun hardwareOathSurface(summary: PortableHardwareSummary): PortableSurfaceState =
+        hardware().oath(summary)
+
+    fun hardwareSeedCopySurface(summary: PortableHardwareSummary): PortableSurfaceState =
+        hardware().seedCopy(summary)
+
+    /** A key this build does not answer, and the email editor's vanished entry: empty with a way out. */
+    fun unsupportedSurface(key: String): PortableSurfaceState = operations().unsupported(key)
+
+    fun staleEmailEditSurface(): PortableSurfaceState = operations().staleEmailEdit()
+
+    /**
+     * The four export prompts: preferences out, preferences in, plaintext browser passwords out and a
+     * password archive out. The host counts, inspects and names; the rows and the words are here.
+     */
+    fun preferencesExportSurface(): PortableSurfaceState = exports().preferencesExport()
+
+    fun preferencesImportSurface(summary: PortableExportSummary): PortableSurfaceState =
+        withSubmissionState(exports().preferencesImport(summary))
+
+    fun passwordExportSurface(summary: PortableExportSummary): PortableSurfaceState =
+        withSubmissionState(exports().passwords(summary))
+
+    fun archiveExportSurface(summary: PortableExportSummary): PortableSurfaceState =
+        exports().archives(summary)
+
+    fun copySelectSurface(summary: PortableEntrySummary): PortableSurfaceState =
+        withSubmissionState(operations().copySelect(summary))
+
+    fun copyPasswordSelectSurface(summary: PortableEntrySummary): PortableSurfaceState =
+        withSubmissionState(operations().copyPasswordSelect(summary))
+
+    fun passwordEditSurface(summary: PortableEntrySummary, catalog: List<String>): PortableSurfaceState =
+        withSubmissionState(operations().passwordEdit(draft, summary, catalog))
+
+    fun qrSurface(payload: String, matrixSize: Int, matrixBits: String, key: String = VaultSurfaceKeys.QR): PortableSurfaceState =
+        withSubmissionState(operations().qr(payload, matrixSize, matrixBits, key))
+
+    /**
+     * The add/edit OTP / note / SSH-key surface. The form's values are already in [draft]; the host supplies
+     * only what it alone knows: whether this is the edit form, the artwork catalogue, and the QR matrix when
+     * the form is showing one.
+     */
+    fun manualEntrySurface(editing: Boolean, catalog: List<String>, canShowQr: Boolean = false,
+                           qrSize: Int = 0, qrBits: String = ""): PortableSurfaceState =
+        withSubmissionState(operations().manualEntry(draft, editing, catalog, canShowQr, qrSize, qrBits))
 
     fun emailEditSurface(initial: PortableEmailEditDraft, catalog: List<String>): PortableSurfaceState =
         withSubmissionState(operations().emailEdit(initial, draft, catalog))

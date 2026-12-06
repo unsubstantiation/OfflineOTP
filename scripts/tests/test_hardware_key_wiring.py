@@ -121,7 +121,7 @@ class HardwareKeyWiringTest(unittest.TestCase):
         self.assertIn("account.usableAt(clock())", screen)
         # The name rule lives in `domain.AccountName` now, so this pins the call rather than a second
         # spelling of the sanitising inside the activity; the character policy is pinned where it lives.
-        self.assertIn("AccountName.of(issuer, account, getString(R.string.hardware_unnamed))", screen)
+        self.assertIn("AccountName.of(issuer, account, activity.getString(R.string.hardware_unnamed))", screen)
         record = (ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/AccountName.kt").read_text()
         self.assertIn("CharCategory.FORMAT -> Unit", record)
         self.assertIn("char.isHighSurrogate()", record)
@@ -199,6 +199,27 @@ class HardwareKeyWiringTest(unittest.TestCase):
         for text in ("alternative", "not a mandatory second factor", "Nitrokey Pro", "physical-key", "remain pending"):
             self.assertIn(text, readme)
 
+
+    def test_the_page_state_lives_on_the_controller_the_frame_will_own(self):
+        """The window and the work are separate: the activity forwards, the controller owns state."""
+        screen = source("Activities/HardwareKeyActivity.kt")
+        self.assertEqual(1, screen.count("class HardwarePageController("))
+        host, controller = screen.split("class HardwarePageController(", 1)
+        self.assertIn("private val activity: Activity,", controller)
+        self.assertIn("private val settingsProvider: () -> Settings?,", controller)
+        self.assertIn("private val generation: Long", controller)
+        self.assertIn("fun attach(page: HardwareKeysComposeView)", controller)
+        self.assertIn("fun dispatch(key: String, typedPassword: CharArray)", controller)
+        # The window belongs to whatever hosts the page; the controller never opens one.
+        self.assertNotIn("setContentView(", controller)
+        self.assertNotIn("startActivity(", controller)
+        self.assertNotIn("HardwareKeysComposeView(", controller)
+        self.assertIn("private var controller: HardwarePageController? = null", host)
+        for forwarded in ("controller?.resume()", "controller?.pause()", "controller?.stop()",
+                          "controller?.locked()", "controller?.close()"):
+            self.assertIn(forwarded, host)
+        # One shipping page view, constructed by the host and handed to the controller.
+        self.assertEqual(1, screen.count("HardwareKeysComposeView(this, ::dispatchHardwarePageAction)"))
 
 if __name__ == "__main__":
     unittest.main()

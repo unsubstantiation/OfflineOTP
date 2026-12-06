@@ -12,9 +12,10 @@ Two details this records:
 * `quickUnlockLabel` was `String = "Unlock with security key"` — an English default in a parameter list, which
   neither census table can see. It is now `String? = null` and the screen falls back to `strings.quickUnlock`.
 
-There is deliberately **no Android face** for this slice: no Android host renders this screen. The phone's unlock
-is the legacy XML activity with its own translated resources, so nothing here can be mapped to `compose_*`
-without inventing a name for a screen Android never draws.
+Android renders this screen too, since the bare column it used to draw (`SharedAuthenticationScreen`) was
+deleted. Its words still come from its own translated resources — `AuthenticationComposeView` supplies
+`appTitle`, `unlockAction` and `unlocking` from the activity's strings — so this value gains no Android-only
+member and the screen still holds no literal of its own.
 
 What this does not prove: no desktop window, no iOS build, no device. The iOS host passes `quickUnlockLabel
 ?: ""`, i.e. a host that supplies no label still gets an empty button caption rather than this value's default;
@@ -77,12 +78,17 @@ class UnlockStringsTest(unittest.TestCase):
     def test_the_ios_host_still_supplies_its_own_label(self):
         self.assertIn('quickUnlockLabel = quickUnlockLabel ?: ""', IOS.read_text(encoding="utf-8"))
 
-    def test_no_android_face_was_invented(self):
-        """No Android host renders this screen, so there is nothing to map to resources."""
-        android = list((ROOT / "ui/src/androidMain").rglob("*.kt")) + \
-            list((ROOT / "app/src/main/kotlin").rglob("*.kt"))
-        for path in android:
-            self.assertNotIn("SharedUnlockScreen(", path.read_text(encoding="utf-8"), path.name)
+    def test_android_supplies_translated_words_and_keeps_its_own_field(self):
+        """The phone renders this screen and supplies its strings; the value gains no Android member."""
+        android = (ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/"
+                   "ComposeDialogViews.kt").read_text(encoding="utf-8")
+        seam = android.split("class AuthenticationComposeView(", 1)[1].split("\n}", 1)[0]
+        self.assertIn("UnlockStrings(\n                    appTitle = title, unlockAction = unlockLabel, "
+                      "unlocking = busyLabel)", seam)
+        self.assertIn("credentialInput = {", seam)
+        # No literal caption, and no password parameter: the field stays the host's.
+        self.assertNotRegex(seam, r'UnlockStrings\([^)]*"')
+        self.assertNotIn("password", seam.replace("password transformation", ""))
 
     def test_the_value_stays_free_of_host_dependencies(self):
         """The KDoc says so; check the declaration, not the prose that promises it."""
