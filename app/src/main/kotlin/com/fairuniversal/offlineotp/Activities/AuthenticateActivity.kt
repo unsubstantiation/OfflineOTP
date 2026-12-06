@@ -146,7 +146,8 @@ open class AuthenticateActivity : BackgroundTaskActivity<AuthenticationOutcome>(
         val labelMsg = getIntent()?.getIntExtra(Constants.EXTRA_AUTH_MESSAGE, R.string.auth_msg_authenticate)
             ?: R.string.auth_msg_authenticate
         val shared = AuthenticationComposeView(this, field, getString(R.string.auth_activity_title), getString(labelMsg),
-            getString(R.string.auth_button_unlock), getString(R.string.hardware_unlock_button), getString(R.string.biometric_unlock_button)) { key ->
+            getString(R.string.auth_button_unlock), getString(R.string.compose_unlocking),
+            getString(R.string.hardware_unlock_button), getString(R.string.biometric_unlock_button)) { key ->
             if (authForeground && !isFinishing()) {
                 when (key) {
                     "unlock" -> unlockButton?.performClick()

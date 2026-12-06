@@ -394,12 +394,19 @@ class SharedUiFeedbackTest(unittest.TestCase):
         for marker in ("input.isSaveEnabled = false", "setAutoFillTextListener(autoFillTextListener)",
                        "IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS", "IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS"):
             self.assertIn(marker, auth)
-        common = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/unlock/SharedAuthenticationScreen.kt").read_text()
-        self.assertIn("credentialInput: @Composable () -> Unit", common)
+        common = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/unlock/SharedUnlockScreen.kt").read_text()
+        self.assertIn("credentialInput: (@Composable () -> Unit)? = null", common)
         self.assertNotIn("password: String", common)
         host = (ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt").read_text().split("class AuthenticationComposeView(", 1)[1]
         self.assertIn("AndroidView(factory = { field })", host)
         self.assertIn("closed || !foreground || busy", host)
+        # The Android screen is the shared one: it supplies the field and the words, and draws no
+        # row, button or title of its own.
+        body = host.split("@Composable override fun Content()", 1)[1].split("\n}/**", 1)[0]
+        self.assertIn("SharedUnlockScreen(", body)
+        self.assertIn("credentialInput = {", body)
+        for own in ("Text(", "Button(", "Column(", "SharedAuthenticationScreen"):
+            self.assertNotIn(own, body, own)
         layout = ET.parse(ROOT / "app/src/main/res/layout/content_authenticate.xml").getroot()
         self.assertEqual("FrameLayout", layout.tag)
         self.assertEqual("gone", layout[0].get("{http://schemas.android.com/apk/res/android}visibility"))
@@ -748,9 +755,9 @@ class SharedUiFeedbackTest(unittest.TestCase):
         callback = auth.split("private fun triggerBiometricUnlock(", 1)[1].split("override fun cancelTaskOnScreenOff", 1)[0]
         self.assertNotIn("Toast.makeText", callback)
         self.assertIn("sharedAuthentication?.showFeedback(error.message(this))", callback)
-        form = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/unlock/SharedAuthenticationScreen.kt").read_text()
-        self.assertIn("feedback: String? = null", form)
-        self.assertIn("SharedStatusMessage(feedback)", form)
+        form = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/unlock/SharedUnlockScreen.kt").read_text()
+        self.assertIn("error: String? = null", form)
+        self.assertIn("SharedStatusMessage(error)", form)
 
     def test_authentication_native_retry_paths_clear_shared_feedback(self):
         auth = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/AuthenticateActivity.kt").read_text()

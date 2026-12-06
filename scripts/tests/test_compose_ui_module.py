@@ -1101,9 +1101,12 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertIn("Key.Enter || event.key == Key.NumPadEnter", screen)
         self.assertIn("KeyEventType.KeyUp) submitPassword()", screen)
         self.assertIn("KeyboardActions(onDone = { submitPassword() })", screen)
-        self.assertIn("if (!busy && password.isNotEmpty() && (!creating || confirmation == password))", screen)
+        self.assertIn("val canSubmit = if (hostField != null) {", screen)
+        self.assertIn("!busy && password.isNotEmpty() && (!creating || confirmation == password)", screen)
         self.assertIn("onClick = submitPassword", screen)
-        self.assertEqual(4, screen.count("colors = buttonColors"))
+        # Four action buttons when no host field or biometric action is supplied (unlock, restore,
+        # security key, quick unlock) and the biometric one is the fifth, gated like the others.
+        self.assertGreaterEqual(screen.count("colors = buttonColors"), 4)
         self.assertIn("if (!creating && onSecurityKeyUnlock != null) Button(", screen)
         self.assertIn("strings.restoreAction", screen)
         self.assertLess(screen.index("strings.unlockAction"),
@@ -1119,7 +1122,8 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertIn("operation.close(); worker.shutdown()", host)
         self.assertIn("if (closing || !storageAvailable()) DesktopUnlockOperation.discard(loaded)", host)
         unlock = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/unlock/SharedUnlockScreen.kt").read_text()
-        self.assertIn('confirmation = ""\n            if (creating) onCreate(submitted, confirmed) else onSubmit(submitted)', unlock)
+        self.assertIn('confirmation = ""\n                if (creating) onCreate(submitted, confirmed) '
+                      'else onSubmit(submitted)', unlock)
         self.assertIn("enabled = !busy", unlock)
 
     def test_compose_copy_is_live_persisted_and_expires(self):

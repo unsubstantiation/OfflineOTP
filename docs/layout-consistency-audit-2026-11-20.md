@@ -265,8 +265,10 @@ plus `PYTHONPATH=/tmp/deps python3 -m pytest scripts/tests -q`.
 5. **One vault page composition (F8).** *Already true:* Android's `VaultComposeView` renders the
    same `VaultScreen` desktop calls, through `VaultScreenHost`, with the one `VaultAppearance`; there
    is no second composition left. About (F5) is likewise one `AboutContent` on all three builds.
-6. **Unlock (F4).** Replace `SharedAuthenticationScreen` with `SharedUnlockScreen` plus a host
-   `credentialInput` slot, so Android's native field is the only host-specific part.
+6. ~~**Unlock (F4).** Replace `SharedAuthenticationScreen` with `SharedUnlockScreen` plus a host
+   `credentialInput` slot, so Android's native field is the only host-specific part.~~ Done; see F18.
+   One follow-on: `AuthenticateActivity` still inflates `content_authenticate.xml` for the widgets it
+   moves into the slot.
 
 Steps 1–2 are pure deletion and can land without design decisions. Steps 3–6 change what the user
 sees and should land one at a time with a screenshot check per platform.
@@ -414,3 +416,33 @@ compiles the Swift, so a host-side surface change is unverified until someone di
 while the Kotlin side of the same seam is compiled by the sandbox and by `kotlin-native`. Moving
 surface construction into the contract is therefore also the only way the layout work gets checked
 before merge.
+
+### F18 — Unlock was two screens: a bare column on Android, a centred card elsewhere
+
+`SharedUnlockScreen` (iOS, desktop) draws the vault title, the message line, the field, the status
+line and a stack of full-width actions inside a 380 dp centred column on the deep background.
+Android drew `SharedAuthenticationScreen`: the same five things in a bare `Column` with 24 dp padding
+and text actions, no title card, no centring, no shared action styling. Same feature, two layouts,
+two action orders, two vocabularies — and the Android one was invisible to the layout guards, which
+is why it survived the earlier passes.
+
+The column is deleted. `SharedUnlockScreen` now accepts what a host genuinely knows and cannot
+compose:
+
+| Seam | Why it is there |
+| --- | --- |
+| `credentialInput: (@Composable () -> Unit)?` | Android's field carries autofill hints, the accessibility flags and the platform password transformation. The slot keeps the widget and its value on the host: this screen never reads it and the unlock action calls `onSubmit("")`. |
+| `title`, `message` | The one line of context a host decides ("Authenticate to generate your encryption key"). |
+| `hostCanSubmit` | With a host field there is no shared state to derive enablement from. |
+| `onBiometric`, `biometricLabel` | Android offers fingerprint/face where iOS and the desktop offer a security key; the *screen* now has a place for it instead of a second layout having a whole one. |
+
+Android's `AuthenticationComposeView` keeps the native field, the autofill listener, the
+accessibility and autofill flags, the `selectAction` bridge and the busy/feedback lifecycle, and its
+`Content()` draws no `Text`, `Button`, `Column` or progress bar of its own — `test_one_unlock_screen.py`
+asserts exactly that, asserts that no file calls `SharedAuthenticationScreen(`, and asserts that all
+three hosts render `SharedUnlockScreen`.
+
+What this does not yet do: `AuthenticateActivity` still inflates `content_authenticate.xml` for the
+native widgets it moves into the slot and still clicks the legacy buttons, whose screens are behind
+the shared surface. Removing that XML is the next slice of step 6, and it belongs with the settings
+work below because both are the last activities that own a layout of their own.

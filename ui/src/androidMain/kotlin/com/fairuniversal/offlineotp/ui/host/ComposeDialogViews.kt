@@ -1594,7 +1594,7 @@ class NumericPreferenceComposeView(
 /** Native input is a capability adapter for Android autofill/accessibility, not another screen. */
 class AuthenticationComposeView(context: android.content.Context, input: android.view.View,
     private val title: String, private val message: String, private val unlockLabel: String,
-    private val hardwareLabel: String, private val biometricLabel: String,
+    private val busyLabel: String, private val hardwareLabel: String, private val biometricLabel: String,
     private val onAction: (String) -> Unit
 ) : AbstractComposeView(context) {
     private var nativeInput: android.view.View? by mutableStateOf(input)
@@ -1623,11 +1623,19 @@ class AuthenticationComposeView(context: android.content.Context, input: android
     @Composable override fun Content() {
         val field = nativeInput ?: return
         ForestTheme {
-            com.fairuniversal.offlineotp.ui.unlock.SharedAuthenticationScreen(title, message, unlockLabel, busy,
-                hardwareLabel.takeIf { hardware }, biometricLabel.takeIf { biometric },
-                { selectAction("unlock") }, { selectAction("hardware") }, { selectAction("biometric") }, feedback = feedback) {
-                androidx.compose.ui.viewinterop.AndroidView(factory = { field })
-            }
+            // The unlock screen is the shared one — the same card, order and words as iOS and the
+            // desktop — and Android contributes only the field, which keeps autofill, accessibility
+            // and the platform password transformation on the native widget.
+            com.fairuniversal.offlineotp.ui.unlock.SharedUnlockScreen(
+                com.fairuniversal.offlineotp.ui.unlock.UnlockStrings(
+                    appTitle = title, unlockAction = unlockLabel, unlocking = busyLabel),
+                onSubmit = { selectAction("unlock") },
+                title = title, message = message, busy = busy, error = feedback,
+                credentialInput = { androidx.compose.ui.viewinterop.AndroidView(factory = { field }) },
+                quickUnlockLabel = hardwareLabel.takeIf { hardware },
+                onHardwareUnlock = if (hardware) ({ selectAction("hardware") }) else null,
+                onBiometric = if (biometric) ({ selectAction("biometric") }) else null,
+                biometricLabel = biometricLabel.takeIf { biometric })
         }
     }
 }

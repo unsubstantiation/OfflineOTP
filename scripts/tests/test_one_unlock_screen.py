@@ -1,0 +1,70 @@
+"""One unlock screen, three hosts.
+
+Android rendered a bare column (`SharedAuthenticationScreen`: title, message, a field moved in as a
+View, then three text actions) while iOS and the desktop drew the centred card in
+`SharedUnlockScreen` — same feature, two layouts, two orders, two sets of words. The column is
+deleted; Android passes its native field through the shared screen's `credentialInput` slot, which
+is the only part of the screen that has to stay platform-bound (autofill hints, the accessibility
+flags, the platform password transformation).
+
+These guards keep the seam that way: one unlock layout, hosts supply values and capabilities only.
+"""
+
+import pathlib
+import unittest
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+FOUNDATION = ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/unlock"
+IOS = ROOT / "ui-foundation/src/iosMain/kotlin/com/fairuniversal/offlineotp/ui/unlock"
+JVM = ROOT / "ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/unlock"
+ANDROID = ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt"
+
+
+class OneUnlockScreenTest(unittest.TestCase):
+    def test_the_second_unlock_screen_is_deleted(self):
+        self.assertFalse((FOUNDATION / "SharedAuthenticationScreen.kt").exists())
+        # Nothing calls it any more. (The surviving mention is the KDoc line in SharedUnlockScreen
+        # that says which screen it replaced.)
+        for path in ROOT.rglob("*.kt"):
+            if "build/" in str(path) or "/reports/" in str(path):
+                continue
+            self.assertNotIn("SharedAuthenticationScreen(", path.read_text(encoding="utf-8"), str(path))
+
+    def test_every_host_renders_the_shared_unlock_screen(self):
+        self.assertIn("SharedUnlockScreen(", (JVM / "UnlockScreen.kt").read_text(encoding="utf-8"))
+        self.assertIn("SharedUnlockScreen(", (IOS / "UnlockViewController.kt").read_text(encoding="utf-8"))
+        host = ANDROID.read_text(encoding="utf-8").split("class AuthenticationComposeView(", 1)[1]
+        self.assertIn("SharedUnlockScreen(", host)
+        self.assertIn("credentialInput = {", host)
+
+    def test_the_shared_screen_owns_the_frame_and_the_actions(self):
+        screen = (FOUNDATION / "SharedUnlockScreen.kt").read_text(encoding="utf-8")
+        for marker in ("widthIn(max = 380.dp)", "ForestPalette.backgroundDeep",
+                       "strings.unlockAction", "strings.restoreAction",
+                       "strings.securityKeyUnlockAction", "strings.quickUnlock"):
+            self.assertIn(marker, screen, marker)
+        # A host value is a value: the slot draws, it does not decide.
+        self.assertIn("if (hostField != null) hostField() else OutlinedTextField(", screen)
+        self.assertIn("val canSubmit = if (hostField != null) {", screen)
+
+    def test_android_supplies_only_the_field_and_the_context_line(self):
+        host = ANDROID.read_text(encoding="utf-8").split("class AuthenticationComposeView(", 1)[1]
+        body = host.split("@Composable override fun Content()", 1)[1].split("\n}/**", 1)[0]
+        for own in ("Text(", "Button(", "Column(", "LinearProgressIndicator("):
+            self.assertNotIn(own, body, own)
+        for supplied in ("title = title", "message = message", "error = feedback",
+                         "unlockAction = unlockLabel", "unlocking = busyLabel",
+                         "onBiometric = if (biometric)", "quickUnlockLabel = hardwareLabel"):
+            self.assertIn(supplied, body, supplied)
+
+    def test_the_biometric_action_exists_once_and_is_offered_only_when_available(self):
+        screen = (FOUNDATION / "SharedUnlockScreen.kt").read_text(encoding="utf-8")
+        self.assertEqual(1, screen.count("onBiometric()"))
+        self.assertIn("if (!creating && onBiometric != null && biometricLabel != null) Button(", screen)
+        # The other two hosts get the action without the Android wording.
+        self.assertNotIn("onBiometric", (JVM / "UnlockScreen.kt").read_text(encoding="utf-8"))
+        self.assertNotIn("onBiometric", (IOS / "UnlockViewController.kt").read_text(encoding="utf-8"))
+
+
+if __name__ == "__main__":
+    unittest.main()

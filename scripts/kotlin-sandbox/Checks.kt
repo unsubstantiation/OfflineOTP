@@ -9242,7 +9242,8 @@ fun main() {
 
     check("Authentication feedback is foreground-only and cleared on retry background and close") {
         val page = com.fairuniversal.offlineotp.ui.host.AuthenticationComposeView(
-            Context(), android.view.View(Context()), "Authenticate", "Fixture", "Unlock", "Hardware", "Biometric", {})
+            Context(), android.view.View(Context()), "Authenticate", "Fixture", "Unlock", "Unlocking",
+            "Hardware", "Biometric", {})
         val field = page.javaClass.getDeclaredField("feedback\$delegate").apply { isAccessible = true }
         fun message() = (field.get(page) as androidx.compose.runtime.MutableState<String?>).value
         page.showFeedback("Hidden")
@@ -9580,7 +9581,7 @@ fun main() {
         val actions = ArrayList<String>()
         val input = android.widget.EditText()
         val host = com.fairuniversal.offlineotp.ui.host.AuthenticationComposeView(android.app.Activity(), input,
-            "Unlock", "Message", "Unlock", "Hardware", "Biometric") { actions.add(it) }
+            "Unlock", "Message", "Unlock", "Unlocking", "Hardware", "Biometric") { actions.add(it) }
         host.render(false, false, false, true)
         host.selectAction("hardware"); host.selectAction("biometric"); host.selectAction("unknown")
         expect(actions.isEmpty(), { "unavailable authentication shortcut dispatched" })
