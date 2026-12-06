@@ -318,6 +318,12 @@
          ============================================================================ -->
     <style name="AppTheme.AppBarOverlay" parent="Theme.OfflineOTP.DarkForest.AppBarOverlay" />
 
+    <!-- The first-run wizard's window. Only the solid variant is left: the wizard is a Compose
+         screen on the unified theme now, so the translucent pager window this base used to pair
+         with is gone. Without this base the manifest's @style/Theme.Intro.Solid has a parent AAPT
+         cannot resolve, and resource linking fails before a single Kotlin file is compiled. -->
+    <style name="Theme.Intro" parent="Theme.OfflineOTP.DarkForest" />
+
     <style name="Theme.Intro.Solid" parent="Theme.Intro">
         <item name="isMaterialTheme">true</item>
         <item name="android:windowIsTranslucent">false</item>

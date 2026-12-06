@@ -344,14 +344,32 @@ Evidence that this is not hypothetical: `969d37c8` ("Delete the hidden Android m
 introduced the accessor; the last green `Android build` run (`47540835906`, `506b1db3`, PR #203)
 predates that commit, and every run since — including the merge of #206 and the pre-#206 master run
 `47603777192` at `c71a107d` — fails in the `sign-release` job's "Build signed release APKs" step,
-which is where `:app` is compiled. The step's log is not reachable from this environment, so the
-attribution is corroboration, not proof.
+which is where `:app` is compiled. The attribution was corroboration rather than proof until the
+log of `47666489581` (Android build #292, `workflow_dispatch` on `b931dcb`) arrived, and that log
+confirms the line exactly: `:app:compilePlayDebugKotlin` fails with
+`Return type mismatch: expected 'EntryListPresentation.Category', actual 'EntryListPresentation.Category?'`
+at `View/AndroidVaultController.kt:1250`, and nothing else in `:app` was reached.
 
 Landed in two steps. The accessor returns `Category?`, and (F13b) the frame stops inventing a
 selection: `setCategory` takes a nullable category, `onSaveInstanceState` writes `-1` for "no chip
 selected", and a restored session reads that back as null instead of the OTP ordinal. A fresh start
 is null too, which is the state desktop and iOS already open in — the whole vault on screen with no
 chip selected — so rotating the phone no longer narrows the list to OTP.
+
+The same log carried a second, independent failure that this section had not seen:
+`:app:processPlayDebugResources` stops at
+`ERROR: AAPT: error: resource style/Theme.Intro (aka com.fairuniversal.offlineotp.dev:style/Theme.Intro)
+not found` — `Theme.Intro.Solid` (the first-run wizard's window, named by the manifest) inherited
+from a `Theme.Intro` base that no longer existed. A resource failure runs before Kotlin, so the two
+errors were always reported together and neither could be attributed from the step name alone.
+
+Both are fixed on this branch. The Kotlin one by the accessor change above; the resource one by
+declaring the missing base (`Theme.Intro` inherits the unified `Theme.OfflineOTP.DarkForest`, which
+is what every other window now uses). The gap that let it through is closed too:
+`test_resource_references.py` checked `R.*` references from Kotlin and `@style/` references from
+XML, but a style's `parent` is a bare name, not a reference — `test_style_parents_resolve` now walks
+every declared style's parent and fails on one that neither this project nor a recorded library
+namespace declares.
 
 ### F14 — The Kotlin sandbox had stopped compiling the contract
 

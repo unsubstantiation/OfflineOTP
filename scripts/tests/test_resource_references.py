@@ -3,6 +3,9 @@
 * every ``R.<type>.<name>`` referenced from Kotlin resolves in the app resources (framework
   ``android.R`` and library-provided resources are excluded),
 * every menu id used from code is declared,
+* every style's ``parent`` resolves — AAPT reports a missing parent as
+  ``resource style/Theme.Intro not found`` and fails resource linking before Kotlin is compiled,
+  and a parent is not an ``@style/`` reference, so nothing else here looked at it,
 * every string resource with positional format arguments has the same argument set in every
   translation (a missing placeholder silently drops the formatted value — the Arabic
   ``dialog_msg_confirm_delete`` lost the account name this way), and
@@ -34,6 +37,19 @@ LIBRARY_PROVIDED = {
     ("attr", "colorPrimary"),
     ("attr", "editTextBackground"),
 }
+
+
+# Style parents that come from the compiled dependencies rather than this project's res/ tree. A
+# parent is a bare style name, not an ``@style/`` reference, so it needs its own namespace list.
+LIBRARY_STYLE_PARENTS = (
+    "CardView",
+    "ShapeAppearance.MaterialComponents",
+    "TextAppearance.MaterialComponents",
+    "Theme.MaterialComponents",
+    "ThemeOverlay.MaterialComponents",
+    "Widget.AppCompat",
+    "Widget.MaterialComponents",
+)
 
 
 def collect_resources():
@@ -122,6 +138,31 @@ class ResourceReferenceTest(unittest.TestCase):
                 if name not in resources.get(resource_type, set()):
                     missing.setdefault(f"R.{resource_type}.{name}", []).append(source.name)
         self.assertEqual({}, missing, "Kotlin references resources that are not defined")
+
+    def test_style_parents_resolve(self):
+        """A missing parent style is an AAPT failure, not a warning: nothing compiles after it."""
+        declared = set()
+        parents = []
+        for res_dir in (RES, APP_SRC / "fdroid/res", APP_SRC / "play/res"):
+            if not res_dir.is_dir():
+                continue
+            for directory in sorted(res_dir.glob("values*")):
+                for file in sorted(directory.glob("*.xml")):
+                    for style in ET.parse(file).getroot().findall("style"):
+                        declared.add(style.attrib["name"])
+                        parent = style.attrib.get("parent")
+                        if parent:
+                            parents.append((style.attrib["name"], parent))
+        self.assertTrue(parents, "no style declares a parent; this guard would check nothing")
+        unresolved = sorted(
+            f"{name} -> {parent}" for name, parent in parents
+            if not parent.startswith("@")
+            and not parent.startswith(LIBRARY_STYLE_PARENTS)
+            and parent not in declared
+        )
+        self.assertEqual([], unresolved,
+                         "a style inherits from a parent that neither this project nor a "
+                         "dependency declares")
 
     def test_menu_ids_used_from_code_exist(self):
         declared = collect_resources().get("id", set())
