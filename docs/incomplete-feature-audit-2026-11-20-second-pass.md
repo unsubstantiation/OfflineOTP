@@ -318,6 +318,11 @@ What is still incomplete, in the order the next pass should take it:
    `case "a", "b":` is Swift syntax; the guard holds the two sides together until someone writes the mapping.
 5. **The tools list has two presentations** (bar and page, three group titles against the inventory's sections).
    Converging them moves rows between groups on every build, so it needs a screenshot, not a source review.
-6. **Nothing here was compiled.** No JDK, Gradle, Android SDK or Xcode exists in this workspace: the Kotlin and
-   Swift are verified by source review and by 1,613 Python assertions, and the new `commonTest` source sets by
-   their CI wiring. The first real execution of C4's tests is the CI gate.
+6. **The new tests are compiled and run, but no host was built.** There is no Gradle, Android SDK or Xcode in
+   this workspace, so the work was first verified by source review and 1,613 Python assertions. The contract's
+   `commonTest` was then compiled and executed with the plain compiler the sandbox can bootstrap
+   (`scripts/kotlin-sandbox/bootstrap-toolchain.sh`, kotlinc 2.4.21 on a JRE 25): **31 tests pass, 0 fail**, and
+   `ui-foundation`'s Compose-free rules were compiled and run the same way against the declarations they name
+   (**6 tests pass**), the Compose files themselves staying uncompiled for want of the Compose artifacts. That
+   exercise earned its keep: it caught a `Double?`/`Double` type mismatch and two wrong expectations in the new
+   tests before CI did. What remains unbuilt is the Android/desktop/iOS application itself.

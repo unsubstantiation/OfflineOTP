@@ -19,7 +19,10 @@ class PortableContractGeometryTest {
     )
 
     @Test fun theHeldEntryStepsUpOnlyOnceThePointerCrossesTheNeighbourMidpoint() {
-        assertEquals(-1, portableEntryDragDirection(2L, pointerY = 120f, order = order, visible = visible))
+        // The second entry runs from 100 to 200, so it steps up only above its neighbour's midpoint at
+        // 50 and down only below the next neighbour's midpoint at 250.
+        assertEquals(-1, portableEntryDragDirection(2L, pointerY = 40f, order = order, visible = visible))
+        assertEquals(0, portableEntryDragDirection(2L, pointerY = 120f, order = order, visible = visible))
         assertEquals(0, portableEntryDragDirection(2L, pointerY = 150f, order = order, visible = visible))
         assertEquals(0, portableEntryDragDirection(2L, pointerY = 200f, order = order, visible = visible))
         assertEquals(1, portableEntryDragDirection(2L, pointerY = 260f, order = order, visible = visible))

@@ -66,8 +66,9 @@ class PortableCodeRulesTest {
     }
 
     @Test fun aCopiedCodeExpiresEarlierThanTheOwnersWindowButNeverInstantly() {
-        assertEquals(130.0, PortableClipboardPolicy.expiry(100.0, 200.0), 0.0001)
-        assertEquals(110.0, PortableClipboardPolicy.expiry(100.0, 110.0), 0.0001)
+        // expiry() answers "when, or never" — never is null, so the two cases that do expire are unwrapped.
+        assertEquals(130.0, PortableClipboardPolicy.expiry(100.0, 200.0)!!, 0.0001)
+        assertEquals(110.0, PortableClipboardPolicy.expiry(100.0, 110.0)!!, 0.0001)
         assertNull(PortableClipboardPolicy.expiry(100.0, 100.0))
         assertNull(PortableClipboardPolicy.expiry(100.0, 99.0))
     }
