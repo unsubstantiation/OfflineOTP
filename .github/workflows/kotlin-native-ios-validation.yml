@@ -105,6 +105,32 @@ jobs:
           set -euo pipefail
           python3 scripts/report-test-failures.py
 
+      - name: Publish the build failure reason
+        if: failure()
+        shell: bash
+        run: |
+          set -uo pipefail
+          # The compile log is only kept as an artifact, so a reader of the Checks tab has to download it to
+          # learn why the step failed. Put the lines that name a cause where they are read: as annotations.
+          log=reports/kotlin-native-ios/compile.log
+          if [[ ! -f "$log" ]]; then
+            echo "::error title=Gradle::the compile step wrote no log"
+            exit 0
+          fi
+          extract=$(mktemp)
+          grep -E '^(e: |w: )|^FAILURE: |^\* What went wrong:|^Caused by: |^> Task .*FAILED|^   > |Could not (resolve|find|create|determine|download)|Execution failed for task' "$log" \
+            | head -40 > "$extract" || true
+          echo "----- failure extract -----"
+          cat "$extract"
+          echo "---------------------------"
+          n=0
+          while IFS= read -r line; do
+            if [[ $n -ge 10 ]]; then break; fi
+            printf '::error title=Gradle failure::%s\n' "$(printf '%s' "$line" | tr '\n' ' ' | cut -c1-350)"
+            n=$((n + 1))
+          done < "$extract"
+          exit 0
+
       - name: Upload Kotlin validation evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
