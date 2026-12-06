@@ -20,6 +20,28 @@ class IosKotlinCutoverTest(unittest.TestCase):
         self.assertIn("import OfflineOTPPresentation", root)
         self.assertIn("IosQrImageReader.shared.payload(image:", root)
 
+    def test_the_entry_form_is_called_through_the_contract(self):
+        """
+        The entry form's rows belong to the contract; the host supplies values only. Nothing here compiles
+        Swift (no toolchain in this environment, and `ios.yml` is dispatch-only), so this pins the call
+        site to the Kotlin signature instead: the two cannot drift apart silently.
+        """
+        controller = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable"
+                      / "PortableVaultController.kt").read_text(encoding="utf-8")
+        self.assertIn("fun manualEntrySurface(editing: Boolean, catalog: List<String>, canShowQr: Boolean = false,\n"
+                      "                           qrSize: Int = 0, qrBits: String = \"\"): PortableSurfaceState", controller)
+        host = (APP / "ComposeVaultHost.swift").read_text(encoding="utf-8")
+        call = host[host.index("controller.manualEntrySurface("):]
+        call = call[:call.index(")\n")]
+        for label in ("editing:", "catalog:", "canShowQr:", "qrSize: Int32(", "qrBits:"):
+            self.assertIn(label, call, label)
+        # The rows, their order and the mode are the contract's now, so the builder spells none of them.
+        block = host[host.index("private func editorSurface()"):]
+        block = block[:block.index("private func")]
+        self.assertNotIn("row(", block)
+        self.assertNotIn('"Add entry"', host)
+        self.assertNotIn('"Edit entry"\n            sections', host)
+
     def test_native_clipboard_uses_shared_bounded_policy_and_os_expiry(self):
         adapter = (NATIVE / "IosClipboard.kt").read_text()
         for required in ("PortableClipboardPolicy.expiry(", "UIPasteboard.generalPasteboard.setItems(",
