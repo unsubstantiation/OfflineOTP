@@ -8,8 +8,6 @@
     <!-- Buttons -->
     <string name="button_cancel">Cancel</string>
     <string name="button_enter_details">Enter details</string>
-    <string name="button_add_secure_note">Add secure note</string>
-    <string name="button_add_ssh_key">Add key</string>
     <string name="hint_secure_note">Secure note (1–200 characters); use Label as the title</string>
     <string name="label_ssh_public">Public key</string>
     <string name="hint_ssh_public">Public key (optional)</string>
@@ -68,9 +66,7 @@
     <string name="menu_main_about">About</string>
     <string name="menu_main_auto_lock">Auto-lock</string>
     <string name="menu_main_backup">Backup</string>
-    <string name="menu_main_card_display">Card display</string>
     <string name="menu_main_change_password">Change vault password</string>
-    <string name="menu_main_hardware">Hardware keys</string>
     <string name="menu_main_search">Search</string>
     <string name="menu_main_search_fields">Search fields</string>
     <string name="menu_main_settings">Settings</string>
@@ -188,7 +184,6 @@
     <string name="email_export_failed">Could not export FairEmail backup</string>
     <string name="email_import_success">FairEmail accounts imported</string>
     <string name="email_import_failed">Could not import FairEmail backup</string>
-    <string name="password_import">Import passwords…</string>
     <string name="password_import_failed">Import failed. Check the CSV format, vault capacity and 4 MiB file limit. Nothing was imported.</string>
     <string name="password_import_success">Password import complete. Identical entries were skipped.</string>
     <string name="password_details">View password details…</string>
@@ -197,7 +192,6 @@
     <string name="password_export_csv_warning">This writes the stored passwords as a plaintext CSV in %1$s\'s format. Anyone with access to the file can read the passwords. Continue?</string>
     <string name="password_export_csv_success">Passwords exported. Protect or delete the plaintext copy securely.</string>
     <string name="password_export_csv_failed">The passwords could not be exported.</string>
-    <string name="password_export_all">Export passwords…</string>
     <string name="password_export_csv_foreign">This entry was not imported from a browser, so it has no browser CSV form. Use the LinSCP or Thunderbird export for it instead.</string>
     <string name="password_export_success">Password file exported. Protect or delete the plaintext copy securely.</string>
     <string name="password_export_failed">The password file could not be exported.</string>

@@ -13,15 +13,23 @@ it is, and the two kinds are very different:
 The tables are pinned so the census can only change deliberately: an unreferenced name that is not in a
 table fails, and so does a pinned name that becomes referenced again without the table being edited.
 
-The R7 slice took the deletion half of that: 41 dead names went, and `DEAD` is down to the eleven
-generated `about_*` names the comment in it explains. `DORMANT` stays deliberately non-empty — those are
-live translations for concepts a `compose_*` name now owns in English, so reviving one is a per-name text
-match and deleting one discards ~30 locales of finished work.
+The R7 slice took the deletion half of that: 41 dead names went, and `DEAD` holds the eleven generated
+`about_*` names the comment in it explains. `DORMANT` stays deliberately non-empty — those are live
+translations for concepts a `compose_*` name now owns in English, so reviving one is a per-name text match
+and deleting one discards ~30 locales of finished work.
 
-What this does not prove: no Android build. The scan cannot see a name reached only through a resource
-alias or through a `@string/` reference assembled by concatenation, and it does not glob every module, so
-DEAD is a candidate list rather than a licence to delete in bulk.
+The second pass added one reader the census had been blind to: **`@string/NAME`**. A name used only from
+another resource is read by the platform, never by Kotlin — `settings_entries_lang` opens with
+`@string/settings_lang_sys_default`, so that string had been filed as a dormant translation while the
+language picker showed it in thirty locales. Resource references now count, `DORMANT` fell from 29 to 28,
+and six dead names that only a deleted native menu had ever declared were removed from the base catalogue,
+leaving `DEAD` at 11.
+
+What this does not prove: no Android build. The scan still cannot see a name reached through an alias or
+through a reference assembled by concatenation, and it does not glob every module, so DEAD is a candidate
+list rather than a licence to delete in bulk.
 """
+import functools
 import re
 import unittest
 from pathlib import Path
@@ -65,7 +73,6 @@ DORMANT = {
     "button_card_options_format",
     "label_hidden",
     "settings_desc_backup_location_set",
-    "settings_lang_sys_default",
     # The native main shell is deleted, not hidden: its toolbar menu, tag drawer, empty-list label
     # and speed-dial add menu painted these. The shared Compose top bar, tag chips, empty state and
     # tools bar own those concepts now, under `compose_*` names or under the entry form's own
@@ -96,14 +103,6 @@ DORMANT = {
 # dormant `about_*` locale families at the same time (a locale may not define a name the base catalogue
 # no longer declares). That slice is tracked in the audit, not forced here.
 DEAD = {
-    # The native add menu and toolbar menu declared these in the base catalogue only: no locale
-    # ever translated them, and the shared tools bar labels the same actions from `compose_*`.
-    "button_add_secure_note",
-    "button_add_ssh_key",
-    "menu_main_card_display",
-    "menu_main_hardware",
-    "password_export_all",
-    "password_import",
     "about_copyright",
     "about_label_faq",
     "about_label_faq_long",
@@ -129,6 +128,7 @@ DEAD = {
 DEVICE_SUITE_ONLY = set()
 
 
+@functools.lru_cache(maxsize=None)
 def base_names():
     names = set()
     for path in sorted((RES / "values").glob("*.xml")):
@@ -136,6 +136,7 @@ def base_names():
     return names
 
 
+@functools.lru_cache(maxsize=None)
 def referenced_blob():
     paths = []
     for pattern in SOURCES:
@@ -154,12 +155,41 @@ def device_suite_blob():
                      for path in paths if path.is_file() and path.suffix in (".kt", ".java", ".xml"))
 
 
-def unreferenced():
+@functools.lru_cache(maxsize=None)
+def resource_references():
+    """`@string/NAME` mentions anywhere under `res`: arrays, layouts, menus, xml.
+
+    This was the census's blind spot. A name used only from another resource — the first entry of
+    `settings_entries_lang` is `@string/settings_lang_sys_default` — is read by the platform, never by
+    Kotlin, so the scan called it dormant while a screen was already showing it in thirty locales.
+    """
+    names = set()
+    for path in RES.rglob("*.xml"):
+        names |= set(re.findall(r"@string/([a-z0-9_]+)",
+                                path.read_text(encoding="utf-8", errors="ignore")))
+    return names
+
+
+@functools.lru_cache(maxsize=None)
+def referenced_words():
+    """Every identifier-shaped token the sources and the resources mention.
+
+    A name counts as read when the token appears, which is what the word-boundary search asked before —
+    as a set lookup this is the same answer without walking a multi-megabyte blob once per name. The
+    `@string/` names are added as tokens; the resource files themselves are not scanned for identifiers,
+    because a definition would then count as a reader of its own name.
+    """
     blob = referenced_blob()
-    return sorted(name for name in base_names()
-                  if not re.search(r"\b" + re.escape(name) + r"\b", blob))
+    return set(re.findall(r"[A-Za-z0-9_]+", blob)) | resource_references()
 
 
+@functools.lru_cache(maxsize=None)
+def unreferenced():
+    words = referenced_words()
+    return sorted(name for name in base_names() if name not in words)
+
+
+@functools.lru_cache(maxsize=None)
 def has_translation(name):
     pattern = 'name="' + re.escape(name) + '"'
     for directory in RES.glob("values-*"):

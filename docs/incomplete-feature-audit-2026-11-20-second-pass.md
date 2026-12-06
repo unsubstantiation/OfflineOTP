@@ -65,7 +65,7 @@ reads, then the proof that keeps either from regressing.
 | C5 | Make the Compose catalogue's existing translations reach it | medium | **landed**, for the reuse; the rest needs a translator |
 | C6 | Retire the Android-only tools duplication | small | **landed** (the duplicated prompt; the page/bar grouping is C7's) |
 | C7 | Fold Android's secondary pages into one frame | large | **started**: the page model is shared; the Activity shell still needs a build |
-| C8 | Clear the dormant and dead names | small | yes |
+| C8 | Clear the dormant and dead names | small | **landed** |
 
 Each chunk is committed separately with its own evidence, and each guard is rewritten to the new surface
 rather than dropped.
@@ -263,3 +263,28 @@ What this does **not** do: one Activity. That remains the fold, and its exit gat
 device pass over Settings, Backups, About and the hardware key screen — none of which this workspace can run.
 The model above is what makes that fold mechanical: every page a build shows is now a value, so the single
 frame has a list to draw instead of four Activities to merge by hand. Evidence: Python 1613.
+
+### C8 — the census learns to read `@string/` (landed)
+
+`test_unreferenced_strings.py` pinned 29 dormant (translated, unread) and 17 dead (untranslated, unread) names.
+The first thing that came out of looking at them is that the census was wrong about one: a name used only from
+another resource is read by the platform and never by Kotlin, and the scan only looked at Kotlin, Java,
+layouts, menus and Swift. `settings_entries_lang` opens with `@string/settings_lang_sys_default`, so the
+language picker had been *showing* that string in thirty locales while the guard filed it as dormant.
+
+The scan counts `@string/NAME` now, over every XML under `res/`, and reports names as tokens instead of
+re-walking a multi-megabyte blob once per name — the whole suite went from 28 s to 7 s with that change.
+
+The deletions are the six names the deleted native shell had left behind and which no locale ever translated:
+`button_add_secure_note`, `button_add_ssh_key`, `menu_main_card_display`, `menu_main_hardware`,
+`password_export_all`, `password_import`. They are gone from `values/strings_main.xml`, and `DEAD` now holds
+only the eleven generated `about_*` names.
+
+Those eleven stay, and so do the 27 remaining dormant names, for the reasons the guard's own docstring gives:
+the `about_*` names are live *data* in `shared/about/content.json` that the shared About screen does not read,
+so deleting them means editing the generator and ten locale families together; and a dormant name is finished
+translation work for a concept a `compose_*` name now owns in English, so the honest fix is to point a screen
+back at it — which is what C5 did for eight of them, and what three About link labels (`about_label_changelog`,
+`about_label_source`, `about_label_contributors`) are next in line for, once `AboutStrings` grows the
+`linkLabel(id)` hook they need. That is a shared-UI change with no build here, so it is written down rather
+than attempted. Evidence: Python 1613.
