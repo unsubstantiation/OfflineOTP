@@ -635,8 +635,10 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertIn("view.render(published.state, VaultActions(", activity)
         self.assertIn("composeVaultGeneration != generation", activity)
         self.assertIn("val appearance = controller.composeAppearance()", activity)
-        layout = (ROOT / "app/src/main/res/layout/activity_main.xml").read_text()
-        self.assertNotIn("androidx.recyclerview.widget.RecyclerView", layout)
+        # The vault frame is a FrameLayout built in the activity, so there is no layout that could
+        # hold a RecyclerView and no RecyclerView in the activity either.
+        self.assertFalse((ROOT / "app/src/main/res/layout/activity_main.xml").exists())
+        self.assertNotIn("FrameLayout(this).addView", activity)
         self.assertIn("project(':ui')", (ROOT / "app/build.gradle").read_text())
 
     def test_android_frame_bridge_keeps_async_publication_and_live_identity_checks(self):

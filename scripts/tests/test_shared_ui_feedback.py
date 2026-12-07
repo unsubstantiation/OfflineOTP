@@ -151,9 +151,8 @@ class SharedUiFeedbackTest(unittest.TestCase):
 
     def test_hardware_management_is_visible_compose_and_clears_credentials(self):
         import xml.etree.ElementTree as ET
-        xml = ET.parse(ROOT / "app/src/main/res/layout/activity_hardware_keys.xml").getroot()
-        self.assertEqual("FrameLayout", xml.tag)
-        self.assertEqual(0, len(xml), "hardware page must not retain hidden legacy controls")
+        self.assertFalse((ROOT / "app/src/main/res/layout/activity_hardware_keys.xml").exists(),
+                         "the hardware page is the activity's content, not a layout to hide controls in")
         screen = (FOUNDATION / "SharedHardwareKeysScreen.kt").read_text()
         self.assertIn("PasswordVisualTransformation()", screen)
         self.assertNotIn("rememberSaveable", screen)
@@ -175,9 +174,7 @@ class SharedUiFeedbackTest(unittest.TestCase):
 
     def test_hardware_unlock_uses_desktop_form_with_android_transport_notice(self):
         import xml.etree.ElementTree as ET
-        root = ET.parse(ROOT / "app/src/main/res/layout/activity_hardware_unlock.xml").getroot()
-        self.assertEqual("FrameLayout", root.tag)
-        self.assertEqual(0, len(root))
+        self.assertFalse((ROOT / "app/src/main/res/layout/activity_hardware_unlock.xml").exists())
         dialog = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/unlock/HardwareUnlockDialog.kt").read_text()
         self.assertIn("transportNotice: String? = null", dialog)
         self.assertIn("Text(text = transportNotice ?: strings.transportNotice)", dialog)
@@ -526,12 +523,12 @@ class SharedUiFeedbackTest(unittest.TestCase):
         controller = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/View/AndroidVaultController.kt").read_text()
         self.assertIn("showControls = true", controller)
         # The native shell is deleted, not hidden: one frame, one Compose host, no second bar.
-        layout = (ROOT / "app/src/main/res/layout/activity_main.xml").read_text()
-        self.assertIn('android:id="@+id/cardList"', layout)
+        # The frame is one FrameLayout built in the activity, carrying the id the vault mounts into.
+        self.assertFalse((ROOT / "app/src/main/res/layout/activity_main.xml").exists())
+        self.assertIn("content.id = R.id.cardList", main)
         for view in ("main_app_bar", "speedDialScroll", "speedDialOverlay", "speedDial", "fab_main_layout",
                      "entry_categories", "drawer_layout", "emptyListView"):
             self.assertNotIn(f"R.id.{view}", main, view)
-            self.assertNotIn(f"@+id/{view}", layout, view)
         actions = main.split("view.render(published.state, VaultActions(", 1)[1].split("fun showEntryCategory", 1)[0]
         for callback in ("onOpenSettings", "onHardwareOath", "onLock", "onQueryChange", "onSelectCategory",
                          "onSelectSort", "onToggleTag", "onToggleUntagged", "onClearFilters"):

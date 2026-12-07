@@ -28,7 +28,6 @@
     <string name="backup_toast_import_no_entries">Nenhuma conta foi encontrada nos dados importados</string>
     <string name="backup_toast_import_failed">Erro ao importar do armazenamento externo</string>
     <string name="backup_toast_file_selection_failed">Erro ao abrir diálogo de seleção de arquivo!</string>
-    <string name="backup_label_type">Tipo de backup: </string>
     <string name="backup_label_crypt">O backup será armazenado de forma criptografada com uma senha personalizada
         usando criptografia AES 256-bit. Você pode definir a senha padrão nas
         configurações se não quiser digitar todas as vezes que criar um backup.</string>

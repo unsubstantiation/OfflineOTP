@@ -954,3 +954,109 @@ Guarded by `scripts/tests/test_shared_page_navigation.py`: the iOS host draws `S
 and not the sheet for these keys, both Android activities mount the one view, the two slots and their
 epoch guards exist, the "dialog closes back onto the page" rule is still in `updateSurface`, and the
 host neither converts the rows nor spells the description itself.
+
+## F28 — The shared pages were in three orders (2026-11-20)
+
+F3 recorded that two hosts use different keys for the same operation and kept both, on purpose: each
+host's dispatch answers its own vocabulary. What nobody had compared was the **order and the
+grouping** those two vocabularies produced, because the section order was the page body's but the row
+order inside a section was whichever list the host happened to build.
+
+Reading the three pages as the inventory describes them, the desktop's settings page and the shared
+settings page disagreed in every section:
+
+| Section | Shared page (Android/iOS) | Desktop page | |
+| --- | --- | --- | --- |
+| Security | `autoLock`, `passwordChange` | `CHANGE_PASSWORD`, `AUTO_LOCK` | order |
+| Vault | `cardLayout`, `searchIncludes`, … `storageLocation` | `STORAGE_LOCATION`, `CARD_LAYOUT`, `SEARCH_FIELDS` | order |
+| Hardware | `hardwareOath`, `hardwareSeedCopy`, `hardwareEnroll`, `hardwareRemove` | `ENROLL_HARDWARE_UNLOCK`, `REMOVE_HARDWARE_UNLOCK`, `HARDWARE_COPY`, `HARDWARE_OATH` | order |
+| Preferences | `prefsExport`, `prefsImport` | `EXPORT_PREFERENCES`, `IMPORT_PREFERENCES` | — |
+
+and its backups page drew three sections against everyone else's four, with the email clients and the
+LinSCP links sharing one "import and export" heading that no other build had, while the backup
+timestamp toggle sat on the desktop's *settings* page and on every other build's *backups* page.
+
+Two of those were not host drift at all: the inventory itself filed the iPhone's `fairEmail*`,
+`thunderbird*` and `linScp*` rows under `IMPORT_EXPORT` while `VaultSettingsSurfaces.backups` drew them
+under "Email clients" and "OfflineOTP links". The inventory is supposed to be the statement the hosts
+are held to; there it was describing a page nobody drew.
+
+What landed:
+
+* `EMAIL_CLIENTS` and `LINKS` are inventory sections, and the iPhone's rows are filed under them, so the
+  inventory and the page agree;
+* the inventory's tools rows are ordered and grouped like the shared pages — hardware in
+  oath→copy→enroll→remove, the vault rows ending with storage, the backups rows in the shared page's
+  order with the timestamp toggle among them;
+* `VaultSurfaceCatalogue.FEATURES` states which tool key is which shared key, so the pairing that F3
+  kept implicit is a value a guard can read;
+* `VaultPageBody.SETTINGS_DESKTOP` is security, vault, hardware, preferences and `BACKUPS_DESKTOP` is
+  encrypted backup, other formats, email clients, links — the shared pages' sections, in their order,
+  with the desktop's rows dropped where it has no counterpart rather than drawn disabled.
+
+No host code changed: the page is data-driven, so ordering the inventory ordered the page. Nothing was
+lost either — the timestamp toggle is a backup row now, on the page every other build shows it on.
+
+Guarded by `SameOrderOnEveryBuildTest` in `scripts/tests/test_vault_surface_catalogue.py`: every pair
+names two rows, each desktop row keeps its shared counterpart's heading, the desktop's sequence inside a
+page is a subsequence of the shared sequence, and each desktop body draws exactly the shared sections it
+has rows for, in the shared order. Reverting one ordering line makes it fail; that was checked.
+
+*Still different, and deliberately so:* the desktop page has no biometric row (it has no biometrics), and
+no `hideIssuer`, `info` or `about` row, because those operations are not separately dispatchable there —
+`hideIssuer` lives inside its card-layout dialog and About is reached from its tools list. Making them
+rows means giving the desktop real callbacks for them, which is feature work, not layout work.
+
+## F29 — The last layouts that held a Compose view (2026-11-20)
+
+F2 deleted the activity container and the settings/backups stub layouts; three were left. None of them
+drew anything: `activity_hardware_keys.xml` was one empty `FrameLayout` holding the shared hardware page,
+`activity_hardware_unlock.xml` was an empty `FrameLayout` under a Compose dialog, and `activity_main.xml`
+was one `FrameLayout` with an id and two window flags.
+
+| Activity | Was | Now |
+| --- | --- | --- |
+| `HardwareKeyActivity` | inflate `activity_hardware_keys`, `findViewById`, `addView(page)` | `setContentView(page)` |
+| `HardwareUnlockActivity` | inflate `activity_hardware_unlock` | `setContentView(FrameLayout(this))` |
+| `MainActivity` | inflate `activity_main`, use its `cardList` | build the `FrameLayout` in code, `id = R.id.cardList` |
+
+`R.id.cardList` is declared in `app/src/main/res/values/ids.xml` now, because a code-attached id still
+has to be a resource: the activity and three device tests find the vault by that id, and the palette of
+`R.id` constants is what the resource guard walks. The window flags the vault frame carried
+(`fitsSystemWindows`, `clipToPadding`, a `windowBackground`) are the activity's business already —
+`ThemedActivity` owns insets through `ActivityContentInsets`, which the old `fitsSystemWindows` root was
+fighting (F2 said the same when the settings page lost its container).
+
+Also in this slice: `ABOUT` left `VaultSurfaceCatalogue.NAVIGATION`. The exclusion exists so a page
+cannot offer a way into *itself*, and About has no page body — it is an overlay page. Removing it lets
+the desktop's settings page end with the About row the iPhone's page always had, which is the one row the
+desktop could only reach from its tools list.
+
+Guards repointed rather than dropped: `test_add_entry_menu`, `test_android_dark_forest_theme`,
+`test_compose_ui_module`, `test_hardware_key_wiring`, `test_secret_state_guards` (two cases) and
+`test_shared_ui_feedback` (three cases) used to parse the deleted layouts to prove that no native control
+was hiding in them; they now assert the layouts do not exist and that the id is attached in code, which
+is the stronger statement.
+
+*Still open:* `app/.../Dialogs/ManualEntryDialog.kt` and `dialog_manual_entry.xml` — a second, native
+entry form with no production reader (`ManualEntryDialog.dismissActive()` is the only call, and nothing
+shows the dialog). It stays until the ~47 sandbox `Checks.kt` references are rewritten against
+`SharedManualEntryDialog`: those blocks are the credential-clearing and concealment coverage that F6
+warns about, so deleting the dialog first would delete behaviour tests with it.
+
+### F29 follow-up — the one-item format picker
+
+Android's backups page carried a "Backup type" section above its two actions. It listed one format —
+password-encrypted — marked "Selected", because the second export it was written for was dropped in the
+0.9 release ("Backup restore: remove the older OfflineOTP backup"). A heading over a one-choice list is a
+choice the user cannot make, and it was the last row on that page with no counterpart on any other build.
+
+`format:ENCRYPTED` left the inventory, `BACKUPS_ANDROID` draws the `BACKUP` section alone, the dispatch
+case went with the row, and `backup_label_type` left the base catalogue and its thirty-odd locale files
+(`test_unreferenced_strings` fails the moment a name loses its last reader, so the deletion is checked).
+The page now reads the way the shared backups page does: its actions, with no heading over them.
+
+The rest of the page is still Android's own: `BackupActivity` is a flow (SAF create/open, the restore
+password handshake, retention, resume after recreation) rather than a list of shared operations, so it
+keeps its two rows and its own words. Porting it onto the shared backups rows is the remaining piece, and
+it is a flow rewrite, not a layout change.

@@ -33,7 +33,6 @@
     <string name="backup_toast_import_no_entries">Inportatutako datuetan ez dago sarrerarik</string>
     <string name="backup_toast_import_failed">Huts egin du kanpoko biltegiratzetik inportatzeak</string>
     <string name="backup_toast_file_selection_failed">Ezin da fitxategia aukeratzeko leihoa ireki!</string>
-    <string name="backup_label_type">Babeskopia-mota: </string>
     <string name="backup_label_crypt">Segurtasun kopia AES 256-biteko zifratzea eta zuk ezarritako
         pasahitza erabiliz gordeko da. Babeskopia egiten den bakoitzean pasahitza
         idazten eze ibiltzeko, ezarpenetan defektuzko pasahitz bat ezarri dezakezu.</string>

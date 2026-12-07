@@ -30,7 +30,6 @@
     <string name="backup_toast_import_no_entries">No se encontraron elementos en los datos importados</string>
     <string name="backup_toast_import_failed">Fallo al importar desde el almacenamiento externo</string>
     <string name="backup_toast_file_selection_failed">¡No se puede abrir el diálogo de selección de archivos!</string>
-    <string name="backup_label_type">Tipo de copia de seguridad: </string>
     <string name="backup_label_crypt">La copia de seguridad se almacenará cifrada con una contraseña personalizada
         usando el cifrado AES de 256 bits. Puede configurar una contraseña por defecto en la configuración si
         no quiere tener que introducirla cada vez que cree una copia de seguridad.</string>

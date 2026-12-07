@@ -506,7 +506,12 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
         // this screen correct if it is recreated by a preference change mid-session.
         applyScreenshotPolicyForForeground()
 
-        setContentView(R.layout.activity_main)
+        // The vault is the shared Compose view; this frame only gives it an id the activity and its
+        // tests can find. The layout file that held this one FrameLayout went with the other stub
+        // layouts, so no activity in the app inflates a layout to hold a Compose view any more.
+        val content = android.widget.FrameLayout(this)
+        content.id = R.id.cardList
+        setContentView(content)
 
         AppPreferences.setDefaultValues(this, R.xml.preferences, false)
         settings!!.registerPreferenceChangeListener(this)

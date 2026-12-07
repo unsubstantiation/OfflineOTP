@@ -162,12 +162,6 @@ open class BackupActivity : BackgroundTaskActivity<BackupTaskResult>() {
     private fun publishBackupOverview() {
         val view = backupOverview ?: return
         val ready = canOperate() && allowExit && pendingPickerRequestCode == null
-        val formatNames = resources.getStringArray(R.array.backup_list_type_names)
-        val formats = listOf(Constants.BackupType.ENCRYPTED).map { type ->
-            val label = formatNames.getOrNull(type.ordinal) ?: type.name
-            PortableToolItem(key = "format:" + type.name, label = label,
-                value = if (type == backupType) "Selected" else "", enabled = ready)
-        }
         val actions = mapOf(
             "backup" to PortableToolItem(key = "backup", label = getString(R.string.backup_button_backup),
                 enabled = ready && backupEnabled),
@@ -182,10 +176,7 @@ open class BackupActivity : BackgroundTaskActivity<BackupTaskResult>() {
         view.render(
             title = getString(R.string.backup_activity_title),
             description = backupDescription,
-            groups = listOf(
-                PortableToolGroup(getString(R.string.backup_label_type), formats),
-                PortableToolGroup("", ordered)
-            ),
+            groups = listOf(PortableToolGroup("", ordered)),
             warning = backupWarning.orEmpty(),
             busy = !allowExit
         )
@@ -195,9 +186,6 @@ open class BackupActivity : BackgroundTaskActivity<BackupTaskResult>() {
     private fun dispatchBackupOverviewAction(key: String) {
         if (!canOperate() || !allowExit || pendingPickerRequestCode != null) return
         when (key) {
-            "format:ENCRYPTED" -> {
-                setupBackupType(Constants.BackupType.ENCRYPTED)
-            }
             "backup" -> if (backupEnabled) when (backupType) {
                 Constants.BackupType.ENCRYPTED -> showSaveFileSelector(Constants.BACKUP_MIMETYPE_CRYPT,
                     Constants.BackupType.ENCRYPTED, Constants.INTENT_BACKUP_SAVE_DOCUMENT_CRYPT)

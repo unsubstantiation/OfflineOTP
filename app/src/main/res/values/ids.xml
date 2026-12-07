@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Ids the activities attach in code. The vault frame is one FrameLayout built by MainActivity, so
+    its id is declared here instead of in a layout file: a layout would be a second view tree over
+    the shared Compose screen.
+
+    See docs/layout-consistency-audit-2026-11-20.md §F29.
+-->
+<resources>
+    <id name="cardList" />
+</resources>

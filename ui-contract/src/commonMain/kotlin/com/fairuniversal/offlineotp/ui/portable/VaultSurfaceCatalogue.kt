@@ -50,13 +50,19 @@ object VaultSurfaceCatalogue {
     const val BACKUP = "backup"
     const val IMPORT_EXPORT = "importExport"
     const val TRANSFER = "transfer"
+    const val EMAIL_CLIENTS = "emailClients"
+    const val LINKS = "links"
 
     /**
-     * Rows that open a page or a screen instead of changing something. A page body never draws them:
-     * the settings page must not offer a way into itself, and the backups page must not offer a way
-     * into itself either.
+     * Rows that open one of the two *pages* instead of changing something. A page body never draws
+     * them: the settings page must not offer a way into itself, and the backups page must not offer a
+     * way into itself either.
+     *
+     * About is not one of them. It is an overlay page with no page body of its own, so a settings page
+     * that offers it is not offering a way into itself — and the iPhone has always drawn an About row
+     * while the desktop, which had no row for it, could only reach About from its tools list.
      */
-    val NAVIGATION: Set<String> = setOf("SETTINGS", "ABOUT", "BACKUPS")
+    val NAVIGATION: Set<String> = setOf("SETTINGS", "BACKUPS")
 
     private val ALL = SurfaceHost.values().toSet()
     private val JVM = setOf(SurfaceHost.ANDROID, SurfaceHost.DESKTOP)
@@ -119,7 +125,9 @@ object VaultSurfaceCatalogue {
         row("resetKeyStore", SurfacePage.SETTINGS, SPECIAL, setOf(SurfaceHost.ANDROID)),
 
         // ---- backups. iOS keeps one page of operations; Android keeps an encrypted-backup page and
-        // puts the transfers on the vault tools bar, which is why its keys differ here.
+        // puts the transfers on the vault tools bar, which is why its keys differ here. Android used to
+        // draw a format picker above its two actions; encrypted is the only format since the older export
+        // was dropped, so the "choice" was a one-item list and is gone.
         row("backupExport", SurfacePage.BACKUPS, BACKUP, setOf(SurfaceHost.IOS)),
         row("backupImport", SurfacePage.BACKUPS, BACKUP, setOf(SurfaceHost.IOS)),
         row("automaticBackup", SurfacePage.BACKUPS, BACKUP, setOf(SurfaceHost.IOS)),
@@ -130,46 +138,89 @@ object VaultSurfaceCatalogue {
         row("uriImport", SurfacePage.BACKUPS, TRANSFER, setOf(SurfaceHost.IOS)),
         row("qrCamera", SurfacePage.BACKUPS, TRANSFER, setOf(SurfaceHost.IOS)),
         row("qrImageFromTools", SurfacePage.BACKUPS, TRANSFER, setOf(SurfaceHost.IOS)),
-        row("fairEmailExport", SurfacePage.BACKUPS, IMPORT_EXPORT, setOf(SurfaceHost.IOS)),
-        row("fairEmailImport", SurfacePage.BACKUPS, IMPORT_EXPORT, setOf(SurfaceHost.IOS)),
-        row("thunderbirdExport", SurfacePage.BACKUPS, IMPORT_EXPORT, setOf(SurfaceHost.IOS)),
-        row("thunderbirdImport", SurfacePage.BACKUPS, IMPORT_EXPORT, setOf(SurfaceHost.IOS)),
-        row("linScpExport", SurfacePage.BACKUPS, IMPORT_EXPORT, setOf(SurfaceHost.IOS)),
-        row("linScpImport", SurfacePage.BACKUPS, IMPORT_EXPORT, setOf(SurfaceHost.IOS)),
-        row("format:ENCRYPTED", SurfacePage.BACKUPS, TYPE, setOf(SurfaceHost.ANDROID)),
+        row("fairEmailExport", SurfacePage.BACKUPS, EMAIL_CLIENTS, setOf(SurfaceHost.IOS)),
+        row("fairEmailImport", SurfacePage.BACKUPS, EMAIL_CLIENTS, setOf(SurfaceHost.IOS)),
+        row("thunderbirdExport", SurfacePage.BACKUPS, EMAIL_CLIENTS, setOf(SurfaceHost.IOS)),
+        row("thunderbirdImport", SurfacePage.BACKUPS, EMAIL_CLIENTS, setOf(SurfaceHost.IOS)),
+        row("linScpExport", SurfacePage.BACKUPS, LINKS, setOf(SurfaceHost.IOS)),
+        row("linScpImport", SurfacePage.BACKUPS, LINKS, setOf(SurfaceHost.IOS)),
         row("backup", SurfacePage.BACKUPS, BACKUP, setOf(SurfaceHost.ANDROID)),
         row("restore", SurfacePage.BACKUPS, BACKUP, setOf(SurfaceHost.ANDROID)),
 
-        // ---- the Android/desktop tools list (VaultTool). One vocabulary per presentation; the
-        // inventory pins that no tool exists outside it.
+        // ---- the Android/desktop tools list (VaultTool), in the order the shared settings and
+        // backups pages show the same features. One vocabulary per presentation, but one *order*
+        // for all of them: the desktop's page draws these rows, so a row that moved here moved on
+        // the desktop's settings or backups page too. [FEATURES] names each pair, and
+        // `test_vault_surface_catalogue.py` fails if a pair drifts apart again.
         row("BACKUPS", SurfacePage.TOOLS, BACKUP, JVM),
-        row("IMPORT_URI", SurfacePage.TOOLS, IMPORT_EXPORT, JVM),
-        row("IMPORT_PASSWORDS", SurfacePage.TOOLS, IMPORT_EXPORT, JVM),
-        row("IMPORT_EMAIL", SurfacePage.TOOLS, IMPORT_EXPORT, JVM),
-        row("IMPORT_THUNDERBIRD", SurfacePage.TOOLS, IMPORT_EXPORT, JVM),
-        row("IMPORT_LINSCP", SurfacePage.TOOLS, IMPORT_EXPORT, JVM),
-        row("AUTOMATIC_BACKUP", SurfacePage.TOOLS, BACKUP, JVM),
-        row("EXPORT_ARCHIVES", SurfacePage.TOOLS, TRANSFER, JVM),
-        row("EXPORT_PASSWORDS", SurfacePage.TOOLS, TRANSFER, JVM),
-        row("EXPORT_EMAIL", SurfacePage.TOOLS, IMPORT_EXPORT, JVM),
-        row("EXPORT_THUNDERBIRD", SurfacePage.TOOLS, IMPORT_EXPORT, JVM),
         row("EXPORT_ENCRYPTED", SurfacePage.TOOLS, BACKUP, JVM),
         row("RESTORE_ENCRYPTED", SurfacePage.TOOLS, BACKUP, JVM),
-        row("EXPORT_LINSCP", SurfacePage.TOOLS, IMPORT_EXPORT, JVM),
-        row("ENROLL_HARDWARE_UNLOCK", SurfacePage.TOOLS, HARDWARE, JVM),
-        row("REMOVE_HARDWARE_UNLOCK", SurfacePage.TOOLS, HARDWARE, JVM),
-        row("HARDWARE_COPY", SurfacePage.TOOLS, HARDWARE, JVM),
-        row("HARDWARE_OATH", SurfacePage.TOOLS, HARDWARE, JVM),
-        row("STORAGE_LOCATION", SurfacePage.TOOLS, VAULT, JVM),
+        row("AUTOMATIC_BACKUP", SurfacePage.TOOLS, BACKUP, JVM),
+        row("BACKUP_TIMESTAMP", SurfacePage.TOOLS, BACKUP, JVM),
+        row("EXPORT_PASSWORDS", SurfacePage.TOOLS, TRANSFER, JVM),
+        row("EXPORT_ARCHIVES", SurfacePage.TOOLS, TRANSFER, JVM),
+        row("IMPORT_PASSWORDS", SurfacePage.TOOLS, TRANSFER, JVM),
+        row("IMPORT_URI", SurfacePage.TOOLS, TRANSFER, JVM),
+        row("EXPORT_EMAIL", SurfacePage.TOOLS, EMAIL_CLIENTS, JVM),
+        row("IMPORT_EMAIL", SurfacePage.TOOLS, EMAIL_CLIENTS, JVM),
+        row("EXPORT_THUNDERBIRD", SurfacePage.TOOLS, EMAIL_CLIENTS, JVM),
+        row("IMPORT_THUNDERBIRD", SurfacePage.TOOLS, EMAIL_CLIENTS, JVM),
+        row("EXPORT_LINSCP", SurfacePage.TOOLS, LINKS, JVM),
+        row("IMPORT_LINSCP", SurfacePage.TOOLS, LINKS, JVM),
+        row("AUTO_LOCK", SurfacePage.TOOLS, SECURITY, JVM),
         row("CHANGE_PASSWORD", SurfacePage.TOOLS, SECURITY, JVM),
         row("CARD_LAYOUT", SurfacePage.TOOLS, VAULT, JVM),
         row("SEARCH_FIELDS", SurfacePage.TOOLS, VAULT, JVM),
-        row("AUTO_LOCK", SurfacePage.TOOLS, SECURITY, JVM),
-        row("BACKUP_TIMESTAMP", SurfacePage.TOOLS, BACKUP_POLICY, JVM),
+        row("STORAGE_LOCATION", SurfacePage.TOOLS, VAULT, JVM),
+        row("HARDWARE_OATH", SurfacePage.TOOLS, HARDWARE, JVM),
+        row("HARDWARE_COPY", SurfacePage.TOOLS, HARDWARE, JVM),
+        row("ENROLL_HARDWARE_UNLOCK", SurfacePage.TOOLS, HARDWARE, JVM),
+        row("REMOVE_HARDWARE_UNLOCK", SurfacePage.TOOLS, HARDWARE, JVM),
         row("EXPORT_PREFERENCES", SurfacePage.TOOLS, PREFERENCES, JVM),
         row("IMPORT_PREFERENCES", SurfacePage.TOOLS, PREFERENCES, JVM),
         row("SETTINGS", SurfacePage.TOOLS, ABOUT, JVM),
         row("ABOUT", SurfacePage.TOOLS, ABOUT, JVM)
+    )
+
+    /**
+     * The same feature under two vocabularies: the desktop's tool key to the shared page's key.
+     *
+     * The desktop reaches these operations from its tools list (upper-case keys) while the settings
+     * and backups pages use the lower-case keys every other build uses. Keeping both keys is
+     * deliberate — each host's dispatch answers its own — but keeping them *apart* is what let the
+     * desktop's page order drift: its security section read `passwordChange, autoLock` where the
+     * shared page read `autoLock, passwordChange`, its vault section put the storage row first where
+     * the shared page puts it last, and its hardware section ran enroll→remove→copy→oath against
+     * every other build's oath→copy→enroll→remove. The pairs are named here so the order can be a
+     * single statement: `test_vault_surface_catalogue.py` compares the two vocabulary orders through
+     * this map and fails when a row moves on one build only.
+     */
+    val FEATURES: Map<String, String> = mapOf(
+        "AUTO_LOCK" to "autoLock",
+        "CHANGE_PASSWORD" to "passwordChange",
+        "CARD_LAYOUT" to "cardLayout",
+        "SEARCH_FIELDS" to "searchIncludes",
+        "STORAGE_LOCATION" to "storageLocation",
+        "HARDWARE_OATH" to "hardwareOath",
+        "HARDWARE_COPY" to "hardwareSeedCopy",
+        "ENROLL_HARDWARE_UNLOCK" to "hardwareEnroll",
+        "REMOVE_HARDWARE_UNLOCK" to "hardwareRemove",
+        "EXPORT_PREFERENCES" to "prefsExport",
+        "IMPORT_PREFERENCES" to "prefsImport",
+        "EXPORT_ENCRYPTED" to "backupExport",
+        "RESTORE_ENCRYPTED" to "backupImport",
+        "AUTOMATIC_BACKUP" to "automaticBackup",
+        "BACKUP_TIMESTAMP" to "backupTimestamp",
+        "EXPORT_PASSWORDS" to "csvExport",
+        "EXPORT_ARCHIVES" to "archiveExport",
+        "IMPORT_PASSWORDS" to "importPasswordsCsv",
+        "IMPORT_URI" to "uriImport",
+        "EXPORT_EMAIL" to "fairEmailExport",
+        "IMPORT_EMAIL" to "fairEmailImport",
+        "EXPORT_THUNDERBIRD" to "thunderbirdExport",
+        "IMPORT_THUNDERBIRD" to "thunderbirdImport",
+        "EXPORT_LINSCP" to "linScpExport",
+        "IMPORT_LINSCP" to "linScpImport"
     )
 
     private fun row(key: String, page: SurfacePage, section: String, hosts: Set<SurfaceHost>) =

@@ -127,8 +127,10 @@ class HardwareKeyWiringTest(unittest.TestCase):
         self.assertIn("char.isHighSurrogate()", record)
         adapter = core_source("Utilities/HardwareFidoClient.kt")
         self.assertIn("toMap(SerializationType.CBOR)", adapter)
-        layout = ET.parse(APP / "res/layout/activity_hardware_unlock.xml").getroot()
-        self.assertEqual("FrameLayout", layout.tag)
+        # The window is an empty frame built in the activity; the form is the shared Compose dialog.
+        self.assertFalse((APP / "res/layout/activity_hardware_unlock.xml").exists())
+        self.assertIn("setContentView(android.widget.FrameLayout(this))",
+                      source("Activities/HardwareUnlockActivity.kt"))
 
     def test_lifecycle_and_reset_revoke_the_shortcut(self):
         key_screen = source("Activities/HardwareKeyActivity.kt")

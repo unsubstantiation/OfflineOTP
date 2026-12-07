@@ -50,13 +50,12 @@ class HardwareKeyActivity : BaseActivity() {
         if (key == null) { finish(); return }
         val generation = VaultSession.generation()
         setTitle(R.string.hardware_title)
-        setContentView(R.layout.activity_hardware_keys)
-        val container = requireNotNull(findViewById<ViewGroup>(R.id.hardwareComposeContainer))
+        // The shared page is this activity's whole content: no stub layout to fill, no container
+        // to add it to. It is the same rule the settings, backups and About pages already follow.
         val page = HardwareKeysComposeView(this, ::dispatchHardwarePageAction)
         if (settings?.getBlockAccessibility() == true)
             page.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS)
-        container.addView(page, ViewGroup.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        setContentView(page)
         val controller = HardwarePageController(this, { settings }, generation)
         controller.attach(page)
         this.controller = controller
