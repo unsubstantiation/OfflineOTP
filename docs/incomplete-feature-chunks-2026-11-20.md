@@ -151,12 +151,12 @@ it. Priority is user-visible parity first, then dead code, then polish.
 | --- | --- | --- | --- | --- |
 | 1 | Desktop + Android get the `hide issuer` row the iPhone has | The one settings row the desktop could only reach inside another dialog; the row now exists on all three builds | S | Yes |
 | 2 | One count label (`12 entries` / `3 of 12`), not two rules | The last F8 delta: Android builds it in the host, iOS in Swift, so "the same page" reads differently | S | Kotlin half yes, Swift half needs `kotlin-native` |
-| 3 | Retire `Dialogs/ManualEntryDialog.kt` + `dialog_manual_entry.xml` | 657 lines of native form nothing shows; eleven guards read it (§F30) | M | Yes |
+| 3 | Retire `Dialogs/ManualEntryDialog.kt` + `dialog_manual_entry.xml` | 657 lines of native form nothing shows; **12 guard files / 30 tests** read it (§F30) | M | Yes |
 | 4 | Android backups page on the shared backups rows | The last page that is its own build's shape (F27 follow-up): no automatic-backup, no timestamp row | L | Partly — the flow needs a device |
 | 5 | Android's secondary pages in the one vault frame | Every other build swaps pages in place; Android starts an activity per page (F25/F27 note) | L | No — device only |
 | 6 | Desktop restore asks for the new password twice (F24) | A wizard step that contradicts the page it belongs to | M | Partly |
 | 7 | Unlock screen's filled button contrast (F25 note) | Light theme reads as dark there | S | Kotlin half yes |
-| 8 | Android hardware rows: enroll/remove/copy on the settings page | Already wired in the frame; the settings overview still lacks them | M | Yes |
+| 8 | ~~Android hardware rows on the settings page~~ | **Already true** — `SettingsActivity` states all four rows and dispatches each to `HardwarePageAction`; nothing to do | — | — |
 
 ## Landed in this pass
 
@@ -166,3 +166,19 @@ it. Priority is user-visible parity first, then dead code, then polish.
    and Android flips `settings_key_hide_issuer` and republishes. The catalogue's `FEATURES` pair keeps the
    two vocabularies in one order, and the reachability guards forced both hosts to supply the callback
    rather than let the row advertise something nothing answers.
+
+### Measured, not estimated: deleting the legacy manual-entry dialog
+
+Attempted in this pass as one commit, and withdrawn. Deleting the two files and the
+`dismissActive()` call turned **30 guards in 12 files** red in one step — `test_manual_entry_otp_uri`
+(4), `test_ssh_connection_fields` (4), `test_ui_surface_regressions` (4), `test_manual_entry_*`,
+`test_compose_ui_module`, `test_followup_bugfixes`, `test_secret_state_guards`, `test_shared_client_logic`,
+`test_android_window_modernization`, `test_carryover_issue_fixes`, `test_desktop_email_support`,
+`test_cross_app_feature_parity` — plus two harness guards and the unreferenced-string census. The branch
+was restored green rather than left half-migrated: a red guard set is a worse outcome than a dialog
+nobody can reach.
+
+What each of those guards becomes is already written down in §F30 of the audit, and the model coverage
+the deletion needs (seeding, validation, wiping) is in place from the previous commit, so the next
+attempt is a mechanical rewrite of those 30 assertions against `ManualEntryInput`, `OtpUriParser` and
+`SharedManualEntryDialog` — in one commit, since they all fail together.
