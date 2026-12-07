@@ -757,9 +757,12 @@ source formats and no encoding list: `andotp` means the 0.6.3+ encrypted backup,
 constant (`ENCRYPTED_ANDOTP`), the password field is never optional, and the six catalogue strings
 that described the unencrypted and pre-0.6.3 options are deleted from the base and the locales.
 
-*Still open, deliberately:* the desktop restore prompt still asks for the new vault password a
-second time (`NewVaultRestoreDialog` owns those fields), so a desktop restore types it twice; folding
-that into the wizard's step-2 password is a change to a shared dialog the iPhone also mounts. The
+*Folded in (2026-11-20):* the desktop restore prompt no longer asks for the new vault password a second
+time. `NewVaultRestoreDialog` takes `knownNewPassword`, and the desktop passes the wizard's
+`passwordSnapshot()` — `pressRestore` does not clear it, so the value the user just typed is still there.
+The dialog hides its own two fields and submits the host's password as typed; the iPhone passes nothing
+and keeps the fields, because it has no wizard password to hand. `test_desktop_restore_password.py` pins
+both sides. The
 codec also still decodes `PLAIN` and `ANDOTP_PRE063` — unreachable from every screen, and their tests
 are where password wiping and modern-format rejection are pinned.
 

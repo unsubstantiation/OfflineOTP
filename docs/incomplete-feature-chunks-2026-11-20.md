@@ -154,7 +154,7 @@ it. Priority is user-visible parity first, then dead code, then polish.
 | 3 | ~~Retire `Dialogs/ManualEntryDialog.kt` + `dialog_manual_entry.xml`~~ | **Done** — 657 lines gone with their layout, stub entries, call site and view-tree check; 11 guards rewritten, 31 orphaned string names pinned (§F30, §F32) | M | Yes |
 | 4 | Android backups page on the shared backups rows | The last page that is its own build's shape (F27 follow-up): no automatic-backup, no timestamp row | L | Partly — the flow needs a device |
 | 5 | Android's secondary pages in the one vault frame | Every other build swaps pages in place; Android starts an activity per page (F25/F27 note) | L | No — device only |
-| 6 | Desktop restore asks for the new password twice (F24) | A wizard step that contradicts the page it belongs to | M | Partly |
+| 6 | ~~Desktop restore asks for the new password twice (F24)~~ | **Done** — the dialog takes the wizard's password and hides its own fields; the iPhone keeps them | S | Yes |
 | 7 | Unlock screen's filled button contrast (F25 note) | Light theme reads as dark there | S | Kotlin half yes |
 | 8 | ~~Android hardware rows on the settings page~~ | **Already true** — `SettingsActivity` states all four rows and dispatches each to `HardwarePageAction`; nothing to do | — | — |
 

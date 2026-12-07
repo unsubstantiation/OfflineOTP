@@ -27,6 +27,14 @@ fun NewVaultRestoreDialog(
     onRestore: (backupPassword: String, newVaultPassword: String, confirmation: String) -> Unit,
     onDismiss: () -> Unit,
     onRestoreSelected: ((String, String, String, String) -> Unit)? = null,
+    /**
+     * A new-vault password the host already holds — the wizard's step-2 password, when the user chose
+     * Restore straight after typing it. Then this dialog asks only for the backup's password instead
+     * of making the same person type the new one twice (F24).
+     *
+     * Null keeps today's behaviour: the dialog owns both fields, which is what the iPhone passes.
+     */
+    knownNewPassword: String? = null,
     /** This dialog's wording and the shared format picker's: the first-run screen is one surface. */
     strings: com.fairuniversal.offlineotp.ui.vault.BackupDialogStrings =
         com.fairuniversal.offlineotp.ui.vault.BackupDialogStrings()
@@ -49,13 +57,15 @@ fun NewVaultRestoreDialog(
         dismissEnabled = !busy,
         confirmLabel = strings.newVaultRestore,
         onConfirm = {
-            val backup = backupPassword; val password = newPassword; val confirm = confirmation
+            val backup = backupPassword
+            val password = knownNewPassword ?: newPassword
+            val confirm = knownNewPassword ?: confirmation
             backupPassword = ""; newPassword = ""; confirmation = ""
             if (onRestoreSelected != null) onRestoreSelected(backup, password, confirm, format)
             else onRestore(backup, password, confirm)
         },
         confirmEnabled = !busy && backupName != null && backupPassword.isNotEmpty()
-            && newPassword.isNotEmpty() && newPassword == confirmation,
+            && (knownNewPassword != null || (newPassword.isNotEmpty() && newPassword == confirmation)),
         message = error,
         content = {
             if (onRestoreSelected != null) com.fairuniversal.offlineotp.ui.vault.FullBackupFormatSelection(format, busy, strings) { selected ->
@@ -68,12 +78,15 @@ fun NewVaultRestoreDialog(
             OutlinedTextField(backupPassword, { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) backupPassword = it }, enabled = !busy,
                 label = { Text(strings.backupPasswordField) }, singleLine = true,
                 visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(newPassword, { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) newPassword = it }, enabled = !busy,
-                label = { Text(strings.newVaultPasswordField) }, singleLine = true,
-                visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(confirmation, { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) confirmation = it }, enabled = !busy,
-                label = { Text(strings.confirmNewVaultPasswordField) }, singleLine = true,
-                visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
+            // The host's password is used as typed; only the backup's password is asked for again.
+            if (knownNewPassword == null) {
+                OutlinedTextField(newPassword, { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) newPassword = it }, enabled = !busy,
+                    label = { Text(strings.newVaultPasswordField) }, singleLine = true,
+                    visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(confirmation, { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) confirmation = it }, enabled = !busy,
+                    label = { Text(strings.confirmNewVaultPasswordField) }, singleLine = true,
+                    visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
+            }
         }
     )
 }
