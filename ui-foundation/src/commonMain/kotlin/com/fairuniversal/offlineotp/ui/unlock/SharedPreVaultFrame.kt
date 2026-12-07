@@ -47,7 +47,11 @@ fun SharedPreVaultFrame(
     modifier: Modifier = Modifier,
     /** Unlock centres its card's contents; the wizard's form reads from the left. */
     horizontalAlignment: Alignment.Horizontal = Alignment.Start,
-    content: ColumnScope.() -> Unit
+    // `@Composable` is not decoration here: without it the lambda is a plain function type, `Column`'s
+    // slot is `ComposableFunction1`, and the Android target fails to compile while every Kotlin
+    // source compiled against the stubs — which have no Compose compiler plugin to transform the
+    // lambda — passes. The iOS target compiled it too; only a real Compose build sees the difference.
+    content: @Composable ColumnScope.() -> Unit
 ) {
     Box(modifier = modifier.fillMaxSize().background(ForestPalette.backgroundDeep)) {
         Column(
