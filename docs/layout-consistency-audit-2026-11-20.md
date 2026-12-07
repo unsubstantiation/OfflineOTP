@@ -237,6 +237,25 @@ the card content (an adapter on Android, an inline `SharedVaultRenderedCard` cal
 with the state shape, not with the frame, and the F1 work that gives both hosts one `VaultUiState`
 covers them.
 
+*The roots converged too.* `SharedVaultPage` owned the frame but not the question *which header
+regions exist*, so each screen answered that in its own file — and the answers disagreed in ways the
+frame could not express: the desktop's "show controls" off hid its app bar, countdown, tools, search,
+tabs, tags and sort strip; the iPhone's controls-hidden state kept the app bar and countdown and hid
+only the bands. Neither was wrong, but every future state flag would have had to be threaded through
+two files. `SharedVaultScreenRoot.kt` (`commonMain`) is now the only composition: it takes every slot
+and a `SharedVaultHeaderPolicy(showTopBar, showProgress, showTools, showSearch, showCategories,
+showTags, showSort)`, whose `of(showControls, hasTools, hasTags, hasSort, hideGlobalTimeout,
+hasEntries, globalProgress, progressFollowsControls, topBarFollowsControls)` states both the data
+rules (a band with nothing in it is not drawn; progress needs entries, no hidden timeout and a
+running total) and, as two explicit flags, the two host deltas — `progressFollowsControls` and
+`topBarFollowsControls`, both `false` on the iPhone because its countdown and app bar are not part of
+"controls". `VaultScreen` and `PortableVaultScreen` now only hand their state to `of(…)` and fill
+slots; neither file contains a `vaultPageSlot` call any more, so no host can gate a region behind its
+own condition. Pinned by `scripts/tests/test_vault_screen_root.py` (both hosts call the one root,
+neither gates a slot, the progress rule is written once, each host states only its inputs) and by the
+sandbox check "one header policy answers for every host's vault screen", which walks the truth table
+including both closed-controls states.
+
 ### F9 — Shared dialogs adopted by only one side of the split
 
 * `ConfirmedSecretPreferenceDialog` (shared, `credentialInput` slot) is used only by Android,
@@ -1149,14 +1168,18 @@ Result: `app/src/main` has no native entry form, and every rule it carried is as
 
 ## What is still inconsistent, and what each step costs (2026-11-20)
 
-Written after F29–F32. Every row below is a place where two builds draw the same feature differently, the shared-code move that removes the difference, and what verifying it needs. Ordered by value per risk: the first two are contract changes with host edits that a device has to confirm; the last two are Kotlin-only.
+Written after F29–F32. Every row below is a place where two builds draw the same feature differently, the shared-code move that removes the difference, and what verifying it needs. Ordered by value per risk: the first three are host edits a device has to confirm; the last is Kotlin-only.
 
 | Surface | Difference today | The shared move | Verification |
 | --- | --- | --- | --- |
 | Settings page | Android draws its own five sections (SECURITY, HARDWARE, APPEARANCE, BACKUP_POLICY, SPECIAL) from `SettingsActivity`'s list; desktop and iOS draw SECURITY, VAULT, HARDWARE, PREFERENCES, ABOUT from the contract | one page body for Android too: `SETTINGS_ANDROID` gains VAULT (display/hide-issuer/card-layout/search) and PREFERENCES, and `SettingsActivity`'s items lose their own grouping | Android host: `SettingsActivity` items + `dispatchSettingsOverviewAction` (device to verify) |
 | Backups page | Android draws BACKUP only (backup/restore); desktop and iOS draw BACKUP, TRANSFER, EMAIL_CLIENTS, LINKS | `BACKUPS_ANDROID` states the same four sections, `BackupActivity` adopts the rows whose handlers exist (`automaticBackup`, `backupTimestamp` are already wired in `MainActivity`), the rest stay Android-only until the flow moves | `BackupActivity` (866 lines, SAF + restore handshake) — device to verify |
 | Page frame | Android starts an activity per page; desktop and iOS swap the page inside the one frame (`SharedPageNavigation`) | one vault frame on Android: the pages become overlays in `MainActivity`, the four activities retire | device only — back stack, insets, session guards |
-| Second composition root | `PortableVaultScreen` (iOS, commonMain) and `VaultScreen` (Android+desktop) are still two roots over one component set | one root in commonMain; both become adapters that fill slots | Kotlin-side verifiable; iOS side needs `kotlin-native` |
 | Count label on iOS | iOS composes the same sentence in Swift (`ComposeVaultHost.swift`) | call the Kotlin rule once `ui-model` is reachable from the framework, or move the rule into `ui-contract` with the words supplied by the host | `kotlin-native` to verify the Swift call |
+
+**Closed since the table was written:** the second composition root. Both vault screens fill
+`SharedVaultScreenRoot` and neither decides which header regions exist (F8 above) — the Kotlin part
+needed no device, and what an iPhone build would add is only confirmation that the two flags it sets
+render as the sheet it drew before.
 
 Nothing here is blocked on a decision — the ordering is the decision. The two device rows come first because they are the only places left where the *same* feature has two layouts; the Kotlin rows are cleanup that removes duplication without changing what anyone sees.

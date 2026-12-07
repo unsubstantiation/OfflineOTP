@@ -78,6 +78,10 @@ fun SharedVaultPage(
  * A page draws nothing for a null slot, so a host that hides a region conditional on its state needs
  * the condition to produce a slot rather than a composable that draws nothing — otherwise the region's
  * space still appears in the header.
+ *
+ * Its only caller is [SharedVaultScreenRoot]: a host says what its state implies through a
+ * [SharedVaultHeaderPolicy] and never gates a region itself, so no build can hide a region another
+ * build draws without changing the policy every build reads.
  */
 fun vaultPageSlot(show: Boolean, content: @Composable () -> Unit): (@Composable () -> Unit)? =
     if (show) content else null

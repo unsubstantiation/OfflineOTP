@@ -44,7 +44,7 @@ PYTHONPATH=/tmp/audit-python-deps python3 -m unittest discover -s scripts/tests 
 |---|---|---|---|
 | R1 | Localisation: the roster is complete for the Composables, unbuilt for the languages, and three hosts still supply no wording | **gap** (flat) | 345 `compose_*` names + 2 plurals; **0** across 32 `values-*` dirs; 11 of 36 shared values have no Android face; **4 of 31** Android dialog calls in `ComposeDialogViews.kt` pass no value; **1 of 8** iOS controllers takes one |
 | R2 | iOS is still a Swift application hosting one Compose view | **gap** (flat) | 27 Swift files / 7,897 lines + kit 25 / 2,614; dispatch 922 lines (`surfaceAction` 527, `buildSurfaceState` 234, `confirmSurface` 161); 41 `openSurface` keys; 0 `NSLocalizedString`, 0 `.lproj` |
-| R3 | The vault screen has two composition roots | **difference** | `PortableVaultScreen` 266 lines, 1 caller (`iosMain`); `VaultScreen` 122 lines, 2 callers (Android `VaultComposeView`, desktop `ComposeMain`) |
+| R3 | ~~The vault screen has two composition roots~~ | **closed** | `SharedVaultScreenRoot.kt` is the composition; `PortableVaultScreen` and `VaultScreen` fill slots and state a `SharedVaultHeaderPolicy` |
 | R4 | The shared UI modules have no tests of their own | **gap** | 0 test source sets in `ui-foundation`, `ui-contract`; 411 tests live in `ui-model/src/desktopTest`; 187 Python modules / 1,509 tests check text, not rendering |
 | R5 | Host orchestration is large, platform-shaped and still growing | **gap, worse** | `app/src/main` 98 files / 20,936 lines (was 75 / 20,021); `MainActivity` 3,525; `AndroidVaultController` 2,202 with a 72-line, 16-branch `when`; `ComposeDialogViews` 1,916 |
 | R6 | Device tests exercise a renderer production no longer uses | **difference, wider** | `EntriesCardAdapter` and `EntryViewHolder` exist **only** in `androidTest`; 32 androidTest files (was 26) |
@@ -162,10 +162,20 @@ whose keys match the catalogues.
 header, tools, filter, list and empty state from the same primitives, and a change to one is invisible to
 the other two hosts.
 
-**Status:** difference, and a deliberate one while Android's root carries `VaultUiState`/`VaultActions`.
-**What remains:** one arrangement parameterised by that difference, or a recorded reason it must
-diverge. **Exit gate:** a test that fails when the two roots disagree on the order of header, tools,
-filter, list, empty state — or their deletion into one.
+**Status: closed** — the exit gate's second form ("their deletion into one") landed.
+`SharedVaultScreenRoot.kt` (`commonMain`) is now the only composition: it fills every
+`SharedVaultPage` slot from a `SharedVaultHeaderPolicy`, whose
+`of(showControls, hasTools, hasTags, hasSort, hideGlobalTimeout, hasEntries, globalProgress,
+progressFollowsControls, topBarFollowsControls)` states the data rules once (an empty band is not
+drawn; progress needs entries, a running total and no hidden timeout) and keeps the two real deltas
+as two flags rather than two files. `VaultScreen` and `PortableVaultScreen` now only map their state
+(`VaultUiState`/`VaultActions`, `PortableVaultState`) onto `of(…)` and fill slots — the difference the
+status used to record, parameterised instead of duplicated — and neither contains a `vaultPageSlot`
+call, so a region cannot be hidden in one host. Behaviour is unchanged on every build.
+
+**Exit gate (met):** `scripts/tests/test_vault_screen_root.py` fails if either host stops calling the
+root, gates a slot itself, or restates the progress rule; the sandbox check "one header policy answers
+for every host's vault screen" walks the policy's truth table, including both closed-controls states.
 
 ## R4 — the shared UI modules have no tests of their own
 

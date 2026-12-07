@@ -1,0 +1,54 @@
+"""The vault screen's header decisions are made in one file now.
+
+F8 left two composition roots over one component set, and the difference between them was not layout
+(the frame is `SharedVaultPage`) but *policy*: which header regions exist for a given state. The
+desktop hid its top bar, progress, tools, search, tabs and sort strip behind "show controls"; the
+iPhone drew them regardless. Each build answered the question in its own file, so a change to one
+answer could not be seen in the other.
+"""
+
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+ROOT_FILE = ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedVaultScreenRoot.kt"
+DESKTOP = ROOT / "ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultScreen.kt"
+IOS = ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/PortableVaultScreen.kt"
+SANDBOX = ROOT / "scripts/kotlin-sandbox/run.sh"
+
+
+class VaultScreenRootTest(unittest.TestCase):
+    def test_both_hosts_fill_one_root(self):
+        for name, path in (("desktop", DESKTOP), ("iOS", IOS)):
+            with self.subTest(host=name):
+                self.assertIn("SharedVaultScreenRoot(", path.read_text(encoding="utf-8"))
+
+    def test_neither_host_decides_which_regions_exist(self):
+        for name, path in (("desktop", DESKTOP), ("iOS", IOS)):
+            text = path.read_text(encoding="utf-8")
+            with self.subTest(host=name):
+                self.assertNotIn("vaultPageSlot(", text,
+                                 "a host must hand its state to the policy, not gate the slots")
+
+    def test_the_progress_rule_is_written_once(self):
+        text = ROOT_FILE.read_text(encoding="utf-8")
+        self.assertIn("globalProgress > 0f", text)
+        self.assertIn("!hideGlobalTimeout && hasEntries", text)
+        for name, path in (("desktop", DESKTOP), ("iOS", IOS)):
+            with self.subTest(host=name):
+                self.assertNotIn("> 0f", path.read_text(encoding="utf-8"))
+
+    def test_each_host_states_only_its_inputs(self):
+        self.assertIn("progressFollowsControls = false", IOS.read_text(encoding="utf-8"))
+        self.assertIn("topBarFollowsControls = false", IOS.read_text(encoding="utf-8"))
+        desktop = DESKTOP.read_text(encoding="utf-8")
+        self.assertIn("showControls = showControls", desktop)
+        self.assertIn("hasTags = state.tags.isNotEmpty()", desktop)
+
+    def test_the_sandbox_compiles_the_root(self):
+        self.assertIn('"$ROOT/ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedVaultScreenRoot.kt"',
+                      SANDBOX.read_text(encoding="utf-8"))
+
+
+if __name__ == "__main__":
+    unittest.main()
