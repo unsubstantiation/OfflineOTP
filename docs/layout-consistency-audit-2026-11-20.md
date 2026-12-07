@@ -1166,6 +1166,96 @@ the sandbox check that drove its view tree. What that took, in order:
 
 Result: `app/src/main` has no native entry form, and every rule it carried is asserted somewhere live.
 
+## F33 — Two screens were not on the frame the others draw (2026-11-20)
+
+Every page in the vault goes through one frame, and every screen shown before a vault is open went
+through none. Both gaps were invisible in English and invisible on the build each was tested on, which
+is why neither had been noticed as a *layout* problem rather than a content one.
+
+**The About page was not a page.** `SharedAboutScreen` called `SharedPageNavigation` — the widget
+*underneath* `SharedSurfacePage` — and laid `AboutContent` out with `fillMaxWidth()` and no inset. Its
+body was the dialog's: `heightIn(max = 380.dp).verticalScroll(..)`, which is the right window for a
+body inside `SharedDialogFrame` and the wrong one for a page, where it is a scrolling box floating in
+the top third of the screen. Its sibling pages (settings, backups, hardware) had a heading, a 16 dp
+inset, a 12 dp rhythm and a page-shaped scroll; About had none of the four. It now draws
+`SharedSurfacePage` like they do, and `AboutContent` takes the bounded window only when a dialog asks
+for it. Both old presentations keep their words: the frame's Back row is the same component and its
+word is still the host's.
+
+**The first-run wizard was not a screen.** `SharedUnlockScreen` spelled out its frame: `backgroundDeep`,
+a centred column, `widthIn(max = 380.dp)`, a scroll, 24 dp of padding, 12 dp between elements.
+`SharedSetupShell` drew a `Column(fillMaxSize())` with no background at all, a step counter at 12 dp,
+the page at its own 16 dp inset and the Back/Next row at 12 dp pinned to the bottom of the window. Two
+consequences, both real:
+
+* **Nothing painted the background.** On Android the activity's window happened to be deep already, so
+  the wizard looked right there and nowhere else was checked. In a desktop window or an iOS host it was
+  a form floating on whatever the host painted behind it.
+* **The same question had two shapes.** Both screens ask the user to type the vault password; one drew
+  a centred card with its actions inside it, the other a full-width column with its actions at the
+  window's edge.
+
+`SharedPreVaultFrame` (`ui/unlock`) is the card now, with `PreVaultMetrics` naming the 380/24/12 that
+used to be literals in the unlock screen: the deep background, the centring, the cap, the scroll, the
+inset and the rhythm, once. Unlock passes `horizontalAlignment = CenterHorizontally` (its content is
+centred); the wizard keeps its left-reading form and takes the rest. The wizard's pages stopped
+insetting and scrolling themselves, because the frame they now sit in already does both.
+
+What this changed on screen, deliberately: the wizard's step counter and Back/Next moved into the card
+with the form, and the card is centred and capped at 380 dp — the arrangement the unlock screen has had
+all along. What it did not change: a single word, a single gate (Back is still `step > 0 && !busy &&
+!completed`, Next is still `!busy && (step < count - 1 || completed)`), or a single host.
+
+**Guards.** `scripts/tests/test_page_frame.py`: every page draws `SharedSurfacePage`, none draws the
+navigation under it, the inset and rhythm are stated once in the frame, and a page carries no body
+window (`AboutContent`'s window has to sit inside `if (windowed)`, and the page asks `windowed = false`).
+`scripts/tests/test_pre_vault_frame.py`: both pre-vault screens draw `SharedPreVaultFrame`, neither
+paints its own background or caps its own width, the wizard's pages carry no inset or scroll of their
+own, and the wizard's gate still reads as it did.
+
+### F33 follow-up — a dialog body had no rhythm
+
+The frame owned the title, the scroll window, the status line and the actions — but not the spacing
+between the elements a dialog puts in it, because there was none to own: the body was a `Column` with
+no `verticalArrangement`, so every child sat flush against the next. A page's sections are 12 dp apart
+and its rows 2; a dialog's paragraph was 0 dp from the field under it. The two dialogs that noticed had
+already chosen 8 dp for themselves.
+
+`SurfaceRowMetrics.DIALOG_CONTENT_SPACING_DP = 8` is the frame's now. A dialog whose content is a
+single `Column` of its own is unaffected — the spacing is between the frame's direct children — and a
+dialog with several (a paragraph, then the toggle it describes) gets the gap it never had.
+
+### F33 follow-up — the toggle row had nine implementations
+
+The row renderer's `TOGGLE` kind was the only toggle row in the shared layer, and nine dialogs did not
+use it. Each built the same thing by hand — a `Row` holding a `Checkbox` and a `Text` — and each made
+its own decisions while doing it:
+
+| | checkbox | gap | vertical padding |
+| --- | --- | --- | --- |
+| settings page (`SharedSurfaceRow`) | right | row-owned | `ROW_VERTICAL_PADDING_DP` |
+| `AutoLockDialog` | left | 8 dp | top 8 / bottom 4 |
+| `HideableDialog` | left | 8 dp | top 8 |
+| `TagsDialog`, `SharedCardLayoutDialog` (8×) | left | 8 dp | 4 / 4 |
+| `MultiChoiceSelectionDialog` | left | 8 dp `Spacer` | 4 |
+| `EntryConfirmationDialog` | left | none | none |
+| `HardwareCopyDialog`, `PreferencesExportDialog` | left | none | none |
+| `LinScpExportDialog` (2×) | left | none | none |
+
+Nothing here was a bug in any one file; that is exactly why it survived. A setting reachable from the
+card-layout dialog and from a page looked like two different controls, and a guard reading any single
+file had nothing to complain about — the *inconsistency is between files*.
+
+`SharedToggleRow(label, checked, enabled, detail, onCheckedChange)` is that row, implemented by
+delegating to `SharedSurfaceRow` with `kind = TOGGLE`, so there is one renderer rather than a second
+one beside it: the label takes the space, the checkbox sits on the right, and a press flips it
+(`onAction = { onCheckedChange(!checked) }`, so the click and the box cannot disagree). All nine surfaces
+draw it; the eight hand-built rows in `SharedCardLayoutDialog` are one call each now, and the two
+checkbox lists (`TagsDialog`, `LinScpChoices`) iterate rows instead of composing widgets.
+
+**Guards.** `scripts/tests/test_toggle_row.py`: no Compose file in `ui-foundation` other than the row
+renderer may contain `Checkbox(` — every toggle surface must draw `SharedToggleRow`.
+
 ## What is still inconsistent, and what each step costs (2026-11-20)
 
 Written after F29–F32. Every row below is a place where two builds draw the same feature differently, the shared-code move that removes the difference, and what verifying it needs. Ordered by value per risk: the first three are host edits a device has to confirm; the last is Kotlin-only.

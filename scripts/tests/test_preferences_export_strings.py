@@ -92,7 +92,9 @@ class TheDialogTest(unittest.TestCase):
         text = DIALOG.read_text(encoding="utf-8")
         self.assertEqual([], VISIBLE.findall(text))
         self.assertIn("Text(text = strings.message)", text)
-        self.assertIn("Text(text = strings.backupPasswordLabel)", text)
+        # The label is the toggle row's, and the row is the shared one every page's toggle draws.
+        self.assertIn("label = strings.backupPasswordLabel", text)
+        self.assertIn("SharedToggleRow(", text)
         self.assertIn("strings.confirmLabel", text)
         self.assertIn("strings.dismissLabel", text)
 

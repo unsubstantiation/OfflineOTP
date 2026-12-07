@@ -1,14 +1,11 @@
 package com.fairuniversal.offlineotp.ui.vault
 
-import androidx.compose.foundation.layout.Row
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 
 /**
  * Shared entry-action confirmation chrome. The host owns the pending action and validates its
@@ -65,10 +62,7 @@ fun CheckboxConfirmationDialog(
         onConfirm = { onConfirm(checked) },
         content = {
             Text(text = message)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Checkbox(checked = checked, onCheckedChange = { checked = it })
-                Text(text = checkboxLabel)
-            }
+            SharedToggleRow(label = checkboxLabel, checked = checked, onCheckedChange = { checked = it })
         }
     )
 }

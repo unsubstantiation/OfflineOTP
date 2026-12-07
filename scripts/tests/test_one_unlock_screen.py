@@ -41,10 +41,16 @@ class OneUnlockScreenTest(unittest.TestCase):
         screen = (FOUNDATION / "SharedUnlockScreen.kt").read_text(encoding="utf-8")
         # Restoring a backup is the shared first-run wizard's job now, so the unlock screen carries
         # only the unlock actions: unlock, security key and quick unlock.
-        for marker in ("widthIn(max = 380.dp)", "ForestPalette.backgroundDeep",
-                       "strings.unlockAction",
+        # The frame itself — the deep background, the 380 dp card, the scroll — is `SharedPreVaultFrame`,
+        # which the first-run wizard draws too; the screen asks for it rather than spelling it.
+        for marker in ("SharedPreVaultFrame(", "strings.unlockAction",
                        "strings.securityKeyUnlockAction", "strings.quickUnlock"):
             self.assertIn(marker, screen, marker)
+        self.assertNotIn("widthIn(max = 380.dp)", screen, "the card width lives in the frame")
+        frame = (FOUNDATION / "SharedPreVaultFrame.kt").read_text(encoding="utf-8")
+        for marker in ("widthIn(max = PreVaultMetrics.CARD_MAX_WIDTH_DP.dp)",
+                       "ForestPalette.backgroundDeep", "const val CARD_MAX_WIDTH_DP = 380"):
+            self.assertIn(marker, frame, marker)
         # A host value is a value: the slot draws, it does not decide.
         self.assertIn("if (hostField != null) hostField() else OutlinedTextField(", screen)
         self.assertIn("val canSubmit = if (hostField != null) {", screen)

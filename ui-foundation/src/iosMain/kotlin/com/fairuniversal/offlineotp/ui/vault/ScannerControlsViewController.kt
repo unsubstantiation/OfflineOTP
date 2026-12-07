@@ -12,15 +12,31 @@ import platform.UIKit.UIViewController
 
 interface ScannerControlActions { fun cancel() }
 
-/** App-owned camera action; the camera/permissions/guidance remain VisionKit-owned. */
-class ScannerControlsPresentation {
+/**
+ * App-owned camera action; the camera/permissions/guidance remain VisionKit-owned.
+ *
+ * The action's word is a value like every other word in the shared layer: it used to be an English
+ * literal in this file, which is a word a build cannot translate and no guard could notice.
+ * [CameraCaptureStrings] already names it, so a host that translates passes its own.
+ */
+class ScannerControlsPresentation(
+    private val strings: CameraCaptureStrings = CameraCaptureStrings()
+) {
     private var active = true
     fun close() { active = false }
     fun viewController(actions: ScannerControlActions): UIViewController = ComposeUIViewController {
         ForestTheme {
-            Row(Modifier.padding(8.dp)) {
-                ForestTextAction("Cancel", onClick = { if (active) { active = false; actions.cancel() } })
+            // The camera surface underneath is the platform's, so this row is the only chrome the
+            // app draws over it: one action, at the same 8 dp inset every overlay bar uses.
+            Row(Modifier.padding(ScannerOverlayMetrics.INSET_DP.dp)) {
+                ForestTextAction(strings.cancel, onClick = { if (active) { active = false; actions.cancel() } })
             }
         }
     }
+}
+
+/** Chrome the app draws over a platform camera surface. */
+object ScannerOverlayMetrics {
+    /** Around an overlay bar. */
+    const val INSET_DP = 8
 }

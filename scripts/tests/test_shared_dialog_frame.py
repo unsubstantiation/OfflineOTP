@@ -67,6 +67,11 @@ class SharedDialogFrameTest(unittest.TestCase):
         body = text.split("fun SharedDialogFrame(", 1)[1]
         self.assertIn("SurfaceRowMetrics.DIALOG_MAX_HEIGHT_DP", body)
         self.assertIn("verticalScroll(rememberScrollState())", body)
+        # The body has a rhythm like every page: its children used to be laid flush, so a paragraph
+        # sat against the field under it here and 12 dp away from the same field on a page.
+        self.assertIn("Arrangement.spacedBy(SurfaceRowMetrics.DIALOG_CONTENT_SPACING_DP.dp)", body)
+        rows = (COMPONENTS.parent / "SharedSurfaceRows.kt").read_text()
+        self.assertIn("const val DIALOG_CONTENT_SPACING_DP = 8", rows)
         self.assertIn("SharedStatusMessage(message)", body)
         # Confirm and dismiss are separate gates: a busy dialog keeps its cancel action.
         self.assertIn("confirmEnabled: Boolean = true", body)

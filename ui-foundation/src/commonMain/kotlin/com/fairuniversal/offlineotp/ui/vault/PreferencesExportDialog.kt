@@ -1,7 +1,5 @@
 package com.fairuniversal.offlineotp.ui.vault
 
-import androidx.compose.foundation.layout.Row
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -41,10 +39,12 @@ fun PreferencesExportDialog(
             Text(text = strings.message)
             if (detail.isNotEmpty()) Text(text = detail)
             if (allowBackupPassword) {
-                Row {
-                    Checkbox(enabled = !busy, checked = includeBackupPassword, onCheckedChange = { includeBackupPassword = it })
-                    Text(text = strings.backupPasswordLabel)
-                }
+                SharedToggleRow(
+                    label = strings.backupPasswordLabel,
+                    checked = includeBackupPassword,
+                    enabled = !busy,
+                    onCheckedChange = { includeBackupPassword = it }
+                )
             }
             if (busy) Text(text = progress.exporting)
         }

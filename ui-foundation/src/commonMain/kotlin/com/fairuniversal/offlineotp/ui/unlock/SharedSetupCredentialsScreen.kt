@@ -33,7 +33,9 @@ fun SharedSetupCredentialsScreen(
     /** A heading for the credential section when the page has already introduced itself. */
     sectionTitle: String = "", sectionDescription: String = ""
 ) {
-    Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    // No inset and no scroll of its own: [SharedPreVaultFrame] owns both, so the wizard's fields line
+    // up with the unlock screen's.
+    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(PreVaultMetrics.CONTENT_SPACING_DP.dp)) {
         Text(text = title, style = ForestType.title, color = ForestPalette.textPrimary)
         Text(text = description, style = ForestType.body, color = ForestPalette.textSecondary)
         // The welcome text and the password section share one page, so the fields keep their own

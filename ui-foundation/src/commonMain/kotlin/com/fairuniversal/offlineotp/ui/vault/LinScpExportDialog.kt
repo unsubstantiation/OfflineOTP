@@ -1,7 +1,5 @@
 package com.fairuniversal.offlineotp.ui.vault
 
-import androidx.compose.foundation.layout.Row
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -13,12 +11,12 @@ fun LinScpChoices(choices: List<String>, selected: Set<Int>, enabled: Boolean,
                   strings: LinScpExportStrings = LinScpExportStrings(), change: (Set<Int>) -> Unit) {
     Text(strings.choicesNote)
     choices.forEachIndexed { index, label ->
-        Row {
-            Checkbox(checked = index in selected, enabled = enabled, onCheckedChange = { checked ->
-                change(if (checked) selected + index else selected - index)
-            })
-            Text(label)
-        }
+        SharedToggleRow(
+            label = label,
+            checked = index in selected,
+            enabled = enabled,
+            onCheckedChange = { checked -> change(if (checked) selected + index else selected - index) }
+        )
     }
 }
 
@@ -45,10 +43,12 @@ fun LinScpExportDialog(inputKey: Any, choices: List<String>, busy: Boolean, erro
         content = {
             if (choices.isEmpty()) Text(strings.nothingToExport)
             LinScpChoices(choices, selected, !busy, strings = strings) { selected = it }
-            Row {
-                Checkbox(checked = plainText, enabled = !busy, onCheckedChange = { plainText = it; password = ""; confirmation = "" })
-                Text(strings.plainTextOption)
-            }
+            SharedToggleRow(
+                label = strings.plainTextOption,
+                checked = plainText,
+                enabled = !busy,
+                onCheckedChange = { plainText = it; password = ""; confirmation = "" }
+            )
             Text(strings.plainWarning)
             Text(if (plainText) strings.plainWriteNote else strings.encryptedWriteNote)
             if (!plainText) {
