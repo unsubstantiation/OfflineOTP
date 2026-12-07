@@ -583,3 +583,24 @@ echo "output:  $OUT"
 "$KOTLINC" -jvm-target 11 -nowarn -cp "$OUT/app:$OUT/core:$STDLIB" \
     -Xfriend-paths="$OUT/app" "${LEGACY_FIXTURES[@]}" "$SANDBOX/Checks.kt" "$SANDBOX/Harness.kt" -d "$OUT/checks"
 "$JAVA_BIN" -cp "$OUT/checks:$OUT/app:$OUT/core:$STDLIB" ChecksKt
+
+# Phase 3 runs ui-contract's own commonTest — the module's real test source set, which Gradle compiles
+# for the JVM, Android and both iOS targets. Nothing local ran it before: `:ui-contract:desktopTest` is
+# only reached by the Kotlin Native workflow, so `VaultPageBodyTest` failed there for a week while every
+# gate that runs here stayed green. The classes are listed from the directory, so a new test file needs
+# no edit here; the assertions are `contract-tests/kotlin/test/SandboxTest.kt`, a deliberate subset of
+# `kotlin.test`.
+CONTRACT_COMMON_TEST="$ROOT/ui-contract/src/commonTest"
+CONTRACT_TEST_CLASSES=()
+while IFS= read -r file; do
+    package="$(grep -m1 '^package ' "$file" | sed 's/^package //')"
+    CONTRACT_TEST_CLASSES+=("$package.$(basename "$file" .kt)")
+done < <(find "$CONTRACT_COMMON_TEST" -name '*.kt' | sort)
+
+mkdir -p "$OUT/contract"
+"$KOTLINC" -jvm-target 11 -nowarn -Xallow-kotlin-package \
+    $(find "$ROOT/ui-contract/src/commonMain" -name '*.kt' | sort) \
+    $(find "$CONTRACT_COMMON_TEST" -name '*.kt' | sort) \
+    "$SANDBOX/contract-tests/kotlin/test/SandboxTest.kt" \
+    "$SANDBOX/contract-tests/Runner.kt" -d "$OUT/contract"
+"$JAVA_BIN" -cp "$OUT/contract:$STDLIB" RunnerKt "${CONTRACT_TEST_CLASSES[@]}"

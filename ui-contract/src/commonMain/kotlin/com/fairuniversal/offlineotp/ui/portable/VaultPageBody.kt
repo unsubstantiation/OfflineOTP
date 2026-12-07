@@ -129,6 +129,30 @@ enum class VaultPageBody(
         .filter { it.section in sections && it.key !in VaultSurfaceCatalogue.NAVIGATION && it.key !in absent }
 
     companion object {
+        /**
+         * Rows a build reaches without a page body: the vault's tools bar, and the two pages drawn over
+         * the vault rather than inside it.
+         *
+         * Not every row of a build's inventory belongs to a page. The phone's tools bar opens auto-lock,
+         * the card layout, the search fields, the issuer switch, the storage location, the hardware
+         * dialogs, the preferences transfer and About — thirteen rows its pages do not draw and do not
+         * lack. Stating them here is what separates "reached another way" from [absent] ("this build has
+         * no counterpart"), and without it a row reachable from the bar would read as a row nobody draws.
+         *
+         * A build that draws its rows on pages ([SurfaceHost.DESKTOP]) has no entry: the map names only
+         * what a page model cannot see.
+         */
+        val TOOLS_BAR: Map<SurfaceHost, Set<String>> = mapOf(
+            SurfaceHost.ANDROID to setOf(
+                "AUTO_LOCK", "CHANGE_PASSWORD", "CARD_LAYOUT", "SEARCH_FIELDS", "HIDE_ISSUER",
+                "STORAGE_LOCATION", "HARDWARE_OATH", "HARDWARE_COPY", "ENROLL_HARDWARE_UNLOCK",
+                "REMOVE_HARDWARE_UNLOCK", "EXPORT_PREFERENCES", "IMPORT_PREFERENCES", "ABOUT"
+            )
+        )
+
+        /** The rows [host] reaches from its tools bar rather than from a page. */
+        fun onToolsBar(host: SurfaceHost): Set<String> = TOOLS_BAR[host] ?: emptySet()
+
         /** The body [host] draws for [page], or null when that build has no such page. */
         fun of(host: SurfaceHost, page: SurfacePage): VaultPageBody? =
             values().firstOrNull { it.host == host && it.page == page }
