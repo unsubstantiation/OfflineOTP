@@ -47,13 +47,15 @@ enum class VaultPageBody(
         )
     ),
 
-    /** Android's backups page: the format rows, then the two actions. */
+    /**
+     * Android's backups page: the two actions. The format picker it carried offered one format
+     * (password-encrypted), so it was a heading over a single selected row and nothing else.
+     */
     BACKUPS_ANDROID(
         SurfaceHost.ANDROID,
         SurfacePage.BACKUPS,
         SurfacePage.BACKUPS,
         listOf(
-            VaultSurfaceCatalogue.TYPE,
             VaultSurfaceCatalogue.BACKUP
         )
     ),

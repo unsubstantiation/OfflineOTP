@@ -125,7 +125,9 @@ object VaultSurfaceCatalogue {
         row("resetKeyStore", SurfacePage.SETTINGS, SPECIAL, setOf(SurfaceHost.ANDROID)),
 
         // ---- backups. iOS keeps one page of operations; Android keeps an encrypted-backup page and
-        // puts the transfers on the vault tools bar, which is why its keys differ here.
+        // puts the transfers on the vault tools bar, which is why its keys differ here. Android used to
+        // draw a format picker above its two actions; encrypted is the only format since the older export
+        // was dropped, so the "choice" was a one-item list and is gone.
         row("backupExport", SurfacePage.BACKUPS, BACKUP, setOf(SurfaceHost.IOS)),
         row("backupImport", SurfacePage.BACKUPS, BACKUP, setOf(SurfaceHost.IOS)),
         row("automaticBackup", SurfacePage.BACKUPS, BACKUP, setOf(SurfaceHost.IOS)),
@@ -142,7 +144,6 @@ object VaultSurfaceCatalogue {
         row("thunderbirdImport", SurfacePage.BACKUPS, EMAIL_CLIENTS, setOf(SurfaceHost.IOS)),
         row("linScpExport", SurfacePage.BACKUPS, LINKS, setOf(SurfaceHost.IOS)),
         row("linScpImport", SurfacePage.BACKUPS, LINKS, setOf(SurfaceHost.IOS)),
-        row("format:ENCRYPTED", SurfacePage.BACKUPS, TYPE, setOf(SurfaceHost.ANDROID)),
         row("backup", SurfacePage.BACKUPS, BACKUP, setOf(SurfaceHost.ANDROID)),
         row("restore", SurfacePage.BACKUPS, BACKUP, setOf(SurfaceHost.ANDROID)),
 

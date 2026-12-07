@@ -33,7 +33,6 @@ olursa gözükmekte</string>
     <string name="backup_toast_import_no_entries">İçe aktarılan veride girdi bulunamadı</string>
     <string name="backup_toast_import_failed">Harici kaynaktan içe aktarım başarısız</string>
     <string name="backup_toast_file_selection_failed">Dosya seçimi iletişim kutusu açılamıyor!</string>
-    <string name="backup_label_type">Yedekleme tipi: </string>
     <string name="backup_label_crypt">Yedek şifrelenmiş biçimde ve özel bir parola ile saklanacak.
         AES 256-bit şifreleme kullanılacak. Eğer her seferinde parola girmek istemiyorsanız
         uygulama ayarlarından varsayılan bir parola tanımlayabilirsiniz.</string>

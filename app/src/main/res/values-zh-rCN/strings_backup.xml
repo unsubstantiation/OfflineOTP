@@ -28,7 +28,6 @@
     <string name="backup_toast_import_no_entries">导入的数据中没有找到条目</string>
     <string name="backup_toast_import_failed">从外部存储导入失败</string>
     <string name="backup_toast_file_selection_failed">无法打开文件选择对话框！</string>
-    <string name="backup_label_type">备份类型： </string>
     <string name="backup_label_crypt">备份将使用自定义的
         密码进行AES 256位加密存储。你可以在设置中设置一个默认密码，如果你
         不想每次创建备份时都必须输入这个密码。</string>

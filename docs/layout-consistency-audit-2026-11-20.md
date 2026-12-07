@@ -1043,3 +1043,20 @@ entry form with no production reader (`ManualEntryDialog.dismissActive()` is the
 shows the dialog). It stays until the ~47 sandbox `Checks.kt` references are rewritten against
 `SharedManualEntryDialog`: those blocks are the credential-clearing and concealment coverage that F6
 warns about, so deleting the dialog first would delete behaviour tests with it.
+
+### F29 follow-up — the one-item format picker
+
+Android's backups page carried a "Backup type" section above its two actions. It listed one format —
+password-encrypted — marked "Selected", because the second export it was written for was dropped in the
+0.9 release ("Backup restore: remove the older OfflineOTP backup"). A heading over a one-choice list is a
+choice the user cannot make, and it was the last row on that page with no counterpart on any other build.
+
+`format:ENCRYPTED` left the inventory, `BACKUPS_ANDROID` draws the `BACKUP` section alone, the dispatch
+case went with the row, and `backup_label_type` left the base catalogue and its thirty-odd locale files
+(`test_unreferenced_strings` fails the moment a name loses its last reader, so the deletion is checked).
+The page now reads the way the shared backups page does: its actions, with no heading over them.
+
+The rest of the page is still Android's own: `BackupActivity` is a flow (SAF create/open, the restore
+password handshake, retention, resume after recreation) rather than a list of shared operations, so it
+keeps its two rows and its own words. Porting it onto the shared backups rows is the remaining piece, and
+it is a flow rewrite, not a layout change.

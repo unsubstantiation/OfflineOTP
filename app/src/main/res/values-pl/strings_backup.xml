@@ -28,7 +28,6 @@
     <string name="backup_toast_import_no_entries">We wczytywanych danych nie znaleziono żadnych kont</string>
     <string name="backup_toast_import_failed">Import z pamięci zewnętrznej nie powiódł się</string>
     <string name="backup_toast_file_selection_failed">Nie można otworzyć okna wyboru pliku!</string>
-    <string name="backup_label_type">Typ kopii zapasowej: </string>
     <string name="backup_label_crypt">Kopia zapasowa będzie przechowywana zaszyfrowana hasłem niestandardowym
         przy użyciu 256-bitowego szyfrowania AES. W ustawieniach można skonfigurować hasło domyślne,
         jeśli nie chcesz wprowadzać go za każdym razem podczas tworzenia kopii zapasowej.</string>

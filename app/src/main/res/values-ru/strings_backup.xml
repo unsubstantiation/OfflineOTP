@@ -29,7 +29,6 @@
     <string name="backup_toast_import_no_entries">Нет записей в импортированных данных</string>
     <string name="backup_toast_import_failed">Импорт с внешнего носителя не выполнен</string>
     <string name="backup_toast_file_selection_failed">Не удаётся открыть диалог выбора файла!</string>
-    <string name="backup_label_type">Тип резервной копии: </string>
     <string name="backup_label_crypt">Резервная копия будет храниться зашифрованной алгоритмом AES 256 бит с использованием указанного пользователем пароля. Вы можете установить пароль по умолчанию в настройках, если не хотите вводить его каждый раз при создании резервной копии.</string>
     <string name="backup_button_backup">Создать копию</string>
     <string name="backup_button_restore">Восстановить из копии</string>
