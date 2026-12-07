@@ -129,6 +129,9 @@ object SurfaceRowMetrics {
 
     /** A sheet's scroll window: the tallest a row list may grow before it scrolls inside the dialog. */
     const val DIALOG_MAX_HEIGHT_DP = 400
+
+    /** Between a dialog body's own elements: a paragraph, then the field or row under it. */
+    const val DIALOG_CONTENT_SPACING_DP = 8
 }
 
 /**

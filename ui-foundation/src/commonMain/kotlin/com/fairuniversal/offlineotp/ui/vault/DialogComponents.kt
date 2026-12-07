@@ -1,6 +1,7 @@
 package com.fairuniversal.offlineotp.ui.vault
 
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -81,7 +82,11 @@ fun SharedDialogFrame(
             Column(
                 Modifier
                     .heightIn(max = SurfaceRowMetrics.DIALOG_MAX_HEIGHT_DP.dp)
-                    .verticalScroll(rememberScrollState())
+                    .verticalScroll(rememberScrollState()),
+                // The body has a rhythm like every other surface in the app. It had none: a dialog's
+                // children were laid flush, so a paragraph sat against the toggle under it while the
+                // same two elements were 12 dp apart on a page.
+                verticalArrangement = Arrangement.spacedBy(SurfaceRowMetrics.DIALOG_CONTENT_SPACING_DP.dp)
             ) {
                 content()
                 // The status slot is part of the frame, so a failure cannot land inside one dialog's

@@ -1213,6 +1213,18 @@ window (`AboutContent`'s window has to sit inside `if (windowed)`, and the page 
 paints its own background or caps its own width, the wizard's pages carry no inset or scroll of their
 own, and the wizard's gate still reads as it did.
 
+### F33 follow-up — a dialog body had no rhythm
+
+The frame owned the title, the scroll window, the status line and the actions — but not the spacing
+between the elements a dialog puts in it, because there was none to own: the body was a `Column` with
+no `verticalArrangement`, so every child sat flush against the next. A page's sections are 12 dp apart
+and its rows 2; a dialog's paragraph was 0 dp from the field under it. The two dialogs that noticed had
+already chosen 8 dp for themselves.
+
+`SurfaceRowMetrics.DIALOG_CONTENT_SPACING_DP = 8` is the frame's now. A dialog whose content is a
+single `Column` of its own is unaffected — the spacing is between the frame's direct children — and a
+dialog with several (a paragraph, then the toggle it describes) gets the gap it never had.
+
 ### F33 follow-up — the toggle row had nine implementations
 
 The row renderer's `TOGGLE` kind was the only toggle row in the shared layer, and nine dialogs did not
