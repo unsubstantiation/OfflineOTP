@@ -2,6 +2,7 @@ package com.fairuniversal.offlineotp.ui.vault
 
 import com.fairuniversal.offlineotp.Utilities.Constants
 import com.fairuniversal.offlineotp.ui.portable.PortableCardText
+import com.fairuniversal.offlineotp.ui.portable.VaultCountLabel
 import com.fairuniversal.offlineotp.View.EntryListPresentation
 
 /**
@@ -176,15 +177,12 @@ data class VaultStrings(
 }
 
 /**
- * `12 entries` / `3 of 12` in the vault's top bar — one rule for the shared page.
+ * `12 entries` / `3 of 12` in the vault's top bar, with this build's noun.
  *
- * The desktop and Android built this in `VaultScreen` and iOS built it in
- * `ComposeVaultHost.swift`, which is how "the same page" ended up reading differently: the Swift copy
- * also hardcoded the noun. The noun is [entriesSuffix] here, and `scripts/tests/test_vault_count_label.py`
- * fails if the Swift copy stops agreeing with this one.
+ * The sentence itself is `VaultCountLabel.of` in `ui-contract`, because the iPhone builds the same
+ * label and this module is not in its framework: the Swift host called the contract rule directly
+ * instead of keeping a second copy of the three branches. The noun stays here — it is
+ * [entriesSuffix], a translated word, not part of the rule.
  */
-fun VaultStrings.countLabel(shown: Int, total: Int): String = when {
-    total <= 0 -> ""
-    shown == total -> "$shown $entriesSuffix"
-    else -> "$shown / $total $entriesSuffix"
-}
+fun VaultStrings.countLabel(shown: Int, total: Int): String =
+    VaultCountLabel.of(shown, total, entriesSuffix)

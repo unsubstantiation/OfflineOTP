@@ -150,7 +150,7 @@ it. Priority is user-visible parity first, then dead code, then polish.
 | # | Chunk | Why it matters | Size | Verifiable here? |
 | --- | --- | --- | --- | --- |
 | 1 | Desktop + Android get the `hide issuer` row the iPhone has | The one settings row the desktop could only reach inside another dialog; the row now exists on all three builds | S | Yes |
-| 2 | One count label (`12 entries` / `3 of 12`), not two rules | The last F8 delta: Android builds it in the host, iOS in Swift, so "the same page" reads differently | S | Kotlin half yes, Swift half needs `kotlin-native` |
+| 2 | ~~One count label (`12 entries` / `3 of 12`), not two rules~~ | **Done** — the rule is `VaultCountLabel.of` in `ui-contract`; `VaultStrings.countLabel` hands it `entriesSuffix` and the Swift host asks the same object with its own noun | S | Kotlin yes; the Swift call needs `kotlin-native` to compile |
 | 3 | ~~Retire `Dialogs/ManualEntryDialog.kt` + `dialog_manual_entry.xml`~~ | **Done** — 657 lines gone with their layout, stub entries, call site and view-tree check; 11 guards rewritten, 31 orphaned string names pinned (§F30, §F32) | M | Yes |
 | 4 | ~~Android backups page on the shared backups rows~~ | **Done** — the page draws `BACKUPS_ANDROID`'s four sections and fourteen rows; the twelve rows whose flow is the vault screen's hand their key back through `EXTRA_BACKUP_PAGE_TOOL` | L | Kotlin yes; the SAF flows still need a device |
 | 5 | Android's secondary pages in the one vault frame | **Partly** — About and the hardware page are overlays and the frame keeps one page stack (`VaultPageHost`); settings and backups still start activities, and `docs/android-page-overlay-plan.md` states what each must take over and the device checklist | L | No — device only |
@@ -189,6 +189,32 @@ cannot open a picker, so a blind move would trade a working activity for an unpr
 Guarded by `scripts/tests/test_page_overlay_hosts.py`: the contract stays the two members, both moved
 hosts implement it, Back and destruction walk the list rather than naming pages, and the plan names
 what has not moved.
+
+### Chunk 2/3: the count label is the contract's, and the iPhone asks it too (Kotlin, green)
+
+The rule was in `ui-model`, which is a JVM module and not in the iPhone's framework, so
+`ComposeVaultHost.swift` rebuilt it — three branches and the English noun `entries`, next to an
+Android that passes a translated one. The same page therefore read differently in two languages, and
+neither build looked wrong on its own.
+
+`VaultCountLabel.of(shown, total, entries)` is in `ui-contract` now: the empty vault decides first
+(there is no count to show), an unfiltered vault shows one number, a filtered one shows both, and the
+noun is a parameter because it is a translated word rather than part of the rule. `VaultStrings.countLabel`
+is one delegation to it, so the desktop and Android keep passing `entriesSuffix`, and the Swift host
+calls `VaultCountLabel.shared.of(shown: total: entries:)` with its own noun instead of building the
+sentence. Four tests in `VaultCountLabelTest` (ui-contract) pin the branches and the noun; the Python
+guard `test_vault_count_label.py` now fails if either side brings a copy back.
+
+The rest of the chunk was already landed: `PortableVaultController`'s status messages read
+`VaultControllerStrings` (140 members, in `ui-contract`) and the Swift host assigns it through
+`VaultHostWording.assignController`. What no build here can do is compile the Swift call — the
+`kotlin-native` job is the only place `VaultCountLabel.shared` is visible to it.
+
+**Still open on the same screen:** the tag-rule words. `ComposeVaultHost.swift` still writes
+`"Any tag"`, `"All tags"`, `"One tag"` and `"Untagged"` as literals, while the same three words live in
+`VaultStrings.tagRuleAny/All/Single` — another `ui-model` value the iPhone cannot reach. The fix is the
+shape this chunk just used (a `*Strings` value in `ui-contract`, `VaultStrings` delegating to it), and
+it is the next slice of the same work.
 
 ### Chunk 4: the phone's backups page is the shared page (Kotlin, green)
 

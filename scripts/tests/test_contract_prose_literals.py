@@ -65,6 +65,13 @@ JUSTIFIED = {
         "iOS (native NFC / USB-C OATH and WebAuthn PRF)": (1, "a platform list with the component's scope"),
         "iOS (YubiKit logging interface; SDK log output disabled)": (1, "a platform list with the component's scope"),
     },
+    "VaultCountLabel.kt": {
+        # The vault's count sentence. It holds no English word: two numbers and the noun the host
+        # passes in, which is why it can live in this module at all — and why the iPhone, whose
+        # framework exports this module and not `ui-model`, can stop building a second copy of it.
+        # `"$shown $entries"` needs no entry: two words is not prose by this census's own rule.
+        "$shown / $total $entries": (1, "the filtered count: two numbers and the host's own noun"),
+    },
     "PortableInputBounds.kt": {
         "Warning: You should only make edits if you know what you are doing and that it will work. ": (
             1, "the SSH editor warning; already the default of three `*Strings` values a host overrides"),
@@ -191,9 +198,11 @@ class FileProseTest(unittest.TestCase):
             self.assertLessEqual(actual.get(name, 0), expected, name)
 
     def test_the_total_only_shrinks(self):
-        # 22 = the literals `JUSTIFIED` argues for. Add a sentence, and this fails before the table can
-        # grow to accommodate it.
-        self.assertLessEqual(sum(all_counts().values()), 22)
+        # 24 = the literals `JUSTIFIED` argues for. Add a sentence, and this fails before the table can
+        # grow to accommodate it. The last two are `VaultCountLabel`'s: numbers and the host's noun,
+        # no English word, which is what makes the rule shareable with a host that cannot reach
+        # `ui-model`.
+        self.assertLessEqual(sum(all_counts().values()), 24)
 
     def test_every_remaining_literal_is_named(self):
         # Both directions: a new literal is unnamed, and an entry whose literal is gone is a stale
