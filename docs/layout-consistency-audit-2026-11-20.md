@@ -198,6 +198,27 @@ to be made twice. Convergence: one composition in `commonMain` taking a state + 
 (structurally `PortableVaultScreen`'s shape), with `VaultScreen` becoming a thin adapter that maps
 `VaultUiState`/`VaultActions` onto it.
 
+*Landed.* The one composition is `SharedVaultPage.kt` (`commonMain`, 93): it owns the background
+(`backgroundDeep`), the centring, the order of the header regions, the filter band's metrics
+(16/10/10, exported as `VAULT_PAGE_FILTER_*_DP`) and the list, which keeps `SharedVaultList`'s own
+default insets. Both pages now only fill slots — `topBar`, `progress`, `tools`, `search`,
+`categories`, `tags`, `sort`, plus the `empty`/`list` content — so every remaining difference is
+content a host supplies (the iOS fallback top-bar actions, the tag-rule action, the sort strip, the
+card renderer) rather than a layout decision. `vaultPageSlot(show) { … }` exists because a slot that
+is present-but-empty still reserves its space in the header, which is how two pages that both "drew
+no tags" ended up different heights.
+
+Converging the numbers exposed one bug the table could not show: `VaultScreen` passed
+`horizontalPaddingDp = 8` to `VaultCategoryTabs` and `16` to `VaultTagChips` *inside* a filter header
+that already insets 16, so its chips sat at 24 and 32 dp while the iOS page's sat flush at 12. Both
+now pass `0` and let the band inset them once. The rest converged on the Android numbers: top bar
+16/12, filter band 16/10/10, list insets 16/16/4/24, row spacing 8, card shadow 8.
+
+What is *not* converged: the count label (a host string on Android, built in the page on iOS) and
+the card content (an adapter on Android, an inline `SharedVaultRenderedCard` call on iOS). Both move
+with the state shape, not with the frame, and the F1 work that gives both hosts one `VaultUiState`
+covers them.
+
 ### F9 — Shared dialogs adopted by only one side of the split
 
 * `ConfirmedSecretPreferenceDialog` (shared, `credentialInput` slot) is used only by Android,
@@ -266,9 +287,10 @@ plus `PYTHONPATH=/tmp/deps python3 -m pytest scripts/tests -q`.
    fixture rewritten rather than dropped, and nine guards repointed with the code. About followed
    as the second and is done — see F23 — because it is 172 lines and the page body was already the
    contract's.
-5. **One vault page composition (F8).** *Already true:* Android's `VaultComposeView` renders the
+5. **One vault page composition (F8).** ~~*Already true:* Android's `VaultComposeView` renders the
    same `VaultScreen` desktop calls, through `VaultScreenHost`, with the one `VaultAppearance`; there
-   is no second composition left. About (F5) is likewise one `AboutContent` on all three builds.
+   is no second composition left.~~ Done: the frame is one `SharedVaultPage` in `commonMain` and
+   both hosts fill its slots. About (F5) is likewise one `AboutContent` on all three builds.
 6. ~~**Unlock (F4).** Replace `SharedAuthenticationScreen` with `SharedUnlockScreen` plus a host
    `credentialInput` slot, so Android's native field is the only host-specific part.~~ Done; see F18.
    One follow-on: `AuthenticateActivity` still inflates `content_authenticate.xml` for the widgets it

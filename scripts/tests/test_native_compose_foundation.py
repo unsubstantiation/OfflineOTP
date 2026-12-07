@@ -579,7 +579,10 @@ class NativeComposeFoundationTest(unittest.TestCase):
         self.assertIn('portableLayout.cardVerticalPaddingDp', appearance)
 
         screen = (COMMON / 'com/fairuniversal/offlineotp/ui/vault/PortableVaultScreen.kt').read_text(encoding='utf-8') + card_render_chain()
-        self.assertIn('SharedVaultFilterHeader(', screen)
+        page = (COMMON / 'com/fairuniversal/offlineotp/ui/vault/SharedVaultPage.kt').read_text(encoding='utf-8')
+        self.assertIn('SharedVaultPage(', screen)
+        self.assertNotIn('SharedVaultFilterHeader(', screen)
+        self.assertEqual(1, page.count('SharedVaultFilterHeader('))
         self.assertIn('showThumbnail = state.showThumbnails', screen)
         self.assertIn('scrollLabels = state.labelDisplay.scrollLabels', screen)
         self.assertIn('layout.effectiveThumbnailSizeDp(state.customThumbnailSizeDp)', screen)

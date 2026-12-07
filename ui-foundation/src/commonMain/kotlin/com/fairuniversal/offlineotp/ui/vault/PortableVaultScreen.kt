@@ -1,5 +1,11 @@
 package com.fairuniversal.offlineotp.ui.vault
 
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import com.fairuniversal.offlineotp.ui.portable.PortableCardCommands
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -15,23 +21,18 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import com.fairuniversal.offlineotp.ui.portable.PortableCardCommands
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.fairuniversal.offlineotp.ui.portable.*
 import com.fairuniversal.offlineotp.ui.theme.ForestPalette
 import com.fairuniversal.offlineotp.ui.theme.ForestType
 
 /**
- * Portable unlocked vault screen built on the same [SharedVaultTopBar], [SharedVaultEmptyState],
- * [SharedVaultEntryCard], and [SharedVaultCodeArea] declarations used by Android and Desktop.
+ * Portable unlocked vault screen. It fills [SharedVaultPage]'s slots with the shared top bar,
+ * search field, category/tag/sort bars, empty state and rendered cards, so its layout is the same
+ * one Android and the desktop draw and every difference left is content this host supplies.
  */
 @Composable
 fun PortableVaultScreen(
@@ -54,18 +55,14 @@ fun PortableVaultScreen(
         state.includeUntagged,
         state.tags.filter { it.selected }.joinToString("\n") { it.label }
     )
-    SharedVaultScaffold(
+    SharedVaultPage(
         isEmpty = state.cards.isEmpty(),
-        backgroundColor = ForestPalette.background,
-        centerEmpty = false,
         toast = state.toast,
         onDismissToast = onDismissToast,
-        headerContent = {
+        topBar = @Composable {
             SharedVaultTopBar(
                 title = strings.appName,
                 countLabel = state.countLabel,
-                horizontalPaddingDp = 12,
-                verticalPaddingDp = 8,
                 trailingActions = {
                     if (state.toolGroups.isEmpty()) {
                         ForestTextAction(strings.add, onClick = { onTool("add") }, contentDescription = strings.addEntryDescription)
@@ -76,83 +73,73 @@ fun PortableVaultScreen(
                     ForestTextAction(strings.lock, onClick = { onTool("lock") }, contentDescription = strings.lockDescription)
                 }
             )
-            if (!state.hideGlobalTimeout && state.cards.isNotEmpty() && state.globalProgress > 0f) {
-                SharedVaultGlobalProgressBar(
-                    progress = state.globalProgress,
-                    expiring = state.highlightExpiringTokens && state.globalExpiring
-                )
-            }
-            if (state.toolGroups.isNotEmpty()) {
-                SharedVaultToolsBar(
-                    addLabel = strings.addEntryLabel,
-                    onAdd = { onTool("add") },
-                    toolsLabel = strings.tools,
-                    closeLabel = strings.close,
-                    groups = state.toolGroups,
-                    onSelectTool = onTool,
-                    horizontalPaddingDp = 12,
-                    addContentDescription = strings.addEntryDescription,
-                    toolsContentDescription = strings.toolsDescription
-                )
-            }
-            SharedVaultFilterHeader(
-                horizontalPaddingDp = 12,
-                verticalPaddingDp = 6,
-                itemSpacingDp = 8,
-                searchContent = {
-                    SharedVaultSearchField(
-                        value = state.query,
-                        hint = strings.searchHint,
-                        onValueChange = onQuery,
-                        focusOnStart = state.focusSearchOnStart
+        },
+        progress = vaultPageSlot(!state.hideGlobalTimeout && state.cards.isNotEmpty() && state.globalProgress > 0f) {
+            SharedVaultGlobalProgressBar(
+                progress = state.globalProgress,
+                expiring = state.highlightExpiringTokens && state.globalExpiring
+            )
+        },
+        tools = vaultPageSlot(state.toolGroups.isNotEmpty()) {
+            SharedVaultToolsBar(
+                addLabel = strings.addEntryLabel,
+                onAdd = { onTool("add") },
+                toolsLabel = strings.tools,
+                closeLabel = strings.close,
+                groups = state.toolGroups,
+                onSelectTool = onTool,
+                addContentDescription = strings.addEntryDescription,
+                toolsContentDescription = strings.toolsDescription
+            )
+        },
+        search = @Composable {
+            SharedVaultSearchField(
+                value = state.query,
+                hint = strings.searchHint,
+                onValueChange = onQuery,
+                focusOnStart = state.focusSearchOnStart
+            )
+        },
+        categories = @Composable {
+            SharedVaultCategoryBar(
+                tabs = state.tabs.map { tab ->
+                    (if (tab.count >= 0) "${tab.label} (${tab.count})" else tab.label) to tab.selected
+                },
+                onSelect = onTab,
+                horizontalPaddingDp = 0
+            )
+        },
+        tags = vaultPageSlot(state.tags.isNotEmpty()) {
+            SharedVaultTagBar(
+                chips = state.tags.map { tag ->
+                    (if (tag.count >= 0) "${tag.label} (${tag.count})" else tag.label) to tag.selected
+                },
+                onToggleChip = { index -> state.tags.getOrNull(index)?.let { onTag(it.label) } },
+                horizontalPaddingDp = 0,
+                leadingContent = {
+                    ForestTextAction(
+                        text = state.tagRule,
+                        onClick = { onTool("tagRule") },
+                        color = ForestPalette.textSecondary,
+                        contentDescription = strings.tagRuleDescription
                     )
                 },
-                categoryContent = {
-                    SharedVaultCategoryBar(
-                        tabs = state.tabs.map { tab ->
-                            (if (tab.count >= 0) "${tab.label} (${tab.count})" else tab.label) to tab.selected
-                        },
-                        onSelect = onTab,
-                        horizontalPaddingDp = 0
-                    )
-                },
-                tagContent = if (state.tags.isNotEmpty()) {
+                trailingContent = if (state.hasActiveFilter) {
                     {
-                        SharedVaultTagBar(
-                            chips = state.tags.map { tag ->
-                                (if (tag.count >= 0) "${tag.label} (${tag.count})" else tag.label) to tag.selected
-                            },
-                            onToggleChip = { index -> state.tags.getOrNull(index)?.let { onTag(it.label) } },
-                            horizontalPaddingDp = 0,
-                            leadingContent = {
-                                ForestTextAction(
-                                    text = state.tagRule,
-                                    onClick = { onTool("tagRule") },
-                                    color = ForestPalette.textSecondary,
-                                    contentDescription = strings.tagRuleDescription
-                                )
-                            },
-                            trailingContent = if (state.hasActiveFilter) {
-                                {
-                                    ForestTextAction(strings.clear, onClick = onClearTags, color = ForestPalette.warning,
-                                        contentDescription = strings.clearDescription)
-                                }
-                            } else null
-                        )
-                    }
-                } else null,
-                sortContent = if (state.sortOptions.isNotEmpty()) {
-                    {
-                        SharedVaultSortBar(
-                            label = strings.sort,
-                            options = state.sortOptions.map { option -> option.label to option.selected },
-                            onSelect = { index -> onTool("sortIndex:$index") }
-                        )
+                        ForestTextAction(strings.clear, onClick = onClearTags, color = ForestPalette.warning,
+                            contentDescription = strings.clearDescription)
                     }
                 } else null
             )
         },
-        emptyContent = {
+        sort = vaultPageSlot(state.sortOptions.isNotEmpty()) {
+            SharedVaultSortBar(
+                label = strings.sort,
+                options = state.sortOptions.map { option -> option.label to option.selected },
+                onSelect = { index -> onTool("sortIndex:$index") }
+            )
+        },
+        empty = {
             SharedVaultEmptyState(
                 title = state.emptyTitle,
                 description = state.emptyMessage,
@@ -163,12 +150,10 @@ fun PortableVaultScreen(
                 } else null
             )
         },
-        listContent = {
+        list = {
             SharedVaultList(cards = state.cards, key = { it.stableId }, filterKey = filterKey,
                 canMove = { card, _ -> card.canReorder },
-                onMove = { card, direction -> onCard(card.index, if (direction < 0) PortableCardCommands.MOVE_UP else PortableCardCommands.MOVE_DOWN) },
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 24.dp),
-                spacingDp = 0, shadow = 12f
+                onMove = { card, direction -> onCard(card.index, if (direction < 0) PortableCardCommands.MOVE_UP else PortableCardCommands.MOVE_DOWN) }
             ) { card ->
                 SharedVaultRenderedCard(portableCardContent(card, state, cardLayout), artwork) { command -> onCard(card.index, command) }
             }
