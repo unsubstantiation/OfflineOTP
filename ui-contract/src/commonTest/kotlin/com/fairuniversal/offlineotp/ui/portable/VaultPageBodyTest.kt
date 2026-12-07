@@ -28,14 +28,58 @@ class VaultPageBodyTest {
     @Test fun withinASectionTheInventoryDecidesTheOrder() {
         // Which sections come first is the page's own decision — the shared settings page opens with
         // security where the inventory reaches hardware first — but inside one section the inventory is
-        // the order, so a row cannot be reordered by a host.
+        // the order, so a row cannot be reordered by a host. A row the body declares [VaultPageBody.absent]
+        // is not in its order at all: the phone states the automatic-backup dialog and draws nothing for
+        // it, and comparing against rows it never draws would fail the same page it describes.
         VaultPageBody.values().forEach { body ->
             body.sections.forEach { section ->
                 val inventoryOrder = VaultSurfaceCatalogue.rows(body.rowsFrom, body.host)
-                    .filter { it.section == section && it.key !in VaultSurfaceCatalogue.NAVIGATION }
+                    .filter {
+                        it.section == section &&
+                            it.key !in VaultSurfaceCatalogue.NAVIGATION &&
+                            it.key !in body.absent
+                    }
                     .map { it.key }
                 val drawn = body.rows().filter { it.section == section }.map { it.key }
                 assertEquals(inventoryOrder, drawn, "${body.host} ${body.page} reorders $section")
+            }
+        }
+    }
+
+    @Test fun aToolsBarRowIsReachedAnotherWayAndNotByAPageToo() {
+        // The bar is not a second copy of a page: a row declared there must be a row the build really has,
+        // must not be drawn by a body, and must not be declared absent at the same time.
+        VaultPageBody.TOOLS_BAR.forEach { (host, keys) ->
+            val offered = VaultSurfaceCatalogue.rows(SurfacePage.TOOLS, host).map { it.key }.toSet()
+            val drawn = VaultPageBody.of(host).flatMap { body -> body.rows().map { it.key } }.toSet()
+            val absent = VaultPageBody.of(host).flatMap { it.absent }.toSet()
+            keys.forEach { key ->
+                assertTrue(offered.contains(key), "$host puts $key on its tools bar and offers no such row")
+                assertFalse(drawn.contains(key), "$host puts $key on its tools bar and a page draws it too")
+                assertFalse(absent.contains(key), "$host puts $key on its tools bar and calls it absent")
+            }
+        }
+    }
+
+    @Test fun theRowThePhoneLacksIsNeitherDrawnNorOnTheBar() {
+        // `AUTOMATIC_BACKUP` is the one row Android states it does not have, and the statement is only worth
+        // anything if the row is not quietly reachable elsewhere.
+        assertTrue("AUTOMATIC_BACKUP" in VaultPageBody.BACKUPS_ANDROID.absent)
+        assertFalse("AUTOMATIC_BACKUP" in VaultPageBody.onToolsBar(SurfaceHost.ANDROID))
+        assertFalse(VaultPageBody.BACKUPS_ANDROID.rows().any { it.key == "AUTOMATIC_BACKUP" })
+    }
+
+    @Test fun anAbsenceNamesARealRowAndThePageDoesNotDrawIt() {
+        // `absent` is a claim about a build, so it is checked like one: a typo would hide a row that the
+        // page does draw, and a body that drew an absent row would contradict its own statement.
+        VaultPageBody.values().forEach { body ->
+            val offered = VaultSurfaceCatalogue.rows(body.rowsFrom, body.host).map { it.key }.toSet()
+            body.absent.forEach { key ->
+                assertTrue(offered.contains(key), "${body.host} declares $key absent and offers no such row")
+                assertFalse(
+                    body.rows().any { it.key == key },
+                    "${body.host} declares $key absent and draws it anyway"
+                )
             }
         }
     }
@@ -48,6 +92,9 @@ class VaultPageBodyTest {
     }
 
     @Test fun everyRowAPageOffersItsBuildIsDrawnByABody() {
+        // A page's inventory rows are drawn by its body, except the ones the body declares absent —
+        // `VaultPageBody.absent` is the statement "this build has the row's counterpart nowhere", and the
+        // body is what makes it true.
         drawingHosts.forEach { host ->
             val bodies = VaultPageBody.of(host)
             val drawn = bodies.flatMap { body -> body.rows().map { it.key } }.toSet()
@@ -55,7 +102,13 @@ class VaultPageBodyTest {
                 VaultSurfaceCatalogue.rows(page, host)
                     .filter { it.key !in VaultSurfaceCatalogue.NAVIGATION }
                     .forEach { row ->
-                        assertTrue(drawn.contains(row.key), "$host offers ${row.key} and no page draws it")
+                        val absent = bodies.any { it.rowsFrom == page && row.key in it.absent }
+                        val onBar = row.key in VaultPageBody.onToolsBar(host)
+                        assertTrue(
+                            drawn.contains(row.key) || absent || onBar,
+                            "$host offers ${row.key}, no page draws it, no body declares it absent and " +
+                                "it is not on the build's tools bar"
+                        )
                     }
             }
         }
