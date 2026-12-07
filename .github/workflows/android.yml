@@ -1,10 +1,6 @@
 name: Android build
 
 on:
-  pull_request:
-    paths-ignore:
-      - '**.md'
-      - 'docs/**'
   workflow_dispatch:
     inputs:
       backup-only:
@@ -30,7 +26,7 @@ jobs:
   # offline gate stayed green: `scripts/kotlin-sandbox/run.sh` compiles Kotlin against an R stub, so
   # no local check links resources. This job links them, on every push, with no secret required.
   debug-build:
-    if: github.event_name == 'push' || github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && !inputs.backup-only)
+    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && !inputs.backup-only)
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -71,13 +67,22 @@ jobs:
       # looking at the Checks tab. The Kotlin Native workflow already republishes its Gradle log as
       # annotations; this job and the release job are where a broken resource link or a configuration
       # error actually shows up, so they do the same.
-      - name: Report the cause of the failure
+      # One mode per step: GitHub keeps ten annotations per step, so three modes in one step published
+      # ten `cause` lines and starved the compiler errors that came after them.
+      - name: Report the compiler errors
         if: failure()
         shell: bash
-        run: |
-          for mode in cause errors tail; do
-            bash scripts/report-build-annotations.sh reports/android-debug/build.log "$mode" || true
-          done
+        run: bash scripts/report-build-annotations.sh reports/android-debug/build.log errors || true
+
+      - name: Report the failing task and Gradle's cause
+        if: failure()
+        shell: bash
+        run: bash scripts/report-build-annotations.sh reports/android-debug/build.log cause || true
+
+      - name: Report the end of the log
+        if: failure()
+        shell: bash
+        run: bash scripts/report-build-annotations.sh reports/android-debug/build.log tail || true
 
   compose-validation:
     if: github.event_name == 'workflow_dispatch' && !inputs.backup-only
