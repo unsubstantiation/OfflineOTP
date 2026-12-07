@@ -30,7 +30,7 @@ jobs:
   # offline gate stayed green: `scripts/kotlin-sandbox/run.sh` compiles Kotlin against an R stub, so
   # no local check links resources. This job links them, on every push, with no secret required.
   debug-build:
-    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && !inputs.backup-only)
+    if: github.event_name == 'push' || github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && !inputs.backup-only)
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
