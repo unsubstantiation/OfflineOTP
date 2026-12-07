@@ -7,6 +7,7 @@ import com.fairuniversal.offlineotp.Utilities.EntryThumbnail
 import com.fairuniversal.offlineotp.Utilities.Settings
 import com.fairuniversal.offlineotp.ui.host.ComposeDialogHost
 import com.fairuniversal.offlineotp.ui.AndroidSharedProgressStrings
+import com.fairuniversal.offlineotp.ui.AndroidSharedThumbnailPickerStrings
 import com.fairuniversal.offlineotp.ui.host.CounterEntryComposeView
 import com.fairuniversal.offlineotp.ui.host.DeleteConfirmationComposeView
 import com.fairuniversal.offlineotp.ui.host.PinEntryComposeView
@@ -127,6 +128,7 @@ class EntryActionDialogs(private val context: Context, @Suppress("UNUSED_PARAMET
             title = context.getString(R.string.menu_popup_change_image),
             selected = null,
             unchangedLabel = EntryThumbnail.EntryThumbnails.Default.name,
+            strings = AndroidSharedThumbnailPickerStrings.of(activity),
             artworkLoader = artwork::load,
             onSelect = { chosen ->
                 val resolved = EntryThumbnail.EntryThumbnails.fromName(chosen)

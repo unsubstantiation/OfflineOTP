@@ -42,7 +42,7 @@ PYTHONPATH=/tmp/audit-python-deps python3 -m unittest discover -s scripts/tests 
 
 | # | What remains | Status | Evidence at `3e76998` |
 |---|---|---|---|
-| R1 | Localisation: the roster is complete for the Composables, unbuilt for the languages, and three hosts still supply no wording | **gap** (flat) | 345 `compose_*` names + 2 plurals; **0** across 32 `values-*` dirs; 11 of 36 shared values have no Android face; **4 of 31** Android dialog calls in `ComposeDialogViews.kt` pass no value; **1 of 8** iOS controllers takes one |
+| R1 | Localisation: the roster is complete for the Composables, unbuilt for the languages, and three hosts still supply no wording | **gap** (flat; the Android handoff is now a rule) | 345 `compose_*` names + 2 plurals; **0** across 32 `values-*` dirs; 11 of 36 shared values have no Android face; **0** Android call sites leave a defaulted `…Strings` unset (`test_android_strings_handoff.py`, which found 2 live ones); **1 of 8** iOS controllers takes a wording value |
 | R2 | iOS is still a Swift application hosting one Compose view | **gap** (flat) | 27 Swift files / 7,897 lines + kit 25 / 2,614; dispatch 922 lines (`surfaceAction` 527, `buildSurfaceState` 234, `confirmSurface` 161); 41 `openSurface` keys; 0 `NSLocalizedString`, 0 `.lproj` |
 | R3 | ~~The vault screen has two composition roots~~ | **closed** | `SharedVaultScreenRoot.kt` is the composition; `PortableVaultScreen` and `VaultScreen` fill slots and state a `SharedVaultHeaderPolicy` |
 | R4 | The shared UI modules have no tests of their own | **gap** | 0 test source sets in `ui-foundation`, `ui-contract`; 411 tests live in `ui-model/src/desktopTest`; 187 Python modules / 1,509 tests check text, not rendering |
@@ -74,14 +74,24 @@ Three seams are still unwired:
   `SharedPasswordEntryStrings`, `SharedVaultEntryStrings`. Several are rendered on Android through the
   `ui/src/jvmHostMain` wrappers that pass `strings.*` wholesale, so the surface is translated while the
   value is not — a fresh dialog reusing the value directly would be English.
-* **4 of the 31 dialog invocations in `ui/src/androidMain/…/host/ComposeDialogViews.kt` pass no
-  `strings`**: `EntryConfirmationDialog` (L193), `EntryCopyDialog` (L404), `HardwareEnrollmentDialog`
-  (L1083), `EntryCounterDialog` (L1640). All four omissions are **latent, not live** — a correction to
-  the first draft of this page, which called two of them live. Each host passes `busy = false` and
-  `result = null` (or, for the copy chooser, its own title and dismiss verb), so no defaulted word
-  reaches a screen today. The hazard is that the moment one of those dialogs gains a busy state, the verb
-  it shows is English ("Working…", "Enrolling… Touch the key when prompted.", "Return to unlock"), even
-  though `AndroidSharedProgressStrings` already exists and is passed at twelve other Android sites.
+* **0 live omissions, one rule, and two it found.** An adapter in `ui/src/jvmHostMain` that defaults a
+  `…Strings` parameter falls back to English wherever the phone does not pass one, and in English that
+  looks exactly like a translated dialog. Measured properly — every such adapter, every call site under
+  `app/src/main` and `ui/src/androidMain` — two were live: `ThumbnailPickerComposeView` never received a
+  `SharedThumbnailPickerStrings` at all (so the picker opened from the entry dialogs drew its search
+  hint, default note, "(selected)" marker, back and close in English while the *standalone* picker on the
+  same phone drew them translated), and the password-creation form dropped the `pickerStrings` the view
+  already held for its artwork row. Both are fixed, and `scripts/tests/test_android_strings_handoff.py`
+  fails on the next one: no Android host may call such an adapter without its words. That rule replaces
+  the count this page used to keep by hand (31 invocations, 4 no value) — a count could only say how many
+  were wrong, not which.
+* The four that this page listed as **latent** — `EntryConfirmationDialog` (L198), `EntryCopyDialog`
+  (L411), `HardwareEnrollmentDialog` (L1090), `EntryCounterDialog` (L1545's second caller) — stay latent
+  for a reason the new rule makes visible: their `:ui` adapters take concrete labels (`title`,
+  `confirmLabel`, `dismissLabel`) and expose no `…Strings` parameter, so Android cannot pass the shared
+  dialog's defaulted busy words even if it wanted to. Each host call passes `busy = false` and
+  `result = null`, so no defaulted word reaches a screen. Giving those adapters a progress parameter is
+  the fix if one of them ever gains a busy state; until then the omission is structural, not a bug.
 * **1 of the 8 iOS controllers takes a wording value** — `PortableVaultViewController` (3 references);
   `AboutViewController`, `PasswordChangeViewController`, `AutoLockViewController`,
   `BiometricEnableViewController`, `EntryConfirmationViewController`, `PreferencesImportViewController`
