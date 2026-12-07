@@ -1,15 +1,6 @@
 package com.fairuniversal.offlineotp.ui.unlock
 
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
@@ -30,7 +21,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.unit.dp
 import com.fairuniversal.offlineotp.ui.portable.PortableInputBounds
 import com.fairuniversal.offlineotp.ui.theme.ForestPalette
 import com.fairuniversal.offlineotp.ui.theme.ForestShape
@@ -99,16 +89,7 @@ fun SharedUnlockScreen(
         disabledContainerColor = ForestPalette.surfaceVariant,
         disabledContentColor = ForestPalette.textPrimary
     )
-    Box(modifier = modifier.fillMaxSize().background(ForestPalette.backgroundDeep)) {
-        Column(
-            modifier = Modifier
-                .align(Alignment.Center)
-                .widthIn(max = 380.dp)
-                .verticalScroll(rememberScrollState())
-                .padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
+    SharedPreVaultFrame(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
             Text(text = title, style = ForestType.title, color = ForestPalette.textPrimary)
             if (message != null) {
                 Text(text = message, style = ForestType.body, color = ForestPalette.textSecondary)
@@ -160,6 +141,5 @@ fun SharedUnlockScreen(
             ) {
                 Text(text = quickUnlockLabel ?: strings.quickUnlock)
             }
-        }
     }
 }

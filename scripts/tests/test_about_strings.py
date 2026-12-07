@@ -105,8 +105,12 @@ class AboutStringsTest(unittest.TestCase):
         page now takes the same `SharedNavigationStrings` the settings and backups pages take.
         """
         text = DIALOG.read_text(encoding="utf-8")
-        self.assertIn("SharedPageNavigation(onBack = onBack, strings = navigation)", text)
+        # The page is a page: it goes through the frame the settings, backups and hardware pages draw,
+        # which is where the Back row and its word come from.
+        self.assertIn("SharedSurfacePage(", text)
+        self.assertNotIn("SharedPageNavigation(", text)
         self.assertIn("navigation: SharedNavigationStrings = SharedNavigationStrings()", text)
+        self.assertIn("navigation = navigation,", text)
         self.assertNotIn('text = "Back"', text)
         host = HOST_VIEWS.read_text(encoding="utf-8")
         self.assertIn("private val navigation: SharedNavigationStrings", host)

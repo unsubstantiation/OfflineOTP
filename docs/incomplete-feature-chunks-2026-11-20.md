@@ -156,6 +156,7 @@ it. Priority is user-visible parity first, then dead code, then polish.
 | 5 | Android's secondary pages in the one vault frame | Every other build swaps pages in place; Android starts an activity per page (F25/F27 note) | L | No — device only |
 | 6 | ~~Desktop restore asks for the new password twice (F24)~~ | **Done** — the dialog takes the wizard's password and hides its own fields; the iPhone keeps them | S | Yes |
 | 7 | Unlock screen's filled button contrast (F25 note) | Light theme reads as dark there | S | Kotlin half yes |
+| 9 | ~~The About page and the first-run wizard were not on the frame their siblings draw~~ | **Done** — About is `SharedSurfacePage` with a heading, an inset and a page-shaped scroll instead of a dialog's 380 dp window; the wizard is `SharedPreVaultFrame`, the unlock screen's card, with a background it never painted (§F33) | S | Yes |
 | 8 | ~~Android hardware rows on the settings page~~ | **Already true** — `SettingsActivity` states all four rows and dispatches each to `HardwarePageAction`; nothing to do | — | — |
 
 ## Landed in this pass

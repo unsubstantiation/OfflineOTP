@@ -1,11 +1,8 @@
 package com.fairuniversal.offlineotp.ui.unlock
 
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -17,7 +14,7 @@ import com.fairuniversal.offlineotp.ui.theme.ForestType
 @Composable
 fun SharedSetupCompletionScreen(title: String, message: String, createLabel: String, restoreLabel: String,
                                 busy: Boolean, completed: Boolean, onCreate: () -> Unit, onRestore: () -> Unit) {
-    Column(modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(PreVaultMetrics.CONTENT_SPACING_DP.dp)) {
         Text(text = title, style = ForestType.title, color = ForestPalette.textPrimary)
         Text(text = message, style = ForestType.body, color = ForestPalette.textSecondary)
         if (busy) androidx.compose.material3.LinearProgressIndicator()
