@@ -114,6 +114,13 @@ object Constants {
     const val EXTRA_BACKUP_PENDING_ACTION = "backup_pending_action"
     const val EXTRA_BACKUP_PENDING_REPLACE = "backup_pending_replace"
 
+    /**
+     * A row of the backups page whose flow lives in the vault screen (`VaultTool` name). The page
+     * finishes with this key instead of implementing the flow, and the vault screen answers it
+     * exactly as it answers the same tools-bar entry.
+     */
+    const val EXTRA_BACKUP_PAGE_TOOL = "backup_page_tool"
+
     const val EXTRA_INTRO_FINISHED = "setup_finished"
     const val EXTRA_INTRO_ENCRYPTION_KEY = "encryption_key"
 

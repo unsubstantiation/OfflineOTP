@@ -23,12 +23,12 @@ class HardwarePageHost(
     private val activity: Activity,
     private val container: ViewGroup,
     private val settingsProvider: () -> Settings?
-) {
+) : VaultPageHost {
     private var controller: HardwarePageController? = null
     private var page: HardwareKeysComposeView? = null
 
     /** Whether the page is on screen; a second open must not stack another copy of it. */
-    val isOpen: Boolean get() = page != null
+    override val isOpen: Boolean get() = page != null
 
     /**
      * Opens the page on [action], or on the page itself when it is null. The controller re-reads
@@ -65,7 +65,7 @@ class HardwarePageHost(
     fun locked() { controller?.locked() }
 
     /** Takes the page down and releases its PIN buffers, its dialogs and its reader. */
-    fun close() {
+    override fun close() {
         val view = page ?: return
         page = null
         controller?.close()

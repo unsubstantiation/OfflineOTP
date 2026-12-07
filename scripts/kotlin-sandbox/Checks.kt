@@ -8492,6 +8492,9 @@ fun main() {
         field("backupOverview").set(activity, frameView)
         val publish = type.getDeclaredMethod("publishBackupOverview").apply { isAccessible = true }
         val dispatch = type.getDeclaredMethod("dispatchBackupOverviewAction", String::class.java).apply { isAccessible = true }
+        val handedOff = com.fairuniversal.offlineotp.ui.vault.VaultTool.values()
+            .map { it.name }
+            .filter { it !in setOf("EXPORT_ENCRYPTED", "RESTORE_ENCRYPTED", "BACKUPS", "AUTOMATIC_BACKUP") }
         val key = SecretKeySpec(ByteArray(32) { 14 }, "AES")
         val unlock = VaultSession.beginUnlock()
         VaultSession.activate(key, unlock.generation)
@@ -8503,22 +8506,42 @@ fun main() {
             val readGroups = frameView.javaClass.getDeclaredMethod("getGroups").apply { isAccessible = true }
             @Suppress("UNCHECKED_CAST")
             val rendered = readGroups.invoke(frameView) as List<com.fairuniversal.offlineotp.ui.portable.PortableToolGroup>
-            expect(!rendered.flatMap { it.items }.single { it.key == "backup" }.enabled,
+            expect(!rendered.flatMap { it.items }.single { it.key == "EXPORT_ENCRYPTED" }.enabled,
                 { "native provider availability must reach shared frame" })
-            dispatch.invoke(activity, "backup")
+            expect(rendered.map { it.items.firstOrNull()?.key } == listOf(
+                "EXPORT_ENCRYPTED", "EXPORT_PASSWORDS", "EXPORT_EMAIL", "EXPORT_LINSCP"),
+                { "the page draws the four sections the body states, in its order" })
+            expect(rendered.flatMap { it.items }.map { it.key } ==
+                com.fairuniversal.offlineotp.ui.portable.VaultPageBody.BACKUPS_ANDROID.rows().map { it.key },
+                { "every row the body states is drawn once, in inventory order" })
+            expect(rendered.flatMap { it.items }.none { it.key == "AUTOMATIC_BACKUP" },
+                { "the page draws a row the body states it lacks" })
+            val pageKeys = com.fairuniversal.offlineotp.ui.portable.VaultPageBody.BACKUPS_ANDROID.rows().map { it.key }
+            val expectedHandedOff = pageKeys.filter { it in handedOff }
+            expect(expectedHandedOff.isNotEmpty() &&
+                rendered.flatMap { it.items }.filter { it.key in handedOff }.map { it.key } == expectedHandedOff &&
+                rendered.flatMap { it.items }.filter { it.key in handedOff }.all { it.enabled },
+                { "every handed-off row is drawn enabled while the session is live" })
+            val handOff = com.fairuniversal.offlineotp.Activities.BackupActivity
+                .backupPageToolHandOff("EXPORT_PASSWORDS", true)
+            expect(handOff.getStringExtra(Constants.EXTRA_BACKUP_PAGE_TOOL) == "EXPORT_PASSWORDS" &&
+                handOff.getBooleanExtra("reload", false) &&
+                handOff.getStringExtra(Constants.EXTRA_VAULT_TOOL_GENERATION) == VaultSession.generation().toString(),
+                { "the handoff names the row and the session it was drawn for" })
+            dispatch.invoke(activity, "EXPORT_ENCRYPTED")
             expect(pickers == 0, { "disabled backup dispatched" })
-            dispatch.invoke(activity, "restore")
+            dispatch.invoke(activity, "RESTORE_ENCRYPTED")
             expect(pickers == 1, { "enabled restore must open a read-only picker before preview" })
             field("pendingPickerRequestCode").set(activity, Constants.INTENT_BACKUP_OPEN_DOCUMENT_CRYPT)
-            dispatch.invoke(activity, "restore")
+            dispatch.invoke(activity, "RESTORE_ENCRYPTED")
             expect(pickers == 1, { "pending picker must block duplicate actions" })
             field("pendingPickerRequestCode").set(activity, null)
             field("allowExit").set(activity, false)
-            dispatch.invoke(activity, "restore")
+            dispatch.invoke(activity, "RESTORE_ENCRYPTED")
             expect(pickers == 1, { "running task must block actions" })
             field("allowExit").set(activity, true)
             VaultSession.lock()
-            dispatch.invoke(activity, "restore")
+            dispatch.invoke(activity, "RESTORE_ENCRYPTED")
             expect(pickers == 1, { "locked activity must reject stale action" })
         } finally { VaultSession.lock(); PreferenceManager.reset() }
     }

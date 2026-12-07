@@ -235,14 +235,17 @@ class HardwareKeyWiringTest(unittest.TestCase):
         self.assertIn("hardwarePageHost?.pause()", main)
         self.assertIn("hardwarePageHost?.stop()", main)
         self.assertIn("hardwarePageHost?.locked()", main)
-        self.assertIn("hardwarePageHost?.close()", main)
-        # Back closes the top page before the frame, so an overlay cannot be stranded behind it.
+        self.assertIn("for (page in openPages()) page.close()", main)
+        # Back closes the top page before the frame, so an overlay cannot be stranded behind it. The
+        # order lives in one list now instead of a chain of `if`s per page.
         back = main.split("override fun onBackPressed() {", 1)[1].split("override fun onStop()", 1)[0]
-        self.assertIn("val about = aboutPageHost", back)
-        self.assertIn("about.close()", back)
-        self.assertIn("val hardware = hardwarePageHost", back)
-        self.assertIn("hardware.close()", back)
+        self.assertIn("val top = openPages().firstOrNull { it.isOpen }", back)
+        self.assertIn("top.close()", back)
         self.assertIn("super.onBackPressed()", back)
+        self.assertIn(
+            "private fun openPages(): List<VaultPageHost> = listOfNotNull(aboutPageHost, hardwarePageHost)",
+            main,
+        )
         # The overlay lives on the activity's content view: publishComposeVault clears cardList.
         opened = main.split("private fun openHardwarePage(action: String) {", 1)[1].split("}", 1)[0]
         self.assertIn("findViewById<ViewGroup>(android.R.id.content)", opened)

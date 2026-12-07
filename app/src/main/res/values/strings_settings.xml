@@ -27,6 +27,14 @@
     <string name="settings_category_title_security">Security</string>
     <string name="settings_category_title_ui">User interface</string>
     <string name="settings_category_title_backup">Backup</string>
+    <!-- The backups page's own section headings, after the "Backup" category above: the sections are
+         `VaultPageBody.BACKUPS_ANDROID`'s, these are only their words. The shared page carries the
+         same three headings in `VaultSettingsStrings` (otherFormatsSection, emailClientsSection,
+         linksSection); a locale without these entries falls back to the English text below, exactly
+         as it does for every `compose_*` name. -->
+    <string name="backups_section_other_formats">Other formats</string>
+    <string name="backups_section_email_clients">Email clients</string>
+    <string name="backups_section_links">OfflineOTP links</string>
 
     <!-- Titles -->
     <string name="settings_title_tap_to_reveal_timeout">Tap-to-reveal timeout</string>

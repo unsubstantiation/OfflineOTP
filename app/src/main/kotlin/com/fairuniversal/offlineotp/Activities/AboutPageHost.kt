@@ -55,7 +55,7 @@ import org.json.JSONObject
 class AboutPageHost(
     private val activity: Activity,
     private val container: ViewGroup
-) {
+) : VaultPageHost {
     private var closed = false
     private var confirmation: DeleteConfirmationComposeView? = null
     private var taps = 0
@@ -65,7 +65,7 @@ class AboutPageHost(
     private var feedbackExpiry: Runnable? = null
 
     /** Whether the page is on screen; opening it twice must not stack another copy. */
-    val isOpen: Boolean get() = page != null
+    override val isOpen: Boolean get() = page != null
 
     /** Builds the page from this build's metadata and puts it over the frame's content. */
     fun open() {
@@ -92,7 +92,7 @@ class AboutPageHost(
     }
 
     /** Takes the page down: its confirmation, its feedback timer and the view itself. */
-    fun close() {
+    override fun close() {
         if (page == null) return
         closed = true
         confirmation?.dismiss()

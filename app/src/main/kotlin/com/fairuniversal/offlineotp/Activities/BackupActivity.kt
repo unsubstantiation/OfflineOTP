@@ -22,21 +22,25 @@ import com.fairuniversal.offlineotp.Utilities.BackupHelper
 import com.fairuniversal.offlineotp.Utilities.BackupScreenOffPolicy
 import com.fairuniversal.offlineotp.Utilities.Constants
 import com.fairuniversal.offlineotp.Utilities.DatabaseHelper
+import com.fairuniversal.offlineotp.Utilities.Settings
 import com.fairuniversal.offlineotp.Utilities.StorageAccessHelper
 import com.fairuniversal.offlineotp.Utilities.VaultReadResult
 import com.fairuniversal.offlineotp.Utilities.VaultRestoreOperation
 import com.fairuniversal.offlineotp.Utilities.VaultSession
 import com.fairuniversal.offlineotp.ui.host.BiometricEnableComposeView
 import com.fairuniversal.offlineotp.ui.host.VaultPageComposeView
+import com.fairuniversal.offlineotp.ui.AndroidSectionTitles
 import com.fairuniversal.offlineotp.ui.AndroidSharedNavigationStrings
+import com.fairuniversal.offlineotp.ui.AndroidVaultStrings
 import com.fairuniversal.offlineotp.ui.portable.PortableToolGroup
 import com.fairuniversal.offlineotp.ui.portable.PortableToolItem
 import com.fairuniversal.offlineotp.ui.portable.VaultPageBody
-import com.fairuniversal.offlineotp.ui.portable.VaultSurfaceCatalogue
 import com.fairuniversal.offlineotp.ui.AndroidBackupDialogStrings
 import com.fairuniversal.offlineotp.ui.host.ComposeDialogHost
 import com.fairuniversal.offlineotp.ui.host.CheckboxConfirmationComposeView
 import com.fairuniversal.offlineotp.domain.RestoreWorkflow
+import com.fairuniversal.offlineotp.ui.vault.VaultStrings
+import com.fairuniversal.offlineotp.ui.vault.VaultTool
 import com.fairuniversal.offlineotp.ui.host.EncryptedExportComposeView
 import com.fairuniversal.offlineotp.ui.host.EncryptedRestorePasswordComposeView
 
@@ -162,41 +166,79 @@ open class BackupActivity : BackgroundTaskActivity<BackupTaskResult>() {
     private fun publishBackupOverview() {
         val view = backupOverview ?: return
         val ready = canOperate() && allowExit && pendingPickerRequestCode == null
-        val actions = mapOf(
-            "backup" to PortableToolItem(key = "backup", label = getString(R.string.backup_button_backup),
-                enabled = ready && backupEnabled),
-            "restore" to PortableToolItem(key = "restore", label = getString(R.string.backup_button_restore),
-                enabled = ready && restoreEnabled)
-        )
-        // The page body the contract states for this build fixes the order of the actions; this page
-        // only supplies the words and state.
-        val ordered = VaultPageBody.BACKUPS_ANDROID.rows()
-            .filter { it.section == VaultSurfaceCatalogue.BACKUP }
-            .mapNotNull { actions[it.key] }
+        // The page body the contract states for this build fixes the sections and the order of the
+        // rows; this page only supplies the words and the state.
+        val body = VaultPageBody.BACKUPS_ANDROID
+        val words = AndroidVaultStrings.of(this)
+        val groups = body.sections.map { section ->
+            PortableToolGroup(
+                AndroidSectionTitles.of(this, section),
+                body.rows().filter { it.section == section }
+                    .mapNotNull { row -> pageRow(row.key, words, ready) }
+            )
+        }.filter { it.items.isNotEmpty() }
         view.render(
             title = getString(R.string.backup_activity_title),
             description = backupDescription,
-            groups = listOf(PortableToolGroup("", ordered)),
+            groups = groups,
             warning = backupWarning.orEmpty(),
             busy = !allowExit
         )
+    }
+
+    /** One row of this page: the tool's own translated words, and whether this build may run it now. */
+    private fun pageRow(key: String, words: VaultStrings, ready: Boolean): PortableToolItem? {
+        val tool = VaultTool.values().firstOrNull { it.name == key } ?: return null
+        val label = when (tool) {
+            // The page's own two actions keep the words this screen has always used — translated
+            // in every locale — rather than the tools bar's longer "Export encrypted backup…".
+            VaultTool.EXPORT_ENCRYPTED -> getString(R.string.backup_button_backup)
+            VaultTool.RESTORE_ENCRYPTED -> getString(R.string.backup_button_restore)
+            // The tools entry carries its stored state in the label, as it does in the tools bar.
+            VaultTool.BACKUP_TIMESTAMP -> AndroidVaultStrings.backupTimestamp(
+                this, (settings ?: Settings(this)).getIsAppendingDateTimeToBackups()
+            )
+            else -> tool.label(words)
+        }
+        val enabled = ready && when (tool) {
+            VaultTool.EXPORT_ENCRYPTED -> backupEnabled
+            VaultTool.RESTORE_ENCRYPTED -> restoreEnabled
+            else -> key in HANDED_OFF_TOOLS
+        }
+        return PortableToolItem(key = key, label = label, enabled = enabled)
     }
 
     /** Revalidate current session/availability rather than trusting a previously displayed frame. */
     private fun dispatchBackupOverviewAction(key: String) {
         if (!canOperate() || !allowExit || pendingPickerRequestCode != null) return
         when (key) {
-            "backup" -> if (backupEnabled) when (backupType) {
+            VaultTool.EXPORT_ENCRYPTED.name -> if (backupEnabled) when (backupType) {
                 Constants.BackupType.ENCRYPTED -> showSaveFileSelector(Constants.BACKUP_MIMETYPE_CRYPT,
                     Constants.BackupType.ENCRYPTED, Constants.INTENT_BACKUP_SAVE_DOCUMENT_CRYPT)
                 Constants.BackupType.UNAVAILABLE -> Unit
             }
-            "restore" -> if (restoreEnabled) when (backupType) {
+            VaultTool.RESTORE_ENCRYPTED.name -> if (restoreEnabled) when (backupType) {
                 Constants.BackupType.ENCRYPTED -> chooseRestoreSource(Constants.INTENT_BACKUP_OPEN_DOCUMENT_CRYPT)
                 Constants.BackupType.UNAVAILABLE -> Unit
             }
+            in HANDED_OFF_TOOLS -> handOffToVaultScreen(key)
         }
         publishBackupOverview()
+    }
+
+    /**
+     * Finishes the page and asks the vault screen to run a row whose flow still lives there.
+     *
+     * The transfers' pickers, dialogs and preferences are the vault screen's, and duplicating them
+     * here would be a second implementation of each. The row's key travels with the session
+     * generation the page was drawn for, so a result that outlives its session is refused rather
+     * than run against a different vault.
+     */
+    private fun handOffToVaultScreen(key: String) {
+        clearActiveAction()
+        clearPendingResumeAction(discardCreatedDocument = true)
+        setResult(RESULT_OK, backupPageToolHandOff(key, reload))
+        finish()
     }
 
     private fun requestedVaultTool(): Int? {
@@ -862,5 +904,29 @@ open class BackupActivity : BackgroundTaskActivity<BackupTaskResult>() {
         private const val STATE_REPLACE_MODE = "replaceExisting"
         private const val STATE_CURRENT_TASK = "current_task"
         private const val INVALID_REQUEST_CODE = -1
+
+        /**
+         * The result that asks the vault screen to run one of those rows. The key travels with the
+         * session generation the page was drawn for, so the vault screen can refuse a result that
+         * outlived its session instead of running it against a different vault.
+         */
+        fun backupPageToolHandOff(key: String, reload: Boolean): Intent = Intent()
+            .putExtra("reload", reload)
+            .putExtra(Constants.EXTRA_BACKUP_PAGE_TOOL, key)
+            .putExtra(Constants.EXTRA_VAULT_TOOL_GENERATION, VaultSession.generation().toString())
+
+        /**
+         * The page's rows whose flow is the vault screen's: the same entries its tools bar offers,
+         * minus the two the page runs itself. The page finishes with the row's key instead of
+         * growing a second copy of the picker, dialog or preference behind it.
+         */
+        private val HANDED_OFF_TOOLS = setOf(
+            VaultTool.EXPORT_ARCHIVES.name, VaultTool.EXPORT_PASSWORDS.name,
+            VaultTool.EXPORT_EMAIL.name, VaultTool.EXPORT_THUNDERBIRD.name,
+            VaultTool.EXPORT_LINSCP.name, VaultTool.BACKUP_TIMESTAMP.name,
+            VaultTool.IMPORT_URI.name, VaultTool.IMPORT_PASSWORDS.name,
+            VaultTool.IMPORT_EMAIL.name, VaultTool.IMPORT_THUNDERBIRD.name,
+            VaultTool.IMPORT_LINSCP.name
+        )
     }
 }

@@ -25,7 +25,18 @@ enum class VaultPageBody(
     /** The inventory page its rows come from. */
     val rowsFrom: SurfacePage,
     /** The sections of [rowsFrom] it draws, in display order. */
-    val sections: List<String>
+    val sections: List<String>,
+    /**
+     * Rows of [sections] this build does not draw.
+     *
+     * A build can state a presentation's rows and still not have one of them: the desktop's
+     * automatic-backup dialog has no counterpart on the phone, which keeps the same policy as
+     * settings rows. Without this the page would either draw a row that does nothing or the body
+     * would claim rows the page never shows. The reason for each absence is prose about a build,
+     * not text a host renders, so it is recorded beside the guard that checks it
+     * (`test_vault_page_bodies.py`) rather than carried in this module.
+     */
+    val absent: List<String> = emptyList()
 ) {
     /**
      * Android's settings overview: its own rows, grouped into five sections.
@@ -48,16 +59,29 @@ enum class VaultPageBody(
     ),
 
     /**
-     * Android's backups page: the two actions. The format picker it carried offered one format
-     * (password-encrypted), so it was a heading over a single selected row and nothing else.
+     * Android's backups page, from the tools rows and grouped exactly like the shared page: the
+     * encrypted-backup rows, the other formats, the email clients, then the OfflineOTP links.
+     *
+     * It used to draw two rows — export and restore — because everything else was reachable only
+     * from the vault's tools bar; the transfers were one row away on a page the phone already had.
+     * The rows come from the tools inventory rather than the shared page's own, because that is
+     * where Android's dispatch and its translated words are (`VaultTool.label`); [FEATURES] names
+     * each tool key's shared counterpart, so the two vocabularies state the same page.
+     *
+     * The one row it does not draw is the automatic-backup dialog: the phone has no counterpart to
+     * it, and keeps the same policy as settings rows instead.
      */
     BACKUPS_ANDROID(
         SurfaceHost.ANDROID,
         SurfacePage.BACKUPS,
-        SurfacePage.BACKUPS,
+        SurfacePage.TOOLS,
         listOf(
-            VaultSurfaceCatalogue.BACKUP
-        )
+            VaultSurfaceCatalogue.BACKUP,
+            VaultSurfaceCatalogue.TRANSFER,
+            VaultSurfaceCatalogue.EMAIL_CLIENTS,
+            VaultSurfaceCatalogue.LINKS
+        ),
+        absent = listOf("AUTOMATIC_BACKUP")
     ),
 
     /**
@@ -102,7 +126,7 @@ enum class VaultPageBody(
 
     /** The rows of [rowsFrom] this build draws for [page], in inventory order, navigation rows excluded. */
     fun rows(): List<VaultSurfaceRow> = VaultSurfaceCatalogue.rows(rowsFrom, host)
-        .filter { it.section in sections && it.key !in VaultSurfaceCatalogue.NAVIGATION }
+        .filter { it.section in sections && it.key !in VaultSurfaceCatalogue.NAVIGATION && it.key !in absent }
 
     companion object {
         /** The body [host] draws for [page], or null when that build has no such page. */

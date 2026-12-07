@@ -10,6 +10,7 @@ import com.fairuniversal.offlineotp.View.AndroidCardCommand
 import com.fairuniversal.offlineotp.Utilities.applyTagBehavior
 import com.fairuniversal.offlineotp.ui.vault.VaultComposeView
 import com.fairuniversal.offlineotp.ui.vault.VaultActions
+import com.fairuniversal.offlineotp.ui.vault.VaultTool
 import com.fairuniversal.offlineotp.ui.vault.HardwarePageAction
 import com.fairuniversal.offlineotp.ui.vault.VaultAppearance
 import com.fairuniversal.offlineotp.ui.vault.VaultEntryKind
@@ -799,6 +800,14 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
                 }
                 acceptBackupFeedback(intent)
                 launchPendingBackupActionIfReady()
+                // A row of the backups page whose flow is this screen's; the page finished rather
+                // than implementing a second copy of the picker, dialog or preference behind it.
+                intent.getStringExtra(Constants.EXTRA_BACKUP_PAGE_TOOL)?.let { key ->
+                    runBackupsPageTool(
+                        key,
+                        intent.getStringExtra(Constants.EXTRA_VAULT_TOOL_GENERATION)?.toLongOrNull()
+                    )
+                }
             }
         } else if (requestCode == Constants.INTENT_MAIN_SETTINGS && resultCode == RESULT_OK) {
             val encryptionChanged = intent != null &&
@@ -992,6 +1001,42 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
             .putExtra(Constants.EXTRA_VAULT_TOOL_ACTION, action)
             .putExtra(Constants.EXTRA_VAULT_TOOL_GENERATION, VaultSession.generation().toString()),
             Constants.INTENT_MAIN_BACKUP)
+    }
+
+    /**
+     * Runs a backups-page row whose flow is this screen's, on the page's request.
+     *
+     * The page states the row and its words; the pickers, dialogs and preferences behind these
+     * twelve are the tools bar's, so the page hands the key back instead of growing a second copy.
+     * The page's session generation travels with the key: a result that outlives its session is
+     * dropped rather than run against whatever vault is open now.
+     */
+    private fun runBackupsPageTool(key: String, generation: Long?) {
+        if (generation != null && !VaultSession.isCurrent(generation)) return
+        if (VaultSession.getKey() == null || isFinishing()) return
+        when (key) {
+            VaultTool.EXPORT_ENCRYPTED.name -> launchBackupTool(Constants.INTENT_BACKUP_SAVE_DOCUMENT_CRYPT)
+            VaultTool.RESTORE_ENCRYPTED.name -> launchBackupTool(Constants.INTENT_BACKUP_OPEN_DOCUMENT_CRYPT)
+            VaultTool.EXPORT_ARCHIVES.name -> openArchiveExportDialog()
+            VaultTool.EXPORT_PASSWORDS.name -> requestPasswordCsvExport(null)
+            VaultTool.EXPORT_EMAIL.name -> chooseEmailExport()
+            VaultTool.EXPORT_THUNDERBIRD.name -> chooseThunderbirdExport()
+            VaultTool.EXPORT_LINSCP.name -> chooseLinScpExport()
+            VaultTool.IMPORT_URI.name -> openUriImportDialog()
+            VaultTool.IMPORT_PASSWORDS.name -> choosePasswordImport()
+            VaultTool.IMPORT_EMAIL.name -> chooseEmailImport()
+            VaultTool.IMPORT_THUNDERBIRD.name -> chooseThunderbirdImport()
+            VaultTool.IMPORT_LINSCP.name -> chooseLinScpImport()
+            VaultTool.BACKUP_TIMESTAMP.name -> toggleBackupTimestamp()
+        }
+    }
+
+    /** Flips the stored "timestamp backup filenames" flag; the tools bar and the backups page share it. */
+    private fun toggleBackupTimestamp() {
+        val saved = AppPreferences.getDefaultSharedPreferences(this).edit()
+            .putBoolean(getString(R.string.settings_key_backup_append_date_time),
+                !settings!!.getIsAppendingDateTimeToBackups()).commit()
+        if (!saved) showVaultFeedback(R.string.backup_timestamp_save_failed)
     }
 
     private fun launchPreferencesTool(action: Int) {
@@ -1493,12 +1538,7 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
                 { openAutoLockDialog() }
             } else null,
             onChangePassword = { openPasswordChangeDialog() },
-            onToggleBackupTimestamp = {
-                val saved = AppPreferences.getDefaultSharedPreferences(this).edit()
-                    .putBoolean(getString(R.string.settings_key_backup_append_date_time),
-                        !settings!!.getIsAppendingDateTimeToBackups()).commit()
-                if (!saved) showVaultFeedback(R.string.backup_timestamp_save_failed)
-            },
+            onToggleBackupTimestamp = { toggleBackupTimestamp() },
             onOpenAbout = { openAboutPage() },
             onOpenSettings = { startActivityForResult(Intent(this, SettingsActivity::class.java), Constants.INTENT_MAIN_SETTINGS) },
             // The backups row opens the page BackupActivity already is; a launch without a tool
@@ -2915,16 +2955,20 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
         }
     }
 
+    /**
+     * The pages drawn over the frame, top-most first.
+     *
+     * This list is the frame's page stack. A page that joins it is opened by its own host and closed
+     * here; nothing else in this activity needs to know which page is up. The two pages still shown
+     * as activities are listed in `docs/android-page-overlay-plan.md` with what each needs first.
+     */
+    private fun openPages(): List<VaultPageHost> = listOfNotNull(aboutPageHost, hardwarePageHost)
+
     /** Back closes the page on top first; the frame keeps its own behaviour once nothing covers it. */
     override fun onBackPressed() {
-        val about = aboutPageHost
-        if (about != null && about.isOpen) {
-            about.close()
-            return
-        }
-        val hardware = hardwarePageHost
-        if (hardware != null && hardware.isOpen) {
-            hardware.close()
+        val top = openPages().firstOrNull { it.isOpen }
+        if (top != null) {
+            top.close()
             return
         }
         super.onBackPressed()
@@ -2936,9 +2980,8 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
     }
 
     override fun onDestroy() {
-        hardwarePageHost?.close()
+        for (page in openPages()) page.close()
         hardwarePageHost = null
-        aboutPageHost?.close()
         aboutPageHost = null
         clearVaultFeedbackTimer()
         dismissPendingImport()
