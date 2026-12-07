@@ -1368,7 +1368,7 @@ class ComposeUiWiringTest(unittest.TestCase):
             ("vault/VaultEntryDialog.kt", ("SharedVaultEntryDialog(",)),
             ("vault/VaultToolsBar.kt", ("SharedVaultToolsBar(",)),
             ("vault/VaultComponents.kt", ("SharedVaultTopBar(", "SharedVaultSortBar(", "SharedVaultEmptyState(", "SharedVaultEntryCard(", "SharedVaultCodeArea(")),
-            ("vault/VaultScreen.kt", ("SharedVaultScaffold(",)),
+            ("vault/VaultScreen.kt", ("SharedVaultPage(",)),
         ):
             adapter_text = (UI_MAIN / adapter_rel).read_text(encoding="utf-8") + (card_render_chain() if adapter_rel == "vault/VaultComponents.kt" else "")
             for call in shared_calls:
@@ -1376,7 +1376,7 @@ class ComposeUiWiringTest(unittest.TestCase):
             self.assertNotIn("AlertDialog(", adapter_text, f"{adapter_rel} should not own a second AlertDialog")
 
         portable_screen = (UI_FOUNDATION / "vault/PortableVaultScreen.kt").read_text(encoding="utf-8") + card_render_chain()
-        for call in ("SharedVaultScaffold(", "SharedVaultTopBar(", "SharedVaultEmptyState(", "SharedVaultEntryCard(", "SharedVaultCodeArea("):
+        for call in ("SharedVaultPage(", "SharedVaultTopBar(", "SharedVaultEmptyState(", "SharedVaultEntryCard(", "SharedVaultCodeArea("):
             self.assertIn(call, portable_screen)
         self.assertIn('longPress = PortableCardCommands.COUNTER', portable_screen)
         self.assertIn("card.visibleRevealedContent()", portable_screen)
@@ -1463,10 +1463,17 @@ class ComposeUiWiringTest(unittest.TestCase):
         shared_components = (UI_FOUNDATION / "vault/SharedVaultComponents.kt").read_text(encoding="utf-8") + card_render_chain()
         self.assertIn("fun SharedVaultFilterHeader(", shared_components)
 
-        vault_screen = (UI_MAIN / "vault/VaultScreen.kt").read_text(encoding="utf-8") + card_render_chain()
-        portable_screen = (UI_FOUNDATION / "vault/PortableVaultScreen.kt").read_text(encoding="utf-8") + card_render_chain()
-        self.assertIn("SharedVaultFilterHeader(", vault_screen)
-        self.assertIn("SharedVaultFilterHeader(", portable_screen)
+        page = (UI_FOUNDATION / "vault/SharedVaultPage.kt").read_text(encoding="utf-8")
+        self.assertEqual(1, page.count("SharedVaultFilterHeader("),
+                         "the one vault page owns the only filter band")
+        for name, screen in (
+            ("vault/VaultScreen.kt", UI_MAIN / "vault/VaultScreen.kt"),
+            ("vault/PortableVaultScreen.kt", UI_FOUNDATION / "vault/PortableVaultScreen.kt"),
+        ):
+            text = screen.read_text(encoding="utf-8") + card_render_chain()
+            self.assertIn("SharedVaultPage(", text, f"{name} must draw through the one vault page")
+            self.assertNotIn("SharedVaultFilterHeader(", text,
+                             f"{name} must not lay out a second filter band")
 
         prefs = (ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/PreferencesExport.kt").read_text(encoding="utf-8")
         self.assertIn('const val UI_LABEL_DISPLAY = "ui_label_display"', prefs)

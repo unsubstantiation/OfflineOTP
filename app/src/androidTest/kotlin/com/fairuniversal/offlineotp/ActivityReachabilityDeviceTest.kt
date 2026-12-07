@@ -40,12 +40,16 @@ class ActivityReachabilityDeviceTest {
         try {
             ActivityScenario.launch(BackupActivity::class.java).use { scenario ->
                 scenario.onActivity { activity ->
-                    assertNotNull(activity.findViewById<android.view.View>(R.id.container_toolbar))
+                    assertTrue("the shared Compose page is the activity's whole content",
+                        activity.findViewById<android.view.ViewGroup>(android.R.id.content)
+                            .getChildAt(0) is androidx.compose.ui.platform.AbstractComposeView)
                     assertFalse(activity.isFinishing())
                 }
                 scenario.recreate()
                 scenario.onActivity { activity ->
-                    assertNotNull(activity.findViewById<android.view.View>(R.id.container_toolbar))
+                    assertTrue("the shared Compose page is the activity's whole content",
+                        activity.findViewById<android.view.ViewGroup>(android.R.id.content)
+                            .getChildAt(0) is androidx.compose.ui.platform.AbstractComposeView)
                     assertFalse(activity.isFinishing())
                 }
             }
@@ -90,7 +94,9 @@ class ActivityReachabilityDeviceTest {
         try {
             ActivityScenario.launch(SettingsActivity::class.java).use { scenario ->
                 scenario.onActivity { activity ->
-                    assertNotNull(activity.findViewById<android.view.View>(R.id.container_toolbar))
+                    assertTrue("the shared Compose page is the activity's whole content",
+                        activity.findViewById<android.view.ViewGroup>(android.R.id.content)
+                            .getChildAt(0) is androidx.compose.ui.platform.AbstractComposeView)
                     assertFalse(activity.isFinishing())
                     val dispatch = SettingsActivity::class.java.getDeclaredMethod("dispatchSettingsOverviewAction", String::class.java)
                         .apply { isAccessible = true }
@@ -106,7 +112,9 @@ class ActivityReachabilityDeviceTest {
                 }
                 scenario.recreate()
                 scenario.onActivity { activity ->
-                    assertNotNull(activity.findViewById<android.view.View>(R.id.container_toolbar))
+                    assertTrue("the shared Compose page is the activity's whole content",
+                        activity.findViewById<android.view.ViewGroup>(android.R.id.content)
+                            .getChildAt(0) is androidx.compose.ui.platform.AbstractComposeView)
                     assertFalse(activity.isFinishing())
                 }
             }

@@ -1,11 +1,7 @@
 package com.fairuniversal.offlineotp.ui.vault
 
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import com.fairuniversal.offlineotp.ui.theme.ForestPalette
 
 /**
  * The vault screen, shared by every Compose host.
@@ -29,72 +25,63 @@ fun VaultScreen(
     toast: String = "",
     onDismissToast: (() -> Unit)? = null
 ) {
-    SharedVaultScaffold(
+    val showControls = appearance.showControls
+    SharedVaultPage(
         isEmpty = state.isEmpty,
         modifier = modifier,
-        backgroundColor = ForestPalette.backgroundDeep,
-        centerEmpty = true,
         toast = toast,
         onDismissToast = onDismissToast,
-        headerContent = {
-            if (appearance.showControls) {
-                VaultTopBar(
-                    title = strings.appTitle,
-                    countLabel = countLabel(state, strings),
-                    lockLabel = strings.lockAction,
-                    onLock = actions.onLock
-                )
-                if (!appearance.hideGlobalTimeout && state.totalEntries > 0 && state.globalProgress > 0f) {
-                    SharedVaultGlobalProgressBar(
-                        progress = state.globalProgress,
-                        expiring = state.globalExpiring
-                    )
-                }
-                VaultToolsBar(actions = actions, strings = strings)
-                SharedVaultFilterHeader(
-                    horizontalPaddingDp = 16,
-                    verticalPaddingDp = 10,
-                    itemSpacingDp = 10,
-                    searchContent = {
-                        VaultSearchField(
-                            value = state.filter.query,
-                            hint = strings.searchHint,
-                            onValueChange = actions.onQueryChange,
-                            focusOnStart = appearance.focusSearchOnStart
-                        )
-                    },
-                    categoryContent = {
-                        VaultCategoryTabs(
-                            tabs = state.categories,
-                            strings = strings,
-                            onSelect = actions.onSelectCategory
-                        )
-                    },
-                    tagContent = if (state.tags.isNotEmpty()) {
-                        {
-                            VaultTagChips(
-                                chips = state.tags,
-                                strings = strings,
-                                clearLabel = strings.clearFilters,
-                                showClear = state.filter.hasTagFilter || state.filter.hasQuery,
-                                tagRuleLabel = strings.tagRuleTitle(state.filter.tagFunctionality),
-                                actions = actions
-                            )
-                        }
-                    } else null,
-                    sortContent = {
-                        VaultSortBar(
-                            options = state.sortOptions,
-                            label = strings.sortAction,
-                            strings = strings,
-                            onSelect = actions.onSelectSort
-                        )
-                    }
-                )
-            }
-            Spacer(modifier = Modifier.height(2.dp))
+        topBar = vaultPageSlot(showControls) {
+            VaultTopBar(
+                title = strings.appTitle,
+                countLabel = countLabel(state, strings),
+                lockLabel = strings.lockAction,
+                onLock = actions.onLock
+            )
         },
-        emptyContent = {
+        progress = vaultPageSlot(showControls && !appearance.hideGlobalTimeout && state.totalEntries > 0 && state.globalProgress > 0f) {
+            SharedVaultGlobalProgressBar(
+                progress = state.globalProgress,
+                expiring = state.globalExpiring
+            )
+        },
+        tools = vaultPageSlot(showControls) {
+            VaultToolsBar(actions = actions, strings = strings)
+        },
+        search = vaultPageSlot(showControls) {
+            VaultSearchField(
+                value = state.filter.query,
+                hint = strings.searchHint,
+                onValueChange = actions.onQueryChange,
+                focusOnStart = appearance.focusSearchOnStart
+            )
+        },
+        categories = vaultPageSlot(showControls) {
+            VaultCategoryTabs(
+                tabs = state.categories,
+                strings = strings,
+                onSelect = actions.onSelectCategory
+            )
+        },
+        tags = vaultPageSlot(showControls && state.tags.isNotEmpty()) {
+            VaultTagChips(
+                chips = state.tags,
+                strings = strings,
+                clearLabel = strings.clearFilters,
+                showClear = state.filter.hasTagFilter || state.filter.hasQuery,
+                tagRuleLabel = strings.tagRuleTitle(state.filter.tagFunctionality),
+                actions = actions
+            )
+        },
+        sort = vaultPageSlot(showControls) {
+            VaultSortBar(
+                options = state.sortOptions,
+                label = strings.sortAction,
+                strings = strings,
+                onSelect = actions.onSelectSort
+            )
+        },
+        empty = {
             val addAction = if (!state.filter.hasQuery && !state.filter.hasTagFilter) actions.onAddEntry else null
             val addLabel = strings.addEntryTitle(state.filter.category)
             VaultEmptyState(
@@ -105,7 +92,7 @@ fun VaultScreen(
                 onAction = addAction
             )
         },
-        listContent = {
+        list = {
             SharedVaultList(cards = state.cards, key = { it.id }, filterKey = state.filter,
                 canMove = { card, direction -> if (direction < 0) card.canMoveUp && actions.onMoveUp != null else card.canMoveDown && actions.onMoveDown != null },
                 onMove = { card, direction -> if (direction < 0) actions.onMoveUp?.invoke(card) else actions.onMoveDown?.invoke(card) }

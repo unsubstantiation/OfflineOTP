@@ -20,9 +20,9 @@ check.
 | --- | --- | --- | --- | --- |
 | Unlocked vault | `VaultComposeView` (`ui/src/androidMain/.../vault/VaultComposeView.kt`, 520) mounted into `R.id.cardList` of `activity_main.xml`, inside a native shell that is hidden at runtime (see F1) | `VaultContent` (`ComposeMain.kt`) → `VaultScreen.kt` (`ui/src/jvmHostMain`, 122) | `PortableVaultScreen` (`ui-foundation/src/commonMain`, 266) via `PortableVaultViewController` (1205) | Yes in parts: both pages compose the same `SharedVault*` components (`SharedVaultComponents.kt`, 608). Two hand-written page compositions (F8). |
 | Add / edit entry | `VaultComposeView.showEntryEditor` | `ManualEntryDialog.kt` adapter | `SharedManualEntryDialog` | Yes — one form (`SharedManualEntryDialog`), Android reaches it through the vault host. |
-| Settings | `SettingsActivity` (1908) inflating `activity_container.xml` + `content_settings.xml`, hosting `SettingsOverviewComposeView` | No page: `VaultToolsBar` menu entries open dialogs | `PortableSurfaceDialog` page from `PortableSurfaceCatalog` | Frame differs, catalogue differs (F2, F3). |
-| Backups / import-export | `BackupActivity` (882) inflating `content_backup.xml` | dialogs | `PortableSurfaceDialog` page | Frame differs, catalogue differs (F2, F3). |
-| Unlock | `AuthenticateActivity` (436) inflating `content_authenticate.xml` (79), hosting `SharedAuthenticationScreen` (34, a bare column) | `DesktopUnlockContent` → `SharedUnlockScreen` (164) | `SharedUnlockScreen` | **No** (F4). |
+| Settings | `SettingsActivity` (1908) mounting `SettingsOverviewComposeView` as its whole content — no layout, no app bar | `VaultSecondaryScreen` → `VaultSecondaryPage.SETTINGS` | `PortableSurfaceDialog` page from `PortableSurfaceCatalog` | Body shared; iOS still frames it as a dialog (F2). |
+| Backups / import-export | `BackupActivity` (882) mounting `BackupOverviewComposeView` as its whole content | `VaultSecondaryScreen` → `VaultSecondaryPage.BACKUPS` | `PortableSurfaceDialog` page | Body shared; iOS still frames it as a dialog (F2). |
+| Unlock | `AuthenticateActivity` (436) inflating `content_authenticate.xml` (79) for the native field it moves into the shared screen's slot | `DesktopUnlockContent` → `SharedUnlockScreen` (164) | `SharedUnlockScreen` | **No** (F4). |
 | About | `AboutActivity` → `AboutScreenComposeView` → `SharedAboutScreen` (shared frame + `AboutContent`) | `AboutDialog` | `AboutDialog` (two call sites) | Frame differs (F5). |
 | Hardware keys | `HardwareKeyActivity` (536) / `HardwareUnlockActivity`, dialogs from `ComposeDialogViews.kt` (1969) | `HardwareEnrollmentDialog`, `HardwareUnlockDialog`, `HardwareCopyDialog` | `HardwareTransportDialog` | Partly (F9). |
 
@@ -90,6 +90,20 @@ opened it. Newly dormant names are classified in `scripts/tests/test_unreference
   `ComposeMain.kt`; there is no settings or backups screen to navigate back from.
 
 Same feature, three different navigation models, three different back/dismiss conventions.
+
+*Partly landed.* The Android frame is gone: `SettingsActivity` and `BackupActivity` no longer inflate
+`activity_container.xml` (a `CoordinatorLayout` holding an `AppBarLayout`, a toolbar the activity then
+set to `GONE`, and a `ViewStub`) over an empty stub layout. Each builds its shared page first and
+calls `setContentView(page)`, so the activity's content *is* the page the other builds draw, and the
+unlock activity inflates `content_authenticate.xml` directly as its root. Deleted with it:
+`activity_container.xml`, `content_settings.xml`, `content_backup.xml` and `component_frame.xml`, the
+last layout in the app with a native app bar. Insets do not move: `ThemedActivity` already owns them
+through `ActivityContentInsets`, which the old `fitsSystemWindows` root was fighting.
+
+What that leaves in F2 is the *container*, not the frame: Android still starts a second activity for
+each page, and iOS still presents the same rows as a dialog. Folding the two activities into
+`MainActivity`'s frame is step 4's remainder; the hardware page (F22) and About (F23) are the
+precedents.
 
 ### F3 — Four settings/backup catalogues, three vocabularies
 
@@ -198,6 +212,27 @@ to be made twice. Convergence: one composition in `commonMain` taking a state + 
 (structurally `PortableVaultScreen`'s shape), with `VaultScreen` becoming a thin adapter that maps
 `VaultUiState`/`VaultActions` onto it.
 
+*Landed.* The one composition is `SharedVaultPage.kt` (`commonMain`, 93): it owns the background
+(`backgroundDeep`), the centring, the order of the header regions, the filter band's metrics
+(16/10/10, exported as `VAULT_PAGE_FILTER_*_DP`) and the list, which keeps `SharedVaultList`'s own
+default insets. Both pages now only fill slots — `topBar`, `progress`, `tools`, `search`,
+`categories`, `tags`, `sort`, plus the `empty`/`list` content — so every remaining difference is
+content a host supplies (the iOS fallback top-bar actions, the tag-rule action, the sort strip, the
+card renderer) rather than a layout decision. `vaultPageSlot(show) { … }` exists because a slot that
+is present-but-empty still reserves its space in the header, which is how two pages that both "drew
+no tags" ended up different heights.
+
+Converging the numbers exposed one bug the table could not show: `VaultScreen` passed
+`horizontalPaddingDp = 8` to `VaultCategoryTabs` and `16` to `VaultTagChips` *inside* a filter header
+that already insets 16, so its chips sat at 24 and 32 dp while the iOS page's sat flush at 12. Both
+now pass `0` and let the band inset them once. The rest converged on the Android numbers: top bar
+16/12, filter band 16/10/10, list insets 16/16/4/24, row spacing 8, card shadow 8.
+
+What is *not* converged: the count label (a host string on Android, built in the page on iOS) and
+the card content (an adapter on Android, an inline `SharedVaultRenderedCard` call on iOS). Both move
+with the state shape, not with the frame, and the F1 work that gives both hosts one `VaultUiState`
+covers them.
+
 ### F9 — Shared dialogs adopted by only one side of the split
 
 * `ConfirmedSecretPreferenceDialog` (shared, `credentialInput` slot) is used only by Android,
@@ -266,9 +301,10 @@ plus `PYTHONPATH=/tmp/deps python3 -m pytest scripts/tests -q`.
    fixture rewritten rather than dropped, and nine guards repointed with the code. About followed
    as the second and is done — see F23 — because it is 172 lines and the page body was already the
    contract's.
-5. **One vault page composition (F8).** *Already true:* Android's `VaultComposeView` renders the
+5. **One vault page composition (F8).** ~~*Already true:* Android's `VaultComposeView` renders the
    same `VaultScreen` desktop calls, through `VaultScreenHost`, with the one `VaultAppearance`; there
-   is no second composition left. About (F5) is likewise one `AboutContent` on all three builds.
+   is no second composition left.~~ Done: the frame is one `SharedVaultPage` in `commonMain` and
+   both hosts fill its slots. About (F5) is likewise one `AboutContent` on all three builds.
 6. ~~**Unlock (F4).** Replace `SharedAuthenticationScreen` with `SharedUnlockScreen` plus a host
    `credentialInput` slot, so Android's native field is the only host-specific part.~~ Done; see F18.
    One follow-on: `AuthenticateActivity` still inflates `content_authenticate.xml` for the widgets it

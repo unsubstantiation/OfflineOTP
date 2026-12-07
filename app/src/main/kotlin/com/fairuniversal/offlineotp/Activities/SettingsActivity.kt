@@ -9,10 +9,7 @@ import android.os.Bundle
 import android.provider.DocumentsContract
 import android.util.Log
 import android.view.View
-import android.view.ViewStub
-import android.view.ViewGroup
 
-import androidx.appcompat.widget.Toolbar
 
 
 import com.fairuniversal.offlineotp.R
@@ -225,15 +222,6 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
         super.onCreate(savedInstanceState)
 
         setTitle(R.string.settings_activity_title)
-        setContentView(R.layout.activity_container)
-
-        val toolbar = requireNotNull(findViewById<Toolbar>(R.id.container_toolbar))
-        setSupportActionBar(toolbar)
-        toolbar.visibility = View.GONE // Shared Compose owns title/navigation.
-
-        val stub = requireNotNull(findViewById<ViewStub>(R.id.container_stub))
-        stub.setLayoutResource(R.layout.content_settings)
-        val content = stub.inflate() as ViewGroup
         overviewPickerPending = savedInstanceState?.getBoolean(STATE_SETTINGS_PICKER, false) == true
 
         encryptionKey = VaultSession.getKey()
@@ -260,8 +248,8 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
             navigation = AndroidSharedNavigationStrings.of(this))
         overview.onBack = { onSupportNavigateUp() }
         settingsOverview = overview
-        content.addView(overview, ViewGroup.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        // The shared page is this activity's whole content: no stub layout, no toolbar to hide.
+        setContentView(overview)
         publishSettingsOverview()
         restoreImportFeedback(savedInstanceState)
         // Consume only a fresh same-session handoff. Recreation must not launch another picker.

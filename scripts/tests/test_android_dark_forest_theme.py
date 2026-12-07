@@ -158,14 +158,13 @@ class AndroidDarkForestThemeTest(unittest.TestCase):
             self.assertGreaterEqual(contrast(foreground, background), 4.5, (foreground, background))
         self.assertEqual("@color/forest_text_primary",
                          inherited_item(self.default, "Theme.OfflineOTP.DarkForest.AppBarOverlay", "android:textColorPrimary"))
-        # The app-bar overlay uses light text, so the wrapper and toolbar need its dark surface.
-        # activity_main.xml no longer has one: the shared top bar paints `ForestPalette.appBar`.
-        appbar = ET.parse(RES / "layout" / "activity_container.xml").getroot().find(
-            ".//com.google.android.material.appbar.AppBarLayout")
-        self.assertEqual("@color/forest_appbar", appbar.find("RelativeLayout").get(ANDROID + "background"))
-        self.assertEqual("@color/forest_appbar", appbar.find(".//androidx.appcompat.widget.Toolbar").get(ANDROID + "background"))
-        main = ET.parse(RES / "layout" / "activity_main.xml").getroot()
-        self.assertIsNone(main.find(".//com.google.android.material.appbar.AppBarLayout"))
+        # The app-bar overlay uses light text, so the wrapper and toolbar needed its dark surface.
+        # No layout has an app bar any more: the shared top bar paints `ForestPalette.appBar`, and the
+        # activity root that used to wrap every secondary page in a hidden `AppBarLayout` is gone.
+        for layout in sorted((RES / "layout").glob("*.xml")):
+            root = ET.parse(layout).getroot()
+            self.assertIsNone(root.find(".//com.google.android.material.appbar.AppBarLayout"), layout.name)
+            self.assertIsNone(root.find(".//androidx.appcompat.widget.Toolbar"), layout.name)
         palette = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/theme/"
                           "ForestPalette.kt").read_text()
         self.assertIn("val appBar = Color(0xFF1B4D2E)", palette)

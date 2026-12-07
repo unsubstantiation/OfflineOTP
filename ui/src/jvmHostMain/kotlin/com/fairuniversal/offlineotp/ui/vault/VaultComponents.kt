@@ -56,7 +56,7 @@ internal fun VaultCategoryTabs(
     SharedVaultCategoryBar(
         tabs = tabs.map { tab -> strings.categoryCount(tab.category, tab.count) to tab.selected },
         onSelect = { index -> tabs.getOrNull(index)?.let { onSelect(it.category) } },
-        horizontalPaddingDp = 8
+        horizontalPaddingDp = 0
     )
 }
 
@@ -91,7 +91,7 @@ internal fun VaultTagChips(
                 if (chip.isUntagged) actions.onToggleUntagged() else actions.onToggleTag(chip.name)
             }
         },
-        horizontalPaddingDp = 16,
+        horizontalPaddingDp = 0,
         leadingContent = if (cycleTagRule != null && tagRuleLabel != null) {
             {
                 ForestTextAction(
