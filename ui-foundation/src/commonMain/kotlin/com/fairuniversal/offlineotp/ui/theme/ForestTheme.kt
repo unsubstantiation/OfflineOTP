@@ -28,6 +28,13 @@ object ForestType {
     val title = TextStyle(fontSize = ForestTypeScale.title.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.2.sp)
 
     /**
+     * A heading inside a page that already has a [title]: the password section of the first-run
+     * page, which carries the welcome text above it.
+     */
+    val section = TextStyle(fontSize = ForestTypeScale.section.sp, fontWeight = FontWeight.SemiBold,
+        letterSpacing = 0.2.sp)
+
+    /**
      * Every action the user presses: a first-run step's Back and Next, a dialog's confirm and
      * dismiss.
      *
@@ -131,7 +138,7 @@ internal val forestTypography = Typography(
     headlineSmall = ForestType.title,
     titleLarge = ForestType.title,
     titleMedium = ForestType.navAction,
-    titleSmall = ForestType.tab,
+    titleSmall = ForestType.section,
     bodyLarge = ForestType.body,
     bodyMedium = ForestType.body,
     bodySmall = ForestType.subtitle,

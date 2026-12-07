@@ -7,7 +7,7 @@ import com.fairuniversal.offlineotp.ui.unlock.SharedSetupWizardStrings
 /**
  * The Android translation of the shared first-run wizard.
  *
- * The flow, its three steps and its gate are `ui-foundation`'s; this object only resolves their
+ * The flow, its two steps and its gate are `ui-foundation`'s; this object only resolves their
  * words from the app's resources, the way `AndroidBackupDialogStrings` resolves the restore
  * dialog's. There is no encryption-type wording and no Android-backup wording because there is no
  * such step on any build: a new vault is always password-encrypted, and the app does not support

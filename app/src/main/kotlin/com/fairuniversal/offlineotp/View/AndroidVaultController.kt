@@ -33,6 +33,7 @@ import com.fairuniversal.offlineotp.Utilities.EntryPersistence
 import com.fairuniversal.offlineotp.Utilities.EntryUsage
 import com.fairuniversal.offlineotp.Utilities.InputPolicy
 import com.fairuniversal.offlineotp.Utilities.PasswordCsvExport
+import com.fairuniversal.offlineotp.Utilities.RestoredEntries
 import com.fairuniversal.offlineotp.Utilities.Settings
 import com.fairuniversal.offlineotp.Utilities.Tools
 import com.fairuniversal.offlineotp.Utilities.VaultReadResult
@@ -1077,6 +1078,8 @@ class AndroidVaultController(
                 retained.addAll(proposed) // Never destroy an entry already owned by the adapter.
                 val key = encryptionKey
                 if (key == null || VaultSession.getKey() !== key) return null
+                // Imports arrive concealed in the document format; see [RestoredEntries].
+                RestoredEntries.show(incoming)
                 val seen = Collections.newSetFromMap(IdentityHashMap<Entry, Boolean>())
                 val distinct = HashSet(proposed)
                 val accepted = ArrayList<Entry>()

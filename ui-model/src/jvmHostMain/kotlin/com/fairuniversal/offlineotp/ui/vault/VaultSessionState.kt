@@ -329,6 +329,9 @@ open class VaultSessionState<K : Any>(
     fun importEntries(incoming: ArrayList<Entry>, now: Long,
         persist: (ArrayList<Entry>) -> Boolean): Int? {
         if (isLocked) return null
+        // An import is shown, not concealed, so the document written below carries it; the vault's
+        // own entries are untouched. See [com.fairuniversal.offlineotp.Utilities.RestoredEntries].
+        com.fairuniversal.offlineotp.Utilities.RestoredEntries.show(incoming)
         val source = entries.getEntries()
         val document = runCatching { com.fairuniversal.offlineotp.Database.VaultJson.entriesToString(source) }.getOrNull() ?: return null
         val incomingDocument = runCatching {

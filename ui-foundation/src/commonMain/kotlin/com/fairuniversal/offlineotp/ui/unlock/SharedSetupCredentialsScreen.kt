@@ -21,7 +21,7 @@ import com.fairuniversal.offlineotp.ui.theme.ForestType
 /**
  * Controlled, non-saveable credential form. Hosts own validation and clear both field values.
  *
- * Like [SharedSetupChoiceScreen] this paints no surface, so every line carries the wizard's type
+ * Like [SharedSetupCompletionScreen] this paints no surface, so every line carries the wizard's type
  * and a palette colour rather than Material's black default.
  */
 @Composable
@@ -29,11 +29,17 @@ fun SharedSetupCredentialsScreen(
     title: String, description: String, choices: List<String>, selected: Int, enabledChoices: Set<Int>,
     passwordRequired: Boolean, password: String, confirmation: String, passwordLabel: String, confirmationLabel: String,
     warning: String, onSelect: (Int) -> Unit, onPassword: (String) -> Unit, onConfirmation: (String) -> Unit,
-    onNext: () -> Unit
+    onNext: () -> Unit,
+    /** A heading for the credential section when the page has already introduced itself. */
+    sectionTitle: String = "", sectionDescription: String = ""
 ) {
     Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(text = title, style = ForestType.title, color = ForestPalette.textPrimary)
         Text(text = description, style = ForestType.body, color = ForestPalette.textSecondary)
+        // The welcome text and the password section share one page, so the fields keep their own
+        // heading: a form that starts directly under a greeting reads as part of the paragraph.
+        if (sectionTitle.isNotEmpty()) Text(text = sectionTitle, style = ForestType.section, color = ForestPalette.textPrimary)
+        if (sectionDescription.isNotEmpty()) Text(text = sectionDescription, style = ForestType.body, color = ForestPalette.textSecondary)
         choices.forEachIndexed { index, label ->
             com.fairuniversal.offlineotp.ui.vault.ForestTextAction(
                 text = if (index == selected) "Selected: $label" else label, enabled = index in enabledChoices,

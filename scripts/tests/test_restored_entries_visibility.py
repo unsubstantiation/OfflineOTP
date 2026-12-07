@@ -1,0 +1,64 @@
+from pathlib import Path
+import unittest
+
+ROOT = Path(__file__).resolve().parents[2]
+
+RULE = ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/RestoredEntries.kt"
+MERGE = ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/VaultRestoreMerge.kt"
+FIRST_RUN = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Tasks/FinishIntroTask.kt"
+ANDROID_IMPORT = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/View/AndroidVaultController.kt"
+SESSION_IMPORT = ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultSessionState.kt"
+DOCUMENT = ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp/Database/EntryJson.kt"
+APPLE_STORE = ROOT / "ios/App/Sources/VaultStore.swift"
+
+
+def text(path):
+    return path.read_text(encoding="utf-8")
+
+
+class RestoredEntriesAreShownTest(unittest.TestCase):
+    def test_the_rule_lives_in_one_shared_place(self):
+        rule = text(RULE)
+        self.assertIn("object RestoredEntries {", rule)
+        self.assertIn("fun show(entries: Collection<Entry>)", rule)
+        self.assertIn("if (!entry.areDetailsVisible()) entry.setDetailsVisible(true)", rule)
+        # It shows, never conceals: the flag only ever moves to true.
+        self.assertNotIn("setDetailsVisible(false)", rule)
+        # Compiled by the sandbox, so the check that fails when an entry stays concealed runs.
+        self.assertIn("Utilities/RestoredEntries.kt", text(ROOT / "scripts/kotlin-sandbox/run.sh"))
+
+    def test_every_shared_path_that_installs_imported_entries_adopts_it(self):
+        merge = text(MERGE)
+        body = merge.split("fun plan(", 1)[1]
+        self.assertIn("RestoredEntries.show(imported)", body)
+        # Adopted before the merge, so the entries the vault already holds are untouched.
+        self.assertLess(body.index("RestoredEntries.show(imported)"), body.index("val merged = ArrayList<Entry>(imported)"))
+        self.assertIn("RestoredEntries.show(initialEntries)", text(FIRST_RUN))
+        controller = text(ANDROID_IMPORT)
+        import_body = controller.split("internal fun importEntries(", 1)[1].split("internal fun ", 1)[0]
+        self.assertIn("RestoredEntries.show(incoming)", import_body)
+        session = text(SESSION_IMPORT)
+        session_body = session.split("fun importEntries(", 1)[1]
+        self.assertIn("RestoredEntries.show(incoming)", session_body)
+
+    def test_the_apple_store_applies_the_same_rule_to_its_own_paths(self):
+        store = text(APPLE_STORE)
+        self.assertIn("private func adoptVisible(_ imported: [Entry]) -> [Entry]", store)
+        # Restore, first-run restore and the migration import all pass through it.
+        self.assertIn("let restored = adoptVisible(try entryDocuments.decode(document))", store)
+        self.assertIn("portableRestorePlan(imported: adoptVisible(pending.entries)", store)
+        self.assertIn("let imported = adoptVisible(try entryDocuments.decode(document))", store)
+        self.assertIn("entryDocuments.encode(adoptVisible($0))", store)
+
+    def test_the_document_format_still_means_concealed_when_the_field_is_absent(self):
+        # The restore rule changes what an import installs, not what a document means: every reader,
+        # including the Apple kit's Swift tests, keeps reading a missing field as concealed.
+        document = text(DOCUMENT)
+        self.assertIn("val detailsVisible = json.opt(JSON_DETAILS_VISIBLE) == true", document)
+        self.assertIn("if (detailsVisible) jsonObj.put(JSON_DETAILS_VISIBLE, true)", document)
+        self.assertIn("Concealed is the default a document without `details_visible` means",
+                      text(ROOT / "ios/App/Tests/VaultStoreTests.swift"))
+
+
+if __name__ == "__main__":
+    unittest.main()

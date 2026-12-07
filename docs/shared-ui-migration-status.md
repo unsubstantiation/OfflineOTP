@@ -3987,6 +3987,49 @@ cannot unmask it; the presenter's reveal-then-persist recovery), 448 core tests,
 passed (2 skipped), 963 Python checks (the two Compose guards that pinned Android's lambda now pin
 the frame's rule and Android's silence), sandbox app checks, boundaries and whitespace clean.
 
+### Rebased branch, 2026-11-20 — a restore shows what it installs
+
+Reported: after restoring a backup, every restored account's card offers only **Reveal**; pressing
+Reveal and then Hide brings the usual action row back. The gate is the persisted per-entry flag, and
+the report is correct about what it means: `VaultProjection.card` conceals when
+`concealed(entry) || !entry.areDetailsVisible()`, a concealed row loses its code, tags, artwork,
+counter, timings and every copy, edit and account affordance, and the frame's own command gate drops
+every command but `PRIVACY`/`TOGGLE_REVEAL` for such an entry. So a vault full of unflagged entries
+is a vault of cards with one button each.
+
+Why restores were full of them: `EntryJson` writes `details_visible` only when it is true and reads a
+missing field as concealed (that stays true; see the section above), and no creation path ever wrote
+the field. Restored entries, first-run restored entries, imported entries and fresh drafts all
+arrive with the field absent, which the format defines as concealed.
+
+The flag is the retired privacy button's state, not a choice about a restore, so the fix is in the
+paths that install entries rather than in the format:
+
+* `RestoredEntries.show(entries)` in `:core` is the one statement of the rule — an entry that arrives
+  in a restore or an import is shown.
+* `VaultRestoreMerge.plan` calls it for the imports it keeps, before the current entries join the
+  result, so a phone restore and a desktop restore of the same file still produce the same vault and
+  an entry the vault already held keeps its own state, hidden ones included. The first-run
+  `FinishIntroTask`, Android's `importEntries` and the shared `VaultSessionState.importEntries` (the
+  desktop `EntryEditor` delegates there) call it for the entries they install.
+* `VaultStore.adoptVisible` applies the same rule on the Apple side: the restore, the first-run
+  restore and the migration import adopt visible through the shared `setDetailsVisible` codec.
+
+Rejected: flipping the reader's default (absent means visible). It would fix the symptom everywhere
+at once, but it also decides that a document cannot say "concealed" — and the flag is written only
+when true, so an explicit Hide would stop surviving a reload. That is a format change across three
+clients, which needs a written rule and a real build to verify; this fix needs neither.
+
+Consequence, stated plainly: an entry restored from a pre-flag backup is shown, even if the retired
+privacy button had concealed it. The library is unchanged, the reader is unchanged, and the new
+`test_restored_entries_visibility.py` plus the sandbox check "a restore adopts its entries visible
+and leaves the vault's own entries alone" pin both halves — adoption happens, and a merge never
+reveals an entry the vault already held.
+
+Validation: 1,678 Python checks (4 new, one new test module), sandbox app checks pass. No Android,
+desktop or Apple build or device run backs any of this; the Swift change is a compile-untested
+three-line adoption through an adapter the store already calls.
+
 ### Rebased branch, 2026-11-20 — async search: the rules are shared, the executor is not
 
 The open item was phrased as a choice between "Android keeps its async, revision-checked search

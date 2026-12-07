@@ -24,7 +24,7 @@ import java.util.Arrays
 /**
  * First-run wizard.
  *
- * The three steps — welcome, password, create-or-restore — are the shared wizard
+ * The two steps — welcome-and-password, create-or-restore — are the shared wizard
  * (`ui-foundation`'s `SharedSetupWizardScreen`); [SetupWizardComposeView] is the platform lifetime
  * around it, and this activity is the platform half: it supplies the translation, and it owns what
  * the wizard must not. This activity owns everything the wizard must not: the storage and settings

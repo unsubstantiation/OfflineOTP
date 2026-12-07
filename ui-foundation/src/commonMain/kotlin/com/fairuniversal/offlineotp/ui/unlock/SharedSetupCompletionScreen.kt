@@ -13,28 +13,6 @@ import androidx.compose.ui.unit.dp
 import com.fairuniversal.offlineotp.ui.theme.ForestPalette
 import com.fairuniversal.offlineotp.ui.theme.ForestType
 
-/**
- * Reusable setup step. Hosts own supported choices, validation and non-secret restoration.
- *
- * This screen paints no surface: the wizard draws it on the window's own background, so every line
- * names its colour and its wizard-sized style instead of inheriting Material's default content
- * colour, which resolves to black outside a `Surface`.
- */
-@Composable
-fun SharedSetupChoiceScreen(title: String, description: String, choices: List<String>, selected: Int,
-                            selectionDescription: String, onSelect: (Int) -> Unit) {
-    Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(text = title, style = ForestType.title, color = ForestPalette.textPrimary)
-        Text(text = description, style = ForestType.body, color = ForestPalette.textSecondary)
-        choices.forEachIndexed { index, label ->
-            com.fairuniversal.offlineotp.ui.vault.ForestTextAction(text = if (index == selected) "Selected: $label" else label,
-                onClick = { onSelect(index) })
-        }
-        if (selectionDescription.isNotEmpty())
-            Text(text = selectionDescription, style = ForestType.body, color = ForestPalette.textSecondary)
-    }
-}
-
 /** Explicit create/restore choice and result state; provisioning remains a host transaction. */
 @Composable
 fun SharedSetupCompletionScreen(title: String, message: String, createLabel: String, restoreLabel: String,

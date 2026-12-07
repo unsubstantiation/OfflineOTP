@@ -721,11 +721,17 @@ handoff. The desktop host mounts the same screen when the folder holds no vault,
 (`test_shared_first_run_wizard.py`) fails if a build declares a step of its own or stops mounting the
 shared screen.
 
-**Five steps became three, on every build.** "Database encryption" offered one option (password)
+**Five steps became two, on every build.** "Database encryption" offered one option (password)
 beside a disabled "none", and "Android cloud backup" described a service this app does not support.
 The encryption sentence is the password step's own description (`intro_slide2_desc_password`), and
 the step passes `emptyList(), -1, emptySet()` to the shared credentials screen — no choice row, no
-alternative. The next-step after the password is create-or-restore.
+alternative. The welcome page then went the same way: it carried one paragraph and a Next button, so
+its text now opens the password page (`strings.welcomeTitle` / `welcomeDescription`) with the
+password section's own heading underneath it (`sectionTitle = strings.passwordTitle`, at
+`ForestType.section`, 16 sp). `SharedSetupSteps` is `CREDENTIALS = 0, COMPLETION = 1, COUNT = 2`,
+the shell counts `N / 2`, and Back is disabled on the first page because there is no page before it.
+`SharedSetupChoiceScreen` — the reusable rows page no step renders any more — is gone; the file it
+shared with the completion screen is `SharedSetupCompletionScreen.kt`.
 
 **Black on dark green was the theme.** The wizard paints no surface, and Material resolves
 `LocalContentColor` to black outside a `Surface`, so the shared setup screens' bare `Text` calls drew

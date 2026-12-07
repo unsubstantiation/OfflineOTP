@@ -5,6 +5,7 @@ package com.fairuniversal.offlineotp.ui.theme
 object ForestTypeScale {
     const val code = 26
     const val title = 20
+    const val section = 16
     const val navAction = 16
     const val body = 14
     const val tab = 14

@@ -9840,28 +9840,28 @@ fun main() {
             { "the wizard still mounts the native library controls" })
     }
 
-    check("the shared wizard is welcome, password and completion, and gates the password step") {
+    check("the shared wizard is welcome-and-password then completion, and gates the password page") {
         val view = setupWizard(validate = { password, confirmation ->
             if (password != confirmation) "Passwords must match." else null
         })
-        expect(view.currentStep() == 0, { "the wizard must open on the welcome step" })
-        view.goNext()
-        expect(view.currentStep() == 1, { "the welcome step did not advance to the password step" })
+        // The welcome text and the password fields are one page, so the first step already gates on
+        // the credentials: there is no Next that only turns a page of prose.
+        expect(view.currentStep() == 0, { "the wizard must open on the credential page" })
         view.changePassword("secret"); view.changeConfirmation("other")
         view.goNext()
-        expect(view.currentStep() == 1, { "mismatched credentials advanced the wizard" })
+        expect(view.currentStep() == 0, { "mismatched credentials advanced the wizard" })
         view.changeConfirmation("secret")
         view.goNext()
-        expect(view.currentStep() == 2, { "valid credentials did not reach the completion step" })
+        expect(view.currentStep() == 1, { "valid credentials did not reach the completion step" })
         view.goBack()
-        expect(view.currentStep() == 1, { "back from the completion step was lost" })
+        expect(view.currentStep() == 0, { "back from the completion step was lost" })
         view.render(busy = true, completed = false)
         view.goNext(); view.goBack()
-        expect(view.currentStep() == 1, { "busy wizard navigated" })
+        expect(view.currentStep() == 0, { "busy wizard navigated" })
         view.render(busy = false, completed = false)
         view.close()
         view.goNext(); view.goBack(); view.submitCreate(); view.submitRestore()
-        expect(view.currentStep() == 1, { "destroyed wizard navigated" })
+        expect(view.currentStep() == 0, { "destroyed wizard navigated" })
     }
 
     check("the shared wizard sends one completion action and finishes only after success") {
@@ -9870,8 +9870,8 @@ fun main() {
         var finishes = 0
         val view = setupWizard(finish = { finishes++ },
             create = { _ -> creates++ }, restore = { restores++ })
-        view.goNext(); view.goNext(); view.goNext()
-        expect(view.currentStep() == 2, { "the wizard did not reach the completion step" })
+        view.goNext(); view.goNext()
+        expect(view.currentStep() == 1, { "the wizard did not reach the completion step" })
         view.submitRestore(); view.submitCreate(); view.submitRestore()
         expect(restores == 1 && creates == 0, { "the completion step dispatched more than one action" })
         view.goNext()
@@ -9882,18 +9882,18 @@ fun main() {
         view.submitCreate()
         expect(creates == 0, { "a completed setup created another vault" })
         view.goBack()
-        expect(view.currentStep() == 2, { "a completed setup reopened the credential step" })
+        expect(view.currentStep() == 1, { "a completed setup reopened the credential step" })
         view.close()
     }
 
     check("a failed first-run restore leaves the completion step usable") {
         val state = com.fairuniversal.offlineotp.ui.unlock.SetupWizardState()
-        state.goNext(); state.goNext()
-        expect(state.currentStep() == 2, { "the wizard did not reach the completion step" })
+        state.goNext()
+        expect(state.currentStep() == 1, { "the wizard did not reach the completion step" })
         expect(state.pressRestore(), { "the completion step refused a restore press" })
         expect(state.busy, { "a restore press did not mark the step busy" })
         state.goBack()
-        expect(state.currentStep() == 2, { "a step navigated while the restore was in flight" })
+        expect(state.currentStep() == 1, { "a step navigated while the restore was in flight" })
         // The host reports the outcome; a bad backup password must not strand the page. It used to:
         // `busy` stayed set, which disabled Back, Next, Create and Restore at once.
         state.renderRestore(false, "The backup password was incorrect.")
@@ -9902,7 +9902,7 @@ fun main() {
         expect(state.completionTitle(com.fairuniversal.offlineotp.ui.unlock.SharedSetupWizardStrings())
             .isNotEmpty(), { "a failed restore showed no title" })
         state.goBack()
-        expect(state.currentStep() == 1, { "a failed restore could not go back" })
+        expect(state.currentStep() == 0, { "a failed restore could not go back" })
         state.goNext()
         expect(state.pressRestore(), { "a failed restore could not be retried" })
         expect(!state.pressRestore(), { "a second restore press dispatched again" })
@@ -9950,6 +9950,27 @@ fun main() {
         expect(actions == listOf("unlock", "hardware", "biometric"), { "closed authentication view dispatched" })
         val getter = host.javaClass.getDeclaredMethod("getNativeInput").apply { isAccessible = true }
         expect(getter.invoke(host) == null, { "closed authentication host retained native input adapter" })
+    }
+
+    check("a restore adopts its entries visible and leaves the vault's own entries alone") {
+        fun totp(label: String) = Entry(Entry.OTPType.TOTP, ENTRY_SEED, 30, 6, "", label,
+            TokenCalculator.HashAlgorithm.SHA1, arrayListOf())
+        // The document format writes `details_visible` only when it is true, so an entry restored from
+        // a backup that never carried the field arrives concealed: the row would lose its code, tags,
+        // timings and every copy/edit affordance and keep the Reveal button alone.
+        val imported = arrayListOf(totp("restored"), totp("restored-two"))
+        val hidden = totp("kept").apply { setDetailsVisible(false) }
+        expect(imported.none { it.areDetailsVisible() }, { "the fixture did not start concealed" })
+        val merged = com.fairuniversal.offlineotp.Utilities.VaultRestoreMerge.plan(imported, listOf(hidden), replace = false)
+        expect(merged.filter { it !== hidden }.all { it.areDetailsVisible() }, { "a restored entry stayed concealed" })
+        expect(!hidden.areDetailsVisible(), { "a merge revealed an entry the vault already held" })
+        val replaced = com.fairuniversal.offlineotp.Utilities.VaultRestoreMerge.plan(
+            arrayListOf(totp("replacement")), listOf(hidden), replace = true)
+        expect(replaced.single().areDetailsVisible(), { "a replacing restore stayed concealed" })
+        // Idempotent, and never a way to conceal anything.
+        com.fairuniversal.offlineotp.Utilities.RestoredEntries.show(merged)
+        expect(merged.filter { it !== hidden }.all { it.areDetailsVisible() }, { "adoption was not idempotent" })
+        merged.forEach { it.destroy() }; hidden.destroy(); replaced.forEach { it.destroy() }
     }
 
     if (failures == 0) {

@@ -346,12 +346,16 @@ class SharedUiFeedbackTest(unittest.TestCase):
         wizard = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/unlock/SharedSetupWizard.kt").read_text()
         for retired in ("ENCRYPTION", "SYNC", "syncEnabled", "syncSnapshot", "encryptionChoice", "cloudBackup"):
             self.assertNotIn(retired, wizard)
-        self.assertIn("const val CREDENTIALS = 1", wizard)
-        self.assertIn("const val COMPLETION = 2", wizard)
-        self.assertIn("const val COUNT = 3", wizard)
-        credentials = wizard.split("SharedSetupSteps.CREDENTIALS ->", 1)[1].split("SharedSetupSteps.COMPLETION ->", 1)[0]
+        self.assertIn("const val CREDENTIALS = 0", wizard)
+        self.assertIn("const val COMPLETION = 1", wizard)
+        self.assertIn("const val COUNT = 2", wizard)
+        # The welcome paragraph and the password fields are one page, so the credential screen is the
+        # branch that is not the completion step.
+        credentials = wizard.split("SharedSetupSteps.COMPLETION ->", 1)[1]
         # No choice rows at all: an empty list is how this screen says there is no alternative.
         self.assertIn("emptyList(), -1, emptySet(),", credentials)
+        self.assertIn("sectionTitle = strings.passwordTitle", credentials)
+        self.assertIn("sectionDescription = strings.passwordDescription", credentials)
         # And no build may grow a step of its own beside it.
         hosts = (ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt").read_text()
         host = hosts.split("class SetupWizardComposeView(", 1)[1]
@@ -364,9 +368,11 @@ class SharedUiFeedbackTest(unittest.TestCase):
         self.assertIn("passwordDescription = res.getString(R.string.intro_slide2_desc_password)", mapper)
         # The form is always password-only now; there is no switch left to state it.
         self.assertIn("passwordLabel = res.getString(R.string.settings_hint_password)", mapper)
-        shared = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/unlock/SharedSetupChoiceScreen.kt").read_text()
-        self.assertIn("fun SharedSetupChoiceScreen(", shared)
+        shared = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/unlock/SharedSetupCompletionScreen.kt").read_text()
+        self.assertIn("fun SharedSetupCompletionScreen(", shared)
         self.assertNotIn("android.", shared)
+        # The welcome page was a paragraph and a Next button; it is gone, so no screen offers rows.
+        self.assertNotIn("SharedSetupChoiceScreen", wizard)
     def test_setup_completion_uses_shared_body_and_releases_cancelled_restore(self):
         intro = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/IntroScreenActivity.kt").read_text()
         self.assertIn("R.string.intro_restore_cancelled_choose", intro)
@@ -382,7 +388,7 @@ class SharedUiFeedbackTest(unittest.TestCase):
             self.assertIn("if (closed || busy || completed) return", body)
         create = wizard.split("fun pressCreate(): String? {", 1)[1].split("fun pressRestore", 1)[0]
         self.assertLess(create.index("busy = true"), create.index("return password"))
-        common = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/unlock/SharedSetupChoiceScreen.kt").read_text()
+        common = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/unlock/SharedSetupCompletionScreen.kt").read_text()
         self.assertIn("fun SharedSetupCompletionScreen(", common)
         self.assertIn("if (!completed)", common)
     def test_onboarding_credentials_are_shared_non_saved_and_disposed(self):
@@ -562,7 +568,7 @@ class SharedUiFeedbackTest(unittest.TestCase):
         self.assertIn("enabled = !busy && (step < count - 1 || completed)", shell)
         wizard = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/unlock/SharedSetupWizard.kt").read_text()
         back = wizard.split("fun goBack() {", 1)[1].split("\n    }", 1)[0]
-        self.assertIn("if (closed || busy || completed || step == SharedSetupSteps.WELCOME) return", back)
+        self.assertIn("if (closed || busy || completed || step == SharedSetupSteps.CREDENTIALS) return", back)
         forward = wizard.split("fun goNext(): SetupAdvance {", 1)[1].split("\n    }", 1)[0]
         self.assertIn("if (closed || busy) return SetupAdvance.BLOCKED", forward)
         self.assertIn("if (step == SharedSetupSteps.COMPLETION) return if (completed) SetupAdvance.FINISH", forward)
