@@ -7166,3 +7166,62 @@ the one item from the audit that this branch leaves open on purpose rather than 
 
 Not evidenced: no Kotlin compiler or Android SDK here; the edited Compose hosts and the rewritten Python guards
 were verified by source review. `scripts/kotlin-sandbox/run.sh` was not run.
+
+## Settings and backups are now the same page on all three builds
+
+The last slice left the page shared and the *navigation* not. This one closes the navigation half.
+
+The iPhone was the odd build: it opened the settings and backups sections as a **sheet**
+(`SharedVaultToolsDialog`), converting the surface's `PortableSection`/`PortableRow` into the page's
+`PortableToolGroup`/`PortableToolItem` by hand and spelling the page's description with a Kotlin literal of
+its own. It now draws `SharedVaultToolsScreen` — the composable Android and the desktop already drew —
+in its composition, with the shared Back row.
+
+One detail came out of composing the page over the vault instead of mounting it as an activity's whole
+content: `SharedPageNavigation` now paints `ForestPalette.backgroundDeep` itself. Its body already did, but the
+Back row above it did not, which was invisible while the page filled a window and not invisible once it covers
+the vault.
+
+That needed one thing a sheet could not express. On Android the settings activity is still there when About
+opens over it, so dismissing About returns to settings; a single-surface sheet could only close to the
+vault. `PortableVaultPresentation` now keeps two slots:
+
+* `page` — a surface whose key is in `PAGE_SURFACE_KEYS` (`settings`, `backups`), which also clears any
+  dialog above it;
+* `dialog` — everything else, which leaves the page in place.
+
+A null surface with a dialog open closes the dialog and leaves the page; a null surface with no dialog open
+closes the page, which is the page's Back row. Each slot carries its own epoch, so an action that arrives
+after the surface it belonged to was replaced is refused instead of applied to its replacement, and a refusal
+is written into the slot that asked for it (`SurfaceSlot`).
+
+The rest of the host's copy went with it:
+
+* `PortableSurfaceState.asToolGroups()` in `ui-foundation` — the conversion the iPhone was writing itself;
+* `sharedToolsDescription(key)` — the page's opening sentence from `VaultSettingsStrings`, so no build holds
+  its own copy (Android still passes its Android-specific wording through the same `description` parameter,
+  because its page carries extra rows).
+
+On Android the two page views were one class twice: same fields, same notice revision, same row guard,
+differing only in which shared composable they called and whether they had a `warning` slot. They are now one
+`VaultPageComposeView` that both activities mount. The activities themselves stay — folding them into
+`MainActivity` is the container change this branch still leaves open, and it is a much larger job than the
+page. `SharedBackupScreen` was an alias of `SharedVaultToolsScreen` with no callers left once the backup view
+called the page directly, so it is gone; the file that holds the page is `SharedVaultToolsScreen.kt`.
+
+New guard: `scripts/tests/test_shared_page_navigation.py` (five tests) — the iPhone draws the page and not the
+sheet for those keys, both activities mount the one view, the two slots and their epoch guards exist, the
+"dialog closes back onto the page" rule is still in `updateSurface`, and the host neither converts the rows
+nor spells the description. Existing guards were repointed rather than deleted: `test_compose_settings_boundary`,
+`test_shared_ui_feedback`, `test_page_frame_strings`, `test_ui_feature_reachability`,
+`test_native_compose_foundation`, `test_shared_ui_renderer`, and the device test and sandbox checks that
+constructed the two old views.
+
+Evidence: Python **1699** (3 skipped, 413 subtests — three up with the new guard file, and the skipped three are
+the kotlinc-dependent checks in this container). `scripts/kotlin-sandbox/run.sh` — *All sandbox checks passed* —
+which also compiles the Android host views and `Checks.kt` against the stubs, so the constructor order, the
+`render` default and the `clear()` rename were caught there rather than in review.
+
+Not evidenced: no iOS build, no Apple toolchain, no Android SDK. The iPhone composition compiles only under
+`kotlin-native` on CI, and that job is the oracle for it, exactly as it was for the theme import in the entry
+above.

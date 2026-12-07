@@ -972,9 +972,10 @@ class IosAppTest(unittest.TestCase):
         self.assertIn('openEditor(index: index, kind: entry.kind ?? .totp)', host)
         self.assertIn("private func submitEntry() -> String?", host)
         self.assertIn("saved = store.update(at: Int(request.entryIndex), with: built)", host)
-        renderer = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/PortableVaultScreen.kt").read_text(encoding="utf-8") + card_render_chain()
-        self.assertIn("PortableRow.KIND_SECURE -> OutlinedTextField(", renderer)
-        self.assertIn("onChange(row.key, it)", renderer)
+        renderer = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedSurfaceRows.kt").read_text(encoding="utf-8") + card_render_chain()
+        self.assertIn("SurfaceRowKind.FIELD -> OutlinedTextField(", renderer)
+        self.assertIn("onChange(row.key, text)", renderer)
+        self.assertIn("PasswordVisualTransformation()", renderer)
 
 
     def test_the_plan_records_remaining_swift_dependencies_and_native_limits(self):

@@ -10,10 +10,12 @@ So the rule here is: every `.kt` under `ui-foundation/src/commonMain/kotlin` is 
 `scripts/kotlin-sandbox/run.sh` or in `EXCLUDED` with a reason. Adding a shared file without listing it
 fails; removing one from `run.sh` fails.
 
-The two exclusions are real: both read types from `:ui-model` and `ui-foundation` may not depend on it, so
-the JVM sandbox cannot resolve them. The Android and desktop Gradle builds compile them, and the Python
-guards still read them as text — which is exactly why `PortableVaultScreen`'s literals are still counted
-there while `CameraCaptureDialog`'s are now compiled as well.
+There are no exclusions any more. The last two, `PortableVaultScreen` and `AutomaticBackupDialog`, were
+listed as reading types from `:ui-model` — which `ui-foundation` may not depend on — but neither import
+exists: both read `ui-contract`, exactly like every other shared screen. The reason was wrong, the files
+compiled, and leaving them out meant the iPhone's vault page and its automatic-backup dialog were the only
+shared surfaces no Kotlin gate type-checked. A file belongs here only when the sandbox genuinely cannot
+resolve a type it uses, and the reason has to name that type.
 
 What this does not prove: that the listed files compile *in the real build*. This is the sandbox's list,
 not Gradle's, and nothing here runs an Android or iOS compile.
@@ -26,12 +28,7 @@ ROOT = Path(__file__).resolve().parents[2]
 SHARED = ROOT / "ui-foundation/src/commonMain/kotlin"
 RUN_SH = ROOT / "scripts/kotlin-sandbox/run.sh"
 
-EXCLUDED = {
-    "com/fairuniversal/offlineotp/ui/vault/AutomaticBackupDialog.kt":
-        "reads PortableAutomaticBackupPolicy from :ui-model, which ui-foundation may not depend on",
-    "com/fairuniversal/offlineotp/ui/vault/PortableVaultScreen.kt":
-        "reads portableCardContent from :ui-model, same reason",
-}
+EXCLUDED = {}
 
 
 def listed_in_run_sh():

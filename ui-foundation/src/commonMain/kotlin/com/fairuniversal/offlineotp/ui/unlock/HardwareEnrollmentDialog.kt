@@ -1,10 +1,7 @@
 package com.fairuniversal.offlineotp.ui.unlock
 
-import androidx.compose.foundation.layout.Column
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -12,6 +9,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import com.fairuniversal.offlineotp.ui.portable.PortableInputBounds
+import com.fairuniversal.offlineotp.ui.vault.SharedDialogFrame
 
 @Composable
 fun HardwareEnrollmentDialog(
@@ -37,19 +35,37 @@ fun HardwareEnrollmentDialog(
         secondaryWarning != null -> secondaryWarning
         else -> strings.secondaryWarning
     }
-    AlertDialog(onDismissRequest = { if (!busy) { pin = ""; onDismiss() } },
-        title = { Text(text = title ?: strings.title) },
-        text = { Column {
+    fun close() {
+        if (busy) return
+        pin = ""
+        onDismiss()
+    }
+    val enrolled = result != null
+    SharedDialogFrame(
+        title = title ?: strings.title,
+        onDismiss = { close() },
+        confirmLabel = if (enrolled) doneLabel ?: strings.doneLabel else submitLabel ?: strings.submitLabel,
+        onConfirm = {
+            if (enrolled) {
+                pin = ""
+                onDismiss()
+            } else {
+                val submitted = pin.toCharArray()
+                pin = ""
+                onSubmit(submitted)
+            }
+        },
+        confirmEnabled = enrolled || !busy,
+        // Once the key is enrolled the only way out is Done, as it was before the frame.
+        dismissLabel = if (enrolled) null else cancelLabel ?: strings.cancelLabel,
+        dismissEnabled = !busy,
+        content = {
             Text(text = primaryWarning ?: strings.primaryWarning)
             if (!secondary.isNullOrEmpty()) Text(text = secondary)
             if (busy) Text(text = busyLabel ?: strings.busyLabel)
-            else if (result != null) Text(text = result)
+            else if (enrolled) Text(text = result)
             else OutlinedTextField(value = pin, onValueChange = { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) pin = it },
                 singleLine = true, label = { Text(text = pinLabel ?: strings.pinLabel) }, visualTransformation = PasswordVisualTransformation())
-        } }, confirmButton = {
-            if (result != null) TextButton(onClick = { pin = ""; onDismiss() }) { Text(text = doneLabel ?: strings.doneLabel) }
-            else TextButton(enabled = !busy, onClick = {
-                val submitted = pin.toCharArray(); pin = ""; onSubmit(submitted)
-            }) { Text(text = submitLabel ?: strings.submitLabel) }
-        }, dismissButton = { if (!busy && result == null) TextButton(onClick = { pin = ""; onDismiss() }) { Text(text = cancelLabel ?: strings.cancelLabel) } })
+        }
+    )
 }

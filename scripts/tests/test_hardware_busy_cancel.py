@@ -47,10 +47,9 @@ class HardwareBusyCancelGuardTest(unittest.TestCase):
 
     def test_the_shared_dialog_offers_cancel_while_busy(self):
         self.assertIn("onCancel: () -> Unit = onDismiss", self.dialog)
-        self.assertIn('AlertDialog(onDismissRequest = { pin = ""; if (busy) onCancel() else onDismiss() }',
-                      self.dialog)
-        self.assertIn("if (busy) cancelBusyLabel ?: strings.cancelBusy else dismissLabel ?: strings.dismiss",
-                      self.dialog)
+        self.assertIn("if (busy) onCancel() else onDismiss()", self.dialog)
+        self.assertIn("dismissLabel = if (busy) cancelBusyLabel ?: strings.cancelBusy "
+                      "else dismissLabel ?: strings.dismiss,", self.dialog)
         # The two former ways of swallowing a dismissal while busy.
         self.assertNotIn('if (!busy) { pin = ""; onDismiss() }', self.dialog)
         self.assertNotIn("dismissButton = { TextButton(enabled = !busy", self.dialog)
@@ -74,8 +73,8 @@ class HardwareBusyCancelGuardTest(unittest.TestCase):
         # iOS: the transport dialog's cancel is not gated on busy.
         transport = TRANSPORT_DIALOG.read_text()
         q = chr(34)
-        self.assertIn("ForestTextAction(strings.cancel, onClick = { pin = " + q + q + "; onCancel() })",
-                      transport)
+        self.assertIn("dismissLabel = strings.cancel,", transport)
+        self.assertIn("fun cancel() {\n        pin = \"\"\n        onCancel()\n    }", transport)
         self.assertIn("val cancel: String",
                       (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/unlock/HardwareTransportStrings.kt").read_text())
         self.assertIn("onCancel = { if (active) actions.hardwareCancel() }", IOS_UNLOCK.read_text())

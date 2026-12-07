@@ -76,8 +76,13 @@ class SharedUiRendererTest(unittest.TestCase):
         bridge = read('ui-foundation/src/iosMain/kotlin/com/fairuniversal/offlineotp/ui/vault/PortableVaultViewController.kt')
         for expected in ['VaultFrameDelivery()', 'frameTicket = delivery.publish()', 'delivery.current(ticket)',
                          'if (current()) vaultActions.card(index, action)', 'delivery.close()',
-                         'delivery.invalidate()', 'vault = PortableVaultState.EMPTY', 'surfaceCurrent()',
-                         'epoch == surfaceEpoch', 'if (surfaceCurrent()) surfaceActions.change(key, value)']:
+                         'delivery.invalidate()', 'vault = PortableVaultState.EMPTY',
+                         # A page and the dialog over it are guarded separately, because either can be
+                         # replaced while the other is still on screen.
+                         'pageCurrent()', 'epoch == pageEpoch',
+                         'if (pageCurrent()) surfaceActions.change(key, value)',
+                         'dialogCurrent()', 'epoch == dialogEpoch',
+                         'if (dialogCurrent()) surfaceActions.change(key, value)']:
             self.assertIn(expected, bridge)
         native = read('ios/App/Sources/ComposeVaultHost.swift')
         for expected in ['stableId: identity', 'displayedEntries[position] == store.entries[position]',

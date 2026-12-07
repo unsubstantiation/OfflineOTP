@@ -1,9 +1,7 @@
 package com.fairuniversal.offlineotp.ui.vault
 
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -22,13 +20,17 @@ fun EntryCopyDialog(
     message: String? = null,
     strings: EntryCopyStrings = EntryCopyStrings()
 ) {
-    AlertDialog(onDismissRequest = onDismiss, title = { Text(text = title ?: strings.title) },
-        text = { ScrollableDialogBody { Column {
+    SharedDialogFrame(
+        title = title ?: strings.title,
+        onDismiss = onDismiss,
+        // The only action a chooser has is the way out, so it sits in the dismiss slot.
+        dismissLabel = cancelLabel ?: strings.cancel,
+        content = {
             if (!message.isNullOrEmpty()) {
                 Text(text = message, style = ForestType.body, color = ForestPalette.textSecondary)
                 Spacer(Modifier.height(8.dp))
             }
             fields.forEachIndexed { index, field -> ForestTextAction(text = field, onClick = { onSelect(index) }) }
-        } } },
-        confirmButton = { ForestTextAction(text = cancelLabel ?: strings.cancel, onClick = onDismiss) })
+        }
+    )
 }

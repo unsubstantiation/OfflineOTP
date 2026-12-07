@@ -29,7 +29,7 @@ class BuildUnificationTest(unittest.TestCase):
         form = (ROOT / 'ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedPasswordEntryDialog.kt').read_text()
         self.assertIn('BrowserPasswordCsv.MAX_FIELD_CHARS', adapter)
         self.assertIn('SharedPasswordEntryDialog(', adapter)
-        self.assertIn('verticalScroll(rememberScrollState())', form)
+        self.assertIn("SharedDialogFrame(", form)
         self.assertIn('if (revealPassword) strings.hidePassword else strings.showPassword', form)
         self.assertNotIn('rememberSaveable', form)
 
@@ -48,8 +48,11 @@ class BuildUnificationTest(unittest.TestCase):
     def test_import_forms_share_scrollable_body(self):
         foundation = ROOT / 'ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui'
         components = (foundation / 'vault/DialogComponents.kt').read_text()
-        body = components[components.index('fun ScrollableDialogBody'):]
-        self.assertIn('Column(Modifier.verticalScroll(rememberScrollState()))', body)
+        body = components[components.index('fun SharedDialogFrame'):]
+        self.assertIn('heightIn(max = SurfaceRowMetrics.DIALOG_MAX_HEIGHT_DP.dp)', body)
+        self.assertIn('verticalScroll(rememberScrollState())', body)
+        # The standalone body wrapper had no caller once the frame owned the scroll.
+        self.assertNotIn('fun ScrollableDialogBody', components)
         for path in (
             foundation / 'vault/EmailImportDialog.kt',
             foundation / 'vault/SharedPasswordImportDialog.kt',
@@ -57,9 +60,10 @@ class BuildUnificationTest(unittest.TestCase):
             foundation / 'vault/PreferencesImportDialog.kt',
         ):
             form = path.read_text()
-            self.assertIn('text = { ScrollableDialogBody {', form)
-            self.assertIn('confirmButton =', form)
-            self.assertIn('dismissButton =', form)
+            # One frame owns the body, the status line and both actions for every import form.
+            self.assertIn("SharedDialogFrame(", form)
+            self.assertIn('content = {', form)
+            self.assertIn('dismissLabel =', form)
 
     def test_restore_mode_labels_remain_explicit(self):
         mode = (ROOT / 'ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/RestoreModeDialog.kt').read_text()
@@ -78,7 +82,7 @@ class BuildUnificationTest(unittest.TestCase):
         form = (ROOT / 'ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/AutoLockDialog.kt').read_text()
         self.assertIn('(options + currentSeconds).distinct()', form)
         self.assertIn('strings.durationLabel(seconds)', form)
-        self.assertIn('text = { ScrollableDialogBody {', form)
+        self.assertIn("SharedDialogFrame(", form)
         for path in ('desktop/src/test/kotlin/com/fairuniversal/offlineotp/desktop/control/AutoLockOptionsContractTest.kt',):
             self.assertIn('auto-lock-options.json', (ROOT / path).read_text())
 

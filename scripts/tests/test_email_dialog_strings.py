@@ -150,14 +150,14 @@ class NoLiteralSurvivesTest(unittest.TestCase):
         text = PASSWORD_DIALOG.read_text(encoding="utf-8")
         self.assertNotIn('Text("', text)
         self.assertNotIn('ForestTextAction("', text)
-        self.assertIn("Text(strings.passwordTitle)", text)
+        self.assertIn("title = strings.passwordTitle,", text)
         self.assertIn("strings.outgoingCredential(index + 1)", text)
 
     def test_the_edit_dialog_has_no_visible_literal(self):
         text = EDIT_DIALOG.read_text(encoding="utf-8")
         self.assertNotIn('Text("', text)
         self.assertNotIn('ForestTextAction("', text)
-        self.assertIn("Text(strings.editTitle)", text)
+        self.assertIn("title = strings.editTitle,", text)
         self.assertIn("strings.identityTitle(index + 1)", text)
         self.assertIn("strings.artworkLabel(input.thumbnail.ifEmpty { strings.keepCurrent })", text)
 
@@ -165,7 +165,7 @@ class NoLiteralSurvivesTest(unittest.TestCase):
         text = (FOUNDATION / "SharedEmailSettingsDialog.kt").read_text(encoding="utf-8")
         self.assertNotIn('Text("', text)
         self.assertNotIn('ForestTextAction("', text)
-        self.assertIn("Text(strings.settingsTitle)", text)
+        self.assertIn("title = strings.settingsTitle,", text)
         self.assertIn("strings.outgoingTitle(index + 1)", text)
         self.assertIn("strings.newOutgoing(combinedIndex + 1)", text)
         self.assertIn("strings.markedForRemoval(title)", text)

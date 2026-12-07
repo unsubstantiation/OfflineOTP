@@ -1,8 +1,6 @@
 package com.fairuniversal.offlineotp.ui.vault
 
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,31 +36,29 @@ fun SharedEntryPinDialog(
 ) {
     var pin by remember(inputKey) { mutableStateOf(initialValue.take(maxLength)) }
     fun dismiss() { pin = ""; onDismiss() }
-    AlertDialog(
-        onDismissRequest = { dismiss() },
-        title = { Text(text = title) },
-        text = {
-            Column {
-                OutlinedTextField(
-                    value = pin,
-                    enabled = !busy,
-                    onValueChange = { if (it.length <= maxLength) pin = it },
-                    label = { Text(text = inputLabel) },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-                    visualTransformation = PasswordVisualTransformation()
-                )
-                SharedStatusMessage(error)
-                if (busy) Text(text = strings.saving)
-            }
+    SharedDialogFrame(
+        title = title,
+        onDismiss = { dismiss() },
+        confirmLabel = confirmLabel,
+        onConfirm = {
+            val submitted = pin
+            pin = ""
+            onSubmit(submitted)
         },
-        confirmButton = {
-            ForestTextAction(text = confirmLabel, enabled = !busy && pin.isNotEmpty(), onClick = {
-                val submitted = pin
-                pin = ""
-                onSubmit(submitted)
-            })
-        },
-        dismissButton = { ForestTextAction(text = dismissLabel, onClick = { dismiss() }) }
+        confirmEnabled = !busy && pin.isNotEmpty(),
+        dismissLabel = dismissLabel,
+        message = error,
+        content = {
+            OutlinedTextField(
+                value = pin,
+                enabled = !busy,
+                onValueChange = { if (it.length <= maxLength) pin = it },
+                label = { Text(text = inputLabel) },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                visualTransformation = PasswordVisualTransformation()
+            )
+            if (busy) Text(text = strings.saving)
+        }
     )
 }

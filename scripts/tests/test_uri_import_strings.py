@@ -82,7 +82,7 @@ class UriImportDialogTest(unittest.TestCase):
     def test_the_prompt_has_no_visible_literal(self):
         text = DIALOG.read_text(encoding="utf-8")
         self.assertEqual([], LITERAL.findall(text))
-        self.assertIn("Text(text = strings.title)", text)
+        self.assertIn("title = strings.title,", text)
         self.assertIn("strings.cameraBusy else strings.readingImage", text)
         self.assertIn("strings.cameraFailed else strings.imageFailed", text)
 

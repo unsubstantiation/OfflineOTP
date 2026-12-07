@@ -1,9 +1,5 @@
 package com.fairuniversal.offlineotp.ui.vault
 
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -11,7 +7,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import com.fairuniversal.offlineotp.ui.portable.PortableInputBounds
 
@@ -50,14 +45,20 @@ fun HardwareOathDialog(
             onDismiss = { renaming = null; pin = "" })
         return
     }
-    AlertDialog(onDismissRequest = { pin = ""; onDismiss() }, title = { Text(text = strings.title) },
-        text = { Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+    SharedDialogFrame(
+        title = strings.title,
+        onDismiss = { pin = ""; onDismiss() },
+        confirmLabel = strings.readRefresh,
+        onConfirm = { submit(null) },
+        confirmEnabled = !busy,
+        dismissLabel = strings.close,
+        message = message,
+        content = {
             Text(text = strings.introNote)
             OutlinedTextField(value = pin, onValueChange = { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) pin = it }, enabled = !busy,
                 singleLine = true, label = { Text(text = strings.passwordField) }, visualTransformation = PasswordVisualTransformation())
             if (busy) Text(text = strings.waiting)
-            if (message != null) Text(text = message)
-            if (deleting == null) labels.forEachIndexed { index, label ->
+            labels.forEachIndexed { index, label ->
                 val currentCode = codes.getOrNull(index)
                 Text(text = label)
                 Text(text = currentCode ?: strings.hiddenOrExpired)
@@ -69,8 +70,8 @@ fun HardwareOathDialog(
                 if (onRename != null) ForestTextAction(strings.renameAccount, enabled = !busy, onClick = { renaming = index; pin = "" })
                 if (onDelete != null) ForestTextAction(strings.deleteAccount, enabled = !busy, onClick = { deleting = index; pin = "" })
             }
-        } }, confirmButton = { ForestTextAction(text = strings.readRefresh, enabled = !busy && deleting == null, onClick = { submit(null) }) },
-        dismissButton = { ForestTextAction(text = strings.close, onClick = { pin = ""; onDismiss() }) })
+        }
+    )
 }
 
 /** Same explicit, account-bound destructive confirmation on Android and desktop. */
@@ -81,23 +82,30 @@ fun HardwareOathDeleteDialog(inputKey: Any, label: String, busy: Boolean = false
     var accepting by remember(inputKey) { mutableStateOf(true) }
     var confirmation by remember(inputKey) { mutableStateOf("") }
     var pin by remember(inputKey) { mutableStateOf("") }
-    AlertDialog(onDismissRequest = { accepting = false; pin = ""; confirmation = ""; onDismiss() },
-        title = { Text(strings.deleteTitle) },
-        text = { Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+    fun dismiss() {
+        accepting = false; pin = ""; confirmation = ""; onDismiss()
+    }
+    SharedDialogFrame(
+        title = strings.deleteTitle,
+        onDismiss = { dismiss() },
+        confirmLabel = strings.deleteAction,
+        onConfirm = {
+            if (accepting && !busy && confirmation == "DELETE") {
+                accepting = false
+                val password = pin.toCharArray(); pin = ""; confirmation = ""; onConfirm(password)
+            }
+        },
+        confirmEnabled = !busy && confirmation == "DELETE",
+        dismissLabel = strings.cancel,
+        content = {
             Text(strings.deleteNote(label))
             OutlinedTextField(value = pin, onValueChange = { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) pin = it },
                 enabled = !busy, singleLine = true, label = { Text(strings.deletePasswordField) },
                 visualTransformation = PasswordVisualTransformation())
             OutlinedTextField(value = confirmation, onValueChange = { if (it.length <= 6) confirmation = it },
                 enabled = !busy, singleLine = true, label = { Text(strings.deleteConfirmField) })
-        } }, confirmButton = {
-            ForestTextAction(strings.deleteAction, enabled = !busy && confirmation == "DELETE", onClick = {
-                if (accepting && !busy && confirmation == "DELETE") {
-                    accepting = false
-                    val password = pin.toCharArray(); pin = ""; confirmation = ""; onConfirm(password)
-                }
-            })
-        }, dismissButton = { ForestTextAction(strings.cancel, onClick = { accepting = false; pin = ""; confirmation = ""; onDismiss() }) })
+        }
+    )
 }
 
 
@@ -110,8 +118,22 @@ fun HardwareOathRenameDialog(inputKey: Any, label: String, busy: Boolean = false
     var name by remember(inputKey) { mutableStateOf("") }
     var confirmation by remember(inputKey) { mutableStateOf("") }
     var pin by remember(inputKey) { mutableStateOf("") }
-    AlertDialog(onDismissRequest = { accepting = false; pin = ""; onDismiss() }, title = { Text(strings.renameTitle) },
-        text = { Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+    fun dismiss() {
+        accepting = false; pin = ""; onDismiss()
+    }
+    SharedDialogFrame(
+        title = strings.renameTitle,
+        onDismiss = { dismiss() },
+        confirmLabel = strings.renameAction,
+        onConfirm = {
+            if (accepting && !busy && name.isNotEmpty() && confirmation == "RENAME") {
+                accepting = false
+                val password = pin.toCharArray(); pin = ""; confirmation = ""; onConfirm(password, issuer, name)
+            }
+        },
+        confirmEnabled = !busy && name.isNotEmpty() && confirmation == "RENAME",
+        dismissLabel = strings.cancel,
+        content = {
             Text(strings.renameNote(label))
             OutlinedTextField(value = issuer, onValueChange = { if (it.length <= 64) issuer = it }, enabled = !busy,
                 singleLine = true, label = { Text(strings.newIssuerField) })
@@ -122,12 +144,6 @@ fun HardwareOathRenameDialog(inputKey: Any, label: String, busy: Boolean = false
                 visualTransformation = PasswordVisualTransformation())
             OutlinedTextField(value = confirmation, onValueChange = { if (it.length <= 6) confirmation = it }, enabled = !busy,
                 singleLine = true, label = { Text(strings.renameConfirmField) })
-        } }, confirmButton = {
-            ForestTextAction(strings.renameAction, enabled = !busy && name.isNotEmpty() && confirmation == "RENAME", onClick = {
-                if (accepting && !busy && name.isNotEmpty() && confirmation == "RENAME") {
-                    accepting = false
-                    val password = pin.toCharArray(); pin = ""; confirmation = ""; onConfirm(password, issuer, name)
-                }
-            })
-        }, dismissButton = { ForestTextAction(strings.cancel, onClick = { accepting = false; pin = ""; onDismiss() }) })
+        }
+    )
 }

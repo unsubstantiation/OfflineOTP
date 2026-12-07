@@ -1291,11 +1291,19 @@ class PreferencesExportComposeView(
     }
 }
 
-/** Visible Android backup page; the activity publishes only non-secret presentation values. */
-class BackupOverviewComposeView(
+/**
+ * The Android page for a whole-screen surface: settings and backups.
+ *
+ * Both activities mount this one view. They differ in the rows the contract's page body gives them
+ * and in the actions those rows dispatch, not in how a page is built: the frame, the Back row, the
+ * rows, the warning line and the notice are `SharedVaultToolsScreen`'s, the same composable the
+ * desktop draws in its frame and the iPhone in its composition. The activity publishes only
+ * non-secret presentation values.
+ */
+class VaultPageComposeView(
     context: android.content.Context,
-    private val navigation: SharedNavigationStrings,
-    private val onSelectTool: (String) -> Unit
+    private val onSelectTool: (String) -> Unit,
+    private val navigation: SharedNavigationStrings = SharedNavigationStrings()
 ) : AbstractComposeView(context) {
     var onBack: (() -> Unit)? = null
     fun navigateBack() { if (!closed && !busy) onBack?.invoke() }
@@ -1306,13 +1314,6 @@ class BackupOverviewComposeView(
     private var busy by mutableStateOf(false)
     private var notice by mutableStateOf("")
     private var noticeRevision by mutableStateOf(0L)
-    fun showNotice(message: String): Long {
-        if (!closed) { noticeRevision++; notice = message }
-        return noticeRevision
-    }
-    fun dismissNotice(revision: Long) {
-        if (!closed && revision == noticeRevision) notice = ""
-    }
     private var closed = false
 
     init {
@@ -1320,8 +1321,18 @@ class BackupOverviewComposeView(
         isSaveEnabled = false
     }
 
+    fun showNotice(message: String): Long {
+        if (!closed) { noticeRevision++; notice = message }
+        return noticeRevision
+    }
+
+    fun dismissNotice(revision: Long) {
+        if (!closed && revision == noticeRevision) { notice = ""; noticeRevision++ }
+    }
+
     fun render(title: String, description: String,
-               groups: List<com.fairuniversal.offlineotp.ui.portable.PortableToolGroup>, warning: String, busy: Boolean) {
+               groups: List<com.fairuniversal.offlineotp.ui.portable.PortableToolGroup>,
+               warning: String = "", busy: Boolean) {
         if (closed) return
         this.title = title
         this.description = description
@@ -1335,6 +1346,7 @@ class BackupOverviewComposeView(
         onSelectTool(key)
     }
 
+    /** Detach from the activity: a closed page must not keep a row or a notice alive. */
     fun clear(message: String = "") {
         closed = true
         notice = ""
@@ -1351,7 +1363,8 @@ class BackupOverviewComposeView(
         ForestTheme {
             val revision = noticeRevision
             com.fairuniversal.offlineotp.ui.vault.SharedFeedbackPage(notice, { dismissNotice(revision) }) {
-                com.fairuniversal.offlineotp.ui.vault.SharedBackupScreen(
+                // The shared page owns its frame, including Back, so the host only supplies it.
+                com.fairuniversal.offlineotp.ui.vault.SharedVaultToolsScreen(
                     title, description, groups, warning, busy, ::selectTool,
                     onBack = onBack?.let { { navigateBack() } }, navigation = navigation
                 )
@@ -1467,64 +1480,6 @@ class HardwareUnlockComposeView(
     }
 }
 
-/** Android settings page bridge; feedback and visible controls use common Compose presentation. */
-class SettingsOverviewComposeView(
-    context: android.content.Context,
-    private val onSelectTool: (String) -> Unit,
-    private val navigation: SharedNavigationStrings
-) : AbstractComposeView(context) {
-    var onBack: (() -> Unit)? = null
-    fun navigateBack() { if (!closed && !busy) onBack?.invoke() }
-    private var notice by mutableStateOf("")
-    private var noticeRevision by mutableStateOf(0L)
-    fun showNotice(message: String): Long {
-        if (closed) return noticeRevision
-        noticeRevision++
-        notice = message
-        return noticeRevision
-    }
-    fun dismissNotice(revision: Long) { if (!closed && revision == noticeRevision) { notice = ""; noticeRevision++ } }
-    private var title by mutableStateOf("")
-    private var description by mutableStateOf("")
-    private var groups by mutableStateOf(emptyList<com.fairuniversal.offlineotp.ui.portable.PortableToolGroup>())
-    private var busy by mutableStateOf(false)
-    private var closed = false
-
-    init {
-        setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
-        isSaveEnabled = false
-    }
-
-    fun render(title: String, description: String,
-               groups: List<com.fairuniversal.offlineotp.ui.portable.PortableToolGroup>, busy: Boolean) {
-        if (closed) return
-        this.title = title
-        this.description = description
-        this.groups = groups
-        this.busy = busy
-    }
-
-    fun selectTool(key: String) {
-        if (closed || busy || groups.flatMap { it.items }.none { it.key == key && it.enabled && it.interactive }) return
-        onSelectTool(key)
-    }
-
-    fun close() { closed = true; groups = emptyList(); notice = ""; noticeRevision++ }
-
-    @Composable
-    override fun Content() {
-        ForestTheme {
-            val revision = noticeRevision
-            com.fairuniversal.offlineotp.ui.vault.SharedFeedbackPage(notice, { dismissNotice(revision) }) {
-                // The shared body owns the page frame, including Back, so the host only supplies it.
-                com.fairuniversal.offlineotp.ui.vault.SharedVaultToolsScreen(
-                    title, description, groups, "", busy, ::selectTool,
-                    onBack = onBack?.let { { navigateBack() } }, navigation = navigation
-                )
-            }
-        }
-    }
-}
 
 /** Platform-neutral single-choice preference form with a single-use host callback. */
 class SingleChoiceSelectionComposeView(

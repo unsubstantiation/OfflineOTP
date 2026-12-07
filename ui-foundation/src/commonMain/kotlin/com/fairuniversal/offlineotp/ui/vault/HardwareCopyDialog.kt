@@ -1,12 +1,8 @@
 package com.fairuniversal.offlineotp.ui.vault
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -52,8 +48,19 @@ fun HardwareCopyDialog(
 ) {
     var pin by remember(inputKey) { mutableStateOf("") }
     var requireTouch by remember(inputKey, selected) { mutableStateOf(initialRequireTouch) }
-    AlertDialog(onDismissRequest = { pin = ""; onDismiss() }, title = { Text(text = strings.title) },
-        text = { Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+    SharedDialogFrame(
+        title = strings.title,
+        onDismiss = { pin = ""; onDismiss() },
+        confirmLabel = if (confirming) confirmLabel ?: strings.confirm else null,
+        onConfirm = if (confirming) {
+            {
+                val value = pin.toCharArray(); pin = ""
+                if (onSubmitWithTouch != null) onSubmitWithTouch(value, requireTouch) else onSubmit(value)
+            }
+        } else null,
+        dismissLabel = dismissLabel ?: strings.dismiss,
+        message = message,
+        content = {
             if (selecting) {
                 Text(text = strings.chooseNote)
                 if (labels.isEmpty()) Text(text = strings.empty)
@@ -73,11 +80,6 @@ fun HardwareCopyDialog(
                 if (confirming) OutlinedTextField(value = pin, onValueChange = { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) pin = it },
                     singleLine = true, label = { Text(text = strings.passwordLabel) }, visualTransformation = PasswordVisualTransformation())
             }
-            if (message != null) Text(text = message)
-        } }, confirmButton = {
-            if (confirming) ForestTextAction(text = confirmLabel ?: strings.confirm, onClick = {
-                val value = pin.toCharArray(); pin = ""
-                if (onSubmitWithTouch != null) onSubmitWithTouch(value, requireTouch) else onSubmit(value)
-            })
-        }, dismissButton = { ForestTextAction(text = dismissLabel ?: strings.dismiss, onClick = { pin = ""; onDismiss() }) })
+        }
+    )
 }

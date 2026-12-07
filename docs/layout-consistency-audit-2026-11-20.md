@@ -20,8 +20,8 @@ check.
 | --- | --- | --- | --- | --- |
 | Unlocked vault | `VaultComposeView` (`ui/src/androidMain/.../vault/VaultComposeView.kt`, 520) mounted into `R.id.cardList` of `activity_main.xml`, inside a native shell that is hidden at runtime (see F1) | `VaultContent` (`ComposeMain.kt`) → `VaultScreen.kt` (`ui/src/jvmHostMain`, 122) | `PortableVaultScreen` (`ui-foundation/src/commonMain`, 266) via `PortableVaultViewController` (1205) | Yes in parts: both pages compose the same `SharedVault*` components (`SharedVaultComponents.kt`, 608). Two hand-written page compositions (F8). |
 | Add / edit entry | `VaultComposeView.showEntryEditor` | `ManualEntryDialog.kt` adapter | `SharedManualEntryDialog` | Yes — one form (`SharedManualEntryDialog`), Android reaches it through the vault host. |
-| Settings | `SettingsActivity` (1908) mounting `SettingsOverviewComposeView` as its whole content — no layout, no app bar | `VaultSecondaryScreen` → `VaultSecondaryPage.SETTINGS` | `PortableSurfaceDialog` page from `PortableSurfaceCatalog` | Body shared; iOS still frames it as a dialog (F2). |
-| Backups / import-export | `BackupActivity` (882) mounting `BackupOverviewComposeView` as its whole content | `VaultSecondaryScreen` → `VaultSecondaryPage.BACKUPS` | `PortableSurfaceDialog` page | Body shared; iOS still frames it as a dialog (F2). |
+| Settings | `SettingsActivity` mounting `VaultPageComposeView` as its whole content — no layout, no app bar | `VaultSecondaryScreen` → `VaultSecondaryPage.SETTINGS` | `SharedVaultToolsScreen` in the iOS composition, page and Back included (F27) | **Yes** — one page composable, one Android adapter, one iOS composition (F27). |
+| Backups / import-export | `BackupActivity` mounting `VaultPageComposeView` as its whole content | `VaultSecondaryScreen` → `VaultSecondaryPage.BACKUPS` | `SharedVaultToolsScreen`, the same page | **Yes** — the same view and the same composable as settings (F27). |
 | Unlock | `AuthenticateActivity` (436) inflating `content_authenticate.xml` (79) for the native field it moves into the shared screen's slot | `DesktopUnlockContent` → `SharedUnlockScreen` (164) | `SharedUnlockScreen` | **No** (F4). |
 | About | `AboutActivity` → `AboutScreenComposeView` → `SharedAboutScreen` (shared frame + `AboutContent`) | `AboutDialog` | `AboutDialog` (two call sites) | Frame differs (F5). |
 | Hardware keys | `HardwareKeyActivity` (536) / `HardwareUnlockActivity`, dialogs from `ComposeDialogViews.kt` (1969) | `HardwareEnrollmentDialog`, `HardwareUnlockDialog`, `HardwareCopyDialog` | `HardwareTransportDialog` | Partly (F9). |
@@ -101,9 +101,13 @@ last layout in the app with a native app bar. Insets do not move: `ThemedActivit
 through `ActivityContentInsets`, which the old `fitsSystemWindows` root was fighting.
 
 What that leaves in F2 is the *container*, not the frame: Android still starts a second activity for
-each page, and iOS still presents the same rows as a dialog. Folding the two activities into
-`MainActivity`'s frame is step 4's remainder; the hardware page (F22) and About (F23) are the
-precedents.
+each page. Folding the two activities into `MainActivity`'s frame is step 4's remainder; the hardware
+page (F22) and About (F23) are the precedents.
+
+The *frame* half of F2 is closed by F27: the iPhone no longer presents these rows as a sheet — it draws
+`SharedVaultToolsScreen`, the composable Android and the desktop draw, with the same Back row — and the
+two Android views are one `VaultPageComposeView`. What is left is Android's second activity, which is a
+container decision, not a difference in what a page looks like.
 
 ### F3 — Four settings/backup catalogues, three vocabularies
 
@@ -804,3 +808,149 @@ type scale and corner scale".
 *Still open, deliberately:* the unlock screen's filled button keeps `surfaceVariant`/`textPrimary`
 rather than a `primary`/`onPrimary` fill — that is a hierarchy decision, not a theme gap, and changing
 it would restyle the only primary control on the lock screen.
+
+## F25 — One row list and one page frame (2026-11-20)
+
+The settings, backups, tools and hardware surfaces had converged on one *catalogue* and still had
+two *renderers*. Android and the desktop ran `SharedVaultToolGroups` over `PortableToolGroup`s;
+the iPhone ran its own `PortableRowView` over `PortableRow`s inside `PortableSurfaceDialog`. The same
+concept — a row with a label, a detail line and a value — was drawn twice with different numbers, and
+each renderer knew only its own contract:
+
+| | `SharedVaultToolGroups` (A/D) | `PortableRowView` (iOS) |
+| --- | --- | --- |
+| Row spacing | 8 dp between every row, 2 dp after a group | none between rows, 10 dp between sections, 4 dp under a header |
+| A row with no detail | `ForestTextAction` | full-width row |
+| Toggle / inline field | **not drawable** | checkbox / `OutlinedTextField` |
+| Status message | `SharedStatusMessage` (live region) | plain `Text` in warning colour |
+
+So a page and a sheet could not show the same list, and a row kind the iPhone had could not appear on
+a page at all. Both are now projections onto one row list in
+`ui-foundation/commonMain/.../vault/SharedSurfaceRows.kt`:
+
+- `SurfaceRow` is the row; `SurfaceRowKind` is `ACTION`, `INFO`, `TOGGLE` or `FIELD`, so every kind
+  the iPhone drew still exists — and the pages gained toggles and inline fields instead of losing the
+  iPhone's. `PortableToolItem.asSurfaceRow()` and `PortableRow.asSurfaceRow()` are the only two
+  translations, one per contract, and neither contract changed.
+- `SharedSurfaceBody` draws a list of `SurfaceSection`s and nothing else draws a row:
+  `SharedVaultToolGroups`, `SharedVaultToolsScreen`, `SharedHardwareKeysScreen` and
+  `PortableSurfaceDialog` all route through it. A row is active only when the page is and the row is
+  (`val active = enabled && row.enabled`), for every kind.
+- `SharedSurfacePage` is the page frame: navigation, `backgroundDeep`, 16 dp inset, 12 dp spacing,
+  title, prose, one page-owned control (`fields`), progress, then the body. The tools/settings/backups
+  page and the hardware page each spelled that column out before; the hardware page keeps its PIN
+  field in the `fields` slot.
+- `SurfaceRowMetrics`, `PAGE_INSET_DP` and `PAGE_SPACING_DP` name the numbers, so a guard compares
+  them instead of trusting two files.
+
+The numbers are the deliberate part: rows are 2 dp apart with 4 dp of their own padding (was 8 dp
+between everything), a section title sits 4 dp above its rows and sections are 12 dp apart (was 8 dp
+flat) — the same on a page and in a sheet.
+
+Two files also joined the Kotlin gate. `PortableVaultScreen.kt` (the iPhone's vault page) and
+`AutomaticBackupDialog.kt` were excluded from `scripts/kotlin-sandbox/run.sh` with the reason "reads
+types from `:ui-model`, which `ui-foundation` may not depend on". Neither imports `:ui-model` —
+`portableCardContent` and `PortableAutomaticBackupPolicy` are both in `ui-contract` — so both compile
+in the sandbox and the exclusion list is now empty. The iPhone's vault page and that dialog were the
+only shared surfaces nothing type-checked.
+
+Guarded by `scripts/tests/test_shared_surface_rows.py` (the row list draws every kind; no page or
+dialog draws its own rows, frame or `n.dp` spacing; every page/dialog goes through the shared body;
+both files are in the sandbox list) and the sandbox check "every settings row is one row, whichever
+contract it came from".
+
+*Still open, and unchanged by this slice:* the **frame**. Android still starts a second activity for
+the settings and backups pages, and the iPhone still presents the settings page as a sheet
+(`SharedVaultToolsDialog`) while Android and the desktop show it as a page. The rows and the body are
+now identical in both frames, so that is a navigation change rather than a layout one: give
+`SharedSurfacePage` an `onBack` on the iPhone and retire the two activities in favour of a page in
+`MainActivity`'s frame. Neither needs a second renderer, which was the point of this one.
+
+## F26 — One dialog frame (2026-11-20)
+
+The row list and the page frame agreed in the previous slice; the layer under them did not. Forty-seven
+shared files opened fifty-one `AlertDialog`s, and every one of them spelled out the same three parts
+with its own answers:
+
+| Part | What the fifty-one sites did |
+|---|---|
+| Body | 22 wrapped it in `ScrollableDialogBody`; 4 capped its height themselves; the rest had **no scroll at all**, so a long warning on a small window was simply cut off |
+| Status | one `SharedStatusMessage` line in most, an inline `Text` in some, `Text(…, color = warning)` in others, and two dialogs drew the same failure twice |
+| Actions | 58 `ForestTextAction`s in the confirm/dismiss slots, but 14 `TextButton`s in 4 files (`AboutDialog`, `HardwareUnlockDialog`, `HardwareEnrollmentDialog`, `NewVaultRestoreDialog`), a `Column` of actions in `SharedEmailDetailsDialog` where the frame has room for one, and the busy gate written three ways: `enabled = !busy`, `enabled = !busy && valid`, and nothing at all |
+
+The visible result was that the same operation looked different on the same build depending on which
+dialog ran it: a restore dialog disabled its Cancel while busy, the hardware unlock dialog kept it
+(either is defensible, but a user cannot learn both from one app), the iPhone's transport dialog used
+Material's small text button while the neighbouring prompt used the app's action row, and a dialog with
+three paragraphs of warning had no way to reach the third.
+
+`SharedDialogFrame` in `ui-foundation/commonMain/.../ui/vault/DialogComponents.kt` is the one frame:
+
+- title in `ForestType.title`/`textPrimary`, body always inside `heightIn(max = DIALOG_MAX_HEIGHT_DP)`
+  and `verticalScroll`, status always `SharedStatusMessage` inside the frame, then one action row;
+- `confirmLabel`/`onConfirm` and `dismissLabel`/`onDismiss` are the only two slots, in that order, and
+  both are `ForestTextAction`;
+- **the gates are separate**: `confirmEnabled` stops the commit while a long operation runs, and
+  `dismissEnabled` is what a busy dialog uses to keep its escape hatch. The old single `enabled` flag
+  could not say that, which is why four dialogs ignored `busy` for dismissal and one disabled Cancel.
+
+Everything that is not chrome stays in `content`: the QR matrix, the camera-preview placeholder, the
+thumbnail grid, the artwork picker that swaps into a form's body, the format pickers, and every field.
+`BusyProgressDialog` loses its confirm slot entirely, `PortableSurfaceDialog` and
+`SharedVaultToolsDialog` lose their own bounded column, and `AboutContent`'s two `TextButton`s became
+`ForestTextAction`s, so About reaches the same action row whether it is a page or a window.
+
+`ScrollableDialogBody` had one caller left in the end — the frame — so it is gone rather than kept as a
+second way to scroll a dialog badly.
+
+Guarded by `scripts/tests/test_shared_dialog_frame.py`: no shared file outside `DialogComponents.kt`
+may call `AlertDialog`, no shared dialog may use Material's `TextButton`, every `*Dialog.kt` with an
+`onDismiss` callback must draw the frame (or be a router that hands off to another shared dialog),
+nothing may pass the removed single `enabled` flag, and nothing outside the components file may
+hand-roll `ScrollableDialogBody`. Dialogs that keep their own busy wording still say so through the
+frame's `confirmLabel`/`dismissLabel` — `NewVaultRestoreDialog` renamed its Cancel to "Restoring…"
+before and still does.
+
+*Still open, and unchanged by this slice:* the F25 note. Android still starts a second activity for the
+settings and backups pages; the dialog layer under those pages is now one frame, so what remains there
+is the container, not the layout. The iPhone's sheet for those pages is gone (F27). The theme finding
+below (light theme reads as dark) is also untouched.
+
+## F27 — Settings and backups are one page on every build (2026-11-20)
+
+F25 gave the page a shared frame and F26 gave the dialogs a shared frame, which left the one surface
+that had never been shared: the *navigation*. Settings and backups were three renderings of one screen.
+
+* Android: `SettingsActivity` and `BackupActivity`, each mounting its own `AbstractComposeView`
+  (`SettingsOverviewComposeView`, `BackupOverviewComposeView`) as its entire content. The two views were
+  the same class twice — same fields, same notice revision, same `selectTool` guard — differing only in
+  which shared composable they called and whether they had a `warning` slot.
+* iOS: the same sections presented as a **sheet**, `SharedVaultToolsDialog`, with the host converting
+  `PortableSection`/`PortableRow` into the page's `PortableToolGroup`/`PortableToolItem` by hand and
+  spelling the page's description with its own Kotlin literal.
+* Desktop: `SharedVaultToolsScreen` inside its own frame — the one build that already drew the page.
+
+Now there is one page. The iPhone's presentation keeps two slots, `page` and `dialog`:
+
+* a surface whose key is in `PAGE_SURFACE_KEYS` (`settings`, `backups`) becomes the page and clears any
+  dialog over it;
+* anything else is a dialog and leaves the page in place;
+* a null surface with a dialog open closes the dialog and leaves the page — which is what a sheet could
+  not express, and what Android and the desktop already did: dismiss About from settings and you are
+  back on settings;
+* a null surface with no dialog open closes the page, which is the page's Back row.
+
+The composition draws the page and the dialog in one `Box`, each with its own epoch guard, and a refused
+action writes its message into the surface that asked. The host now supplies only the actions: the rows
+come from `PortableSurfaceState.asToolGroups()` and the description sentence from
+`sharedToolsDescription(key)`, both in `ui-foundation`.
+
+Android keeps its second activity — that is a container decision (F2, step 4) — but the page itself is
+`VaultPageComposeView` for both, so "how a page is built" exists once there too. `SharedBackupScreen`,
+the alias the backup view called, had no callers left and is gone; the file holding the page is
+`SharedVaultToolsScreen.kt`, its own name.
+
+Guarded by `scripts/tests/test_shared_page_navigation.py`: the iOS host draws `SharedVaultToolsScreen`
+and not the sheet for these keys, both Android activities mount the one view, the two slots and their
+epoch guards exist, the "dialog closes back onto the page" rule is still in `updateSurface`, and the
+host neither converts the rows nor spells the description itself.

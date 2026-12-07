@@ -103,7 +103,9 @@ fun SharedVaultDraggedItemBox(
 fun SharedPageNavigation(onBack: (() -> Unit)?, enabled: Boolean = true,
                          strings: SharedNavigationStrings = SharedNavigationStrings(),
                          content: @Composable () -> Unit) {
-    Column(Modifier.fillMaxSize()) {
+    // A page is a whole screen, so the frame paints it: the iPhone composes its pages over the vault
+    // and the navigation row has to cover it just as the body below already does.
+    Column(Modifier.fillMaxSize().background(ForestPalette.backgroundDeep)) {
         onBack?.let { ForestTextAction(text = strings.back, onClick = it, enabled = enabled) }
         Box(Modifier.weight(1f)) { content() }
     }

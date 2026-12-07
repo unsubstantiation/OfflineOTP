@@ -104,9 +104,15 @@ class UiFeatureReachabilityTest(unittest.TestCase):
         # One body, one frame: the shared composable draws the page and its Back on every host.
         views = (ROOT / 'ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt').read_text()
         self.assertNotIn('SharedPageNavigation(', views)
-        self.assertEqual(2, views.count('onBack = onBack?.let { { navigateBack() } }, navigation = navigation'))
-        body = (ROOT / 'ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedBackupScreen.kt').read_text()
-        self.assertIn('SharedPageNavigation(onBack = onBack, strings = navigation)', body)
+        # One view mounts the page for both activities, so the shared Back is wired once.
+        self.assertEqual(1, views.count('onBack = onBack?.let { { navigateBack() } }, navigation = navigation'))
+        self.assertNotIn('class SettingsOverviewComposeView(', views)
+        self.assertNotIn('class BackupOverviewComposeView(', views)
+        body = (ROOT / 'ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedVaultToolsScreen.kt').read_text()
+        # The page is the shared frame; the navigation lives in it, once, for every page.
+        self.assertIn('SharedSurfacePage(', body)
+        frame = (ROOT / 'ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedSurfaceRows.kt').read_text()
+        self.assertIn('SharedPageNavigation(onBack = onBack, strings = navigation)', frame)
         # About is one composable on all three builds; only the shell around it differs.
         about = (ROOT / 'ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/AboutDialog.kt').read_text()
         self.assertIn('fun AboutContent(', about)
@@ -151,8 +157,8 @@ class UiFeatureReachabilityTest(unittest.TestCase):
             self.assertIn(key, swift_cases(host.split('private func surfaceAction(', 1)[1]))
 
     def test_informational_tools_show_details_without_becoming_buttons(self):
-        renderer = (FOUNDATION / 'SharedVaultToolsDialog.kt').read_text()
-        info = renderer.split('if (!item.interactive)', 1)[1].split('} else if', 1)[0]
-        for value in ('item.label', 'item.detail', 'item.value'):
+        renderer = (FOUNDATION / 'SharedSurfaceRows.kt').read_text()
+        info = renderer.split('SurfaceRowKind.INFO -> Column(', 1)[1].split('SurfaceRowKind.TOGGLE', 1)[0]
+        for value in ('row.title', 'row.detail', 'row.value'):
             self.assertIn('text = ' + value, info)
-        self.assertNotIn('onSelectTool(', info)
+        self.assertNotIn('onAction(', info)

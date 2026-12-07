@@ -1,6 +1,5 @@
 package com.fairuniversal.offlineotp.ui.vault
 
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,8 +23,18 @@ fun UriImportDialog(inputKey: Any, message: String?, collecting: Boolean,
     var uri by remember(inputKey) { mutableStateOf("") }
     var allowAdditional by remember(inputKey) { mutableStateOf(false) }
     fun dismiss() { uri = ""; onDismiss() }
-    AlertDialog(onDismissRequest = { dismiss() }, title = { Text(text = strings.title) },
-        text = { ScrollableDialogBody {
+    SharedDialogFrame(
+        title = strings.title,
+        onDismiss = { dismiss() },
+        confirmLabel = strings.importAction,
+        onConfirm = {
+            if (imageReady) { uri = ""; onImportImage(allowAdditional) }
+            else { val submitted = uri; uri = ""; onSubmit(submitted, allowAdditional) }
+        },
+        confirmEnabled = !imageBusy && (imageReady || uri.isNotBlank()),
+        dismissLabel = strings.closeCancelBatch,
+        message = if (imageFailed) (if (cameraInput) strings.cameraFailed else strings.imageFailed) else null,
+        content = {
             Text(text = strings.note)
             onScanCamera?.let { scan -> ForestTextAction(text = strings.scanCamera, enabled = !imageBusy,
                 onClick = { uri = ""; scan() }) }
@@ -36,17 +45,12 @@ fun UriImportDialog(inputKey: Any, message: String?, collecting: Boolean,
                 Text(text = strings.imageReadyNote)
                 ForestTextAction(text = strings.discardImage, onClick = onDiscardImage)
             }
-            if (imageFailed) SharedStatusMessage(if (cameraInput) strings.cameraFailed else strings.imageFailed)
             OutlinedTextField(value = uri, enabled = !imageBusy && !imageReady, onValueChange = { if (it.length <= PortableInputBounds.MAX_URI_CHARS) uri = it },
                 label = { Text(text = strings.uriField) }, visualTransformation = PasswordVisualTransformation())
             ForestTextAction(text = if (allowAdditional) strings.allowAdditional else strings.excludeAdditional,
                 enabled = !collecting, onClick = { allowAdditional = !allowAdditional })
             if (collecting) Text(text = strings.collectingNote)
             if (message != null) Text(text = message)
-        } },
-        confirmButton = { ForestTextAction(text = strings.importAction, enabled = !imageBusy && (imageReady || uri.isNotBlank()), onClick = {
-            if (imageReady) { uri = ""; onImportImage(allowAdditional) }
-            else { val submitted = uri; uri = ""; onSubmit(submitted, allowAdditional) }
-        }) },
-        dismissButton = { ForestTextAction(text = strings.closeCancelBatch, onClick = { dismiss() }) })
+        }
+    )
 }

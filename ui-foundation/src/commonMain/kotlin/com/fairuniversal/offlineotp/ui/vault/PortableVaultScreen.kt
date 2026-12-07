@@ -5,26 +5,12 @@ import androidx.compose.ui.Modifier
 import com.fairuniversal.offlineotp.ui.portable.PortableCardCommands
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.unit.dp
 import com.fairuniversal.offlineotp.ui.portable.*
 import com.fairuniversal.offlineotp.ui.theme.ForestPalette
 import com.fairuniversal.offlineotp.ui.theme.ForestType
@@ -162,8 +148,10 @@ fun PortableVaultScreen(
 }
 
 /**
- * One renderer for remaining portable row-based dialogs (such as encrypted backup sheets); the host
- * validates every change and action.
+ * One renderer for the portable row-based surfaces (restore, exports, preferences, hardware): the
+ * same body, and therefore the same rows, that the pages draw.
+ *
+ * A host validates every change and action; nothing here decides anything.
  */
 @Composable
 fun PortableSurfaceDialog(
@@ -172,81 +160,25 @@ fun PortableSurfaceDialog(
     onAction: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(state.title, style = ForestType.title, color = ForestPalette.textPrimary) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                state.sections.forEach { section ->
-                    if (section.title.isNotEmpty()) {
-                        Text(section.title, style = ForestType.label, color = ForestPalette.accent)
-                        Spacer(Modifier.height(4.dp))
-                    }
-                    section.rows.forEach { row -> PortableRowView(row, onChange, onAction) }
-                    Spacer(Modifier.height(10.dp))
-                }
-                if (state.message.isNotEmpty()) {
-                    Text(state.message, style = ForestType.body, color = ForestPalette.warning)
-                }
-            }
-        },
-        confirmButton = {
-            if (state.showConfirm) ForestTextAction(
-                state.confirmLabel, enabled = !state.busy, onClick = { onAction(PortableCardCommands.CONFIRM) }
+    SharedDialogFrame(
+        title = state.title,
+        onDismiss = onDismiss,
+        confirmLabel = if (state.showConfirm) state.confirmLabel else null,
+        onConfirm = { onAction(PortableCardCommands.CONFIRM) },
+        confirmEnabled = !state.busy,
+        dismissLabel = state.dismissLabel,
+        // A busy surface keeps its cancel action, as it did before the frame.
+        dismissEnabled = !state.busy,
+        content = {
+            SharedSurfaceBody(
+                sections = state.sections.map { section ->
+                    SurfaceSection(section.title, section.rows.map { it.asSurfaceRow() })
+                },
+                enabled = !state.busy,
+                message = state.message,
+                onChange = onChange,
+                onAction = onAction
             )
-        },
-        dismissButton = {
-            ForestTextAction(state.dismissLabel, enabled = !state.busy, onClick = onDismiss)
         }
     )
-}
-
-@Composable
-private fun PortableRowView(
-    row: PortableRow,
-    onChange: (String, String) -> Unit,
-    onAction: (String) -> Unit
-) {
-    when (row.kind) {
-        PortableRow.KIND_INFO -> {
-            Text(row.title, style = ForestType.body, color = ForestPalette.textPrimary)
-            if (row.value.isNotEmpty()) {
-                Text(row.value, style = ForestType.label, color = ForestPalette.textSecondary)
-            }
-        }
-        PortableRow.KIND_TOGGLE -> Row(
-            Modifier.fillMaxWidth().clickable(row.enabled) { onAction(row.key) },
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(row.title, style = ForestType.body, color = ForestPalette.textPrimary,
-                modifier = Modifier.weight(1f))
-            Checkbox(checked = row.checked, onCheckedChange = null, enabled = row.enabled)
-        }
-        PortableRow.KIND_TEXT, PortableRow.KIND_SECURE -> OutlinedTextField(
-            value = row.value,
-            onValueChange = { onChange(row.key, it) },
-            modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
-            singleLine = true,
-            enabled = row.enabled,
-            label = { Text(row.title, style = ForestType.label) },
-            visualTransformation = if (row.kind == PortableRow.KIND_SECURE) PasswordVisualTransformation()
-                else androidx.compose.ui.text.input.VisualTransformation.None
-        )
-        else -> Row(
-            Modifier.fillMaxWidth().clickable(row.enabled) { onAction(row.key) },
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text(row.title, style = ForestType.body,
-                    color = if (row.enabled) ForestPalette.textPrimary else ForestPalette.textHint)
-                if (row.detail.isNotEmpty()) {
-                    Text(row.detail, style = ForestType.label, color = ForestPalette.textSecondary)
-                }
-            }
-            if (row.value.isNotEmpty()) {
-                Text(row.value, style = ForestType.label, color = ForestPalette.textSecondary)
-            }
-        }
-    }
 }

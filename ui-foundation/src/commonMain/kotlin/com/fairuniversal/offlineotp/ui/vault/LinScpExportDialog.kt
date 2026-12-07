@@ -1,15 +1,10 @@
 package com.fairuniversal.offlineotp.ui.vault
 
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import com.fairuniversal.offlineotp.ui.portable.PortableInputBounds
 
@@ -36,8 +31,18 @@ fun LinScpExportDialog(inputKey: Any, choices: List<String>, busy: Boolean, erro
     var password by remember(inputKey) { mutableStateOf("") }
     var confirmation by remember(inputKey) { mutableStateOf("") }
     fun dismiss() { password = ""; confirmation = ""; onDismiss() }
-    AlertDialog(onDismissRequest = { dismiss() }, title = { Text(strings.title) }, text = {
-        Column(Modifier.verticalScroll(rememberScrollState())) {
+    SharedDialogFrame(
+        title = strings.title,
+        onDismiss = { dismiss() },
+        confirmLabel = strings.exportAction,
+        onConfirm = {
+            val first = password; val second = confirmation; password = ""; confirmation = ""
+            onSubmit(selected, plainText, first, second)
+        },
+        confirmEnabled = !busy && selected.isNotEmpty() && (plainText || (password.isNotEmpty() && password == confirmation)),
+        dismissLabel = strings.cancel,
+        message = error,
+        content = {
             if (choices.isEmpty()) Text(strings.nothingToExport)
             LinScpChoices(choices, selected, !busy, strings = strings) { selected = it }
             Row {
@@ -52,11 +57,7 @@ fun LinScpExportDialog(inputKey: Any, choices: List<String>, busy: Boolean, erro
                 OutlinedTextField(value = confirmation, onValueChange = { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) confirmation = it }, enabled = !busy,
                     label = { Text(strings.confirmPasswordField) }, visualTransformation = PasswordVisualTransformation())
             }
-            SharedStatusMessage(error)
             if (busy) Text(strings.working)
         }
-    }, confirmButton = { ForestTextAction(strings.exportAction, enabled = !busy && selected.isNotEmpty() && (plainText || (password.isNotEmpty() && password == confirmation)), onClick = {
-        val first = password; val second = confirmation; password = ""; confirmation = ""
-        onSubmit(selected, plainText, first, second)
-    }) }, dismissButton = { ForestTextAction(strings.cancel, onClick = { dismiss() }) })
+    )
 }

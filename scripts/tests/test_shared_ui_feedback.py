@@ -122,8 +122,9 @@ class SharedUiFeedbackTest(unittest.TestCase):
     def test_backup_overview_is_visible_compose_with_shared_group_renderer(self):
         import xml.etree.ElementTree as ET
         backup = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/BackupActivity.kt").read_text()
-        self.assertIn("BackupOverviewComposeView(this, navigation = "
-                      "AndroidSharedNavigationStrings.of(this))", backup)
+        self.assertIn("VaultPageComposeView(this, { key ->\n"
+                      "            if (VaultSession.isCurrent(overviewGeneration)) dispatchBackupOverviewAction(key)\n"
+                      "        }, navigation = AndroidSharedNavigationStrings.of(this))", backup)
         self.assertIn("VaultSession.isCurrent(overviewGeneration)", backup)
         self.assertIn("setContentView(overview)", backup)
         self.assertIn("finally { publishBackupOverview() }", backup)
@@ -139,11 +140,14 @@ class SharedUiFeedbackTest(unittest.TestCase):
             self.assertNotIn(legacy, backup)
         self.assertIn("private var replaceExisting = false", backup)
         self.assertIn("outState.putBoolean(STATE_REPLACE_MODE, replaceExisting)", backup)
-        screen = (FOUNDATION / "SharedBackupScreen.kt").read_text()
+        screen = (FOUNDATION / "SharedVaultToolsScreen.kt").read_text()
         tools = (FOUNDATION / "SharedVaultToolsDialog.kt").read_text()
-        self.assertIn("SharedVaultToolGroups(", screen)
-        self.assertIn("SharedVaultToolGroups(groups, message, onSelectTool = onSelectTool)", tools)
-        self.assertIn("if (busy) LinearProgressIndicator()", screen)
+        rows = (FOUNDATION / "SharedSurfaceRows.kt").read_text()
+        # The overview is the shared page, and its groups are projected onto the one row list.
+        self.assertIn("SharedSurfacePage(", screen)
+        self.assertIn("SurfaceSection(group.title, group.items.map { it.asSurfaceRow() })", screen)
+        self.assertIn("SharedSurfaceBody(", tools)
+        self.assertIn("if (busy) LinearProgressIndicator()", rows)
 
     def test_hardware_management_is_visible_compose_and_clears_credentials(self):
         import xml.etree.ElementTree as ET
@@ -155,7 +159,10 @@ class SharedUiFeedbackTest(unittest.TestCase):
         self.assertNotIn("rememberSaveable", screen)
         self.assertIn('password = ""', screen)
         self.assertIn("submitted.fill", screen)
-        self.assertIn("SharedVaultToolGroups(", screen)
+        # The page frame is the shared one; the PIN field is the page's own slot inside it.
+        self.assertIn("SharedSurfacePage(", screen)
+        self.assertIn("fields = {", screen)
+        self.assertIn("SurfaceSection(group.title, group.items.map { it.asSurfaceRow() })", screen)
         activity = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/HardwareKeyActivity.kt").read_text()
         self.assertIn("HardwareKeysComposeView(this, ::dispatchHardwarePageAction)", activity)
         self.assertIn("!sessionReady() || deviceBusy || composeDialog != null || dialog != null", activity)
@@ -189,7 +196,7 @@ class SharedUiFeedbackTest(unittest.TestCase):
         import xml.etree.ElementTree as ET
         base = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities"
         settings = (base / "SettingsActivity.kt").read_text()
-        self.assertIn("SettingsOverviewComposeView(this, ::dispatchSettingsOverviewAction,\n"
+        self.assertIn("VaultPageComposeView(this, ::dispatchSettingsOverviewAction,\n"
                       "            navigation = AndroidSharedNavigationStrings.of(this))", settings)
         self.assertNotIn("PreferenceFragment", settings)
         self.assertNotIn("getFragmentManager()", settings)
@@ -199,19 +206,23 @@ class SharedUiFeedbackTest(unittest.TestCase):
         self.assertIn("VaultSession.getKey() === encryptionKey", settings)
         for dialog in ("CardDisplayComposeView", "AutoLockComposeView", "MultiChoiceSelectionComposeView"):
             self.assertIn(dialog + "(", settings)
-        self.assertIn("settingsOverview?.close()", settings)
+        self.assertIn("settingsOverview?.clear()", settings)
         self.assertIn("overviewPickerPending || settingsConfirmationPrompt != null", settings)
         self.assertFalse((ROOT / "app/src/main/res/layout/content_settings.xml").exists(),
                          "the settings page draws through the shared Compose body, not a layout")
         self.assertIn("setContentView(overview", settings)
         for gone in ("activity_container", "content_settings", "container_toolbar", "container_stub"):
             self.assertNotIn(gone, settings)
-        screen = (FOUNDATION / "SharedBackupScreen.kt").read_text()
+        screen = (FOUNDATION / "SharedVaultToolsScreen.kt").read_text()
         self.assertIn("fun SharedVaultToolsScreen(", screen)
         host = (ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt").read_text()
-        settings_host = host.split("class SettingsOverviewComposeView(", 1)[1]
-        self.assertIn("SharedVaultToolsScreen(", settings_host)
-        self.assertIn("if (closed || busy", settings_host)
+        page_host = host.split("class VaultPageComposeView(", 1)[1]
+        self.assertIn("SharedVaultToolsScreen(", page_host)
+        self.assertIn("if (closed || busy", page_host)
+        # One adapter serves both pages: the two near-identical Android views are one class, which
+        # is also what keeps the shared page the only thing either activity mounts.
+        self.assertNotIn("class SettingsOverviewComposeView(", host)
+        self.assertNotIn("class BackupOverviewComposeView(", host)
 
     def test_tap_preferences_use_shared_single_choice_with_guarded_typed_persistence(self):
         settings = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/SettingsActivity.kt").read_text()
@@ -238,7 +249,7 @@ class SharedUiFeedbackTest(unittest.TestCase):
             self.assertIn(marker, form)
         shared = (FOUNDATION / "MultiChoiceSelectionDialog.kt").read_text()
         self.assertIn("allowEmpty: Boolean = false", shared)
-        self.assertIn("enabled = !busy && (allowEmpty || selected.isNotEmpty())", shared)
+        self.assertIn("confirmEnabled = !busy && (allowEmpty || selected.isNotEmpty())", shared)
         adapter = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/AndroidPreferencesPort.kt").read_text()
         policy = adapter.split("fun Settings.applyScreenPrivacy", 1)[1].split("enum class AppearancePreference", 1)[0]
         for key in ("enable_screenshot", "hide_in_app_switcher", "relock_screen_off"):
@@ -550,14 +561,15 @@ class SharedUiFeedbackTest(unittest.TestCase):
         self.assertNotIn("UIButton", scanner)
         self.assertIn("scanner?.stopScanning()", scanner)
     def test_busy_shared_pages_disable_controls_as_well_as_guarding_hosts(self):
-        groups = (FOUNDATION / "SharedVaultToolsDialog.kt").read_text()
-        body = groups.split("fun SharedVaultToolGroups(", 1)[1]
-        self.assertIn("enabled: Boolean = true", body)
-        self.assertIn("enabled = enabled && item.enabled", body)
-        self.assertIn(".clickable(enabled && item.enabled)", body)
-        self.assertIn("if (enabled && item.enabled) onSelectTool(item.key)", body)
-        for page in ("SharedBackupScreen.kt", "SharedHardwareKeysScreen.kt"):
-            self.assertIn("enabled = !busy", (FOUNDATION / page).read_text())
+        rows = (FOUNDATION / "SharedSurfaceRows.kt").read_text()
+        # A row is active only when the page is and the row is; one statement, every kind of row.
+        self.assertIn("val active = enabled && row.enabled", rows)
+        self.assertIn(".clickable(active) { if (active) onAction(row.key) }", rows)
+        self.assertIn("if (active) onAction(row.key)", rows)
+        page = rows.split("fun SharedSurfacePage(", 1)[1].split("/** The inset", 1)[0]
+        self.assertIn("enabled = !busy", page)
+        for name in ("SharedVaultToolsScreen.kt", "SharedHardwareKeysScreen.kt"):
+            self.assertIn("busy = busy", (FOUNDATION / name).read_text(), name)
 
     def test_setup_shell_busy_and_completion_state_reaches_buttons(self):
         intro = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/IntroScreenActivity.kt").read_text()
@@ -814,23 +826,31 @@ class SharedUiFeedbackTest(unittest.TestCase):
         tools = (FOUNDATION / "SharedVaultToolsDialog.kt").read_text()
         self.assertIn("fun SharedStatusMessage(", tools)
         self.assertIn("liveRegion = LiveRegionMode.Polite", tools)
-        self.assertIn("SharedStatusMessage(message)", tools)
+        self.assertIn("SharedStatusMessage(message)", (FOUNDATION / "SharedSurfaceRows.kt").read_text())
         self.assertIn("if (!message.isNullOrEmpty())", tools)
+        # The frame's status slot is the one renderer; BiometricEnableDialog composes its two
+        # error sources into that slot instead of drawing a second line.
         for path, message in ((FOUNDATION / "BiometricEnableDialog.kt", "operationError ?: error"),
             (FOUNDATION.parent / "unlock/HardwareUnlockDialog.kt", "error")):
-            self.assertIn(f"SharedStatusMessage({message}", path.read_text())
+            self.assertIn(f"message = {message}", path.read_text())
         native = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/HardwareUnlockActivity.kt").read_text()
         self.assertNotIn("Toast.makeText", native)
         self.assertIn("unlockError = getString(R.string.hardware_failed)", native)
 
     def test_common_dialog_errors_use_one_status_renderer(self):
+        # The renderer is the frame's now; a dialog only decides which words reach it.
         names = ("TagsDialog", "SharedPasswordImportDialog", "SharedPasswordEntryDialog", "SharedEntryPinDialog",
             "SharedManualEntryDialog", "SharedEmailSettingsDialog", "SharedEmailPasswordDialog", "SharedEmailEditDialog",
             "SharedEmailAccountDialog", "SharedCardLayoutDialog", "PreferencesImportDialog", "PreferencesExportDialog",
             "PasswordChangeDialog", "LinScpImportDialog", "LinScpExportDialog",
             "EntryConfirmationDialog", "EncryptedRestoreDialog", "EmailImportDialog", "AutoLockDialog", "EncryptedExportDialog")
         for name in names:
-            self.assertIn("SharedStatusMessage(", (FOUNDATION / f"{name}.kt").read_text(), name)
+            body = (FOUNDATION / f"{name}.kt").read_text()
+            self.assertIn("SharedDialogFrame(", body, name)
+            self.assertIn("message =", body, name)
+        frame = (FOUNDATION / "DialogComponents.kt").read_text().split("fun SharedDialogFrame(", 1)[1]
+        self.assertIn("SharedStatusMessage(message)", frame)
+        self.assertIn("liveRegion", (FOUNDATION / "SharedVaultToolsDialog.kt").read_text())
 
     def test_backup_closing_failure_uses_allowlisted_destination_feedback(self):
         backup = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/BackupActivity.kt").read_text()

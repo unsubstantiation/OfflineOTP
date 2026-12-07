@@ -12,9 +12,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -59,9 +57,7 @@ fun AboutContent(
                 if (onVersionTap == null) {
                     Text(text = strings.versionLine(version), style = ForestType.label, color = ForestPalette.accent)
                 } else {
-                    TextButton(onClick = onVersionTap) {
-                        Text(text = strings.versionLine(version), style = ForestType.label, color = ForestPalette.accent)
-                    }
+                    ForestTextAction(text = strings.versionLine(version), onClick = onVersionTap)
                 }
                 Text(text = strings.buildTimeLine(strings.buildTimeValue), style = ForestType.label, color = ForestPalette.textSecondary)
                 Text(text = AboutInfo.copyright, style = ForestType.body, color = ForestPalette.textPrimary)
@@ -71,9 +67,7 @@ fun AboutContent(
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(text = strings.credits, style = ForestType.label, color = ForestPalette.accent)
                     }
-                    TextButton(onClick = { failedLink = if (onOpenLink(link.url)) null else link.url }) {
-                        Text(text = link.label, style = ForestType.label, color = ForestPalette.accent)
-                    }
+                    ForestTextAction(text = link.label, onClick = { failedLink = if (onOpenLink(link.url)) null else link.url })
                 }
                 failedLink?.let {
                     Text(
@@ -120,11 +114,12 @@ fun AboutDialog(
     libraries: List<PortableLibraryNotice> = PortableLibraryCatalog.bundled,
     strings: AboutStrings = AboutStrings()
 ) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(text = strings.title, style = ForestType.title, color = ForestPalette.textPrimary) },
-        text = { AboutContent(version = version, onOpenLink = onOpenLink, libraries = libraries, strings = strings) },
-        confirmButton = { ForestTextAction(text = strings.close, onClick = onDismiss) }
+    SharedDialogFrame(
+        title = strings.title,
+        onDismiss = onDismiss,
+        confirmLabel = strings.close,
+        onConfirm = onDismiss,
+        content = { AboutContent(version = version, onOpenLink = onOpenLink, libraries = libraries, strings = strings) }
     )
 }
 

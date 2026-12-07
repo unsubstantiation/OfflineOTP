@@ -60,18 +60,26 @@ fun SharedManualEntryDialog(
         input = PortableEntryDraft()
         onDismiss()
     }
-    AlertDialog(
-        onDismissRequest = { dismiss() },
-        title = { Text(text = if (editing) strings.editTitle else strings.addTitle) },
-        text = {
+    SharedDialogFrame(
+        title = if (editing) strings.editTitle else strings.addTitle,
+        onDismiss = { dismiss() },
+        confirmLabel = if (busy) strings.saving else strings.save,
+        onConfirm = {
+            val submitted = input
+            input = input.withoutSecrets()
+            onSubmit(submitted)
+        },
+        confirmEnabled = !busy && !pickingThumbnail,
+        dismissLabel = strings.cancel,
+        message = error ?: submitNotice,
+        content = {
             if (pickingThumbnail && artworkPicker != null) {
                 artworkPicker(
                     input.thumbnail,
                     { chosen -> input = input.copy(thumbnail = chosen); pickingThumbnail = false },
                     { pickingThumbnail = false }
                 )
-            } else Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                submitNotice?.let { Text(text = it) }
+            } else Column {
                 Text(text = strings.typeLine(if (input.kind == "SSH_KEY") strings.keysKind else input.kind))
                 if (editing) {
                     Text(text = strings.editingNote)
@@ -277,17 +285,8 @@ fun SharedManualEntryDialog(
                         )
                     }
                 }
-                SharedStatusMessage(error)
             }
-        },
-        confirmButton = {
-            ForestTextAction(text = if (busy) strings.saving else strings.save, enabled = !busy && !pickingThumbnail, onClick = {
-                val submitted = input
-                input = input.withoutSecrets()
-                onSubmit(submitted)
-            })
-        },
-        dismissButton = { ForestTextAction(text = strings.cancel, onClick = { dismiss() }) }
+        }
     )
     if (pickingThumbnail && artworkPicker == null && thumbnailNames.isNotEmpty()) {
         SharedThumbnailPickerDialog(

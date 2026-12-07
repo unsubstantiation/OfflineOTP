@@ -93,7 +93,7 @@ class PreferencesImportDialogTest(unittest.TestCase):
     def test_the_host_overrides_still_win(self):
         text = DIALOG.read_text(encoding="utf-8")
         self.assertIn("Text(text = applyDetail ?: strings.applyDetail)", text)
-        self.assertIn("SharedStatusMessage(failureText ?: strings.failureLine(platformName))", text)
+        self.assertIn("message = if (failed) failureText ?: strings.failureLine(platformName) else null", text)
 
     def test_the_prompt_takes_the_value_with_a_default(self):
         self.assertIn("strings: PreferencesImportStrings = PreferencesImportStrings()",

@@ -161,13 +161,8 @@ class Shapes(
     val extraLarge: Shape = androidx.compose.foundation.shape.RoundedCornerShape(0)
 )
 
-class TextSelectionColors(val handleColor: Color = Color.Unspecified, val backgroundColor: Color = Color.Unspecified)
-
 val LocalTextStyle: androidx.compose.runtime.ProvidableCompositionLocal<TextStyle> =
     androidx.compose.runtime.ProvidableCompositionLocal { TextStyle() }
-
-val LocalTextSelectionColors: androidx.compose.runtime.ProvidableCompositionLocal<TextSelectionColors> =
-    androidx.compose.runtime.ProvidableCompositionLocal { TextSelectionColors() }
 
 object MaterialTheme {
     val colorScheme: ColorScheme = ColorScheme()

@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,48 +32,44 @@ fun AutoLockDialog(
 ) {
     var selected by remember(inputKey) { mutableStateOf(currentSeconds) }
     var relockChecked by remember(inputKey) { mutableStateOf(relockOnBackground == true) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(text = strings.title) },
-        text = { ScrollableDialogBody {
-                Text(text = strings.note)
-                for (seconds in (options + currentSeconds).distinct()) {
-                    val label = strings.durationLabel(seconds)
-                    ForestTextAction(
-                        text = if (seconds == selected) strings.selectedOption(label) else label,
-                        onClick = { selected = seconds }
-                    )
-                }
-                if (relockOnBackground != null) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { relockChecked = !relockChecked }
-                            .padding(top = 8.dp, bottom = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Checkbox(
-                            checked = relockChecked,
-                            onCheckedChange = { relockChecked = it }
-                        )
-                        Text(text = relockOnBackgroundLabel ?: strings.relockOnBackground)
-                    }
-                }
-                if (failed) SharedStatusMessage(strings.saveFailed)
-            } },
-        confirmButton = {
-            ForestTextAction(
-                text = strings.save,
-                onClick = {
-                    if (onSaveWithBackground != null) {
-                        onSaveWithBackground(selected, relockChecked)
-                    } else {
-                        onSave(selected)
-                    }
-                }
-            )
+    SharedDialogFrame(
+        title = strings.title,
+        onDismiss = onDismiss,
+        dismissLabel = strings.cancel,
+        confirmLabel = strings.save,
+        onConfirm = {
+            if (onSaveWithBackground != null) {
+                onSaveWithBackground(selected, relockChecked)
+            } else {
+                onSave(selected)
+            }
         },
-        dismissButton = { ForestTextAction(text = strings.cancel, onClick = onDismiss) }
+        message = if (failed) strings.saveFailed else null,
+        content = {
+            Text(text = strings.note)
+            for (seconds in (options + currentSeconds).distinct()) {
+                val label = strings.durationLabel(seconds)
+                ForestTextAction(
+                    text = if (seconds == selected) strings.selectedOption(label) else label,
+                    onClick = { selected = seconds }
+                )
+            }
+            if (relockOnBackground != null) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { relockChecked = !relockChecked }
+                        .padding(top = 8.dp, bottom = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Checkbox(
+                        checked = relockChecked,
+                        onCheckedChange = { relockChecked = it }
+                    )
+                    Text(text = relockOnBackgroundLabel ?: strings.relockOnBackground)
+                }
+            }
+        }
     )
 }

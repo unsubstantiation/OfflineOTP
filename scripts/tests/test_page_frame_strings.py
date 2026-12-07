@@ -9,8 +9,8 @@ Two literals, both shapes this migration has met before:
   a `%1$d` / `%2$d` formatter and receives the step already one-based, because counting from zero is a property of
   the wizard, not of the language.
 
-Both values are wired on Android, where both screens actually render: `SettingsOverviewComposeView` and
-`BackupOverviewComposeView` take a `navigation` value, `SetupShellComposeView` takes `setup`, and the activities
+Both values are wired on Android, where both screens actually render: `VaultPageComposeView` — the one view
+settings and backups mount — takes a `navigation` value, `SetupShellComposeView` takes `setup`, and the activities
 resolve them from resources. The constructor parameter sits *before* the trailing lambda, because a trailing
 lambda can only bind to the last parameter — the first attempt put it after and the sandbox refused to compile.
 
@@ -53,15 +53,17 @@ class NavigationStringsTest(unittest.TestCase):
         self.assertEqual('val back: String = "Back"'.split(" = ")[1].strip('"'), res["compose_navigation_back"])
         self.assertIn("compose_navigation_back", NAV_MAPPER.read_text(encoding="utf-8"))
 
-    def test_both_android_pages_take_a_navigation_value(self):
+    def test_the_android_page_takes_a_navigation_value(self):
         hosts = HOST_VIEWS.read_text(encoding="utf-8")
-        for view in ("SettingsOverviewComposeView", "BackupOverviewComposeView"):
-            block = hosts[hosts.index("class %s(" % view):]
-            block = block[:block.index(") : AbstractComposeView(context)")]
-            self.assertIn("private val navigation: SharedNavigationStrings", block, view)
+        # One view for both pages, so one place to wire the host's words.
+        block = hosts[hosts.index("class VaultPageComposeView("):]
+        block = block[:block.index(") : AbstractComposeView(context)")]
+        self.assertIn("private val navigation: SharedNavigationStrings", block)
+        self.assertNotIn("class SettingsOverviewComposeView(", hosts)
+        self.assertNotIn("class BackupOverviewComposeView(", hosts)
         # The body owns the frame now, so each page hands it the host's words instead of drawing
         # the navigation itself.
-        self.assertEqual(3, hosts.count("navigation = navigation"))
+        self.assertEqual(2, hosts.count("navigation = navigation"))
         # No host draws the frame itself, and none spells the Back word: the shared page composables
         # own both, so a translated page cannot end up under an English button.
         self.assertNotIn("SharedPageNavigation(", hosts)

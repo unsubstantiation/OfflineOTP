@@ -92,10 +92,10 @@ class LinScpDialogsHaveNoLiteralTest(unittest.TestCase):
         self.assertNotIn('Text("', text)
         self.assertNotIn('ForestTextAction("', text)
         self.assertIn("Text(strings.choicesNote)", text)
-        self.assertIn("Text(strings.title)", text)
+        self.assertIn("title = strings.title,", text)
         self.assertIn("Text(if (plainText) strings.plainWriteNote else strings.encryptedWriteNote)", text)
-        self.assertIn("ForestTextAction(strings.exportAction,", text)
-        self.assertIn("ForestTextAction(strings.cancel,", text)
+        self.assertIn("confirmLabel = strings.exportAction,", text)
+        self.assertIn("dismissLabel = strings.cancel,", text)
 
     def test_every_field_is_referenced(self):
         text = DIALOG.read_text(encoding="utf-8")

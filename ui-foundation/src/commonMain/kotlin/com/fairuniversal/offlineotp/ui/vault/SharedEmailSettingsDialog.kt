@@ -1,10 +1,6 @@
 package com.fairuniversal.offlineotp.ui.vault
 
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -12,7 +8,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import com.fairuniversal.offlineotp.ui.portable.PortableAddedEmailIdentityDraft
 import com.fairuniversal.offlineotp.ui.portable.PortableEmailConnectionDraft
@@ -42,212 +37,206 @@ fun SharedEmailSettingsDialog(
     var input by remember(inputKey) { mutableStateOf(initial.withoutSecrets()) }
     val effectivePrimary = input.primaryIdentityIndex ?: 0
     val survivingCount = (input.outgoing.size - input.removedIdentities.size) + input.addedIdentities.size
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(strings.settingsTitle) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                Text(strings.warning)
-                input.accountName?.let { name ->
-                    OutlinedTextField(enabled = !busy,
-                        value = name,
-                        onValueChange = { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) input = input.copy(accountName = it) },
-                        singleLine = true,
-                        label = { Text(strings.accountDisplayName) }
+    SharedDialogFrame(
+        title = strings.settingsTitle,
+        onDismiss = onDismiss,
+        confirmLabel = if (busy) strings.saving else strings.save,
+        onConfirm = {
+            val submitted = input
+            input = input.withoutSecrets()
+            onSubmit(submitted)
+        },
+        confirmEnabled = !busy,
+        dismissLabel = strings.cancel,
+        message = errorText ?: if (failed) strings.settingsFailure else null,
+        content = {
+            Text(strings.warning)
+            input.accountName?.let { name ->
+                OutlinedTextField(enabled = !busy,
+                    value = name,
+                    onValueChange = { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) input = input.copy(accountName = it) },
+                    singleLine = true,
+                    label = { Text(strings.accountDisplayName) }
+                )
+            }
+            Text(strings.protocolField)
+            Row {
+                listOf(0 to "IMAP", 1 to "POP").forEach { (value, label) ->
+                    ForestTextAction(
+                        if (input.protocol == value) "[$label]" else label,
+                        enabled = !busy, onClick = { input = input.copy(protocol = value) }
                     )
                 }
-                Text(strings.protocolField)
-                Row {
-                    listOf(0 to "IMAP", 1 to "POP").forEach { (value, label) ->
-                        ForestTextAction(
-                            if (input.protocol == value) "[$label]" else label,
-                            enabled = !busy, onClick = { input = input.copy(protocol = value) }
-                        )
-                    }
-                }
-                SharedConnectionFields(strings, strings.incomingSection, input.incoming, !busy) {
-                    input = input.copy(incoming = it)
-                }
-                input.outgoing.forEachIndexed { index, connection ->
-                    val title = strings.outgoingTitle(index + 1)
-                    val removed = index in input.removedIdentities
-                    val isPrimary = effectivePrimary == index
-                    if (removed) {
-                        Text(strings.markedForRemoval(title))
-                        ForestTextAction(strings.undoRemoval, enabled = !busy, onClick = {
-                            input = input.copy(removedIdentities = input.removedIdentities - index)
-                        })
-                    } else {
-                        Row {
-                            if (isPrimary) {
-                                Text(strings.primaryTitle(title))
-                            } else {
-                                ForestTextAction(strings.makePrimary(index + 1), enabled = !busy, onClick = {
-                                    input = input.copy(primaryIdentityIndex = index)
-                                })
-                            }
-                            val canRemove = !isPrimary && survivingCount > 1 &&
-                                (index in input.removableIdentities || input.primaryIdentityIndex != null)
-                            if (canRemove) {
-                                ForestTextAction(strings.removeOnSave(index + 1), enabled = !busy, onClick = {
-                                    input = input.copy(removedIdentities = input.removedIdentities + index)
-                                })
-                            }
-                        }
-                        input.identities?.getOrNull(index)?.let { identity ->
-                            OutlinedTextField(enabled = !busy,
-                                value = identity.name,
-                                onValueChange = { next ->
-                                    if (next.length <= PortableInputBounds.MAX_TEXT_CHARS) {
-                                        input = input.copy(
-                                            identities = input.identities?.mapIndexed { i, old ->
-                                                if (i == index) old.copy(name = next) else old
-                                            }
-                                        )
-                                    }
-                                },
-                                singleLine = true,
-                                label = { Text(strings.senderDisplayName(title)) }
-                            )
-                            OutlinedTextField(enabled = !busy,
-                                value = identity.address,
-                                onValueChange = { next ->
-                                    if (next.length <= PortableInputBounds.MAX_TEXT_CHARS) {
-                                        input = input.copy(
-                                            identities = input.identities?.mapIndexed { i, old ->
-                                                if (i == index) old.copy(address = next) else old
-                                            }
-                                        )
-                                    }
-                                },
-                                singleLine = true,
-                                label = { Text(strings.senderAddress(title)) }
-                            )
-                        }
-                        SharedConnectionFields(strings, title, connection, !busy) { next ->
-                            input = input.copy(
-                                outgoing = input.outgoing.mapIndexed { i, old ->
-                                    if (i == index) next else old
-                                }
-                            )
-                        }
-                    }
-                }
-                input.addedIdentities.forEachIndexed { addedIndex, added ->
-                    val combinedIndex = input.outgoing.size + addedIndex
-                    val title = strings.newOutgoing(combinedIndex + 1)
-                    val isPrimary = effectivePrimary == combinedIndex
+            }
+            SharedConnectionFields(strings, strings.incomingSection, input.incoming, !busy) {
+                input = input.copy(incoming = it)
+            }
+            input.outgoing.forEachIndexed { index, connection ->
+                val title = strings.outgoingTitle(index + 1)
+                val removed = index in input.removedIdentities
+                val isPrimary = effectivePrimary == index
+                if (removed) {
+                    Text(strings.markedForRemoval(title))
+                    ForestTextAction(strings.undoRemoval, enabled = !busy, onClick = {
+                        input = input.copy(removedIdentities = input.removedIdentities - index)
+                    })
+                } else {
                     Row {
                         if (isPrimary) {
                             Text(strings.primaryTitle(title))
                         } else {
-                            ForestTextAction(strings.makeNewPrimary(addedIndex + 1), enabled = !busy, onClick = {
-                                input = input.copy(primaryIdentityIndex = combinedIndex)
+                            ForestTextAction(strings.makePrimary(index + 1), enabled = !busy, onClick = {
+                                input = input.copy(primaryIdentityIndex = index)
                             })
                         }
-                        if (survivingCount > 1 || !isPrimary) {
-                            ForestTextAction(strings.discardNew(addedIndex + 1), enabled = !busy, onClick = {
-                                val nextAdded = input.addedIdentities.filterIndexed { i, _ -> i != addedIndex }
-                                val currentPrimary = input.primaryIdentityIndex
-                                val nextPrimary = when {
-                                    currentPrimary == null -> null
-                                    currentPrimary == combinedIndex ->
-                                        (0 until input.outgoing.size).firstOrNull { it !in input.removedIdentities }
-                                            ?.takeIf { it != 0 }
-                                    currentPrimary > combinedIndex -> currentPrimary - 1
-                                    else -> currentPrimary
+                        val canRemove = !isPrimary && survivingCount > 1 &&
+                            (index in input.removableIdentities || input.primaryIdentityIndex != null)
+                        if (canRemove) {
+                            ForestTextAction(strings.removeOnSave(index + 1), enabled = !busy, onClick = {
+                                input = input.copy(removedIdentities = input.removedIdentities + index)
+                            })
+                        }
+                    }
+                    input.identities?.getOrNull(index)?.let { identity ->
+                        OutlinedTextField(enabled = !busy,
+                            value = identity.name,
+                            onValueChange = { next ->
+                                if (next.length <= PortableInputBounds.MAX_TEXT_CHARS) {
+                                    input = input.copy(
+                                        identities = input.identities?.mapIndexed { i, old ->
+                                            if (i == index) old.copy(name = next) else old
+                                        }
+                                    )
                                 }
-                                input = input.copy(
-                                    addedIdentities = nextAdded,
-                                    primaryIdentityIndex = nextPrimary
-                                )
-                            })
-                        }
+                            },
+                            singleLine = true,
+                            label = { Text(strings.senderDisplayName(title)) }
+                        )
+                        OutlinedTextField(enabled = !busy,
+                            value = identity.address,
+                            onValueChange = { next ->
+                                if (next.length <= PortableInputBounds.MAX_TEXT_CHARS) {
+                                    input = input.copy(
+                                        identities = input.identities?.mapIndexed { i, old ->
+                                            if (i == index) old.copy(address = next) else old
+                                        }
+                                    )
+                                }
+                            },
+                            singleLine = true,
+                            label = { Text(strings.senderAddress(title)) }
+                        )
                     }
-                    OutlinedTextField(enabled = !busy,
-                        value = added.identity.name,
-                        onValueChange = { next ->
-                            if (next.length <= PortableInputBounds.MAX_TEXT_CHARS) {
-                                input = input.copy(
-                                    addedIdentities = input.addedIdentities.mapIndexed { i, old ->
-                                        if (i == addedIndex) old.copy(identity = old.identity.copy(name = next)) else old
-                                    }
-                                )
-                            }
-                        },
-                        singleLine = true,
-                        label = { Text(strings.senderDisplayName(title)) }
-                    )
-                    OutlinedTextField(enabled = !busy,
-                        value = added.identity.address,
-                        onValueChange = { next ->
-                            if (next.length <= PortableInputBounds.MAX_TEXT_CHARS) {
-                                input = input.copy(
-                                    addedIdentities = input.addedIdentities.mapIndexed { i, old ->
-                                        if (i == addedIndex) old.copy(identity = old.identity.copy(address = next)) else old
-                                    }
-                                )
-                            }
-                        },
-                        singleLine = true,
-                        label = { Text(strings.senderAddress(title)) }
-                    )
-                    SharedConnectionFields(strings, title, added.connection, !busy) { nextConn ->
+                    SharedConnectionFields(strings, title, connection, !busy) { next ->
                         input = input.copy(
-                            addedIdentities = input.addedIdentities.mapIndexed { i, old ->
-                                if (i == addedIndex) old.copy(connection = nextConn) else old
+                            outgoing = input.outgoing.mapIndexed { i, old ->
+                                if (i == index) next else old
                             }
                         )
                     }
-                    OutlinedTextField(enabled = !busy,
-                        value = added.password,
-                        onValueChange = { next ->
-                            if (next.length <= PortableInputBounds.MAX_EMAIL_CREDENTIAL_CHARS) {
-                                input = input.copy(
-                                    addedIdentities = input.addedIdentities.mapIndexed { i, old ->
-                                        if (i == addedIndex) old.copy(password = next) else old
-                                    }
-                                )
-                            }
-                        },
-                        singleLine = true,
-                        visualTransformation = PasswordVisualTransformation(),
-                        label = { Text(strings.passwordFor(title)) }
-                    )
                 }
-                if (survivingCount < PortableInputBounds.MAX_EMAIL_IDENTITIES) {
-                    ForestTextAction(strings.addIdentity, enabled = !busy, onClick = {
-                        val template = input.outgoing.firstOrNull()
-                        val seedConnection = PortableEmailConnectionDraft(
-                            host = template?.host.orEmpty(),
-                            port = template?.port?.ifBlank { "587" } ?: "587",
-                            encryption = template?.encryption ?: 1,
-                            username = "",
-                            authentication = template?.authentication?.ifBlank { "1" } ?: "1"
-                        )
-                        input = input.copy(
-                            addedIdentities = input.addedIdentities + PortableAddedEmailIdentityDraft(
-                                identity = PortableEmailIdentityDraft(),
-                                connection = seedConnection,
-                                password = ""
-                            )
-                        )
-                    })
-                }
-                val failureMessage = errorText
-                    ?: if (failed) strings.settingsFailure else null
-                SharedStatusMessage(failureMessage)
             }
-        },
-        confirmButton = {
-            ForestTextAction(if (busy) strings.saving else strings.save, enabled = !busy, onClick = {
-                val submitted = input
-                input = input.withoutSecrets()
-                onSubmit(submitted)
-            })
-        },
-        dismissButton = {
-            ForestTextAction(strings.cancel, onClick = onDismiss)
+            input.addedIdentities.forEachIndexed { addedIndex, added ->
+                val combinedIndex = input.outgoing.size + addedIndex
+                val title = strings.newOutgoing(combinedIndex + 1)
+                val isPrimary = effectivePrimary == combinedIndex
+                Row {
+                    if (isPrimary) {
+                        Text(strings.primaryTitle(title))
+                    } else {
+                        ForestTextAction(strings.makeNewPrimary(addedIndex + 1), enabled = !busy, onClick = {
+                            input = input.copy(primaryIdentityIndex = combinedIndex)
+                        })
+                    }
+                    if (survivingCount > 1 || !isPrimary) {
+                        ForestTextAction(strings.discardNew(addedIndex + 1), enabled = !busy, onClick = {
+                            val nextAdded = input.addedIdentities.filterIndexed { i, _ -> i != addedIndex }
+                            val currentPrimary = input.primaryIdentityIndex
+                            val nextPrimary = when {
+                                currentPrimary == null -> null
+                                currentPrimary == combinedIndex ->
+                                    (0 until input.outgoing.size).firstOrNull { it !in input.removedIdentities }
+                                        ?.takeIf { it != 0 }
+                                currentPrimary > combinedIndex -> currentPrimary - 1
+                                else -> currentPrimary
+                            }
+                            input = input.copy(
+                                addedIdentities = nextAdded,
+                                primaryIdentityIndex = nextPrimary
+                            )
+                        })
+                    }
+                }
+                OutlinedTextField(enabled = !busy,
+                    value = added.identity.name,
+                    onValueChange = { next ->
+                        if (next.length <= PortableInputBounds.MAX_TEXT_CHARS) {
+                            input = input.copy(
+                                addedIdentities = input.addedIdentities.mapIndexed { i, old ->
+                                    if (i == addedIndex) old.copy(identity = old.identity.copy(name = next)) else old
+                                }
+                            )
+                        }
+                    },
+                    singleLine = true,
+                    label = { Text(strings.senderDisplayName(title)) }
+                )
+                OutlinedTextField(enabled = !busy,
+                    value = added.identity.address,
+                    onValueChange = { next ->
+                        if (next.length <= PortableInputBounds.MAX_TEXT_CHARS) {
+                            input = input.copy(
+                                addedIdentities = input.addedIdentities.mapIndexed { i, old ->
+                                    if (i == addedIndex) old.copy(identity = old.identity.copy(address = next)) else old
+                                }
+                            )
+                        }
+                    },
+                    singleLine = true,
+                    label = { Text(strings.senderAddress(title)) }
+                )
+                SharedConnectionFields(strings, title, added.connection, !busy) { nextConn ->
+                    input = input.copy(
+                        addedIdentities = input.addedIdentities.mapIndexed { i, old ->
+                            if (i == addedIndex) old.copy(connection = nextConn) else old
+                        }
+                    )
+                }
+                OutlinedTextField(enabled = !busy,
+                    value = added.password,
+                    onValueChange = { next ->
+                        if (next.length <= PortableInputBounds.MAX_EMAIL_CREDENTIAL_CHARS) {
+                            input = input.copy(
+                                addedIdentities = input.addedIdentities.mapIndexed { i, old ->
+                                    if (i == addedIndex) old.copy(password = next) else old
+                                }
+                            )
+                        }
+                    },
+                    singleLine = true,
+                    visualTransformation = PasswordVisualTransformation(),
+                    label = { Text(strings.passwordFor(title)) }
+                )
+            }
+            if (survivingCount < PortableInputBounds.MAX_EMAIL_IDENTITIES) {
+                ForestTextAction(strings.addIdentity, enabled = !busy, onClick = {
+                    val template = input.outgoing.firstOrNull()
+                    val seedConnection = PortableEmailConnectionDraft(
+                        host = template?.host.orEmpty(),
+                        port = template?.port?.ifBlank { "587" } ?: "587",
+                        encryption = template?.encryption ?: 1,
+                        username = "",
+                        authentication = template?.authentication?.ifBlank { "1" } ?: "1"
+                    )
+                    input = input.copy(
+                        addedIdentities = input.addedIdentities + PortableAddedEmailIdentityDraft(
+                            identity = PortableEmailIdentityDraft(),
+                            connection = seedConnection,
+                            password = ""
+                        )
+                    )
+                })
+            }
         }
     )
 }

@@ -1,6 +1,5 @@
 package com.fairuniversal.offlineotp.ui.vault
 
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,11 +30,30 @@ fun AutomaticBackupDialog(inputKey: Any, initialFolder: String, enabled: Boolean
     var useSnapshots by remember(inputKey, initialVaultCopy) { mutableStateOf(onEnableSnapshots != null && initialVaultCopy) }
     var invalid by remember(inputKey) { mutableStateOf(false) }
     fun clear() { password = ""; confirmation = "" }
-    AlertDialog(onDismissRequest = { clear(); onDismiss() }, title = { Text(strings.title) },
-        text = { ScrollableDialogBody {
+    SharedDialogFrame(
+        title = strings.title,
+        onDismiss = { clear(); onDismiss() },
+        confirmLabel = if (!enabled) strings.enableAndRemember else null,
+        onConfirm = if (!enabled) {
+            {
+                val interval = minutes.toIntOrNull(); val retention = keep.toIntOrNull()
+                if (useSnapshots && onEnableSnapshots != null) {
+                    invalid = interval == null || retention == null || interval !in 1..1440 || retention !in 1..100
+                    if (!invalid) invalid = !onEnableSnapshots(folder, interval!!, retention!!)
+                    clear()
+                } else {
+                    invalid = interval == null || retention == null || !PortableAutomaticBackupPolicy.valid(
+                        interval, retention, password.length, password == confirmation)
+                    if (!invalid) { invalid = !onEnable(folder, password, confirmation, interval!!, retention!!); clear() }
+                }
+            }
+        } else null,
+        confirmEnabled = !busy,
+        dismissLabel = strings.close,
+        message = status,
+        content = {
             Text(strings.policyNote)
             Text(strings.destinationNote)
-            SharedStatusMessage(status)
             if (!enabled) {
                 OutlinedTextField(enabled = !busy, value = folder, onValueChange = { if (it.length <= 4096) folder = it }, label = { Text(strings.folderField) })
                 if (onEnableSnapshots != null) {
@@ -50,7 +68,7 @@ fun AutomaticBackupDialog(inputKey: Any, initialFolder: String, enabled: Boolean
                 OutlinedTextField(enabled = !busy, value = minutes, onValueChange = { if (it.length <= 4) minutes = it }, label = { Text(strings.intervalField) })
                 OutlinedTextField(enabled = !busy, value = keep, onValueChange = { if (it.length <= 3) keep = it }, label = { Text(strings.retentionField) })
             }
-            if (invalid) SharedStatusMessage(strings.invalidMessage)
+            if (invalid) Text(strings.invalidMessage)
             if (enabled) {
                 Text(strings.encryptionLine(
                     if (vaultCopyEnabled) strings.encryptionVaultCopy else strings.encryptionPassword
@@ -58,21 +76,8 @@ fun AutomaticBackupDialog(inputKey: Any, initialFolder: String, enabled: Boolean
                 Text(strings.destinationLine(initialFolder))
                 Text(strings.intervalLine(initialMinutes, initialRetention))
                 ForestTextAction(strings.backUpNow, enabled = !busy, onClick = onRunNow)
-
             }
             if (enabled || remembered) ForestTextAction(strings.disableAndForget, onClick = { clear(); onDisable() })
-        } }, confirmButton = {
-            if (!enabled) ForestTextAction(strings.enableAndRemember, enabled = !busy, onClick = {
-                val interval = minutes.toIntOrNull(); val retention = keep.toIntOrNull()
-                if (useSnapshots && onEnableSnapshots != null) {
-                    invalid = interval == null || retention == null || interval !in 1..1440 || retention !in 1..100
-                    if (!invalid) invalid = !onEnableSnapshots(folder, interval!!, retention!!)
-                    clear()
-                } else {
-                    invalid = interval == null || retention == null || !PortableAutomaticBackupPolicy.valid(
-                        interval, retention, password.length, password == confirmation)
-                    if (!invalid) { invalid = !onEnable(folder, password, confirmation, interval!!, retention!!); clear() }
-                }
-            })
-        }, dismissButton = { ForestTextAction(strings.close, onClick = { clear(); onDismiss() }) })
+        }
+    )
 }

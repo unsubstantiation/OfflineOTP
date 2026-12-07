@@ -1,6 +1,5 @@
 package com.fairuniversal.offlineotp.ui.vault
 
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -26,15 +25,15 @@ fun RestoreModeSelection(replace: Boolean, busy: Boolean,
 fun RestoreModeDialog(inputKey: Any, onConfirm: (Boolean) -> Unit, onDismiss: () -> Unit,
                       strings: BackupDialogStrings = BackupDialogStrings()) {
     var replace by remember(inputKey) { mutableStateOf(false) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(text = strings.modeTitle) },
-        text = { ScrollableDialogBody {
+    SharedDialogFrame(
+        title = strings.modeTitle,
+        onDismiss = onDismiss,
+        confirmLabel = if (replace) strings.chooseToReplace else strings.chooseToMerge,
+        onConfirm = { onConfirm(replace) },
+        dismissLabel = strings.cancel,
+        content = {
             Text(text = strings.modeBody)
             RestoreModeSelection(replace = replace, busy = false, strings = strings, onReplaceChange = { replace = it })
-        } },
-        confirmButton = { ForestTextAction(text = if (replace) strings.chooseToReplace else strings.chooseToMerge,
-            onClick = { onConfirm(replace) }) },
-        dismissButton = { ForestTextAction(text = strings.cancel, onClick = onDismiss) }
+        }
     )
 }

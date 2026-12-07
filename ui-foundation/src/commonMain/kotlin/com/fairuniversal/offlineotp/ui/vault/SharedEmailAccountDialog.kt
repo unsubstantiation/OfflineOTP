@@ -1,9 +1,5 @@
 package com.fairuniversal.offlineotp.ui.vault
 
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -11,7 +7,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import com.fairuniversal.offlineotp.ui.portable.PortableEmailAccountDraft
@@ -54,10 +49,19 @@ fun SharedEmailAccountDialog(
         clearState()
         onDismiss()
     }
-    AlertDialog(
-        onDismissRequest = { dismiss() },
-        title = { Text(text = if (editing) strings.editTitle else strings.addTitle) },
-        text = {
+    SharedDialogFrame(
+        title = if (editing) strings.editTitle else strings.addTitle,
+        onDismiss = { dismiss() },
+        confirmLabel = if (busy) strings.saving else strings.save,
+        onConfirm = {
+            val submitted = input
+            input = input.withoutSecrets()
+            onSubmit(submitted)
+        },
+        confirmEnabled = !busy && !pickingThumbnail,
+        dismissLabel = strings.cancel,
+        message = submitNotice,
+        content = {
             if (pickingThumbnail && artworkPicker != null) {
                 artworkPicker(
                     input.thumbnail,
@@ -67,8 +71,7 @@ fun SharedEmailAccountDialog(
                     },
                     { pickingThumbnail = false }
                 )
-            } else Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                submitNotice?.let { Text(text = it) }
+            } else {
                 if (!editing) {
                     if (onSwitchToManual != null) {
                         ForestTextAction(text = strings.switchManual, enabled = !busy, onClick = { clearState(); onSwitchToManual() })
@@ -148,15 +151,7 @@ fun SharedEmailAccountDialog(
                 }
                 SharedStatusMessage(error)
             }
-        },
-        confirmButton = {
-            ForestTextAction(text = if (busy) strings.saving else strings.save, enabled = !busy && !pickingThumbnail, onClick = {
-                val submitted = input
-                input = input.withoutSecrets()
-                onSubmit(submitted)
-            })
-        },
-        dismissButton = { ForestTextAction(text = strings.cancel, onClick = { dismiss() }) }
+        }
     )
     if (pickingThumbnail && artworkPicker == null && thumbnailNames.isNotEmpty()) {
         SharedThumbnailPickerDialog(

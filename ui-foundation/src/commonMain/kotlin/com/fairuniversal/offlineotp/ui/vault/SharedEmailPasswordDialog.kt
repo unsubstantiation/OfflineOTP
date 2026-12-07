@@ -1,9 +1,5 @@
 package com.fairuniversal.offlineotp.ui.vault
 
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -11,7 +7,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import com.fairuniversal.offlineotp.ui.portable.PortableEmailPasswordDraft
@@ -39,37 +34,31 @@ fun SharedEmailPasswordDialog(
         input = input.withoutSecrets()
         onDismiss()
     }
-    AlertDialog(
-        onDismissRequest = { dismiss() },
-        title = { Text(strings.passwordTitle) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                Text(strings.warning)
-                Text(strings.passwordHint)
-                SharedCredentialField(strings.incomingCredential, input.incoming, visualTransformation, !busy) {
-                    input = input.copy(incoming = it)
-                }
-                input.outgoing.forEachIndexed { index, value ->
-                    val label = strings.outgoingCredential(index + 1)
-                    SharedCredentialField(label, value, visualTransformation, !busy) { next ->
-                        input = input.copy(
-                            outgoing = input.outgoing.mapIndexed { i, old -> if (i == index) next else old }
-                        )
-                    }
-                }
-                val failureMessage = errorText
-                    ?: if (failed) strings.passwordFailure else null
-                SharedStatusMessage(failureMessage)
+    SharedDialogFrame(
+        title = strings.passwordTitle,
+        onDismiss = { dismiss() },
+        confirmLabel = if (busy) strings.saving else strings.save,
+        onConfirm = {
+            val submitted = input
+            input = input.withoutSecrets(); onSubmit(submitted)
+        },
+        confirmEnabled = !busy,
+        dismissLabel = strings.cancel,
+        message = errorText ?: if (failed) strings.passwordFailure else null,
+        content = {
+            Text(strings.warning)
+            Text(strings.passwordHint)
+            SharedCredentialField(strings.incomingCredential, input.incoming, visualTransformation, !busy) {
+                input = input.copy(incoming = it)
             }
-        },
-        confirmButton = {
-            ForestTextAction(if (busy) strings.saving else strings.save, enabled = !busy, onClick = {
-                val submitted = input
-                input = input.withoutSecrets(); onSubmit(submitted)
-            })
-        },
-        dismissButton = {
-            ForestTextAction(strings.cancel, onClick = { dismiss() })
+            input.outgoing.forEachIndexed { index, value ->
+                val label = strings.outgoingCredential(index + 1)
+                SharedCredentialField(label, value, visualTransformation, !busy) { next ->
+                    input = input.copy(
+                        outgoing = input.outgoing.mapIndexed { i, old -> if (i == index) next else old }
+                    )
+                }
+            }
         }
     )
 }

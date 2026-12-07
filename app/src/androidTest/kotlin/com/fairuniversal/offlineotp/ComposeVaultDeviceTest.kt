@@ -138,13 +138,13 @@ class ComposeVaultDeviceTest {
 
     @Test
     fun sharedSettingsNavigationBlocksBusyAndClosedCallbacks() {
-        lateinit var view: com.fairuniversal.offlineotp.ui.host.SettingsOverviewComposeView
+        lateinit var view: com.fairuniversal.offlineotp.ui.host.VaultPageComposeView
         var backs = 0
         var selections = 0
         val groups = listOf(com.fairuniversal.offlineotp.ui.portable.PortableToolGroup("Security", listOf(
             com.fairuniversal.offlineotp.ui.portable.PortableToolItem("example", "Security option"))))
         compose.runOnIdle {
-            view = com.fairuniversal.offlineotp.ui.host.SettingsOverviewComposeView(compose.activity) { selections++ }
+            view = com.fairuniversal.offlineotp.ui.host.VaultPageComposeView(compose.activity) { selections++ }
             view.onBack = { backs++ }
             view.render("Settings fixture", "No vault data", groups, false)
             compose.activity.setContentView(view)
@@ -274,10 +274,10 @@ class ComposeVaultDeviceTest {
 
     @Test
     fun settingsFeedbackReplacementKeepsCurrentDismissalAndCloseClearsText() {
-        lateinit var page: com.fairuniversal.offlineotp.ui.host.SettingsOverviewComposeView
+        lateinit var page: com.fairuniversal.offlineotp.ui.host.VaultPageComposeView
         var first = 0L
         compose.runOnIdle {
-            page = com.fairuniversal.offlineotp.ui.host.SettingsOverviewComposeView(compose.activity) { }
+            page = com.fairuniversal.offlineotp.ui.host.VaultPageComposeView(compose.activity) { }
             page.render("Settings fixture", "No vault data", emptyList(), false)
             compose.activity.setContentView(page)
             first = page.showNotice("Fixture save failed")
@@ -291,7 +291,7 @@ class ComposeVaultDeviceTest {
         compose.onNodeWithText("Fixture save failed").assertDoesNotExist()
         compose.runOnIdle { page.showNotice("Replacement fixture failure") }
         compose.onNodeWithText("Replacement fixture failure").assertExists()
-        compose.runOnIdle { page.close(); page.showNotice("Late fixture failure") }
+        compose.runOnIdle { page.clear(); page.showNotice("Late fixture failure") }
         compose.onNodeWithText("Replacement fixture failure").assertDoesNotExist()
         compose.onNodeWithText("Late fixture failure").assertDoesNotExist()
     }

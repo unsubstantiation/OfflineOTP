@@ -37,7 +37,7 @@ class SharedEmailEntryTest(unittest.TestCase):
         self.assertIn('!it.startsWith("outPass:")', controller)
         self.assertIn('identityCount !in 1..PortableInputBounds.MAX_EMAIL_PASSWORD_IDENTITIES', controller)
         dialog = (ROOT / 'ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedEmailPasswordDialog.kt').read_text()
-        self.assertIn('enabled = !busy', dialog)
+        self.assertIn('confirmEnabled = !busy', dialog)
         adapter = (APP / 'SharedEmailEntryAdapter.swift').read_text()
         self.assertIn('EmailEntryCodec().editFields(', adapter)
         self.assertNotIn('EmailFieldInput.json(', adapter)
@@ -100,7 +100,7 @@ class SharedEmailEntryTest(unittest.TestCase):
             self.assertNotIn(retired, host)
         self.assertIn('controller.emailAccountSurface(editing:', host)
         dialog = (ROOT / 'ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedEmailAccountDialog.kt').read_text()
-        self.assertIn('enabled = !busy && !pickingThumbnail', dialog)
+        self.assertIn('confirmEnabled = !busy && !pickingThumbnail', dialog)
 
     def test_plain_backup_interpretation_is_shared_for_preview_and_import(self):
         store = (APP / 'VaultStore.swift').read_text()

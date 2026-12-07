@@ -64,18 +64,26 @@ fun SharedPasswordEntryDialog(
     val canCreate = !editing &&
         input.password.isNotEmpty() &&
         (input.issuer.isNotBlank() || input.url.isNotBlank() || input.username.isNotBlank())
-    AlertDialog(
-        onDismissRequest = { dismiss() },
-        title = {
-            Text(
-                text = when {
-                    !editing -> strings.addTitle
-                    input.archiveMode -> strings.editArchiveTitle
-                    else -> strings.editTitle
-                }
-            )
+    val failureMessage = errorText
+        ?: if (failed) (if (editing) strings.updateFailed else strings.addFailed) else null
+    SharedDialogFrame(
+        title = when {
+            !editing -> strings.addTitle
+            input.archiveMode -> strings.editArchiveTitle
+            else -> strings.editTitle
         },
-        text = {
+        onDismiss = { dismiss() },
+        confirmLabel = if (editing) strings.save else strings.add,
+        onConfirm = {
+            val submitted = input
+            input = input.withoutPassword()
+            revealPassword = false
+            onSubmit(submitted)
+        },
+        confirmEnabled = !busy && !pickingThumbnail && (editing || canCreate),
+        dismissLabel = strings.cancel,
+        message = failureMessage ?: submitNotice,
+        content = {
             if (pickingThumbnail && artworkPicker != null) {
                 artworkPicker(
                     input.thumbnail,
@@ -86,8 +94,7 @@ fun SharedPasswordEntryDialog(
                     { pickingThumbnail = false }
                 )
             } else {
-                Column(Modifier.verticalScroll(rememberScrollState())) {
-                    submitNotice?.let { Text(text = it) }
+                Column {
                     if (!editing) {
                         if (onSwitchToManual != null) {
                             ForestTextAction(
@@ -306,29 +313,9 @@ fun SharedPasswordEntryDialog(
                         )
                     }
                     if (busy) Text(text = strings.saving)
-                    if (errorText != null) {
-                        SharedStatusMessage(errorText)
-                    } else if (failed) {
-                        SharedStatusMessage(
-                            if (editing) strings.updateFailed else strings.addFailed
-                        )
-                    }
                 }
             }
-        },
-        confirmButton = {
-            ForestTextAction(
-                text = if (editing) strings.save else strings.add,
-                enabled = !busy && !pickingThumbnail && (editing || canCreate),
-                onClick = {
-                    val submitted = input
-                    input = input.withoutPassword()
-                    revealPassword = false
-                    onSubmit(submitted)
-                }
-            )
-        },
-        dismissButton = { ForestTextAction(text = strings.cancel, onClick = { dismiss() }) }
+        }
     )
     if (pickingThumbnail && artworkPicker == null && thumbnailNames.isNotEmpty()) {
         SharedThumbnailPickerDialog(

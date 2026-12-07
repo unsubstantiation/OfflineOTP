@@ -1,6 +1,5 @@
 package com.fairuniversal.offlineotp.ui.vault
 
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 
@@ -17,21 +16,20 @@ fun EntryDetailsDialog(
     actions: List<String> = emptyList(),
     onAction: ((Int) -> Unit)? = null
 ) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(text = title) },
-        text = {
-            ScrollableDialogBody {
-                if (body.isNotEmpty()) {
-                    Text(text = body)
-                }
-                if (onAction != null) {
-                    actions.forEachIndexed { index, label ->
-                        ForestTextAction(text = label, onClick = { onAction(index) })
-                    }
+    SharedDialogFrame(
+        title = title,
+        onDismiss = onDismiss,
+        confirmLabel = confirmLabel,
+        onConfirm = onDismiss,
+        content = {
+            if (body.isNotEmpty()) {
+                Text(text = body)
+            }
+            if (onAction != null) {
+                actions.forEachIndexed { index, label ->
+                    ForestTextAction(text = label, onClick = { onAction(index) })
                 }
             }
-        },
-        confirmButton = { ForestTextAction(text = confirmLabel, onClick = onDismiss) }
+        }
     )
 }
