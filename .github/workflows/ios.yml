@@ -173,6 +173,19 @@ jobs:
           test "$(uname -m)" = arm64
           xcrun simctl list devices available --json > ios/build/simulators.json
           device=$(python3 scripts/ios/select-test-simulator.py < ios/build/simulators.json)
+          # `simctl` and `xcodebuild` do not always offer the same devices, and the app tests run
+          # through `-destination`. Ask xcodebuild what it can actually use, keep the answer in the
+          # uploaded evidence, and keep the device the domain tests will use whenever it is on that
+          # list — otherwise name the one xcodebuild offered.
+          xcodebuild -project ios/OfflineOTP.xcodeproj -scheme OfflineOTP -showdestinations \
+            > ios/build/xcode-destinations.txt 2>&1 || true
+          cat ios/build/xcode-destinations.txt | tee -a "$IOS_BUILD_LOG"
+          if chosen=$(python3 scripts/ios/select-xcode-destination.py --prefer "$device" \
+              < ios/build/xcode-destinations.txt); then
+            device="$chosen"
+          else
+            echo "xcodebuild listed no usable iOS Simulator destination; keeping $device" | tee -a "$IOS_BUILD_LOG"
+          fi
           echo "IOS_TEST_DEVICE=$device" >> "$GITHUB_ENV"
           xcrun simctl bootstatus "$device" -b 2>&1 | tee -a "$IOS_BUILD_LOG"
 
@@ -190,18 +203,41 @@ jobs:
         run: |
           set -euo pipefail
           cd ios
-          xcodebuild -project OfflineOTP.xcodeproj -scheme OfflineOTP \
-            -configuration Debug \
-            -destination "platform=iOS Simulator,id=$IOS_TEST_DEVICE" \
-            -destination-timeout 120 \
-            -derivedDataPath build/SimulatorDerivedData \
-            -resultBundlePath build/OfflineOTPAppTests.xcresult \
-            -parallel-testing-enabled NO \
-            ARCHS=arm64 \
-            CODE_SIGN_IDENTITY="" \
-            CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGNING_ALLOWED=NO \
-            test 2>&1 | tee -a "$IOS_BUILD_LOG"
+          run_app_tests() {
+            xcodebuild -project OfflineOTP.xcodeproj -scheme OfflineOTP \
+              -configuration Debug \
+              -destination "platform=iOS Simulator,id=$IOS_TEST_DEVICE" \
+              -destination-timeout 120 \
+              -derivedDataPath build/SimulatorDerivedData \
+              -resultBundlePath build/OfflineOTPAppTests.xcresult \
+              -parallel-testing-enabled NO \
+              ARCHS=arm64 \
+              CODE_SIGN_IDENTITY="" \
+              CODE_SIGNING_REQUIRED=NO \
+              CODE_SIGNING_ALLOWED=NO \
+              test 2>&1 | tee -a "$IOS_BUILD_LOG"
+          }
+          status=0
+          run_app_tests || status=$?
+          # CoreSimulator can drop a booted device between steps. That failure names the destination
+          # and never reaches a test, so a reboot and one retry states nothing extra — while any
+          # other failure is reported exactly as it happened.
+          if [ "$status" -ne 0 ] &&
+             grep -q "Unable to find a device matching the provided destination specifier" "$IOS_BUILD_LOG"; then
+            echo "xcodebuild could not resolve $IOS_TEST_DEVICE; rebooting a listed simulator and retrying once" | tee -a "$IOS_BUILD_LOG"
+            xcrun simctl shutdown all 2>&1 | tee -a "$IOS_BUILD_LOG" || true
+            if ! xcrun simctl bootstatus "$IOS_TEST_DEVICE" -b 2>&1 | tee -a "$IOS_BUILD_LOG"; then
+              # The device went away entirely rather than merely stopping: take another one that
+              # xcodebuild offered, chosen exactly as the boot step chose it.
+              IOS_TEST_DEVICE=$(python3 ../scripts/ios/select-xcode-destination.py \
+                --prefer "$IOS_TEST_DEVICE" < build/xcode-destinations.txt)
+              xcrun simctl bootstatus "$IOS_TEST_DEVICE" -b 2>&1 | tee -a "$IOS_BUILD_LOG"
+            fi
+            rm -rf build/OfflineOTPAppTests.xcresult
+            status=0
+            run_app_tests || status=$?
+          fi
+          exit "$status"
 
       - name: Package the unsigned device IPA
         shell: bash
@@ -272,6 +308,7 @@ jobs:
           path: |
             ios/build-log.txt
             ios/build/simulators.json
+            ios/build/xcode-destinations.txt
             ios/build/OfflineOTPAppTests.xcresult
             shared-domain/build/test-results/iosSimulatorArm64Test
             shared-domain/build/reports/tests/iosSimulatorArm64Test

@@ -256,7 +256,16 @@ adds two required simulator execution gates on the same checkout:
 
 Selection uses the latest available installed iOS iPhone runtime, prefers an already
 booted device within that runtime, and fails if no usable device exists. It does not
-silently skip tests or download a runtime. Apple Silicon is required, matching the
+silently skip tests or download a runtime. The device is then checked against what
+`xcodebuild -showdestinations` offers for the scheme, because `simctl` and `xcodebuild`
+do not always agree on which simulators exist — naming one from the wrong list fails the
+XCTest step with exit 70 ("Unable to find a device matching the provided destination
+specifier") after the domain tests have already run on it. `scripts/ios/select-xcode-destination.py`
+prefers the device the domain tests used when xcodebuild lists it and otherwise takes the
+newest simulator xcodebuild offers; its output is kept in `ios/build/xcode-destinations.txt`
+and uploaded with the evidence. If the XCTest step still cannot resolve the destination it
+reboots that device and retries once (replacing a device that vanished outright with another
+one xcodebuild offered), and reports any other failure exactly as it happened. Apple Silicon is required, matching the
 published framework variants. Separate bounded steps and a 120-minute job ceiling
 keep test execution visible instead of consuming the old device-build timeout.
 An always-attempted artifact preserves logs, simulator inventory, native test reports
