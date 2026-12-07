@@ -42,7 +42,7 @@ PYTHONPATH=/tmp/audit-python-deps python3 -m unittest discover -s scripts/tests 
 
 | # | What remains | Status | Evidence at `3e76998` |
 |---|---|---|---|
-| R1 | Localisation: the roster is complete for the Composables, unbuilt for the languages, and three hosts still supply no wording | **gap** (flat; the Android handoff is now a rule) | 345 `compose_*` names + 2 plurals; **0** across 32 `values-*` dirs; 11 of 36 shared values have no Android face; **0** Android call sites leave a defaulted `…Strings` unset (`test_android_strings_handoff.py`, which found 2 live ones); **1 of 8** iOS controllers takes a wording value |
+| R1 | Localisation: the roster is complete for the Composables, unbuilt for the languages, and three hosts still supply no wording | **Android face complete, languages still unbuilt** (slice landed below) | 383 `compose_*` names + 2 plurals; **7** translated in all 30 language dirs (the earlier "0 across 32" counted `strings_compose.xml` only and is corrected); **every** shared value states its Android face (`test_shared_strings_android_face.py`: mapped, converted, concrete labels or a recorded reason); **0** Android call sites leave a defaulted `…Strings` unset; coverage reported by `scripts/string-coverage-report.py` and decided in `docs/translation-coverage.md`; **1 of 8** iOS controllers takes a wording value |
 | R2 | iOS is still a Swift application hosting one Compose view | **gap** (flat) | 27 Swift files / 7,897 lines + kit 25 / 2,614; dispatch 922 lines (`surfaceAction` 527, `buildSurfaceState` 234, `confirmSurface` 161); 41 `openSurface` keys; 0 `NSLocalizedString`, 0 `.lproj` |
 | R3 | ~~The vault screen has two composition roots~~ | **closed** | `SharedVaultScreenRoot.kt` is the composition; `PortableVaultScreen` and `VaultScreen` fill slots and state a `SharedVaultHeaderPolicy` |
 | R4 | The shared UI modules have no tests of their own | **gap** | 0 test source sets in `ui-foundation`, `ui-contract`; 411 tests live in `ui-model/src/desktopTest`; 187 Python modules / 1,509 tests check text, not rendering |
@@ -143,6 +143,43 @@ fully. (c) A translation source for 345 names plus a decision per name on `trans
   `DeleteConfirmationComposeView` and `NumericPreferenceComposeView` (the shape `PinEntryComposeView`
   already has) plus twelve call sites in the activities. That is a mechanical change, not a design one,
   and it should land with the first host that actually renders those dialogs busy.
+
+## Landed in the R1 slice: every value has an Android face, and coverage is measured
+
+**The live gap the census could not see.** `CardDisplayComposeView` built the shared card-layout dialog
+with no `strings`, so a translated build drew its headings, option words, toggles and buttons in
+English from the tools row *and* from the settings page, while the page listing the same settings beside
+it was translated — and the value's own KDoc claimed Android was not one of its renderers. It is now
+`AndroidSharedCardLayoutStrings`: 31 new `compose_card_layout_*` names plus seven words reused from the
+translated settings catalogue (`Card layout`, `Label display`, `Token grouping`, `Thumbnail size`,
+`Hide global timeout bar`, `Save`, `Cancel`), passed by both screens through a new `strings` parameter.
+
+**The eleven values** the audit listed, plus the two it missed behind differently named mappers
+(`SharedEmailDetailsStrings` → `AndroidEmailDetailsStrings`, `SharedSetupWizardStrings` →
+`AndroidSetupWizardStrings`), are now a table in `scripts/tests/test_shared_strings_android_face.py`,
+in four kinds: `mapped` (a mapper resolves every member), `converted` (`UnlockStrings` is built from the
+hardware-unlock value the phone maps), `concrete labels` (the dialog is drawn, but through an adapter
+that passes its own labels and never reaches the value's defaults — the four the audit called *latent*),
+and `not rendered` (four values: the automatic-backup dialog, the VisionKit camera overlay, the hardware
+transport dialog, the iPhone's vault page). The table is checked both ways: a value that gains an
+Android screen must say so, and a `not rendered` claim fails the moment `app/src/main` or
+`ui/src/androidMain` mentions the value.
+
+**The 383 `compose_*` names** get the recorded decision the audit asked for, in
+`docs/translation-coverage.md`: English in the base catalogue by design, not machine-translated, not
+marked `translatable="false"` (that would hide the gap and block a translator), seven already translated
+and pinned by name, and the roster may only grow. `scripts/string-coverage-report.py` is the
+locale-coverage report the exit gate asked for — per-locale totals, the shared roster called out, and
+`--missing <locale>` for the key list — with `scripts/tests/test_locale_coverage.py` pinning each
+language's floor and the seven translated names.
+
+**Corrected measurement:** the earlier "0 across 32 `values-*` dirs" counted
+`values-*/strings_compose.xml` before those seven names existed there; every language directory names
+them now, and `values-night`/`values-v27` are overrides rather than languages.
+
+**What remains for R1:** the translations themselves (30 languages × the roster), the three Android
+dialogs' progress words (structural: their adapters take concrete labels), and an Apple string table,
+without which no iPhone translation is possible at all.
 
 ## R2 — iOS is still a Swift application hosting one Compose view
 

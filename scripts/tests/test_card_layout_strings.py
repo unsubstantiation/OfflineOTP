@@ -3,8 +3,11 @@
 `SharedCardLayoutDialog` is the densest shared settings surface — layout, label display, label size,
 token grouping, both tap gestures, the auto-hide delay, the thumbnail size and eight toggles — and every
 word of it was English. `:ui-foundation` cannot import `:ui-model`, so the wording is declared beside the
-dialog as `SharedCardLayoutStrings` with the English text as the default; Android has its own settings
-screens, so the desktop (no resource bundle) and the Kotlin/Native host render the defaults.
+dialog as `SharedCardLayoutStrings` with the English text as the default. The desktop (no resource bundle) and
+the Kotlin/Native host render those defaults; **Android does not** — it builds the value in
+`AndroidSharedCardLayoutStrings` from its own resources, because this is the dialog the phone opens
+from its tools row and its settings page, and until that mapper existed both of those screens drew
+every word of it in English.
 
 These guards keep the mapping whole and the literals out:
 
@@ -87,10 +90,26 @@ class CardLayoutStringsTest(unittest.TestCase):
         self.assertNotIn("thumbnailSizeLabel(", dialog)
         self.assertNotIn("revealTimeoutLabel(", dialog)
 
-    def test_no_android_source_constructs_the_value_by_hand(self):
+    def test_only_the_mapper_constructs_the_value(self):
+        # A mapper is the one place an Android source may build a shared wording value: it resolves the
+        # words from `R.string`. Anywhere else, a constructed value is hand-written English.
+        mapper = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/ui/AndroidSharedCardLayoutStrings.kt"
+        source = mapper.read_text(encoding="utf-8")
+        self.assertIn("SharedCardLayoutStrings(", source)
+        # Every member is resolved by the mapper, never left to its English default.
+        missing = sorted(field for field in fields() if not re.search(r"\b%s\s*=" % field, source))
+        self.assertEqual([], missing, "fields the Android mapper leaves English: %s" % missing)
         for path in (ROOT / "app/src/main/kotlin").rglob("*.kt"):
+            if path == mapper:
+                continue
             self.assertNotIn("SharedCardLayoutStrings(", path.read_text(encoding="utf-8"),
                              "%s builds the wording instead of resolving it" % path)
+
+    def test_both_android_screens_pass_the_mapper(self):
+        for name in ("MainActivity.kt", "SettingsActivity.kt"):
+            activity = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities" / name).read_text(encoding="utf-8")
+            self.assertIn("strings = AndroidSharedCardLayoutStrings.of(this)", activity,
+                          "%s opens the dialog without its words" % name)
 
 
 if __name__ == "__main__":

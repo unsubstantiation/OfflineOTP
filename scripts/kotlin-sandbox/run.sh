@@ -319,6 +319,7 @@ APP_SOURCES=(
     "$KOTLIN_APP/ui/AndroidSharedProgressStrings.kt"
     "$KOTLIN_APP/ui/AndroidSharedCodeAreaStrings.kt"
     "$KOTLIN_APP/ui/AndroidSectionTitles.kt"
+    "$KOTLIN_APP/ui/AndroidSharedCardLayoutStrings.kt"
     "$KOTLIN_APP/ui/AndroidSharedNavigationStrings.kt"
     "$KOTLIN_APP/ui/AndroidSharedSetupStrings.kt"
     "$KOTLIN_APP/ui/AndroidSetupWizardStrings.kt"

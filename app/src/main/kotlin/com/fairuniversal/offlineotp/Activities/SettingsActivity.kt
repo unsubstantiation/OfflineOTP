@@ -45,6 +45,7 @@ import com.fairuniversal.offlineotp.ui.AndroidSharedProgressStrings
 import com.fairuniversal.offlineotp.ui.host.CardDisplayComposeView
 import com.fairuniversal.offlineotp.ui.host.AutoLockComposeView
 import com.fairuniversal.offlineotp.ui.AndroidAutoLockStrings
+import com.fairuniversal.offlineotp.ui.AndroidSharedCardLayoutStrings
 import com.fairuniversal.offlineotp.ui.AndroidStorageLocationStrings
 import com.fairuniversal.offlineotp.ui.host.MultiChoiceSelectionComposeView
 import com.fairuniversal.offlineotp.ui.portable.PortableToolGroup
@@ -412,7 +413,7 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
                     if (!settings!!.applyCardDisplaySelection(this, selection)) showSharedCardDisplay(failed = true)
                     publishSettingsOverview()
                 }
-            }, onDismiss = closeHost)
+            }, onDismiss = closeHost, strings = AndroidSharedCardLayoutStrings.of(this))
         showSettingsPrompt(host)
     }
 

@@ -40,6 +40,7 @@ import com.fairuniversal.offlineotp.ui.vault.BackupDialogStrings
 import com.fairuniversal.offlineotp.ui.vault.BiometricEnableDialog
 import com.fairuniversal.offlineotp.ui.vault.BusyProgressDialog
 import com.fairuniversal.offlineotp.ui.vault.CardLayoutDialog
+import com.fairuniversal.offlineotp.ui.vault.SharedCardLayoutStrings
 import com.fairuniversal.offlineotp.ui.vault.CheckboxConfirmationDialog
 import com.fairuniversal.offlineotp.ui.vault.EmailDetailsDialog
 import com.fairuniversal.offlineotp.ui.vault.EmailDialogStrings
@@ -1110,7 +1111,9 @@ class CardDisplayComposeView(
     val current: PortableCardDisplaySelection,
     private val failed: Boolean = false,
     private val onSave: (PortableCardDisplaySelection) -> Unit,
-    private val onDismiss: () -> Unit
+    private val onDismiss: () -> Unit,
+    /** The dialog's words; this module cannot read `R.string`, so the host passes its mapper. */
+    private val strings: SharedCardLayoutStrings = SharedCardLayoutStrings()
 ) : ComposeDialogHost(activity) {
 
     init {
@@ -1155,7 +1158,8 @@ class CardDisplayComposeView(
                 focusSearchOnStart = current.focusSearchOnStart,
                 minimizeOnCopy = current.minimizeOnCopy,
                 allowDefaultGrouping = false,
-                onSaveSelection = onSave
+                onSaveSelection = onSave,
+                strings = strings
             )
         }
     }
