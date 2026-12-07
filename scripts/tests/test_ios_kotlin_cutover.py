@@ -59,12 +59,12 @@ class IosKotlinCutoverTest(unittest.TestCase):
             self.assertIn(function, surfaces, function)
         controller = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable"
                       / "PortableVaultController.kt").read_text(encoding="utf-8")
-        for call in ("entryActionsSurface(", "entryDetailsSurface(", "copySelectSurface(",
-                     "copyPasswordSelectSurface(", "passwordEditSurface(", "qrSurface("):
+        for call in ("entryActionsSurface(", "entryDetailsSurface(", "selectCopySurface(",
+                     "selectPasswordCopySurface(", "passwordEditSurface(", "qrSurface("):
             self.assertIn(call, controller, call)
         host = (APP / "ComposeVaultHost.swift").read_text(encoding="utf-8")
         for call in ("controller.entryActionsSurface(summary:", "controller.entryDetailsSurface(summary:",
-                     "controller.copySelectSurface(summary:", "controller.copyPasswordSelectSurface(summary:",
+                     "controller.selectCopySurface(summary:", "controller.selectPasswordCopySurface(summary:",
                      "controller.passwordEditSurface(summary:", "controller.qrSurface(payload:"):
             self.assertIn(call, host, call)
         # The five builders are calls now: no row, no title and no condition of their own.
@@ -73,7 +73,7 @@ class IosKotlinCutoverTest(unittest.TestCase):
             return host[start:host.index("\n    private func", start)]
 
         for builder in ("private func actionSurface(", "private func detailsSurface(",
-                        "private func copySelectSurface(", "private func copyPasswordSelectSurface(",
+                        "private func selectCopySurface(", "private func selectPasswordCopySurface(",
                         "private func passwordEditSurface(", "private func qrSurface("):
             body = block(builder)
             self.assertTrue(body.strip(), builder)

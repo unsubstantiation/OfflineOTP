@@ -1039,10 +1039,17 @@ class PortableVaultController {
     fun archiveExportSurface(summary: PortableExportSummary): PortableSurfaceState =
         exports().archives(summary)
 
-    fun copySelectSurface(summary: PortableEntrySummary): PortableSurfaceState =
+    /**
+     * The two copy pickers. Named `select…` rather than `copy…` because Objective-C puts every method
+     * whose name starts with `copy` in its `copy` family, and Kotlin/Native re-exports those under a
+     * different Swift name: the iOS host called `copySelectSurface(summary:)` and the compiler
+     * answered "value of type 'PortableVaultController' has no member 'copySelectSurface'". The
+     * surface *keys* (`copySelect:…`) still start with it; those are values, not selectors.
+     */
+    fun selectCopySurface(summary: PortableEntrySummary): PortableSurfaceState =
         withSubmissionState(operations().copySelect(summary))
 
-    fun copyPasswordSelectSurface(summary: PortableEntrySummary): PortableSurfaceState =
+    fun selectPasswordCopySurface(summary: PortableEntrySummary): PortableSurfaceState =
         withSubmissionState(operations().copyPasswordSelect(summary))
 
     fun passwordEditSurface(summary: PortableEntrySummary, catalog: List<String>): PortableSurfaceState =
