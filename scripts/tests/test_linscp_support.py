@@ -42,7 +42,12 @@ class LinScpSupportTest(unittest.TestCase):
             self.assertIn(token, codec)
 
         backup_codec = (CORE / "Utilities/EncryptedBackupCodec.kt").read_text(encoding="utf-8")
-        self.assertIn("route == BackupRoute.LINSCP", backup_codec)
+        # A LSCPVLT2 vault is not a portable backup: its reader stays in the JVM codec, is reached
+        # before the shared opener, and is refused inside it.
+        self.assertIn("VaultProtocol().isLinScp(data)", backup_codec)
+        self.assertIn("LinScpCredentials.openVaultToJson(data, password)", backup_codec)
+        shared_open = (ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/BackupDocumentOpen.kt").read_text(encoding="utf-8")
+        self.assertNotIn("LinScpCredentials", shared_open)
 
     def test_expanded_metadata_uses_shared_field_limit_not_browser_csv_limit(self):
         material = (ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/CredentialMaterialCodec.kt").read_text()

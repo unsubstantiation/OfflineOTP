@@ -7035,6 +7035,66 @@ fun main() {
             { "EncryptedBackupCodec.open failed on Argon2id backup" })
     }
 
+    check("one shared reader opens every backup family the wizard restores") {
+        val engine = com.fairuniversal.offlineotp.domain.VaultCryptoEngine(
+            com.fairuniversal.offlineotp.Utilities.JvmVaultCryptoPrimitives)
+        val shared = com.fairuniversal.offlineotp.domain.BackupDocumentOpen(engine)
+        val document = "[$STORED_ENTRY_JSON]"
+
+        // This app's own export, written by the JVM writer, read by the shared opener.
+        val exported = com.fairuniversal.offlineotp.Utilities.EncryptedBackupCodec.seal("backup-pass", document)
+        for (format in listOf("auto", "vault-copy")) {
+            val opened = shared.open("backup-pass", exported, format)
+            expect(opened.take() == document, { "the shared opener lost the Argon2id export ($format)" })
+        }
+        expect(shared.open("backup-pass-wrong", exported, "auto").failure ==
+            com.fairuniversal.offlineotp.domain.BackupDocumentFailure.PASSWORD,
+            { "a wrong password was not reported as one" })
+
+        // andOTP 0.6.3+ (and the OfflineOTP export written before Argon2id, which is its bytes):
+        // BE32 iterations, 12-byte salt, then nonce + ciphertext + tag from PBKDF2-HMAC-SHA1.
+        val salt = ByteArray(12) { (it + 1).toByte() }
+        val nonce = ByteArray(12) { (it + 7).toByte() }
+        val iterations = 10_000
+        val key = com.fairuniversal.offlineotp.Utilities.JvmVaultCryptoPrimitives.pbkdf2(
+            "andotp-pass".encodeToByteArray(), salt, iterations)
+        val body = engine.seal(document.encodeToByteArray(), key, nonce, byteArrayOf())
+        val header = ByteArray(4) { ((iterations ushr (24 - it * 8)) and 255).toByte() }
+        val andotp = header + salt + body
+        key.fill(0)
+        for (format in listOf("auto", "andotp")) {
+            expect(shared.open("andotp-pass", andotp, format).take() == document,
+                { "the shared opener lost the PBKDF2 backup ($format)" })
+        }
+        // Naming the app's own family refuses it before any password is used — the wrong-answer the
+        // first-run picker used to make the only possible one.
+        expect(shared.open("andotp-pass", andotp, "vault-copy").failure ==
+            com.fairuniversal.offlineotp.domain.BackupDocumentFailure.FORMAT,
+            { "vault-copy accepted a PBKDF2 backup" })
+        expect(com.fairuniversal.offlineotp.Utilities.EncryptedBackupCodec.openSelected(
+            "andotp-pass", andotp, "auto") == document,
+            { "the JVM doorway did not reach the shared reader" })
+
+        // A copied vault container: the shared sealer, both readers.
+        val vaultSalt = ByteArray(16) { (it * 3 + 1).toByte() }
+        val descriptor = requireNotNull(com.fairuniversal.offlineotp.domain.VaultProtocol().makeVaultHeader(
+            kdf = "argon2id", salt = vaultSalt, memoryKiB = 65_536, iterations = 3, parallelism = 4).header).bytes()
+        // The container key is half of the 64-byte tag: key ‖ verifier, as a stored credential is.
+        val derived = engine.argon2id("vault-pass", vaultSalt, 65_536, 3, 4, 64)
+        val containerKey = derived.copyOfRange(0, 32)
+        derived.fill(0)
+        val sealed = requireNotNull(com.fairuniversal.offlineotp.domain.VaultContainerCrypto(engine)
+            .seal(document.encodeToByteArray(), containerKey, descriptor).bytes())
+        containerKey.fill(0)
+        expect(com.fairuniversal.offlineotp.Utilities.VaultContainer.open("vault-pass", sealed)
+            .decodeToString() == document, { "the JVM container reader disagreed with the shared sealer" })
+        expect(shared.open("vault-pass", sealed, "vault-copy").take() == document,
+            { "the shared opener lost a copied vault container" })
+        expect(shared.open("vault-pass", sealed, "andotp").failure ==
+            com.fairuniversal.offlineotp.domain.BackupDocumentFailure.FORMAT,
+            { "andotp accepted a vault container" })
+    }
+
     check("LinSCP LSCPVLT2 vault, BackupBundle lscp1$, and sessions.ini round-trip cleanly") {
         val masterKey = ByteArray(32) { it.toByte() }
         val lscp1Token =

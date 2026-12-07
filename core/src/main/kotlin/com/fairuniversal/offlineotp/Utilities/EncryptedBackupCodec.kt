@@ -1,8 +1,6 @@
 package com.fairuniversal.offlineotp.Utilities
 
-import java.nio.charset.StandardCharsets
 import com.fairuniversal.offlineotp.domain.VaultProtocol
-import com.fairuniversal.offlineotp.domain.BackupRoute
 import com.fairuniversal.offlineotp.domain.BackupEncryption
 import com.fairuniversal.offlineotp.domain.EncryptedBackupWriter
 
@@ -44,55 +42,52 @@ object EncryptedBackupCodec {
 
     /** Explicit full-restore dispatch. Never retry another format after an authentication failure.
      * andOTP v0.9.0 uses BE32 iterations + 12 salt bytes + AES-256-GCM nonce/ciphertext/tag.
+     *
+     * The routing and the two openers are [BackupDocumentOpen] in this repository's shared domain: the
+     * desktop and the iPhone restore the same bytes with the same code, and this object is only the
+     * JVM doorway to it plus the entry check below.
      */
     @JvmStatic
     fun openSelected(password: String, data: ByteArray, format: String): String {
-        require(data.isNotEmpty() && data.size <= BoundedInputReader.MAX_DOCUMENT_BYTES) { "Invalid backup size" }
-        val route = requireNotNull(VaultProtocol().select(data, data.size, format).route) { "Wrong backup format" }
-        val plaintext: ByteArray = when (route) {
-            BackupRoute.VAULT_COPY -> VaultContainer.open(password, data)
-            BackupRoute.PORTABLE, BackupRoute.ANDOTP_PBKDF2 -> {
-                val header = EncryptedBackupHeader.parse(data)
-                require(password.isNotEmpty() && password.length <= InputPolicy.MAX_TEXT_CHARS)
-                CryptoPrimitives.decrypt(header.deriveKey(password), header.getEncrypted())
-            }
-            BackupRoute.LINSCP -> throw IllegalArgumentException("Unsupported restore format")
-        }
-
-        return try {
-            val text = StandardCharsets.UTF_8.newDecoder().onMalformedInput(java.nio.charset.CodingErrorAction.REPORT)
-                .onUnmappableCharacter(java.nio.charset.CodingErrorAction.REPORT).decode(java.nio.ByteBuffer.wrap(plaintext)).toString()
-                .removePrefix("\uFEFF")
-            // Reject unrelated authenticated documents/partial entry arrays before any vault mutation.
-            val entries = com.fairuniversal.offlineotp.Database.VaultJson.stringToEntries(text)
-            try { require(entries.toHashSet().size == entries.size) { "Duplicate backup accounts" } }
-            finally { entries.forEach { it.destroy() } }
-            text
-        } finally { plaintext.fill(0) }
+        val result = shared.open(password, data, format)
+        val text = result.take() ?: throw failure(result.failure)
+        // Reject unrelated authenticated documents/partial entry arrays before any vault mutation.
+        val entries = com.fairuniversal.offlineotp.Database.VaultJson.stringToEntries(text)
+        try { require(entries.toHashSet().size == entries.size) { "Duplicate backup accounts" } }
+        finally { entries.forEach { it.destroy() } }
+        return text
     }
 
     /**
-     * Decrypts an Argon2id or legacy PBKDF2 password backup. A wrong password or tampered bytes
-     * surface as the underlying JCA exception (for example `BadPaddingException`); truncated or
-     * out-of-bounds framing throws `IllegalArgumentException`.
+     * Decrypts an Argon2id or legacy PBKDF2 password backup without asking the user to name a family.
+     * A wrong password or tampered bytes surface as `javax.crypto.AEADBadTagException` (a
+     * `GeneralSecurityException`); truncated or out-of-bounds framing throws
+     * `IllegalArgumentException`.
+     *
+     * A LinSCP `.json.aes` vault is not a portable backup — it carries an interoperable header this
+     * app does not read portably — so it keeps its JVM reader here rather than in the shared domain.
      */
     @JvmStatic
     fun open(password: String, data: ByteArray): String {
-        val route = requireNotNull(VaultProtocol().select(data, data.size, "auto").route) { "Invalid backup framing" }
-        if (route == BackupRoute.VAULT_COPY) {
-            val plaintext = VaultContainer.open(password, data)
-            return try { String(plaintext, StandardCharsets.UTF_8) } finally { plaintext.fill(0) }
-        }
-        if (route == BackupRoute.LINSCP) {
-            return LinScpCredentials.openVaultToJson(data, password)
-        }
-        val header = EncryptedBackupHeader.parse(data)
-        val key = header.deriveKey(password)
-        val decrypted = CryptoPrimitives.decrypt(key, header.getEncrypted())
-        try {
-            return String(decrypted, StandardCharsets.UTF_8)
-        } finally {
-            decrypted.fill(0)
-        }
+        if (VaultProtocol().isLinScp(data)) return LinScpCredentials.openVaultToJson(data, password)
+        val result = shared.open(password, data, "auto")
+        return result.take() ?: throw failure(result.failure)
+    }
+
+    /** One reader for every host; the JVM supplies its primitives and nothing else. */
+    private val shared = com.fairuniversal.offlineotp.domain.BackupDocumentOpen(
+        com.fairuniversal.offlineotp.domain.VaultCryptoEngine(JvmVaultCryptoPrimitives))
+
+    /** Maps a shared failure onto this object's long-standing exception contract. */
+    private fun failure(value: com.fairuniversal.offlineotp.domain.BackupDocumentFailure?): Exception = when (value) {
+        // The tag failing is the wrong password, and callers catch GeneralSecurityException for it.
+        com.fairuniversal.offlineotp.domain.BackupDocumentFailure.PASSWORD ->
+            javax.crypto.AEADBadTagException("Backup authentication failed")
+        com.fairuniversal.offlineotp.domain.BackupDocumentFailure.SIZE -> IllegalArgumentException("Invalid backup size")
+        com.fairuniversal.offlineotp.domain.BackupDocumentFailure.FORMAT -> IllegalArgumentException("Wrong backup format")
+        com.fairuniversal.offlineotp.domain.BackupDocumentFailure.PARAMETERS ->
+            IllegalArgumentException("Invalid backup password")
+        com.fairuniversal.offlineotp.domain.BackupDocumentFailure.TEXT -> IllegalArgumentException("Backup is not valid UTF-8")
+        else -> IllegalArgumentException("Invalid backup framing")
     }
 }

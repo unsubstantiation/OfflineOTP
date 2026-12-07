@@ -217,7 +217,11 @@ open class IntroScreenActivity : ThemedActivity() {
             if (outcome is TaskOutcome.Value) {
                 val entries = outcome.value.entries
                 outcome.value.entries = null // Transfer ownership to setup; disposal must not wipe it.
-                if (entries == null) showRestoreError(getString(R.string.intro_restore_password_failed))
+                // Only a failed decryption is the password's fault. A file that could not be read, or
+                // is not a backup this app reads, says so instead of asking for the password again.
+                if (entries == null) showRestoreError(getString(
+                    if (outcome.value.reason == FirstRunBackupRestoreTask.Reason.PASSWORD)
+                        R.string.intro_restore_password_failed else R.string.intro_restore_failed))
                 else createInitialVaultFromSetup(entries)
                 task.disposeOutcome(outcome)
             } else {
