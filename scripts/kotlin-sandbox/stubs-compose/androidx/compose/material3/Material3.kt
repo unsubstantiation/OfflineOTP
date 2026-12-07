@@ -47,6 +47,10 @@ fun darkColorScheme(
     surface, onSurface, surfaceVariant, onSurfaceVariant, outline, error
 )
 
+// Compile-only: the real local carries the ambient content colour Material resolves text against.
+val LocalContentColor: androidx.compose.runtime.ProvidableCompositionLocal<Color> =
+    androidx.compose.runtime.ProvidableCompositionLocal { Color.Unspecified }
+
 object MaterialTheme {
     val colorScheme: ColorScheme = ColorScheme()
 }

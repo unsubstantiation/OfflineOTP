@@ -526,9 +526,8 @@ private fun RenderSharedSurface(
                 count = count,
                 failed = dialog.message.isNotEmpty(),
                 errorText = dialog.message.ifEmpty { null },
-                onDecodeSelected = { password, format, variant ->
+                onDecodeSelected = { password, format ->
                     surfaceActions.change("restoreFormat", format)
-                    surfaceActions.change("andOtpVariant", variant)
                     surfaceActions.change("password", password)
                     onAction("restorePreview")
                 },

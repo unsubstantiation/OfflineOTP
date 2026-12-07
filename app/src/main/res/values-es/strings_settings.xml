@@ -42,7 +42,6 @@
     <string name="settings_title_backup_broadcasts">Copia de seguridad de difusión</string>
     <string name="settings_title_special_features">Activar funcionalidades especiales</string>
     <string name="settings_title_enable_screenshot">Habilitar capturas de pantalla</string>
-    <string name="settings_title_enable_android_backup_service">Habilitar la sincronización de Android</string>
     <string name="settings_title_clear_keystore">Vaciar el almacén de claves</string>
     <!-- Descriptions -->
     <string name="settings_desc_tap_to_reveal_timeout">Selecciona el tiempo (en segundos) tras el cual esconder

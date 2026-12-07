@@ -10,7 +10,7 @@ final class SharedVaultProtocolAdapterTests: XCTestCase {
         let memory: Int?; let iterations: Int?; let lanes: Int?; let saltHex: String?
     }
     private struct Route: Decodable {
-        let name: String; let prefixHex: String; let totalBytes: Int; let format: String; let variant: String; let route: String?
+        let name: String; let prefixHex: String; let totalBytes: Int; let format: String; let route: String?
     }
     private func hex(_ text: String) throws -> Data {
         var out = Data(); var index = text.startIndex
@@ -58,15 +58,15 @@ final class SharedVaultProtocolAdapterTests: XCTestCase {
     }
     func testExplicitAndAutomaticRoutesNeverFallBack() throws {
         let names = ["VAULT_COPY": "vault-copy", "PORTABLE": "portable", "ANDOTP_PBKDF2": "andotp-pbkdf2",
-                     "ANDOTP_PRE063": "pre063", "PLAIN": "plain", "LINSCP": "linscp"]
+                     "LINSCP": "linscp"]
         for row in try corpus().routes {
             let prefix = try hex(row.prefixHex)
             var full = Data(prefix.prefix(row.totalBytes))
             if full.count < row.totalBytes { full.append(Data(repeating: 0, count: row.totalBytes - full.count)) }
             let policies: [VaultProtocolAdapter] = [SharedVaultProtocolAdapter()]
             for policy in policies {
-                if let route = row.route { XCTAssertEqual(try policy.route(full, format: row.format, variant: row.variant), names[route], row.name) }
-                else { XCTAssertThrowsError(try policy.route(full, format: row.format, variant: row.variant), row.name) }
+                if let route = row.route { XCTAssertEqual(try policy.route(full, format: row.format), names[route], row.name) }
+                else { XCTAssertThrowsError(try policy.route(full, format: row.format), row.name) }
             }
         }
     }

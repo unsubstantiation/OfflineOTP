@@ -60,10 +60,6 @@
                        android:resource="@xml/shortcuts" />
         </activity>
         <activity
-            android:name=".Activities.AboutActivity" android:exported="false"
-            android:parentActivityName=".Activities.MainActivity"
-            android:theme="@style/AppTheme.NoActionBar" />
-        <activity
             android:name=".Activities.AuthenticateActivity" android:exported="false"
             android:parentActivityName=".Activities.MainActivity"
             android:theme="@style/AppTheme.NoActionBar" />

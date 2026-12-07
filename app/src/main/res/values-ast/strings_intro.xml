@@ -4,8 +4,6 @@
     <string name="intro_slide1_desc">Afáyate n\'<b>OfflineOTP</b>, esti encontu va guiate pente la
         configuración inicial. ¡Llei con procuru darréu que podríes perder datos!
         \n\nNun t\'esmolezas, entá pues camudar cualesquier opción más sero n\'<b>Axustes</b>.</string>
-    <string name="intro_slide2_desc">P\'asegurar la seguranza de les cuentes, <b>OfflineOTP</b>
-        namás les atroxa en ficheros cifraos. Equí pues escoyer el métodu de cifráu que va usase.</string>
     <string name="intro_slide3_desc_keystore">Equí pues configurar una autenticación pa bloquiar
         <b>OfflineOTP</b>. Darréu qu\'escoyesti <b>Almacén de claves d\'Android</b> como métodu de
         cifráu, esto ye opcional.</string>

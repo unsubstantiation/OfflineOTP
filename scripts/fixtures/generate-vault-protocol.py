@@ -56,17 +56,19 @@ good('backup-pbkdf2-ceiling','backup',struct.pack('>i',1000000)+salt[:12],44,Fal
 good('vault-pbkdf2-ceiling','vault',vault(2,0,20000000,0),69,False,0,20000000,0)
 for memory,lanes in [(1,0),(0,1)]: row('vault-pbkdf2-reserved-'+str(memory)+str(lanes),'vault',vault(2,memory,1,lanes),69,'PARAMETERS')
 routes=[]
-def route(name, prefix, size, fmt, variant='', expected=None):
-    routes.append(dict(name=name,prefixHex=prefix.hex(),totalBytes=size,format=fmt,variant=variant,route=expected))
+def route(name, prefix, size, fmt, expected=None):
+    routes.append(dict(name=name,prefixHex=prefix.hex(),totalBytes=size,format=fmt,route=expected))
 # No selection reads the KDF, not the author: Argon2id can only be this app's own export, PBKDF2 only an
-# andOTP 0.6.3+ backup, because the legacy OfflineOTP PBKDF2 export is retired.
+# andOTP 0.6.3+ backup, because the legacy OfflineOTP PBKDF2 export is retired. There is no encoding to
+# choose beyond `andotp`, and the unencrypted and pre-0.6.3 files have no route at all.
 for family,prefix,size,auto in [('vault',vault(),70,'VAULT_COPY'),('argon',backup(),60,'PORTABLE'),('pbkdf2',struct.pack('>i',1)+salt[:12],46,'ANDOTP_PBKDF2'),('linscp',b'LSCPVLT2',70,'LINSCP'),('plain',b'[]',2,None)]:
     route(f'{family}-auto',prefix,size,'auto',expected=auto)
-    for fmt,var,want in [('vault-copy','', 'VAULT_COPY' if family=='vault' else 'PORTABLE' if family=='argon' else None),('offlineotp','',None),('andotp','encrypted','ANDOTP_PBKDF2' if family=='pbkdf2' else None),('andotp','plain','PLAIN' if family not in ['vault','linscp'] else None),('andotp','pre063','ANDOTP_PRE063' if family=='pbkdf2' else None),('andotp','bad',None),('bad','',None)]:
-        route(f'{family}-{fmt}-{var}',prefix,size,fmt,var,want)
-route('pre063-explicit',b'nonce-is-not-a-magic',70,'andotp','pre063','ANDOTP_PRE063')
-route('pre063-not-auto',b'nonce-is-not-a-magic',70,'auto')
-for size in [0,MAX+1]: route('size-'+str(size),b'[]',size,'andotp','plain')
+    for fmt,want in [('vault-copy','VAULT_COPY' if family=='vault' else 'PORTABLE' if family=='argon' else None),('offlineotp',None),('andotp','ANDOTP_PBKDF2' if family=='pbkdf2' else None),('bad',None)]:
+        route(f'{family}-{fmt}',prefix,size,fmt,want)
+# Headerless bytes carry no magic, so they are not a backup of any kind and auto refuses them too.
+route('headerless-auto',b'nonce-is-not-a-magic',70,'auto')
+route('headerless-andotp',b'nonce-is-not-a-magic',70,'andotp')
+for size in [0,MAX+1]: route('size-'+str(size),b'[]',size,'andotp')
 text=json.dumps(dict(description='Synthetic protocol metadata only; no derivation is performed at upper bounds.',headers=headers,routes=routes),indent=2)+'\n'
 path=GOLDEN/'portable-vault-protocol.json'
 if '--check' in sys.argv:

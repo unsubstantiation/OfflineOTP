@@ -13,16 +13,14 @@ class PortableNewVaultRestoreResult(val saved: Boolean, val recoveryRequired: Bo
 
 object PortableNewVaultRestoreInput {
     /** English defaults, for a caller that has no host value to hand in (the Swift bridge among them). */
-    fun validationError(backupPassword: String, newPassword: String, confirmation: String, format: String,
-                        variant: String): String? =
-        validationError(backupPassword, newPassword, confirmation, format, variant, VaultControllerStrings())
+    fun validationError(backupPassword: String, newPassword: String, confirmation: String, format: String): String? =
+        validationError(backupPassword, newPassword, confirmation, format, VaultControllerStrings())
 
     fun validationError(backupPassword: String, newPassword: String, confirmation: String, format: String,
-                        variant: String, strings: VaultControllerStrings): String? = when {
-        format !in setOf("auto", "vault-copy", "andotp") || variant !in setOf("encrypted", "plain", "pre063") ||
-            (format != "andotp" && variant != "encrypted") -> strings.backupFormatUnsupported
-        backupPassword.length > PortableInputBounds.MAX_TEXT_CHARS ||
-            (backupPassword.isEmpty() && !(format == "andotp" && variant == "plain")) -> strings.backupPasswordInvalid
+                        strings: VaultControllerStrings): String? = when {
+        format !in setOf("auto", "vault-copy", "andotp") -> strings.backupFormatUnsupported
+        backupPassword.length > PortableInputBounds.MAX_TEXT_CHARS || backupPassword.isEmpty() ->
+            strings.backupPasswordInvalid
         newPassword.length !in PortableRekeyInput.MIN_PASSWORD_CHARS..PortableRekeyInput.MAX_PASSWORD_CHARS ->
             strings.newVaultPasswordRange(PortableRekeyInput.MIN_PASSWORD_CHARS.toLong(),
                 PortableRekeyInput.MAX_PASSWORD_CHARS.toLong())
@@ -37,7 +35,7 @@ object PortableNewVaultRestoreInput {
 class PortableNewVaultRestoreCredentials internal constructor(val backupPassword: String, val vaultPassword: String) {
     override fun toString() = "PortableNewVaultRestoreCredentials(redacted)"
 }
-class PortableNewVaultRestoreRequest internal constructor(val generation: Long, val format: String, val variant: String,
+class PortableNewVaultRestoreRequest internal constructor(val generation: Long, val format: String,
     backupPassword: String, newPassword: String) {
     private var credentials: PortableNewVaultRestoreCredentials? = PortableNewVaultRestoreCredentials(backupPassword, newPassword)
     internal var consumed = false
@@ -65,17 +63,17 @@ class PortableNewVaultRestoreController {
         private set
 
     fun begin(context: PortableNewVaultRestoreContext, backupPassword: String, newPassword: String, confirmation: String,
-              format: String, variant: String): PortableNewVaultRestoreRequest? {
+              format: String): PortableNewVaultRestoreRequest? {
         if (!active || busy) return null
         error = null
         if (!context.permitted || context.hasVault || context.unlocked || !context.hasFile || context.generation > Long.MAX_VALUE - 2) {
             error = if (context.hasVault || context.unlocked) strings.vaultAlreadyExists else strings.newVaultReselect
             return null
         }
-        PortableNewVaultRestoreInput.validationError(backupPassword, newPassword, confirmation, format, variant, strings)?.let {
+        PortableNewVaultRestoreInput.validationError(backupPassword, newPassword, confirmation, format, strings)?.let {
             error = it; return null
         }
-        return PortableNewVaultRestoreRequest(context.generation, format, variant, backupPassword, newPassword).also { pending = it }
+        return PortableNewVaultRestoreRequest(context.generation, format, backupPassword, newPassword).also { pending = it }
     }
 
     fun complete(request: PortableNewVaultRestoreRequest, result: PortableNewVaultRestoreResult,
@@ -99,13 +97,13 @@ class PortableNewVaultRestoreController {
     }
 
     fun submit(port: PortableNewVaultRestorePort, backupPassword: String, newPassword: String, confirmation: String,
-               format: String, variant: String): PortableSubmitCompletion {
+               format: String): PortableSubmitCompletion {
         if (!active || busy) return PortableSubmitCompletion(false, false, error.orEmpty())
         val context = try { port.context() } catch (_: Exception) {
             error = strings.newVaultReselect
             return PortableSubmitCompletion(false, false, error.orEmpty())
         }
-        val request = begin(context, backupPassword, newPassword, confirmation, format, variant)
+        val request = begin(context, backupPassword, newPassword, confirmation, format)
             ?: return PortableSubmitCompletion(false, false, error.orEmpty())
         val result = try { port.execute(request) } catch (_: Exception) {
             PortableNewVaultRestoreResult(false, false, null)

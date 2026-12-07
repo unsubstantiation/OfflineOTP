@@ -14,24 +14,24 @@ import com.fairuniversal.offlineotp.ui.portable.PortableInputBounds
 @Composable
 fun EncryptedRestoreDialog(inputKey: Any, busy: Boolean, count: Int?, failed: Boolean,
                            onDecode: (String) -> Unit, onConfirm: (Boolean) -> Unit, onDismiss: () -> Unit,
-                           onDecodeSelected: ((String, String, String) -> Unit)? = null,
+                           onDecodeSelected: ((String, String) -> Unit)? = null,
                            errorText: String? = null,
                            decodeDescription: String? = null,
                            strings: BackupDialogStrings = BackupDialogStrings()) {
     var password by remember(inputKey) { mutableStateOf("") }
     var format by remember(inputKey) { mutableStateOf("vault-copy") }
-    var variant by remember(inputKey) { mutableStateOf("encrypted") }
     var replace by remember(inputKey, count) { mutableStateOf(false) }
     fun dismiss() { password = ""; onDismiss() }
     AlertDialog(onDismissRequest = { dismiss() }, title = { Text(text = strings.restoreTitle) },
         text = { ScrollableDialogBody {
             if (count == null) {
-                if (onDecodeSelected != null) FullBackupFormatSelection(format, variant, busy, strings) { selected, encoding ->
-                    format = selected; variant = encoding; password = ""
+                if (onDecodeSelected != null) FullBackupFormatSelection(format, busy, strings) { selected ->
+                    format = selected; password = ""
                 }
                 Text(text = decodeDescription ?: if (onDecodeSelected != null) strings.decodeSelectedDescription else strings.decodeDescription)
                 Text(if (format == "vault-copy") strings.vaultCopyPasswordHint else strings.exportPasswordHint)
-                if (!(onDecodeSelected != null && format == "andotp" && variant == "plain")) OutlinedTextField(value = password,
+                // Every source this app can read is encrypted, so the password is always required.
+                OutlinedTextField(value = password,
                     onValueChange = { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) password = it },
                     enabled = !busy, singleLine = true, label = { Text(text = strings.backupPasswordField) },
                     visualTransformation = PasswordVisualTransformation())
@@ -43,9 +43,9 @@ fun EncryptedRestoreDialog(inputKey: Any, busy: Boolean, count: Int?, failed: Bo
             if (failed) SharedStatusMessage(errorText ?: strings.restoreFailure)
         } },
         confirmButton = { ForestTextAction(text = if (count == null) strings.openBackup else if (replace) strings.replaceAllEntries else strings.mergeEntries,
-            enabled = !busy && (count != null || password.isNotEmpty() || onDecodeSelected != null && format == "andotp" && variant == "plain"), onClick = {
+            enabled = !busy && (count != null || password.isNotEmpty()), onClick = {
                 if (count != null) onConfirm(replace)
-                else { val text = password; password = ""; if (onDecodeSelected != null) onDecodeSelected(text, format, variant) else onDecode(text) }
+                else { val text = password; password = ""; if (onDecodeSelected != null) onDecodeSelected(text, format) else onDecode(text) }
             }) },
         dismissButton = { ForestTextAction(text = strings.cancel, onClick = { dismiss() }) })
 }
@@ -57,23 +57,20 @@ fun EncryptedRestoreDialog(inputKey: Any, busy: Boolean, count: Int?, failed: Bo
  * told apart by magic bytes before any password is used. The legacy PBKDF2 `OOTP` export that older
  * OfflineOTP versions wrote is not a source any more — it reads only as the andOTP 0.6.3+ backup whose
  * wire format it shares.
+ *
+ * The andOTP family has exactly one supported shape: the 0.6.3+ encrypted backup. The unencrypted and
+ * pre-0.6.3 files are not supported anywhere in this app, so they are not offered and the picker has
+ * no encoding list — an option a user can pick is a promise the app keeps, and those two were never kept.
  */
 @Composable
-fun FullBackupFormatSelection(format: String, variant: String, busy: Boolean,
+fun FullBackupFormatSelection(format: String, busy: Boolean,
                               strings: BackupDialogStrings = BackupDialogStrings(),
-                              onSelect: (String, String) -> Unit) {
+                              onSelect: (String) -> Unit) {
     Text(strings.sourceFormatTitle)
     listOf("vault-copy" to strings.formatCurrent,
         "andotp" to strings.formatAndOtp).forEach { (id, title) ->
-        ForestTextAction(if (format == id) strings.selected(title) else title, enabled = !busy, onClick = { onSelect(id, "encrypted") })
-    }
-    if (format == "andotp") {
-        Text(strings.andOtpEncodingTitle)
-        listOf("encrypted" to strings.encodingEncrypted, "plain" to strings.encodingPlain,
-            "pre063" to strings.encodingPre063).forEach { (id, title) ->
-            ForestTextAction(if (variant == id) strings.selected(title) else title, enabled = !busy, onClick = { onSelect(format, id) })
-        }
-        if (variant == "pre063") Text(strings.pre063Warning)
-        if (variant == "plain") Text(strings.plainWarning)
+        ForestTextAction(if (format == id) strings.selected(title) else title, enabled = !busy, onClick = { onSelect(id) })
     }
 }
+
+

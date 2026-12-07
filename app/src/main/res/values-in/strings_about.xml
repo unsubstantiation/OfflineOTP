@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="about_activity_title">Tentang</string>
     <string name="about_tab_about">Tentang</string>
     <string name="about_tab_libraries">Pustaka</string>
     <!-- Misc -->

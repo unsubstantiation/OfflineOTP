@@ -8,7 +8,7 @@
  * proves the same tap is delivered when no obscuring flag is present.
  *
  * The tap target is a view the test adds on top of the content frame: it is laid out explicitly,
- * so the hit test cannot depend on whichever child of AboutActivity happens to sit under the
+ * so the hit test cannot depend on whichever child of TestHostActivity happens to sit under the
  * centre of the screen.
  */
 package com.fairuniversal.offlineotp
@@ -29,7 +29,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
-import com.fairuniversal.offlineotp.Activities.AboutActivity
 
 @RunWith(AndroidJUnit4::class)
 class ObscuredTouchDeviceTest {
@@ -38,8 +37,8 @@ class ObscuredTouchDeviceTest {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         var clicks = 0
         var delivered = false
-        ActivityScenario.launch(AboutActivity::class.java).use { scenario ->
-            var activity: AboutActivity? = null
+        ActivityScenario.launch(TestHostActivity::class.java).use { scenario ->
+            var activity: TestHostActivity? = null
             scenario.onActivity { activity = it }
             instrumentation.runOnMainSync {
                 val target = addTapTarget(requireNotNull(activity)) { clicks++ }
@@ -57,7 +56,7 @@ class ObscuredTouchDeviceTest {
 
     @Test
     fun aFullyObscuredTapIsRejected() {
-        ActivityScenario.launch(AboutActivity::class.java).use { scenario ->
+        ActivityScenario.launch(TestHostActivity::class.java).use { scenario ->
             scenario.onActivity { activity ->
                 var clicks = 0
                 val target = addTapTarget(activity) { clicks++ }
@@ -74,7 +73,7 @@ class ObscuredTouchDeviceTest {
     @Test
     fun aPartiallyObscuredTapIsRejected() {
         assumeTrue("partial obscuring exists from Android 10", Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
-        ActivityScenario.launch(AboutActivity::class.java).use { scenario ->
+        ActivityScenario.launch(TestHostActivity::class.java).use { scenario ->
             scenario.onActivity { activity ->
                 var clicks = 0
                 val target = addTapTarget(activity) { clicks++ }
@@ -92,7 +91,7 @@ class ObscuredTouchDeviceTest {
     }
 
     /** Adds a transparent, clickable cover on top of the activity's content frame. */
-    private fun addTapTarget(activity: AboutActivity, onClick: () -> Unit): View {
+    private fun addTapTarget(activity: TestHostActivity, onClick: () -> Unit): View {
         val content = requireNotNull(activity.findViewById<ViewGroup>(android.R.id.content))
         val target = View(activity).apply {
             setBackgroundColor(Color.TRANSPARENT)
@@ -113,7 +112,7 @@ class ObscuredTouchDeviceTest {
         return Pair(location[0] + TARGET_SIZE / 2f, location[1] + TARGET_SIZE / 2f)
     }
 
-    private fun dispatch(activity: AboutActivity, flags: Int, action: Int, x: Float, y: Float): Boolean {
+    private fun dispatch(activity: TestHostActivity, flags: Int, action: Int, x: Float, y: Float): Boolean {
         val properties = arrayOf(MotionEvent.PointerProperties().apply {
             id = 0
             toolType = MotionEvent.TOOL_TYPE_FINGER

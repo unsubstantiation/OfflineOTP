@@ -4,9 +4,6 @@
     <string name="intro_slide1_desc">Ongi etorri <b>OfflineOTP</b>ra! Hasierako konfigurazioa egiten lagunduko dizugu
         Jarri arreta eta ondo irakurri daturik galdu nahi ez baduzu.
         \n\nLasai, ezarpen hauek edonoiz aldatu ditzakezu <b>Ezarpenak</b> atalean.</string>
-    <string name="intro_slide2_desc">Zure kontuen segurtasuna bermatzeko <b>OfflineOTP</b>k
-        zifratzea erabiliko du kontuen datuak gordetzeko. Hemen zein zifratze metodo erabili
-        aukeratu dezakezu.</string>
     <string name="intro_slide3_desc_keystore"><b>OfflineOTP</b> blokeatzeko modua ezarri dezakezu
         hemen. Zifratze-modu gisa <b>Android KeyStore</b> aukeratu duzunez, pauso hau hautazkoa da.</string>
     <string name="intro_slide3_warn_no_password">Ezarri pasahitza jarraitzeko!</string>

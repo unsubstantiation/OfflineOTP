@@ -1,6 +1,5 @@
 {
   "strings": {
-    "about_activity_title": "About",
     "about_description": "Offline authenticator and encrypted credential vault",
     "about_copyright": "Copyright (c) 2026 unsubstantiation — http://fairuniversal.com and https://github.com/unsubstantiation/OfflineOTP/releases",
     "about_label_website": "Website",

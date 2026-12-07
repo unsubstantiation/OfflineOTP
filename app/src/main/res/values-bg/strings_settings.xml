@@ -42,7 +42,6 @@
     <string name="settings_title_backup_broadcasts">Резервная копия с помощта на външни приложения</string>
     <string name="settings_title_special_features">Включване на специалните възможности</string>
     <string name="settings_title_enable_screenshot">Включване на екранни снимки</string>
-    <string name="settings_title_enable_android_backup_service">Включване на Android синхронизация</string>
     <string name="settings_title_clear_keystore">Изчисване на Хранилището за ключове на Android</string>
     <!-- Descriptions -->
     <string name="settings_desc_tap_to_reveal_timeout">Изберете времето (в секунди), след което показаните токените

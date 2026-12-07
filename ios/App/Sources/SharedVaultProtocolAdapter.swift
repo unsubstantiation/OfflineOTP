@@ -53,16 +53,14 @@ struct SharedVaultProtocolAdapter: VaultProtocolAdapter {
                 iterations: rounds, parallelism: lanes).header else { throw EncryptedBackupError.invalidParameters }
         return data(header.bytes())
     }
-    func route(_ source: Data, format: String, variant: String) throws -> String {
-        guard let route = policy.select(prefix: bytes(Data(source.prefix(40))), totalBytes: try count(source), format: format, variant: variant).route else {
+    func route(_ source: Data, format: String) throws -> String {
+        guard let route = policy.select(prefix: bytes(Data(source.prefix(40))), totalBytes: try count(source), format: format).route else {
             throw EncryptedBackupError.invalidParameters
         }
         switch route {
         case .vaultCopy: return "vault-copy"
         case .portable: return "portable"
         case .andotpPbkdf2: return "andotp-pbkdf2"
-        case .andotpPre063: return "pre063"
-        case .plain: return "plain"
         case .linscp: return "linscp"
         default: throw EncryptedBackupError.invalidParameters
         }

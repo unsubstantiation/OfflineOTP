@@ -47,8 +47,6 @@ final class SharedEntryDocumentAdapterTests: XCTestCase {
         let source = #"[{"secret":"JBSWY3DPEHPK3PXP","label":"synthetic","future":{"huge":123456789012345678901234567890,"decimal":1.2300e-15,"wide":1e9999}}]"#
         let adapter = SharedEntryDocumentAdapter()
         var entry = try XCTUnwrap(adapter.decode(source).first)
-        XCTAssertNoThrow(try EncryptedBackup.openSelected(crypto: SharedVaultCrypto.make(), documents: adapter, password: "", data: Data(source.utf8),
-            format: "andotp", andOtpVariant: "plain", protocolPolicy: SharedVaultProtocolAdapter()))
         let original = entry.validatedExtensionFields
         entry = try fixturePatch(entry, "label", .string("edited"))
         let edited = try XCTUnwrap(adapter.decode(adapter.encode([entry])).first)
@@ -83,10 +81,15 @@ final class SharedEntryDocumentAdapterTests: XCTestCase {
         let store = VaultStore(directory: folder)
         store.unlock(password: "synthetic recovery", confirmation: "synthetic recovery", creating: true)
         XCTAssertTrue(store.isUnlocked)
+        let backupPassword = "synthetic backup"
         for row in try corpus().valid {
-            XCTAssertNotNil(store.previewEncryptedBackupCount(encrypted: Data(row.document.utf8), password: "", format: "andotp", andOtpVariant: "plain"), row.kind)
-            XCTAssertNotNil(store.restore(encrypted: Data(row.document.utf8), replace: false,
-                format: "andotp", andOtpVariant: "plain"), row.kind)
+            // Each document is sealed as this app's own portable backup, the only encrypted shape that
+            // carries an unencrypted document here; the plain andOTP route no longer exists.
+            let sealed = try EncryptedBackup.sealWithFreshParameters(crypto: SharedVaultCrypto.make(),
+                password: backupPassword, plain: row.document)
+            XCTAssertNotNil(store.previewEncryptedBackupCount(encrypted: sealed, password: backupPassword,
+                format: "vault-copy"), row.kind)
+            XCTAssertNotNil(store.restore(encrypted: sealed, replace: false, format: "vault-copy"), row.kind)
         }
         XCTAssertEqual(store.entries.count, 9)
         let expected = store.entries.map(\.fields)

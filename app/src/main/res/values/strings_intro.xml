@@ -15,8 +15,6 @@
     <string name="intro_slide1_desc">Welcome to <b>OfflineOTP</b>! This wizard covers the initial setup.
         Read each step to avoid losing data.\n\nYou can change these options later in <b>Settings</b>.</string>
 
-    <string name="intro_slide2_desc"><b>OfflineOTP</b> encrypts your account data. Choose the encryption
-        method.</string>
     <string name="intro_slide2_desc_keystore"><b>Android KeyStore</b> keeps the encryption key outside the app\'s data,
         optionally backed by hardware encryption. Third-party backup tools cannot restore that
         key; use OfflineOTP\'s backup instead. If the KeyStore key is lost, the vault cannot be
@@ -27,8 +25,7 @@
 
     <string name="intro_slide3_desc_keystore">Set up an authentication method to lock <b>OfflineOTP</b>. With
         <b>Android KeyStore</b> encryption this step is optional.</string>
-    <string name="intro_slide3_desc_password">Set up an authentication method to lock <b>OfflineOTP</b>. With
-        <b>Password</b> encryption a password is required.</string>
+    <string name="intro_password_title">Create your vault password</string>
     <string name="intro_slide3_warn_no_password">Set a password to continue.</string>
     <string name="intro_slide3_warn_confirm_password">Confirm your password to continue.</string>
     <string name="intro_slide3_warn_password_mismatch">Passwords must match.</string>
@@ -45,6 +42,4 @@
     <string name="intro_slide4_desc">Settings saved. <b>OfflineOTP</b> is ready to use.</string>
     <string name="intro_slide4_desc_progress">Saving settings and generating the encryption key…</string>
 
-    <string name="intro_slide_android_backup_desc">Android cloud backup is disabled. Use portable backups from the
-        <b>Backup</b> screen instead.</string>
 </resources>

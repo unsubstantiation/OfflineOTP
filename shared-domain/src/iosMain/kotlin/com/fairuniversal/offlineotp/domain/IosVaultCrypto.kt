@@ -39,7 +39,6 @@ class IosVaultCrypto {
     private val backupWriter = EncryptedBackupWriter(VaultBackupEncryption(engine))
     fun sealFreshBackup(password: String, document: String): BackupWriteResult = backupWriter.sealResult(password, document)
     private val backupOpen = BackupPasswordOpen(engine)
-    fun openPre063Backup(password: String, bytes: ByteArray): BackupPasswordOpenResult = backupOpen.openPre063(password, bytes)
     fun openBackupPassword(password: String, bytes: ByteArray): BackupPasswordOpenResult = backupOpen.open(password, bytes)
     private val containers = VaultContainerCrypto(engine)
     fun openContainer(bytes: ByteArray, key: ByteArray): VaultContainerCryptoResult = containers.open(bytes, key)

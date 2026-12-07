@@ -56,7 +56,7 @@ public enum EncryptedBackup {
     public static func open(crypto: VaultCrypto, documents: EntryDocumentAdapter, password: String, data: Data, protocolPolicy: VaultProtocolAdapter,
                             interchange: InterchangeAdapter? = nil,
                             linScpOpen: ((String, Data) throws -> String)? = nil) throws -> String {
-        let route = try protocolPolicy.route(data, format: "auto", variant: "")
+        let route = try protocolPolicy.route(data, format: "auto")
         if route == "vault-copy" {
             var plaintext = try VaultContainer.open(crypto: crypto, password: password, data: data)
             defer { plaintext.resetBytes(in: 0..<plaintext.count) }
@@ -76,11 +76,11 @@ public enum EncryptedBackup {
     }
 
     /// Explicit source selection; no authentication-failure fallback to another format/KDF.
-    public static func openSelected(crypto: VaultCrypto, documents: EntryDocumentAdapter, password: String, data: Data, format: String, andOtpVariant: String = "encrypted",
+    public static func openSelected(crypto: VaultCrypto, documents: EntryDocumentAdapter, password: String, data: Data, format: String,
                                     protocolPolicy: VaultProtocolAdapter,
                                     interchange: InterchangeAdapter? = nil,
                                     linScpOpen: ((String, Data) throws -> String)? = nil) throws -> String {
-        let route = try protocolPolicy.route(data, format: format, variant: andOtpVariant)
+        let route = try protocolPolicy.route(data, format: format)
         var plain: Data
         switch route {
         case "vault-copy":
@@ -90,9 +90,6 @@ public enum EncryptedBackup {
             plain = Data(try linScpOpen(password, data).utf8)
         case "portable", "andotp-pbkdf2":
             plain = Data(try open(crypto: crypto, documents: documents, password: password, data: data, protocolPolicy: protocolPolicy, interchange: interchange).utf8)
-        case "plain": plain = data
-        case "pre063":
-            plain = try crypto.openPre063Backup(password: password, bytes: data)
         default: throw EncryptedBackupError.invalidParameters
         }
         defer { plain.resetBytes(in: 0..<plain.count) }

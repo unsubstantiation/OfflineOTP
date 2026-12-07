@@ -42,7 +42,6 @@
     <string name="settings_title_backup_broadcasts">Резервна копија емитовања</string>
     <string name="settings_title_special_features">Омогућити специјалне функције</string>
     <string name="settings_title_enable_screenshot">Омогући снимке екрана</string>
-    <string name="settings_title_enable_android_backup_service">Омогући Android синхронизацију</string>
     <string name="settings_title_clear_keystore">Испразни KeyStore</string>
     <!-- Descriptions -->
     <string name="settings_desc_tap_to_reveal_timeout">Изаберите време (у сек.) након којег ћете

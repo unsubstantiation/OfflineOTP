@@ -37,6 +37,12 @@ fun LaunchedEffect(key1: Any?, key2: Any?, block: suspend kotlinx.coroutines.Cor
     // The real effect starts a coroutine; the stub does nothing.
 }
 
+/** The real API takes `vararg keys`; hosts with more than two dependencies are ordinary. */
+@Composable
+fun LaunchedEffect(vararg keys: Any?, block: suspend kotlinx.coroutines.CoroutineScope.() -> Unit) {
+    // The real effect starts a coroutine; the stub does nothing.
+}
+
 fun DisposableEffect(key1: Any?, effect: DisposableEffectScope.() -> DisposableEffectResult) {
     // No-op in the gate.
 }
@@ -54,3 +60,21 @@ inline operator fun <T> MutableState<T>.setValue(thisObj: Any?, property: KPrope
 }
 
 fun <T> rememberUpdatedState(newValue: T): State<T> = mutableStateOf(newValue)
+
+/** Compile-only composition-local plumbing: `ForestTheme` provides the content colour. */
+open class ProvidedValue<T>
+
+open class CompositionLocal<T>(private val default: () -> T) {
+    fun defaultValue(): T = default()
+}
+
+class ProvidableCompositionLocal<T>(default: () -> T) : CompositionLocal<T>(default) {
+    infix fun provides(value: T): ProvidedValue<T> = ProvidedValue()
+}
+
+@Composable
+fun CompositionLocalProvider(vararg values: ProvidedValue<*>, content: @Composable () -> Unit) {
+    // The real provider installs the values for `content`; the stub has no composer.
+}
+
+fun <T> compositionLocalOf(default: () -> T): ProvidableCompositionLocal<T> = ProvidableCompositionLocal(default)

@@ -39,8 +39,10 @@ class OneUnlockScreenTest(unittest.TestCase):
 
     def test_the_shared_screen_owns_the_frame_and_the_actions(self):
         screen = (FOUNDATION / "SharedUnlockScreen.kt").read_text(encoding="utf-8")
+        # Restoring a backup is the shared first-run wizard's job now, so the unlock screen carries
+        # only the unlock actions: unlock, security key and quick unlock.
         for marker in ("widthIn(max = 380.dp)", "ForestPalette.backgroundDeep",
-                       "strings.unlockAction", "strings.restoreAction",
+                       "strings.unlockAction",
                        "strings.securityKeyUnlockAction", "strings.quickUnlock"):
             self.assertIn(marker, screen, marker)
         # A host value is a value: the slot draws, it does not decide.
@@ -60,7 +62,7 @@ class OneUnlockScreenTest(unittest.TestCase):
     def test_the_biometric_action_exists_once_and_is_offered_only_when_available(self):
         screen = (FOUNDATION / "SharedUnlockScreen.kt").read_text(encoding="utf-8")
         self.assertEqual(1, screen.count("onBiometric()"))
-        self.assertIn("if (!creating && onBiometric != null && biometricLabel != null) Button(", screen)
+        self.assertIn("if (onBiometric != null && biometricLabel != null) Button(", screen)
         # The other two hosts get the action without the Android wording.
         self.assertNotIn("onBiometric", (JVM / "UnlockScreen.kt").read_text(encoding="utf-8"))
         self.assertNotIn("onBiometric", (IOS / "UnlockViewController.kt").read_text(encoding="utf-8"))

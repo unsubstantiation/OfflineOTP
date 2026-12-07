@@ -113,9 +113,11 @@ class SecretWidgetCleanupTest(unittest.TestCase):
         self.assertIn("wizard.clearCredentials()", setup)
         self.assertLess(setup.index("wizard.clearCredentials()"), setup.index("saveSettings("))
         self.assertIn("override fun onDestroy() {\n        wizardView?.close(); wizardView = null", text)
-        hosts = (ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt").read_text()
-        close = hosts.split("class SetupWizardComposeView(", 1)[1].split("private fun back()", 1)[0]
-        self.assertIn("fun close() {\n        closed = true\n        clearCredentials()", close)
+        # The rule is the shared state's: teardown closes and clears, and the host only forwards.
+        wizard = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/unlock/SharedSetupWizard.kt").read_text()
+        close = wizard.split("fun close() {", 1)[1].split("fun goBack", 1)[0]
+        self.assertIn("closed = true", close)
+        self.assertIn("clearCredentials()", close)
 
     def test_password_encrypted_preference_keeps_no_decrypted_field(self):
         text = self.app_source("Activities/SettingsActivity.kt").split("private fun showSharedSeparateBackupPassword", 1)[1].split("private fun showSharedBackupPasswordSource", 1)[0]

@@ -762,11 +762,11 @@ open class BackupActivity : BackgroundTaskActivity<BackupTaskResult>() {
                 doRestoreCryptWithPassword(uri, newPassword)
             },
             onDismiss = closeDialog,
-            onDecodeSelected = { password, format, variant ->
+            onDecodeSelected = { password, format ->
                 if (activePasswordDialog === pwDialog && canOperate()) {
                     passwordSubmitted = true; waitingForPassword = false
                     closeDialog()
-                    doRestoreCryptWithPassword(uri, password, format, variant)
+                    doRestoreCryptWithPassword(uri, password, format)
                 }
             }
         )
@@ -781,11 +781,11 @@ open class BackupActivity : BackgroundTaskActivity<BackupTaskResult>() {
         pwDialog.show()
     }
 
-    private fun doRestoreCryptWithPassword(uri: Uri?, password: String, format: String? = null, variant: String = "encrypted") {
+    private fun doRestoreCryptWithPassword(uri: Uri?, password: String, format: String? = null) {
         if (!canOperate()) return
         // ACTION_OPEN_DOCUMENT returns a SAF content URI. It remains usable for cloud and work
         // profile providers even when legacy shared external storage is not mounted.
-        val task = EncryptedRestoreTask(this, uri, password, format, variant)
+        val task = EncryptedRestoreTask(this, uri, password, format)
         startBackgroundTask(task, BackupTaskResult.ResultType.RESTORE)
     }
 

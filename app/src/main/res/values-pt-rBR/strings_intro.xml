@@ -2,7 +2,6 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <string name="intro_slide1_title">Vamos começar!</string>
     <string name="intro_slide1_desc">Bem vindo ao &lt;b&gt;OfflineOTP&lt;/b&gt;, este assistente irá guiá-lo pela        configuração inicial. Por favor, leia atentamente ou correrá o risco de perder dados!        \n\nNão se preocupe, você ainda pode modificar qualquer uma das opções mais tarde nas &lt;/b&gt;configurações&lt;/b&gt;.</string>
-    <string name="intro_slide2_desc">Para garantir a segurança de suas contas, o <b>OfflineOTP</b> somente         armazena seus dados em arquivos criptografados. Aqui você pode escolher qual método de criptografia será         usado.</string>
     <string name="intro_slide3_desc_keystore">Aqui você pode configurar a autenticação que irá proteger o
         <b>OfflineOTP</b>. Já que você escolheu <b>KeyStore do Android</b>como método de criptografia, isso é        opcional.</string>
     <string name="intro_slide3_warn_no_password">Por favor, defina uma senha antes de prosseguir!</string>

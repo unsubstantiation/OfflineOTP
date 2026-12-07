@@ -1050,7 +1050,9 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertNotIn("rememberSaveable", form)
         self.assertIn("strings.replaceAllEntries", form)
         self.assertIn('val text = password; password = "";', form)
-        self.assertIn('onDecodeSelected(text, format, variant)', form)
+        # The dialog hands over the source format and nothing else: the andOTP encoding is fixed.
+        self.assertIn('onDecodeSelected(text, format)', form)
+        self.assertNotIn('variant', form)
         self.assertIn('else onDecode(text)', form)
 
     def test_encrypted_export_uses_a_worker_and_rechecks_after_native_picker(self):
@@ -1102,17 +1104,18 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertIn("KeyEventType.KeyUp) submitPassword()", screen)
         self.assertIn("KeyboardActions(onDone = { submitPassword() })", screen)
         self.assertIn("val canSubmit = if (hostField != null) {", screen)
-        self.assertIn("!busy && password.isNotEmpty() && (!creating || confirmation == password)", screen)
+        self.assertIn("!busy && password.isNotEmpty()", screen)
+        self.assertNotIn("creating", screen)
         self.assertIn("onClick = submitPassword", screen)
         # Four action buttons when no host field or biometric action is supplied (unlock, restore,
         # security key, quick unlock) and the biometric one is the fifth, gated like the others.
         self.assertGreaterEqual(screen.count("colors = buttonColors"), 4)
-        self.assertIn("if (!creating && onSecurityKeyUnlock != null) Button(", screen)
-        self.assertIn("strings.restoreAction", screen)
+        self.assertIn("if (onSecurityKeyUnlock != null) Button(", screen)
+        self.assertNotIn("strings.restoreAction", screen)
         self.assertLess(screen.index("strings.unlockAction"),
                         screen.index("Text(text = quickUnlockLabel ?: strings.quickUnlock)"))
-        self.assertIn("if (!creating && onHardwareUnlock != null) Button(", screen)
-        self.assertIn("controller.isInitialized() && hardwareEnrolled", host)
+        self.assertIn("if (onHardwareUnlock != null) Button(", screen)
+        self.assertIn("onHardwareUnlock = if (hardwareEnrolled)", host)
         self.assertIn("DesktopHardwareUnlockStore(java.io.File(location.dataDirectory)).readEnvelope()", host)
 
     def test_desktop_unlock_runs_off_ui_thread_and_releases_late_results(self):
@@ -1122,8 +1125,7 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertIn("operation.close(); worker.shutdown()", host)
         self.assertIn("if (closing || !storageAvailable()) DesktopUnlockOperation.discard(loaded)", host)
         unlock = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/unlock/SharedUnlockScreen.kt").read_text()
-        self.assertIn('confirmation = ""\n                if (creating) onCreate(submitted, confirmed) '
-                      'else onSubmit(submitted)', unlock)
+        self.assertIn('password = ""\n                onSubmit(submitted)', unlock)
         self.assertIn("enabled = !busy", unlock)
 
     def test_compose_copy_is_live_persisted_and_expires(self):
@@ -1592,12 +1594,15 @@ class ComposeUiWiringTest(unittest.TestCase):
 
     def test_unlock_creation_password_change_and_vault_card_tag_parity(self):
         unlock_adapter = (UI_MAIN / "unlock/UnlockScreen.kt").read_text(encoding="utf-8")
-        self.assertIn("creating: Boolean = false", unlock_adapter)
-        self.assertIn("onCreate: (String, String) -> Unit", unlock_adapter)
+        # The unlock adapter is unlock-only: creation is the shared wizard's job on every build.
+        self.assertNotIn("creating", unlock_adapter)
+        self.assertNotIn("onCreate", unlock_adapter)
 
         desktop_host = (COMPOSE_HOST / "ComposeMain.kt").read_text(encoding="utf-8")
-        self.assertIn("creating = !controller.isInitialized()", desktop_host)
-        self.assertIn("onCreate = { password, confirmation ->", desktop_host)
+        # First run is the shared wizard on every build; this host no longer owns a creating form.
+        self.assertIn("if (!controller.isInitialized()) SharedSetupWizardScreen(", desktop_host)
+        self.assertNotIn("creating = !controller.isInitialized()", desktop_host)
+        self.assertIn("onCreate = { password, _ ->", desktop_host)
 
         components = (UI_MAIN / "vault/VaultComponents.kt").read_text(encoding="utf-8") + card_render_chain()
         # Both screen-reader descriptions come from the value, so a translated vault reads its controls

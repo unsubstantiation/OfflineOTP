@@ -16,10 +16,6 @@ data class UnlockStrings(
     val passwordLabel: String = "Vault password",
     val unlockAction: String = "Unlock",
     val unlocking: String = "Unlocking…",
-    val createNote: String = "Choose a password for a new vault. It cannot be recovered if you forget it.",
-    val confirmPassword: String = "Confirm password",
-    val createAction: String = "Create vault",
-    val restoreAction: String = "Restore from encrypted backup…",
     val securityKeyUnlockAction: String = "Unlock with enrolled security key…",
     val quickUnlock: String = "Unlock with security key"
 )

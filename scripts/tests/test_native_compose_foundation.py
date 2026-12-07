@@ -50,7 +50,9 @@ class NativeComposeFoundationTest(unittest.TestCase):
         bridge = (MODULE / 'src/iosMain/kotlin/com/fairuniversal/offlineotp/ui/unlock/UnlockViewController.kt').read_text()
         self.assertIn('ComposeUIViewController', bridge)
         self.assertIn('SharedUnlockScreen(', bridge)
-        self.assertIn('if (active && !busy && !creating) actions.unlock(password)', bridge)
+        self.assertIn('if (active && !busy) actions.unlock(password)', bridge)
+        # First run mounts the shared wizard; the build has no creating mode of its own.
+        self.assertIn('if (creating) SharedSetupWizardScreen(setup,', bridge)
         self.assertIn('fun close() { active = false;', bridge)
         self.assertNotIn('SwiftUI', bridge)
 
@@ -213,10 +215,13 @@ class NativeComposeFoundationTest(unittest.TestCase):
 
     def test_first_run_restore_is_full_replace_with_a_new_device_password(self):
         screen = (COMMON / 'com/fairuniversal/offlineotp/ui/unlock/SharedUnlockScreen.kt').read_text()
-        self.assertIn('onRestore: (() -> Unit)? = null', screen)
-        wording = (COMMON / 'com/fairuniversal/offlineotp/ui/unlock/UnlockStrings.kt').read_text()
-        self.assertIn('val restoreAction: String = "Restore from encrypted backup…"', wording)
-        self.assertIn('Text(text = strings.restoreAction)', screen)
+        # The unlock screen is unlock-only; restoring a backup belongs to the shared first-run wizard.
+        self.assertNotIn('onRestore', screen)
+        self.assertNotIn('restoreAction', screen)
+        wizard = (COMMON / 'com/fairuniversal/offlineotp/ui/unlock/SharedSetupWizard.kt').read_text()
+        self.assertIn('strings.restoreLabel', wizard)
+        wording = (COMMON / 'com/fairuniversal/offlineotp/ui/unlock/SharedSetupWizardStrings.kt').read_text()
+        self.assertIn('val restoreLabel: String', wording)
         dialog = (COMMON / 'com/fairuniversal/offlineotp/ui/unlock/NewVaultRestoreDialog.kt').read_text()
         wording = (COMMON / 'com/fairuniversal/offlineotp/ui/vault/BackupDialogStrings.kt').read_text()
         self.assertIn('val newVaultPasswordField: String = "New vault password"', wording)
@@ -224,8 +229,9 @@ class NativeComposeFoundationTest(unittest.TestCase):
         self.assertIn('no merge choice is needed', wording)
         self.assertIn('Text(strings.newVaultPasswordField)', dialog)
         desktop = (ROOT / 'desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt').read_text()
-        self.assertIn('onRestore = if (!controller.isInitialized())', desktop)
-        self.assertIn('EncryptedBackupCodec.openSelected(backupPassword, bytes, format, variant)', desktop)
+        self.assertIn('if (!controller.isInitialized()) SharedSetupWizardScreen(', desktop)
+        self.assertIn('EncryptedBackupCodec.openSelected(backupPassword, bytes, format)', desktop)
+        self.assertNotIn('variant', desktop)
         self.assertIn('controller.createVault(newPassword, imported!!)', desktop)
 
     def test_ios_unlocked_vault_is_rendered_by_shared_compose(self):

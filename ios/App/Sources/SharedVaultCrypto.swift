@@ -38,19 +38,6 @@ struct SharedVaultCrypto: VaultCryptoProvider {
         default: throw VaultCryptoError.derivationFailed
         }
     }
-    func openPre063Backup(password: String, bytes: Data) throws -> Data {
-        try using([Array(bytes)]) { buffers in
-            let result = engine.openPre063Backup(password: password, bytes: buffers[0])
-            defer { result.destroy() }
-            if let output = result.bytes() { return Data(take(output)) }
-            switch result.failure {
-            case .password: throw EncryptedBackupError.invalidPassword
-            case .tooLarge: throw EncryptedBackupError.tooLarge
-            case .parameters: throw EncryptedBackupError.invalidParameters
-            default: throw VaultCryptoError.authenticationFailed
-            }
-        }
-    }
     func openBackupPassword(password: String, bytes: Data) throws -> Data {
         try using([Array(bytes)]) { buffers in
             let result = engine.openBackupPassword(password: password, bytes: buffers[0])

@@ -1,0 +1,206 @@
+package com.fairuniversal.offlineotp.ui.unlock
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.fairuniversal.offlineotp.ui.portable.PortableInputBounds
+import com.fairuniversal.offlineotp.ui.theme.ForestTheme
+
+/**
+ * The first-run steps. One flow for every build.
+ *
+ * Three steps: welcome, password, create-or-restore. Encryption type is not a step — a new vault is
+ * always password-encrypted — and Android cloud backup is not a step either, because the app does
+ * not support the service; this module cannot offer what no build can do. The wording lives in
+ * [SharedSetupWizardStrings], so a host supplies a translation and never a different flow.
+ */
+object SharedSetupSteps {
+    const val WELCOME = 0
+    const val CREDENTIALS = 1
+    const val COMPLETION = 2
+    const val COUNT = 3
+}
+
+/** What a Next press did, so the host can tell that the step moved from that the flow finished. */
+enum class SetupAdvance { BLOCKED, MOVED, FINISH }
+
+/**
+ * The wizard's own state and decisions: which step, which typed credential, why the step is
+ * blocked, and whether a submission already went out.
+ *
+ * Everything here is shared because none of it is platform's: the steps, the gate, the one-press
+ * rule and the clearing of the typed password are the same on Android, the desktop and the iPhone.
+ * A host owns only what the wizard must not: storage, key derivation, the file picker, the busy and
+ * completed flags, and the platform result contract.
+ *
+ * Credential snapshots are never saved. [clearCredentials] is what leaves them: the host calls it
+ * when setup takes ownership, and [close] calls it on teardown.
+ */
+class SetupWizardState(
+    private val validate: (password: String, confirmation: String) -> String? = { _, _ -> null }
+) {
+    var step by mutableStateOf(SharedSetupSteps.WELCOME)
+        private set
+    var password by mutableStateOf("")
+        private set
+    var confirmation by mutableStateOf("")
+        private set
+    var warning by mutableStateOf("")
+        private set
+    var busy by mutableStateOf(false)
+        private set
+    var completed by mutableStateOf(false)
+        private set
+    var restoring by mutableStateOf(false)
+        private set
+    var notice by mutableStateOf("")
+        private set
+    var closed = false
+        private set
+
+    /** Publishes provisioning state; the host calls this after every task transition. */
+    fun render(busy: Boolean, completed: Boolean) {
+        if (closed) return
+        this.busy = busy
+        this.completed = completed
+    }
+
+    /** Publishes restore feedback for the completion step. A non-empty [notice] reports failure. */
+    fun renderRestore(restoring: Boolean, notice: String) {
+        if (closed) return
+        this.restoring = restoring
+        this.notice = notice
+    }
+
+    fun currentStep(): Int = step
+
+    fun passwordSnapshot(): String = password
+
+    fun changePassword(value: String) {
+        if (closed || busy) return
+        if (value.length > PortableInputBounds.MAX_TEXT_CHARS) return
+        password = value
+        warning = ""
+    }
+
+    fun changeConfirmation(value: String) {
+        if (closed || busy) return
+        if (value.length > PortableInputBounds.MAX_TEXT_CHARS) return
+        confirmation = value
+        warning = ""
+    }
+
+    /** Drops both credential snapshots; the host calls this once setup owns the password. */
+    fun clearCredentials() {
+        password = ""
+        confirmation = ""
+    }
+
+    fun close() {
+        closed = true
+        busy = false
+        restoring = false
+        notice = ""
+        clearCredentials()
+        warning = ""
+    }
+
+    fun goBack() {
+        if (closed || busy || completed || step == SharedSetupSteps.WELCOME) return
+        step -= 1
+        warning = ""
+    }
+
+    /** Advances one step, or finishes a completed setup. A blocked step leaves a [warning]. */
+    fun goNext(): SetupAdvance {
+        if (closed || busy) return SetupAdvance.BLOCKED
+        if (step == SharedSetupSteps.COMPLETION) return if (completed) SetupAdvance.FINISH else SetupAdvance.BLOCKED
+        if (step == SharedSetupSteps.CREDENTIALS) {
+            val problem = validate(password, confirmation)
+            if (problem != null) {
+                warning = problem
+                return SetupAdvance.BLOCKED
+            }
+        }
+        warning = ""
+        step += 1
+        return SetupAdvance.MOVED
+    }
+
+    /** One action per submission: a second press while busy or done dispatches nothing. */
+    fun pressCreate(): String? {
+        if (closed || busy || completed) return null
+        busy = true
+        restoring = false
+        notice = ""
+        return password
+    }
+
+    fun pressRestore(): Boolean {
+        if (closed || busy || completed) return false
+        busy = true
+        restoring = true
+        notice = ""
+        return true
+    }
+
+    fun completionTitle(strings: SharedSetupWizardStrings): String = when {
+        restoring -> strings.progressTitle
+        notice.isNotEmpty() -> strings.failedTitle
+        completed -> strings.doneTitle
+        else -> strings.completionTitle
+    }
+
+    fun completionMessage(strings: SharedSetupWizardStrings): String = when {
+        restoring -> strings.progressMessage
+        notice.isNotEmpty() -> notice
+        completed -> strings.doneMessage
+        else -> strings.completionMessage
+    }
+}
+
+/**
+ * The whole first-run flow as one screen tree: the shared shell, the shared step bodies, and the
+ * shared [SetupWizardState] behind them.
+ *
+ * A host mounts this and does three things — it takes the password when the user asks to create a
+ * vault, it opens its own backup picker when the user asks to restore, and it publishes busy,
+ * completed, restoring and failure back into the state. Nothing here reads a resource, a file or a
+ * session, which is what lets the same code run on Android, the desktop and the iPhone.
+ */
+@Composable
+fun SharedSetupWizardScreen(
+    state: SetupWizardState,
+    strings: SharedSetupWizardStrings = SharedSetupWizardStrings(),
+    chrome: SharedSetupStrings = SharedSetupStrings(),
+    onCreate: (password: String, confirmation: String) -> Unit,
+    onRestore: () -> Unit,
+    onFinish: () -> Unit
+) {
+    ForestTheme {
+        SharedSetupShell(state.step, SharedSetupSteps.COUNT, strings.backLabel, strings.nextLabel,
+            state.busy, state.completed, state::goBack, {
+                if (state.goNext() == SetupAdvance.FINISH) onFinish()
+            }, strings = chrome) {
+            when (state.step) {
+                // Password is the only credential a new vault can have, so the step offers no
+                // choice rows at all: an empty list is how this screen says there is no alternative.
+                SharedSetupSteps.CREDENTIALS -> SharedSetupCredentialsScreen(
+                    strings.passwordTitle, strings.passwordDescription, emptyList(), -1, emptySet(),
+                    true, state.password, state.confirmation,
+                    strings.passwordLabel, strings.confirmationLabel, state.warning,
+                    {}, state::changePassword, state::changeConfirmation, {
+                        if (state.goNext() == SetupAdvance.FINISH) onFinish()
+                    })
+                SharedSetupSteps.COMPLETION -> SharedSetupCompletionScreen(
+                    state.completionTitle(strings), state.completionMessage(strings),
+                    strings.createLabel, strings.restoreLabel, state.busy, state.completed,
+                    { state.pressCreate()?.let { onCreate(it, state.confirmation) } },
+                    { if (state.pressRestore()) onRestore() })
+                else -> SharedSetupChoiceScreen(
+                    strings.welcomeTitle, strings.welcomeDescription, emptyList(), -1, "", {})
+            }
+        }
+    }
+}

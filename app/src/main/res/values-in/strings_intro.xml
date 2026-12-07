@@ -3,7 +3,6 @@
     <string name="intro_slide1_title">Ayo mulai</string>
     <string name="intro_slide1_desc">Selamat datang di <b>OfflineOTP</b>! Panduan ini akan memandu Anda melewati proses pengaturan awal. Harap cermati dan baca dengan saksama untuk menghindari kehilangan data.
         \n\nJangan khawatir, Anda masih bisa mengubah pengaturan ini nanti di <b>Pengaturan</b>.</string>
-    <string name="intro_slide2_desc">Untuk memastikan keamanan akun Anda, <b>OfflineOTP</b> menggunakan enkripsi untuk mengamankan data akun. Berikut pilihan metode enkripsi yang bisa Anda gunakan.</string>
     <string name="intro_slide3_desc_keystore">Di sini Anda dapat mengatur metode autentikasi untuk mengunci <b>OfflineOTP</b>. Karena Anda telah memilih <b>Android KeyStore</b> sebagai metode enkripsi Anda, langkah ini opsional.</string>
     <string name="intro_slide3_warn_no_password">Tetapkan kata sandi untuk melanjutkan!</string>
     <string name="intro_slide3_warn_confirm_password">Konfirmasi kata sandi Anda untuk melanjutkan!</string>

@@ -18,7 +18,12 @@ import com.fairuniversal.offlineotp.ui.portable.PortableInputBounds
 import com.fairuniversal.offlineotp.ui.theme.ForestPalette
 import com.fairuniversal.offlineotp.ui.theme.ForestType
 
-/** Controlled, non-saveable credential form. Hosts own validation and clear both field values. */
+/**
+ * Controlled, non-saveable credential form. Hosts own validation and clear both field values.
+ *
+ * Like [SharedSetupChoiceScreen] this paints no surface, so every line carries the wizard's type
+ * and a palette colour rather than Material's black default.
+ */
 @Composable
 fun SharedSetupCredentialsScreen(
     title: String, description: String, choices: List<String>, selected: Int, enabledChoices: Set<Int>,
@@ -27,8 +32,8 @@ fun SharedSetupCredentialsScreen(
     onNext: () -> Unit
 ) {
     Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(text = title, style = ForestType.title)
-        Text(text = description)
+        Text(text = title, style = ForestType.wizardTitle, color = ForestPalette.textPrimary)
+        Text(text = description, style = ForestType.wizardBody, color = ForestPalette.textPrimary)
         choices.forEachIndexed { index, label ->
             com.fairuniversal.offlineotp.ui.vault.ForestTextAction(
                 text = if (index == selected) "Selected: $label" else label, enabled = index in enabledChoices,
@@ -44,6 +49,6 @@ fun SharedSetupCredentialsScreen(
         }
         // The wizard's validation warning replaces the native warning row: it carries its own
         // colour so a blocked step is not mistaken for body copy.
-        if (warning.isNotEmpty()) Text(warning, color = ForestPalette.warning)
+        if (warning.isNotEmpty()) Text(warning, style = ForestType.wizardBody, color = ForestPalette.warning)
     }
 }

@@ -203,12 +203,13 @@ CORE_SOURCES=(
 # the Play flavor differs only by having no extras and is pinned by
 # the Python source guards instead.
 APP_SOURCES=(
-    "$KOTLIN_APP/Activities/AboutActivity.kt"
+    "$KOTLIN_APP/Activities/AboutPageHost.kt"
     "$KOTLIN_APP/Activities/AuthenticateActivity.kt"
     "$KOTLIN_APP/Activities/BackgroundTaskActivity.kt"
     "$KOTLIN_APP/Activities/BackupActivity.kt"
     "$KOTLIN_APP/Activities/BaseActivity.kt"
     "$KOTLIN_APP/Activities/HardwareKeyActivity.kt"
+    "$KOTLIN_APP/Activities/HardwarePageHost.kt"
     "$KOTLIN_APP/Activities/HardwareUnlockActivity.kt"
     "$KOTLIN_APP/Activities/IntroScreenActivity.kt"
     "$KOTLIN_APP/Activities/MainActivity.kt"
@@ -330,6 +331,8 @@ APP_SOURCES=(
     "$ROOT/ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/unlock/HardwareEnrollmentStrings.kt"
     "$ROOT/ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/unlock/SharedSetupCredentialsScreen.kt"
     "$ROOT/ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/unlock/SharedSetupChoiceScreen.kt"
+    "$ROOT/ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/unlock/SharedSetupWizard.kt"
+    "$ROOT/ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/unlock/SharedSetupWizardStrings.kt"
     "$ROOT/ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/unlock/HardwareUnlockDialog.kt"
     "$ROOT/ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/unlock/HardwareTransportDialog.kt"
     "$ROOT/ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/unlock/HardwareTransportStrings.kt"

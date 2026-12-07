@@ -319,6 +319,9 @@ open class Activity : Context() {
     /** The platform declares this as `isFinishing()`; the call syntax is kept. */
     open fun isFinishing(): Boolean = finishing
 
+    /** The platform declares this as `isDestroyed()`; a finished stub activity counts as destroyed. */
+    open fun isDestroyed(): Boolean = finishing
+
     open fun setResult(resultCode: Int, data: Intent?) {
         this.resultCode = resultCode
         this.resultData = data

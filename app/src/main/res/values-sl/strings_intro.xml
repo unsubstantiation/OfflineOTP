@@ -4,9 +4,6 @@
     <string name="intro_slide1_desc">Dobrodošli v <b>OfflineOTP</b>, čarovnik Vas bo vodil skozi
         uvodne nastavitve. Prosimo, bodite pozorni in berete pazljivo, sicer lahko izgubite svoje podatke!
         \n\nBrez skrbi, vse nastavitve lahko spremenite še vedno kasneje v meniju<b>nastavitve</b>.</string>
-    <string name="intro_slide2_desc">Za zagotovitev varnosti vašega računa <b>OfflineOTP</b> je najbolje, da shranjujte
-        datoteke v šifrirani obliki. Tukaj lahko izberete, kateri način šifriranja bo
-        uporabljen.</string>
     <string name="intro_slide3_desc_keystore">Tukaj lahko nastavite metodo zaklepanja za
         <b>OfflineOTP</b>. Ker ste izbrali <b>Android KeyStore</b> kot način šifriranja, je to
         neobvezno.</string>

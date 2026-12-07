@@ -42,7 +42,6 @@
     <string name="settings_title_backup_broadcasts">النسخ الاحتياطي المبث</string>
     <string name="settings_title_special_features">تمكين الميزات الخاصة</string>
     <string name="settings_title_enable_screenshot">تمكين أخذ لقطات للشاشة</string>
-    <string name="settings_title_enable_android_backup_service">تمكين مزامنة الأندرويد</string>
     <string name="settings_title_clear_keystore">تنضيف مخزن المفاتيح</string>
     <!-- Descriptions -->
     <string name="settings_desc_tap_to_reveal_timeout">تحديد الوقت (بالثانية) قبل إخفاء الإدخالات</string>

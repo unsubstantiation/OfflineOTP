@@ -42,7 +42,6 @@
     <string name="settings_title_backup_broadcasts">बैकअप प्रसारण</string>
     <string name="settings_title_special_features">विशेष सुविधाएँ सक्षम करें</string>
     <string name="settings_title_enable_screenshot">स्क्रीनशॉट सक्षम करें</string>
-    <string name="settings_title_enable_android_backup_service">एंड्रॉयड समन्वयन सक्षम करें</string>
     <string name="settings_title_clear_keystore">कुंजी स्टोर साफ़ करें</string>
     <!-- Descriptions -->
     <string name="settings_desc_tap_to_reveal_timeout">उस समय (सेकंड में) का चयन करें जिसके बाद फिर से प्रकट प्रविस्टियां छिप जाए</string>

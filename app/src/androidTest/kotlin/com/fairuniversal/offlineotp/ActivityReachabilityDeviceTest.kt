@@ -2,8 +2,9 @@
  * Copyright (c) 2026 unsubstantiation (fairuniversal.com)
  *
  * Reachability smoke tests for the andOTP crash reports (#873 Settings, #932 Settings tap, and
- * #948 backup) and the About screen. They assert that the activities come up under the current
- * theme/configuration and survive recreation; picker/provider behavior still needs device-specific checks.
+ * #948 backup). They assert that the activities come up under the current theme/configuration
+ * and survive recreation; picker/provider behavior still needs device-specific checks. About is
+ * not here because it is a page inside the vault frame now, covered by the sandbox checks.
  */
 package com.fairuniversal.offlineotp
 
@@ -18,7 +19,6 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
-import com.fairuniversal.offlineotp.Activities.AboutActivity
 import com.fairuniversal.offlineotp.Activities.BackupActivity
 import com.fairuniversal.offlineotp.Activities.SettingsActivity
 import com.fairuniversal.offlineotp.Utilities.Constants
@@ -29,17 +29,6 @@ import javax.crypto.spec.SecretKeySpec
 
 @RunWith(AndroidJUnit4::class)
 class ActivityReachabilityDeviceTest {
-    @Test
-    fun aboutScreenLaunchesAndSurvivesRecreation() {
-        ActivityScenario.launch(AboutActivity::class.java).use { scenario ->
-            scenario.recreate()
-            scenario.onActivity { activity ->
-                assertNotNull(activity)
-                assertFalse(activity.isFinishing())
-            }
-        }
-    }
-
     @Test
     fun backupScreenLaunchesAndSurvivesRecreation() {
         val context = ApplicationProvider.getApplicationContext<Context>()

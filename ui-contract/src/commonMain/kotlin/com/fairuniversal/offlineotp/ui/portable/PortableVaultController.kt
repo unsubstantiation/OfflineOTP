@@ -747,15 +747,13 @@ class PortableVaultController {
 
     fun restoreSurface(): PortableSurfaceState = withSubmissionState(operations().restore(draft))
 
-    private fun restoreOptions(): Pair<String, String>? {
+    private fun restoreFormat(): String? {
         val format = draft["restoreFormat"] ?: "vault-copy"
-        val variant = draft["andOtpVariant"] ?: "encrypted"
-        if (format !in setOf("auto", "vault-copy", "andotp") || variant !in setOf("encrypted", "plain", "pre063") ||
-            (format != "andotp" && variant != "encrypted")) {
+        if (format !in setOf("auto", "vault-copy", "andotp")) {
             submitError = strings.backupFormatUnsupported
             return null
         }
-        return format to variant
+        return format
     }
 
     fun beginRestorePreview(hasFile: Boolean, sessionGeneration: Long, authorized: Boolean): PortableRestorePreviewRequest? {
@@ -767,12 +765,12 @@ class PortableVaultController {
             submitError = strings.restoreReselect
             return null
         }
-        val (format, variant) = restoreOptions() ?: return null
-        if (password.length > PortableInputBounds.MAX_TEXT_CHARS || (password.isEmpty() && !(format == "andotp" && variant == "plain"))) {
+        val format = restoreFormat() ?: return null
+        if (password.length > PortableInputBounds.MAX_TEXT_CHARS || password.isEmpty()) {
             submitError = strings.backupPasswordInvalid
             return null
         }
-        return PortableRestorePreviewRequest(format, variant, password, sessionGeneration).also { pending = it }
+        return PortableRestorePreviewRequest(format, password, sessionGeneration).also { pending = it }
     }
 
     fun completeRestorePreview(request: PortableRestorePreviewRequest, count: Long, safeError: String?,
@@ -797,10 +795,10 @@ class PortableVaultController {
             submitError = strings.restoreRepreview
             return null
         }
-        val (format, variant) = restoreOptions() ?: return null
+        val format = restoreFormat() ?: return null
         val replace = draft["replace"] ?: "false"
         if (replace !in setOf("true", "false")) { submitError = strings.restoreModeMissing; return null }
-        return PortableRestoreRequest(replace == "true", format, variant, sessionGeneration).also { pending = it }
+        return PortableRestoreRequest(replace == "true", format, sessionGeneration).also { pending = it }
     }
 
     fun completeRestore(request: PortableRestoreRequest, saved: Boolean, addedCount: Long, resultCount: Long,
@@ -1275,12 +1273,12 @@ class PortableVaultController {
                 draft = draft - "previewCount"
             }
             if (surface == "linScpImport" && field == "linScpPassword") invalidateLinScpRead()
-            if (surface == "restore" && field in setOf("restoreFormat", "andOtpVariant", "password")) draft = draft - "previewCount"
+            if (surface == "restore" && field in setOf("restoreFormat", "password")) draft = draft - "previewCount"
             if (surface == "linScpExport" && field == "linScpPlain") draft = draft - setOf("linScpExportPassword", "linScpExportConfirm")
             draft = draft + (field to value)
         }
         return PortableFormChange(accepted, invalidate,
-            accepted && surface == "restore" && field in setOf("restoreFormat", "andOtpVariant", "password"))
+            accepted && surface == "restore" && field in setOf("restoreFormat", "password"))
     }
 
     private companion object {

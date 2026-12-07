@@ -4,9 +4,6 @@
     <string name="intro_slide1_desc">Benvinguda a <b>OfflineOTP</b>! Aquest assistents us guiarà en el
         procés de configuració inicial. Pareu atenció i llegiu atentament per tal d\'evitar la pèrdua de dades.
         \n\nNo patiu, podreu canviar qualsevol opció a <b>Preferències</b>.</string>
-    <string name="intro_slide2_desc">Per tal de garantir la seguretat dels vostres comptes, <b>OfflineOTP</b> fa servir
-        xifratge per a desar les dades. Aquí podeu triar el mètode de xifratge que 
-        s\'hi farà servir.</string>
     <string name="intro_slide3_desc_keystore">Here you can setup an authentication method to lock
         <b>OfflineOTP</b>. Since you have chosen <b>Android KeyStore</b> as your encryption method, this
         step is optional.</string>

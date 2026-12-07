@@ -171,7 +171,7 @@ they cover security behaviour (credential clearing, concealment).
 ### F7 — A dead shared screen
 
 `ui-foundation/src/commonMain/.../ui/intro/SharedIntroScreen.kt` (301 lines) has **zero**
-references in Kotlin or Swift; the five-step setup wizard replaced it. Dead shared code is worse
+references in Kotlin or Swift; the shared Compose setup wizard replaced it. Dead shared code is worse
 than dead host code because it looks canonical.
 
 ### F8 — Two vault-page compositions over one component set
@@ -260,10 +260,12 @@ plus `PYTHONPATH=/tmp/deps python3 -m pytest scripts/tests -q`.
    the body now owns the frame on every host — Android's two page hosts hand their `onBack` and
    navigation words to `SharedVaultToolsScreen`/`SharedBackupScreen` instead of drawing
    `SharedPageNavigation` themselves. Remaining: Android still *hosts* each page in its own activity
-   (Settings, Backups, About, hardware keys); folding those into `MainActivity`'s one frame means
-   moving thirty settings handlers and the backup flows, and is deliberately left open. The
-   hardware page is the first of the four to move, and F22 records what that costs: three commits,
-   the sandbox fixture rewritten rather than dropped, and nine guards repointed with the code.
+   (Settings, Backups, hardware keys); folding those into `MainActivity`'s one frame means moving
+   thirty settings handlers and the backup flows, and is deliberately left open. The hardware page
+   is the first of the four to move, and F22 records what that costs: three commits, the sandbox
+   fixture rewritten rather than dropped, and nine guards repointed with the code. About followed
+   as the second and is done — see F23 — because it is 172 lines and the page body was already the
+   contract's.
 5. **One vault page composition (F8).** *Already true:* Android's `VaultComposeView` renders the
    same `VaultScreen` desktop calls, through `VaultScreenHost`, with the one `VaultAppearance`; there
    is no second composition left. About (F5) is likewise one `AboutContent` on all three builds.
@@ -612,3 +614,104 @@ reached for the activity's private members keep reaching for the same members), 
 enrollment check builds its own controller over the activity as context. All sandbox checks pass at
 this commit, which is the point of doing hardware keys first: the fold of the remaining three pages
 has no local execution story yet.
+
+*Second commit landed.* `HardwarePageHost` draws the same shared page over the frame: it takes the
+activity, the container and the settings getter, builds a controller for the current generation,
+hands it the page, and forwards `resume`/`pause`/`stop`/`locked`/`close`. `MainActivity` owns one
+host: the tools bar's enroll, remove and copy rows and the OATH row all call `openHardwarePage`,
+which opens the overlay instead of starting the activity, back closes the page before the frame
+does, and `onDestroy` closes it. The container is the activity's content view rather than the
+vault's `cardList`, because `publishComposeVault` clears that container whenever the generation or
+the appearance changes and would take an open page with it.
+
+One sandbox check and one guard pin it: the check opens the page over a stand-in frame, asserts the
+overlay is exactly one shared `HardwareKeysComposeView`, that a second shortcut does not stack a
+second copy, that closing removes it, and that a locked session opens nothing; the guard fails if
+`MainActivity` builds the shortcut extra again, stops forwarding an event, or moves the overlay into
+`cardList`. Repointing `test_ui_feature_reachability` was the only guard that noticed the change,
+which is the intended shape: it used to assert the frame built `EXTRA_HARDWARE_PAGE_ACTION`, and it
+now asserts the frame opens the page in place.
+
+*Still open, deliberately:* `SettingsActivity` is a page of its own, so its four hardware rows still
+start `HardwareKeyActivity` with the same extra. Deleting the activity — the third commit — waits
+for the settings page to move into the frame, because that is where those four rows live. The two
+hosts draw the same page from the same controller in the meantime, so nothing about the layout or
+the hardware protocol is duplicated; what remains duplicated is the window.
+
+### F23 — About is a page in the frame, and the tests that used it as a window have a host of their own
+
+About was the second Android page to move inside the vault frame, and the first to finish the move:
+`AboutActivity` is deleted. `AboutPageHost` draws the same shared `AboutScreenComposeView` over the
+frame's content view and owns what is genuinely this platform's — the generated version and
+AboutLibraries JSON, the external link intent with its clipboard fallback, the version-tap
+celebration and the special-features confirmation — while the page body, its words and its
+navigation stay the contract's. The tools bar's About row opens it with `openAboutPage()`; back
+closes it before the frame; `onDestroy` releases it.
+
+Two strings and one test fixture were only there for the window. `about_activity_title` is gone
+from `shared/about/content.json`, which regenerates `strings_about.xml` and the sandbox R stub (the
+ids below it shift, so the stub is regenerated rather than edited). And About was, by accident, the
+only activity in the app that required neither an unlocked vault nor a flow of its own, which is why
+`AuthenticationFlowDeviceTest` used it to cover the frame and `ObscuredTouchDeviceTest` used it to
+dispatch taps. Both now use `TestHostActivity`, declared in the debug manifest only; the About
+reachability case is gone with the activity it reached.
+
+The sandbox check moved with the page instead of being dropped: the fixture is a frame subclass with
+a container, the version-tap check reflects on the host's own tap state, and the same check pins that
+closing removes the view and that a closed host accepts nothing. A guard
+(`test_the_about_page_is_a_frame_overlay_not_a_window`) fails if the activity comes back, if the
+frame stops closing the page on back or destroy, or if the host grows a `setContentView`.
+
+### F24 — The first-run wizard is one shared flow, three readable steps, and a restore that runs
+
+The wizard was an Android possession: the steps, the gate, the strings and the step bodies all lived
+in `ui/src/androidMain`, while the desktop drew a one-screen "create a vault" form on the shared
+unlock screen (`creating = true`) and the iPhone drew the same form. First run is not an Android
+feature, and a step list in one host is a second wizard nobody meant to write.
+
+It is `ui-foundation`'s now. `ui/unlock/SharedSetupWizard.kt` holds the step table
+(`SharedSetupSteps`: welcome 0, credentials 1, completion 2, count 3), the state machine
+(`SetupWizardState`: the gate, one-press-per-submission, the busy/completed/restoring flags and the
+clearing of the typed password) and the screen (`SharedSetupWizardScreen`, which composes the shared
+shell and step bodies). Its words are `SharedSetupWizardStrings`, one value with English defaults so
+a host without a catalogue still renders the whole flow; Android resolves the same fields from
+`strings_intro.xml`.
+
+Each build keeps only its own half. Android's `SetupWizardComposeView` is a `View` around the shared
+state and screen; `IntroScreenActivity` still owns the document picker, `FinishIntroTask` and the key
+handoff. The desktop host mounts the same screen when the folder holds no vault, and keeps its
+`DesktopSavePicker` and `VaultController`. The iPhone's `UnlockPresentation` mounts it while
+`creating`, and keeps its store behind `UnlockActions`. A guard
+(`test_shared_first_run_wizard.py`) fails if a build declares a step of its own or stops mounting the
+shared screen.
+
+**Five steps became three, on every build.** "Database encryption" offered one option (password)
+beside a disabled "none", and "Android cloud backup" described a service this app does not support.
+The encryption sentence is the password step's own description (`intro_slide2_desc_password`), and
+the step passes `emptyList(), -1, emptySet()` to the shared credentials screen — no choice row, no
+alternative. The next-step after the password is create-or-restore.
+
+**Black on dark green was the theme.** The wizard paints no surface, and Material resolves
+`LocalContentColor` to black outside a `Surface`, so the shared setup screens' bare `Text` calls drew
+black on the dark background. `ForestTheme` provides `LocalContentColor = ForestPalette.textPrimary`,
+and the setup screens name `ForestType.wizardTitle` (28 sp) and `ForestType.wizardBody` (18 sp) —
+two steps above the app-bar title and the body copy — with a colour on every line.
+
+**"Open backup" did nothing (Android).** The password prompt gated its callbacks on
+`VaultSession.isCurrent(setupGeneration)`. Opening the document picker stops the process,
+`relock-on-background` locks the vault, and the lock advances the generation; the captured generation
+was from before any vault existed, so the press was discarded in silence. The gate is the activity's
+own lifetime (`firstRunPasswordDialog === view && !isFinishing() && !isDestroyed()`), and
+`handleTaskResult` records `setupGeneration = result.generation` so the derived key is offered under
+the generation the vault was committed under.
+
+**andOTP's unsupported encodings left the shared picker.** `FullBackupFormatSelection` offers two
+source formats and no encoding list: `andotp` means the 0.6.3+ encrypted backup, `variant` is a wire
+constant (`ENCRYPTED_ANDOTP`), the password field is never optional, and the six catalogue strings
+that described the unencrypted and pre-0.6.3 options are deleted from the base and the locales.
+
+*Still open, deliberately:* the desktop restore prompt still asks for the new vault password a
+second time (`NewVaultRestoreDialog` owns those fields), so a desktop restore types it twice; folding
+that into the wizard's step-2 password is a change to a shared dialog the iPhone also mounts. The
+codec also still decodes `PLAIN` and `ANDOTP_PRE063` — unreachable from every screen, and their tests
+are where password wiping and modern-format rejection are pinned.

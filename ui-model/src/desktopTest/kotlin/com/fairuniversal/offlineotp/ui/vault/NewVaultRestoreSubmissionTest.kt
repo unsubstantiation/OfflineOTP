@@ -11,28 +11,29 @@ class NewVaultRestoreSubmissionTest {
                         file: Boolean = true, permitted: Boolean = true) =
         PortableNewVaultRestoreContext(generation, hasVault, unlocked, file, permitted)
     private fun begin(controller: PortableNewVaultRestoreController) = checkNotNull(controller.begin(context(),
-        "backup-secret", "new-secret", "new-secret", "vault-copy", "encrypted"))
+        "backup-secret", "new-secret", "new-secret", "vault-copy"))
 
     @Test fun admissionAndValidationRefuseBeforeExecution() {
         for (state in listOf(context(hasVault = true), context(unlocked = true), context(file = false),
             context(permitted = false), context(generation = Long.MAX_VALUE))) {
             val controller = PortableNewVaultRestoreController()
-            assertEquals(null, controller.begin(state, "backup-secret", "new-secret", "new-secret", "vault-copy", "encrypted"))
+            assertEquals(null, controller.begin(state, "backup-secret", "new-secret", "new-secret", "vault-copy"))
             assertFalse(controller.busy)
             assertTrue(controller.error != null)
         }
         for ((password, confirmation) in listOf("short" to "short", "x".repeat(1025) to "x".repeat(1025), "new-secret" to "mismatch")) {
-            assertTrue(PortableNewVaultRestoreInput.validationError("backup", password, confirmation, "vault-copy", "encrypted") != null)
+            assertTrue(PortableNewVaultRestoreInput.validationError("backup", password, confirmation, "vault-copy") != null)
         }
-        for ((format, variant) in listOf("guess" to "encrypted", "andotp" to "guess")) {
-            assertTrue(PortableNewVaultRestoreInput.validationError("backup", "new-secret", "new-secret", format, variant) != null)
+        // A source that is not one of the three offered formats cannot validate; there is no encoding
+        // to name any more, so a caller has no way to ask for a retired andOTP shape.
+        for (format in listOf("guess", "offlineotp", "pre063", "plain")) {
+            assertTrue(PortableNewVaultRestoreInput.validationError("backup", "new-secret", "new-secret", format) != null)
         }
-        assertTrue(PortableNewVaultRestoreInput.validationError("", "new-secret", "new-secret", "vault-copy", "encrypted") != null)
-        assertTrue(PortableNewVaultRestoreInput.validationError("x".repeat(1025), "new-secret", "new-secret", "vault-copy", "encrypted") != null)
-        // The retired OfflineOTP-backup selection is not a source any more, so it cannot validate.
-        assertTrue(PortableNewVaultRestoreInput.validationError("backup", "new-secret", "new-secret", "offlineotp", "encrypted") != null)
-        assertEquals(null, PortableNewVaultRestoreInput.validationError("", "123456", "123456", "andotp", "plain"))
-        assertEquals(null, PortableNewVaultRestoreInput.validationError("backup", "x".repeat(1024), "x".repeat(1024), "andotp", "pre063"))
+        assertTrue(PortableNewVaultRestoreInput.validationError("", "new-secret", "new-secret", "vault-copy") != null)
+        assertTrue(PortableNewVaultRestoreInput.validationError("x".repeat(1025), "new-secret", "new-secret", "vault-copy") != null)
+        // The backup password is required for every source now that no unencrypted route exists.
+        assertTrue(PortableNewVaultRestoreInput.validationError("", "123456", "123456", "andotp") != null)
+        assertEquals(null, PortableNewVaultRestoreInput.validationError("backup", "x".repeat(1024), "x".repeat(1024), "andotp"))
     }
 
     @Test fun credentialsAreRedactedAndConsumedOnceAndDuplicateSubmitsAreBlocked() {
@@ -45,7 +46,7 @@ class NewVaultRestoreSubmissionTest {
         assertEquals("new-secret", credentials.vaultPassword)
         assertFalse(credentials.toString().contains("secret"))
         assertEquals(null, request.takeCredentials())
-        assertEquals(null, controller.begin(context(), "backup", "new-secret", "new-secret", "vault-copy", "encrypted"))
+        assertEquals(null, controller.begin(context(), "backup", "new-secret", "new-secret", "vault-copy"))
     }
 
     @Test fun successRequiresHandoffAndFreshCreatedUnlockedAuthority() {
@@ -72,7 +73,7 @@ class NewVaultRestoreSubmissionTest {
             assertTrue(completion.closeSurface)
             assertEquals(PortableNewVaultRestoreInput.recoveryMessage(), completion.message)
             assertFalse(controller.active)
-            assertEquals(null, controller.begin(context(), "backup", "new-secret", "new-secret", "vault-copy", "encrypted"))
+            assertEquals(null, controller.begin(context(), "backup", "new-secret", "new-secret", "vault-copy"))
         }
     }
 
@@ -85,7 +86,7 @@ class NewVaultRestoreSubmissionTest {
         assertFalse(failed.closeSurface)
         assertEquals("Wrong backup password.", controller.error)
         assertEquals(null, request.takeCredentials())
-        val retry = checkNotNull(controller.begin(context(11), "backup", "new-secret", "new-secret", "vault-copy", "encrypted"))
+        val retry = checkNotNull(controller.begin(context(11), "backup", "new-secret", "new-secret", "vault-copy"))
         assertFalse(controller.complete(request, PortableNewVaultRestoreResult(true, false, null), context(12, true, true)).accepted)
         assertTrue(controller.busy)
         retry.takeCredentials()
@@ -123,7 +124,7 @@ class NewVaultRestoreSubmissionTest {
                 return PortableNewVaultRestoreResult(false, false, null)
             }
         }
-        val completion = controller.submit(port, "backup", "new-secret", "new-secret", "vault-copy", "encrypted")
+        val completion = controller.submit(port, "backup", "new-secret", "new-secret", "vault-copy")
         assertTrue(completion.closeSurface)
         assertEquals(PortableNewVaultRestoreInput.recoveryMessage(), completion.message)
         assertFalse(controller.active)
@@ -143,9 +144,9 @@ class NewVaultRestoreSubmissionTest {
                 return PortableNewVaultRestoreResult(false, false, null)
             }
         }
-        assertFalse(controller.submit(port, "backup", "short", "short", "vault-copy", "encrypted").accepted)
+        assertFalse(controller.submit(port, "backup", "short", "short", "vault-copy").accepted)
         assertEquals(0, executions)
-        assertFalse(controller.submit(port, "backup", "new-secret", "new-secret", "vault-copy", "encrypted").accepted)
+        assertFalse(controller.submit(port, "backup", "new-secret", "new-secret", "vault-copy").accepted)
         assertEquals(1, executions)
         assertFalse(controller.active)
     }
@@ -162,7 +163,7 @@ class NewVaultRestoreSubmissionTest {
                 throw IllegalStateException("sensitive-provider-description")
             }
         }
-        val failed = controller.submit(port, "backup-secret", "new-secret", "new-secret", "vault-copy", "encrypted")
+        val failed = controller.submit(port, "backup-secret", "new-secret", "new-secret", "vault-copy")
         assertTrue(failed.accepted)
         assertFalse(failed.closeSurface)
         assertEquals("The backup could not be restored.", failed.message)

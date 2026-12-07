@@ -1,7 +1,5 @@
 package com.fairuniversal.offlineotp.Activities
 
-import android.app.KeyguardManager
-import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -26,9 +24,10 @@ import java.util.Arrays
 /**
  * First-run wizard.
  *
- * The five steps — welcome, encryption, credentials, Android backup, create-or-restore — are
- * rendered by the shared Compose wizard ([SetupWizardComposeView]), the same shared surfaces the
- * desktop build uses. This activity owns everything the wizard must not: the storage and settings
+ * The three steps — welcome, password, create-or-restore — are the shared wizard
+ * (`ui-foundation`'s `SharedSetupWizardScreen`); [SetupWizardComposeView] is the platform lifetime
+ * around it, and this activity is the platform half: it supplies the translation, and it owns what
+ * the wizard must not. This activity owns everything the wizard must not: the storage and settings
  * contract ([FinishIntroTask]), the first-run backup picker and its password prompt, the derived
  * key handoff to [VaultSession], and the result contract with [MainActivity].
  *
@@ -77,11 +76,9 @@ open class IntroScreenActivity : ThemedActivity() {
             this,
             AndroidSetupWizardStrings.of(this),
             AndroidSharedSetupStrings.of(this),
-            getString(R.string.button_back),
-            getString(R.string.button_next),
-            validate = { choice, password, confirmation -> validateCredentials(choice, password, confirmation) },
+            validate = { password, confirmation -> validateCredentials(password, confirmation) },
             onFinish = { finishSetup() },
-            onCreateVault = { choice, password, syncEnabled -> createVault(authMethodOf(choice), password, syncEnabled) },
+            onCreateVault = { password -> createVault(password) },
             onRestore = { chooseFirstRunBackup() }
         )
         wizardView = wizard
@@ -103,19 +100,13 @@ open class IntroScreenActivity : ThemedActivity() {
         super.onPause()
     }
 
-    /** Maps the credential choice index to the stored method; unknown indexes fall back to password. */
-    private fun authMethodOf(choice: Int): Constants.AuthMethod =
-        Constants.AuthMethod.values().getOrNull(choice) ?: Constants.AuthMethod.PASSWORD
-
     /**
-     * Credential gate for the wizard's credentials step.
+     * The credential gate for the wizard's password step.
      *
-     * A new vault always needs a portable password: biometrics and device credentials can be added
-     * after setup, and `FinishIntroTask` rejects any other combination a second time.
+     * A new vault always needs a portable password: it is the only method the wizard offers, and
+     * `FinishIntroTask` rejects any other combination a second time.
      */
-    private fun validateCredentials(choice: Int, password: String, confirmation: String): String? {
-        val method = authMethodOf(choice)
-        if (method != Constants.AuthMethod.PASSWORD) return getString(R.string.intro_slide3_warn_no_password)
+    private fun validateCredentials(password: String, confirmation: String): String? {
         if (password.isEmpty()) return getString(R.string.intro_slide3_warn_no_password)
         if (password.length < Constants.AUTH_MIN_PASSWORD_LENGTH)
             return getString(R.string.settings_label_short_password, Constants.AUTH_MIN_PASSWORD_LENGTH)
@@ -123,27 +114,21 @@ open class IntroScreenActivity : ThemedActivity() {
             return getString(R.string.intro_slide3_warn_max_password, InputPolicy.MAX_TEXT_CHARS)
         if (confirmation.isEmpty()) return getString(R.string.intro_slide3_warn_confirm_password)
         if (confirmation != password) return getString(R.string.intro_slide3_warn_password_mismatch)
-        if (method == Constants.AuthMethod.DEVICE) {
-            val manager = getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager?
-            if (manager == null || !manager.isKeyguardSecure())
-                return getString(R.string.settings_toast_auth_device_not_secure)
-        }
         return null
     }
 
     /** Creates the first vault from the wizard's selection, optionally seeded from a restore. */
     internal fun createInitialVaultFromSetup(entries: ArrayList<com.fairuniversal.offlineotp.Database.Entry>? = null) {
         val wizard = wizardView ?: return
-        val method = authMethodOf(wizard.authSelection())
         val password = wizard.passwordSnapshot()
-        val syncEnabled = wizard.syncSnapshot()
         wizard.clearCredentials()
-        saveSettings(Constants.EncryptionType.PASSWORD, method, password, syncEnabled, entries)
+        // No Android cloud backup: the flag has no UI because the app does not support the service.
+        saveSettings(Constants.EncryptionType.PASSWORD, Constants.AuthMethod.PASSWORD, password, false, entries)
     }
 
     /** Creates the first vault from the wizard's completion step. */
-    private fun createVault(authMethod: Constants.AuthMethod, password: String, syncEnabled: Boolean) {
-        saveSettings(Constants.EncryptionType.PASSWORD, authMethod, password, syncEnabled, null)
+    private fun createVault(password: String) {
+        saveSettings(Constants.EncryptionType.PASSWORD, Constants.AuthMethod.PASSWORD, password, false, null)
     }
 
     internal fun chooseFirstRunBackup() {
@@ -178,6 +163,15 @@ open class IntroScreenActivity : ThemedActivity() {
         publishSetupNavigation()
     }
 
+    /**
+     * Asks for the backup password before the first vault exists.
+     *
+     * The guard is this activity's own lifetime, never the vault session's generation: there is no
+     * session yet, and the file picker stops the process, so a `relock-on-background` lock advances
+     * the generation while the user is choosing a file. Gating on `VaultSession.isCurrent` therefore
+     * discarded the password the user had just typed and the "Open backup" press did nothing at all.
+     * A late callback from a destroyed activity is what this identity check is for.
+     */
     private fun promptFirstRunBackupPassword(uri: Uri) {
         firstRunPasswordDialog?.dismiss()
         lateinit var view: EncryptedRestorePasswordComposeView
@@ -186,16 +180,16 @@ open class IntroScreenActivity : ThemedActivity() {
             decodeDescription = getString(R.string.compose_backup_intro_password_hint),
             strings = AndroidBackupDialogStrings.of(this),
             onDecode = { password ->
-                if (firstRunPasswordDialog === view && !isFinishing() && VaultSession.isCurrent(setupGeneration)) {
+                if (firstRunPasswordDialog === view && !isFinishing() && !isDestroyed()) {
                     firstRunPasswordDialog = null
                     view.dismiss()
                     readFirstRunBackup(uri, password)
                 }
             },
-            onDecodeSelected = { password, format, variant ->
-                if (firstRunPasswordDialog === view && !isFinishing() && VaultSession.isCurrent(setupGeneration)) {
+            onDecodeSelected = { password, format ->
+                if (firstRunPasswordDialog === view && !isFinishing() && !isDestroyed()) {
                     firstRunPasswordDialog = null; view.dismiss()
-                    readFirstRunBackup(uri, password, format, variant)
+                    readFirstRunBackup(uri, password, format)
                 }
             },
             onDismiss = {
@@ -210,8 +204,8 @@ open class IntroScreenActivity : ThemedActivity() {
         view.show()
     }
 
-    private fun readFirstRunBackup(uri: Uri, backupPassword: String, format: String? = null, variant: String = "encrypted") {
-        val task = FirstRunBackupRestoreTask(this, uri, backupPassword, format, variant)
+    private fun readFirstRunBackup(uri: Uri, backupPassword: String, format: String? = null) {
+        val task = FirstRunBackupRestoreTask(this, uri, backupPassword, format)
         firstRunRestoreTask = task
         showRestoreProgress()
         task.setOutcomeCallback { outcome ->
@@ -285,6 +279,9 @@ open class IntroScreenActivity : ThemedActivity() {
             return
         }
         setupFinished = result.saveSuccessful
+        // Setup commits under whatever generation is current: the wizard outlives a background
+        // relock, so the handoff must carry the generation the vault was actually committed under.
+        setupGeneration = result.generation
         if (result.saveSuccessful) {
             // Publish the one-use, generation-bound handoff as soon as the vault is committed: a
             // rotation between here and onSendActivityResult must not lose the only copy of the key.

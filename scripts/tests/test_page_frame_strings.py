@@ -15,7 +15,7 @@ resolve them from resources. The constructor parameter sits *before* the trailin
 lambda can only bind to the last parameter — the first attempt put it after and the sandbox refused to compile.
 
 What this does not prove: no Android build, no device, no desktop window. Nothing here presses Back on a
-localized device or walks the wizard through five steps in a longer language.
+localized device or walks the wizard through its three steps in a longer language.
 """
 import re
 import unittest
@@ -79,7 +79,7 @@ class SetupStringsTest(unittest.TestCase):
         self.assertIn("%2$d", res)
 
     def test_the_one_based_step_is_computed_at_the_call_site(self):
-        """Counting from zero belongs to the wizard; the message only ever sees "3 / 5"."""
+        """Counting from zero belongs to the wizard; the message only ever sees "2 / 3"."""
         self.assertIn("val stepCounter: (Int, Int) -> String", SETUP_STRINGS.read_text(encoding="utf-8"))
         self.assertIn("res.getString(R.string.compose_setup_step_counter, step, count)",
                       SETUP_MAPPER.read_text(encoding="utf-8"))
@@ -89,9 +89,8 @@ class SetupStringsTest(unittest.TestCase):
         hosts = HOST_VIEWS.read_text(encoding="utf-8")
         block = hosts[hosts.index("class SetupWizardComposeView("):]
         block = block[:block.index(") : AbstractComposeView(context)")]
-        self.assertIn("private val chrome: com.fairuniversal.offlineotp.ui.unlock.SharedSetupStrings,", block)
-        self.assertLess(block.index("chrome: com.fairuniversal.offlineotp.ui.unlock.SharedSetupStrings"),
-                        block.index("onFinish"))
+        self.assertIn("private val chrome: SharedSetupStrings,", block)
+        self.assertLess(block.index("chrome: SharedSetupStrings"), block.index("onFinish"))
         self.assertLess(block.index("onCreateVault"), block.index("onRestore"))
 
 

@@ -57,11 +57,9 @@ class UnlockStringsTest(unittest.TestCase):
         text = SCREEN.read_text(encoding="utf-8")
         self.assertEqual([], [f for f in field_names() if "strings." + f not in text])
 
-    def test_the_create_button_replaces_the_unlock_button_rather_than_adding_one(self):
+    def test_the_unlock_button_has_no_second_meaning(self):
         text = SCREEN.read_text(encoding="utf-8")
-        self.assertIn(
-            "Text(text = if (busy) strings.unlocking else if (creating) strings.createAction "
-            "else strings.unlockAction)", text)
+        self.assertIn("Text(text = if (busy) strings.unlocking else strings.unlockAction)", text)
 
     def test_the_quick_unlock_label_is_an_override_with_the_value_behind_it(self):
         text = SCREEN.read_text(encoding="utf-8")

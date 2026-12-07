@@ -1,8 +1,10 @@
 package com.fairuniversal.offlineotp.ui.theme
 
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -20,6 +22,18 @@ import androidx.compose.ui.unit.sp
 object ForestType {
     /** Screen and app-bar titles. */
     val title = TextStyle(fontSize = 20.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.2.sp)
+
+    /**
+     * First-run wizard heading: two steps above [title].
+     *
+     * The wizard has no app bar, no cards and no list rows — it is the only screen whose step body
+     * is the whole window — so its heading is read at a distance and carries the type scale's top
+     * size instead of an app-bar size.
+     */
+    val wizardTitle = TextStyle(fontSize = 28.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.2.sp)
+
+    /** First-run wizard prose: two steps above [body], for the same reason. */
+    val wizardBody = TextStyle(fontSize = 18.sp, lineHeight = 26.sp)
 
     /** The account name under the issuer. */
     val subtitle = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Normal)
@@ -67,8 +81,17 @@ private val ForestColorScheme = darkColorScheme(
     error = ForestPalette.warning
 )
 
-/** Wraps [content] in the shared theme. Call once per window or screen root. */
+/**
+ * Wraps [content] in the shared theme. Call once per window or screen root.
+ *
+ * The content colour is provided here as well as by the colour scheme: a screen that paints no
+ * surface of its own — the first-run wizard draws straight on the window's dark background — still
+ * reads [ForestPalette.textPrimary]. Material's default for text outside a `Surface` is black,
+ * which is what made the setup pages black-on-dark-green.
+ */
 @Composable
 fun ForestTheme(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = ForestColorScheme, content = content)
+    MaterialTheme(colorScheme = ForestColorScheme) {
+        CompositionLocalProvider(LocalContentColor provides ForestPalette.textPrimary, content = content)
+    }
 }

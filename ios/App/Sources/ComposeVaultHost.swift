@@ -1926,7 +1926,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         presentation.updateSurface(state: controller.restoreSurface())
         let count = request.takePassword().flatMap { password in
             store.previewEncryptedBackupCount(encrypted: pendingImport, password: password,
-                format: request.format, andOtpVariant: request.variant)
+                format: request.format)
         }
         let completion = controller.completeRestorePreview(request: request, count: Int64(count ?? -1), safeError: store.message,
             sessionGeneration: Int64(store.generation), authorized: active && foreground && store.isUnlocked)
@@ -1942,7 +1942,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             return controller.submitError.isEmpty ? nil : controller.submitError
         }
         presentation.updateSurface(state: controller.restoreSurface())
-        let plan = store.restore(encrypted: pendingImport, replace: request.replace, format: request.format, andOtpVariant: request.variant)
+        let plan = store.restore(encrypted: pendingImport, replace: request.replace, format: request.format)
         let completion = controller.completeRestore(request: request, saved: plan != nil, addedCount: Int64(plan?.added ?? -1),
             resultCount: Int64(plan?.entries.count ?? -1), safeError: store.message,
             sessionGeneration: Int64(store.generation), authorized: active && foreground && store.isUnlocked)

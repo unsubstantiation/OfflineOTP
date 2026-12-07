@@ -7,7 +7,6 @@ public struct VaultPasswordOpened {
 }
 
 public protocol VaultCryptoProvider {
-    func openPre063Backup(password: String, bytes: Data) throws -> Data
     func sealFreshBackup(password: String, document: String) throws -> Data
     func openBackupPassword(password: String, bytes: Data) throws -> Data
     func openContainer(_ bytes: Data, key: [UInt8]) throws -> Data
@@ -63,9 +62,6 @@ public struct VaultCrypto {
     public init(provider: VaultCryptoProvider) { self.provider = provider }
     public func sealFreshBackup(password: String, document: String) throws -> Data {
         try provider.sealFreshBackup(password: password, document: document)
-    }
-    public func openPre063Backup(password: String, bytes: Data) throws -> Data {
-        try provider.openPre063Backup(password: password, bytes: bytes)
     }
     public func openBackupPassword(password: String, bytes: Data) throws -> Data {
         try provider.openBackupPassword(password: password, bytes: bytes)
