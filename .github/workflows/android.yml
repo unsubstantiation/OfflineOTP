@@ -1,6 +1,10 @@
 name: Android build
 
 on:
+  pull_request:
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
   workflow_dispatch:
     inputs:
       backup-only:
