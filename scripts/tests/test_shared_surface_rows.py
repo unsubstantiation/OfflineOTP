@@ -7,7 +7,7 @@ ROOT = Path(__file__).resolve().parents[2]
 FOUNDATION = ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault"
 ROWS = FOUNDATION / "SharedSurfaceRows.kt"
 PAGES = {
-    "tools/settings/backups page": FOUNDATION / "SharedBackupScreen.kt",
+    "tools/settings/backups page": FOUNDATION / "SharedVaultToolsScreen.kt",
     "hardware page": FOUNDATION / "SharedHardwareKeysScreen.kt",
     "portable dialogs": FOUNDATION / "PortableVaultScreen.kt",
     "tools dialog": FOUNDATION / "SharedVaultToolsDialog.kt",

@@ -38,7 +38,7 @@ import com.fairuniversal.offlineotp.Utilities.Tools
 import com.fairuniversal.offlineotp.Utilities.VaultCommitDecision
 import com.fairuniversal.offlineotp.Utilities.VaultSession
 import com.fairuniversal.offlineotp.Utilities.VaultWriteResult
-import com.fairuniversal.offlineotp.ui.host.SettingsOverviewComposeView
+import com.fairuniversal.offlineotp.ui.host.VaultPageComposeView
 import com.fairuniversal.offlineotp.ui.AndroidSharedNavigationStrings
 import com.fairuniversal.offlineotp.ui.AndroidSharedProgressStrings
 import com.fairuniversal.offlineotp.ui.host.CardDisplayComposeView
@@ -108,7 +108,7 @@ import javax.crypto.SecretKey
 open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result>(),
     SharedPreferences.OnSharedPreferenceChangeListener, EncryptionHelper.EncryptionChangeCallback {
 
-    private var settingsOverview: SettingsOverviewComposeView? = null
+    private var settingsOverview: VaultPageComposeView? = null
     private var overviewPickerPending = false
     private var overviewGeneration = -1L
 
@@ -244,7 +244,7 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
         prefs = sharedPreferences
         sharedPreferences.registerOnSharedPreferenceChangeListener(this)
         overviewGeneration = VaultSession.generation()
-        val overview = SettingsOverviewComposeView(this, ::dispatchSettingsOverviewAction,
+        val overview = VaultPageComposeView(this, ::dispatchSettingsOverviewAction,
             navigation = AndroidSharedNavigationStrings.of(this))
         overview.onBack = { onSupportNavigateUp() }
         settingsOverview = overview
@@ -1491,7 +1491,7 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
         credentialsTask?.let { it.setOutcomeCallback(null); it.cancel() }
         credentialsTask = null
         if (clearingKeyStore) return
-        settingsOverview?.close()
+        settingsOverview?.clear()
         dismissSettingsPrompts()
         encryptionKey = null
         cancelBackgroundTask()
@@ -1905,7 +1905,7 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
         clearSettingsFeedback()
         credentialsTask?.let { it.setOutcomeCallback(null); it.cancel() }
         credentialsTask = null
-        settingsOverview?.close()
+        settingsOverview?.clear()
         settingsOverview = null
         inProgress?.dismiss()
         inProgress = null

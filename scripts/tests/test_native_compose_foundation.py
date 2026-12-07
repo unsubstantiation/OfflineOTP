@@ -375,7 +375,7 @@ class NativeComposeFoundationTest(unittest.TestCase):
             'SharedCardLayoutDialog(',
             'SharedEmailDetailsDialog(',
             'SharedThumbnailPickerDialog(',
-            'SharedVaultToolsDialog(',
+            'SharedVaultToolsScreen(',
             'PasswordExportDialog(',
         ):
             self.assertIn(shared_call, vc)
@@ -533,7 +533,10 @@ class NativeComposeFoundationTest(unittest.TestCase):
         self.assertIn('SharedVaultTagBar(', portable_screen)
 
         ios_vc = (ROOT / 'ui-foundation/src/iosMain/kotlin/com/fairuniversal/offlineotp/ui/vault/PortableVaultViewController.kt').read_text(encoding='utf-8')
-        self.assertIn('"settings", "backups" -> SharedVaultToolsDialog(', ios_vc)
+        # Settings and backups are the shared page here too, not a sheet that redrew their rows.
+        self.assertNotIn('SharedVaultToolsDialog(', ios_vc)
+        self.assertIn('PAGE_SURFACE_KEYS', ios_vc)
+        self.assertIn('SharedVaultToolsScreen(', ios_vc)
         self.assertIn('onSwitchToUriImport = if (!editingEntry) {', ios_vc)
         self.assertIn("private iOS sandbox container", ios_vc)
 

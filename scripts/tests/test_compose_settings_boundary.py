@@ -12,7 +12,7 @@ class ComposeSettingsBoundaryTest(unittest.TestCase):
         for obsolete in ('android.preference.', 'SettingsFragment', 'getFragmentManager(',
                          'findPreference(', 'setOnPreferenceChangeListener(', 'OpenPgpKeyPreference'):
             self.assertNotIn(obsolete, activity)
-        self.assertIn('SettingsOverviewComposeView(this, ::dispatchSettingsOverviewAction,\n'
+        self.assertIn('VaultPageComposeView(this, ::dispatchSettingsOverviewAction,\n'
                       '            navigation = AndroidSharedNavigationStrings.of(this))', activity)
         changed = activity.split('override fun onSharedPreferenceChanged', 1)[1].split('override fun requiresVaultSession', 1)[0]
         self.assertIn('applyScreenshotPolicyForForeground()', changed)

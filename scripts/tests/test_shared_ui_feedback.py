@@ -122,8 +122,9 @@ class SharedUiFeedbackTest(unittest.TestCase):
     def test_backup_overview_is_visible_compose_with_shared_group_renderer(self):
         import xml.etree.ElementTree as ET
         backup = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/BackupActivity.kt").read_text()
-        self.assertIn("BackupOverviewComposeView(this, navigation = "
-                      "AndroidSharedNavigationStrings.of(this))", backup)
+        self.assertIn("VaultPageComposeView(this, { key ->\n"
+                      "            if (VaultSession.isCurrent(overviewGeneration)) dispatchBackupOverviewAction(key)\n"
+                      "        }, navigation = AndroidSharedNavigationStrings.of(this))", backup)
         self.assertIn("VaultSession.isCurrent(overviewGeneration)", backup)
         self.assertIn("setContentView(overview)", backup)
         self.assertIn("finally { publishBackupOverview() }", backup)
@@ -139,7 +140,7 @@ class SharedUiFeedbackTest(unittest.TestCase):
             self.assertNotIn(legacy, backup)
         self.assertIn("private var replaceExisting = false", backup)
         self.assertIn("outState.putBoolean(STATE_REPLACE_MODE, replaceExisting)", backup)
-        screen = (FOUNDATION / "SharedBackupScreen.kt").read_text()
+        screen = (FOUNDATION / "SharedVaultToolsScreen.kt").read_text()
         tools = (FOUNDATION / "SharedVaultToolsDialog.kt").read_text()
         rows = (FOUNDATION / "SharedSurfaceRows.kt").read_text()
         # The overview is the shared page, and its groups are projected onto the one row list.
@@ -195,7 +196,7 @@ class SharedUiFeedbackTest(unittest.TestCase):
         import xml.etree.ElementTree as ET
         base = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities"
         settings = (base / "SettingsActivity.kt").read_text()
-        self.assertIn("SettingsOverviewComposeView(this, ::dispatchSettingsOverviewAction,\n"
+        self.assertIn("VaultPageComposeView(this, ::dispatchSettingsOverviewAction,\n"
                       "            navigation = AndroidSharedNavigationStrings.of(this))", settings)
         self.assertNotIn("PreferenceFragment", settings)
         self.assertNotIn("getFragmentManager()", settings)
@@ -205,19 +206,23 @@ class SharedUiFeedbackTest(unittest.TestCase):
         self.assertIn("VaultSession.getKey() === encryptionKey", settings)
         for dialog in ("CardDisplayComposeView", "AutoLockComposeView", "MultiChoiceSelectionComposeView"):
             self.assertIn(dialog + "(", settings)
-        self.assertIn("settingsOverview?.close()", settings)
+        self.assertIn("settingsOverview?.clear()", settings)
         self.assertIn("overviewPickerPending || settingsConfirmationPrompt != null", settings)
         self.assertFalse((ROOT / "app/src/main/res/layout/content_settings.xml").exists(),
                          "the settings page draws through the shared Compose body, not a layout")
         self.assertIn("setContentView(overview", settings)
         for gone in ("activity_container", "content_settings", "container_toolbar", "container_stub"):
             self.assertNotIn(gone, settings)
-        screen = (FOUNDATION / "SharedBackupScreen.kt").read_text()
+        screen = (FOUNDATION / "SharedVaultToolsScreen.kt").read_text()
         self.assertIn("fun SharedVaultToolsScreen(", screen)
         host = (ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt").read_text()
-        settings_host = host.split("class SettingsOverviewComposeView(", 1)[1]
-        self.assertIn("SharedVaultToolsScreen(", settings_host)
-        self.assertIn("if (closed || busy", settings_host)
+        page_host = host.split("class VaultPageComposeView(", 1)[1]
+        self.assertIn("SharedVaultToolsScreen(", page_host)
+        self.assertIn("if (closed || busy", page_host)
+        # One adapter serves both pages: the two near-identical Android views are one class, which
+        # is also what keeps the shared page the only thing either activity mounts.
+        self.assertNotIn("class SettingsOverviewComposeView(", host)
+        self.assertNotIn("class BackupOverviewComposeView(", host)
 
     def test_tap_preferences_use_shared_single_choice_with_guarded_typed_persistence(self):
         settings = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/SettingsActivity.kt").read_text()
@@ -563,7 +568,7 @@ class SharedUiFeedbackTest(unittest.TestCase):
         self.assertIn("if (active) onAction(row.key)", rows)
         page = rows.split("fun SharedSurfacePage(", 1)[1].split("/** The inset", 1)[0]
         self.assertIn("enabled = !busy", page)
-        for name in ("SharedBackupScreen.kt", "SharedHardwareKeysScreen.kt"):
+        for name in ("SharedVaultToolsScreen.kt", "SharedHardwareKeysScreen.kt"):
             self.assertIn("busy = busy", (FOUNDATION / name).read_text(), name)
 
     def test_setup_shell_busy_and_completion_state_reaches_buttons(self):

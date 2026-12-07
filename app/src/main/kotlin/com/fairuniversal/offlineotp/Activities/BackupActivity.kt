@@ -27,7 +27,7 @@ import com.fairuniversal.offlineotp.Utilities.VaultReadResult
 import com.fairuniversal.offlineotp.Utilities.VaultRestoreOperation
 import com.fairuniversal.offlineotp.Utilities.VaultSession
 import com.fairuniversal.offlineotp.ui.host.BiometricEnableComposeView
-import com.fairuniversal.offlineotp.ui.host.BackupOverviewComposeView
+import com.fairuniversal.offlineotp.ui.host.VaultPageComposeView
 import com.fairuniversal.offlineotp.ui.AndroidSharedNavigationStrings
 import com.fairuniversal.offlineotp.ui.portable.PortableToolGroup
 import com.fairuniversal.offlineotp.ui.portable.PortableToolItem
@@ -52,7 +52,7 @@ open class BackupActivity : BackgroundTaskActivity<BackupTaskResult>() {
     private var restoreOperation: VaultRestoreOperation? = null
 
 
-    private var backupOverview: BackupOverviewComposeView? = null
+    private var backupOverview: VaultPageComposeView? = null
     private var backupEnabled = false
     private var restoreEnabled = false
     private var backupDescription = ""
@@ -138,9 +138,9 @@ open class BackupActivity : BackgroundTaskActivity<BackupTaskResult>() {
         }
 
         val overviewGeneration = VaultSession.generation()
-        val overview = BackupOverviewComposeView(this, navigation = AndroidSharedNavigationStrings.of(this)) { key ->
+        val overview = VaultPageComposeView(this, { key ->
             if (VaultSession.isCurrent(overviewGeneration)) dispatchBackupOverviewAction(key)
-        }
+        }, navigation = AndroidSharedNavigationStrings.of(this))
         overview.onBack = { onSupportNavigateUp() }
         backupOverview = overview
         // The shared page is this activity's whole content: no stub layout, no toolbar to hide.
