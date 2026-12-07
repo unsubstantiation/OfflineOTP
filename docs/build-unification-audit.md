@@ -19,7 +19,7 @@ not a declaration of identical clients or native/device validation.
 | Vault cards and entry forms | Android and all desktop distributions use shared `:ui` Compose cards/models; iOS now uses the native-compatible `:ui-foundation`/`:ui-contract` Compose surface with Swift adapters | Compare native accessibility, keyboard and visual behavior on device; keep the golden format fixtures. |
 | Password Edit | Android now uses the desktop `PasswordEntryDialog` and `PasswordEntryInput`, instead of a separate native dialog | Expand editor scope deliberately for non-common fields; do not silently overwrite alias columns. |
 | OTP, Notes, Keys, Email editing | Android shared host/controller routes Edit to shared manual/email forms; Keys inline Edit routing fixed | Audit remaining detail/menu actions and metadata coverage; this change does not claim every field has an editor. |
-| Theme | `shared/theme/forest.json` generates Compose, SwiftUI and Android resource bindings | Typography, spacing, focus order and responsive layout still require native comparisons. |
+| Theme | `shared/theme/forest.json` generates Compose, SwiftUI and Android resource bindings; since the theme completion it also generates the type scale (`typeSp`) and the corner scale (`radiiDp`), and `ForestTheme` fills every Material 3 colour role, type role and shape role | Spacing, focus order and responsive layout still require native comparisons. |
 | Navigation | Desktop shared Compose controls; Android retains Activity toolbar/navigation (`showControls = false`); iOS native navigation | Move ordinary Android controls into shared components incrementally, retaining native back/menu behavior. |
 | Import/export | Shared JVM codecs/policies; Swift counterparts with golden corpus; Android native chooser/dialog wiring, desktop Compose transfer dialogs, iOS sheets | LinSCP export selection/password/warning now uses the shared Android/desktop form; import/master-key prompts remain a separate migration. |
 | Preferences/unlock/backup | Native Android activities, desktop Compose surfaces, iOS SwiftUI | Inventory semantics and defaults before replacing surfaces; capability-dependent controls must remain platform-specific. |
@@ -40,8 +40,10 @@ not a declaration of identical clients or native/device validation.
 - `desktop/src/test/resources/golden/password-edit-contract.json` is consumed by JVM and Swift
   tests. Ineligible alias-only records may be rejected earlier by JVM decoding; neither client
   may offer the common editor for those records.
-- Theme values and Android resource names are unchanged. Edit `shared/theme/forest.json`, run
-  `python3 scripts/generate-theme.py`, and check in all generated bindings. The Python gate runs
+- Edit `shared/theme/forest.json` for a colour, a text size or a corner radius, run
+  `python3 scripts/generate-theme.py`, and check in all generated bindings: `ForestPalette.kt`,
+  `ForestTypeScale.kt`, `ForestShape.kt`, `IosHostPalette.kt`, `colors.xml`, `forest_type.xml` and
+  `forest_dimens.xml`. No component chooses a colour, size or radius of its own. The Python gate runs
   `--check`; builds need no generator runtime or network. Android night-mode library overrides
   remain aliases to generated resources.
 

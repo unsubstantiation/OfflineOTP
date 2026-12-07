@@ -73,6 +73,22 @@
   "swiftNames": {
     "thumbnailBackground": "thumbnail"
   },
+  "radiiDp": {
+    "chip": 8,
+    "card": 12,
+    "dialog": 16
+  },
+  "typeSp": {
+    "code": 26,
+    "title": 20,
+    "navAction": 16,
+    "body": 14,
+    "tab": 14,
+    "previousCode": 14,
+    "subtitle": 13,
+    "mono": 13,
+    "label": 12
+  },
   "letterTileColors": [
     "FF2E7D32",
     "FF00695C",

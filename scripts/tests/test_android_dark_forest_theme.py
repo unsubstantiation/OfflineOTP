@@ -184,13 +184,15 @@ class AndroidDarkForestThemeTest(unittest.TestCase):
         """
         theme = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/theme/"
                          "ForestTheme.kt").read_text()
-        self.assertIn("val title = TextStyle(fontSize = 20.sp", theme)
-        self.assertIn("val body = TextStyle(fontSize = 14.sp)", theme)
-        self.assertIn("val navAction = TextStyle(fontSize = 16.sp", theme)
+        # Sizes are generated from the catalogue, so native and Compose text cannot drift apart.
+        self.assertIn("val title = TextStyle(fontSize = ForestTypeScale.title.sp", theme)
+        self.assertIn("val body = TextStyle(fontSize = ForestTypeScale.body.sp)", theme)
+        self.assertIn("val navAction = TextStyle(fontSize = ForestTypeScale.navAction.sp", theme)
         self.assertNotIn("wizardTitle", theme)
         self.assertNotIn("wizardBody", theme)
-        self.assertIn("CompositionLocalProvider(LocalContentColor provides ForestPalette.textPrimary",
-                      theme)
+        # The theme now provides three locals, so they are written one per line.
+        self.assertIn("LocalContentColor provides ForestPalette.textPrimary,", theme)
+        self.assertIn("LocalTextStyle provides ForestType.body,", theme)
         self.assertIn("import androidx.compose.material3.LocalContentColor", theme)
         unlock = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/unlock")
         # The completion screen shares the choice screen's file; both name the colour on every line.

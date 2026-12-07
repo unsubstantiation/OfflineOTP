@@ -1,4 +1,11 @@
 import com.fairuniversal.offlineotp.SandboxHarness
+import com.fairuniversal.offlineotp.ui.theme.ForestPalette
+import com.fairuniversal.offlineotp.ui.theme.ForestShape
+import com.fairuniversal.offlineotp.ui.theme.ForestTypeScale
+import com.fairuniversal.offlineotp.ui.theme.ForestType
+import com.fairuniversal.offlineotp.ui.theme.forestColorScheme
+import com.fairuniversal.offlineotp.ui.theme.forestShapes
+import com.fairuniversal.offlineotp.ui.theme.forestTypography
 import com.fairuniversal.offlineotp.Utilities.BiometricKeyStore
 // Non-authoritative sandbox checks; see scripts/kotlin-sandbox/README.md before trusting a result.
 // Runs the converted utility classes on a desktop JVM against hand-written platform stubs and
@@ -7033,6 +7040,65 @@ fun main() {
             { "EncryptedBackupCodec.seal did not write Argon2id header" })
         expect(com.fairuniversal.offlineotp.Utilities.EncryptedBackupCodec.open("backup-pass", sealed) == "[{\"label\":\"a\"}]",
             { "EncryptedBackupCodec.open failed on Argon2id backup" })
+    }
+
+    check("every Material element reads the one palette, type scale and corner scale") {
+        // Type: Material's roles are the app's own styles. A dialog title, a confirm button, a text
+        // field's label and a checkbox all resolve through these, so a mismatch shows up as three
+        // sizes on one screen.
+        expect(forestTypography.bodyLarge === ForestType.body,
+            { "Material body text is not ForestType.body" })
+        expect(forestTypography.bodySmall === ForestType.subtitle,
+            { "Material small body text is not ForestType.subtitle" })
+        expect(forestTypography.headlineSmall === ForestType.title,
+            { "a dialog title is not the app's title style" })
+        expect(forestTypography.titleLarge === ForestType.title,
+            { "a large title is not the app's title style" })
+        expect(forestTypography.labelLarge === ForestType.navAction,
+            { "a dialog or wizard action is not the app's action style" })
+        expect(forestTypography.labelMedium === ForestType.label,
+            { "a Material label is not the app's label style" })
+        // The sizes themselves are generated, so the native text appearances and these styles name
+        // the same numbers: a native button and a shared dialog action cannot be two sizes.
+        expect(ForestType.title.fontSize.value == ForestTypeScale.title.toFloat() &&
+            ForestType.navAction.fontSize.value == ForestTypeScale.navAction.toFloat() &&
+            ForestType.body.fontSize.value == ForestTypeScale.body.toFloat() &&
+            ForestType.label.fontSize.value == ForestTypeScale.label.toFloat() &&
+            ForestType.mono.fontSize.value == ForestTypeScale.mono.toFloat(),
+            { "a type style does not read the generated scale" })
+        expect(ForestTypeScale.title == 20 && ForestTypeScale.navAction == 16 &&
+            ForestTypeScale.body == 14 && ForestTypeScale.label == 12,
+            { "the generated type scale drifted from 20/16/14/12" })
+
+        // Colour: every role is a palette entry. A role left to Material's baseline is a purple-grey
+        // dialog, dropdown or field outline inside a green app.
+        expect(forestColorScheme.surfaceContainer == ForestPalette.surface &&
+            forestColorScheme.surfaceContainerHigh == ForestPalette.surfaceElevated &&
+            forestColorScheme.surfaceContainerHighest == ForestPalette.surfaceVariant,
+            { "a Material surface role is not an app surface" })
+        expect(forestColorScheme.outline == ForestPalette.divider &&
+            forestColorScheme.outlineVariant == ForestPalette.divider,
+            { "a Material outline is not the app divider" })
+        expect(forestColorScheme.onSurfaceVariant == ForestPalette.textSecondary &&
+            forestColorScheme.onSurface == ForestPalette.textPrimary,
+            { "Material content colours are not the app's text colours" })
+        expect(forestColorScheme.inverseSurface == ForestPalette.thumbnailBackground &&
+            forestColorScheme.inverseOnSurface == ForestPalette.backgroundDeep,
+            { "an inverted Material surface is not the palette's light tone" })
+        expect(forestColorScheme.primaryContainer == ForestPalette.colorPrimaryVariant &&
+            forestColorScheme.scrim == ForestPalette.scrim &&
+            forestColorScheme.error == ForestPalette.warning,
+            { "a Material container, scrim or error role is not a palette entry" })
+
+        // Corners: Material's five roles are the three generated radii.
+        expect(forestShapes.extraSmall === ForestShape.chip && forestShapes.small === ForestShape.chip,
+            { "a small Material shape is not the chip radius" })
+        expect(forestShapes.medium === ForestShape.card && forestShapes.large === ForestShape.card,
+            { "a card Material shape is not the card radius" })
+        expect(forestShapes.extraLarge === ForestShape.dialog,
+            { "a dialog Material shape is not the dialog radius" })
+        expect(ForestShape.chipDp == 8 && ForestShape.cardDp == 12 && ForestShape.dialogDp == 16,
+            { "the generated corner scale changed" })
     }
 
     check("one shared reader opens every backup family the wizard restores") {
