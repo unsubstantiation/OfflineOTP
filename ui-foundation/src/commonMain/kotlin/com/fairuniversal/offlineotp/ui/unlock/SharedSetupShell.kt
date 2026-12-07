@@ -20,11 +20,13 @@ fun SharedSetupShell(step: Int, count: Int, backLabel: String, nextLabel: String
                      content: @Composable () -> Unit) {
     Column(Modifier.fillMaxSize()) {
         Text(strings.stepCounter(step + 1, count), modifier = Modifier.padding(12.dp),
-            style = ForestType.wizardBody, color = ForestPalette.textSecondary)
+            style = ForestType.label, color = ForestPalette.textSecondary)
         Box(Modifier.weight(1f)) { content() }
         Row(Modifier.padding(12.dp)) {
-            com.fairuniversal.offlineotp.ui.vault.ForestTextAction(backLabel, onClick = onBack, enabled = step > 0 && !busy && !completed)
-            com.fairuniversal.offlineotp.ui.vault.ForestTextAction(nextLabel, onClick = onNext, enabled = !busy && (step < count - 1 || completed))
+            com.fairuniversal.offlineotp.ui.vault.ForestTextAction(backLabel, onClick = onBack,
+                enabled = step > 0 && !busy && !completed, style = ForestType.navAction)
+            com.fairuniversal.offlineotp.ui.vault.ForestTextAction(nextLabel, onClick = onNext,
+                enabled = !busy && (step < count - 1 || completed), style = ForestType.navAction)
         }
     }
 }

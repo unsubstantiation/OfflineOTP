@@ -24,16 +24,12 @@ object ForestType {
     val title = TextStyle(fontSize = 20.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.2.sp)
 
     /**
-     * First-run wizard heading: two steps above [title].
+     * A first-run step's Back and Next.
      *
-     * The wizard has no app bar, no cards and no list rows — it is the only screen whose step body
-     * is the whole window — so its heading is read at a distance and carries the type scale's top
-     * size instead of an app-bar size.
+     * The wizard's pages have no app bar, so these two are the only navigation on screen and are
+     * read as actions rather than as the small-print [label] a dialog's row uses.
      */
-    val wizardTitle = TextStyle(fontSize = 28.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.2.sp)
-
-    /** First-run wizard prose: two steps above [body], for the same reason. */
-    val wizardBody = TextStyle(fontSize = 18.sp, lineHeight = 26.sp)
+    val navAction = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.4.sp)
 
     /** The account name under the issuer. */
     val subtitle = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Normal)

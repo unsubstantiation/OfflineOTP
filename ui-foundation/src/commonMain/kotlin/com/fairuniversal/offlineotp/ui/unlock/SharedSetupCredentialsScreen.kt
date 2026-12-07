@@ -32,8 +32,8 @@ fun SharedSetupCredentialsScreen(
     onNext: () -> Unit
 ) {
     Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(text = title, style = ForestType.wizardTitle, color = ForestPalette.textPrimary)
-        Text(text = description, style = ForestType.wizardBody, color = ForestPalette.textPrimary)
+        Text(text = title, style = ForestType.title, color = ForestPalette.textPrimary)
+        Text(text = description, style = ForestType.body, color = ForestPalette.textSecondary)
         choices.forEachIndexed { index, label ->
             com.fairuniversal.offlineotp.ui.vault.ForestTextAction(
                 text = if (index == selected) "Selected: $label" else label, enabled = index in enabledChoices,
@@ -49,6 +49,6 @@ fun SharedSetupCredentialsScreen(
         }
         // The wizard's validation warning replaces the native warning row: it carries its own
         // colour so a blocked step is not mistaken for body copy.
-        if (warning.isNotEmpty()) Text(warning, style = ForestType.wizardBody, color = ForestPalette.warning)
+        if (warning.isNotEmpty()) Text(warning, style = ForestType.body, color = ForestPalette.warning)
     }
 }
