@@ -3,6 +3,7 @@ import com.fairuniversal.offlineotp.ui.theme.ForestPalette
 import com.fairuniversal.offlineotp.ui.theme.ForestShape
 import com.fairuniversal.offlineotp.ui.theme.ForestTypeScale
 import com.fairuniversal.offlineotp.ui.theme.ForestType
+import com.fairuniversal.offlineotp.ui.vault.asSurfaceRow
 import com.fairuniversal.offlineotp.ui.theme.forestColorScheme
 import com.fairuniversal.offlineotp.ui.theme.forestShapes
 import com.fairuniversal.offlineotp.ui.theme.forestTypography
@@ -9971,6 +9972,55 @@ fun main() {
         com.fairuniversal.offlineotp.Utilities.RestoredEntries.show(merged)
         expect(merged.filter { it !== hidden }.all { it.areDetailsVisible() }, { "adoption was not idempotent" })
         merged.forEach { it.destroy() }; hidden.destroy(); replaced.forEach { it.destroy() }
+    }
+
+    check("every settings row is one row, whichever contract it came from") {
+        // The page/dialog split used to mean two row renderers with different spacing and a
+        // different shape for a bare action. One projection now feeds both.
+        val tool = com.fairuniversal.offlineotp.ui.portable.PortableToolItem("CARD_LAYOUT", "Card layout",
+            detail = "Full", value = "3", enabled = false)
+        val action = tool.asSurfaceRow()
+        expect(action.key == "CARD_LAYOUT" && action.title == "Card layout", { "tool row lost its identity" })
+        expect(action.detail == "Full" && action.value == "3" && !action.enabled, { "tool row lost its state" })
+        expect(action.kind == com.fairuniversal.offlineotp.ui.vault.SurfaceRowKind.ACTION, { "tool action is not an action" })
+        val info = com.fairuniversal.offlineotp.ui.portable.PortableToolItem("info", "12 entries",
+            interactive = false).asSurfaceRow()
+        expect(info.kind == com.fairuniversal.offlineotp.ui.vault.SurfaceRowKind.INFO, { "info row is actionable" })
+        // The iPhone's surfaces already drew toggles, inline fields and info; the shared row keeps
+        // every kind instead of dropping the ones a page has never needed.
+        fun portable(kind: String, checked: Boolean = false) =
+            com.fairuniversal.offlineotp.ui.portable.PortableRow("key", "Title", value = "v", kind = kind, checked = checked)
+        val kinds = listOf(
+            com.fairuniversal.offlineotp.ui.portable.PortableRow.KIND_BUTTON to
+                com.fairuniversal.offlineotp.ui.vault.SurfaceRowKind.ACTION,
+            com.fairuniversal.offlineotp.ui.portable.PortableRow.KIND_ACTION to
+                com.fairuniversal.offlineotp.ui.vault.SurfaceRowKind.ACTION,
+            com.fairuniversal.offlineotp.ui.portable.PortableRow.KIND_INFO to
+                com.fairuniversal.offlineotp.ui.vault.SurfaceRowKind.INFO,
+            com.fairuniversal.offlineotp.ui.portable.PortableRow.KIND_TOGGLE to
+                com.fairuniversal.offlineotp.ui.vault.SurfaceRowKind.TOGGLE,
+            com.fairuniversal.offlineotp.ui.portable.PortableRow.KIND_TEXT to
+                com.fairuniversal.offlineotp.ui.vault.SurfaceRowKind.FIELD,
+            com.fairuniversal.offlineotp.ui.portable.PortableRow.KIND_SECURE to
+                com.fairuniversal.offlineotp.ui.vault.SurfaceRowKind.FIELD,
+        )
+        for ((kind, expected) in kinds) {
+            val row = portable(kind, checked = true).asSurfaceRow()
+            expect(row.kind == expected, { "portable row kind $kind became ${row.kind}" })
+            expect(row.title == "Title" && row.value == "v", { "portable row $kind lost its text" })
+            if (kind == com.fairuniversal.offlineotp.ui.portable.PortableRow.KIND_TOGGLE)
+                expect(row.checked, { "a toggle row lost its state" })
+        }
+        expect(portable(com.fairuniversal.offlineotp.ui.portable.PortableRow.KIND_SECURE).asSurfaceRow().secure,
+            { "a secure field is not masked" })
+        expect(!portable(com.fairuniversal.offlineotp.ui.portable.PortableRow.KIND_TEXT).asSurfaceRow().secure,
+            { "a plain field was masked" })
+        // The numbers a page and a dialog share are named once.
+        val metrics = com.fairuniversal.offlineotp.ui.vault.SurfaceRowMetrics
+        expect(metrics.SECTION_SPACING_DP == 12 && metrics.TITLE_SPACING_DP == 4 && metrics.ROW_SPACING_DP == 2,
+            { "row metrics drifted" })
+        expect(com.fairuniversal.offlineotp.ui.vault.PAGE_INSET_DP == 16 &&
+            com.fairuniversal.offlineotp.ui.vault.PAGE_SPACING_DP == 12, { "page metrics drifted" })
     }
 
     if (failures == 0) {

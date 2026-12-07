@@ -49,16 +49,16 @@ fun SharedVaultToolsScreen(
     onBack: (() -> Unit)? = null,
     navigation: SharedNavigationStrings = SharedNavigationStrings()
 ) {
-    SharedPageNavigation(onBack = onBack, strings = navigation) {
-        Column(
-            modifier = Modifier.fillMaxSize().background(ForestPalette.backgroundDeep)
-                .verticalScroll(rememberScrollState()).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Text(text = title, style = ForestType.title, color = ForestPalette.textPrimary)
-            Text(text = description, style = ForestType.body, color = ForestPalette.textSecondary)
-            if (busy) LinearProgressIndicator()
-            SharedVaultToolGroups(groups = groups, message = warning, enabled = !busy, onSelectTool = onSelectTool)
-        }
-    }
+    SharedSurfacePage(
+        title = title,
+        description = description,
+        sections = groups.filter { it.items.isNotEmpty() }.map { group ->
+            SurfaceSection(group.title, group.items.map { it.asSurfaceRow() })
+        },
+        warning = warning,
+        busy = busy,
+        onAction = onSelectTool,
+        onBack = onBack,
+        navigation = navigation
+    )
 }

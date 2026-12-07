@@ -141,9 +141,12 @@ class SharedUiFeedbackTest(unittest.TestCase):
         self.assertIn("outState.putBoolean(STATE_REPLACE_MODE, replaceExisting)", backup)
         screen = (FOUNDATION / "SharedBackupScreen.kt").read_text()
         tools = (FOUNDATION / "SharedVaultToolsDialog.kt").read_text()
-        self.assertIn("SharedVaultToolGroups(", screen)
-        self.assertIn("SharedVaultToolGroups(groups, message, onSelectTool = onSelectTool)", tools)
-        self.assertIn("if (busy) LinearProgressIndicator()", screen)
+        rows = (FOUNDATION / "SharedSurfaceRows.kt").read_text()
+        # The overview is the shared page, and its groups are projected onto the one row list.
+        self.assertIn("SharedSurfacePage(", screen)
+        self.assertIn("SurfaceSection(group.title, group.items.map { it.asSurfaceRow() })", screen)
+        self.assertIn("SharedSurfaceBody(", tools)
+        self.assertIn("if (busy) LinearProgressIndicator()", rows)
 
     def test_hardware_management_is_visible_compose_and_clears_credentials(self):
         import xml.etree.ElementTree as ET
@@ -155,7 +158,10 @@ class SharedUiFeedbackTest(unittest.TestCase):
         self.assertNotIn("rememberSaveable", screen)
         self.assertIn('password = ""', screen)
         self.assertIn("submitted.fill", screen)
-        self.assertIn("SharedVaultToolGroups(", screen)
+        # The page frame is the shared one; the PIN field is the page's own slot inside it.
+        self.assertIn("SharedSurfacePage(", screen)
+        self.assertIn("fields = {", screen)
+        self.assertIn("SurfaceSection(group.title, group.items.map { it.asSurfaceRow() })", screen)
         activity = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/HardwareKeyActivity.kt").read_text()
         self.assertIn("HardwareKeysComposeView(this, ::dispatchHardwarePageAction)", activity)
         self.assertIn("!sessionReady() || deviceBusy || composeDialog != null || dialog != null", activity)
@@ -550,14 +556,15 @@ class SharedUiFeedbackTest(unittest.TestCase):
         self.assertNotIn("UIButton", scanner)
         self.assertIn("scanner?.stopScanning()", scanner)
     def test_busy_shared_pages_disable_controls_as_well_as_guarding_hosts(self):
-        groups = (FOUNDATION / "SharedVaultToolsDialog.kt").read_text()
-        body = groups.split("fun SharedVaultToolGroups(", 1)[1]
-        self.assertIn("enabled: Boolean = true", body)
-        self.assertIn("enabled = enabled && item.enabled", body)
-        self.assertIn(".clickable(enabled && item.enabled)", body)
-        self.assertIn("if (enabled && item.enabled) onSelectTool(item.key)", body)
-        for page in ("SharedBackupScreen.kt", "SharedHardwareKeysScreen.kt"):
-            self.assertIn("enabled = !busy", (FOUNDATION / page).read_text())
+        rows = (FOUNDATION / "SharedSurfaceRows.kt").read_text()
+        # A row is active only when the page is and the row is; one statement, every kind of row.
+        self.assertIn("val active = enabled && row.enabled", rows)
+        self.assertIn(".clickable(active) { if (active) onAction(row.key) }", rows)
+        self.assertIn("if (active) onAction(row.key)", rows)
+        page = rows.split("fun SharedSurfacePage(", 1)[1].split("/** The inset", 1)[0]
+        self.assertIn("enabled = !busy", page)
+        for name in ("SharedBackupScreen.kt", "SharedHardwareKeysScreen.kt"):
+            self.assertIn("busy = busy", (FOUNDATION / name).read_text(), name)
 
     def test_setup_shell_busy_and_completion_state_reaches_buttons(self):
         intro = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/IntroScreenActivity.kt").read_text()
@@ -814,7 +821,7 @@ class SharedUiFeedbackTest(unittest.TestCase):
         tools = (FOUNDATION / "SharedVaultToolsDialog.kt").read_text()
         self.assertIn("fun SharedStatusMessage(", tools)
         self.assertIn("liveRegion = LiveRegionMode.Polite", tools)
-        self.assertIn("SharedStatusMessage(message)", tools)
+        self.assertIn("SharedStatusMessage(message)", (FOUNDATION / "SharedSurfaceRows.kt").read_text())
         self.assertIn("if (!message.isNullOrEmpty())", tools)
         for path, message in ((FOUNDATION / "BiometricEnableDialog.kt", "operationError ?: error"),
             (FOUNDATION.parent / "unlock/HardwareUnlockDialog.kt", "error")):

@@ -917,7 +917,7 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertIn("VaultTool.available(actions)", tools)
         self.assertIn("SharedVaultToolsBar(", tools)
         self.assertIn("actions.onAddEntry", tools)
-        self.assertIn("heightIn(max = 400.dp).verticalScroll", shared_tools)
+        self.assertIn("heightIn(max = SurfaceRowMetrics.DIALOG_MAX_HEIGHT_DP.dp)", shared_tools)
         self.assertIn("horizontalScroll", shared_tools)
         self.assertIn("expanded = false\n                onSelectTool(key)", shared_tools)
         self.assertNotIn("rememberSaveable", tools)

@@ -804,3 +804,60 @@ type scale and corner scale".
 *Still open, deliberately:* the unlock screen's filled button keeps `surfaceVariant`/`textPrimary`
 rather than a `primary`/`onPrimary` fill — that is a hierarchy decision, not a theme gap, and changing
 it would restyle the only primary control on the lock screen.
+
+## F25 — One row list and one page frame (2026-11-20)
+
+The settings, backups, tools and hardware surfaces had converged on one *catalogue* and still had
+two *renderers*. Android and the desktop ran `SharedVaultToolGroups` over `PortableToolGroup`s;
+the iPhone ran its own `PortableRowView` over `PortableRow`s inside `PortableSurfaceDialog`. The same
+concept — a row with a label, a detail line and a value — was drawn twice with different numbers, and
+each renderer knew only its own contract:
+
+| | `SharedVaultToolGroups` (A/D) | `PortableRowView` (iOS) |
+| --- | --- | --- |
+| Row spacing | 8 dp between every row, 2 dp after a group | none between rows, 10 dp between sections, 4 dp under a header |
+| A row with no detail | `ForestTextAction` | full-width row |
+| Toggle / inline field | **not drawable** | checkbox / `OutlinedTextField` |
+| Status message | `SharedStatusMessage` (live region) | plain `Text` in warning colour |
+
+So a page and a sheet could not show the same list, and a row kind the iPhone had could not appear on
+a page at all. Both are now projections onto one row list in
+`ui-foundation/commonMain/.../vault/SharedSurfaceRows.kt`:
+
+- `SurfaceRow` is the row; `SurfaceRowKind` is `ACTION`, `INFO`, `TOGGLE` or `FIELD`, so every kind
+  the iPhone drew still exists — and the pages gained toggles and inline fields instead of losing the
+  iPhone's. `PortableToolItem.asSurfaceRow()` and `PortableRow.asSurfaceRow()` are the only two
+  translations, one per contract, and neither contract changed.
+- `SharedSurfaceBody` draws a list of `SurfaceSection`s and nothing else draws a row:
+  `SharedVaultToolGroups`, `SharedVaultToolsScreen`, `SharedHardwareKeysScreen` and
+  `PortableSurfaceDialog` all route through it. A row is active only when the page is and the row is
+  (`val active = enabled && row.enabled`), for every kind.
+- `SharedSurfacePage` is the page frame: navigation, `backgroundDeep`, 16 dp inset, 12 dp spacing,
+  title, prose, one page-owned control (`fields`), progress, then the body. The tools/settings/backups
+  page and the hardware page each spelled that column out before; the hardware page keeps its PIN
+  field in the `fields` slot.
+- `SurfaceRowMetrics`, `PAGE_INSET_DP` and `PAGE_SPACING_DP` name the numbers, so a guard compares
+  them instead of trusting two files.
+
+The numbers are the deliberate part: rows are 2 dp apart with 4 dp of their own padding (was 8 dp
+between everything), a section title sits 4 dp above its rows and sections are 12 dp apart (was 8 dp
+flat) — the same on a page and in a sheet.
+
+Two files also joined the Kotlin gate. `PortableVaultScreen.kt` (the iPhone's vault page) and
+`AutomaticBackupDialog.kt` were excluded from `scripts/kotlin-sandbox/run.sh` with the reason "reads
+types from `:ui-model`, which `ui-foundation` may not depend on". Neither imports `:ui-model` —
+`portableCardContent` and `PortableAutomaticBackupPolicy` are both in `ui-contract` — so both compile
+in the sandbox and the exclusion list is now empty. The iPhone's vault page and that dialog were the
+only shared surfaces nothing type-checked.
+
+Guarded by `scripts/tests/test_shared_surface_rows.py` (the row list draws every kind; no page or
+dialog draws its own rows, frame or `n.dp` spacing; every page/dialog goes through the shared body;
+both files are in the sandbox list) and the sandbox check "every settings row is one row, whichever
+contract it came from".
+
+*Still open, and unchanged by this slice:* the **frame**. Android still starts a second activity for
+the settings and backups pages, and the iPhone still presents the settings page as a sheet
+(`SharedVaultToolsDialog`) while Android and the desktop show it as a page. The rows and the body are
+now identical in both frames, so that is a navigation change rather than a layout one: give
+`SharedSurfacePage` an `onBack` on the iPhone and retire the two activities in favour of a page in
+`MainActivity`'s frame. Neither needs a second renderer, which was the point of this one.
