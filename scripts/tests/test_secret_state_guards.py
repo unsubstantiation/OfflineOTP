@@ -17,8 +17,6 @@ ANDROID = "{http://schemas.android.com/apk/res/android}"
 
 # layout file -> ids of the secret-bearing inputs in that layout
 SECRET_INPUTS = {
-    # Still declared while the legacy native editor exists; it goes with that file.
-    "dialog_manual_entry.xml": {"manual_secret", "manual_secret_view"},
     "component_password.xml": {"passwordEntry", "passwordConfirm"},
     "content_authenticate.xml": {"passwordEdit"},
 }

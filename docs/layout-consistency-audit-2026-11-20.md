@@ -1115,28 +1115,31 @@ Consequences worth knowing:
 * The Apple toolchain cannot be exercised locally either, so a `macos-26` red X is *unverified*, not
   *broken*. Do not read it as a compile failure of the change it is attached to.
 
-## F32 — The dead entry dialog is the only place a URI can be pasted (2026-11-20)
+## F32 — The dead entry dialog is gone, and a wrong reading on the way (2026-11-20)
 
-Chunk 3 of `docs/incomplete-feature-chunks-2026-11-20.md` was "delete `Dialogs/ManualEntryDialog.kt`".
-Seven of its twelve guards have been rewritten onto the live surfaces (`ManualEntryInput`, the shared
-editor, `SshConnection`, `DialogComponents`), all green, so the deletion looked mechanical. It is not,
-and the reason is a capability rather than a test:
+The first attempt at this section claimed the dialog had to stay because it was "the only place a URI
+can be pasted". That was **wrong**, and the way it was wrong is worth keeping: the claim came from
+grepping for `OtpUriParser.parse(` and `error_invalid_otp_uri`, which do appear only in the dialog —
+but the live path parses through `Entry(trimmed)` and reports `toast_invalid_qr_code`, and
+`UriImportDialog` (shared) already carries the bounded, masked, never-saved URI field. Pasting an
+`otpauth://` URI worked all along, through a file nobody had looked at because it was never named in a
+grep for the parser.
 
-**`OtpUriParser.parse(` and `R.string.error_invalid_otp_uri` appear in exactly one production file — the
-legacy dialog.** The Android URI-import dialog that survives (`UriImportComposeView` →
-`ui-foundation/.../UriImportDialog.kt`) offers *choose an image* and a camera, and nothing else: there
-is no field to paste or type an `otpauth://` URI, and no `VIEW`/share intent accepts one. The old
-editor's URI row was the only way to enter a URI as text.
+So the dialog is deleted, with its layout, its `run.sh`/R-stub entries, its `dismissActive()` call and
+the sandbox check that drove its view tree. What that took, in order:
 
-So deleting it today would delete a feature, not dead code. The order is:
+* **Eight guards rewritten onto the live surfaces** (each run on its own, so the branch never went red):
+  `test_ssh_connection_fields` (the shared editor's SSH rows + `SshConnection` bounds),
+  `test_secret_state_guards` (`withoutSecrets`, the shared form's dismissal), `test_shared_client_logic`
+  (`EntryDraft.create`/`newEntry = existing == null` in `ManualEntryInput`), `test_ui_surface_regressions`
+  (blank-secret-on-edit, adapter `replaceEntry`, the rollback wrapper), `test_android_window_modernization`,
+  `test_carryover_issue_fixes` (the frame scrolls), `test_followup_bugfixes` (Steam digits, mOTP bounds),
+  `test_manual_entry_otp_uri` (now the shared import dialog and `MainActivity`'s `Entry(trimmed)` path).
+* **`test_compose_ui_module`, `test_cross_app_feature_parity`, `test_desktop_email_support`** follow the
+  shared dialog and the input model instead of the two-forms-agree assertions.
+* **31 string names** lost their only reader. They are pinned as `ENTRY_DIALOG_WORDS` rather than deleted,
+  because several are *also* the word the shared form reuses (`label_counter`, the hints and the errors):
+  deleting them from `values/` broke `test_compose_translations`' agreement check, which is the guard
+  doing its job. Pruning them means changing that mapping and 33 locale files together — its own slice.
 
-1. Give `UriImportDialog` a bounded URI field that parses through `OtpUriParser` and reports
-   `error_invalid_otp_uri` generically (the same words the dialog used, in the shared strings), with the
-   URI never saved in view state — the assertions `test_manual_entry_otp_uri.py` makes today.
-2. Point that test at the shared dialog, and the sandbox at the flow.
-3. Then delete `ManualEntryDialog.kt`, its layout, its `run.sh`/stub entries and the remaining five
-   guards (`test_compose_ui_module`, `test_cross_app_feature_parity`, `test_desktop_email_support`,
-   `test_android_window_modernization`'s window case, the unreferenced-string census), which are the
-   ones that only check that the two forms agree field for field.
-
-That ordering is also the honest answer to "why is a 657-line file with no callers still here".
+Result: `app/src/main` has no native entry form, and every rule it carried is asserted somewhere live.

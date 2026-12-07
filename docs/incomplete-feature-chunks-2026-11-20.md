@@ -151,7 +151,7 @@ it. Priority is user-visible parity first, then dead code, then polish.
 | --- | --- | --- | --- | --- |
 | 1 | Desktop + Android get the `hide issuer` row the iPhone has | The one settings row the desktop could only reach inside another dialog; the row now exists on all three builds | S | Yes |
 | 2 | One count label (`12 entries` / `3 of 12`), not two rules | The last F8 delta: Android builds it in the host, iOS in Swift, so "the same page" reads differently | S | Kotlin half yes, Swift half needs `kotlin-native` |
-| 3 | Retire `Dialogs/ManualEntryDialog.kt` + `dialog_manual_entry.xml` | 657 lines of native form nothing shows; **12 guard files / 30 tests** read it, and it is the only place an `otpauth://` URI can be pasted (§F30, §F32) | M | Yes, after the URI field moves |
+| 3 | ~~Retire `Dialogs/ManualEntryDialog.kt` + `dialog_manual_entry.xml`~~ | **Done** — 657 lines gone with their layout, stub entries, call site and view-tree check; 11 guards rewritten, 31 orphaned string names pinned (§F30, §F32) | M | Yes |
 | 4 | Android backups page on the shared backups rows | The last page that is its own build's shape (F27 follow-up): no automatic-backup, no timestamp row | L | Partly — the flow needs a device |
 | 5 | Android's secondary pages in the one vault frame | Every other build swaps pages in place; Android starts an activity per page (F25/F27 note) | L | No — device only |
 | 6 | Desktop restore asks for the new password twice (F24) | A wizard step that contradicts the page it belongs to | M | Partly |
