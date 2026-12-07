@@ -1,0 +1,36 @@
+"""The camera overlay's one word comes from a value, not from the file that draws it.
+
+`ScannerControlsViewController` drew `ForestTextAction("Cancel", …)` — an English literal in the only
+chrome the app paints over the iPhone's VisionKit camera surface. It had no translation to borrow and
+nothing in the tree could notice, because the word is not one of the `compose_*` names and the file is
+not compiled by the Kotlin sandbox. `CameraCaptureStrings` already carries a `cancel`; the overlay now
+takes that value, so a host that can translate has somewhere to put the translation.
+"""
+
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+SCANNER = ROOT / "ui-foundation/src/iosMain/kotlin/com/fairuniversal/offlineotp/ui/vault/ScannerControlsViewController.kt"
+STRINGS = ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/CameraCaptureStrings.kt"
+
+
+class ScannerOverlayWordingTest(unittest.TestCase):
+    def test_the_overlay_takes_its_word(self):
+        text = SCANNER.read_text(encoding="utf-8")
+        self.assertIn("private val strings: CameraCaptureStrings = CameraCaptureStrings()", text)
+        self.assertIn("ForestTextAction(strings.cancel,", text)
+        self.assertNotIn('"Cancel"', text, "the overlay must not spell its action in English")
+
+    def test_the_value_still_names_the_word(self):
+        text = STRINGS.read_text(encoding="utf-8")
+        self.assertIn("val cancel: String = \"Cancel\"", text)
+
+    def test_the_overlay_inset_is_named_once(self):
+        text = SCANNER.read_text(encoding="utf-8")
+        self.assertIn("INSET_DP = 8", text)
+        self.assertNotIn("padding(8.dp)", text)
+
+
+if __name__ == "__main__":
+    unittest.main()
