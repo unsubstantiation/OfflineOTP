@@ -39,6 +39,7 @@ import com.fairuniversal.offlineotp.Utilities.VaultCommitDecision
 import com.fairuniversal.offlineotp.Utilities.VaultSession
 import com.fairuniversal.offlineotp.Utilities.VaultWriteResult
 import com.fairuniversal.offlineotp.ui.host.VaultPageComposeView
+import com.fairuniversal.offlineotp.ui.AndroidSectionTitles
 import com.fairuniversal.offlineotp.ui.AndroidSharedNavigationStrings
 import com.fairuniversal.offlineotp.ui.AndroidSharedProgressStrings
 import com.fairuniversal.offlineotp.ui.host.CardDisplayComposeView
@@ -49,7 +50,6 @@ import com.fairuniversal.offlineotp.ui.host.MultiChoiceSelectionComposeView
 import com.fairuniversal.offlineotp.ui.portable.PortableToolGroup
 import com.fairuniversal.offlineotp.ui.portable.PortableToolItem
 import com.fairuniversal.offlineotp.ui.portable.VaultPageBody
-import com.fairuniversal.offlineotp.ui.portable.VaultSurfaceCatalogue
 import com.fairuniversal.offlineotp.Utilities.currentCardDisplaySelection
 import com.fairuniversal.offlineotp.Utilities.applyCardDisplaySelection
 import com.fairuniversal.offlineotp.Utilities.currentAutoLockSeconds
@@ -343,15 +343,11 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
         )
     }
 
-    /** The Android words for one section of the settings page; the sections themselves are the body's. */
-    private fun settingsSectionTitle(section: String): String = when (section) {
-        VaultSurfaceCatalogue.SECURITY -> getString(R.string.settings_category_title_security)
-        VaultSurfaceCatalogue.HARDWARE -> getString(R.string.hardware_title)
-        VaultSurfaceCatalogue.APPEARANCE -> getString(R.string.settings_category_title_ui)
-        VaultSurfaceCatalogue.BACKUP_POLICY -> getString(R.string.settings_category_title_backup)
-        VaultSurfaceCatalogue.SPECIAL -> getString(R.string.about_title_special_features)
-        else -> ""
-    }
+    /**
+     * The Android words for one section of the settings page; the sections themselves are the body's,
+     * and the words are the ones the backups page reads from the same place.
+     */
+    private fun settingsSectionTitle(section: String): String = AndroidSectionTitles.of(this, section)
 
     private fun dispatchSettingsOverviewAction(key: String) {
         if (!overviewSessionReady() || !canGoBack || overviewPickerPending || settingsConfirmationPrompt != null || biometricPrompt != null) return

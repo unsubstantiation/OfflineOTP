@@ -101,7 +101,9 @@ class AboutSectionTest(unittest.TestCase):
         self.assertIn("private var aboutPageHost: AboutPageHost? = null", main)
         self.assertIn("onOpenAbout = { openAboutPage() }", main)
         self.assertIn("AboutPageHost(this, container)", main)
-        self.assertIn("aboutPageHost?.close()", main)
+        # One page stack closes every overlay, About included, without naming it twice.
+        self.assertIn("private fun openPages(): List<VaultPageHost> = listOfNotNull(aboutPageHost, hardwarePageHost)", main)
+        self.assertIn("for (page in openPages()) page.close()", main)
         self.assertNotIn("AboutActivity", (ROOT / "app/src/main/AndroidManifest.xml").read_text())
         # The host draws the page over the frame's content; it never opens a window of its own.
         self.assertIn("fun open()", host)

@@ -25,6 +25,7 @@ history for removed batch journals rather than treating them as active instructi
 - [Current migration and verification status](shared-ui-migration-status.md)
 - [Active shared UI completion plan](shared-ui-completion-plan.md)
 - [Incomplete features and their chunks — 2026-11-20](incomplete-feature-chunks-2026-11-20.md) (current; what the app does not do yet, priority order)
+- [Android's secondary pages in the one vault frame](android-page-overlay-plan.md) (two pages moved, two planned; the page stack and the device checklist)
 - [Completion work list for the shared Compose codebase](shared-compose-completion-chunks.md) (current; the ordered chunks that close the 2026-12-05 audit below)
 - [What remains for the shared Compose codebase — 2026-12-05](shared-compose-remaining-audit-2026-12-05.md) (read at `3e76998`; its remaining gaps are the chunks above; supersedes the two 2026-11-20 pages below)
 - [What remains for the shared Compose codebase — 2026-11-20](shared-compose-remaining-audit-2026-11-20.md) (read at `59a5520`)

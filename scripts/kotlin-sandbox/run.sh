@@ -206,6 +206,7 @@ CORE_SOURCES=(
 # the Python source guards instead.
 APP_SOURCES=(
     "$KOTLIN_APP/Activities/AboutPageHost.kt"
+    "$KOTLIN_APP/Activities/VaultPageHost.kt"
     "$KOTLIN_APP/Activities/AuthenticateActivity.kt"
     "$KOTLIN_APP/Activities/BackgroundTaskActivity.kt"
     "$KOTLIN_APP/Activities/BackupActivity.kt"
@@ -317,6 +318,7 @@ APP_SOURCES=(
     "$KOTLIN_APP/ui/AndroidHardwareUnlockStrings.kt"
     "$KOTLIN_APP/ui/AndroidSharedProgressStrings.kt"
     "$KOTLIN_APP/ui/AndroidSharedCodeAreaStrings.kt"
+    "$KOTLIN_APP/ui/AndroidSectionTitles.kt"
     "$KOTLIN_APP/ui/AndroidSharedNavigationStrings.kt"
     "$KOTLIN_APP/ui/AndroidSharedSetupStrings.kt"
     "$KOTLIN_APP/ui/AndroidSetupWizardStrings.kt"

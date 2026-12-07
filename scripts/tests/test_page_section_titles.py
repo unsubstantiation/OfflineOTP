@@ -1,0 +1,118 @@
+"""Guards for the words a shared page's sections are headed with on Android.
+
+The sections a page draws are the contract's decision (`VaultPageBody`); the heading over each one is
+the host's. Android used to keep that `when` inside `SettingsActivity` and had none at all for the
+backups page, which drew one hard-coded group with no heading. `AndroidSectionTitles` is the single
+`when` both pages read now, so this guard holds it to the sections the bodies actually draw:
+
+* every section any Android body draws has a branch there, and reads a string resource;
+* every resource it names exists in the base catalogue (a typo is a build error, not a blank row);
+* no section heading is invented as a literal in Java/Kotlin source — the words come from resources;
+* the backups page's own three headings are the ones the shared page uses in English.
+
+Reading text; it does not compile Android.
+"""
+
+import re
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+TITLES = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/ui/AndroidSectionTitles.kt"
+SETTINGS_ACTIVITY = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/SettingsActivity.kt"
+BACKUP_ACTIVITY = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/BackupActivity.kt"
+CONTRACT = ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultPageBody.kt"
+SETTINGS_STRINGS = ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultSettingsStrings.kt"
+RES = ROOT / "app/src/main/res"
+
+BODY = re.compile(
+    r"([A-Z_]+)\(\s*SurfaceHost\.(ANDROID),\s*SurfacePage\.(\w+),\s*"
+    r"SurfacePage\.(\w+),\s*listOf\((.*?)\)\s*",
+    re.S,
+)
+
+# The three headings the shared page gives the backups sections, in the order it gives them, and the
+# Android resource each one reads. The first (`BACKUP`) reuses the settings page's own category word.
+SHARED_HEADINGS = {
+    "TRANSFER": ("otherFormatsSection", "backups_section_other_formats"),
+    "EMAIL_CLIENTS": ("emailClientsSection", "backups_section_email_clients"),
+    "LINKS": ("linksSection", "backups_section_links"),
+}
+
+
+def android_sections():
+    """Every section constant an Android body draws."""
+    text = CONTRACT.read_text(encoding="utf-8")
+    drawn = set()
+    for match in BODY.finditer(text):
+        drawn.update(re.findall(r"VaultSurfaceCatalogue\.([A-Z_]+)", match.group(5)))
+    return drawn
+
+
+def titles_text():
+    return TITLES.read_text(encoding="utf-8")
+
+
+def base_strings():
+    """Every string name declared in the base (values/) catalogue."""
+    names = set()
+    for path in RES.glob("values/*.xml"):
+        names.update(re.findall(r'<string name="([\w.]+)"', path.read_text(encoding="utf-8")))
+    return names
+
+
+class SectionTitlesTest(unittest.TestCase):
+    def test_every_drawn_section_has_a_heading(self):
+        drawn = android_sections()
+        self.assertGreaterEqual(len(drawn), 8, "the body census found no sections; the scan is blind")
+        text = titles_text()
+        for section in sorted(drawn):
+            self.assertIn(
+                "VaultSurfaceCatalogue.%s ->" % section, text,
+                "no Android heading for the %s section" % section,
+            )
+
+    def test_every_heading_reads_a_declared_string(self):
+        text = titles_text()
+        names = base_strings()
+        referenced = re.findall(r"R\.string\.(\w+)", text)
+        self.assertGreaterEqual(len(referenced), 8, "the headings name no strings")
+        for name in referenced:
+            self.assertIn(name, names, "the heading reads an undeclared string %s" % name)
+
+    def test_no_section_heading_is_invented_in_source(self):
+        # A literal here would be a heading no other language can translate and no guard can find.
+        text = titles_text()
+        self.assertNotRegex(
+            text, r'VaultSurfaceCatalogue\.\w+\s*->\s*"',
+            "a section heading is a literal instead of a resource",
+        )
+
+    def test_both_pages_read_the_one_when(self):
+        for path in (SETTINGS_ACTIVITY, BACKUP_ACTIVITY):
+            text = path.read_text(encoding="utf-8")
+            self.assertIn(
+                "AndroidSectionTitles.of(this, section)", text,
+                "%s keeps its own section headings" % path.name,
+            )
+            self.assertNotIn("settings_category_title_security", text)
+
+    def test_the_backups_headings_are_the_shared_pages_words(self):
+        strings = SETTINGS_STRINGS.read_text(encoding="utf-8")
+        base = (RES / "values/strings_settings.xml").read_text(encoding="utf-8")
+        titles = titles_text()
+        for section, (shared_field, resource) in SHARED_HEADINGS.items():
+            self.assertIn("val %s: String = " % shared_field, strings,
+                          "the shared page no longer states %s" % shared_field)
+            self.assertIn('name="%s"' % resource, base,
+                          "Android declares no word for the %s heading" % section)
+            self.assertIn("R.string.%s" % resource, titles,
+                          "the %s heading does not read %s" % (section, resource))
+            english = re.search(r'<string name="%s">(.*?)</string>' % resource, base).group(1)
+            shared = re.search(r'val %s: String = "(.*?)"' % shared_field, strings).group(1)
+            self.assertEqual(shared, english,
+                             "the two pages head the %s section with different words" % section)
+
+
+if __name__ == "__main__":
+    unittest.main()

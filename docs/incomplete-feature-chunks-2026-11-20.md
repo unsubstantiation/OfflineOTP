@@ -152,8 +152,8 @@ it. Priority is user-visible parity first, then dead code, then polish.
 | 1 | Desktop + Android get the `hide issuer` row the iPhone has | The one settings row the desktop could only reach inside another dialog; the row now exists on all three builds | S | Yes |
 | 2 | One count label (`12 entries` / `3 of 12`), not two rules | The last F8 delta: Android builds it in the host, iOS in Swift, so "the same page" reads differently | S | Kotlin half yes, Swift half needs `kotlin-native` |
 | 3 | ~~Retire `Dialogs/ManualEntryDialog.kt` + `dialog_manual_entry.xml`~~ | **Done** — 657 lines gone with their layout, stub entries, call site and view-tree check; 11 guards rewritten, 31 orphaned string names pinned (§F30, §F32) | M | Yes |
-| 4 | Android backups page on the shared backups rows | The last page that is its own build's shape (F27 follow-up): no automatic-backup, no timestamp row | L | Partly — the flow needs a device |
-| 5 | Android's secondary pages in the one vault frame | Every other build swaps pages in place; Android starts an activity per page (F25/F27 note) | L | No — device only |
+| 4 | ~~Android backups page on the shared backups rows~~ | **Done** — the page draws `BACKUPS_ANDROID`'s four sections and fourteen rows; the twelve rows whose flow is the vault screen's hand their key back through `EXTRA_BACKUP_PAGE_TOOL` | L | Kotlin yes; the SAF flows still need a device |
+| 5 | Android's secondary pages in the one vault frame | **Partly** — About and the hardware page are overlays and the frame keeps one page stack (`VaultPageHost`); settings and backups still start activities, and `docs/android-page-overlay-plan.md` states what each must take over and the device checklist | L | No — device only |
 | 6 | ~~Desktop restore asks for the new password twice (F24)~~ | **Done** — the dialog takes the wizard's password and hides its own fields; the iPhone keeps them | S | Yes |
 | 7 | Unlock screen's filled button contrast (F25 note) | Light theme reads as dark there | S | Kotlin half yes |
 | 9 | ~~The About page and the first-run wizard were not on the frame their siblings draw~~ | **Done** — About is `SharedSurfacePage` with a heading, an inset and a page-shaped scroll instead of a dialog's 380 dp window; the wizard is `SharedPreVaultFrame`, the unlock screen's card, with a background it never painted (§F33) | S | Yes |
@@ -167,6 +167,58 @@ it. Priority is user-visible parity first, then dead code, then polish.
    and Android flips `settings_key_hide_issuer` and republishes. The catalogue's `FEATURES` pair keeps the
    two vocabularies in one order, and the reachability guards forced both hosts to supply the callback
    rather than let the row advertise something nothing answers.
+
+### Chunk 5: the frame keeps one page stack (Kotlin, green) — two pages left
+
+About and the hardware page were already drawn over the vault frame, but the frame did not know what
+a page was: each one had a field, an `if` in `onBackPressed` and its own line in `onDestroy`, in the
+order someone last edited. `VaultPageHost` (`isOpen`, `close()`) is that contract now, both hosts
+implement it, and `MainActivity.openPages()` is the stack — Back closes the top page, destruction
+closes whatever is up, and a page that joins the frame changes none of those methods.
+
+Settings and Backups still start activities. Neither is a move of pixels — their bodies are already
+`VaultPageBody.SETTINGS_ANDROID` and `BACKUPS_ANDROID` — so what a host has to take over is the state
+machine behind the page: for settings the native preference rows, the biometric prompt and the
+encryption flow plus the `INTENT_MAIN_SETTINGS` / `recreateActivity` result path; for backups the two
+SAF pickers, `lockedWhilePicker`, `discardActiveBackupDocument`, `BackupScreenOffPolicy` and the
+whole pending-action round trip that the page→action handoff added in chunk 4 makes unnecessary once
+the picker returns to the frame. `docs/android-page-overlay-plan.md` states that per page, with the
+session guards each must preserve and the device checklist that has to pass first; this workspace
+cannot open a picker, so a blind move would trade a working activity for an unprovable one.
+
+Guarded by `scripts/tests/test_page_overlay_hosts.py`: the contract stays the two members, both moved
+hosts implement it, Back and destruction walk the list rather than naming pages, and the plan names
+what has not moved.
+
+### Chunk 4: the phone's backups page is the shared page (Kotlin, green)
+
+`BACKUPS_ANDROID` stated one section and two rows — export and restore — because everything else was
+reachable only from the vault's tools bar. It states the shared page's four sections now (encrypted
+backup, other formats, email clients, links) and draws its rows from the tools inventory, which is
+where Android's dispatch and its translated words already were: fourteen rows instead of two, in the
+inventory's order, with `VaultPageBody.rows()` doing the ordering so a guard can compare the page to
+the contract rather than to a list inside the activity.
+
+The twelve rows whose flow is not this activity's — CSV, archive, email, LinSCP, URI import and the
+timestamp toggle — finish the page with `Constants.EXTRA_BACKUP_PAGE_TOOL` and the session generation
+they were drawn for; `MainActivity.runBackupsPageTool` answers each of them with the same call its
+tools bar makes. The two encrypted-backup rows stay in the page because they own the SAF pickers, and
+they keep the words this screen has always used (`backup_button_backup`, `backup_button_restore`,
+translated into thirty locales) rather than the tools bar's longer English `compose_*` labels.
+
+`AndroidSectionTitles` is the one `when` that turns a section constant into Android words; both pages
+read it, so a heading cannot exist on one page and be blank on the other. The three headings the phone
+did not have (`Other formats`, `Email clients`, `OfflineOTP links`) are new resource names, English in
+the base catalogue and translatable like every other.
+
+The one row the phone states it lacks is `AUTOMATIC_BACKUP`: Android schedules its automatic backups
+from its settings page (mode, folder, retention) and has no counterpart to the desktop's dialog. That
+is a new field on the body (`absent`), and the reason is recorded beside the guard rather than in the
+contract, because `ui-contract` may not hold English prose (§R10).
+
+*What CI still owes:* nothing that this workspace can run — but the two SAF flows and the twelve
+handoffs are device-only, so the checks here prove the page's shape, its words and its dispatch, not
+that a picker opens on a real device.
 
 ### Chunk 3, step one: seven guards moved (green)
 
