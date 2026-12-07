@@ -169,6 +169,7 @@
     <string name="compose_backup_replace_all_entries">Replace all entries</string>
     <string name="compose_backup_merge_entries">Merge entries</string>
     <string name="compose_backup_source_format_title">Backup source format</string>
+    <string name="compose_backup_format_auto">Detect from the file</string>
     <string name="compose_backup_format_current">OfflineOTP backup (current)</string>
     <string name="compose_backup_format_andotp">andOTP portable backup</string>
     <string name="compose_backup_selected">%1$s — selected</string>

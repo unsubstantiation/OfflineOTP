@@ -13,6 +13,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import com.fairuniversal.offlineotp.ui.theme.ForestPalette
 import com.fairuniversal.offlineotp.ui.theme.ForestType
@@ -25,11 +26,12 @@ fun ForestTextAction(
     enabled: Boolean = true,
     onLongClick: (() -> Unit)? = null,
     color: Color = ForestPalette.accent,
-    contentDescription: String? = null
+    contentDescription: String? = null,
+    style: TextStyle = ForestType.label
 ) {
     Text(
         text = text,
-        style = ForestType.label,
+        style = style,
         color = if (enabled) color else ForestPalette.textHint,
         maxLines = 1,
         modifier = Modifier

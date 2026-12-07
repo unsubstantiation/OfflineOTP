@@ -19,7 +19,7 @@ fun EncryptedRestoreDialog(inputKey: Any, busy: Boolean, count: Int?, failed: Bo
                            decodeDescription: String? = null,
                            strings: BackupDialogStrings = BackupDialogStrings()) {
     var password by remember(inputKey) { mutableStateOf("") }
-    var format by remember(inputKey) { mutableStateOf("vault-copy") }
+    var format by remember(inputKey) { mutableStateOf("auto") }
     var replace by remember(inputKey, count) { mutableStateOf(false) }
     fun dismiss() { password = ""; onDismiss() }
     AlertDialog(onDismissRequest = { dismiss() }, title = { Text(text = strings.restoreTitle) },
@@ -67,7 +67,8 @@ fun FullBackupFormatSelection(format: String, busy: Boolean,
                               strings: BackupDialogStrings = BackupDialogStrings(),
                               onSelect: (String) -> Unit) {
     Text(strings.sourceFormatTitle)
-    listOf("vault-copy" to strings.formatCurrent,
+    listOf("auto" to strings.formatAuto,
+        "vault-copy" to strings.formatCurrent,
         "andotp" to strings.formatAndOtp).forEach { (id, title) ->
         ForestTextAction(if (format == id) strings.selected(title) else title, enabled = !busy, onClick = { onSelect(id) })
     }

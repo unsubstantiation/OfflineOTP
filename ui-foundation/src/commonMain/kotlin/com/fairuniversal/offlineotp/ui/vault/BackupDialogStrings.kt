@@ -39,6 +39,13 @@ data class BackupDialogStrings(
 
     // The source-format picker shared with the first-run restore.
     val sourceFormatTitle: String = "Backup source format",
+    /**
+     * The default: the file says which family it belongs to.
+     *
+     * The two rows below name the families, and naming the wrong one is how a good backup answers
+     * "password incorrect": the header is refused before the password is ever used.
+     */
+    val formatAuto: String = "Detect from the file",
     /** A backup this app made: the saved vault container, or its own encrypted export. */
     val formatCurrent: String = "OfflineOTP backup (current)",
     val formatAndOtp: String = "andOTP portable backup",

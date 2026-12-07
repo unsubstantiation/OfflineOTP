@@ -170,29 +170,49 @@ class AndroidDarkForestThemeTest(unittest.TestCase):
         self.assertIn("val appBar = Color(0xFF1B4D2E)", palette)
 
     def test_the_setup_pages_are_legible_on_the_dark_background(self):
-        """The wizard paints no surface, so its text needs the theme's colour and a readable size.
+        """The wizard paints no surface, so it reads the theme's own colours and type scale.
 
         Material resolves `LocalContentColor` to black outside a `Surface`; the wizard draws straight
-        on the window's dark green, so a bare `Text` was black on dark green. The theme now provides
-        the content colour, and the setup screens name the wizard's own type scale, two steps above
-        the app-bar title and the body copy.
+        on the window's dark green, so a bare `Text` was black on dark green. The theme provides the
+        content colour, and the setup pages name a colour on every line.
+
+        The pages used to carry their own oversized scale (28sp heading, 18sp prose). That read as a
+        different app next to the unlock screen it follows, so they now use [ForestType.title] and
+        [ForestType.body] like every other screen, prose in the secondary colour — while Back and
+        Next, the only navigation a page has, use [ForestType.navAction] rather than a dialog row's
+        12sp label.
         """
         theme = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/theme/"
                          "ForestTheme.kt").read_text()
-        self.assertIn("val wizardTitle = TextStyle(fontSize = 28.sp", theme)
-        self.assertIn("val wizardBody = TextStyle(fontSize = 18.sp", theme)
+        self.assertIn("val title = TextStyle(fontSize = 20.sp", theme)
+        self.assertIn("val body = TextStyle(fontSize = 14.sp)", theme)
+        self.assertIn("val navAction = TextStyle(fontSize = 16.sp", theme)
+        self.assertNotIn("wizardTitle", theme)
+        self.assertNotIn("wizardBody", theme)
         self.assertIn("CompositionLocalProvider(LocalContentColor provides ForestPalette.textPrimary",
                       theme)
         self.assertIn("import androidx.compose.material3.LocalContentColor", theme)
         unlock = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/unlock")
         # The completion screen shares the choice screen's file; both name the colour on every line.
-        for name, count in (("SharedSetupChoiceScreen.kt", 4), ("SharedSetupCredentialsScreen.kt", 2)):
+        for name, count in (("SharedSetupChoiceScreen.kt", 2), ("SharedSetupCredentialsScreen.kt", 1)):
             text = (unlock / name).read_text()
+            self.assertNotIn("wizardTitle", text, name)
+            self.assertNotIn("wizardBody", text, name)
             self.assertNotIn("Text(text = title, style = ForestType.title)", text, name)
             self.assertNotIn("Text(text = description)", text, name)
-            self.assertIn("ForestType.wizardTitle", text, name)
-            self.assertIn("ForestPalette.textPrimary", text, name)
+            self.assertIn("Text(text = title, style = ForestType.title, color = ForestPalette.textPrimary)",
+                          text, name)
             self.assertGreaterEqual(text.count("ForestPalette.textPrimary"), count, name)
+        choice = (unlock / "SharedSetupChoiceScreen.kt").read_text()
+        self.assertEqual(3, choice.count("style = ForestType.body, color = ForestPalette.textSecondary"),
+                         "both pages' prose, and the selection note")
+        shell = (unlock / "SharedSetupShell.kt").read_text()
+        self.assertEqual(2, shell.count("style = ForestType.navAction"), "Back and Next")
+        self.assertIn("style = ForestType.label, color = ForestPalette.textSecondary", shell)
+        # The action style is an argument, not a new component: a dialog row stays 12sp.
+        components = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/"
+                               "DialogComponents.kt").read_text()
+        self.assertIn("style: TextStyle = ForestType.label", components)
 
     def test_setup_slides_and_add_menu_are_not_light_unreadable_surfaces(self):
         # The wizard is shared Compose now: no native slide paints its own background. Surface and

@@ -307,12 +307,12 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
                 detailLabel: detailLabel,
                 revealedContent: revealedContent,
                 isNote: entry.kind == .note,
-                isOtp: entry.kind?.isOtp == true,
                 pinRequired: pinRequired,
                 periodSeconds: Int32(entry.kind == .motp ? 10 : max(entry.period, 1)),
                 showCountdown: showCountdown,
                 counterLabel: counterLabel,
-                isEmail: entry.kind == .email, stableId: identity)
+                isEmail: entry.kind == .email, stableId: identity,
+                isOtp: entry.kind?.isOtp == true)
         }
         let chips = store.tags(for: store.category).map { tag in
             PortableChip(label: tag, count: Int32(store.tagCounts(for: store.category)[tag] ?? 0),
@@ -363,7 +363,8 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             hideGlobalTimeout: store.hideGlobalTimeout,
             customThumbnailSizeDp: Int32(store.thumbnailSizeDp),
             focusSearchOnStart: store.focusSearchOnStart,
-            toolGroups: settingsSurfaces.toolGroups(state: settingsSnapshot(), appendDateTime: store.backupAppendDateTime))
+            toolGroups: settingsSurfaces.toolGroups(state: settingsSnapshot(), appendDateTime: store.backupAppendDateTime),
+            strings: VaultHostWording.shared.surface.emptyState)
     }
 
     // MARK: - Vault actions
@@ -894,11 +895,11 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         }
         if key.hasPrefix("copySelect:password:") {
             let position = Int(String(key.dropFirst("copySelect:password:".count))) ?? -1
-            return copyPasswordSelectSurface(at: position)
+            return selectPasswordCopySurface(at: position)
         }
         if key.hasPrefix("copySelect:") {
             let position = Int(String(key.dropFirst("copySelect:".count))) ?? -1
-            return copySelectSurface(at: position)
+            return selectCopySurface(at: position)
         }
         if key == "linScpImport" {
             return controller.linScpImportSurface(keySelected: !linScpMasterKeyData.isEmpty)
@@ -1124,7 +1125,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         summary.fidoPin = draft["hardwareFidoPIN"] ?? ""
         summary.transportStatus = hardwareTransportStatus
         summary.message = hardwareMessage
-        summary.copyIndex = hardwareCopyIndex ?? -1
+        summary.copyIndex = Int32(hardwareCopyIndex ?? -1)
         summary.copyName = hardwareCopyIndex.flatMap { store.entries.indices.contains($0) ? store.entries[$0] : nil }
             .map { hardwareCopyName($0) } ?? ""
         // Which entries can go to a key is the copy policy's answer, not the screen's.
@@ -1163,12 +1164,12 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         controller.entryActionsSurface(summary: entrySummary(at: index))
     }
 
-    private func copySelectSurface(at index: Int) -> PortableSurfaceState {
-        controller.copySelectSurface(summary: entrySummary(at: index))
+    private func selectCopySurface(at index: Int) -> PortableSurfaceState {
+        controller.selectCopySurface(summary: entrySummary(at: index))
     }
 
-    private func copyPasswordSelectSurface(at index: Int) -> PortableSurfaceState {
-        controller.copyPasswordSelectSurface(summary: entrySummary(at: index))
+    private func selectPasswordCopySurface(at index: Int) -> PortableSurfaceState {
+        controller.selectPasswordCopySurface(summary: entrySummary(at: index))
     }
 
     private func detailsSurface(at index: Int) -> PortableSurfaceState {

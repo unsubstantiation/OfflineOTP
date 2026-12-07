@@ -151,9 +151,13 @@ final class UnlockComposeViewController: UIViewController {
         view.backgroundColor = IosHostPalette.shared.background
         coordinator.onAbout = { [weak self] in self?.presentAbout() }
         coordinator.refresh()
-        let composed = coordinator.presentation.viewController(
-            strings: UnlockStrings(appTitle: "OfflineOTP", passwordLabel: "Vault password",
-                                   unlockAction: "Unlock", unlocking: "Unlocking…"),
+        // Written out because the two errors this call produced were the parameter's fault and this
+        // line's: with `strings:` unresolved, `composed` had no type and `.flexibleWidth`/
+        // `.flexibleHeight` below lost their contextual type too.
+        let composed: UIViewController = coordinator.presentation.viewController(
+            // The presentation carries the shared value's own wording: Swift cannot use Kotlin
+            // default arguments, and naming members here is what broke this file twice.
+            strings: coordinator.presentation.strings,
             actions: coordinator)
         addChild(composed)
         composed.view.frame = view.bounds

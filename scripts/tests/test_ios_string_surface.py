@@ -40,7 +40,7 @@ CEILINGS = {
     "ComposeVaultHost.swift": 220,
     "VaultStore.swift": 81,
     "BiometricUnlock.swift": 21,
-    "ComposeUnlockHost.swift": 10,
+    "ComposeUnlockHost.swift": 9,
     "HardwareOathReader.swift": 9,
     "HardwareFidoReader.swift": 4,
     "HardwareOathWriter.swift": 2,

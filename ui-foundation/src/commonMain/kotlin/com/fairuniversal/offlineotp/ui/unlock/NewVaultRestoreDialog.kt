@@ -34,7 +34,7 @@ fun NewVaultRestoreDialog(
     strings: com.fairuniversal.offlineotp.ui.vault.BackupDialogStrings =
         com.fairuniversal.offlineotp.ui.vault.BackupDialogStrings()
 ) {
-    var format by remember { mutableStateOf("vault-copy") }
+    var format by remember { mutableStateOf("auto") }
     var backupPassword by remember { mutableStateOf("") }
     var newPassword by remember { mutableStateOf("") }
     var confirmation by remember { mutableStateOf("") }

@@ -24,14 +24,14 @@ import com.fairuniversal.offlineotp.ui.theme.ForestType
 fun SharedSetupChoiceScreen(title: String, description: String, choices: List<String>, selected: Int,
                             selectionDescription: String, onSelect: (Int) -> Unit) {
     Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(text = title, style = ForestType.wizardTitle, color = ForestPalette.textPrimary)
-        Text(text = description, style = ForestType.wizardBody, color = ForestPalette.textPrimary)
+        Text(text = title, style = ForestType.title, color = ForestPalette.textPrimary)
+        Text(text = description, style = ForestType.body, color = ForestPalette.textSecondary)
         choices.forEachIndexed { index, label ->
             com.fairuniversal.offlineotp.ui.vault.ForestTextAction(text = if (index == selected) "Selected: $label" else label,
                 onClick = { onSelect(index) })
         }
         if (selectionDescription.isNotEmpty())
-            Text(text = selectionDescription, style = ForestType.wizardBody, color = ForestPalette.textSecondary)
+            Text(text = selectionDescription, style = ForestType.body, color = ForestPalette.textSecondary)
     }
 }
 
@@ -40,8 +40,8 @@ fun SharedSetupChoiceScreen(title: String, description: String, choices: List<St
 fun SharedSetupCompletionScreen(title: String, message: String, createLabel: String, restoreLabel: String,
                                 busy: Boolean, completed: Boolean, onCreate: () -> Unit, onRestore: () -> Unit) {
     Column(modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(text = title, style = ForestType.wizardTitle, color = ForestPalette.textPrimary)
-        Text(text = message, style = ForestType.wizardBody, color = ForestPalette.textPrimary)
+        Text(text = title, style = ForestType.title, color = ForestPalette.textPrimary)
+        Text(text = message, style = ForestType.body, color = ForestPalette.textSecondary)
         if (busy) androidx.compose.material3.LinearProgressIndicator()
         if (!completed) {
             com.fairuniversal.offlineotp.ui.vault.ForestTextAction(text = createLabel, enabled = !busy, onClick = onCreate)

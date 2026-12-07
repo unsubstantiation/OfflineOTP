@@ -31,7 +31,9 @@ class FirstRunBackupRestoreTest(unittest.TestCase):
 
     def test_android_restores_entries_in_same_initial_vault_transaction_and_keeps_auth_choice(self):
         task = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Tasks/FirstRunBackupRestoreTask.kt").read_text()
-        self.assertIn("EncryptedBackupCodec.open(secret, bytes)", task)
+        # One shared reader for every host; the Android task does not decrypt on its own.
+        self.assertIn("shared.open(secret, data, format ?: \"auto\")", task)
+        self.assertNotIn("EncryptedBackupCodec", task)
         self.assertIn("DatabaseHelper.stringToEntries(document)", task)
         activity = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/IntroScreenActivity.kt").read_text()
         # The hint moved into the resources so it is translated; the sentence is unchanged.

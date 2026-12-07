@@ -38,12 +38,37 @@ class SharedVaultProtocolTest(unittest.TestCase):
         self.assertNotIn('ByteBuffer', vault); self.assertNotIn('checkedHeader', vault)
         self.assertIn('VaultProtocol().backupHeader', backup); self.assertIn('VaultProtocol().makeBackupHeader', backup)
         self.assertNotIn('ByteBuffer', backup)
-        self.assertIn('VaultProtocol().select(data, data.size, format)', codec)
-        self.assertIn('VaultProtocol().select(data, data.size, "auto")', codec)
+        # Routing and decryption are the shared reader's; the JVM codec only opens the door and
+        # validates the entry document, so Android and the iPhone cannot drift apart here again.
+        self.assertIn('com.fairuniversal.offlineotp.domain.BackupDocumentOpen(', codec)
+        self.assertNotIn('CryptoPrimitives.decrypt(', codec)
+        self.assertNotIn('VaultContainer.open(password', codec)
+        shared_open = source('shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/BackupDocumentOpen.kt')
+        self.assertIn('protocol.select(bytes, bytes.size, format)', shared_open)
+        self.assertIn('passwords.open(password, bytes)', shared_open)
+        self.assertIn('containers.openContainer(password, bytes)', shared_open)
         self.assertNotIn('ANDOTP_PRE063', codec)
         self.assertNotIn('BackupRoute.PLAIN', codec)
         self.assertIn('PortableArgon2id', source(base + 'Argon2id.kt'))
         self.assertIn('KdfPolicy.validArgon', source('shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/PortableArgon2id.kt'))
+
+    def test_first_run_restore_uses_the_shared_reader_and_says_why_it_failed(self):
+        shared_open = source('shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/BackupDocumentOpen.kt')
+        # One attempt per file: no retry loop that would turn one wrong password into several.
+        self.assertEqual(1, shared_open.count('passwords.open(password, bytes)'))
+        self.assertEqual(1, shared_open.count('containers.openContainer(password, bytes)'))
+        self.assertNotIn('for (format in', shared_open)
+        task = source('app/src/main/kotlin/com/fairuniversal/offlineotp/Tasks/FirstRunBackupRestoreTask.kt')
+        # The Android first run asks the shared reader directly; the JVM codec is not in this path.
+        self.assertIn('shared.open(secret, data, format ?: "auto")', task)
+        self.assertNotIn('EncryptedBackupCodec', task)
+        self.assertIn('BackupDocumentOpen(VaultCryptoEngine(JvmVaultCryptoPrimitives))', task)
+        for reason in ['PASSWORD', 'FILE', 'FORMAT', 'DAMAGED']:
+            self.assertIn('Reason.' + reason, task + source('app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/IntroScreenActivity.kt'))
+        activity = source('app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/IntroScreenActivity.kt')
+        # A failure that is not the password's must not be reported as a bad password.
+        self.assertIn('FirstRunBackupRestoreTask.Reason.PASSWORD', activity)
+        self.assertIn('R.string.intro_restore_failed', activity)
 
     def test_apple_production_never_silently_uses_the_standalone_oracle(self):
         store = source('ios/App/Sources/VaultStore.swift')
