@@ -184,17 +184,19 @@ class AndroidDarkForestThemeTest(unittest.TestCase):
         """
         theme = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/theme/"
                          "ForestTheme.kt").read_text()
-        self.assertIn("val title = TextStyle(fontSize = 20.sp", theme)
-        self.assertIn("val body = TextStyle(fontSize = 14.sp)", theme)
-        self.assertIn("val navAction = TextStyle(fontSize = 16.sp", theme)
+        # Sizes are generated from the catalogue, so native and Compose text cannot drift apart.
+        self.assertIn("val title = TextStyle(fontSize = ForestTypeScale.title.sp", theme)
+        self.assertIn("val body = TextStyle(fontSize = ForestTypeScale.body.sp)", theme)
+        self.assertIn("val navAction = TextStyle(fontSize = ForestTypeScale.navAction.sp", theme)
         self.assertNotIn("wizardTitle", theme)
         self.assertNotIn("wizardBody", theme)
-        self.assertIn("CompositionLocalProvider(LocalContentColor provides ForestPalette.textPrimary",
-                      theme)
+        # The theme now provides three locals, so they are written one per line.
+        self.assertIn("LocalContentColor provides ForestPalette.textPrimary,", theme)
+        self.assertIn("LocalTextStyle provides ForestType.body,", theme)
         self.assertIn("import androidx.compose.material3.LocalContentColor", theme)
         unlock = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/unlock")
-        # The completion screen shares the choice screen's file; both name the colour on every line.
-        for name, count in (("SharedSetupChoiceScreen.kt", 2), ("SharedSetupCredentialsScreen.kt", 1)):
+        # Every wizard page names the colour on every line.
+        for name, count in (("SharedSetupCompletionScreen.kt", 1), ("SharedSetupCredentialsScreen.kt", 1)):
             text = (unlock / name).read_text()
             self.assertNotIn("wizardTitle", text, name)
             self.assertNotIn("wizardBody", text, name)
@@ -203,9 +205,14 @@ class AndroidDarkForestThemeTest(unittest.TestCase):
             self.assertIn("Text(text = title, style = ForestType.title, color = ForestPalette.textPrimary)",
                           text, name)
             self.assertGreaterEqual(text.count("ForestPalette.textPrimary"), count, name)
-        choice = (unlock / "SharedSetupChoiceScreen.kt").read_text()
-        self.assertEqual(3, choice.count("style = ForestType.body, color = ForestPalette.textSecondary"),
-                         "both pages' prose, and the selection note")
+        completion = (unlock / "SharedSetupCompletionScreen.kt").read_text()
+        self.assertEqual(1, completion.count("style = ForestType.body, color = ForestPalette.textSecondary"),
+                         "the completion page's message")
+        # The merged first page carries the welcome prose and the password section's own note; the
+        # warning keeps its own colour.
+        credentials = (unlock / "SharedSetupCredentialsScreen.kt").read_text()
+        self.assertEqual(2, credentials.count("style = ForestType.body, color = ForestPalette.textSecondary"))
+        self.assertIn("sectionTitle.isNotEmpty()", credentials)
         shell = (unlock / "SharedSetupShell.kt").read_text()
         self.assertEqual(2, shell.count("style = ForestType.navAction"), "Back and Next")
         self.assertIn("style = ForestType.label, color = ForestPalette.textSecondary", shell)
@@ -225,7 +232,7 @@ class AndroidDarkForestThemeTest(unittest.TestCase):
         self.assertIn("SharedSetupWizardScreen(state, strings, chrome,", wizard)
         shared = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/unlock/SharedSetupWizard.kt").read_text()
         self.assertIn("ForestTheme {", shared)
-        for screen in ("SharedSetupChoiceScreen", "SharedSetupCredentialsScreen", "SharedSetupCompletionScreen"):
+        for screen in ("SharedSetupCredentialsScreen", "SharedSetupCompletionScreen"):
             self.assertIn(screen, shared)
         credentials = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/unlock/"
                               "SharedSetupCredentialsScreen.kt").read_text()

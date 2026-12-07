@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -16,6 +15,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import com.fairuniversal.offlineotp.ui.theme.ForestPalette
+import com.fairuniversal.offlineotp.ui.theme.ForestShape
 import com.fairuniversal.offlineotp.ui.theme.ForestType
 
 /** A clickable label, the only button style the shared UI uses. */
@@ -35,7 +35,7 @@ fun ForestTextAction(
         color = if (enabled) color else ForestPalette.textHint,
         maxLines = 1,
         modifier = Modifier
-            .clip(RoundedCornerShape(8.dp))
+            .clip(ForestShape.chip)
             .combinedClickable(enabled = enabled, onClick = onClick, onLongClick = onLongClick)
             .padding(horizontal = 10.dp, vertical = 6.dp)
             .then(if (contentDescription == null) Modifier else Modifier.semantics {

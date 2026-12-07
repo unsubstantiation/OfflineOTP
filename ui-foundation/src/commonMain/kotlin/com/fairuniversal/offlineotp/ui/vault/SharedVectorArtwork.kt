@@ -79,6 +79,7 @@ fun SharedVectorBadge(
     Box(
         modifier = modifier
             .size(clamped.dp)
+            // Data-driven: an entry's artwork carries its own corner size.
             .clip(RoundedCornerShape(corner.dp))
             .background(ForestPalette.thumbnailBackground)
             .padding(pad.dp),

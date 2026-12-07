@@ -368,7 +368,7 @@ public final class VaultStore: ObservableObject {
         do {
             let document = try format.map { try EncryptedBackup.openSelected(crypto: SharedVaultCrypto.make(), documents: entryDocuments, password: backupPassword, data: data, format: $0, protocolPolicy: protocolPolicy, interchange: interchange, linScpOpen: SharedLinScp.openDocument) }
                 ?? EncryptedBackup.open(crypto: SharedVaultCrypto.make(), documents: entryDocuments, password: backupPassword, data: data, protocolPolicy: protocolPolicy, interchange: interchange, linScpOpen: SharedLinScp.openDocument)
-            let restored = try entryDocuments.decode(document)
+            let restored = adoptVisible(try entryDocuments.decode(document))
             guard workflow.decoded(ticket: ticket, authority: Int64(generation), permitted: !hasVault && !isUnlocked,
                     count: Int32(restored.count), unique: Set(restored).count == restored.count),
                   workflow.confirm(ticket: ticket, authority: Int64(generation), permitted: !hasVault && !isUnlocked, replace: true),
@@ -1484,7 +1484,7 @@ public final class VaultStore: ObservableObject {
         pendingRestore = nil // Single-use ownership transfer; never decrypt another file at confirmation.
         defer { restoreWorkflow.cancel() }
         do {
-            let plan = try portableRestorePlan(imported: pending.entries, replace: restoreWorkflow.replace)
+            let plan = try portableRestorePlan(imported: adoptVisible(pending.entries), replace: restoreWorkflow.replace)
             guard restoreWorkflow.beginInstall(ticket: pending.ticket, authority: Int64(generation), permitted: isUnlocked,
                     resultCount: Int32(plan.entries.count)) else { message = BackupWording.unreadableBackup; return nil }
             guard commit(plan.entries) else { _ = restoreWorkflow.installed(ticket: pending.ticket, success: false); return nil }
@@ -1895,6 +1895,19 @@ public final class VaultStore: ObservableObject {
         }
     }
 
+    /// An entry that arrives in a restore or an import is shown, never concealed.
+    ///
+    /// The document format writes `details_visible` only when it is true, so an entry from a backup
+    /// that never carried the field arrives hidden — and a hidden row keeps nothing but the Reveal
+    /// button. Both other clients adopt the same rule in the shared restore path
+    /// (`RestoredEntries`): what this act installs is visible, and what the vault already holds is
+    /// left exactly as it is.
+    private func adoptVisible(_ imported: [Entry]) -> [Entry] {
+        imported.map { entry in
+            (try? SharedEntryMutationAdapter.setDetailsVisible(entry, visible: true)) ?? entry
+        }
+    }
+
     private func portableRestorePlan(imported: [Entry], replace: Bool) throws -> RestorePlan {
         let retained = Set(entries)
         let decision = RestoreMergePolicy().plan(matchesCurrent: imported.map { KotlinBoolean(bool: retained.contains($0)) },
@@ -1913,7 +1926,7 @@ public final class VaultStore: ObservableObject {
         let ticket = workflow.start(authority: Int64(generation), firstRun: false)
         defer { workflow.cancel() }
         do {
-            let imported = try entryDocuments.decode(document)
+            let imported = adoptVisible(try entryDocuments.decode(document))
             guard workflow.decoded(ticket: ticket, authority: Int64(generation), permitted: isUnlocked,
                     count: Int32(imported.count), unique: Set(imported).count == imported.count) else {
                 message = imported.isEmpty ? BackupWording.emptyBackup : BackupWording.duplicateBackup; return nil
@@ -2122,7 +2135,11 @@ public final class VaultStore: ObservableObject {
         migrationImport = nil
         guard result.error == nil, let imported = result.json,
               let current = try? entryDocuments.encode(entries) else { return .saveFailed }
-        let plan = MigrationInstallPlanner().plan(currentDocument: current, importedDocument: imported, now: EntryUsage.nowMillis(now))
+        // A migration import arrives the way a restore does, and is shown the same way; the document
+        // itself is only rewritten when it decodes, so an unreadable import keeps its own failure.
+        let adopted = ((try? entryDocuments.decode(imported))
+            .flatMap { try? entryDocuments.encode(adoptVisible($0)) }) ?? imported
+        let plan = MigrationInstallPlanner().plan(currentDocument: current, importedDocument: adopted, now: EntryUsage.nowMillis(now))
         guard plan.error == nil, let json = plan.json, let proposed = try? entryDocuments.decode(json) else {
             message = plan.error
             return .saveFailed

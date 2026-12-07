@@ -10,6 +10,7 @@ import com.fairuniversal.offlineotp.Utilities.EncryptionHelper
 import com.fairuniversal.offlineotp.Utilities.KeyStoreHelper
 import com.fairuniversal.offlineotp.Utilities.LoginBackupKey
 import com.fairuniversal.offlineotp.Utilities.PendingAutomaticBackup
+import com.fairuniversal.offlineotp.Utilities.RestoredEntries
 import com.fairuniversal.offlineotp.Utilities.Settings
 import com.fairuniversal.offlineotp.Utilities.VaultCommitDecision
 import com.fairuniversal.offlineotp.Utilities.VaultSession
@@ -38,6 +39,8 @@ open class FinishIntroTask(context: Context, private val encryptionType: Constan
         val restore = if (initialEntries != null) RestoreWorkflow() else null
         val ticket = restore?.start(taskGeneration(), true) ?: 0L
         try {
+            // The first-run restore is a restore like any other; see [RestoredEntries].
+            if (initialEntries != null) RestoredEntries.show(initialEntries)
             if (initialEntries != null && restore != null) {
                 if (!restore.decoded(ticket, VaultSession.generation(), !isCanceled(), initialEntries.size,
                         initialEntries.toHashSet().size == initialEntries.size) ||

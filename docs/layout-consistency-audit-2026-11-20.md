@@ -721,17 +721,24 @@ handoff. The desktop host mounts the same screen when the folder holds no vault,
 (`test_shared_first_run_wizard.py`) fails if a build declares a step of its own or stops mounting the
 shared screen.
 
-**Five steps became three, on every build.** "Database encryption" offered one option (password)
+**Five steps became two, on every build.** "Database encryption" offered one option (password)
 beside a disabled "none", and "Android cloud backup" described a service this app does not support.
 The encryption sentence is the password step's own description (`intro_slide2_desc_password`), and
 the step passes `emptyList(), -1, emptySet()` to the shared credentials screen — no choice row, no
-alternative. The next-step after the password is create-or-restore.
+alternative. The welcome page then went the same way: it carried one paragraph and a Next button, so
+its text now opens the password page (`strings.welcomeTitle` / `welcomeDescription`) with the
+password section's own heading underneath it (`sectionTitle = strings.passwordTitle`, at
+`ForestType.section`, 16 sp). `SharedSetupSteps` is `CREDENTIALS = 0, COMPLETION = 1, COUNT = 2`,
+the shell counts `N / 2`, and Back is disabled on the first page because there is no page before it.
+`SharedSetupChoiceScreen` — the reusable rows page no step renders any more — is gone; the file it
+shared with the completion screen is `SharedSetupCompletionScreen.kt`.
 
 **Black on dark green was the theme.** The wizard paints no surface, and Material resolves
 `LocalContentColor` to black outside a `Surface`, so the shared setup screens' bare `Text` calls drew
 black on the dark background. `ForestTheme` provides `LocalContentColor = ForestPalette.textPrimary`,
-and the setup screens name `ForestType.wizardTitle` (28 sp) and `ForestType.wizardBody` (18 sp) —
-two steps above the app-bar title and the body copy — with a colour on every line.
+and the setup screens name `ForestType.title` (20 sp), `ForestType.body` (14 sp) and
+`ForestType.navAction` (16 sp) — the app's own scale, not a wizard-only one — with a colour on every
+line.
 
 **"Open backup" did nothing (Android).** The password prompt gated its callbacks on
 `VaultSession.isCurrent(setupGeneration)`. Opening the document picker stops the process,
@@ -751,3 +758,49 @@ second time (`NewVaultRestoreDialog` owns those fields), so a desktop restore ty
 that into the wizard's step-2 password is a change to a shared dialog the iPhone also mounts. The
 codec also still decodes `PLAIN` and `ANDOTP_PRE063` — unreachable from every screen, and their tests
 are where password wiping and modern-format rejection are pinned.
+
+## One theme behind every element
+
+The Dark Forest palette reached every surface, but the *rules* did not. `ForestTheme` passed Material
+3 a colour scheme with twelve of its thirty-six roles filled, no typography and no shapes, so every
+Material component painted itself from Material's own baseline:
+
+- a dialog, dropdown or menu used the baseline `surfaceContainerHigh` (a purple-grey), not the forest
+  surface it sat in;
+- a text field's unfocused outline, a checkbox's border and a progress bar took the baseline
+  `outlineVariant`;
+- an `AlertDialog` title resolved to `headlineSmall` (24 sp Roboto) over `bodyMedium` copy, beside an
+  app that writes screen titles at 20 sp;
+- the same dialog used `extraLarge` (28 dp) corners while the plan's cards used 12 dp and the Android
+  dialog drawable used 4 dp;
+- the 116 shared `Text` calls that name no style inherited Material's `bodyLarge` (16 sp) while every
+  hand-styled line beside them was `ForestType.body` (14 sp).
+
+All of it is decided once now:
+
+- **Colour.** Every Material 3 role is named in `forestColorScheme` from `ForestPalette`, so no
+  baseline value survives and `MaterialTheme.typography`/`shapes` are never read around the theme.
+- **Type.** `forestTypography` maps Material's fifteen roles onto the app's named styles —
+  `headlineSmall`/`titleLarge` are `ForestType.title`, `labelLarge` is `ForestType.navAction`,
+  `bodyLarge`/`bodyMedium` are `ForestType.body`, `labelMedium` is `ForestType.label` — and
+  `LocalTextStyle` is `ForestType.body`, so a bare `Text` is the app's body copy.
+- **Corners.** `ForestShape` (8 dp chip, 12 dp card/field, 16 dp dialog) feeds Material's five shape
+  roles, and the Android `forest_card_corner_radius`/`forest_dialog_corner_radius` dimens are
+  generated from the same catalogue. `RoundedCornerShape(n.dp)` no longer appears at a call site;
+  the only two exceptions are a card's user-chosen label size and one artwork's own radius.
+- **Selection.** `LocalTextSelectionColors` uses the palette accent, so a dragged-over range is not
+  Material purple.
+
+The type *sizes* joined the generated catalogue (`typeSp` in `shared/theme/forest.json`), which is
+what keeps the native `TextAppearance.OfflineOTP.DarkForest.*` styles honest: a native button and a
+shared dialog action are the same action, so both read `forest_text_nav_action` (16 sp). Before, the
+native button was 14 sp and the shared action 16 sp.
+
+Guarded by `scripts/tests/test_shared_theme_consistency.py` (no colour, size or radius outside the
+theme; every Material role filled; every text appearance names the generated scale; every Compose
+host mounts `ForestTheme`) and by the sandbox check "every Material element reads the one palette,
+type scale and corner scale".
+
+*Still open, deliberately:* the unlock screen's filled button keeps `surfaceVariant`/`textPrimary`
+rather than a `primary`/`onPrimary` fill — that is a hierarchy decision, not a theme gap, and changing
+it would restyle the only primary control on the lock screen.

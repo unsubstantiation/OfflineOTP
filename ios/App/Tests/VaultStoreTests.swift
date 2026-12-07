@@ -593,8 +593,9 @@ final class VaultStoreTests: XCTestCase {
         XCTAssertEqual(store.entries.count, 1)
         XCTAssertEqual(store.entries[0].label, "alice")
         XCTAssertEqual(store.entries[0].issuer, "Example")
-        // A code from the import can be read at once, and the account is concealed like every other.
-        XCTAssertFalse(store.entries[0].detailsVisible)
+        // A code from the import can be read at once, and the account is shown rather than concealed:
+        // an entry that arrives in an import or a restore keeps the actions a concealed row loses.
+        XCTAssertTrue(store.entries[0].detailsVisible)
         XCTAssertEqual(store.category, .otp)
 
         let reopened = makeStore()

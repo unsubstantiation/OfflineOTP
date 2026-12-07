@@ -109,3 +109,33 @@ class IosWorkflowTest(unittest.TestCase):
         self.assertEqual('${{ always() }}', evidence['if'])
         self.assertIn('OfflineOTPAppTests.xcresult', evidence['with']['path'])
         self.assertIn('test-results/iosSimulatorArm64Test', evidence['with']['path'])
+
+    def test_the_test_device_is_one_xcodebuild_itself_offers(self):
+        # `simctl list devices available` and `xcodebuild -showdestinations` do not always agree, and
+        # naming a device xcodebuild does not offer fails the app test step with exit 70 after the
+        # domain tests already ran on it. The boot step therefore asks xcodebuild, keeps its answer
+        # in the uploaded evidence, and prefers the device the domain tests will use.
+        boot = self.step('Select and boot the native test simulator')
+        self.assertIn('xcodebuild -project ios/OfflineOTP.xcodeproj -scheme OfflineOTP -showdestinations', boot['run'])
+        self.assertIn('> ios/build/xcode-destinations.txt 2>&1 || true', boot['run'])
+        self.assertIn('select-xcode-destination.py --prefer "$device"', boot['run'])
+        # The `simctl` answer is still what the step starts from, and a failure to read xcodebuild's
+        # list is reported rather than silently regressing to a device nobody verified.
+        self.assertIn('select-test-simulator.py < ios/build/simulators.json', boot['run'])
+        self.assertIn('xcodebuild listed no usable iOS Simulator destination; keeping $device', boot['run'])
+        evidence = self.step('Upload Apple build and test evidence')
+        self.assertIn('ios/build/xcode-destinations.txt', evidence['with']['path'])
+
+    def test_a_lost_simulator_is_rebooted_and_retried_once_before_reporting(self):
+        app = self.step('Run the app unit tests against the real Kotlin framework')
+        self.assertIn('run_app_tests || status=$?', app['run'])
+        self.assertIn('grep -q "Unable to find a device matching the provided destination specifier"', app['run'])
+        self.assertIn('xcrun simctl shutdown all', app['run'])
+        # The retry must not reuse the first attempt's result bundle, and only that failure retries:
+        # a compile error or a failing test has to be reported as it happened.
+        self.assertIn('rm -rf build/OfflineOTPAppTests.xcresult', app['run'])
+        # A device that vanished outright is replaced by another one xcodebuild offered, not by a
+        # device nobody checked.
+        self.assertIn('--prefer "$IOS_TEST_DEVICE" < build/xcode-destinations.txt)', app['run'])
+        self.assertIn('exit "$status"', app['run'])
+        self.assertEqual(2, app['run'].count('run_app_tests || status=$?'), 'one attempt, one retry')

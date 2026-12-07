@@ -44,10 +44,12 @@ class TheFlowIsSharedTest(unittest.TestCase):
     def test_the_steps_state_and_screen_live_in_the_shared_module(self):
         wizard = text(WIZARD)
         self.assertIn("object SharedSetupSteps {", wizard)
-        for name, value in (("WELCOME", 0), ("CREDENTIALS", 1), ("COMPLETION", 2), ("COUNT", 3)):
+        for name, value in (("CREDENTIALS", 0), ("COMPLETION", 1), ("COUNT", 2)):
             self.assertIn("const val %s = %d" % (name, value), wizard)
         self.assertIn("class SetupWizardState(", wizard)
         self.assertIn("fun SharedSetupWizardScreen(", wizard)
+        # The welcome text shares the password page: there is no step that only reads a paragraph.
+        self.assertNotIn("WELCOME", wizard)
         # The screen owns no platform: no Android, no UIKit, no AWT.
         for platform in ("android.", "UIKit", "java.awt", "javax.swing"):
             self.assertNotIn(platform, wizard)

@@ -10,16 +10,17 @@ import com.fairuniversal.offlineotp.ui.theme.ForestTheme
 /**
  * The first-run steps. One flow for every build.
  *
- * Three steps: welcome, password, create-or-restore. Encryption type is not a step — a new vault is
- * always password-encrypted — and Android cloud backup is not a step either, because the app does
- * not support the service; this module cannot offer what no build can do. The wording lives in
- * [SharedSetupWizardStrings], so a host supplies a translation and never a different flow.
+ * Two steps: the welcome text and the vault password on one page, then create-or-restore. The
+ * welcome page carried a paragraph and a Next button and nothing else — a whole screen to read one
+ * sentence that belongs above the only field the wizard asks for. Encryption type is not a step — a
+ * new vault is always password-encrypted — and Android cloud backup is not a step either, because
+ * the app does not support the service; this module cannot offer what no build can do. The wording
+ * lives in [SharedSetupWizardStrings], so a host supplies a translation and never a different flow.
  */
 object SharedSetupSteps {
-    const val WELCOME = 0
-    const val CREDENTIALS = 1
-    const val COMPLETION = 2
-    const val COUNT = 3
+    const val CREDENTIALS = 0
+    const val COMPLETION = 1
+    const val COUNT = 2
 }
 
 /** What a Next press did, so the host can tell that the step moved from that the flow finished. */
@@ -40,7 +41,7 @@ enum class SetupAdvance { BLOCKED, MOVED, FINISH }
 class SetupWizardState(
     private val validate: (password: String, confirmation: String) -> String? = { _, _ -> null }
 ) {
-    var step by mutableStateOf(SharedSetupSteps.WELCOME)
+    var step by mutableStateOf(SharedSetupSteps.CREDENTIALS)
         private set
     var password by mutableStateOf("")
         private set
@@ -114,7 +115,7 @@ class SetupWizardState(
     }
 
     fun goBack() {
-        if (closed || busy || completed || step == SharedSetupSteps.WELCOME) return
+        if (closed || busy || completed || step == SharedSetupSteps.CREDENTIALS) return
         step -= 1
         warning = ""
     }
@@ -191,22 +192,23 @@ fun SharedSetupWizardScreen(
                 if (state.goNext() == SetupAdvance.FINISH) onFinish()
             }, strings = chrome) {
             when (state.step) {
-                // Password is the only credential a new vault can have, so the step offers no
-                // choice rows at all: an empty list is how this screen says there is no alternative.
-                SharedSetupSteps.CREDENTIALS -> SharedSetupCredentialsScreen(
-                    strings.passwordTitle, strings.passwordDescription, emptyList(), -1, emptySet(),
-                    true, state.password, state.confirmation,
-                    strings.passwordLabel, strings.confirmationLabel, state.warning,
-                    {}, state::changePassword, state::changeConfirmation, {
-                        if (state.goNext() == SetupAdvance.FINISH) onFinish()
-                    })
                 SharedSetupSteps.COMPLETION -> SharedSetupCompletionScreen(
                     state.completionTitle(strings), state.completionMessage(strings),
                     strings.createLabel, strings.restoreLabel, state.busy, state.completed,
                     { state.pressCreate()?.let { onCreate(it, state.confirmation) } },
                     { if (state.pressRestore()) onRestore() })
-                else -> SharedSetupChoiceScreen(
-                    strings.welcomeTitle, strings.welcomeDescription, emptyList(), -1, "", {})
+                // The welcome paragraph introduces the page, and the password section keeps its own
+                // heading underneath it. Password is the only credential a new vault can have, so
+                // the step offers no choice rows at all: an empty list is how this screen says
+                // there is no alternative.
+                else -> SharedSetupCredentialsScreen(
+                    strings.welcomeTitle, strings.welcomeDescription, emptyList(), -1, emptySet(),
+                    true, state.password, state.confirmation,
+                    strings.passwordLabel, strings.confirmationLabel, state.warning,
+                    {}, state::changePassword, state::changeConfirmation, {
+                        if (state.goNext() == SetupAdvance.FINISH) onFinish()
+                    },
+                    sectionTitle = strings.passwordTitle, sectionDescription = strings.passwordDescription)
             }
         }
     }

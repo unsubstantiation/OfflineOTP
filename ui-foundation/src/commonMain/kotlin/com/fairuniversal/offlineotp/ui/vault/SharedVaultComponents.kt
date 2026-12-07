@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -45,6 +44,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.fairuniversal.offlineotp.ui.theme.ForestPalette
+import com.fairuniversal.offlineotp.ui.theme.ForestShape
 import com.fairuniversal.offlineotp.ui.theme.ForestType
 
 /** Shared app bar across Android, Desktop and iOS vault screens. */
@@ -95,7 +95,7 @@ fun SharedVaultSearchField(
         modifier = modifier.fillMaxWidth().focusRequester(focusRequester),
         singleLine = true,
         placeholder = { Text(text = hint, style = ForestType.body, color = ForestPalette.textHint) },
-        shape = RoundedCornerShape(12.dp)
+        shape = ForestShape.card
     )
 }
 
@@ -105,7 +105,7 @@ fun SharedVaultTab(label: String, selected: Boolean, onClick: () -> Unit) {
     val color = if (selected) ForestPalette.accent else ForestPalette.textSecondary
     Column(
         modifier = Modifier
-            .clip(RoundedCornerShape(10.dp))
+            .clip(ForestShape.chip)
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally
@@ -154,10 +154,10 @@ fun SharedVaultTagChip(label: String, selected: Boolean, onClick: () -> Unit) {
         style = ForestType.label,
         color = if (selected) ForestPalette.onPrimary else ForestPalette.textSecondary,
         modifier = Modifier
-            .clip(RoundedCornerShape(50))
+            .clip(ForestShape.pill)
             .background(ForestPalette.surfaceVariant)
             .background(if (selected) ForestPalette.accent else Color.Transparent)
-            .border(1.dp, if (selected) ForestPalette.accent else ForestPalette.divider, RoundedCornerShape(50))
+            .border(1.dp, if (selected) ForestPalette.accent else ForestPalette.divider, ForestShape.pill)
             .clickable(onClick = onClick)
             .padding(horizontal = 10.dp, vertical = 6.dp)
     )
@@ -250,7 +250,7 @@ fun SharedVaultSortBar(
                 color = if (selected) ForestPalette.accent else ForestPalette.textSecondary,
                 maxLines = 1,
                 modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
+                    .clip(ForestShape.chip)
                     .clickable { onSelect(index) }
                     .padding(horizontal = 8.dp, vertical = 6.dp)
             )
@@ -324,7 +324,7 @@ fun SharedVaultEntryCard(
     codeAreaContent: (@Composable () -> Unit)? = null,
     actionsContent: @Composable RowScope.() -> Unit
 ) {
-    val shape = RoundedCornerShape(14.dp)
+    val shape = ForestShape.card
     val textModifier = if (scrollLabels) Modifier.basicMarquee(iterations = Int.MAX_VALUE) else Modifier
     val clickMod = when {
         interactionModifier != null -> interactionModifier
@@ -428,9 +428,9 @@ fun SharedVaultEntryCard(
                         style = ForestType.label,
                         color = ForestPalette.textSecondary,
                         modifier = Modifier
-                            .clip(RoundedCornerShape(50))
+                            .clip(ForestShape.pill)
                             .background(ForestPalette.surfaceVariant)
-                            .border(1.dp, ForestPalette.divider, RoundedCornerShape(50))
+                            .border(1.dp, ForestPalette.divider, ForestShape.pill)
                             .padding(horizontal = 8.dp, vertical = 2.dp)
                     )
                 }

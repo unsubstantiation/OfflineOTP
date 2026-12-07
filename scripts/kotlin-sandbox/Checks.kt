@@ -1,4 +1,11 @@
 import com.fairuniversal.offlineotp.SandboxHarness
+import com.fairuniversal.offlineotp.ui.theme.ForestPalette
+import com.fairuniversal.offlineotp.ui.theme.ForestShape
+import com.fairuniversal.offlineotp.ui.theme.ForestTypeScale
+import com.fairuniversal.offlineotp.ui.theme.ForestType
+import com.fairuniversal.offlineotp.ui.theme.forestColorScheme
+import com.fairuniversal.offlineotp.ui.theme.forestShapes
+import com.fairuniversal.offlineotp.ui.theme.forestTypography
 import com.fairuniversal.offlineotp.Utilities.BiometricKeyStore
 // Non-authoritative sandbox checks; see scripts/kotlin-sandbox/README.md before trusting a result.
 // Runs the converted utility classes on a desktop JVM against hand-written platform stubs and
@@ -7035,6 +7042,65 @@ fun main() {
             { "EncryptedBackupCodec.open failed on Argon2id backup" })
     }
 
+    check("every Material element reads the one palette, type scale and corner scale") {
+        // Type: Material's roles are the app's own styles. A dialog title, a confirm button, a text
+        // field's label and a checkbox all resolve through these, so a mismatch shows up as three
+        // sizes on one screen.
+        expect(forestTypography.bodyLarge === ForestType.body,
+            { "Material body text is not ForestType.body" })
+        expect(forestTypography.bodySmall === ForestType.subtitle,
+            { "Material small body text is not ForestType.subtitle" })
+        expect(forestTypography.headlineSmall === ForestType.title,
+            { "a dialog title is not the app's title style" })
+        expect(forestTypography.titleLarge === ForestType.title,
+            { "a large title is not the app's title style" })
+        expect(forestTypography.labelLarge === ForestType.navAction,
+            { "a dialog or wizard action is not the app's action style" })
+        expect(forestTypography.labelMedium === ForestType.label,
+            { "a Material label is not the app's label style" })
+        // The sizes themselves are generated, so the native text appearances and these styles name
+        // the same numbers: a native button and a shared dialog action cannot be two sizes.
+        expect(ForestType.title.fontSize.value == ForestTypeScale.title.toFloat() &&
+            ForestType.navAction.fontSize.value == ForestTypeScale.navAction.toFloat() &&
+            ForestType.body.fontSize.value == ForestTypeScale.body.toFloat() &&
+            ForestType.label.fontSize.value == ForestTypeScale.label.toFloat() &&
+            ForestType.mono.fontSize.value == ForestTypeScale.mono.toFloat(),
+            { "a type style does not read the generated scale" })
+        expect(ForestTypeScale.title == 20 && ForestTypeScale.navAction == 16 &&
+            ForestTypeScale.body == 14 && ForestTypeScale.label == 12,
+            { "the generated type scale drifted from 20/16/14/12" })
+
+        // Colour: every role is a palette entry. A role left to Material's baseline is a purple-grey
+        // dialog, dropdown or field outline inside a green app.
+        expect(forestColorScheme.surfaceContainer == ForestPalette.surface &&
+            forestColorScheme.surfaceContainerHigh == ForestPalette.surfaceElevated &&
+            forestColorScheme.surfaceContainerHighest == ForestPalette.surfaceVariant,
+            { "a Material surface role is not an app surface" })
+        expect(forestColorScheme.outline == ForestPalette.divider &&
+            forestColorScheme.outlineVariant == ForestPalette.divider,
+            { "a Material outline is not the app divider" })
+        expect(forestColorScheme.onSurfaceVariant == ForestPalette.textSecondary &&
+            forestColorScheme.onSurface == ForestPalette.textPrimary,
+            { "Material content colours are not the app's text colours" })
+        expect(forestColorScheme.inverseSurface == ForestPalette.thumbnailBackground &&
+            forestColorScheme.inverseOnSurface == ForestPalette.backgroundDeep,
+            { "an inverted Material surface is not the palette's light tone" })
+        expect(forestColorScheme.primaryContainer == ForestPalette.colorPrimaryVariant &&
+            forestColorScheme.scrim == ForestPalette.scrim &&
+            forestColorScheme.error == ForestPalette.warning,
+            { "a Material container, scrim or error role is not a palette entry" })
+
+        // Corners: Material's five roles are the three generated radii.
+        expect(forestShapes.extraSmall === ForestShape.chip && forestShapes.small === ForestShape.chip,
+            { "a small Material shape is not the chip radius" })
+        expect(forestShapes.medium === ForestShape.card && forestShapes.large === ForestShape.card,
+            { "a card Material shape is not the card radius" })
+        expect(forestShapes.extraLarge === ForestShape.dialog,
+            { "a dialog Material shape is not the dialog radius" })
+        expect(ForestShape.chipDp == 8 && ForestShape.cardDp == 12 && ForestShape.dialogDp == 16,
+            { "the generated corner scale changed" })
+    }
+
     check("one shared reader opens every backup family the wizard restores") {
         val engine = com.fairuniversal.offlineotp.domain.VaultCryptoEngine(
             com.fairuniversal.offlineotp.Utilities.JvmVaultCryptoPrimitives)
@@ -9774,28 +9840,28 @@ fun main() {
             { "the wizard still mounts the native library controls" })
     }
 
-    check("the shared wizard is welcome, password and completion, and gates the password step") {
+    check("the shared wizard is welcome-and-password then completion, and gates the password page") {
         val view = setupWizard(validate = { password, confirmation ->
             if (password != confirmation) "Passwords must match." else null
         })
-        expect(view.currentStep() == 0, { "the wizard must open on the welcome step" })
-        view.goNext()
-        expect(view.currentStep() == 1, { "the welcome step did not advance to the password step" })
+        // The welcome text and the password fields are one page, so the first step already gates on
+        // the credentials: there is no Next that only turns a page of prose.
+        expect(view.currentStep() == 0, { "the wizard must open on the credential page" })
         view.changePassword("secret"); view.changeConfirmation("other")
         view.goNext()
-        expect(view.currentStep() == 1, { "mismatched credentials advanced the wizard" })
+        expect(view.currentStep() == 0, { "mismatched credentials advanced the wizard" })
         view.changeConfirmation("secret")
         view.goNext()
-        expect(view.currentStep() == 2, { "valid credentials did not reach the completion step" })
+        expect(view.currentStep() == 1, { "valid credentials did not reach the completion step" })
         view.goBack()
-        expect(view.currentStep() == 1, { "back from the completion step was lost" })
+        expect(view.currentStep() == 0, { "back from the completion step was lost" })
         view.render(busy = true, completed = false)
         view.goNext(); view.goBack()
-        expect(view.currentStep() == 1, { "busy wizard navigated" })
+        expect(view.currentStep() == 0, { "busy wizard navigated" })
         view.render(busy = false, completed = false)
         view.close()
         view.goNext(); view.goBack(); view.submitCreate(); view.submitRestore()
-        expect(view.currentStep() == 1, { "destroyed wizard navigated" })
+        expect(view.currentStep() == 0, { "destroyed wizard navigated" })
     }
 
     check("the shared wizard sends one completion action and finishes only after success") {
@@ -9804,8 +9870,8 @@ fun main() {
         var finishes = 0
         val view = setupWizard(finish = { finishes++ },
             create = { _ -> creates++ }, restore = { restores++ })
-        view.goNext(); view.goNext(); view.goNext()
-        expect(view.currentStep() == 2, { "the wizard did not reach the completion step" })
+        view.goNext(); view.goNext()
+        expect(view.currentStep() == 1, { "the wizard did not reach the completion step" })
         view.submitRestore(); view.submitCreate(); view.submitRestore()
         expect(restores == 1 && creates == 0, { "the completion step dispatched more than one action" })
         view.goNext()
@@ -9816,18 +9882,18 @@ fun main() {
         view.submitCreate()
         expect(creates == 0, { "a completed setup created another vault" })
         view.goBack()
-        expect(view.currentStep() == 2, { "a completed setup reopened the credential step" })
+        expect(view.currentStep() == 1, { "a completed setup reopened the credential step" })
         view.close()
     }
 
     check("a failed first-run restore leaves the completion step usable") {
         val state = com.fairuniversal.offlineotp.ui.unlock.SetupWizardState()
-        state.goNext(); state.goNext()
-        expect(state.currentStep() == 2, { "the wizard did not reach the completion step" })
+        state.goNext()
+        expect(state.currentStep() == 1, { "the wizard did not reach the completion step" })
         expect(state.pressRestore(), { "the completion step refused a restore press" })
         expect(state.busy, { "a restore press did not mark the step busy" })
         state.goBack()
-        expect(state.currentStep() == 2, { "a step navigated while the restore was in flight" })
+        expect(state.currentStep() == 1, { "a step navigated while the restore was in flight" })
         // The host reports the outcome; a bad backup password must not strand the page. It used to:
         // `busy` stayed set, which disabled Back, Next, Create and Restore at once.
         state.renderRestore(false, "The backup password was incorrect.")
@@ -9836,7 +9902,7 @@ fun main() {
         expect(state.completionTitle(com.fairuniversal.offlineotp.ui.unlock.SharedSetupWizardStrings())
             .isNotEmpty(), { "a failed restore showed no title" })
         state.goBack()
-        expect(state.currentStep() == 1, { "a failed restore could not go back" })
+        expect(state.currentStep() == 0, { "a failed restore could not go back" })
         state.goNext()
         expect(state.pressRestore(), { "a failed restore could not be retried" })
         expect(!state.pressRestore(), { "a second restore press dispatched again" })
@@ -9884,6 +9950,27 @@ fun main() {
         expect(actions == listOf("unlock", "hardware", "biometric"), { "closed authentication view dispatched" })
         val getter = host.javaClass.getDeclaredMethod("getNativeInput").apply { isAccessible = true }
         expect(getter.invoke(host) == null, { "closed authentication host retained native input adapter" })
+    }
+
+    check("a restore adopts its entries visible and leaves the vault's own entries alone") {
+        fun totp(label: String) = Entry(Entry.OTPType.TOTP, ENTRY_SEED, 30, 6, "", label,
+            TokenCalculator.HashAlgorithm.SHA1, arrayListOf())
+        // The document format writes `details_visible` only when it is true, so an entry restored from
+        // a backup that never carried the field arrives concealed: the row would lose its code, tags,
+        // timings and every copy/edit affordance and keep the Reveal button alone.
+        val imported = arrayListOf(totp("restored"), totp("restored-two"))
+        val hidden = totp("kept").apply { setDetailsVisible(false) }
+        expect(imported.none { it.areDetailsVisible() }, { "the fixture did not start concealed" })
+        val merged = com.fairuniversal.offlineotp.Utilities.VaultRestoreMerge.plan(imported, listOf(hidden), replace = false)
+        expect(merged.filter { it !== hidden }.all { it.areDetailsVisible() }, { "a restored entry stayed concealed" })
+        expect(!hidden.areDetailsVisible(), { "a merge revealed an entry the vault already held" })
+        val replaced = com.fairuniversal.offlineotp.Utilities.VaultRestoreMerge.plan(
+            arrayListOf(totp("replacement")), listOf(hidden), replace = true)
+        expect(replaced.single().areDetailsVisible(), { "a replacing restore stayed concealed" })
+        // Idempotent, and never a way to conceal anything.
+        com.fairuniversal.offlineotp.Utilities.RestoredEntries.show(merged)
+        expect(merged.filter { it !== hidden }.all { it.areDetailsVisible() }, { "adoption was not idempotent" })
+        merged.forEach { it.destroy() }; hidden.destroy(); replaced.forEach { it.destroy() }
     }
 
     if (failures == 0) {

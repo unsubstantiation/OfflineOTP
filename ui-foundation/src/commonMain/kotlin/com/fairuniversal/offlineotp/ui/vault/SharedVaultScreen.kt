@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -21,6 +20,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.zIndex
 import com.fairuniversal.offlineotp.ui.theme.ForestPalette
+import com.fairuniversal.offlineotp.ui.theme.ForestShape
 import com.fairuniversal.offlineotp.ui.theme.ForestType
 
 /**
@@ -120,7 +120,7 @@ fun SharedFeedbackBanner(message: String, onDismiss: (() -> Unit)?) {
                 color = ForestPalette.textPrimary,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
                     .padding(horizontal = 24.dp, vertical = 32.dp)
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(ForestShape.card)
                     .background(ForestPalette.surfaceElevated)
                     .padding(horizontal = 16.dp, vertical = 10.dp)
                     .let { base ->

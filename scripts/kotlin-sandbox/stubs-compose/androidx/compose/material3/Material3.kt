@@ -17,47 +17,169 @@ import androidx.compose.ui.unit.TextUnit
 class ColorScheme(
     val primary: Color = Color.Unspecified,
     val onPrimary: Color = Color.Unspecified,
+    val primaryContainer: Color = Color.Unspecified,
+    val onPrimaryContainer: Color = Color.Unspecified,
+    val inversePrimary: Color = Color.Unspecified,
     val secondary: Color = Color.Unspecified,
     val onSecondary: Color = Color.Unspecified,
+    val secondaryContainer: Color = Color.Unspecified,
+    val onSecondaryContainer: Color = Color.Unspecified,
+    val tertiary: Color = Color.Unspecified,
+    val onTertiary: Color = Color.Unspecified,
+    val tertiaryContainer: Color = Color.Unspecified,
+    val onTertiaryContainer: Color = Color.Unspecified,
     val background: Color = Color.Unspecified,
     val onBackground: Color = Color.Unspecified,
     val surface: Color = Color.Unspecified,
     val onSurface: Color = Color.Unspecified,
     val surfaceVariant: Color = Color.Unspecified,
     val onSurfaceVariant: Color = Color.Unspecified,
+    val surfaceTint: Color = Color.Unspecified,
+    val inverseSurface: Color = Color.Unspecified,
+    val inverseOnSurface: Color = Color.Unspecified,
+    val error: Color = Color.Unspecified,
+    val onError: Color = Color.Unspecified,
+    val errorContainer: Color = Color.Unspecified,
+    val onErrorContainer: Color = Color.Unspecified,
     val outline: Color = Color.Unspecified,
-    val error: Color = Color.Unspecified
+    val outlineVariant: Color = Color.Unspecified,
+    val scrim: Color = Color.Unspecified,
+    val surfaceBright: Color = Color.Unspecified,
+    val surfaceDim: Color = Color.Unspecified,
+    val surfaceContainer: Color = Color.Unspecified,
+    val surfaceContainerHigh: Color = Color.Unspecified,
+    val surfaceContainerHighest: Color = Color.Unspecified,
+    val surfaceContainerLow: Color = Color.Unspecified,
+    val surfaceContainerLowest: Color = Color.Unspecified
 )
 
 fun darkColorScheme(
     primary: Color = Color.Unspecified,
     onPrimary: Color = Color.Unspecified,
+    primaryContainer: Color = Color.Unspecified,
+    onPrimaryContainer: Color = Color.Unspecified,
+    inversePrimary: Color = Color.Unspecified,
     secondary: Color = Color.Unspecified,
     onSecondary: Color = Color.Unspecified,
+    secondaryContainer: Color = Color.Unspecified,
+    onSecondaryContainer: Color = Color.Unspecified,
+    tertiary: Color = Color.Unspecified,
+    onTertiary: Color = Color.Unspecified,
+    tertiaryContainer: Color = Color.Unspecified,
+    onTertiaryContainer: Color = Color.Unspecified,
     background: Color = Color.Unspecified,
     onBackground: Color = Color.Unspecified,
     surface: Color = Color.Unspecified,
     onSurface: Color = Color.Unspecified,
     surfaceVariant: Color = Color.Unspecified,
     onSurfaceVariant: Color = Color.Unspecified,
+    surfaceTint: Color = Color.Unspecified,
+    inverseSurface: Color = Color.Unspecified,
+    inverseOnSurface: Color = Color.Unspecified,
+    error: Color = Color.Unspecified,
+    onError: Color = Color.Unspecified,
+    errorContainer: Color = Color.Unspecified,
+    onErrorContainer: Color = Color.Unspecified,
     outline: Color = Color.Unspecified,
-    error: Color = Color.Unspecified
+    outlineVariant: Color = Color.Unspecified,
+    scrim: Color = Color.Unspecified,
+    surfaceBright: Color = Color.Unspecified,
+    surfaceDim: Color = Color.Unspecified,
+    surfaceContainer: Color = Color.Unspecified,
+    surfaceContainerHigh: Color = Color.Unspecified,
+    surfaceContainerHighest: Color = Color.Unspecified,
+    surfaceContainerLow: Color = Color.Unspecified,
+    surfaceContainerLowest: Color = Color.Unspecified
 ): ColorScheme = ColorScheme(
-    primary, onPrimary, secondary, onSecondary, background, onBackground,
-    surface, onSurface, surfaceVariant, onSurfaceVariant, outline, error
+    primary,
+    onPrimary,
+    primaryContainer,
+    onPrimaryContainer,
+    inversePrimary,
+    secondary,
+    onSecondary,
+    secondaryContainer,
+    onSecondaryContainer,
+    tertiary,
+    onTertiary,
+    tertiaryContainer,
+    onTertiaryContainer,
+    background,
+    onBackground,
+    surface,
+    onSurface,
+    surfaceVariant,
+    onSurfaceVariant,
+    surfaceTint,
+    inverseSurface,
+    inverseOnSurface,
+    error,
+    onError,
+    errorContainer,
+    onErrorContainer,
+    outline,
+    outlineVariant,
+    scrim,
+    surfaceBright,
+    surfaceDim,
+    surfaceContainer,
+    surfaceContainerHigh,
+    surfaceContainerHighest,
+    surfaceContainerLow,
+    surfaceContainerLowest
 )
 
 // Compile-only: the real local carries the ambient content colour Material resolves text against.
 val LocalContentColor: androidx.compose.runtime.ProvidableCompositionLocal<Color> =
     androidx.compose.runtime.ProvidableCompositionLocal { Color.Unspecified }
 
+/** Compile-only: the real theme carries 15 roles; these are the styles the shared UI names. */
+class Typography(
+    val displayLarge: TextStyle = TextStyle(),
+    val displayMedium: TextStyle = TextStyle(),
+    val displaySmall: TextStyle = TextStyle(),
+    val headlineLarge: TextStyle = TextStyle(),
+    val headlineMedium: TextStyle = TextStyle(),
+    val headlineSmall: TextStyle = TextStyle(),
+    val titleLarge: TextStyle = TextStyle(),
+    val titleMedium: TextStyle = TextStyle(),
+    val titleSmall: TextStyle = TextStyle(),
+    val bodyLarge: TextStyle = TextStyle(),
+    val bodyMedium: TextStyle = TextStyle(),
+    val bodySmall: TextStyle = TextStyle(),
+    val labelLarge: TextStyle = TextStyle(),
+    val labelMedium: TextStyle = TextStyle(),
+    val labelSmall: TextStyle = TextStyle()
+)
+
+/** Compile-only: Material's five corner roles. */
+class Shapes(
+    val extraSmall: Shape = androidx.compose.foundation.shape.RoundedCornerShape(0),
+    val small: Shape = androidx.compose.foundation.shape.RoundedCornerShape(0),
+    val medium: Shape = androidx.compose.foundation.shape.RoundedCornerShape(0),
+    val large: Shape = androidx.compose.foundation.shape.RoundedCornerShape(0),
+    val extraLarge: Shape = androidx.compose.foundation.shape.RoundedCornerShape(0)
+)
+
+class TextSelectionColors(val handleColor: Color = Color.Unspecified, val backgroundColor: Color = Color.Unspecified)
+
+val LocalTextStyle: androidx.compose.runtime.ProvidableCompositionLocal<TextStyle> =
+    androidx.compose.runtime.ProvidableCompositionLocal { TextStyle() }
+
+val LocalTextSelectionColors: androidx.compose.runtime.ProvidableCompositionLocal<TextSelectionColors> =
+    androidx.compose.runtime.ProvidableCompositionLocal { TextSelectionColors() }
+
 object MaterialTheme {
     val colorScheme: ColorScheme = ColorScheme()
+    val typography: Typography = Typography()
+    val shapes: Shapes = Shapes()
 }
 
 @Composable
 fun MaterialTheme(
     colorScheme: ColorScheme = MaterialTheme.colorScheme,
+    shapes: Shapes = MaterialTheme.shapes,
+    typography: Typography = MaterialTheme.typography,
     content: @Composable () -> Unit
 ) {
 }
