@@ -61,6 +61,8 @@ class VaultActions(
     val onViewEmailDetails: ((VaultCardState) -> Unit)? = null,
     val onConfigureLayout: (() -> Unit)? = null,
     val onConfigureSearchFields: (() -> Unit)? = null,
+    /** Flip the stored "hide issuer" preference. Null hides the row on a host that cannot persist it. */
+    val onToggleHideIssuer: (() -> Unit)? = null,
     val onImportLinScp: (() -> Unit)? = null,
     val onExportLinScp: (() -> Unit)? = null,
     val onEnrollHardwareUnlock: (() -> Unit)? = null,
@@ -108,6 +110,7 @@ class VaultActions(
         onImportLinScp = onImportLinScp?.let { action -> { if (isActive()) action() } },
         onConfigureLayout = onConfigureLayout?.let { action -> { if (isActive()) action() } },
         onConfigureSearchFields = onConfigureSearchFields?.let { action -> { if (isActive()) action() } },
+        onToggleHideIssuer = onToggleHideIssuer?.let { action -> { if (isActive()) action() } },
         onViewEmailDetails = onViewEmailDetails?.let { action -> { if (isActive()) action(it) } },
         onImportEmail = onImportEmail?.let { action -> { if (isActive()) action() } },
         onImportThunderbird = onImportThunderbird?.let { action -> { if (isActive()) action() } },

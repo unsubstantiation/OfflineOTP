@@ -1092,6 +1092,18 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
         host.show()
     }
 
+    /**
+     * Flip the stored "hide issuer" preference from the tools row that names it, the same key the
+     * settings page's switch writes and the same one this activity already listens to. The cards are
+     * republished so the new value is visible immediately, as the card-layout dialog does.
+     */
+    private fun toggleHideIssuer() {
+        val store = settings ?: return
+        if (isFinishing() || VaultSession.getKey() == null) return
+        store.setBoolean(R.string.settings_key_hide_issuer, !store.isHideIssuerEnabled())
+        publishComposeVault()
+    }
+
     private fun openSearchFieldsDialog() {
         if (VaultSession.getKey() == null || isFinishing()) return
         val generation = VaultSession.generation()
@@ -1476,6 +1488,7 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
             onStorageLocation = { openStorageLocationDialog() },
             onConfigureLayout = { openCardDisplayDialog() },
             onConfigureSearchFields = { openSearchFieldsDialog() },
+            onToggleHideIssuer = { toggleHideIssuer() },
             onConfigureAutoLock = if (settings!!.getAuthMethod() != AuthMethod.NONE) {
                 { openAutoLockDialog() }
             } else null,

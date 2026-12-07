@@ -1064,6 +1064,12 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
             copyNotice = null; moveFailed = false
             layoutSettings.open(); revision++
         }
+    }, toggleHideIssuer = {
+        if (lifetime.checkActive()) {
+            // The same preference the card-layout dialog writes, on its own row as the iPhone has it.
+            presenter.setHideIssuer(presenter.appearance.showIssuer)
+            revision++
+        }
     }, configureSearchFields = {
         if (lifetime.checkActive()) {
             creation.pending?.let { creation.dismiss(it) }

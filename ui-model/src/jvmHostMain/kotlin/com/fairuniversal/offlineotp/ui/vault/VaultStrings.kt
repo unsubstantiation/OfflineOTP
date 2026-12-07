@@ -24,6 +24,7 @@ data class VaultStrings(
     val addPasswordEntry: String = "Add password",
     val cardLayout: String = "Card layout",
     val searchFields: String = "Search fields",
+    val hideIssuer: String = "Hide issuer",
     val autoLock: String = "Auto-lock",
     val automaticBackup: String = "Automatic encrypted backups…",
     val backupTimestamp: String = "Timestamp backup filenames",

@@ -171,6 +171,10 @@ object VaultSurfaceCatalogue {
         row("CHANGE_PASSWORD", SurfacePage.TOOLS, SECURITY, JVM),
         row("CARD_LAYOUT", SurfacePage.TOOLS, VAULT, JVM),
         row("SEARCH_FIELDS", SurfacePage.TOOLS, VAULT, JVM),
+        // The iPhone has had a "hide issuer" row on its settings page all along, next to the card
+        // layout it belongs with; the desktop could only reach the same setting from its card-layout
+        // dialog, so it stated no row for it. It is a row of its own now.
+        row("HIDE_ISSUER", SurfacePage.TOOLS, VAULT, JVM),
         row("STORAGE_LOCATION", SurfacePage.TOOLS, VAULT, JVM),
         row("HARDWARE_OATH", SurfacePage.TOOLS, HARDWARE, JVM),
         row("HARDWARE_COPY", SurfacePage.TOOLS, HARDWARE, JVM),
@@ -200,6 +204,7 @@ object VaultSurfaceCatalogue {
         "CHANGE_PASSWORD" to "passwordChange",
         "CARD_LAYOUT" to "cardLayout",
         "SEARCH_FIELDS" to "searchIncludes",
+        "HIDE_ISSUER" to "hideIssuer",
         "STORAGE_LOCATION" to "storageLocation",
         "HARDWARE_OATH" to "hardwareOath",
         "HARDWARE_COPY" to "hardwareSeedCopy",
