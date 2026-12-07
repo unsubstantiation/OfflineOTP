@@ -145,8 +145,6 @@
 
     <string name="settings_desc_special_features">Shows screenshot and KeyStore options in Settings</string>
     <string name="settings_desc_enable_screenshot">Allow screenshots in the app</string>
-    <string name="settings_desc_enable_android_backup_service">Disabled for security. Use portable password-encrypted
-        backups.</string>
     <string name="settings_desc_clear_keystore">Delete the encryption key from the KeyStore</string>
 
     <!-- Toasts -->

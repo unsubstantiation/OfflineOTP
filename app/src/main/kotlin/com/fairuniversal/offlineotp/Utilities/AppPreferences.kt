@@ -79,7 +79,6 @@ object AppPreferences {
         putBoolean(R.string.settings_key_hide_issuer, false)
         putBoolean(R.string.settings_key_show_individual_timeouts, false)
         putBoolean(R.string.settings_key_focus_search_on_start, false)
-        putBoolean(R.string.settings_key_enable_android_backup_service, false)
         putBoolean(R.string.settings_key_backup_append_date_time, true)
         putBoolean(R.string.settings_key_backup_ask, true)
         putString(R.string.settings_key_auto_backup_password_enc, context.getString(R.string.settings_default_auto_backup_password_enc))

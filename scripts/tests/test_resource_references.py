@@ -108,6 +108,12 @@ def collect_resources():
     return resources
 
 
+# `@type/name` inside a resource XML, which is a reference AAPT resolves at link time. Framework
+# references (`@android:`), new-id declarations (`@+id/`) and theme attributes (`?attr/`) are not
+# project resources and are skipped.
+XML_REFERENCE = re.compile(r'"@(?!android:|\+)([a-zA-Z]+)/([A-Za-z0-9_.]+)"')
+
+
 def kotlin_files():
     roots = [APP_SRC / "main/kotlin", APP_SRC / "fdroid/kotlin", APP_SRC / "play/kotlin"]
     for root in roots:
@@ -138,6 +144,37 @@ class ResourceReferenceTest(unittest.TestCase):
                 if name not in resources.get(resource_type, set()):
                     missing.setdefault(f"R.{resource_type}.{name}", []).append(source.name)
         self.assertEqual({}, missing, "Kotlin references resources that are not defined")
+
+    def test_xml_resource_references_resolve(self):
+        """A dangling `@type/name` in a resource file fails AAPT before any Kotlin is read.
+
+        `preferences.xml` kept `android:title="@string/settings_title_enable_android_backup_service"`
+        after the string was deleted with the Android cloud-backup row. The sandbox stayed green
+        because it compiles against an `R` stub, and the release APK build failed in
+        `processFdroidReleaseResources` with `Android resource linking failed` — so this walks the
+        XML the way AAPT does, not the way Kotlin does.
+        """
+        resources = collect_resources()
+        xml_files = sorted(APP_SRC.rglob("AndroidManifest.xml"))
+        for res_dir in (RES, APP_SRC / "fdroid/res", APP_SRC / "play/res"):
+            if res_dir.is_dir():
+                xml_files.extend(sorted(res_dir.rglob("*.xml")))
+        missing = {}
+        for file in xml_files:
+            for match in XML_REFERENCE.finditer(file.read_text(encoding="utf-8")):
+                resource_type, name = match.groups()
+                if (resource_type, name) in LIBRARY_PROVIDED:
+                    continue
+                # AAPT takes a style by its dotted name; `R.style` turns the dots into underscores.
+                defined = resources.get(resource_type, set())
+                if resource_type == "style" and name.replace(".", "_") in defined:
+                    continue
+                if name not in defined:
+                    missing.setdefault(f"@{resource_type}/{name}", []).append(
+                        str(file.relative_to(APP_SRC)))
+        self.assertEqual({}, missing,
+                         "XML references resources that are not defined; AAPT fails the build on "
+                         "these before Kotlin is compiled")
 
     def test_style_parents_resolve(self):
         """A missing parent style is an AAPT failure, not a warning: nothing compiles after it."""
