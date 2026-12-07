@@ -9760,6 +9760,29 @@ fun main() {
         view.close()
     }
 
+    check("a failed first-run restore leaves the completion step usable") {
+        val state = com.fairuniversal.offlineotp.ui.unlock.SetupWizardState()
+        state.goNext(); state.goNext()
+        expect(state.currentStep() == 2, { "the wizard did not reach the completion step" })
+        expect(state.pressRestore(), { "the completion step refused a restore press" })
+        expect(state.busy, { "a restore press did not mark the step busy" })
+        state.goBack()
+        expect(state.currentStep() == 2, { "a step navigated while the restore was in flight" })
+        // The host reports the outcome; a bad backup password must not strand the page. It used to:
+        // `busy` stayed set, which disabled Back, Next, Create and Restore at once.
+        state.renderRestore(false, "The backup password was incorrect.")
+        expect(!state.busy, { "a reported restore failure left the step busy" })
+        expect(state.notice.isNotEmpty(), { "the failure was not published" })
+        expect(state.completionTitle(com.fairuniversal.offlineotp.ui.unlock.SharedSetupWizardStrings())
+            .isNotEmpty(), { "a failed restore showed no title" })
+        state.goBack()
+        expect(state.currentStep() == 1, { "a failed restore could not go back" })
+        state.goNext()
+        expect(state.pressRestore(), { "a failed restore could not be retried" })
+        expect(!state.pressRestore(), { "a second restore press dispatched again" })
+        state.close()
+    }
+
     check("the shared wizard bounds credential input and drops it once setup owns it") {
         val view = setupWizard()
         view.goNext()

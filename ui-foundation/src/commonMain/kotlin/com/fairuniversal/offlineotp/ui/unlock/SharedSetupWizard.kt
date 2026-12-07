@@ -66,11 +66,18 @@ class SetupWizardState(
         this.completed = completed
     }
 
-    /** Publishes restore feedback for the completion step. A non-empty [notice] reports failure. */
+    /**
+     * Publishes restore feedback for the completion step. A non-empty [notice] reports failure.
+     *
+     * [busy] follows [restoring]: `pressRestore` set it before the picker opened, and a failure that
+     * left it set disabled Back, Next, Create and Restore at once — the page reported a bad backup
+     * password and then could not be left without killing the app.
+     */
     fun renderRestore(restoring: Boolean, notice: String) {
         if (closed) return
         this.restoring = restoring
         this.notice = notice
+        this.busy = restoring
     }
 
     fun currentStep(): Int = step

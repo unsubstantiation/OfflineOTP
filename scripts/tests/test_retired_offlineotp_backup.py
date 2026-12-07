@@ -27,6 +27,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 PROTOCOL = ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/VaultProtocol.kt"
 PICKER = ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/EncryptedRestoreDialog.kt"
+RESTORE = PICKER
+NEW_VAULT = ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/unlock/NewVaultRestoreDialog.kt"
 STRINGS = ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/BackupDialogStrings.kt"
 ANDROID_STRINGS = ROOT / "app/src/main/res/values/strings_compose.xml"
 CORPUS = ROOT / "desktop/src/test/resources/golden/portable-vault-protocol.json"
@@ -82,13 +84,20 @@ class RetiredOfflineOtpBackupTest(unittest.TestCase):
         for family in ("vault", "linscp"):
             self.assertIsNone(rows[f"{family}-andotp"]["route"])
 
-    def test_the_picker_offers_the_two_remaining_sources(self):
+    def test_the_picker_offers_detection_and_the_two_remaining_sources(self):
         picker = PICKER.read_text()
         listed = re.search(r"fun FullBackupFormatSelection.*?listOf\((.*?)\)\.forEach", picker, re.S).group(1)
+        # Detection is first and is what both dialogs open on: a first-run user holds a file, and
+        # naming the wrong family refuses a good backup with a password error before any password
+        # is used. The two rows stay as overrides.
+        self.assertTrue(listed.lstrip().startswith('"auto" to strings.formatAuto'), listed)
         self.assertIn('"vault-copy" to strings.formatCurrent', listed)
         self.assertIn('"andotp" to strings.formatAndOtp', listed)
         self.assertNotIn("offlineotp", listed)
-        self.assertEqual(2, listed.count(" to strings."), "the picker grew or lost a source")
+        self.assertEqual(3, listed.count(" to strings."), "the picker grew or lost a source")
+        for path in (RESTORE, NEW_VAULT):
+            text = path.read_text()
+            self.assertIn('mutableStateOf("auto")', text, path.name)
 
     def test_no_user_facing_label_mentions_the_previous_backup_or_a_number(self):
         for path in (STRINGS, ANDROID_STRINGS):
