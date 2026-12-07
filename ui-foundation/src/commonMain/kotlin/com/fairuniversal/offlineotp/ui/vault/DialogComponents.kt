@@ -46,16 +46,6 @@ fun ForestTextAction(
     )
 }
 
-/** Shared bounded-dialog body: long warnings and fields remain reachable on small windows. */
-@Composable
-fun ScrollableDialogBody(content: @Composable () -> Unit) {
-    Column(
-        Modifier
-            .heightIn(max = SurfaceRowMetrics.DIALOG_MAX_HEIGHT_DP.dp)
-            .verticalScroll(rememberScrollState())
-    ) { content() }
-}
-
 /**
  * The one dialog frame: title, bounded scrolling body, status line, one action row.
  *

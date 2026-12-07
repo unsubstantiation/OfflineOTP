@@ -48,9 +48,11 @@ class BuildUnificationTest(unittest.TestCase):
     def test_import_forms_share_scrollable_body(self):
         foundation = ROOT / 'ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui'
         components = (foundation / 'vault/DialogComponents.kt').read_text()
-        body = components[components.index('fun ScrollableDialogBody'):]
+        body = components[components.index('fun SharedDialogFrame'):]
         self.assertIn('heightIn(max = SurfaceRowMetrics.DIALOG_MAX_HEIGHT_DP.dp)', body)
         self.assertIn('verticalScroll(rememberScrollState())', body)
+        # The standalone body wrapper had no caller once the frame owned the scroll.
+        self.assertNotIn('fun ScrollableDialogBody', components)
         for path in (
             foundation / 'vault/EmailImportDialog.kt',
             foundation / 'vault/SharedPasswordImportDialog.kt',

@@ -896,6 +896,9 @@ thumbnail grid, the artwork picker that swaps into a form's body, the format pic
 `SharedVaultToolsDialog` lose their own bounded column, and `AboutContent`'s two `TextButton`s became
 `ForestTextAction`s, so About reaches the same action row whether it is a page or a window.
 
+`ScrollableDialogBody` had one caller left in the end — the frame — so it is gone rather than kept as a
+second way to scroll a dialog badly.
+
 Guarded by `scripts/tests/test_shared_dialog_frame.py`: no shared file outside `DialogComponents.kt`
 may call `AlertDialog`, no shared dialog may use Material's `TextButton`, every `*Dialog.kt` with an
 `onDismiss` callback must draw the frame (or be a router that hands off to another shared dialog),
