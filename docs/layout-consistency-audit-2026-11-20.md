@@ -1060,3 +1060,57 @@ The rest of the page is still Android's own: `BackupActivity` is a flow (SAF cre
 password handshake, retention, resume after recreation) rather than a list of shared operations, so it
 keeps its two rows and its own words. Porting it onto the shared backups rows is the remaining piece, and
 it is a flow rewrite, not a layout change.
+
+## F30 — What deleting the legacy manual-entry dialog will cost (2026-11-20)
+
+`app/.../Dialogs/ManualEntryDialog.kt` (657 lines) and `res/layout/dialog_manual_entry.xml` are the last
+native entry form. Nothing shows them: the single production call is `ManualEntryDialog.dismissActive()`
+inside `AndroidVaultController.dismissTransientUi()`, and the editors Android actually opens are the
+shared Compose ones (`VaultComposeView`, `openSharedCreation`, `ManualEntryInput`). The reason it is still
+here is the same reason F22's hardware page took three commits: **eleven guard files read it**, and each
+asserts a rule that has to survive the deletion.
+
+| Guard | Asserts today | Where the rule goes |
+| --- | --- | --- |
+| `test_manual_entry_otp_uri.py` | pasted `otpauth://` URIs are bounded, decoded, and a type change does not silently re-seed | `OtpUriParser` (core) already owns parsing; the assertions move to it plus the shared URI-import overlay |
+| `test_ssh_connection_fields.py` | the layout's SSH host/port/user/password fields and their bounds | `SshConnection` + `ManualEntryInput` (already bounded); the layout half goes |
+| `test_secret_state_guards.py` | `manual_secret`/`manual_secret_view` are concealed and the dialog wipes on dismiss | my new sandbox check (`withoutSecrets`, `forEntryEdit`); the layout map entry goes |
+| `test_shared_client_logic.py` | the dialog builds through `EntryDraft.create(` | `ManualEntryInput.build()` — already the live path, already asserted |
+| `test_android_window_modernization.py`, `test_ui_surface_regressions.py` | the dialog's own window/filters behaviour | nothing to keep: there is no window |
+| `test_cross_app_feature_parity.py`, `test_desktop_email_support.py` | Android and desktop offer the same fields | the shared dialog + `ManualEntryInput` are the same code on both hosts |
+| `test_carryover_issue_fixes.py`, `test_followup_bugfixes.py`, `test_host_prose_literals.py` | the file exists / has no prose literals | the file is gone; the entries go with it |
+
+*Step one, landed:* the rules that were only asserted through those Views now have a home in the model.
+`Checks.kt` gained "the shared entry form seeds notes, keys and seeds without a view tree": it asserts
+`forEntryEdit` seeds a note body, an SSH public key and the SSH connection without the private key,
+`fromEntry` seeds no secret at all, a blank edit keeps the stored body and private key, `build()` refuses
+a cross-category conversion, an OTP type change with a blank secret and a removal with no existing entry,
+and `withoutSecrets()` clears every secret field and the removal flags on dismissal. Breaking
+`forEntryEdit`'s note branch fails it, which is what makes the deletion of the dialog's note assertions
+safe rather than lossy.
+
+## F31 — A red X that means "GitHub had no macOS runner" (2026-11-20)
+
+Every failure on this repository since 12:16Z is the same thing, and it is not a build error:
+
+```
+The job was not acquired by Runner of type hosted even after multiple attempts
+Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times.
+```
+
+Across the last 25 runs, **no job that actually started failed**: `Android build`, `Debian build`,
+`Windows build`, `Analyze (python)` and `Analyze (actions)` are green, and every red run is a `macos-26`
+job cancelled with **0 steps** after ~15 minutes in the queue. The last Apple results that meant anything
+are run `47757569605` (kotlin-native, success, 05:36Z, 39 minutes on `macos-26`) and the same tree's
+`PR #213` run `47812415299` (success).
+
+Consequences worth knowing:
+
+* The macOS jobs cannot be re-run from here — `POST /actions/runs/{id}/rerun` returns `403 Resource not
+  accessible by integration` for this token, and `gh workflow run` is refused too. A **push** is the only
+  thing that queues a fresh one, which is why the branch kept pushing instead of retrying.
+* `concurrency: cancel-in-progress: true` is the right policy for a scarce pool (a newer commit cancels
+  the older Apple job), but it means a burst of pushes can starve the Apple signal entirely: each push
+  discards the queued job before a runner comes free.
+* The Apple toolchain cannot be exercised locally either, so a `macos-26` red X is *unverified*, not
+  *broken*. Do not read it as a compile failure of the change it is attached to.

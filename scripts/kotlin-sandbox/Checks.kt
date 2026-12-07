@@ -5556,6 +5556,67 @@ fun main() {
         } finally { view.clear(); controller.lockEntries(); VaultSession.lock() }
     }
 
+    // The native Dialogs.ManualEntryDialog these assertions used to drive is gone, and its views with
+    // it; ManualEntryInput is the model the shared editors read, so the rule is asserted on the model.
+    check("the shared entry form seeds notes, keys and seeds without a view tree") {
+        val note = Entry(Entry.OTPType.NOTE, "full note body", "", "note", arrayListOf())
+        val noteDraft = com.fairuniversal.offlineotp.ui.vault.ManualEntryInput.forEntryEdit(note)
+        expect(noteDraft.type == Entry.OTPType.NOTE, { "NOTE edit form lost its kind" })
+        expect(noteDraft.secret == "full note body", { "NOTE edit form did not seed the body" })
+
+        val keyEntry = Entry.sshKey("public-key", "private-key", "host", "Key", arrayListOf(),
+            SshConnection.of("edge.example", 2222, "alice", "s3cret"))
+        val keyDraft = com.fairuniversal.offlineotp.ui.vault.ManualEntryInput.forEntryEdit(keyEntry)
+        expect(keyDraft.type == Entry.OTPType.SSH_KEY, { "SSH edit form lost its kind" })
+        expect(keyDraft.publicKey == "public-key", { "SSH edit form did not seed the public key" })
+        expect(keyDraft.sshHost == "edge.example" && keyDraft.sshPort == "2222" && keyDraft.sshUser == "alice",
+            { "SSH edit form did not seed the connection" })
+        expect(keyDraft.secret.isEmpty() && keyDraft.sshPassword.isEmpty(),
+            { "SSH edit form preloaded the private key or its password" })
+
+        // Metadata-only seeding is what a creation form gets: it must never carry a stored secret.
+        expect(com.fairuniversal.offlineotp.ui.vault.ManualEntryInput.fromEntry(note).secret.isEmpty() &&
+            com.fairuniversal.offlineotp.ui.vault.ManualEntryInput.fromEntry(keyEntry).publicKey.isEmpty(),
+            { "the creation form was seeded from a stored secret" })
+
+        val otp = Entry(Entry.OTPType.TOTP, "JBSWY3DPEHPK3PXP", "issuer", "label", arrayListOf())
+        val seedDraft = com.fairuniversal.offlineotp.ui.vault.ManualEntryInput.forEntryEdit(otp)
+        expect(seedDraft.secret.isNotEmpty(), { "the OTP edit form did not seed the seed it already holds" })
+        expect(seedDraft.build(otp).getSecretEncoded() == otp.getSecretEncoded(),
+            { "saving the seeded OTP edit changed the stored seed" })
+
+        // A blank note body on edit keeps the stored body; every other blank field keeps its stored value.
+        val kept = com.fairuniversal.offlineotp.ui.vault.ManualEntryInput(type = Entry.OTPType.NOTE, label = "note")
+            .build(note)
+        expect(kept.getNote() == "full note body", { "a blank edit blanked the stored note body" })
+        val keptKey = com.fairuniversal.offlineotp.ui.vault.ManualEntryInput(type = Entry.OTPType.SSH_KEY, label = "Key")
+            .build(keyEntry)
+        expect(keptKey.getSshKeys().privateKey == "private-key",
+            { "a blank edit blanked the stored SSH key" })
+
+        // The form refuses what the native one refused, before anything reaches the vault.
+        expectThrows(IllegalArgumentException::class.java) {
+            com.fairuniversal.offlineotp.ui.vault.ManualEntryInput(type = Entry.OTPType.TOTP, secret = "X")
+                .build(note)
+        }
+        expectThrows(IllegalArgumentException::class.java) {
+            com.fairuniversal.offlineotp.ui.vault.ManualEntryInput(type = Entry.OTPType.HOTP).build(otp)
+        }
+        expectThrows(IllegalArgumentException::class.java) {
+            com.fairuniversal.offlineotp.ui.vault.ManualEntryInput(type = Entry.OTPType.TOTP, clearPin = true)
+                .build(null)
+        }
+
+        // Dismissal wipes what the form held: one call, the one the shared dialog makes.
+        val filled = com.fairuniversal.offlineotp.ui.vault.ManualEntryInput(
+            type = Entry.OTPType.SSH_KEY, secret = "s", pin = "1234", publicKey = "p",
+            sshPassword = "pw", hiddenLabel = "h", clearPin = true)
+        val wiped = filled.withoutSecrets()
+        expect(wiped.secret.isEmpty() && wiped.pin.isEmpty() && wiped.publicKey.isEmpty() &&
+            wiped.sshPassword.isEmpty() && wiped.hiddenLabel.isEmpty(), { "dismissal left a secret in the form" })
+        expect(!wiped.clearPin, { "dismissal left a removal request in the form" })
+    }
+
     check("Android Keys and Password Edit share desktop forms and stale callbacks cannot save") {
         val fixture = SettingsFixture()
         val controller = SandboxHarness(fixture.context, TagsAdapter(fixture.context, hashMapOf())).controller
