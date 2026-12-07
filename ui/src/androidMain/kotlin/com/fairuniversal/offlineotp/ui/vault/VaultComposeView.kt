@@ -396,7 +396,8 @@ class VaultComposeView(
                         }
                     }
                 },
-                onDismiss = { clearEntryEditor() }
+                onDismiss = { clearEntryEditor() },
+                pickerStrings = pickerStrings
             )
         }
         val email = emailEditor

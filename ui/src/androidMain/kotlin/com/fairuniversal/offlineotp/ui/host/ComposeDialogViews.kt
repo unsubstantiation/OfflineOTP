@@ -69,6 +69,7 @@ import com.fairuniversal.offlineotp.ui.vault.PreferencesImportDialog
 import com.fairuniversal.offlineotp.ui.vault.PreferencesImportStrings
 import com.fairuniversal.offlineotp.ui.vault.QrCodeDialog
 import com.fairuniversal.offlineotp.ui.vault.SharedEntryPinDialog
+import com.fairuniversal.offlineotp.ui.vault.SharedThumbnailPickerStrings
 import com.fairuniversal.offlineotp.ui.vault.SharedPasswordImportStrings
 import com.fairuniversal.offlineotp.ui.vault.StorageLocationDialog
 import com.fairuniversal.offlineotp.ui.vault.TagsDialog
@@ -286,6 +287,7 @@ class ThumbnailPickerComposeView(
     private val title: String,
     private val selected: String?,
     private val unchangedLabel: String,
+    private val strings: SharedThumbnailPickerStrings,
     artworkLoader: ((String) -> Bitmap?)? = null,
     private val onSelect: (String?) -> Unit,
     private val onDismiss: () -> Unit
@@ -308,7 +310,8 @@ class ThumbnailPickerComposeView(
                 artwork = artwork,
                 unchangedLabel = unchangedLabel,
                 onSelect = onSelect,
-                onDismiss = onDismiss
+                onDismiss = onDismiss,
+                strings = strings
             )
         }
     }
