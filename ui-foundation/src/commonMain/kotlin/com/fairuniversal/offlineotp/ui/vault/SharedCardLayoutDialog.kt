@@ -1,18 +1,13 @@
 package com.fairuniversal.offlineotp.ui.vault
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.fairuniversal.offlineotp.ui.portable.PortableCardDisplaySelection
@@ -274,68 +269,32 @@ fun SharedCardLayoutDialog(
                 }
             }
             if (hideIssuer != null) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { hideIssuerChecked = !hideIssuerChecked }
-                        .padding(vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Checkbox(
-                        checked = hideIssuerChecked,
-                        onCheckedChange = { hideIssuerChecked = it }
-                    )
-                    Text(text = strings.hideIssuer)
-                }
+                SharedToggleRow(
+                    label = strings.hideIssuer,
+                    checked = hideIssuerChecked,
+                    onCheckedChange = { hideIssuerChecked = it }
+                )
             }
             if (showPreviousToken != null) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { showPreviousChecked = !showPreviousChecked }
-                        .padding(vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Checkbox(
-                        checked = showPreviousChecked,
-                        onCheckedChange = { showPreviousChecked = it }
-                    )
-                    Text(text = strings.showPrevious)
-                }
+                SharedToggleRow(
+                    label = strings.showPrevious,
+                    checked = showPreviousChecked,
+                    onCheckedChange = { showPreviousChecked = it }
+                )
             }
             if (showIndividualCountdowns != null) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { showIndividualChecked = !showIndividualChecked }
-                        .padding(vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Checkbox(
-                        checked = showIndividualChecked,
-                        onCheckedChange = { showIndividualChecked = it }
-                    )
-                    Text(text = strings.individualCountdowns)
-                }
+                SharedToggleRow(
+                    label = strings.individualCountdowns,
+                    checked = showIndividualChecked,
+                    onCheckedChange = { showIndividualChecked = it }
+                )
             }
             if (showThumbnails != null) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { showThumbnailsChecked = !showThumbnailsChecked }
-                        .padding(vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Checkbox(
-                        checked = showThumbnailsChecked,
-                        onCheckedChange = { showThumbnailsChecked = it }
-                    )
-                    Text(text = strings.showThumbnails)
-                }
+                SharedToggleRow(
+                    label = strings.showThumbnails,
+                    checked = showThumbnailsChecked,
+                    onCheckedChange = { showThumbnailsChecked = it }
+                )
             }
             if (thumbnailSizeDp != null && showThumbnailsChecked) {
                 Text(
@@ -358,68 +317,32 @@ fun SharedCardLayoutDialog(
                 }
             }
             if (highlightExpiringTokens != null) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { highlightExpiringChecked = !highlightExpiringChecked }
-                        .padding(vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Checkbox(
-                        checked = highlightExpiringChecked,
-                        onCheckedChange = { highlightExpiringChecked = it }
-                    )
-                    Text(text = strings.highlightExpiring)
-                }
+                SharedToggleRow(
+                    label = strings.highlightExpiring,
+                    checked = highlightExpiringChecked,
+                    onCheckedChange = { highlightExpiringChecked = it }
+                )
             }
             if (hideGlobalTimeout != null) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { hideGlobalTimeoutChecked = !hideGlobalTimeoutChecked }
-                        .padding(vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Checkbox(
-                        checked = hideGlobalTimeoutChecked,
-                        onCheckedChange = { hideGlobalTimeoutChecked = it }
-                    )
-                    Text(text = strings.hideGlobalBar)
-                }
+                SharedToggleRow(
+                    label = strings.hideGlobalBar,
+                    checked = hideGlobalTimeoutChecked,
+                    onCheckedChange = { hideGlobalTimeoutChecked = it }
+                )
             }
             if (focusSearchOnStart != null) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { focusSearchChecked = !focusSearchChecked }
-                        .padding(vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Checkbox(
-                        checked = focusSearchChecked,
-                        onCheckedChange = { focusSearchChecked = it }
-                    )
-                    Text(text = strings.focusSearch)
-                }
+                SharedToggleRow(
+                    label = strings.focusSearch,
+                    checked = focusSearchChecked,
+                    onCheckedChange = { focusSearchChecked = it }
+                )
             }
             if (minimizeOnCopy != null) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { minimizeOnCopyChecked = !minimizeOnCopyChecked }
-                        .padding(vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Checkbox(
-                        checked = minimizeOnCopyChecked,
-                        onCheckedChange = { minimizeOnCopyChecked = it }
-                    )
-                    Text(text = strings.minimizeOnCopy)
-                }
+                SharedToggleRow(
+                    label = strings.minimizeOnCopy,
+                    checked = minimizeOnCopyChecked,
+                    onCheckedChange = { minimizeOnCopyChecked = it }
+                )
             }
             if (busy) Text(text = strings.saving)
         }

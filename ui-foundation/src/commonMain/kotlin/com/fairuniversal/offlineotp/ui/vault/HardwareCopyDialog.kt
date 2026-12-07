@@ -1,9 +1,6 @@
 package com.fairuniversal.offlineotp.ui.vault
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -11,7 +8,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import com.fairuniversal.offlineotp.ui.portable.PortableInputBounds
@@ -69,13 +65,11 @@ fun HardwareCopyDialog(
                 Text(text = labels.getOrNull(selected).orEmpty())
                 Text(text = transportNotice ?: strings.transportNotice)
                 if (confirming && requireTouchLabel != null) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().clickable { requireTouch = !requireTouch },
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Checkbox(checked = requireTouch, onCheckedChange = { requireTouch = it })
-                        Text(text = requireTouchLabel)
-                    }
+                    SharedToggleRow(
+                        label = requireTouchLabel,
+                        checked = requireTouch,
+                        onCheckedChange = { requireTouch = it }
+                    )
                 }
                 if (confirming) OutlinedTextField(value = pin, onValueChange = { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) pin = it },
                     singleLine = true, label = { Text(text = strings.passwordLabel) }, visualTransformation = PasswordVisualTransformation())

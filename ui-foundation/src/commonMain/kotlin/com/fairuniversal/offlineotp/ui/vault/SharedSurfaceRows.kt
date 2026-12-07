@@ -204,6 +204,32 @@ fun SharedSurfaceBody(
     }
 }
 
+/**
+ * A two-state row, drawn by [SharedSurfaceRow] — the same row a settings page's toggles draw.
+ *
+ * Nine dialogs spelled this out for themselves before — a row holding a checkbox and a label — with the
+ * checkbox on the left in most of them and on the right in the page's, an 8 dp gap here and none
+ * there, and 4 dp of vertical padding or 8 or none, per file. One concept, one renderer: the label
+ * on the left, the checkbox on the right, [SurfaceRowMetrics] around it.
+ */
+@Composable
+fun SharedToggleRow(
+    label: String,
+    checked: Boolean,
+    enabled: Boolean = true,
+    detail: String = "",
+    onCheckedChange: (Boolean) -> Unit
+) {
+    SharedSurfaceRow(
+        row = SurfaceRow(
+            key = "", title = label, detail = detail,
+            enabled = enabled, kind = SurfaceRowKind.TOGGLE, checked = checked
+        ),
+        enabled = enabled,
+        onAction = { if (enabled) onCheckedChange(!checked) }
+    )
+}
+
 /** One row of a [SharedSurfaceBody]. Every kind draws here and nowhere else. */
 @Composable
 fun SharedSurfaceRow(

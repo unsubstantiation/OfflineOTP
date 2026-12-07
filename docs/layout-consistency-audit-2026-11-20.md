@@ -1213,6 +1213,37 @@ window (`AboutContent`'s window has to sit inside `if (windowed)`, and the page 
 paints its own background or caps its own width, the wizard's pages carry no inset or scroll of their
 own, and the wizard's gate still reads as it did.
 
+### F33 follow-up — the toggle row had nine implementations
+
+The row renderer's `TOGGLE` kind was the only toggle row in the shared layer, and nine dialogs did not
+use it. Each built the same thing by hand — a `Row` holding a `Checkbox` and a `Text` — and each made
+its own decisions while doing it:
+
+| | checkbox | gap | vertical padding |
+| --- | --- | --- | --- |
+| settings page (`SharedSurfaceRow`) | right | row-owned | `ROW_VERTICAL_PADDING_DP` |
+| `AutoLockDialog` | left | 8 dp | top 8 / bottom 4 |
+| `HideableDialog` | left | 8 dp | top 8 |
+| `TagsDialog`, `SharedCardLayoutDialog` (8×) | left | 8 dp | 4 / 4 |
+| `MultiChoiceSelectionDialog` | left | 8 dp `Spacer` | 4 |
+| `EntryConfirmationDialog` | left | none | none |
+| `HardwareCopyDialog`, `PreferencesExportDialog` | left | none | none |
+| `LinScpExportDialog` (2×) | left | none | none |
+
+Nothing here was a bug in any one file; that is exactly why it survived. A setting reachable from the
+card-layout dialog and from a page looked like two different controls, and a guard reading any single
+file had nothing to complain about — the *inconsistency is between files*.
+
+`SharedToggleRow(label, checked, enabled, detail, onCheckedChange)` is that row, implemented by
+delegating to `SharedSurfaceRow` with `kind = TOGGLE`, so there is one renderer rather than a second
+one beside it: the label takes the space, the checkbox sits on the right, and a press flips it
+(`onAction = { onCheckedChange(!checked) }`, so the click and the box cannot disagree). All nine surfaces
+draw it; the eight hand-built rows in `SharedCardLayoutDialog` are one call each now, and the two
+checkbox lists (`TagsDialog`, `LinScpChoices`) iterate rows instead of composing widgets.
+
+**Guards.** `scripts/tests/test_toggle_row.py`: no Compose file in `ui-foundation` other than the row
+renderer may contain `Checkbox(` — every toggle surface must draw `SharedToggleRow`.
+
 ## What is still inconsistent, and what each step costs (2026-11-20)
 
 Written after F29–F32. Every row below is a place where two builds draw the same feature differently, the shared-code move that removes the difference, and what verifying it needs. Ordered by value per risk: the first three are host edits a device has to confirm; the last is Kotlin-only.
