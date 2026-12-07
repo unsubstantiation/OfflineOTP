@@ -22,7 +22,6 @@ public final class VaultStore: ObservableObject {
     private struct PendingRestore {
         let source: Data
         let format: String?
-        let variant: String
         let ticket: Int64
         let entries: [Entry]
     }
@@ -355,11 +354,11 @@ public final class VaultStore: ObservableObject {
     /// The backup password is intentionally independent of the new vault password; entries replace
     /// nothing because this path is only available before a vault exists.
     public func restoreNewVault(encrypted data: Data, backupPassword: String,
-                                newPassword: String, confirmation: String, format: String? = nil, andOtpVariant: String = "encrypted") -> Bool {
+                                newPassword: String, confirmation: String, format: String? = nil) -> Bool {
         message = nil
         guard !hasVault, !isUnlocked else { message = "A vault already exists here."; return false }
         if let error = PortableNewVaultRestoreInput.shared.validationError(backupPassword: backupPassword,
-                newPassword: newPassword, confirmation: confirmation, format: format ?? "auto", variant: andOtpVariant) {
+                newPassword: newPassword, confirmation: confirmation, format: format ?? "auto") {
             message = error; return false
         }
         let expected = beginUnlockAuthority()
@@ -367,7 +366,7 @@ public final class VaultStore: ObservableObject {
         let ticket = workflow.start(authority: expected, firstRun: true)
         defer { workflow.cancel() }
         do {
-            let document = try format.map { try EncryptedBackup.openSelected(crypto: SharedVaultCrypto.make(), documents: entryDocuments, password: backupPassword, data: data, format: $0, andOtpVariant: andOtpVariant, protocolPolicy: protocolPolicy, interchange: interchange, linScpOpen: SharedLinScp.openDocument) }
+            let document = try format.map { try EncryptedBackup.openSelected(crypto: SharedVaultCrypto.make(), documents: entryDocuments, password: backupPassword, data: data, format: $0, protocolPolicy: protocolPolicy, interchange: interchange, linScpOpen: SharedLinScp.openDocument) }
                 ?? EncryptedBackup.open(crypto: SharedVaultCrypto.make(), documents: entryDocuments, password: backupPassword, data: data, protocolPolicy: protocolPolicy, interchange: interchange, linScpOpen: SharedLinScp.openDocument)
             let restored = try entryDocuments.decode(document)
             guard workflow.decoded(ticket: ticket, authority: Int64(generation), permitted: !hasVault && !isUnlocked,
@@ -1441,13 +1440,13 @@ public final class VaultStore: ObservableObject {
     }
 
     /// Previews the entry count of a password-encrypted backup without mutating the vault.
-    public func previewEncryptedBackupCount(encrypted data: Data, password: String, format: String? = nil, andOtpVariant: String = "encrypted") -> Int? {
+    public func previewEncryptedBackupCount(encrypted data: Data, password: String, format: String? = nil) -> Int? {
         cancelPendingRestore()
         guard isUnlocked else { return nil }
         let ticket = restoreWorkflow.start(authority: Int64(generation), firstRun: false)
         defer { if pendingRestore == nil { restoreWorkflow.cancel() } }
         do {
-            let document = try format.map { try EncryptedBackup.openSelected(crypto: SharedVaultCrypto.make(), documents: entryDocuments, password: password, data: data, format: $0, andOtpVariant: andOtpVariant, protocolPolicy: protocolPolicy, interchange: interchange, linScpOpen: SharedLinScp.openDocument) }
+            let document = try format.map { try EncryptedBackup.openSelected(crypto: SharedVaultCrypto.make(), documents: entryDocuments, password: password, data: data, format: $0, protocolPolicy: protocolPolicy, interchange: interchange, linScpOpen: SharedLinScp.openDocument) }
                 ?? EncryptedBackup.open(crypto: SharedVaultCrypto.make(), documents: entryDocuments, password: password, data: data, protocolPolicy: protocolPolicy, interchange: interchange, linScpOpen: SharedLinScp.openDocument)
             let decoded = try entryDocuments.decode(document)
             guard restoreWorkflow.decoded(ticket: ticket, authority: Int64(generation), permitted: isUnlocked,
@@ -1455,7 +1454,7 @@ public final class VaultStore: ObservableObject {
                 message = decoded.isEmpty ? BackupWording.emptyBackup : BackupWording.duplicateBackup
                 return nil
             }
-            pendingRestore = PendingRestore(source: data, format: format, variant: andOtpVariant, ticket: ticket, entries: decoded)
+            pendingRestore = PendingRestore(source: data, format: format, ticket: ticket, entries: decoded)
             return decoded.count
         } catch VaultCryptoError.authenticationFailed {
             message = BackupWording.wrongPassword
@@ -1477,9 +1476,8 @@ public final class VaultStore: ObservableObject {
     /// Restores a password-encrypted backup, merging or replacing. Returns the plan, or nil with a
     /// sentence in `message`. Requires the matching validated preview; confirmation never decrypts
     /// or retains a password.
-    public func restore(encrypted data: Data, replace: Bool, format: String? = nil, andOtpVariant: String = "encrypted") -> RestorePlan? {
+    public func restore(encrypted data: Data, replace: Bool, format: String? = nil) -> RestorePlan? {
         guard let pending = pendingRestore, pending.source == data, pending.format == format,
-              pending.variant == andOtpVariant,
               restoreWorkflow.confirm(ticket: pending.ticket, authority: Int64(generation), permitted: isUnlocked, replace: replace) else {
             cancelPendingRestore(); message = "Open and preview this backup again before restoring."; return nil
         }

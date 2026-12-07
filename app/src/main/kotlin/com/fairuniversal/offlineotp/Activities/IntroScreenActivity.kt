@@ -186,10 +186,10 @@ open class IntroScreenActivity : ThemedActivity() {
                     readFirstRunBackup(uri, password)
                 }
             },
-            onDecodeSelected = { password, format, variant ->
+            onDecodeSelected = { password, format ->
                 if (firstRunPasswordDialog === view && !isFinishing() && !isDestroyed()) {
                     firstRunPasswordDialog = null; view.dismiss()
-                    readFirstRunBackup(uri, password, format, variant)
+                    readFirstRunBackup(uri, password, format)
                 }
             },
             onDismiss = {
@@ -204,8 +204,8 @@ open class IntroScreenActivity : ThemedActivity() {
         view.show()
     }
 
-    private fun readFirstRunBackup(uri: Uri, backupPassword: String, format: String? = null, variant: String = "encrypted") {
-        val task = FirstRunBackupRestoreTask(this, uri, backupPassword, format, variant)
+    private fun readFirstRunBackup(uri: Uri, backupPassword: String, format: String? = null) {
+        val task = FirstRunBackupRestoreTask(this, uri, backupPassword, format)
         firstRunRestoreTask = task
         showRestoreProgress()
         task.setOutcomeCallback { outcome ->

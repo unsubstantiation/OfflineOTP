@@ -43,9 +43,9 @@ class PortableVaultProtocolTest {
         for (size in 0 until 40) assertNull(policy.vaultHeader(header.copyOf(size), 70).header)
         header[8] = 127
         assertTrue(policy.isVault(header)); assertNull(policy.vaultHeader(header, 70).header)
-        assertEquals(BackupRoute.VAULT_COPY, policy.select(header, 70, "auto", "").route)
-        assertNull(policy.select(header, 70, "offlineotp", "").route)
-        assertNull(policy.select(header, 70, "andotp", "pre063").route)
+        assertEquals(BackupRoute.VAULT_COPY, policy.select(header, 70, "auto").route)
+        assertNull(policy.select(header, 70, "offlineotp").route)
+        assertNull(policy.select(header, 70, "andotp").route)
     }
     @Test fun deterministicArbitraryHeadersNeverThrowOrRequestUnboundedResources() {
         var state = 1234567
@@ -58,7 +58,7 @@ class PortableVaultProtocolTest {
                 result.header?.let { assertTrue(it.iterations in 1..KdfPolicy.MAX_VAULT_PBKDF2) }
             }
             listOf("auto", "vault-copy", "offlineotp", "andotp", "bad").forEach { format ->
-                val result = policy.select(input, size, format, "encrypted")
+                val result = policy.select(input, size, format)
                 assertTrue((result.route == null) != (result.failure == null))
             }
         }

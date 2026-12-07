@@ -66,9 +66,6 @@ fun SharedUnlockScreen(
     hint: String? = null,
     onHardwareUnlock: (() -> Unit)? = null,
     quickUnlockLabel: String? = null,
-    creating: Boolean = false,
-    onCreate: (String, String) -> Unit = { _, _ -> },
-    onRestore: (() -> Unit)? = null,
     onSecurityKeyUnlock: (() -> Unit)? = null,
     title: String = strings.appTitle,
     message: String? = null,
@@ -77,13 +74,12 @@ fun SharedUnlockScreen(
     onBiometric: (() -> Unit)? = null,
     biometricLabel: String? = null
 ) {
-    var password by remember(creating) { mutableStateOf("") }
-    var confirmation by remember(creating) { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
     val hostField = credentialInput
     val canSubmit = if (hostField != null) {
         !busy && hostCanSubmit
     } else {
-        !busy && password.isNotEmpty() && (!creating || confirmation == password)
+        !busy && password.isNotEmpty()
     }
     val submitPassword = {
         if (canSubmit) {
@@ -92,10 +88,8 @@ fun SharedUnlockScreen(
                 onSubmit("")
             } else {
                 val submitted = password
-                val confirmed = confirmation
                 password = ""
-                confirmation = ""
-                if (creating) onCreate(submitted, confirmed) else onSubmit(submitted)
+                onSubmit(submitted)
             }
         }
     }
@@ -136,25 +130,6 @@ fun SharedUnlockScreen(
                 visualTransformation = PasswordVisualTransformation(),
                 shape = RoundedCornerShape(12.dp)
             )
-            if (creating && hostField == null) {
-                Text(text = strings.createNote,
-                    style = ForestType.body, color = ForestPalette.textSecondary)
-                OutlinedTextField(
-                    value = confirmation,
-                    onValueChange = { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) confirmation = it },
-                    enabled = !busy,
-                    modifier = Modifier.fillMaxWidth().onPreviewKeyEvent { event ->
-                        if (event.key == Key.Enter || event.key == Key.NumPadEnter) {
-                            if (event.type == KeyEventType.KeyUp) submitPassword()
-                            true
-                        } else false
-                    },
-                    singleLine = true,
-                    label = { Text(text = strings.confirmPassword) },
-                    visualTransformation = PasswordVisualTransformation(),
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = { submitPassword() }))
-            }
             if (error != null) {
                 com.fairuniversal.offlineotp.ui.vault.SharedStatusMessage(error)
             }
@@ -167,27 +142,21 @@ fun SharedUnlockScreen(
                 enabled = canSubmit,
                 onClick = submitPassword
             ) {
-                Text(text = if (busy) strings.unlocking else if (creating) strings.createAction else strings.unlockAction)
+                Text(text = if (busy) strings.unlocking else strings.unlockAction)
             }
-            if (onRestore != null) Button(
-                modifier = Modifier.fillMaxWidth(),
-                colors = buttonColors,
-                enabled = !busy,
-                onClick = { password = ""; confirmation = ""; onRestore() }
-            ) { Text(text = strings.restoreAction) }
-            if (!creating && onSecurityKeyUnlock != null) Button(
+            if (onSecurityKeyUnlock != null) Button(
                 modifier = Modifier.fillMaxWidth(), colors = buttonColors, enabled = !busy,
-                onClick = { password = ""; confirmation = ""; onSecurityKeyUnlock() }
+                onClick = { password = ""; onSecurityKeyUnlock() }
             ) { Text(text = strings.securityKeyUnlockAction) }
-            if (!creating && onBiometric != null && biometricLabel != null) Button(
+            if (onBiometric != null && biometricLabel != null) Button(
                 modifier = Modifier.fillMaxWidth(), colors = buttonColors, enabled = !busy,
-                onClick = { password = ""; confirmation = ""; onBiometric() }
+                onClick = { password = ""; onBiometric() }
             ) { Text(text = biometricLabel) }
-            if (!creating && onHardwareUnlock != null) Button(
+            if (onHardwareUnlock != null) Button(
                 modifier = Modifier.fillMaxWidth(),
                 colors = buttonColors,
                 enabled = !busy,
-                onClick = { password = ""; confirmation = ""; onHardwareUnlock() }
+                onClick = { password = ""; onHardwareUnlock() }
             ) {
                 Text(text = quickUnlockLabel ?: strings.quickUnlock)
             }

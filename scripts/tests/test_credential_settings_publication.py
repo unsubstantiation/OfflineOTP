@@ -120,13 +120,19 @@ class CredentialSettingsPublicationTest(unittest.TestCase):
         kotlin = (ROOT / 'shared-domain/src/desktopTest/kotlin/com/fairuniversal/offlineotp/domain/VaultCryptoEngineTest.kt').read_text()
         self.assertIn('deterministicBackupGoldenBytesAreVerifiedInKotlinWithoutNativeWriterApis', kotlin)
 
-    def test_pre063_backup_deletes_native_hash_and_decrypt_sequence(self):
+    def test_the_retired_pre063_opener_is_deleted_from_every_layer(self):
         source = (ROOT / 'ios/Sources/OfflineOTPKit/EncryptedBackup.swift').read_text()
-        self.assertIn('crypto.openPre063Backup(password: password, bytes: data)', source)
+        self.assertNotIn('openPre063', source)
         self.assertNotIn('crypto.sha256(', source)
         self.assertNotIn('var key', source)
+        kit = (ROOT / 'ios/Sources/OfflineOTPKit/VaultCrypto.swift').read_text()
+        self.assertNotIn('openPre063Backup', kit)
+        self.assertNotIn('openPre063Backup', (ROOT / 'ios/App/Sources/SharedVaultCrypto.swift').read_text())
         native = (ROOT / 'shared-domain/src/iosMain/kotlin/com/fairuniversal/offlineotp/domain/IosVaultCrypto.kt').read_text()
-        self.assertIn('backupOpen.openPre063(password, bytes)', native)
+        self.assertNotIn('openPre063', native)
+        opener = (ROOT / 'shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/BackupPasswordOpen.kt').read_text()
+        self.assertNotIn('openPre063', opener)
+        self.assertNotIn('MessageDigest', opener)
 
     def test_save_candidate_construction_is_not_native(self):
         source = (ROOT / 'ios/Sources/OfflineOTPKit/PasswordVault.swift').read_text()

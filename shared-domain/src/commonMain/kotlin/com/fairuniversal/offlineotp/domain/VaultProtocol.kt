@@ -4,14 +4,17 @@ package com.fairuniversal.offlineotp.domain
 enum class ProtocolFailure { SIZE, FORMAT, VERSION, PARAMETERS }
 enum class ProtocolKdf { ARGON2ID, PBKDF2_SHA1 }
 /**
- * What a route is: the vault container, this app's own portable backup (`OOTP`, Argon2id), one of the
- * three andOTP shapes, an unencrypted JSON document, or a LinSCP vault.
+ * What a route is: the vault container, this app's own portable backup (`OOTP`, Argon2id), the only
+ * andOTP shape this app reads (0.6.3+ encrypted), or a LinSCP vault.
  *
  * There is no "older OfflineOTP backup" route. The legacy PBKDF2-HMAC-SHA1 `OOTP` export that older
  * OfflineOTP versions wrote is a dead format here — it was never distinguishable from an andOTP 0.6.3+
  * encrypted backup, so it is read only through that route, and only when the bytes really are PBKDF2.
+ *
+ * The unencrypted and pre-0.6.3 andOTP files are not routes at all: neither shape is supported, so
+ * there is nothing to select, offer or keep a reader for.
  */
-enum class BackupRoute { VAULT_COPY, PORTABLE, ANDOTP_PBKDF2, ANDOTP_PRE063, PLAIN, LINSCP }
+enum class BackupRoute { VAULT_COPY, PORTABLE, ANDOTP_PBKDF2, LINSCP }
 
 /** Copies at both boundaries; contains public recovery metadata, never key material. */
 class ProtocolHeader internal constructor(
@@ -102,9 +105,8 @@ class VaultProtocol {
     }
     /** Explicit selection never falls back after parse/authentication failure, and a selection that
      * names a KDF refuses the other one at the framing step. `auto` reads both `OOTP` KDFs because the
-     * framing carries the KDF but not the author; pre063 is NEVER auto-detected. Entry validation is the
-     * next layer. */
-    fun select(prefix: ByteArray, totalBytes: Int, format: String, variant: String): ProtocolRouteResult {
+     * framing carries the KDF but not the author. Entry validation is the next layer. */
+    fun select(prefix: ByteArray, totalBytes: Int, format: String): ProtocolRouteResult {
         fun route(value: BackupRoute) = ProtocolRouteResult(value, null)
         fun fail(error: ProtocolFailure) = ProtocolRouteResult(null, error)
         if (totalBytes !in 1..MAX_DOCUMENT_BYTES) return fail(ProtocolFailure.SIZE)
@@ -133,15 +135,10 @@ class VaultProtocol {
             return if (header.kdf == ProtocolKdf.ARGON2ID) route(BackupRoute.PORTABLE) else fail(ProtocolFailure.FORMAT)
         }
         if (vault || linscp) return fail(ProtocolFailure.FORMAT)
-        if (format == "andotp" && variant == "encrypted") {
+        if (format == "andotp") {
             val parsed = backupHeader(prefix, totalBytes)
             val header = parsed.header ?: return fail(parsed.failure!!)
             return if (header.kdf == ProtocolKdf.PBKDF2_SHA1) route(BackupRoute.ANDOTP_PBKDF2) else fail(ProtocolFailure.FORMAT)
-        }
-        if (format == "andotp") return when (variant) {
-            "plain" -> route(BackupRoute.PLAIN)
-            "pre063" -> if (totalBytes > 28 && !isBackup(prefix)) route(BackupRoute.ANDOTP_PRE063) else fail(ProtocolFailure.FORMAT)
-            else -> fail(ProtocolFailure.FORMAT)
         }
         return fail(ProtocolFailure.FORMAT)
     }

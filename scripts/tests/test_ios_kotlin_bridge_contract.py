@@ -26,7 +26,6 @@ IOS_DOMAIN = ROOT / "shared-domain/src/iosMain/kotlin/com/fairuniversal/offlineo
 # are deliberate vocabulary: the Swift side names the effect, Kotlin names the primitive.
 CRYPTO_BRIDGE = {
     "sealFreshBackup": "sealFreshBackup",
-    "openPre063Backup": "openPre063Backup",
     "openBackupPassword": "openBackupPassword",
     "openContainer": "openContainer",
     "sealContainer": "sealContainer",

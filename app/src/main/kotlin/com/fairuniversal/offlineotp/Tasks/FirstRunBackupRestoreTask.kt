@@ -13,7 +13,7 @@ import java.util.ArrayList
 
 /** Decrypts and validates a portable backup before the first vault is created. */
 class FirstRunBackupRestoreTask @JvmOverloads constructor(context: Context, private val uri: Uri, backupPassword: String,
-                                private val format: String? = null, private val andOtpVariant: String = "encrypted") :
+                                private val format: String? = null) :
     UiBasedBackgroundTask<FirstRunBackupRestoreTask.Result>(Result(null)) {
 
     private val applicationContext: Context = context.getApplicationContext()
@@ -33,7 +33,7 @@ class FirstRunBackupRestoreTask @JvmOverloads constructor(context: Context, priv
             bytes = StorageAccessHelper.loadFile(applicationContext, uri)
             if (isCanceled()) return Result(null)
             val document = if (format == null) EncryptedBackupCodec.open(secret, bytes)
-                else EncryptedBackupCodec.openSelected(secret, bytes, format, andOtpVariant)
+                else EncryptedBackupCodec.openSelected(secret, bytes, format)
             entries = DatabaseHelper.stringToEntries(document)
             if (!workflow.decoded(ticket, VaultSession.generation(), !isCanceled(), entries.size, entries.toHashSet().size == entries.size)) {
                 destroy(entries); entries = null

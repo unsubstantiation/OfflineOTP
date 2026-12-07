@@ -14,7 +14,7 @@ import com.fairuniversal.offlineotp.ui.portable.PortableInputBounds
 @Composable
 fun EncryptedRestoreDialog(inputKey: Any, busy: Boolean, count: Int?, failed: Boolean,
                            onDecode: (String) -> Unit, onConfirm: (Boolean) -> Unit, onDismiss: () -> Unit,
-                           onDecodeSelected: ((String, String, String) -> Unit)? = null,
+                           onDecodeSelected: ((String, String) -> Unit)? = null,
                            errorText: String? = null,
                            decodeDescription: String? = null,
                            strings: BackupDialogStrings = BackupDialogStrings()) {
@@ -45,7 +45,7 @@ fun EncryptedRestoreDialog(inputKey: Any, busy: Boolean, count: Int?, failed: Bo
         confirmButton = { ForestTextAction(text = if (count == null) strings.openBackup else if (replace) strings.replaceAllEntries else strings.mergeEntries,
             enabled = !busy && (count != null || password.isNotEmpty()), onClick = {
                 if (count != null) onConfirm(replace)
-                else { val text = password; password = ""; if (onDecodeSelected != null) onDecodeSelected(text, format, ENCRYPTED_ANDOTP) else onDecode(text) }
+                else { val text = password; password = ""; if (onDecodeSelected != null) onDecodeSelected(text, format) else onDecode(text) }
             }) },
         dismissButton = { ForestTextAction(text = strings.cancel, onClick = { dismiss() }) })
 }
@@ -58,9 +58,9 @@ fun EncryptedRestoreDialog(inputKey: Any, busy: Boolean, count: Int?, failed: Bo
  * OfflineOTP versions wrote is not a source any more — it reads only as the andOTP 0.6.3+ backup whose
  * wire format it shares.
  *
- * The andOTP family has exactly one supported encoding: the 0.6.3+ encrypted backup. The unencrypted
- * and pre-0.6.3 encodings are unsupported, so they are not offered — an option a user can pick is a
- * promise the app keeps, and these two were never kept.
+ * The andOTP family has exactly one supported shape: the 0.6.3+ encrypted backup. The unencrypted and
+ * pre-0.6.3 files are not supported anywhere in this app, so they are not offered and the picker has
+ * no encoding list — an option a user can pick is a promise the app keeps, and those two were never kept.
  */
 @Composable
 fun FullBackupFormatSelection(format: String, busy: Boolean,
@@ -73,10 +73,4 @@ fun FullBackupFormatSelection(format: String, busy: Boolean,
     }
 }
 
-/**
- * The only andOTP encoding this app reads: the 0.6.3+ encrypted backup.
- *
- * The host's decode callback still takes a variant because the codec names it on the wire; there is
- * nothing left to choose, so every selection carries this one.
- */
-const val ENCRYPTED_ANDOTP = "encrypted"
+

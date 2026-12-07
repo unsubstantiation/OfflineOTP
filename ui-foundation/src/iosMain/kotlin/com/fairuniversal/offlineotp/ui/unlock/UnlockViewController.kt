@@ -70,10 +70,9 @@ class UnlockPresentation {
                         onFinish = {})
                     else SharedUnlockScreen(strings, onSubmit = { password ->
                         if (active && !busy) actions.unlock(password)
-                    }, busy = busy, error = error, hint = hint, creating = false,
+                    }, busy = busy, error = error, hint = hint,
                         quickUnlockLabel = quickUnlockLabel ?: "",
                         onSecurityKeyUnlock = if (!hardwareAvailable) null else ({ if (active && !busy) actions.hardwareUnlock() }),
-                        onRestore = null,
                         onHardwareUnlock = if (quickUnlockLabel == null) null else ({
                             if (active && !busy) actions.quickUnlock()
                         }))

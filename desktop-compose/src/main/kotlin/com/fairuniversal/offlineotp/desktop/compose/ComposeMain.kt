@@ -396,7 +396,7 @@ private fun DesktopUnlockContent(controller: VaultController, location: DesktopS
             catch (_: Exception) { restoreError = "The backup file could not be selected." }
         },
         onRestore = { _, _, _ -> },
-        onRestoreSelected = { backupPassword, newPassword, confirmation, format, variant ->
+        onRestoreSelected = { backupPassword, newPassword, confirmation, format ->
             val source = restoreFile
             if (source == null || !storageAvailable() || controller.isInitialized()) {
                 restoreError = "Select a backup in an empty vault folder and try again."
@@ -413,7 +413,7 @@ private fun DesktopUnlockContent(controller: VaultController, location: DesktopS
                             val bytes = source.inputStream().use {
                                 BoundedInputReader.read(it, BoundedInputReader.MAX_DOCUMENT_BYTES)
                             }
-                            val document = try { EncryptedBackupCodec.openSelected(backupPassword, bytes, format, variant) }
+                            val document = try { EncryptedBackupCodec.openSelected(backupPassword, bytes, format) }
                                 finally { bytes.fill(0) }
                             imported = VaultJson.stringToEntries(document)
                             check(workflow.decoded(ticket, 0, restoreActive.get(), imported!!.size, imported!!.toHashSet().size == imported!!.size))
@@ -1452,7 +1452,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
     if (restoreRequest != null) EncryptedRestoreDialog(inputKey = restoreRequest,
         busy = restoreRequest.busy, count = restoreRequest.count, failed = restoreRequest.failed,
         onDecode = { password -> restorer.submit(restoreRequest, password, lifetime::checkActive) },
-        onDecodeSelected = { password, format, variant -> restorer.submitSelected(restoreRequest, password, format, variant, lifetime::checkActive) },
+        onDecodeSelected = { password, format -> restorer.submitSelected(restoreRequest, password, format, lifetime::checkActive) },
         onConfirm = { replace ->
             if (restorer.confirm(restoreRequest, replace, lifetime::checkActive)) {
                 presenter.syncRevealedIds(vault.entries().filter { it.areDetailsVisible() }.map { it.getListId() }.toSet())

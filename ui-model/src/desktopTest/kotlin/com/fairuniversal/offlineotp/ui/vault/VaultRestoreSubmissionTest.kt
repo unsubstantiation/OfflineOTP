@@ -9,7 +9,7 @@ import org.junit.Test
 class VaultRestoreSubmissionTest {
     private fun controller() = PortableVaultController().also {
         it.open("restore", 71, false)
-        it.replaceDraft(mapOf("password" to "backup-secret", "restoreFormat" to "vault-copy", "andOtpVariant" to "encrypted"))
+        it.replaceDraft(mapOf("password" to "backup-secret", "restoreFormat" to "vault-copy"))
     }
     private fun preview(controller: PortableVaultController) {
         val request = checkNotNull(controller.beginRestorePreview(true, 71, true))
@@ -35,18 +35,17 @@ class VaultRestoreSubmissionTest {
     }
 
     @Test fun formatAndPasswordAdmissionNeverRetainsRejectedCredentials() {
-        for (values in listOf(mapOf("restoreFormat" to "guess"), mapOf("andOtpVariant" to "plain"),
-            mapOf("restoreFormat" to "andotp", "andOtpVariant" to "guess"), mapOf("password" to ""),
-            mapOf("password" to "x".repeat(1025)))) {
+        for (values in listOf(mapOf("restoreFormat" to "guess"), mapOf("restoreFormat" to "pre063"),
+            mapOf("restoreFormat" to "andotp", "password" to ""), mapOf("password" to "x".repeat(1025)))) {
             val controller = controller()
             controller.replaceDraft(controller.draftSnapshot() + values)
             assertEquals(null, controller.beginRestorePreview(true, 71, true))
             assertFalse(controller.draftSnapshot().containsKey("password"))
         }
-        for (variant in listOf("plain", "pre063", "encrypted")) {
+        // An encoding field is no longer accepted: the source is the whole choice.
+        for (format in listOf("vault-copy", "andotp", "auto")) {
             val controller = controller()
-            controller.replaceDraft(mapOf("restoreFormat" to "andotp", "andOtpVariant" to variant,
-                "password" to if (variant == "plain") "" else "backup-secret"))
+            controller.replaceDraft(mapOf("restoreFormat" to format, "password" to "backup-secret"))
             assertTrue(controller.beginRestorePreview(true, 71, true) != null)
         }
         assertEquals(null, controller().beginRestorePreview(false, 71, true))
@@ -55,7 +54,7 @@ class VaultRestoreSubmissionTest {
     }
 
     @Test fun confirmationRequiresNativePreviewAndChangingDecodeInputsInvalidatesIt() {
-        for (field in listOf("password", "restoreFormat", "andOtpVariant")) {
+        for (field in listOf("password", "restoreFormat")) {
             val controller = controller()
             preview(controller)
             val change = controller.change(field, if (field == "password") "retry-secret" else "andotp", true, false)

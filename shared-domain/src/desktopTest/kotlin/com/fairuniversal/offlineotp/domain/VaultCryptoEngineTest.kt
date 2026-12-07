@@ -279,41 +279,17 @@ class VaultCryptoEngineTest {
             assertEquals(2, entropy)
         } finally { result.fill(0); plain.fill(0) }
     }
-    @Test fun explicitPre063BackupMatchesIndependentVectorAndNeverBecomesAutomaticFallback() {
+    @Test fun retiredAndOtpShapesAreNotOpenableByAnyEntryPoint() {
         val root = EntryJsonText.parse(Files.readString(Paths.get("desktop/src/test/resources/golden/full-backup-restore.json"))) as EntryObject
-        val vector = (root["vectors"] as EntryArray).values.map { it as EntryObject }.first { (it["variant"] as EntryText).value == "pre063" }
-        fun text(name: String) = (vector[name] as EntryText).value
-        val bytes = hex(text("dataHex")); val before = bytes.copyOf()
+        val retired = (root["retired"] as EntryArray).values.map { it as EntryObject }
+        assertTrue(retired.size >= 2)
         val owner = BackupPasswordOpen(engine)
-        val opened = owner.openPre063(text("password"), bytes)
-        kotlin.test.assertNull(opened.failure)
-        assertContentEquals(text("plaintext").encodeToByteArray(), opened.bytes())
-        val copy = kotlin.test.assertNotNull(opened.bytes()); copy.fill(0)
-        assertContentEquals(text("plaintext").encodeToByteArray(), opened.bytes())
-        opened.destroy(); opened.destroy(); kotlin.test.assertNull(opened.bytes()); assertContentEquals(before, bytes)
-        assertTrue(owner.open(text("password"), bytes).failure != null)
-        val wrong = owner.openPre063("wrong-password", bytes)
-        assertEquals(BackupPasswordOpenFailure.AUTHENTICATION, wrong.failure); kotlin.test.assertNull(wrong.bytes())
-        for (offset in listOf(0, 12, bytes.lastIndex)) {
-            val changed = bytes.copyOf().also { it[offset] = (it[offset].toInt() xor 1).toByte() }
-            val rejected = owner.openPre063(text("password"), changed)
-            assertTrue(rejected.failure != null); kotlin.test.assertNull(rejected.bytes())
+        for (vector in retired) {
+            val bytes = hex((vector["dataHex"] as EntryText).value)
+            val password = (vector["password"] as EntryText).value
+            assertTrue(owner.open(password, bytes).failure != null)
+            assertTrue(bytes.isNotEmpty())
         }
-    }
-    @Test fun pre063RejectsModernFormatsBeforeHashingAndClearsPasswordAndKeyAfterCryptoFailure() {
-        var calls = 0; var passwordBytes = byteArrayOf(); val rawKey = ByteArray(32) { 5 }
-        val owner = BackupPasswordOpen(VaultCryptoEngine(object : VaultCryptoPrimitives by JcaVaultCrypto() {
-            override fun sha256(input: ByteArray): ByteArray { calls++; passwordBytes = input; return rawKey }
-            override fun open(key: ByteArray, nonce: ByteArray, ciphertext: ByteArray, aad: ByteArray): ByteArray = error("Uncertain authentication")
-        }))
-        val modern = kotlin.test.assertNotNull(VaultProtocol().makeBackupHeader(ByteArray(16), 32, 1, 1).header).bytes() + ByteArray(28)
-        assertEquals(BackupPasswordOpenFailure.PARAMETERS, owner.openPre063("password", modern).failure)
-        assertEquals(BackupPasswordOpenFailure.PARAMETERS, owner.openPre063("password", ByteArray(28)).failure)
-        assertEquals(BackupPasswordOpenFailure.PASSWORD, owner.openPre063("", ByteArray(29)).failure)
-        assertEquals(0, calls)
-        val failed = owner.openPre063("password", ByteArray(29))
-        assertEquals(BackupPasswordOpenFailure.AUTHENTICATION, failed.failure); kotlin.test.assertNull(failed.bytes())
-        assertEquals(1, calls); assertTrue(rawKey.all { it == 0.toByte() }); assertTrue(passwordBytes.all { it == 0.toByte() })
     }
     @Test fun wholeCredentialOperationsUseRealArgonAndAuthenticatePublishedSettings() {
         class Bytes : PersistenceByteStore {

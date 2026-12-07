@@ -302,7 +302,7 @@ final class RestoreCoordinator: NSObject, NewVaultRestoreActions {
         }
         let saved = store.restoreNewVault(encrypted: data, backupPassword: credentials.backupPassword,
             newPassword: credentials.vaultPassword, confirmation: credentials.vaultPassword,
-            format: request.format, andOtpVariant: request.variant)
+            format: request.format)
         return PortableNewVaultRestoreResult(saved: saved, recoveryRequired: !saved && store.hasVault, safeError: store.message)
     }
 

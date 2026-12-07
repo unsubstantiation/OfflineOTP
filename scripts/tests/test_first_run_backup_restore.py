@@ -97,15 +97,15 @@ class FirstRunBackupRestoreTest(unittest.TestCase):
         result = intro.split("private fun handleTaskResult", 1)[1].split("internal fun finishSetup", 1)[0]
         self.assertIn("setupGeneration = result.generation", result)
 
-    def test_the_restore_dialogs_offer_only_supported_encodings(self):
-        """andOTP's unencrypted and pre-0.6.3 encodings are unsupported, so they are not options."""
+    def test_the_restore_dialogs_offer_only_a_source_and_never_an_encoding(self):
+        """andOTP's unencrypted and pre-0.6.3 encodings have no route, so they are not options."""
         dialog = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/"
                           "EncryptedRestoreDialog.kt").read_text()
         picker = dialog.split("fun FullBackupFormatSelection(", 1)[1]
         for retired in ("\"plain\"", "\"pre063\"", "encodingPlain", "encodingPre063",
-                        "plainWarning", "pre063Warning", "andOtpEncodingTitle"):
+                        "plainWarning", "pre063Warning", "andOtpEncodingTitle", "ENCRYPTED_ANDOTP"):
             self.assertNotIn(retired, picker)
-        self.assertIn('const val ENCRYPTED_ANDOTP = "encrypted"', dialog)
+            self.assertNotIn(retired, dialog)
         first_run = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/unlock/"
                              "NewVaultRestoreDialog.kt").read_text()
         for retired in ('"plain"', '"pre063"', "variant"):

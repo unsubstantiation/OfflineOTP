@@ -37,21 +37,6 @@ class BackupPasswordOpen(private val crypto: VaultCryptoEngine) {
         } catch (_: Exception) { failed(BackupPasswordOpenFailure.AUTHENTICATION) }
         finally { salt.fill(0); key?.fill(0); encrypted?.fill(0) }
     }
-    /** Historical andOTP format is opt-in only; never called by open or auto detection. */
-    fun openPre063(password: String, bytes: ByteArray): BackupPasswordOpenResult {
-        if (password.length !in 1..EntryMetadata.MAX_TEXT_CHARS) return failed(BackupPasswordOpenFailure.PASSWORD)
-        if (bytes.size > VaultProtocol.MAX_DOCUMENT_BYTES) return failed(BackupPasswordOpenFailure.TOO_LARGE)
-        if (protocol.select(bytes, bytes.size, "andotp", "pre063").route != BackupRoute.ANDOTP_PRE063)
-            return failed(BackupPasswordOpenFailure.PARAMETERS)
-        val passwordBytes = try { password.encodeToByteArray(throwOnInvalidSequence = true) }
-            catch (_: Exception) { return failed(BackupPasswordOpenFailure.PASSWORD) }
-        var key: ByteArray? = null
-        return try {
-            key = crypto.sha256(passwordBytes)
-            BackupPasswordOpenResult(crypto.open(bytes, key, byteArrayOf()), null)
-        } catch (_: Exception) { failed(BackupPasswordOpenFailure.AUTHENTICATION) }
-        finally { passwordBytes.fill(0); key?.fill(0) }
-    }
     private fun failed(failure: BackupPasswordOpenFailure) = BackupPasswordOpenResult(null, failure)
     override fun toString() = "BackupPasswordOpen(redacted)"
 }

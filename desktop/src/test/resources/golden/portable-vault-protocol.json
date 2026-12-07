@@ -510,63 +510,34 @@
       "prefixHex": "4f5450564c540d0a01010100000000200000000100000001000102030405060708090a0b0c0d0e0f",
       "totalBytes": 70,
       "format": "auto",
-      "variant": "",
       "route": "VAULT_COPY"
     },
     {
-      "name": "vault-vault-copy-",
+      "name": "vault-vault-copy",
       "prefixHex": "4f5450564c540d0a01010100000000200000000100000001000102030405060708090a0b0c0d0e0f",
       "totalBytes": 70,
       "format": "vault-copy",
-      "variant": "",
       "route": "VAULT_COPY"
     },
     {
-      "name": "vault-offlineotp-",
+      "name": "vault-offlineotp",
       "prefixHex": "4f5450564c540d0a01010100000000200000000100000001000102030405060708090a0b0c0d0e0f",
       "totalBytes": 70,
       "format": "offlineotp",
-      "variant": "",
       "route": null
     },
     {
-      "name": "vault-andotp-encrypted",
+      "name": "vault-andotp",
       "prefixHex": "4f5450564c540d0a01010100000000200000000100000001000102030405060708090a0b0c0d0e0f",
       "totalBytes": 70,
       "format": "andotp",
-      "variant": "encrypted",
       "route": null
     },
     {
-      "name": "vault-andotp-plain",
-      "prefixHex": "4f5450564c540d0a01010100000000200000000100000001000102030405060708090a0b0c0d0e0f",
-      "totalBytes": 70,
-      "format": "andotp",
-      "variant": "plain",
-      "route": null
-    },
-    {
-      "name": "vault-andotp-pre063",
-      "prefixHex": "4f5450564c540d0a01010100000000200000000100000001000102030405060708090a0b0c0d0e0f",
-      "totalBytes": 70,
-      "format": "andotp",
-      "variant": "pre063",
-      "route": null
-    },
-    {
-      "name": "vault-andotp-bad",
-      "prefixHex": "4f5450564c540d0a01010100000000200000000100000001000102030405060708090a0b0c0d0e0f",
-      "totalBytes": 70,
-      "format": "andotp",
-      "variant": "bad",
-      "route": null
-    },
-    {
-      "name": "vault-bad-",
+      "name": "vault-bad",
       "prefixHex": "4f5450564c540d0a01010100000000200000000100000001000102030405060708090a0b0c0d0e0f",
       "totalBytes": 70,
       "format": "bad",
-      "variant": "",
       "route": null
     },
     {
@@ -574,63 +545,34 @@
       "prefixHex": "4f4f545001000000200000000101000102030405060708090a0b0c0d0e0f",
       "totalBytes": 60,
       "format": "auto",
-      "variant": "",
       "route": "PORTABLE"
     },
     {
-      "name": "argon-vault-copy-",
+      "name": "argon-vault-copy",
       "prefixHex": "4f4f545001000000200000000101000102030405060708090a0b0c0d0e0f",
       "totalBytes": 60,
       "format": "vault-copy",
-      "variant": "",
       "route": "PORTABLE"
     },
     {
-      "name": "argon-offlineotp-",
+      "name": "argon-offlineotp",
       "prefixHex": "4f4f545001000000200000000101000102030405060708090a0b0c0d0e0f",
       "totalBytes": 60,
       "format": "offlineotp",
-      "variant": "",
       "route": null
     },
     {
-      "name": "argon-andotp-encrypted",
+      "name": "argon-andotp",
       "prefixHex": "4f4f545001000000200000000101000102030405060708090a0b0c0d0e0f",
       "totalBytes": 60,
       "format": "andotp",
-      "variant": "encrypted",
       "route": null
     },
     {
-      "name": "argon-andotp-plain",
-      "prefixHex": "4f4f545001000000200000000101000102030405060708090a0b0c0d0e0f",
-      "totalBytes": 60,
-      "format": "andotp",
-      "variant": "plain",
-      "route": "PLAIN"
-    },
-    {
-      "name": "argon-andotp-pre063",
-      "prefixHex": "4f4f545001000000200000000101000102030405060708090a0b0c0d0e0f",
-      "totalBytes": 60,
-      "format": "andotp",
-      "variant": "pre063",
-      "route": null
-    },
-    {
-      "name": "argon-andotp-bad",
-      "prefixHex": "4f4f545001000000200000000101000102030405060708090a0b0c0d0e0f",
-      "totalBytes": 60,
-      "format": "andotp",
-      "variant": "bad",
-      "route": null
-    },
-    {
-      "name": "argon-bad-",
+      "name": "argon-bad",
       "prefixHex": "4f4f545001000000200000000101000102030405060708090a0b0c0d0e0f",
       "totalBytes": 60,
       "format": "bad",
-      "variant": "",
       "route": null
     },
     {
@@ -638,63 +580,34 @@
       "prefixHex": "00000001000102030405060708090a0b",
       "totalBytes": 46,
       "format": "auto",
-      "variant": "",
       "route": "ANDOTP_PBKDF2"
     },
     {
-      "name": "pbkdf2-vault-copy-",
+      "name": "pbkdf2-vault-copy",
       "prefixHex": "00000001000102030405060708090a0b",
       "totalBytes": 46,
       "format": "vault-copy",
-      "variant": "",
       "route": null
     },
     {
-      "name": "pbkdf2-offlineotp-",
+      "name": "pbkdf2-offlineotp",
       "prefixHex": "00000001000102030405060708090a0b",
       "totalBytes": 46,
       "format": "offlineotp",
-      "variant": "",
       "route": null
     },
     {
-      "name": "pbkdf2-andotp-encrypted",
+      "name": "pbkdf2-andotp",
       "prefixHex": "00000001000102030405060708090a0b",
       "totalBytes": 46,
       "format": "andotp",
-      "variant": "encrypted",
       "route": "ANDOTP_PBKDF2"
     },
     {
-      "name": "pbkdf2-andotp-plain",
-      "prefixHex": "00000001000102030405060708090a0b",
-      "totalBytes": 46,
-      "format": "andotp",
-      "variant": "plain",
-      "route": "PLAIN"
-    },
-    {
-      "name": "pbkdf2-andotp-pre063",
-      "prefixHex": "00000001000102030405060708090a0b",
-      "totalBytes": 46,
-      "format": "andotp",
-      "variant": "pre063",
-      "route": "ANDOTP_PRE063"
-    },
-    {
-      "name": "pbkdf2-andotp-bad",
-      "prefixHex": "00000001000102030405060708090a0b",
-      "totalBytes": 46,
-      "format": "andotp",
-      "variant": "bad",
-      "route": null
-    },
-    {
-      "name": "pbkdf2-bad-",
+      "name": "pbkdf2-bad",
       "prefixHex": "00000001000102030405060708090a0b",
       "totalBytes": 46,
       "format": "bad",
-      "variant": "",
       "route": null
     },
     {
@@ -702,63 +615,34 @@
       "prefixHex": "4c534350564c5432",
       "totalBytes": 70,
       "format": "auto",
-      "variant": "",
       "route": "LINSCP"
     },
     {
-      "name": "linscp-vault-copy-",
+      "name": "linscp-vault-copy",
       "prefixHex": "4c534350564c5432",
       "totalBytes": 70,
       "format": "vault-copy",
-      "variant": "",
       "route": null
     },
     {
-      "name": "linscp-offlineotp-",
+      "name": "linscp-offlineotp",
       "prefixHex": "4c534350564c5432",
       "totalBytes": 70,
       "format": "offlineotp",
-      "variant": "",
       "route": null
     },
     {
-      "name": "linscp-andotp-encrypted",
+      "name": "linscp-andotp",
       "prefixHex": "4c534350564c5432",
       "totalBytes": 70,
       "format": "andotp",
-      "variant": "encrypted",
       "route": null
     },
     {
-      "name": "linscp-andotp-plain",
-      "prefixHex": "4c534350564c5432",
-      "totalBytes": 70,
-      "format": "andotp",
-      "variant": "plain",
-      "route": null
-    },
-    {
-      "name": "linscp-andotp-pre063",
-      "prefixHex": "4c534350564c5432",
-      "totalBytes": 70,
-      "format": "andotp",
-      "variant": "pre063",
-      "route": null
-    },
-    {
-      "name": "linscp-andotp-bad",
-      "prefixHex": "4c534350564c5432",
-      "totalBytes": 70,
-      "format": "andotp",
-      "variant": "bad",
-      "route": null
-    },
-    {
-      "name": "linscp-bad-",
+      "name": "linscp-bad",
       "prefixHex": "4c534350564c5432",
       "totalBytes": 70,
       "format": "bad",
-      "variant": "",
       "route": null
     },
     {
@@ -766,79 +650,48 @@
       "prefixHex": "5b5d",
       "totalBytes": 2,
       "format": "auto",
-      "variant": "",
       "route": null
     },
     {
-      "name": "plain-vault-copy-",
+      "name": "plain-vault-copy",
       "prefixHex": "5b5d",
       "totalBytes": 2,
       "format": "vault-copy",
-      "variant": "",
       "route": null
     },
     {
-      "name": "plain-offlineotp-",
+      "name": "plain-offlineotp",
       "prefixHex": "5b5d",
       "totalBytes": 2,
       "format": "offlineotp",
-      "variant": "",
       "route": null
     },
     {
-      "name": "plain-andotp-encrypted",
+      "name": "plain-andotp",
       "prefixHex": "5b5d",
       "totalBytes": 2,
       "format": "andotp",
-      "variant": "encrypted",
       "route": null
     },
     {
-      "name": "plain-andotp-plain",
-      "prefixHex": "5b5d",
-      "totalBytes": 2,
-      "format": "andotp",
-      "variant": "plain",
-      "route": "PLAIN"
-    },
-    {
-      "name": "plain-andotp-pre063",
-      "prefixHex": "5b5d",
-      "totalBytes": 2,
-      "format": "andotp",
-      "variant": "pre063",
-      "route": null
-    },
-    {
-      "name": "plain-andotp-bad",
-      "prefixHex": "5b5d",
-      "totalBytes": 2,
-      "format": "andotp",
-      "variant": "bad",
-      "route": null
-    },
-    {
-      "name": "plain-bad-",
+      "name": "plain-bad",
       "prefixHex": "5b5d",
       "totalBytes": 2,
       "format": "bad",
-      "variant": "",
       "route": null
     },
     {
-      "name": "pre063-explicit",
-      "prefixHex": "6e6f6e63652d69732d6e6f742d612d6d61676963",
-      "totalBytes": 70,
-      "format": "andotp",
-      "variant": "pre063",
-      "route": "ANDOTP_PRE063"
-    },
-    {
-      "name": "pre063-not-auto",
+      "name": "headerless-auto",
       "prefixHex": "6e6f6e63652d69732d6e6f742d612d6d61676963",
       "totalBytes": 70,
       "format": "auto",
-      "variant": "",
+      "route": null
+    },
+    {
+      "name": "headerless-andotp",
+      "prefixHex": "6e6f6e63652d69732d6e6f742d612d6d61676963",
+      "totalBytes": 70,
+      "format": "andotp",
       "route": null
     },
     {
@@ -846,7 +699,6 @@
       "prefixHex": "5b5d",
       "totalBytes": 0,
       "format": "andotp",
-      "variant": "plain",
       "route": null
     },
     {
@@ -854,7 +706,6 @@
       "prefixHex": "5b5d",
       "totalBytes": 16777217,
       "format": "andotp",
-      "variant": "plain",
       "route": null
     }
   ]

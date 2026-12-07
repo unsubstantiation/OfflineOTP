@@ -21,8 +21,8 @@ class NewVaultRestorePresentation(private val backupName: String) {
     fun close() { controller.close(); revision++ }
 
     private fun submit(actions: NewVaultRestoreActions, password: String, newPassword: String, confirmation: String,
-                       format: String, variant: String) {
-        val completion = controller.submit(actions, password, newPassword, confirmation, format, variant)
+                       format: String) {
+        val completion = controller.submit(actions, password, newPassword, confirmation, format)
         revision++
         if (completion.accepted && completion.closeSurface) actions.dismiss(completion.message)
     }
@@ -34,10 +34,10 @@ class NewVaultRestorePresentation(private val backupName: String) {
                     backupName = backupName, busy = controller.busy, error = controller.error,
                     onChooseBackup = {}, allowChooseBackup = false,
                     onRestore = { password, newPassword, confirmation ->
-                        submit(actions, password, newPassword, confirmation, "vault-copy", "encrypted")
+                        submit(actions, password, newPassword, confirmation, "vault-copy")
                     },
-                    onRestoreSelected = { password, newPassword, confirmation, format, variant ->
-                        submit(actions, password, newPassword, confirmation, format, variant)
+                    onRestoreSelected = { password, newPassword, confirmation, format ->
+                        submit(actions, password, newPassword, confirmation, format)
                     },
                     onDismiss = { if (!controller.busy) { close(); actions.dismiss(null) } })
             }

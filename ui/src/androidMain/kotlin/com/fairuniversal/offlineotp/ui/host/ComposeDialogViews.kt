@@ -691,7 +691,7 @@ class EncryptedRestorePasswordComposeView(
     private val onDecode: (String) -> Unit,
     private val onDismiss: () -> Unit,
     private val decodeDescription: String? = null,
-    private val onDecodeSelected: ((String, String, String) -> Unit)? = null,
+    private val onDecodeSelected: ((String, String) -> Unit)? = null,
     private val strings: BackupDialogStrings = BackupDialogStrings()
 ) : ComposeDialogHost(activity) {
 
@@ -708,8 +708,8 @@ class EncryptedRestorePasswordComposeView(
                 count = null,
                 failed = false,
                 onDecode = onDecode,
-                onDecodeSelected = onDecodeSelected?.let { callback -> { password, format, variant ->
-                    if (dismissals == 0) callback(password, format, variant)
+                onDecodeSelected = onDecodeSelected?.let { callback -> { password, format ->
+                    if (dismissals == 0) callback(password, format)
                 } },
                 onConfirm = {},
                 onDismiss = onDismiss,

@@ -52,7 +52,7 @@ class SharedRestoreWorkflowTest(unittest.TestCase):
         store = source('ios/App/Sources/VaultStore.swift')
         confirmation = store.split('public func restore(encrypted', 1)[1].split('/// True when `data`', 1)[0]
         self.assertNotIn('EncryptedBackup.open', confirmation)
-        for marker in ['pending.source == data', 'pending.format == format', 'pending.variant == andOtpVariant', 'restoreWorkflow.confirm(', 'pendingRestore = nil', 'restoreWorkflow.beginInstall(', 'commit(plan.entries)']:
+        for marker in ['pending.source == data', 'pending.format == format', 'restoreWorkflow.confirm(', 'pendingRestore = nil', 'restoreWorkflow.beginInstall(', 'commit(plan.entries)']:
             self.assertIn(marker, confirmation)
         self.assertIn('RestoreMergePolicy().plan(', store)
         self.assertNotIn('VaultRestoreMerge.plan(', store)

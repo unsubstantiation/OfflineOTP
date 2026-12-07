@@ -20,7 +20,7 @@ class DesktopEncryptedRestore(
     /** Must consume all imported entries on both success and failure. */
     private val install: (ArrayList<Entry>, Boolean) -> Int,
     private val decode: (File, String) -> ArrayList<Entry> = ::readBackup,
-    private val decodeSelected: (File, String, String, String) -> ArrayList<Entry> = ::readSelectedBackup
+    private val decodeSelected: (File, String, String) -> ArrayList<Entry> = ::readSelectedBackup
 ) {
     class Request internal constructor(internal val source: File, internal val authorityKey: javax.crypto.SecretKey) {
         var busy = false
@@ -67,12 +67,12 @@ class DesktopEncryptedRestore(
         pending?.entries?.let(::destroy); pending?.entries = null
         pending = null; restoredCount = null
     }
-    fun submit(request: Request, password: String, active: () -> Boolean): Boolean = submitInternal(request, password, null, "encrypted", active)
-    fun submitSelected(request: Request, password: String, format: String, variant: String, active: () -> Boolean): Boolean =
-        submitInternal(request, password, format, variant, active)
-    private fun submitInternal(request: Request, password: String, format: String?, variant: String, active: () -> Boolean): Boolean {
+    fun submit(request: Request, password: String, active: () -> Boolean): Boolean = submitInternal(request, password, null, active)
+    fun submitSelected(request: Request, password: String, format: String, active: () -> Boolean): Boolean =
+        submitInternal(request, password, format, active)
+    private fun submitInternal(request: Request, password: String, format: String?, active: () -> Boolean): Boolean {
         if (!valid(request) || request.busy || request.count != null || !active()) return false
-        if ((password.isEmpty() && !(format == "andotp" && variant == "plain")) || password.length > InputPolicy.MAX_TEXT_CHARS) {
+        if (password.isEmpty() || password.length > InputPolicy.MAX_TEXT_CHARS) {
             request.failed = true; changed(); return false
         }
         request.ticket = request.workflow.start(0, false)
@@ -83,7 +83,7 @@ class DesktopEncryptedRestore(
             worker.execute {
                 if (state.isLocked) { task.cancel(); return@execute }
                 val text = task.takePassword() ?: return@execute
-                val entries = try { if (format == null) decode(request.source, text) else decodeSelected(request.source, text, format, variant) } catch (_: Exception) { null }
+                val entries = try { if (format == null) decode(request.source, text) else decodeSelected(request.source, text, format) } catch (_: Exception) { null }
                 if (entries != null && !task.offer(entries)) return@execute
                 if (state.isLocked) { task.cancel(); return@execute }
                 try { dispatch(Runnable {
@@ -128,9 +128,9 @@ class DesktopEncryptedRestore(
 
     companion object {
         private fun destroy(entries: ArrayList<Entry>) { entries.forEach { it.destroy() }; entries.clear() }
-        private fun readSelectedBackup(source: File, password: String, format: String, variant: String): ArrayList<Entry> {
+        private fun readSelectedBackup(source: File, password: String, format: String): ArrayList<Entry> {
             val bytes = source.inputStream().use { BoundedInputReader.read(it, BoundedInputReader.MAX_DOCUMENT_BYTES) }
-            val imported = try { VaultJson.stringToEntries(EncryptedBackupCodec.openSelected(password, bytes, format, variant)) }
+            val imported = try { VaultJson.stringToEntries(EncryptedBackupCodec.openSelected(password, bytes, format)) }
                 finally { bytes.fill(0) }
             try { require(imported.toHashSet().size == imported.size); return imported }
             catch (error: Exception) { destroy(imported); throw error }

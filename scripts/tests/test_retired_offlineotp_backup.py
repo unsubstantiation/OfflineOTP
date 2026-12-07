@@ -9,7 +9,9 @@ What the change has to keep true:
 
 * a **vault copy** still restores, and the automatic export is still reachable, so the picker offers two
   sources: "OfflineOTP backup (current)" — vault container *or* this app's own `OOTP` export — and andOTP;
-* **andOTP restore is untouched**: encrypted, plain and pre-0.6.3 still route exactly as before;
+* **andOTP restore keeps its one supported shape**: the 0.6.3+ encrypted backup routes exactly as before,
+  and the unencrypted and pre-0.6.3 files have no route at all — the picker never offered them and no
+  reader was ever kept for them here;
 * the legacy PBKDF2 `OOTP` file still restores, through the andOTP password-encrypted encoding it is
   byte-identical to, and through the unselected reader;
 * no `offlineotp` selection exists any more, so a stale caller cannot ask for the retired source.
@@ -58,25 +60,27 @@ class RetiredOfflineOtpBackupTest(unittest.TestCase):
         self.assertIn("BackupRoute.PORTABLE", block)
         self.assertIn("ProtocolKdf.ARGON2ID", block)
         rows = routes()
-        self.assertEqual("VAULT_COPY", rows["vault-vault-copy-"]["route"])
-        self.assertEqual("PORTABLE", rows["argon-vault-copy-"]["route"],
+        self.assertEqual("VAULT_COPY", rows["vault-vault-copy"]["route"])
+        self.assertEqual("PORTABLE", rows["argon-vault-copy"]["route"],
                          "this app's own export must stay restorable through the current source")
 
     def test_the_legacy_pbkdf2_export_is_not_an_offline_otp_source(self):
         rows = routes()
-        self.assertIsNone(rows["pbkdf2-offlineotp-"]["route"])
-        self.assertIsNone(rows["pbkdf2-vault-copy-"]["route"])
+        self.assertIsNone(rows["pbkdf2-offlineotp"]["route"])
+        self.assertIsNone(rows["pbkdf2-vault-copy"]["route"])
         # It still restores as the andOTP 0.6.3+ backup it is identical to, explicitly and unselected.
-        self.assertEqual("ANDOTP_PBKDF2", rows["pbkdf2-andotp-encrypted"]["route"])
+        self.assertEqual("ANDOTP_PBKDF2", rows["pbkdf2-andotp"]["route"])
         self.assertEqual("ANDOTP_PBKDF2", rows["pbkdf2-auto"]["route"])
 
-    def test_andotp_restore_is_unchanged(self):
+    def test_andotp_restore_keeps_only_its_encrypted_shape(self):
         rows = routes()
-        self.assertEqual("PLAIN", rows["plain-andotp-plain"]["route"])
-        self.assertEqual("ANDOTP_PRE063", rows["pbkdf2-andotp-pre063"]["route"])
-        self.assertEqual("ANDOTP_PBKDF2", rows["pbkdf2-andotp-encrypted"]["route"])
+        self.assertEqual("ANDOTP_PBKDF2", rows["pbkdf2-andotp"]["route"])
+        # The unencrypted document and the pre-0.6.3 framing have no route: they are not formats this
+        # app reads, so nothing selects them, and headerless bytes are refused even unselected.
+        for name in ("plain-andotp", "plain-auto", "headerless-andotp", "headerless-auto"):
+            self.assertIsNone(rows[name]["route"], name)
         for family in ("vault", "linscp"):
-            self.assertIsNone(rows[f"{family}-andotp-encrypted"]["route"])
+            self.assertIsNone(rows[f"{family}-andotp"]["route"])
 
     def test_the_picker_offers_the_two_remaining_sources(self):
         picker = PICKER.read_text()

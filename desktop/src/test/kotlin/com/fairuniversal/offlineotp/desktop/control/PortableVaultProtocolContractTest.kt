@@ -47,11 +47,11 @@ class PortableVaultProtocolContractTest {
             }
         }
     }
-    @Test fun explicitAndLegacyAutomaticDispatchMatchIndependentCorpus() {
+    @Test fun explicitAndAutomaticDispatchMatchIndependentCorpus() {
         val rows = corpus().getJSONArray("routes"); val policy = VaultProtocol()
         for (i in 0 until rows.length()) {
             val row = rows.getJSONObject(i)
-            val result = policy.select(hex(row.getString("prefixHex")), row.getInt("totalBytes"), row.getString("format"), row.getString("variant"))
+            val result = policy.select(hex(row.getString("prefixHex")), row.getInt("totalBytes"), row.getString("format"))
             if (row.optString("route", null) == null) { assertNull(result.route); assertNotNull(result.failure) }
             else { assertEquals(row.getString("name"), row.getString("route"), result.route?.name); assertNull(result.failure) }
         }

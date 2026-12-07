@@ -6,5 +6,5 @@ public protocol VaultProtocolAdapter {
     func makeVaultHeader(kdf: String, salt: [UInt8], memoryKiB: Int, iterations: Int, parallelism: Int) throws -> Data
     func backupHeader(_ data: Data) throws -> EncryptedBackup.Header
     func makeBackupHeader(salt: [UInt8], memoryKiB: Int, iterations: Int, parallelism: Int) throws -> Data
-    func route(_ data: Data, format: String, variant: String) throws -> String
+    func route(_ data: Data, format: String) throws -> String
 }

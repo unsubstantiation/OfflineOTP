@@ -29,7 +29,7 @@ fun NewVaultRestoreDialog(
     allowChooseBackup: Boolean = true,
     onRestore: (backupPassword: String, newVaultPassword: String, confirmation: String) -> Unit,
     onDismiss: () -> Unit,
-    onRestoreSelected: ((String, String, String, String, String) -> Unit)? = null,
+    onRestoreSelected: ((String, String, String, String) -> Unit)? = null,
     /** This dialog's wording and the shared format picker's: the first-run screen is one surface. */
     strings: com.fairuniversal.offlineotp.ui.vault.BackupDialogStrings =
         com.fairuniversal.offlineotp.ui.vault.BackupDialogStrings()
@@ -73,8 +73,7 @@ fun NewVaultRestoreDialog(
         confirmButton = { TextButton(onClick = {
             val backup = backupPassword; val password = newPassword; val confirm = confirmation
             backupPassword = ""; newPassword = ""; confirmation = ""
-            if (onRestoreSelected != null) onRestoreSelected(backup, password, confirm, format,
-                com.fairuniversal.offlineotp.ui.vault.ENCRYPTED_ANDOTP)
+            if (onRestoreSelected != null) onRestoreSelected(backup, password, confirm, format)
             else onRestore(backup, password, confirm)
         }, enabled = !busy && backupName != null && backupPassword.isNotEmpty()
             && newPassword.isNotEmpty() && newPassword == confirmation) { Text(strings.newVaultRestore) } },

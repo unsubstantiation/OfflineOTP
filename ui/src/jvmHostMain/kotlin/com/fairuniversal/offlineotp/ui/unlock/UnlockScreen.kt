@@ -8,12 +8,8 @@ import com.fairuniversal.offlineotp.ui.vault.VaultStrings
 @Composable
 fun UnlockScreen(strings: VaultStrings, onSubmit: (String) -> Unit, modifier: Modifier = Modifier,
                  error: String? = null, busy: Boolean = false, hint: String? = null,
-                 onHardwareUnlock: (() -> Unit)? = null,
-                 onRestore: (() -> Unit)? = null,
-                 creating: Boolean = false,
-                 onCreate: (String, String) -> Unit = { _, _ -> }) {
+                 onHardwareUnlock: (() -> Unit)? = null) {
     SharedUnlockScreen(
         UnlockStrings(strings.appTitle, strings.passwordLabel, strings.unlockAction, strings.unlocking),
-        onSubmit, modifier, error, busy, hint, onHardwareUnlock,
-        creating = creating, onCreate = onCreate, onRestore = onRestore)
+        onSubmit, modifier, error, busy, hint, onHardwareUnlock)
 }

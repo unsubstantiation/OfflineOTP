@@ -15,14 +15,15 @@ class SharedVaultProtocolTest(unittest.TestCase):
         subprocess.run([sys.executable, str(ROOT / 'scripts/fixtures/generate-vault-protocol.py'), '--check'], check=True)
         corpus = json.loads(source('desktop/src/test/resources/golden/portable-vault-protocol.json'))
         self.assertGreater(len(corpus['headers']), 50)
-        self.assertEqual({'VAULT_COPY', 'PORTABLE', 'ANDOTP_PBKDF2', 'ANDOTP_PRE063', 'PLAIN', 'LINSCP'}, {row['route'] for row in corpus['routes'] if row['route']})
+        self.assertEqual({'VAULT_COPY', 'PORTABLE', 'ANDOTP_PBKDF2', 'LINSCP'}, {row['route'] for row in corpus['routes'] if row['route']})
+        self.assertFalse([row for row in corpus['routes'] if 'variant' in row], 'an encoding choice survives in the corpus')
         # The retired legacy OfflineOTP export: a PBKDF2 `OOTP` file is no longer an OfflineOTP backup,
         # it is an andOTP 0.6.3+ backup, and that is the only route that still reads it.
         by_name = {row['name']: row for row in corpus['routes']}
         self.assertEqual('ANDOTP_PBKDF2', by_name['pbkdf2-auto']['route'])
-        self.assertIsNone(by_name['pbkdf2-offlineotp-']['route'])
-        self.assertIsNone(by_name['argon-offlineotp-']['route'])
-        self.assertEqual('PORTABLE', by_name['argon-vault-copy-']['route'])
+        self.assertIsNone(by_name['pbkdf2-offlineotp']['route'])
+        self.assertIsNone(by_name['argon-offlineotp']['route'])
+        self.assertEqual('PORTABLE', by_name['argon-vault-copy']['route'])
         self.assertEqual('PORTABLE', by_name['argon-auto']['route'])
         self.assertEqual({'SIZE', 'VERSION', 'PARAMETERS'}, {row['error'] for row in corpus['headers'] if row['error']})
         self.assertTrue(any(row['name'] == 'vault-pbkdf2-ceiling' for row in corpus['headers']))
@@ -37,8 +38,10 @@ class SharedVaultProtocolTest(unittest.TestCase):
         self.assertNotIn('ByteBuffer', vault); self.assertNotIn('checkedHeader', vault)
         self.assertIn('VaultProtocol().backupHeader', backup); self.assertIn('VaultProtocol().makeBackupHeader', backup)
         self.assertNotIn('ByteBuffer', backup)
-        self.assertIn('VaultProtocol().select(data, data.size, format, andOtpVariant)', codec)
-        self.assertIn('VaultProtocol().select(data, data.size, "auto", "")', codec)
+        self.assertIn('VaultProtocol().select(data, data.size, format)', codec)
+        self.assertIn('VaultProtocol().select(data, data.size, "auto")', codec)
+        self.assertNotIn('ANDOTP_PRE063', codec)
+        self.assertNotIn('BackupRoute.PLAIN', codec)
         self.assertIn('PortableArgon2id', source(base + 'Argon2id.kt'))
         self.assertIn('KdfPolicy.validArgon', source('shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/PortableArgon2id.kt'))
 

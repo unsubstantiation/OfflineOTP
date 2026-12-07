@@ -123,18 +123,6 @@ class AppleVaultCryptoTest {
         finally { opened.destroy() }
         assertEquals(BackupWriteFailure.PASSWORD, engine.sealFreshBackup("", "[]").failure)
     }
-    @Test fun explicitPre063BridgeRoundTripsAndRejectsWrongPassword() {
-        val engine = IosVaultCrypto()
-        val key = engine.sha256("synthetic-password".encodeToByteArray())
-        val bytes = try { engine.seal("[]".encodeToByteArray(), key, ByteArray(12), byteArrayOf()) }
-            finally { key.fill(0) }
-        val opened = engine.openPre063Backup("synthetic-password", bytes)
-        try { assertNull(opened.failure); assertContentEquals("[]".encodeToByteArray(), opened.bytes()) }
-        finally { opened.destroy() }
-        val rejected = engine.openPre063Backup("wrong-password", bytes)
-        assertEquals(BackupPasswordOpenFailure.AUTHENTICATION, rejected.failure); assertNull(rejected.bytes())
-        assertEquals(BackupPasswordOpenFailure.PARAMETERS, engine.openPre063Backup("password", ByteArray(28)).failure)
-    }
     @Test fun persistenceKeyOpenAndSnapshotValidateRealAppleContainer() {
         val crypto = IosVaultCrypto(); val key = ByteArray(16)
         val header = assertNotNull(VaultProtocol().makeVaultHeader("pbkdf2", ByteArray(16), 0, 1, 0).header).bytes()

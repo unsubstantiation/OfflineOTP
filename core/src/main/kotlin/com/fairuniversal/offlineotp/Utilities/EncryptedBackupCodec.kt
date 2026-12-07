@@ -17,7 +17,8 @@ import com.fairuniversal.offlineotp.domain.EncryptedBackupWriter
  * is still readable, but it is no longer an OfflineOTP backup: nothing here writes it, and the old
  * OfflineOTP export that did is retired. Selecting `offlineotp` refuses it; an unselected (`auto`) restore
  * reads it as the andOTP 0.6.3+ backup it is identical to, which is also the only explicit route to it.
- * The pre-0.6.3 andOTP headerless SHA-256 format is available only through explicit [openSelected] opt-in.
+ * The other two andOTP shapes — unencrypted JSON and the pre-0.6.3 headerless SHA-256 framing — are not
+ * supported at all, so no reader for them exists here or anywhere above this layer.
  */
 object EncryptedBackupCodec {
 
@@ -43,27 +44,17 @@ object EncryptedBackupCodec {
 
     /** Explicit full-restore dispatch. Never retry another format after an authentication failure.
      * andOTP v0.9.0 uses BE32 iterations + 12 salt bytes + AES-256-GCM nonce/ciphertext/tag.
-     * Its pre-0.6.3 format requires a separate explicit opt-in (SHA256 UTF-8 password key).
      */
     @JvmStatic
-    @JvmOverloads
-    fun openSelected(password: String, data: ByteArray, format: String, andOtpVariant: String = "encrypted"): String {
+    fun openSelected(password: String, data: ByteArray, format: String): String {
         require(data.isNotEmpty() && data.size <= BoundedInputReader.MAX_DOCUMENT_BYTES) { "Invalid backup size" }
-        val route = requireNotNull(VaultProtocol().select(data, data.size, format, andOtpVariant).route) { "Wrong backup format" }
+        val route = requireNotNull(VaultProtocol().select(data, data.size, format).route) { "Wrong backup format" }
         val plaintext: ByteArray = when (route) {
             BackupRoute.VAULT_COPY -> VaultContainer.open(password, data)
             BackupRoute.PORTABLE, BackupRoute.ANDOTP_PBKDF2 -> {
                 val header = EncryptedBackupHeader.parse(data)
                 require(password.isNotEmpty() && password.length <= InputPolicy.MAX_TEXT_CHARS)
                 CryptoPrimitives.decrypt(header.deriveKey(password), header.getEncrypted())
-            }
-            BackupRoute.PLAIN -> data.copyOf()
-            BackupRoute.ANDOTP_PRE063 -> {
-                require(password.isNotEmpty() && password.length <= InputPolicy.MAX_TEXT_CHARS)
-                val raw = password.toByteArray(StandardCharsets.UTF_8)
-                val digest = try { java.security.MessageDigest.getInstance("SHA-256").digest(raw) } finally { raw.fill(0) }
-                try { CryptoPrimitives.decrypt(javax.crypto.spec.SecretKeySpec(digest, "AES"), data) }
-                finally { digest.fill(0) }
             }
             BackupRoute.LINSCP -> throw IllegalArgumentException("Unsupported restore format")
         }
@@ -87,7 +78,7 @@ object EncryptedBackupCodec {
      */
     @JvmStatic
     fun open(password: String, data: ByteArray): String {
-        val route = requireNotNull(VaultProtocol().select(data, data.size, "auto", "").route) { "Invalid backup framing" }
+        val route = requireNotNull(VaultProtocol().select(data, data.size, "auto").route) { "Invalid backup framing" }
         if (route == BackupRoute.VAULT_COPY) {
             val plaintext = VaultContainer.open(password, data)
             return try { String(plaintext, StandardCharsets.UTF_8) } finally { plaintext.fill(0) }

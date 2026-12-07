@@ -9,7 +9,7 @@ import com.fairuniversal.offlineotp.Utilities.StorageAccessHelper
 
 /** Reads a password-encrypted backup. */
 open class EncryptedRestoreTask @JvmOverloads constructor(context: Context, uri: Uri?, password: String,
-                                private val format: String? = null, private val andOtpVariant: String = "encrypted") :
+                                private val format: String? = null) :
         GenericRestoreTask(context, uri) {
 
     private var password: String? = password
@@ -31,7 +31,7 @@ open class EncryptedRestoreTask @JvmOverloads constructor(context: Context, uri:
             try {
                 if (isCanceled()) return BackupTaskResult.failure(BackupTaskResult.ResultType.RESTORE, R.string.backup_toast_import_decryption_failed)
                 decryptedString = if (format == null) EncryptedBackupCodec.open(secret, data)
-                    else EncryptedBackupCodec.openSelected(secret, data, format, andOtpVariant)
+                    else EncryptedBackupCodec.openSelected(secret, data, format)
             } finally { data.fill(0) }
         } catch (error: Exception) {
             success = false
