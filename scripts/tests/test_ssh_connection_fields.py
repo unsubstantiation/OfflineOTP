@@ -12,6 +12,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 APP = ROOT / "app/src/main"
+UI_FOUNDATION = ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault"
+UI_MODEL = ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault"
 DESKTOP = ROOT / "desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop"
 CORE = ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp"
 ANDROID = "{http://schemas.android.com/apk/res/android}"
@@ -73,32 +75,35 @@ class CoreSshConnectionTest(unittest.TestCase):
                         self.fail("a log call may interpolate the SSH password")
 
 
-class AndroidSshConnectionEditorTest(unittest.TestCase):
+class SharedSshConnectionEditorTest(unittest.TestCase):
+    """The SSH fields live in the shared editor now; the native dialog that held them is dead."""
+
     def setUp(self):
-        self.layout = ET.parse(APP / "res/layout/dialog_manual_entry.xml").getroot()
-        self.dialog = read(APP / "kotlin/com/fairuniversal/offlineotp/Dialogs/ManualEntryDialog.kt")
+        self.dialog = read(UI_FOUNDATION / "SharedManualEntryDialog.kt")
+        self.input = read(UI_MODEL / "ManualEntryInput.kt")
         self.strings = read(APP / "res/values/strings_main.xml")
 
     def test_the_editor_has_a_row_for_each_field(self):
-        for name in ("host", "port", "username", "password"):
-            row = self.layout.find(f".//*[@{ANDROID}id='@+id/manual_layout_ssh_{name}']")
-            field = self.layout.find(f".//*[@{ANDROID}id='@+id/manual_ssh_{name}']")
-            with self.subTest(field=name):
-                self.assertIsNotNone(row, f"missing the {name} row")
-                self.assertIsNotNone(field, f"missing the {name} input")
-                self.assertEqual("gone", row.get(ANDROID + "visibility"))
+        for field in ("sshHost", "sshPort", "sshUsername", "sshPassword"):
+            with self.subTest(field=field):
+                self.assertIn(f"input.{field}", self.dialog, f"the shared editor lost the {field} field")
 
-    def test_the_rows_follow_the_ssh_type_and_are_wiped_on_dismiss(self):
-        self.assertIn("sshConnectionRows.forEach { it.visibility = if (ssh) View.VISIBLE else View.GONE }",
-                      self.dialog)
-        for name in ("host", "port", "username", "password"):
-            self.assertIn(f'ssh{name.capitalize()}Input.setText("")', self.dialog)
-        self.assertIn("sshHostInput.addTextChangedListener(watcher)", self.dialog)
-        self.assertIn("sshPasswordInput.isSaveEnabled = false", self.dialog)
+    def test_the_rows_follow_the_ssh_type(self):
+        # One condition decides whether the four rows are drawn at all.
+        self.assertIn('val ssh = input.kind == "SSH_KEY"', self.dialog)
+        ssh_block = self.dialog.split("if (ssh) {", 1)[1].split("EntryInputField(\n                    strings.tagsField", 1)[0]
+        for field in ("sshHostField", "sshPortField", "sshUsernameField", "sshPasswordField"):
+            with self.subTest(field=field):
+                self.assertIn(f"strings.{field}", ssh_block, f"{field} must only be offered for an SSH key")
+
+    def test_the_password_is_wiped_on_dismiss(self):
+        self.assertIn('sshPassword = ""', self.input, "dismissal must clear the SSH password")
+        self.assertIn("fun withoutSecrets()", self.input)
 
     def test_a_bad_port_is_reported_with_our_own_wording(self):
-        self.assertIn("R.string.error_invalid_ssh_port", self.dialog)
-        self.assertNotIn("sshPortInput.setError(error.message)", self.dialog)
+        connection = read(CORE / "Utilities/SshConnection.kt")
+        self.assertIn('require(INTEGER_TEXT.matches(value)) { "Port must be a whole number" }', connection)
+        self.assertIn("require(port in MIN_PORT..MAX_PORT)", connection)
         self.assertIn('name="error_invalid_ssh_port"', self.strings)
         self.assertIn('name="hint_ssh_port"', self.strings)
 

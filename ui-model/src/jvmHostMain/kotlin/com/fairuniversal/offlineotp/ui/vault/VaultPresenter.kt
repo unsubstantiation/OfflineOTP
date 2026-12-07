@@ -361,6 +361,7 @@ class VaultPresenter(
                 exportThunderbird: (() -> Unit)? = null,
                 exportPreferences: (() -> Unit)? = null,
                 importPreferences: (() -> Unit)? = null,
+                toggleHideIssuer: (() -> Unit)? = null,
                 toggleBackupTimestamp: (() -> Unit)? = null,
                 openAbout: (() -> Unit)? = null,
                 openSettings: (() -> Unit)? = null,
@@ -368,6 +369,7 @@ class VaultPresenter(
                 automaticBackup: (() -> Unit)? = null): VaultActions = VaultActions(
         onAutomaticBackup = automaticBackup,
         onImportPreferences = importPreferences,
+        onToggleHideIssuer = toggleHideIssuer,
         onToggleBackupTimestamp = toggleBackupTimestamp,
         onOpenAbout = openAbout,
         onOpenSettings = openSettings,

@@ -396,6 +396,8 @@ private fun DesktopUnlockContent(controller: VaultController, location: DesktopS
             catch (_: Exception) { restoreError = "The backup file could not be selected." }
         },
         onRestore = { _, _, _ -> },
+        // The wizard still holds the password the user just typed; do not make them type it twice.
+        knownNewPassword = setup.passwordSnapshot(),
         onRestoreSelected = { backupPassword, newPassword, confirmation, format ->
             val source = restoreFile
             if (source == null || !storageAvailable() || controller.isInitialized()) {
@@ -1063,6 +1065,12 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
             showSearchFields = false
             copyNotice = null; moveFailed = false
             layoutSettings.open(); revision++
+        }
+    }, toggleHideIssuer = {
+        if (lifetime.checkActive()) {
+            // The same preference the card-layout dialog writes, on its own row as the iPhone has it.
+            presenter.setHideIssuer(presenter.appearance.showIssuer)
+            revision++
         }
     }, configureSearchFields = {
         if (lifetime.checkActive()) {

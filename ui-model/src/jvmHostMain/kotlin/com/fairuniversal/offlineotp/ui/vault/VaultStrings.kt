@@ -24,6 +24,7 @@ data class VaultStrings(
     val addPasswordEntry: String = "Add password",
     val cardLayout: String = "Card layout",
     val searchFields: String = "Search fields",
+    val hideIssuer: String = "Hide issuer",
     val autoLock: String = "Auto-lock",
     val automaticBackup: String = "Automatic encrypted backups…",
     val backupTimestamp: String = "Timestamp backup filenames",
@@ -172,4 +173,18 @@ data class VaultStrings(
         /** The default wording, used by the desktop preview, previews and unit tests. */
         val English: VaultStrings = VaultStrings()
     }
+}
+
+/**
+ * `12 entries` / `3 of 12` in the vault's top bar — one rule for the shared page.
+ *
+ * The desktop and Android built this in `VaultScreen` and iOS built it in
+ * `ComposeVaultHost.swift`, which is how "the same page" ended up reading differently: the Swift copy
+ * also hardcoded the noun. The noun is [entriesSuffix] here, and `scripts/tests/test_vault_count_label.py`
+ * fails if the Swift copy stops agreeing with this one.
+ */
+fun VaultStrings.countLabel(shown: Int, total: Int): String = when {
+    total <= 0 -> ""
+    shown == total -> "$shown $entriesSuffix"
+    else -> "$shown / $total $entriesSuffix"
 }

@@ -126,7 +126,6 @@ import com.fairuniversal.offlineotp.Activities.BackgroundTaskActivity
 import com.fairuniversal.offlineotp.Activities.IntroScreenActivity
 import com.fairuniversal.offlineotp.Activities.MainActivity
 import com.fairuniversal.offlineotp.Activities.SettingsActivity
-import com.fairuniversal.offlineotp.Dialogs.ManualEntryDialog
 import com.fairuniversal.offlineotp.View.AndroidVaultController
 import com.fairuniversal.offlineotp.View.EntryCardEvents
 import com.fairuniversal.offlineotp.View.EntryActionDialogs
@@ -1191,68 +1190,6 @@ private class ManualDialogHost : MainActivity() {
 }
 
 /** A manually assembled editor layout; it does not emulate XML inflation or view layout. */
-private class ManualDialogRoot(host: Context) : View() {
-    val type = Spinner(host)
-    val otpUri = EditText(host)
-    val applyUri = Button(host)
-    val issuer = EditText(host)
-    val label = EditText(host)
-    val hiddenLabel = EditText(host)
-    val hiddenLabelLayout = LinearLayout(host)
-    val secret = EditText(host)
-    val sshPublic = EditText(host)
-    val sshLayout = LinearLayout(host)
-    val sshHost = EditText(host)
-    val sshPort = EditText(host)
-    val sshUsername = EditText(host)
-    val sshPassword = EditText(host)
-    val sshHostLayout = LinearLayout(host)
-    val sshPortLayout = LinearLayout(host)
-    val sshUsernameLayout = LinearLayout(host)
-    val sshPasswordLayout = LinearLayout(host)
-    val secretView = TextView()
-    val counter = EditText(host)
-    val period = EditText(host)
-    val digits = EditText(host)
-    val counterLayout = LinearLayout(host)
-    val periodLayout = LinearLayout(host)
-    val algorithm = Spinner(host)
-    val tags = Button(host)
-    val expandButton = Button(host)
-    val expandLayout = ExpandableLinearLayout(host)
-    init {
-        sshLayout.visibility = View.GONE
-        listOf(sshHostLayout, sshPortLayout, sshUsernameLayout, sshPasswordLayout)
-            .forEach { it.visibility = View.GONE }
-        counterLayout.visibility = View.GONE
-        secretView.visibility = View.GONE
-    }
-    private val children = mapOf(
-        R.id.manual_type to type, R.id.manual_otp_uri to otpUri, R.id.manual_apply_otp_uri to applyUri,
-        R.id.manual_issuer to issuer, R.id.manual_label to label,
-        R.id.manual_hidden_label to hiddenLabel, R.id.manual_layout_hidden_label to hiddenLabelLayout,
-        R.id.manual_secret to secret,
-        R.id.manual_ssh_public to sshPublic, R.id.manual_layout_ssh_public to sshLayout,
-        R.id.manual_ssh_host to sshHost, R.id.manual_layout_ssh_host to sshHostLayout,
-        R.id.manual_ssh_port to sshPort, R.id.manual_layout_ssh_port to sshPortLayout,
-        R.id.manual_ssh_username to sshUsername, R.id.manual_layout_ssh_username to sshUsernameLayout,
-        R.id.manual_ssh_password to sshPassword, R.id.manual_layout_ssh_password to sshPasswordLayout,
-        R.id.manual_secret_view to secretView, R.id.manual_counter to counter, R.id.manual_period to period,
-        R.id.manual_digits to digits, R.id.manual_layout_counter to counterLayout,
-        R.id.manual_layout_period to periodLayout, R.id.manual_algorithm to algorithm, R.id.manual_tags to tags,
-        R.id.dialog_expand_button to expandButton, R.id.dialog_expand_layout to expandLayout)
-
-    @Suppress("UNCHECKED_CAST")
-    override fun <T : View> findViewById(id: Int): T? = children[id] as T?
-
-    /** The spinner stub records selection but does not deliver Android's selection callback. */
-    fun deliverSelection() {
-        type.onItemSelectedListener!!.onItemSelected(type, null, type.selectedItemPosition,
-            type.selectedItemPosition.toLong())
-    }
-}
-
-/** A layout stub that inflates the check's scripted root instead of a real layout. */
 private class ScriptedViewStub(private val root: View) : ViewStub() {
     var inflations = 0
         private set
@@ -4900,176 +4837,6 @@ fun main() {
         expect(activity.container.childCount == 0, { "the closed page stayed on screen" })
     }
 
-    check("direct note and SSH editors preselect and validate the existing fields") {
-        val fixture = SettingsFixture()
-        val host = ManualDialogHost()
-        val replaced = ArrayList<Pair<Entry, Entry>>()
-        val adapter = object : SandboxHarness(fixture.context, TagsAdapter(fixture.context, hashMapOf())) {
-            override fun replaceEntry(existing: Entry, replacement: Entry): Boolean {
-                replacement.validate()
-                replaced.add(existing to replacement)
-                return true
-            }
-        }
-
-        fun open(type: Entry.OTPType? = null, old: Entry? = null,
-                 callback: ManualEntryDialog.UpdateCallback? = null): Pair<ManualDialogRoot, AlertDialog> {
-            val root = ManualDialogRoot(host)
-            LayoutInflater.layoutProvider = { resource, _, _ ->
-                expect(resource == R.layout.dialog_manual_entry, { "unexpected editor layout" })
-                root
-            }
-            try {
-                if (old != null) ManualEntryDialog.show(host, fixture.settings, adapter, old, callback)
-                else if (type != null) ManualEntryDialog.showNew(host, fixture.settings, adapter, type)
-                else ManualEntryDialog.show(host, fixture.settings, adapter)
-            } finally {
-                LayoutInflater.layoutProvider = null
-            }
-            return root to requireNotNull(AlertDialog.Builder.lastCreated)
-        }
-
-        fun close(root: ManualDialogRoot, dialog: AlertDialog) {
-            ManualEntryDialog.dismissActive()
-            expect(!dialog.isShowing, { "the active editor was not dismissed" })
-            // The stub does not dispatch platform dismiss events; deliver the recorded callback.
-            dialog.onDismissListener!!.onDismiss(dialog)
-            expect(root.secret.text.toString().isEmpty() && root.sshPublic.text.toString().isEmpty() &&
-                root.sshHost.text.toString().isEmpty() && root.sshPort.text.toString().isEmpty() &&
-                root.sshUsername.text.toString().isEmpty() && root.sshPassword.text.toString().isEmpty() &&
-                root.otpUri.text.toString().isEmpty(), { "dismissal did not wipe the editor fields" })
-        }
-
-        val (note, noteDialog) = open(Entry.OTPType.NOTE)
-        expect(note.type.getSelectedItem() == Entry.OTPType.NOTE, { "note type was not selected" })
-        note.deliverSelection()
-        val noteSave = requireNotNull(noteDialog.getButton(AlertDialog.BUTTON_POSITIVE))
-        expect(note.otpUri.visibility == View.GONE && note.applyUri.visibility == View.GONE &&
-            note.sshLayout.visibility == View.GONE && note.expandButton.visibility == View.GONE &&
-            note.secret.hint == "res:${R.string.hint_secure_note}", { "note fields were not configured" })
-        expect(!noteSave.isEnabled, { "an empty note was accepted" })
-        note.label.setText("Recovery note")
-        note.label.dispatchAfterTextChanged()
-        note.secret.setText("🔐".repeat(200))
-        note.secret.dispatchAfterTextChanged()
-        expect(noteSave.isEnabled, { "200 Unicode code points should be accepted" })
-        note.secret.setText("🔐".repeat(201))
-        note.secret.dispatchAfterTextChanged()
-        expect(!noteSave.isEnabled, { "201 Unicode code points should be rejected" })
-        // The spinner remains usable: switching types still runs the ordinary field configuration.
-        note.type.setSelection(Entry.OTPType.TOTP.ordinal)
-        note.deliverSelection()
-        expect(note.otpUri.visibility == View.VISIBLE && note.expandButton.visibility == View.VISIBLE,
-            { "switching back to OTP did not restore its fields" })
-        close(note, noteDialog)
-
-        val (ssh, sshDialog) = open(Entry.OTPType.SSH_KEY)
-        expect(ssh.type.getSelectedItem() == Entry.OTPType.SSH_KEY, { "SSH type was not selected" })
-        ssh.deliverSelection()
-        val sshSave = requireNotNull(sshDialog.getButton(AlertDialog.BUTTON_POSITIVE))
-        expect(ssh.otpUri.visibility == View.GONE && ssh.sshLayout.visibility == View.VISIBLE &&
-            ssh.secret.hint == "res:${R.string.hint_ssh_private}", { "SSH fields were not configured" })
-        expect(listOf(ssh.sshHostLayout, ssh.sshPortLayout, ssh.sshUsernameLayout, ssh.sshPasswordLayout)
-            .all { it.visibility == View.VISIBLE }, { "the SSH connection rows were not shown" })
-        ssh.label.setText("Laptop")
-        ssh.label.dispatchAfterTextChanged()
-        expect(!sshSave.isEnabled, { "SSH entries need at least one key" })
-        ssh.sshPublic.setText("ssh-ed25519 example\n")
-        ssh.sshPublic.dispatchAfterTextChanged()
-        expect(sshSave.isEnabled, { "a public-only key should be accepted" })
-        // A port outside 1..65535 is refused in place instead of being silently defaulted to 22.
-        ssh.sshPort.setText("70000")
-        ssh.sshPort.dispatchAfterTextChanged()
-        expect(!sshSave.isEnabled, { "an out-of-range port was accepted" })
-        ssh.sshPort.setText("not-a-port")
-        ssh.sshPort.dispatchAfterTextChanged()
-        expect(!sshSave.isEnabled, { "a non-numeric port was accepted" })
-        ssh.sshPort.setText("")
-        ssh.sshPort.dispatchAfterTextChanged()
-        expect(sshSave.isEnabled, { "an empty port should mean the default" })
-        // Switching types re-runs validation: the connection rows hide and the port rule only
-        // applies while SSH is selected.
-        ssh.type.setSelection(Entry.OTPType.TOTP.ordinal)
-        ssh.deliverSelection()
-        expect(listOf(ssh.sshHostLayout, ssh.sshPortLayout, ssh.sshUsernameLayout, ssh.sshPasswordLayout)
-            .all { it.visibility == View.GONE }, { "the connection rows survived a type switch" })
-        ssh.type.setSelection(Entry.OTPType.SSH_KEY.ordinal)
-        ssh.deliverSelection()
-        expect(listOf(ssh.sshHostLayout, ssh.sshPortLayout, ssh.sshUsernameLayout, ssh.sshPasswordLayout)
-            .all { it.visibility == View.VISIBLE } && sshSave.isEnabled,
-            { "switching back to SSH did not restore the connection rows" })
-        ssh.sshPublic.setText("x".repeat(32 * 1024 + 1))
-        ssh.sshPublic.dispatchAfterTextChanged()
-        expect(!sshSave.isEnabled, { "the SSH key byte limit was not enforced" })
-        close(ssh, sshDialog)
-
-        val (manual, manualDialog) = open()
-        expect(manual.type.getSelectedItem() == Entry.OTPType.TOTP,
-            { "ordinary manual entry no longer defaults to TOTP" })
-        close(manual, manualDialog)
-
-        val old = Entry(Entry.OTPType.NOTE, "existing\nnote", "", "Title", arrayListOf()).apply {
-            setDetailsVisible(true)
-        }
-        val storedConnection = requireNotNull(
-            SshConnection.of("old.example.com", 2222, "alice", "s3cret"))
-        val sshEntry = Entry.sshKey("ssh-ed25519 stored\n", "PRIVATE", "",
-            "Server", arrayListOf(), storedConnection).apply {
-            setDetailsVisible(true)
-        }
-        val key = SecretKeySpec(ByteArray(32) { 7 }, "AES")
-        val unlock = VaultSession.beginUnlock()
-        expect(VaultSession.activate(key, unlock.generation) is SessionCommandResult.Applied, { "unlock" })
-        adapter.encryptionKey = key
-        try {
-            val (edit, editDialog) = open(old = old)
-            expect(edit.type.getSelectedItem() == Entry.OTPType.NOTE && !edit.type.isEnabled &&
-                edit.secret.text.toString() == "existing\nnote", { "editing an existing note changed" })
-            edit.deliverSelection()
-            edit.secret.setText("edited\nnote")
-            edit.secret.dispatchAfterTextChanged()
-            val save = requireNotNull(editDialog.getButton(AlertDialog.BUTTON_POSITIVE))
-            expect(save.isEnabled && save.performClick(), { "the existing note could not be saved" })
-            expect(replaced.size == 1 && replaced[0].first === old &&
-                replaced[0].second.getNote() == "edited\nnote" && !editDialog.isShowing,
-                { "edit Save did not replace the original note entry" })
-            close(edit, editDialog)
-
-            // An existing SSH key entry preselects its stored connection details and saves the edits.
-            val (sshEdit, sshEditDialog) = open(old = sshEntry)
-            expect(sshEdit.sshHost.text.toString() == "old.example.com" &&
-                sshEdit.sshPort.text.toString() == "2222" &&
-                sshEdit.sshUsername.text.toString() == "alice" &&
-                sshEdit.sshPassword.text.toString() == "s3cret",
-                { "the stored connection details were not restored" })
-            expect(listOf(sshEdit.sshHostLayout, sshEdit.sshPortLayout,
-                sshEdit.sshUsernameLayout, sshEdit.sshPasswordLayout)
-                .all { it.visibility == View.VISIBLE }, { "the restored SSH rows were hidden" })
-            sshEdit.sshHost.setText("new.example.com")
-            sshEdit.sshHost.dispatchAfterTextChanged()
-            sshEdit.sshPort.setText("2200")
-            sshEdit.sshPort.dispatchAfterTextChanged()
-            val sshEditSave = requireNotNull(sshEditDialog.getButton(AlertDialog.BUTTON_POSITIVE))
-            expect(sshEditSave.isEnabled && sshEditSave.performClick(),
-                { "the existing SSH entry could not be saved" })
-            expect(replaced.size == 2 && replaced[1].first === sshEntry, { "SSH replacement was not recorded" })
-            val updatedSsh = replaced[1].second
-            val edited = requireNotNull(updatedSsh.getSshConnection())
-            expect(edited.host == "new.example.com" && edited.port == 2200 &&
-                edited.username == "alice" && edited.password == "s3cret",
-                { "the connection details were not updated: $edited" })
-            expect(updatedSsh.getSshKeys().publicKey == "ssh-ed25519 stored\n",
-                { "the keys changed while editing the connection details" })
-            close(sshEdit, sshEditDialog)
-            replaced.forEach { it.second.destroy() }
-        } finally {
-            old.destroy()
-            sshEntry.destroy()
-            adapter.lockEntries()
-            VaultSession.lock()
-        }
-    }
-
     check("import confirmations are dismissed on lock and reject a reopened session") {
         val fixture = SettingsFixture()
         val activity = MainActivity()
@@ -5554,6 +5321,67 @@ fun main() {
             expect(getter.invoke(view) == null, { "lock retained editor credentials" })
             expect(submit(initial.copy(secret = "late write")) != null, { "stale editor retained write authority" })
         } finally { view.clear(); controller.lockEntries(); VaultSession.lock() }
+    }
+
+    // The native Dialogs.ManualEntryDialog these assertions used to drive is gone, and its views with
+    // it; ManualEntryInput is the model the shared editors read, so the rule is asserted on the model.
+    check("the shared entry form seeds notes, keys and seeds without a view tree") {
+        val note = Entry(Entry.OTPType.NOTE, "full note body", "", "note", arrayListOf())
+        val noteDraft = com.fairuniversal.offlineotp.ui.vault.ManualEntryInput.forEntryEdit(note)
+        expect(noteDraft.type == Entry.OTPType.NOTE, { "NOTE edit form lost its kind" })
+        expect(noteDraft.secret == "full note body", { "NOTE edit form did not seed the body" })
+
+        val keyEntry = Entry.sshKey("public-key", "private-key", "host", "Key", arrayListOf(),
+            SshConnection.of("edge.example", 2222, "alice", "s3cret"))
+        val keyDraft = com.fairuniversal.offlineotp.ui.vault.ManualEntryInput.forEntryEdit(keyEntry)
+        expect(keyDraft.type == Entry.OTPType.SSH_KEY, { "SSH edit form lost its kind" })
+        expect(keyDraft.publicKey == "public-key", { "SSH edit form did not seed the public key" })
+        expect(keyDraft.sshHost == "edge.example" && keyDraft.sshPort == "2222" && keyDraft.sshUser == "alice",
+            { "SSH edit form did not seed the connection" })
+        expect(keyDraft.secret.isEmpty() && keyDraft.sshPassword.isEmpty(),
+            { "SSH edit form preloaded the private key or its password" })
+
+        // Metadata-only seeding is what a creation form gets: it must never carry a stored secret.
+        expect(com.fairuniversal.offlineotp.ui.vault.ManualEntryInput.fromEntry(note).secret.isEmpty() &&
+            com.fairuniversal.offlineotp.ui.vault.ManualEntryInput.fromEntry(keyEntry).publicKey.isEmpty(),
+            { "the creation form was seeded from a stored secret" })
+
+        val otp = Entry(Entry.OTPType.TOTP, "JBSWY3DPEHPK3PXP", "issuer", "label", arrayListOf())
+        val seedDraft = com.fairuniversal.offlineotp.ui.vault.ManualEntryInput.forEntryEdit(otp)
+        expect(seedDraft.secret.isNotEmpty(), { "the OTP edit form did not seed the seed it already holds" })
+        expect(seedDraft.build(otp).getSecretEncoded() == otp.getSecretEncoded(),
+            { "saving the seeded OTP edit changed the stored seed" })
+
+        // A blank note body on edit keeps the stored body; every other blank field keeps its stored value.
+        val kept = com.fairuniversal.offlineotp.ui.vault.ManualEntryInput(type = Entry.OTPType.NOTE, label = "note")
+            .build(note)
+        expect(kept.getNote() == "full note body", { "a blank edit blanked the stored note body" })
+        val keptKey = com.fairuniversal.offlineotp.ui.vault.ManualEntryInput(type = Entry.OTPType.SSH_KEY, label = "Key")
+            .build(keyEntry)
+        expect(keptKey.getSshKeys().privateKey == "private-key",
+            { "a blank edit blanked the stored SSH key" })
+
+        // The form refuses what the native one refused, before anything reaches the vault.
+        expectThrows(IllegalArgumentException::class.java) {
+            com.fairuniversal.offlineotp.ui.vault.ManualEntryInput(type = Entry.OTPType.TOTP, secret = "X")
+                .build(note)
+        }
+        expectThrows(IllegalArgumentException::class.java) {
+            com.fairuniversal.offlineotp.ui.vault.ManualEntryInput(type = Entry.OTPType.HOTP).build(otp)
+        }
+        expectThrows(IllegalArgumentException::class.java) {
+            com.fairuniversal.offlineotp.ui.vault.ManualEntryInput(type = Entry.OTPType.TOTP, clearPin = true)
+                .build(null)
+        }
+
+        // Dismissal wipes what the form held: one call, the one the shared dialog makes.
+        val filled = com.fairuniversal.offlineotp.ui.vault.ManualEntryInput(
+            type = Entry.OTPType.SSH_KEY, secret = "s", pin = "1234", publicKey = "p",
+            sshPassword = "pw", hiddenLabel = "h", clearPin = true)
+        val wiped = filled.withoutSecrets()
+        expect(wiped.secret.isEmpty() && wiped.pin.isEmpty() && wiped.publicKey.isEmpty() &&
+            wiped.sshPassword.isEmpty() && wiped.hiddenLabel.isEmpty(), { "dismissal left a secret in the form" })
+        expect(!wiped.clearPin, { "dismissal left a removal request in the form" })
     }
 
     check("Android Keys and Password Edit share desktop forms and stale callbacks cannot save") {

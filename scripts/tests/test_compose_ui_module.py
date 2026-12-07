@@ -730,8 +730,10 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertIn('EntryInputField(strings.accountField', form)
         self.assertIn('strings.passwordField, input.hiddenLabel', form)
         self.assertIn("for (type in PORTABLE_OTP_KINDS)", form)
-        android = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Dialogs/ManualEntryDialog.kt").read_text()
-        self.assertIn("if (type == Entry.OTPType.NOTE) R.string.label_hidden_note", android)
+        # The note field's label is the shared one; the native dialog that had a second copy is gone.
+        self.assertIn("hiddenNoteField", strings := (UI_FOUNDATION / "vault/SharedManualEntryStrings.kt").read_text())
+        self.assertIn("label_hidden_note", (ROOT / "app/src/main/res/values/strings_main.xml").read_text(),
+                      "Android still owns the note field's words")
 
     def test_otp_copy_edit_and_previous_token_parity(self):
         activity = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/MainActivity.kt").read_text()
@@ -843,9 +845,9 @@ class ComposeUiWiringTest(unittest.TestCase):
 
     def test_manual_editor_accepts_a_renderer_independent_host(self):
         app = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp"
-        dialog = (app / "Dialogs/ManualEntryDialog.kt").read_text()
-        self.assertNotIn("EntriesCardAdapter", dialog)
-        self.assertIn("adapter: EntryEditorHost", dialog)
+        # The editor host contract is what the Compose editor is built against; the native dialog
+        # that first used it is gone, so the contract stays and the view is checked nowhere.
+        self.assertFalse((app / "Dialogs/ManualEntryDialog.kt").exists())
         contract = (app / "View/EntryEditorHost.kt").read_text()
         self.assertIn("interface EntryEditorHost", contract)
         for method in ("getTags", "getTagCounts", "addEntry", "replaceEntry"):

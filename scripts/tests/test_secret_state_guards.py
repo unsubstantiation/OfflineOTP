@@ -19,7 +19,6 @@ ANDROID = "{http://schemas.android.com/apk/res/android}"
 SECRET_INPUTS = {
     "component_password.xml": {"passwordEntry", "passwordConfirm"},
     "content_authenticate.xml": {"passwordEdit"},
-    "dialog_manual_entry.xml": {"manual_secret", "manual_secret_view"},
 }
 
 
@@ -88,11 +87,14 @@ class SecretWidgetCleanupTest(unittest.TestCase):
         self.assertIn("startBackgroundTask(task)\n        } finally {\n            // The task owns its immutable copy; do not leave another copy in the UI widget.\n            clearPasswordInput()", text)
         self.assertIn("override fun onDestroy() {\n        biometricAttempt.close(); hardwareAttempt.close()\n        clearPasswordInput()", text)
 
-    def test_manual_entry_dialog_clears_secret_on_dismissal(self):
-        text = self.app_source("Dialogs/ManualEntryDialog.kt")
-        self.assertIn("dialog.setOnDismissListener", text)
-        self.assertIn('secretInput.setText("")', text)
-        self.assertIn('secretView.setText("")', text)
+    def test_the_shared_entry_form_clears_secrets_on_dismissal(self):
+        """The shared form is what holds the typed secrets now."""
+        shared = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedManualEntryDialog.kt").read_text()
+        # Dismissal resets the draft to an empty one, and a submit scrubs the copy that leaves.
+        self.assertIn("input = PortableEntryDraft()", shared)
+        self.assertIn("input.withoutSecrets()", shared)
+        model = (ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/ManualEntryInput.kt").read_text()
+        self.assertIn("fun withoutSecrets()", model)
 
     def test_password_prompt_clears_when_dismissed(self):
         """The prompt that replaced the AppCompat dialog clears both fields on dismiss."""

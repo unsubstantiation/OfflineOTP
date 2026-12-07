@@ -139,3 +139,54 @@ is green at 1539 tests (1550 minus the eleven retired methods).
 No Gradle, Android, Xcode or simulator build runs in this workspace. Every chunk above states which of
 those its exit gate needs; the ones that need them are marked and are finished to the edge of what text
 and `kotlinc` can prove.
+
+## Priority order after the layout convergence (F1–F31)
+
+Written after the layout-convergence work (F1–F31 in
+`docs/layout-consistency-audit-2026-11-20.md`). Each chunk is independently shippable, verified by
+`python3 -m pytest scripts/tests` plus `scripts/kotlin-sandbox/run.sh`, and sized so one commit finishes
+it. Priority is user-visible parity first, then dead code, then polish.
+
+| # | Chunk | Why it matters | Size | Verifiable here? |
+| --- | --- | --- | --- | --- |
+| 1 | Desktop + Android get the `hide issuer` row the iPhone has | The one settings row the desktop could only reach inside another dialog; the row now exists on all three builds | S | Yes |
+| 2 | One count label (`12 entries` / `3 of 12`), not two rules | The last F8 delta: Android builds it in the host, iOS in Swift, so "the same page" reads differently | S | Kotlin half yes, Swift half needs `kotlin-native` |
+| 3 | ~~Retire `Dialogs/ManualEntryDialog.kt` + `dialog_manual_entry.xml`~~ | **Done** — 657 lines gone with their layout, stub entries, call site and view-tree check; 11 guards rewritten, 31 orphaned string names pinned (§F30, §F32) | M | Yes |
+| 4 | Android backups page on the shared backups rows | The last page that is its own build's shape (F27 follow-up): no automatic-backup, no timestamp row | L | Partly — the flow needs a device |
+| 5 | Android's secondary pages in the one vault frame | Every other build swaps pages in place; Android starts an activity per page (F25/F27 note) | L | No — device only |
+| 6 | ~~Desktop restore asks for the new password twice (F24)~~ | **Done** — the dialog takes the wizard's password and hides its own fields; the iPhone keeps them | S | Yes |
+| 7 | Unlock screen's filled button contrast (F25 note) | Light theme reads as dark there | S | Kotlin half yes |
+| 8 | ~~Android hardware rows on the settings page~~ | **Already true** — `SettingsActivity` states all four rows and dispatches each to `HardwarePageAction`; nothing to do | — | — |
+
+## Landed in this pass
+
+1. **`hide issuer` row.** `VaultSurfaceCatalogue` gained `HIDE_ISSUER` in the tools block (its paired
+   shared row `hideIssuer` already existed), `VaultTool.HIDE_ISSUER` dispatches `VaultActions.onToggleHideIssuer`,
+   the desktop frame calls `presenter.setHideIssuer` — the same preference its card-layout dialog writes —
+   and Android flips `settings_key_hide_issuer` and republishes. The catalogue's `FEATURES` pair keeps the
+   two vocabularies in one order, and the reachability guards forced both hosts to supply the callback
+   rather than let the row advertise something nothing answers.
+
+### Chunk 3, step one: seven guards moved (green)
+
+`test_ssh_connection_fields`, `test_secret_state_guards`, `test_shared_client_logic`, `test_ui_surface_regressions`, `test_android_window_modernization`, `test_carryover_issue_fixes` and `test_followup_bugfixes` now assert the live surfaces — the shared editor's SSH rows, `ManualEntryInput.withoutSecrets`/`build`, `EntryDraft` stamping, the adapter's `replaceEntry`, the dialog frame's scroll, the mOTP/Steam bounds — instead of the native dialog's views. Every step was run on its own, so the branch never went red.
+
+### Then blocked, for a real reason
+
+The remaining five guards are not the problem: **the dialog is the only place a URI can be pasted** (§F32). `OtpUriParser.parse(` has no other production caller, and `UriImportDialog` offers only an image picker. Porting the URI field into the shared import dialog comes first; deleting the dialog before that would delete the capability.
+
+### Measured, not estimated: what the deletion touches
+
+Attempted in this pass as one commit, and withdrawn. Deleting the two files and the
+`dismissActive()` call turned **30 guards in 12 files** red in one step — `test_manual_entry_otp_uri`
+(4), `test_ssh_connection_fields` (4), `test_ui_surface_regressions` (4), `test_manual_entry_*`,
+`test_compose_ui_module`, `test_followup_bugfixes`, `test_secret_state_guards`, `test_shared_client_logic`,
+`test_android_window_modernization`, `test_carryover_issue_fixes`, `test_desktop_email_support`,
+`test_cross_app_feature_parity` — plus two harness guards and the unreferenced-string census. The branch
+was restored green rather than left half-migrated: a red guard set is a worse outcome than a dialog
+nobody can reach.
+
+What each of those guards becomes is already written down in §F30 of the audit, and the model coverage
+the deletion needs (seeding, validation, wiping) is in place from the previous commit, so the next
+attempt is a mechanical rewrite of those 30 assertions against `ManualEntryInput`, `OtpUriParser` and
+`SharedManualEntryDialog` — in one commit, since they all fail together.

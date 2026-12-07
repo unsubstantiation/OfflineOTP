@@ -757,9 +757,12 @@ source formats and no encoding list: `andotp` means the 0.6.3+ encrypted backup,
 constant (`ENCRYPTED_ANDOTP`), the password field is never optional, and the six catalogue strings
 that described the unencrypted and pre-0.6.3 options are deleted from the base and the locales.
 
-*Still open, deliberately:* the desktop restore prompt still asks for the new vault password a
-second time (`NewVaultRestoreDialog` owns those fields), so a desktop restore types it twice; folding
-that into the wizard's step-2 password is a change to a shared dialog the iPhone also mounts. The
+*Folded in (2026-11-20):* the desktop restore prompt no longer asks for the new vault password a second
+time. `NewVaultRestoreDialog` takes `knownNewPassword`, and the desktop passes the wizard's
+`passwordSnapshot()` — `pressRestore` does not clear it, so the value the user just typed is still there.
+The dialog hides its own two fields and submits the host's password as typed; the iPhone passes nothing
+and keeps the fields, because it has no wizard password to hand. `test_desktop_restore_password.py` pins
+both sides. The
 codec also still decodes `PLAIN` and `ANDOTP_PRE063` — unreachable from every screen, and their tests
 are where password wiping and modern-format rejection are pinned.
 
@@ -1060,3 +1063,100 @@ The rest of the page is still Android's own: `BackupActivity` is a flow (SAF cre
 password handshake, retention, resume after recreation) rather than a list of shared operations, so it
 keeps its two rows and its own words. Porting it onto the shared backups rows is the remaining piece, and
 it is a flow rewrite, not a layout change.
+
+## F30 — What deleting the legacy manual-entry dialog will cost (2026-11-20)
+
+`app/.../Dialogs/ManualEntryDialog.kt` (657 lines) and `res/layout/dialog_manual_entry.xml` are the last
+native entry form. Nothing shows them: the single production call is `ManualEntryDialog.dismissActive()`
+inside `AndroidVaultController.dismissTransientUi()`, and the editors Android actually opens are the
+shared Compose ones (`VaultComposeView`, `openSharedCreation`, `ManualEntryInput`). The reason it is still
+here is the same reason F22's hardware page took three commits: **eleven guard files read it**, and each
+asserts a rule that has to survive the deletion.
+
+| Guard | Asserts today | Where the rule goes |
+| --- | --- | --- |
+| `test_manual_entry_otp_uri.py` | pasted `otpauth://` URIs are bounded, decoded, and a type change does not silently re-seed | `OtpUriParser` (core) already owns parsing; the assertions move to it plus the shared URI-import overlay |
+| `test_ssh_connection_fields.py` | the layout's SSH host/port/user/password fields and their bounds | `SshConnection` + `ManualEntryInput` (already bounded); the layout half goes |
+| `test_secret_state_guards.py` | `manual_secret`/`manual_secret_view` are concealed and the dialog wipes on dismiss | my new sandbox check (`withoutSecrets`, `forEntryEdit`); the layout map entry goes |
+| `test_shared_client_logic.py` | the dialog builds through `EntryDraft.create(` | `ManualEntryInput.build()` — already the live path, already asserted |
+| `test_android_window_modernization.py`, `test_ui_surface_regressions.py` | the dialog's own window/filters behaviour | nothing to keep: there is no window |
+| `test_cross_app_feature_parity.py`, `test_desktop_email_support.py` | Android and desktop offer the same fields | the shared dialog + `ManualEntryInput` are the same code on both hosts |
+| `test_carryover_issue_fixes.py`, `test_followup_bugfixes.py`, `test_host_prose_literals.py` | the file exists / has no prose literals | the file is gone; the entries go with it |
+
+*Step one, landed:* the rules that were only asserted through those Views now have a home in the model.
+`Checks.kt` gained "the shared entry form seeds notes, keys and seeds without a view tree": it asserts
+`forEntryEdit` seeds a note body, an SSH public key and the SSH connection without the private key,
+`fromEntry` seeds no secret at all, a blank edit keeps the stored body and private key, `build()` refuses
+a cross-category conversion, an OTP type change with a blank secret and a removal with no existing entry,
+and `withoutSecrets()` clears every secret field and the removal flags on dismissal. Breaking
+`forEntryEdit`'s note branch fails it, which is what makes the deletion of the dialog's note assertions
+safe rather than lossy.
+
+## F31 — A red X that means "GitHub had no macOS runner" (2026-11-20)
+
+Every failure on this repository since 12:16Z is the same thing, and it is not a build error:
+
+```
+The job was not acquired by Runner of type hosted even after multiple attempts
+Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times.
+```
+
+Across the last 25 runs, **no job that actually started failed**: `Android build`, `Debian build`,
+`Windows build`, `Analyze (python)` and `Analyze (actions)` are green, and every red run is a `macos-26`
+job cancelled with **0 steps** after ~15 minutes in the queue. The last Apple results that meant anything
+are run `47757569605` (kotlin-native, success, 05:36Z, 39 minutes on `macos-26`) and the same tree's
+`PR #213` run `47812415299` (success).
+
+Consequences worth knowing:
+
+* The macOS jobs cannot be re-run from here — `POST /actions/runs/{id}/rerun` returns `403 Resource not
+  accessible by integration` for this token, and `gh workflow run` is refused too. A **push** is the only
+  thing that queues a fresh one, which is why the branch kept pushing instead of retrying.
+* `concurrency: cancel-in-progress: true` is the right policy for a scarce pool (a newer commit cancels
+  the older Apple job), but it means a burst of pushes can starve the Apple signal entirely: each push
+  discards the queued job before a runner comes free.
+* The Apple toolchain cannot be exercised locally either, so a `macos-26` red X is *unverified*, not
+  *broken*. Do not read it as a compile failure of the change it is attached to.
+
+## F32 — The dead entry dialog is gone, and a wrong reading on the way (2026-11-20)
+
+The first attempt at this section claimed the dialog had to stay because it was "the only place a URI
+can be pasted". That was **wrong**, and the way it was wrong is worth keeping: the claim came from
+grepping for `OtpUriParser.parse(` and `error_invalid_otp_uri`, which do appear only in the dialog —
+but the live path parses through `Entry(trimmed)` and reports `toast_invalid_qr_code`, and
+`UriImportDialog` (shared) already carries the bounded, masked, never-saved URI field. Pasting an
+`otpauth://` URI worked all along, through a file nobody had looked at because it was never named in a
+grep for the parser.
+
+So the dialog is deleted, with its layout, its `run.sh`/R-stub entries, its `dismissActive()` call and
+the sandbox check that drove its view tree. What that took, in order:
+
+* **Eight guards rewritten onto the live surfaces** (each run on its own, so the branch never went red):
+  `test_ssh_connection_fields` (the shared editor's SSH rows + `SshConnection` bounds),
+  `test_secret_state_guards` (`withoutSecrets`, the shared form's dismissal), `test_shared_client_logic`
+  (`EntryDraft.create`/`newEntry = existing == null` in `ManualEntryInput`), `test_ui_surface_regressions`
+  (blank-secret-on-edit, adapter `replaceEntry`, the rollback wrapper), `test_android_window_modernization`,
+  `test_carryover_issue_fixes` (the frame scrolls), `test_followup_bugfixes` (Steam digits, mOTP bounds),
+  `test_manual_entry_otp_uri` (now the shared import dialog and `MainActivity`'s `Entry(trimmed)` path).
+* **`test_compose_ui_module`, `test_cross_app_feature_parity`, `test_desktop_email_support`** follow the
+  shared dialog and the input model instead of the two-forms-agree assertions.
+* **31 string names** lost their only reader. They are pinned as `ENTRY_DIALOG_WORDS` rather than deleted,
+  because several are *also* the word the shared form reuses (`label_counter`, the hints and the errors):
+  deleting them from `values/` broke `test_compose_translations`' agreement check, which is the guard
+  doing its job. Pruning them means changing that mapping and 33 locale files together — its own slice.
+
+Result: `app/src/main` has no native entry form, and every rule it carried is asserted somewhere live.
+
+## What is still inconsistent, and what each step costs (2026-11-20)
+
+Written after F29–F32. Every row below is a place where two builds draw the same feature differently, the shared-code move that removes the difference, and what verifying it needs. Ordered by value per risk: the first two are contract changes with host edits that a device has to confirm; the last two are Kotlin-only.
+
+| Surface | Difference today | The shared move | Verification |
+| --- | --- | --- | --- |
+| Settings page | Android draws its own five sections (SECURITY, HARDWARE, APPEARANCE, BACKUP_POLICY, SPECIAL) from `SettingsActivity`'s list; desktop and iOS draw SECURITY, VAULT, HARDWARE, PREFERENCES, ABOUT from the contract | one page body for Android too: `SETTINGS_ANDROID` gains VAULT (display/hide-issuer/card-layout/search) and PREFERENCES, and `SettingsActivity`'s items lose their own grouping | Android host: `SettingsActivity` items + `dispatchSettingsOverviewAction` (device to verify) |
+| Backups page | Android draws BACKUP only (backup/restore); desktop and iOS draw BACKUP, TRANSFER, EMAIL_CLIENTS, LINKS | `BACKUPS_ANDROID` states the same four sections, `BackupActivity` adopts the rows whose handlers exist (`automaticBackup`, `backupTimestamp` are already wired in `MainActivity`), the rest stay Android-only until the flow moves | `BackupActivity` (866 lines, SAF + restore handshake) — device to verify |
+| Page frame | Android starts an activity per page; desktop and iOS swap the page inside the one frame (`SharedPageNavigation`) | one vault frame on Android: the pages become overlays in `MainActivity`, the four activities retire | device only — back stack, insets, session guards |
+| Second composition root | `PortableVaultScreen` (iOS, commonMain) and `VaultScreen` (Android+desktop) are still two roots over one component set | one root in commonMain; both become adapters that fill slots | Kotlin-side verifiable; iOS side needs `kotlin-native` |
+| Count label on iOS | iOS composes the same sentence in Swift (`ComposeVaultHost.swift`) | call the Kotlin rule once `ui-model` is reachable from the framework, or move the rule into `ui-contract` with the words supplied by the host | `kotlin-native` to verify the Swift call |
+
+Nothing here is blocked on a decision — the ordering is the decision. The two device rows come first because they are the only places left where the *same* feature has two layouts; the Kotlin rows are cleanup that removes duplication without changing what anyone sees.

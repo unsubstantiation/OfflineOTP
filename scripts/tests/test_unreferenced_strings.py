@@ -127,6 +127,47 @@ DEAD = {
 # stays: it now fails the moment a name is pinned here with no device-suite reader.
 DEVICE_SUITE_ONLY = set()
 
+# Read only by the native entry dialog, which is deleted.
+#
+# They stay in the base catalogue because several are *also* the word the shared form reuses
+# (`label_counter`, `label_period`, the hints and the errors): the mapping from a shared field to
+# an Android resource still names them, so deleting them from `values/` would fail the translation
+# agreement test. Pruning them means changing that mapping and the 33 locale files together, which
+# is its own slice.
+ENTRY_DIALOG_WORDS = {
+    "button_import_otp_uri",
+    "dialog_title_manual_entry",
+    "error_invalid_entry",
+    "error_invalid_otp_uri",
+    "error_invalid_secret",
+    "error_invalid_ssh_port",
+    "hint_hidden_label",
+    "hint_label",
+    "hint_otp_uri",
+    "hint_secret",
+    "hint_secure_note",
+    "hint_ssh_host",
+    "hint_ssh_password",
+    "hint_ssh_port",
+    "hint_ssh_private",
+    "hint_ssh_public",
+    "hint_ssh_username",
+    "label_advanced",
+    "label_algorithm",
+    "label_counter",
+    "label_digits",
+    "label_hidden_label",
+    "label_hidden_note",
+    "label_period",
+    "label_secret",
+    "label_ssh_host",
+    "label_ssh_password",
+    "label_ssh_port",
+    "label_ssh_public",
+    "label_ssh_username",
+    "label_type",
+}
+
 
 @functools.lru_cache(maxsize=None)
 def base_names():
@@ -201,12 +242,12 @@ def has_translation(name):
 
 class UnreferencedStringCensusTest(unittest.TestCase):
     def test_no_name_became_unreferenced(self):
-        pinned = set(DORMANT) | set(DEAD) | set(DEVICE_SUITE_ONLY)
+        pinned = set(DORMANT) | set(DEAD) | set(DEVICE_SUITE_ONLY) | ENTRY_DIALOG_WORDS
         self.assertEqual(sorted(set(unreferenced()) - pinned), [],
                          "a string name is read by nothing now; classify it and add it to a table")
 
     def test_no_pinned_name_came_back(self):
-        pinned = set(DORMANT) | set(DEAD) | set(DEVICE_SUITE_ONLY)
+        pinned = set(DORMANT) | set(DEAD) | set(DEVICE_SUITE_ONLY) | ENTRY_DIALOG_WORDS
         self.assertEqual(sorted(pinned - set(unreferenced())), [],
                          "a pinned name is referenced again; remove it from the table")
 

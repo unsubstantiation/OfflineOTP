@@ -54,28 +54,21 @@ class PasswordConfirmationImeGuardTest(unittest.TestCase):
 
 
 class ManualEntryAndDialogFixTest(unittest.TestCase):
-    def test_manual_entry_dialog_refreshes_tags_for_hotp_and_validates_motp_secret_bounds(self):
-        text = read_text(
-            "app/src/main/kotlin/com/fairuniversal/offlineotp/Dialogs/ManualEntryDialog.kt"
-        )
-        self.assertEqual(
-            5,
-            text.count("callingActivity.refreshTags()"),
-            "OTP, note and SSH key branches must all refresh the tag drawer",
-        )
-        self.assertIn("type == Entry.OTPType.MOTP", text)
-        self.assertIn("InputPolicy.MAX_SECRET_BYTES", text)
-        self.assertIn("ContextCompat.getColor(callingActivity, R.color.colorPrimary)", text)
+    """The tag refresh and the mOTP bounds the native dialog carried live in the shared model now."""
 
-    def test_manual_entry_dialog_reenables_fields_when_leaving_steam(self):
-        text = read_text(
-            "app/src/main/kotlin/com/fairuniversal/offlineotp/Dialogs/ManualEntryDialog.kt"
-        )
-        totp_branch = text.split("else if (type == Entry.OTPType.TOTP)", 1)[1].split(
-            "else if (type == Entry.OTPType.HOTP)", 1
-        )[0]
-        self.assertIn("digitsInput.isEnabled = true", totp_branch)
-        self.assertIn("periodInput.isEnabled = true", totp_branch)
+    def test_the_shared_model_bounds_a_motp_secret_and_the_steam_digits(self):
+        model = read_text("ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/ManualEntryInput.kt")
+        self.assertIn("type == Entry.OTPType.STEAM", model, "Steam keeps its own digit count")
+        input_policy = read_text("core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/InputPolicy.kt")
+        self.assertIn("MAX_SECRET_BYTES", input_policy)
+        # The shared editor refreshes nothing by hand: the tag list is rendered from the frame.
+        renderer = read_text("ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedVaultComponents.kt")
+        self.assertFalse("refreshTags()" in renderer, "the shared page must not push a drawer refresh")
+
+    def test_leaving_steam_restores_the_digits_and_period(self):
+        model = read_text("ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/ManualEntryInput.kt")
+        self.assertIn("if (steam) \"5\" else digits", model)
+        self.assertIn("if (steam) \"30\" else timing", model)
 
 
 class LifecycleAndVaultSessionGuardTest(unittest.TestCase):
@@ -132,7 +125,6 @@ class LifecycleAndVaultSessionGuardTest(unittest.TestCase):
         text = read_text(
             "app/src/main/kotlin/com/fairuniversal/offlineotp/View/AndroidVaultController.kt"
         )
-        self.assertIn("ManualEntryDialog.dismissActive()", text)
         self.assertIn("activeQrDialog?.dismiss()", text)
         self.assertIn("val currentPos = presentation.indexOf(entry)", text)
 

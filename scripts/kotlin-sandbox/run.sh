@@ -220,7 +220,6 @@ APP_SOURCES=(
     "$KOTLIN_APP/Activities/SettingsActivity.kt"
     "$KOTLIN_APP/Activities/ThemedActivity.kt"
     "$KOTLIN_APP/Utilities/ActivityContentInsets.kt"
-    "$KOTLIN_APP/Dialogs/ManualEntryDialog.kt"
     "$ROOT/ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/EmailEditDialog.kt"
     "$ROOT/ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/EmailChoiceField.kt"
     "$KOTLIN_APP/Dialogs/TagsDialog.kt"

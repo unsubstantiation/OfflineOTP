@@ -101,9 +101,6 @@ fun VaultScreen(
     )
 }
 
-/** `12 entries` / `3 of 12` in the app bar. */
-private fun countLabel(state: VaultUiState, strings: VaultStrings): String = when {
-    state.totalEntries == 0 -> ""
-    state.cards.size == state.totalEntries -> "${state.cards.size} ${strings.entriesSuffix}"
-    else -> "${state.cards.size} / ${state.totalEntries} ${strings.entriesSuffix}"
-}
+/** `12 entries` / `3 of 12` in the app bar — the rule is `VaultStrings.countLabel`, not a local one. */
+private fun countLabel(state: VaultUiState, strings: VaultStrings): String =
+    strings.countLabel(state.cards.size, state.totalEntries)

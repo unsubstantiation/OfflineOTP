@@ -22,7 +22,6 @@ import com.journeyapps.barcodescanner.BarcodeEncoder
 import com.fairuniversal.offlineotp.Activities.MainActivity
 import com.fairuniversal.offlineotp.Database.Entry
 import com.fairuniversal.offlineotp.Database.EntryList
-import com.fairuniversal.offlineotp.Dialogs.ManualEntryDialog
 import com.fairuniversal.offlineotp.R
 import com.fairuniversal.offlineotp.Tasks.BackupTaskResult
 import com.fairuniversal.offlineotp.Tasks.TaskOutcome
@@ -1188,7 +1187,6 @@ class AndroidVaultController(
         composeEditorView?.clearEntryEditor()
         composeEditTarget = null
         dialogs.dismissAll()
-        ManualEntryDialog.dismissActive()
         activeQrDialog?.dismiss()
         activeQrDialog = null
         activeSshCopyDialog?.dismiss()

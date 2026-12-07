@@ -15,9 +15,8 @@ class AndroidWindowModernizationTest(unittest.TestCase):
         self.assertIn('name="android:navigationBarColor"', theme)
 
     def test_dialogs_own_insets_after_their_content_exists(self):
-        manual = (APP / 'Dialogs/ManualEntryDialog.kt').read_text()
-        self.assertLess(manual.index('dialog.show()'), manual.index('ActivityContentInsets.installDialog('))
-        self.assertNotIn('SOFT_INPUT_ADJUST_RESIZE', manual)
+        # The native entry dialog that carried a window flag is gone; every Compose prompt sizes
+        # itself for the keyboard instead, so the flag must not come back anywhere.
         # The AppCompat password dialog is deleted; a backup password now arrives through the shared
         # Compose prompts, which Compose sizes for the keyboard instead of a window flag.
         self.assertFalse((APP / 'Dialogs/PasswordEntryDialog.kt').exists())
@@ -31,6 +30,8 @@ class AndroidWindowModernizationTest(unittest.TestCase):
         self.assertIn('WindowInsetsCompat.Type.ime()', helper)
 
     def test_entry_edit_uses_compiler_proven_non_null_values(self):
-        source = (APP / 'Dialogs/ManualEntryDialog.kt').read_text()
-        self.assertNotIn('oldEntry!!', source)
+        """The edit form takes a non-null draft; nothing re-derives a secret that must not be blank."""
+        source = (ROOT / 'ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/ManualEntryInput.kt').read_text()
+        self.assertNotIn('!!', source)
         self.assertNotIn('getSecretEncoded() ?: ""', source)
+        self.assertIn('fun forEntryEdit(entry: Entry): ManualEntryInput', source)
