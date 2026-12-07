@@ -326,11 +326,11 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         case .single: rule = "One tag"
         }
         let totalEntries = store.entries.count
-        let countLabel: String = {
-            if totalEntries == 0 { return "" }
-            if cards.count == totalEntries { return "\(cards.count) entries" }
-            return "\(cards.count) / \(totalEntries) entries"
-        }()
+        // The sentence is the contract's (`VaultCountLabel`), the noun is this build's — the same
+        // two things Android and the desktop hand to `VaultStrings.countLabel`. This host used to
+        // build the three branches itself with the English word hardcoded.
+        let countLabel = VaultCountLabel.shared.of(
+            shown: Int32(cards.count), total: Int32(totalEntries), entries: "entries")
         let nowMillis = Int64((now.timeIntervalSince1970 * 1000.0).rounded())
         let modMillis = ((nowMillis % 30_000) + 30_000) % 30_000
         let remainingMillis = 30_000 - modMillis
