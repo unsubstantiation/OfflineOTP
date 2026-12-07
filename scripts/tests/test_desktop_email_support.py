@@ -81,8 +81,9 @@ class DesktopEmailSupportTest(unittest.TestCase):
         self.assertIn("request.secretsVisible = !request.secretsVisible", owner)
 
     def test_email_entries_stay_out_of_the_otp_editors(self):
-        android_editor = (APP / "Dialogs/ManualEntryDialog.kt").read_text(encoding="utf-8")
-        self.assertIn("EntryDraft.offerableTypes()", android_editor)
+        android_model = (ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/ManualEntryInput.kt").read_text(encoding="utf-8")
+        self.assertIn("EntryDraft.offerableTypes()", android_model,
+                      "the form Android opens offers only the kinds a manual entry may be")
         # The one shared list keeps both forms from offering an imported kind again.
         draft = (CORE / "Database/EntryDraft.kt").read_text(encoding="utf-8")
         for kind in ("PASSWORD &&", "PASSWORD_ARCHIVE &&", "EMAIL"):

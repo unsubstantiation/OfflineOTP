@@ -90,12 +90,13 @@ class CrossAppFeatureParityTest(unittest.TestCase):
         self.assertIn("PortableClipboardPolicy.expiry", ios_clip)
 
     def test_otp_uri_import_multi_tag_filter_and_reordering_exist_across_clients(self):
-        android_dialog = (ANDROID / "Dialogs/ManualEntryDialog.kt").read_text(encoding="utf-8")
+        android_import = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/UriImportDialog.kt").read_text(encoding="utf-8")
         desktop_coord = (DESKTOP / "control/BackupCoordinator.kt").read_text(encoding="utf-8")
         ios_backup = (IOS_APP / "ComposeVaultHost.swift").read_text(encoding="utf-8")
 
         # Text otpauth:// URI import
-        self.assertIn("otpUriInput", android_dialog)
+        self.assertIn("strings.uriField", android_import,
+                      "Android pastes a URI through the shared import dialog, as the other builds do")
         self.assertIn("fun importQrPayload(", desktop_coord)
         self.assertIn("store.importPayload(text, allowDuplicateIssuer: request.allowAdditional)", ios_backup)
 
