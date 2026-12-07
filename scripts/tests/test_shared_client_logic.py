@@ -49,8 +49,9 @@ class SharedClientLogicTest(unittest.TestCase):
         self.assertIn("entryCommits.recordUse(", text(SESSION))
         # New and imported entries are stamped through the shared helper as well.
         self.assertIn("EntryUsage.markImported(", text(APP / "View/AndroidVaultController.kt"))
-        # The manual-entry dialogs stamp through EntryDraft.create(..., newEntry = true).
-        self.assertIn("EntryDraft.create(", text(APP / "Dialogs/ManualEntryDialog.kt"))
+        # The manual-entry form stamps through EntryDraft.create(..., newEntry = true), from the
+        # shared input model rather than from a per-host dialog.
+        self.assertIn("EntryDraft.create(", text(ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/ManualEntryInput.kt"))
         # Desktop import stamping is staged by the common proposal owner.
         self.assertIn("state.importEntries(", text(DESKTOP / "control/EntryEditor.kt"))
         self.assertIn("entryCommits.importEntries(", text(SESSION))
@@ -142,11 +143,10 @@ class SharedClientLogicTest(unittest.TestCase):
         self.assertNotIn("merged.addAll(current)", text(DESKTOP / "control/BackupCoordinator.kt"))
 
     def test_both_manual_entry_forms_build_through_the_shared_draft(self):
-        android = text(APP / "Dialogs/ManualEntryDialog.kt")
-        # A new entry is stamped; an edit keeps the stamp the entry already carries.
-        self.assertIn("newEntry = true", android)
         compose_input = text(ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/ManualEntryInput.kt")
         self.assertIn("EntryDraft", compose_input)
+        # A new entry is stamped; an edit keeps the stamp the entry already carries.
+        self.assertIn("newEntry = existing == null", compose_input)
 
     def test_the_sandbox_gate_compiles_the_shared_helpers(self):
         script = text(ROOT / "scripts/kotlin-sandbox/run.sh")

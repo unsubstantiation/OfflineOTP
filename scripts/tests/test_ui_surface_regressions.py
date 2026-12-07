@@ -33,74 +33,38 @@ def read(rel):
 
 
 class ManualEntryEditSaveTest(unittest.TestCase):
-    """The typed secret is validated and decoded only on the new-entry path."""
+    """The edit rules the native dialog carried now belong to `ManualEntryInput`, which is live.
 
-    DIALOG = APP_KOTLIN / "Dialogs/ManualEntryDialog.kt"
+    The dialog assembled its own branches per type; the shared model does it once, so these assert
+    the rules there rather than in a file nothing opens.
+    """
 
-    def test_secret_validation_is_gated_on_new_entries(self):
-        text = self.DIALOG.read_text(encoding="utf-8")
-        self.assertIn(
-            "if (isNewEntry && type != Entry.OTPType.NOTE && type != Entry.OTPType.SSH_KEY &&",
-            text,
-            "OTP validation must exclude non-OTP entries",
-        )
-        self.assertIn(
-            "!Entry.validateSecret(secret, type))",
-            text,
-            "the typed secret must only be validated when the entry is new",
-        )
-        self.assertNotIn(
-            "if (!Entry.validateSecret(secret, type))",
-            text,
-            "an ungated validateSecret call would reject every edit save with an empty secret",
-        )
+    INPUT = (ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/"
+             "ManualEntryInput.kt")
+
+    def test_an_empty_secret_on_edit_keeps_the_stored_one(self):
+        text = self.INPUT.read_text(encoding="utf-8")
+        self.assertIn("val entered = EntryDraft.sanitizeSecret(type, secret)", text)
+        self.assertIn("val resolvedSecret = entered.ifEmpty {", text,
+                      "an edit with a blank secret must keep what the entry already holds")
+        self.assertIn("type == Entry.OTPType.NOTE -> existing.getNote()", text)
+        self.assertIn("type == Entry.OTPType.SSH_KEY -> priorKeys?.privateKey.orEmpty()", text)
 
     def test_new_entries_are_built_through_the_shared_draft(self):
-        """The dialog no longer assembles a type itself; every new branch asks ``EntryDraft``."""
-        text = self.DIALOG.read_text(encoding="utf-8")
-        self.assertEqual(7, text.count("EntryDraft.create(type, issuer, label, secret,"),
-                         "every type branch must build its new entry through EntryDraft")
-        self.assertEqual(5, text.count("newEntry = true"),
-                         "a new entry must be stamped through EntryDraft, never by hand")
-        self.assertNotRegex(
-            text, r"val validated = Entry\(",
-            "validation happens in the shared builder; a throwaway entry must not come back",
-        )
-        self.assertNotRegex(
-            text, r"\bEntry\.sshKey\(",
-            "the SSH assembly belongs to EntryDraft",
-        )
-        # The edit branches consume only the old entry; nothing may decode the empty secret.
-        self.assertNotRegex(
-            text, r"oldEntry[^\n]*setSecret",
-            "editing must keep the stored secret untouched",
-        )
+        text = self.INPUT.read_text(encoding="utf-8")
+        self.assertIn("return EntryDraft.create(", text,
+                      "the model must build through EntryDraft, never by hand")
+        self.assertIn("newEntry = existing == null", text,
+                      "a new entry is stamped; an edit keeps the stamp it carries")
+        self.assertNotRegex(text, r"\bEntry\.sshKey\(", "the SSH assembly belongs to EntryDraft")
 
-    def test_edit_branches_keep_updating_the_old_entry(self):
-        text = self.DIALOG.read_text(encoding="utf-8")
-        # 0d9f5ece: edits now go through EntriesCardAdapter.replaceEntry so a failing
-        # write never leaves a dirty in-memory entry. The dialog builds a replacement
-        # via EntryDraft and asks the adapter to swap it under MutationLock.
-        self.assertEqual(5, text.count("adapter.replaceEntry(oldEntry"),
-                         "every type branch must replace through the adapter")
-        self.assertEqual(5, text.count("newEntry = false"),
-                         "every edit must build its replacement as an update, not a new entry")
-        self.assertNotIn("oldEntry!!.applyEdit", text,
-                         "edits must not mutate the live entry outside the lock")
-
-    def test_edit_branches_go_through_the_rollback_wrapper(self):
-        """A rejected edit must not stay on the live entry (see Entry.applyEdit).
-
-        The setters do not validate, so a period/digits/counter the model refuses used to remain
-        on the shared entry and made every later updateOTP()/vault write throw.
-        """
-        text = self.DIALOG.read_text(encoding="utf-8")
-        self.assertNotRegex(
-            text, r"oldEntry!!\.set\w+\(",
-            "the edit branches must mutate the entry through applyEdit's rollback wrapper",
-        )
-        self.assertIn("fun applyEdit(mutate: (Entry) -> Unit)", (CORE_KOTLIN / "Database/Entry.kt")
-                      .read_text(encoding="utf-8"))
+    def test_edits_replace_through_the_adapter(self):
+        text = (APP_KOTLIN / "View/AndroidVaultController.kt").read_text(encoding="utf-8")
+        self.assertIn("private fun replaceEntry(existing: Entry, replacement: Entry, preserveMissingPin: Boolean): Boolean", text)
+        entry = (CORE_KOTLIN / "Database/Entry.kt").read_text(encoding="utf-8")
+        self.assertTrue("fun applyEdit(mutate: (Entry) -> Unit)" in entry,
+                        "the rollback wrapper stays the only in-place mutation")
+        self.assertNotIn("oldEntry!!.applyEdit", text)
 
 
 class CustomPeriodCardLabelTest(unittest.TestCase):
