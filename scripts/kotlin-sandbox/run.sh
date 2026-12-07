@@ -503,6 +503,7 @@ STUBS=("$SANDBOX"/stubs/android/*.kt
     "$SANDBOX/stubs-compose/android/androidx/compose/ui/platform/ComposeView.kt"
     "$SANDBOX/stubs-compose/androidx/compose/foundation/Foundation.kt"
     "$SANDBOX/stubs-compose/androidx/compose/foundation/text/Keyboard.kt"
+    "$SANDBOX/stubs-compose/androidx/compose/foundation/text/selection/Selection.kt"
     "$SANDBOX/stubs-compose/androidx/compose/foundation/gestures/Drag.kt"
     "$SANDBOX/stubs-compose/androidx/compose/ui/input/key/Key.kt"
     "$SANDBOX/stubs-compose/androidx/compose/ui/input/pointer/Pointer.kt"
