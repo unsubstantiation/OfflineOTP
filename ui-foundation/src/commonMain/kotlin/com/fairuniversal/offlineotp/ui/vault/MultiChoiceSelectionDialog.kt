@@ -58,23 +58,23 @@ fun MultiChoiceSelectionDialog(
                 Spacer(Modifier.height(8.dp))
             }
             if (busy) Text(text = strings.saving)
-                items.forEachIndexed { index, label ->
-                    val checked = index in selected
-                    val toggle = {
-                        selected = if (checked) selected - index else selected + index
-                    }
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable(enabled = !busy, onClick = toggle)
-                            .padding(vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Checkbox(enabled = !busy, checked = checked, onCheckedChange = { toggle() })
-                        Spacer(Modifier.width(8.dp))
-                        Text(text = label, style = ForestType.body, color = ForestPalette.textPrimary)
-                    }
+            items.forEachIndexed { index, label ->
+                val checked = index in selected
+                val toggle = {
+                    selected = if (checked) selected - index else selected + index
                 }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(enabled = !busy, onClick = toggle)
+                        .padding(vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Checkbox(enabled = !busy, checked = checked, onCheckedChange = { toggle() })
+                    Spacer(Modifier.width(8.dp))
+                    Text(text = label, style = ForestType.body, color = ForestPalette.textPrimary)
+                }
+            }
         }
     )
 }

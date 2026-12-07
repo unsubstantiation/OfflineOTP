@@ -46,19 +46,19 @@ fun SharedEmailPasswordDialog(
         dismissLabel = strings.cancel,
         message = errorText ?: if (failed) strings.passwordFailure else null,
         content = {
-                Text(strings.warning)
-                Text(strings.passwordHint)
-                SharedCredentialField(strings.incomingCredential, input.incoming, visualTransformation, !busy) {
-                    input = input.copy(incoming = it)
+            Text(strings.warning)
+            Text(strings.passwordHint)
+            SharedCredentialField(strings.incomingCredential, input.incoming, visualTransformation, !busy) {
+                input = input.copy(incoming = it)
+            }
+            input.outgoing.forEachIndexed { index, value ->
+                val label = strings.outgoingCredential(index + 1)
+                SharedCredentialField(label, value, visualTransformation, !busy) { next ->
+                    input = input.copy(
+                        outgoing = input.outgoing.mapIndexed { i, old -> if (i == index) next else old }
+                    )
                 }
-                input.outgoing.forEachIndexed { index, value ->
-                    val label = strings.outgoingCredential(index + 1)
-                    SharedCredentialField(label, value, visualTransformation, !busy) { next ->
-                        input = input.copy(
-                            outgoing = input.outgoing.mapIndexed { i, old -> if (i == index) next else old }
-                        )
-                    }
-                }
+            }
         }
     )
 }
