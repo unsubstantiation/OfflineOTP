@@ -73,7 +73,7 @@
     <string name="compose_card_layout_nothing">Nothing</string>
     <string name="compose_card_layout_reveal_or_hide">Reveal or hide</string>
     <string name="compose_card_layout_copy_token">Copy token</string>
-    <string name="compose_card_layout_dont_split">Don't split</string>
+    <string name="compose_card_layout_dont_split">Don\'t split</string>
     <string name="compose_card_layout_after_two">After two characters</string>
     <string name="compose_card_layout_after_three">After three characters</string>
     <string name="compose_card_layout_stay_visible">Stay visible until hidden</string>
