@@ -20,9 +20,9 @@ check.
 | --- | --- | --- | --- | --- |
 | Unlocked vault | `VaultComposeView` (`ui/src/androidMain/.../vault/VaultComposeView.kt`, 520) mounted into `R.id.cardList` of `activity_main.xml`, inside a native shell that is hidden at runtime (see F1) | `VaultContent` (`ComposeMain.kt`) → `VaultScreen.kt` (`ui/src/jvmHostMain`, 122) | `PortableVaultScreen` (`ui-foundation/src/commonMain`, 266) via `PortableVaultViewController` (1205) | Yes in parts: both pages compose the same `SharedVault*` components (`SharedVaultComponents.kt`, 608). Two hand-written page compositions (F8). |
 | Add / edit entry | `VaultComposeView.showEntryEditor` | `ManualEntryDialog.kt` adapter | `SharedManualEntryDialog` | Yes — one form (`SharedManualEntryDialog`), Android reaches it through the vault host. |
-| Settings | `SettingsActivity` (1908) inflating `activity_container.xml` + `content_settings.xml`, hosting `SettingsOverviewComposeView` | No page: `VaultToolsBar` menu entries open dialogs | `PortableSurfaceDialog` page from `PortableSurfaceCatalog` | Frame differs, catalogue differs (F2, F3). |
-| Backups / import-export | `BackupActivity` (882) inflating `content_backup.xml` | dialogs | `PortableSurfaceDialog` page | Frame differs, catalogue differs (F2, F3). |
-| Unlock | `AuthenticateActivity` (436) inflating `content_authenticate.xml` (79), hosting `SharedAuthenticationScreen` (34, a bare column) | `DesktopUnlockContent` → `SharedUnlockScreen` (164) | `SharedUnlockScreen` | **No** (F4). |
+| Settings | `SettingsActivity` (1908) mounting `SettingsOverviewComposeView` as its whole content — no layout, no app bar | `VaultSecondaryScreen` → `VaultSecondaryPage.SETTINGS` | `PortableSurfaceDialog` page from `PortableSurfaceCatalog` | Body shared; iOS still frames it as a dialog (F2). |
+| Backups / import-export | `BackupActivity` (882) mounting `BackupOverviewComposeView` as its whole content | `VaultSecondaryScreen` → `VaultSecondaryPage.BACKUPS` | `PortableSurfaceDialog` page | Body shared; iOS still frames it as a dialog (F2). |
+| Unlock | `AuthenticateActivity` (436) inflating `content_authenticate.xml` (79) for the native field it moves into the shared screen's slot | `DesktopUnlockContent` → `SharedUnlockScreen` (164) | `SharedUnlockScreen` | **No** (F4). |
 | About | `AboutActivity` → `AboutScreenComposeView` → `SharedAboutScreen` (shared frame + `AboutContent`) | `AboutDialog` | `AboutDialog` (two call sites) | Frame differs (F5). |
 | Hardware keys | `HardwareKeyActivity` (536) / `HardwareUnlockActivity`, dialogs from `ComposeDialogViews.kt` (1969) | `HardwareEnrollmentDialog`, `HardwareUnlockDialog`, `HardwareCopyDialog` | `HardwareTransportDialog` | Partly (F9). |
 
@@ -90,6 +90,20 @@ opened it. Newly dormant names are classified in `scripts/tests/test_unreference
   `ComposeMain.kt`; there is no settings or backups screen to navigate back from.
 
 Same feature, three different navigation models, three different back/dismiss conventions.
+
+*Partly landed.* The Android frame is gone: `SettingsActivity` and `BackupActivity` no longer inflate
+`activity_container.xml` (a `CoordinatorLayout` holding an `AppBarLayout`, a toolbar the activity then
+set to `GONE`, and a `ViewStub`) over an empty stub layout. Each builds its shared page first and
+calls `setContentView(page)`, so the activity's content *is* the page the other builds draw, and the
+unlock activity inflates `content_authenticate.xml` directly as its root. Deleted with it:
+`activity_container.xml`, `content_settings.xml`, `content_backup.xml` and `component_frame.xml`, the
+last layout in the app with a native app bar. Insets do not move: `ThemedActivity` already owns them
+through `ActivityContentInsets`, which the old `fitsSystemWindows` root was fighting.
+
+What that leaves in F2 is the *container*, not the frame: Android still starts a second activity for
+each page, and iOS still presents the same rows as a dialog. Folding the two activities into
+`MainActivity`'s frame is step 4's remainder; the hardware page (F22) and About (F23) are the
+precedents.
 
 ### F3 — Four settings/backup catalogues, three vocabularies
 

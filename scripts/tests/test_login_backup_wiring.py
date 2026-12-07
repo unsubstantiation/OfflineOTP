@@ -74,9 +74,10 @@ class LoginBackupWiringTest(unittest.TestCase):
 
     def test_pre_063_encrypted_restore_option_stays_removed(self):
         backup = source("Activities/BackupActivity.kt")
-        layout = (ROOT / "app/src/main/res/layout/content_backup.xml").read_text(encoding="utf-8")
+        # The backup page has no layout of its own any more, so the only place the option could
+        # come back is the shared body and the strings.
+        self.assertFalse((ROOT / "app/src/main/res/layout/content_backup.xml").exists())
         self.assertNotIn("restoreOldCrypt", backup)
-        self.assertNotIn("restoreOldCrypt", layout)
         self.assertNotIn("oldFormat", backup)
         for strings in (ROOT / "app/src/main/res").glob("values*/strings_backup.xml"):
             self.assertNotIn("backup_check_restore_old", strings.read_text(encoding="utf-8"), str(strings))

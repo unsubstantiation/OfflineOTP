@@ -6,11 +6,8 @@ import android.net.Uri
 import android.os.Bundle
 import android.util.Log
 import android.view.View
-import android.view.ViewStub
-import android.view.ViewGroup
 import android.widget.Toast
 
-import androidx.appcompat.widget.Toolbar
 
 
 import com.fairuniversal.offlineotp.Database.Entry
@@ -123,15 +120,6 @@ open class BackupActivity : BackgroundTaskActivity<BackupTaskResult>() {
         }
 
         setTitle(R.string.backup_activity_title)
-        setContentView(R.layout.activity_container)
-
-        val toolbar = requireNotNull(findViewById<Toolbar>(R.id.container_toolbar))
-        setSupportActionBar(toolbar)
-        toolbar.visibility = View.GONE // Shared Compose owns title/navigation.
-
-        val stub = requireNotNull(findViewById<ViewStub>(R.id.container_stub))
-        stub.setLayoutResource(R.layout.content_backup)
-        val v = stub.inflate()
 
         encryptionKey = VaultSession.getKey()
         if (encryptionKey == null && !(lockedWhilePicker && pendingPickerRequestCode != null)) {
@@ -155,8 +143,8 @@ open class BackupActivity : BackgroundTaskActivity<BackupTaskResult>() {
         }
         overview.onBack = { onSupportNavigateUp() }
         backupOverview = overview
-        (v as ViewGroup).addView(overview, ViewGroup.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        // The shared page is this activity's whole content: no stub layout, no toolbar to hide.
+        setContentView(overview)
         publishBackupOverview()
         if (encryptionKey != null) tryResumePendingPickerAction()
         if (requestedTool != null && pendingPickerRequestCode == null && pendingResumeRequestCode == null && canOperate()) {

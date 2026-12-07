@@ -125,12 +125,16 @@ class SharedUiFeedbackTest(unittest.TestCase):
         self.assertIn("BackupOverviewComposeView(this, navigation = "
                       "AndroidSharedNavigationStrings.of(this))", backup)
         self.assertIn("VaultSession.isCurrent(overviewGeneration)", backup)
-        self.assertIn("ViewGroup.LayoutParams.MATCH_PARENT", backup)
+        self.assertIn("setContentView(overview)", backup)
         self.assertIn("finally { publishBackupOverview() }", backup)
         self.assertIn("!canOperate() || !allowExit || pendingPickerRequestCode != null", backup)
-        xml = ET.parse(ROOT / "app/src/main/res/layout/content_backup.xml").getroot()
-        self.assertEqual("FrameLayout", xml.tag)
-        self.assertEqual(0, len(xml), "backup page must not retain hidden legacy controls")
+        # The page has no layout to hold hidden controls: the activity's whole content is the
+        # shared Compose page it just built.
+        self.assertFalse((ROOT / "app/src/main/res/layout/content_backup.xml").exists(),
+                         "the backup page draws through the shared Compose body, not a layout")
+        self.assertIn("setContentView(overview", backup)
+        for gone in ("activity_container", "content_backup", "container_toolbar", "container_stub"):
+            self.assertNotIn(gone, backup)
         for legacy in ("Spinner", "Button(", "performClick", "swReplace", "txtBackupLabel", "SwitchMaterial", "ProgressBar"):
             self.assertNotIn(legacy, backup)
         self.assertIn("private var replaceExisting = false", backup)
@@ -197,9 +201,11 @@ class SharedUiFeedbackTest(unittest.TestCase):
             self.assertIn(dialog + "(", settings)
         self.assertIn("settingsOverview?.close()", settings)
         self.assertIn("overviewPickerPending || settingsConfirmationPrompt != null", settings)
-        layout = ET.parse(ROOT / "app/src/main/res/layout/content_settings.xml").getroot()
-        self.assertEqual("FrameLayout", layout.tag)
-        self.assertEqual(0, len(layout))
+        self.assertFalse((ROOT / "app/src/main/res/layout/content_settings.xml").exists(),
+                         "the settings page draws through the shared Compose body, not a layout")
+        self.assertIn("setContentView(overview", settings)
+        for gone in ("activity_container", "content_settings", "container_toolbar", "container_stub"):
+            self.assertNotIn(gone, settings)
         screen = (FOUNDATION / "SharedBackupScreen.kt").read_text()
         self.assertIn("fun SharedVaultToolsScreen(", screen)
         host = (ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt").read_text()
@@ -420,9 +426,15 @@ class SharedUiFeedbackTest(unittest.TestCase):
         self.assertIn("credentialInput = {", body)
         for own in ("Text(", "Button(", "Column(", "SharedAuthenticationScreen"):
             self.assertNotIn(own, body, own)
+        # The unlock activity still owns one layout, because the password field it moves into the
+        # shared screen is a native view; that layout is the activity's whole content now, with no
+        # frame and no app bar above it.
         layout = ET.parse(ROOT / "app/src/main/res/layout/content_authenticate.xml").getroot()
         self.assertEqual("FrameLayout", layout.tag)
         self.assertEqual("gone", layout[0].get("{http://schemas.android.com/apk/res/android}visibility"))
+        authenticate = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/AuthenticateActivity.kt").read_text()
+        self.assertIn("setContentView(content)", authenticate)
+        self.assertNotIn("activity_container", authenticate)
 
     def test_backup_password_source_requires_consent_and_atomic_legacy_removal(self):
         settings = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/SettingsActivity.kt").read_text()

@@ -9,7 +9,6 @@ import android.text.method.PasswordTransformationMethod
 import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
-import android.view.ViewStub
 import android.view.WindowManager.LayoutParams
 import android.view.inputmethod.InputMethodManager
 import android.widget.Button
@@ -17,7 +16,6 @@ import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
 
-import androidx.appcompat.widget.Toolbar
 
 import com.google.android.material.textfield.TextInputLayout
 
@@ -101,9 +99,13 @@ open class AuthenticateActivity : BackgroundTaskActivity<AuthenticationOutcome>(
         }
 
         setTitle(R.string.auth_activity_title)
-        setContentView(R.layout.activity_container)
-        initToolbar()
-        initPasswordViews()
+        // The pipeline of hidden native controls this activity still moves into the shared screen's
+        // credential slot is `content_authenticate.xml` itself; it no longer sits under a second
+        // frame with an app bar to hide.
+        val content = android.view.LayoutInflater.from(this)
+            .inflate(R.layout.content_authenticate, null) as ViewGroup
+        setContentView(content)
+        initPasswordViews(content)
 
         setBroadcastCallback {
             if (settings!!.getRelockOnScreenOff()) {
@@ -122,18 +124,7 @@ open class AuthenticateActivity : BackgroundTaskActivity<AuthenticationOutcome>(
         }
     }
 
-    private fun initToolbar() {
-        val toolbar = requireNotNull(findViewById<Toolbar>(R.id.container_toolbar))
-        toolbar.setNavigationIcon(null)
-        setSupportActionBar(toolbar)
-        toolbar.visibility = View.GONE // Shared Compose owns title/navigation.
-    }
-
-    private fun initPasswordViews() {
-        val stub = requireNotNull(findViewById<ViewStub>(R.id.container_stub))
-        stub.setLayoutResource(R.layout.content_authenticate)
-        val v = stub.inflate()
-
+    private fun initPasswordViews(v: View) {
         initPasswordLabelView(v)
         initPasswordLayoutView(v)
         initPasswordInputView(v)
