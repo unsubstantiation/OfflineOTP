@@ -1146,3 +1146,17 @@ the sandbox check that drove its view tree. What that took, in order:
   doing its job. Pruning them means changing that mapping and 33 locale files together — its own slice.
 
 Result: `app/src/main` has no native entry form, and every rule it carried is asserted somewhere live.
+
+## What is still inconsistent, and what each step costs (2026-11-20)
+
+Written after F29–F32. Every row below is a place where two builds draw the same feature differently, the shared-code move that removes the difference, and what verifying it needs. Ordered by value per risk: the first two are contract changes with host edits that a device has to confirm; the last two are Kotlin-only.
+
+| Surface | Difference today | The shared move | Verification |
+| --- | --- | --- | --- |
+| Settings page | Android draws its own five sections (SECURITY, HARDWARE, APPEARANCE, BACKUP_POLICY, SPECIAL) from `SettingsActivity`'s list; desktop and iOS draw SECURITY, VAULT, HARDWARE, PREFERENCES, ABOUT from the contract | one page body for Android too: `SETTINGS_ANDROID` gains VAULT (display/hide-issuer/card-layout/search) and PREFERENCES, and `SettingsActivity`'s items lose their own grouping | Android host: `SettingsActivity` items + `dispatchSettingsOverviewAction` (device to verify) |
+| Backups page | Android draws BACKUP only (backup/restore); desktop and iOS draw BACKUP, TRANSFER, EMAIL_CLIENTS, LINKS | `BACKUPS_ANDROID` states the same four sections, `BackupActivity` adopts the rows whose handlers exist (`automaticBackup`, `backupTimestamp` are already wired in `MainActivity`), the rest stay Android-only until the flow moves | `BackupActivity` (866 lines, SAF + restore handshake) — device to verify |
+| Page frame | Android starts an activity per page; desktop and iOS swap the page inside the one frame (`SharedPageNavigation`) | one vault frame on Android: the pages become overlays in `MainActivity`, the four activities retire | device only — back stack, insets, session guards |
+| Second composition root | `PortableVaultScreen` (iOS, commonMain) and `VaultScreen` (Android+desktop) are still two roots over one component set | one root in commonMain; both become adapters that fill slots | Kotlin-side verifiable; iOS side needs `kotlin-native` |
+| Count label on iOS | iOS composes the same sentence in Swift (`ComposeVaultHost.swift`) | call the Kotlin rule once `ui-model` is reachable from the framework, or move the rule into `ui-contract` with the words supplied by the host | `kotlin-native` to verify the Swift call |
+
+Nothing here is blocked on a decision — the ordering is the decision. The two device rows come first because they are the only places left where the *same* feature has two layouts; the Kotlin rows are cleanup that removes duplication without changing what anyone sees.
