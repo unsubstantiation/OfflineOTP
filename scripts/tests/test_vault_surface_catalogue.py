@@ -170,5 +170,89 @@ class HostsMatchTheInventoryTest(unittest.TestCase):
         self.assertEqual(set(), names - android)
 
 
+
+class SameOrderOnEveryBuildTest(unittest.TestCase):
+    """
+    The same page, in the same order and under the same headings, whichever build draws it.
+
+    The desktop reaches the settings and backups operations through its own vocabulary
+    (`VaultTool`'s upper-case keys) while every other build uses the lower-case keys of the shared
+    pages. Keeping both keys is deliberate; keeping them apart was not. Three things had drifted:
+
+    * the desktop's settings page read `CHANGE_PASSWORD, AUTO_LOCK`, `STORAGE_LOCATION, CARD_LAYOUT,
+      SEARCH_FIELDS` and `ENROLL, REMOVE, COPY, OATH`, where every other build read
+      `autoLock, passwordChange`, `cardLayout, searchIncludes, …, storageLocation` and
+      `oath, copy, enroll, remove` — the same rows, three different orders in one page;
+    * the desktop's backups page put the email exports and the LinSCP import under one "import and
+      export" heading, a section no other build has, and drew three sections where every other build
+      draws four;
+    * the inventory itself filed the iPhone's email-client and LinSCP rows under that same heading,
+      so the inventory and the page it describes disagreed about the page's own sections.
+
+    `VaultSurfaceCatalogue.FEATURES` names each pair and the rows are now ordered together, so this
+    guard can state the rule instead of a list: within a page, the desktop's rows in their own
+    vocabulary appear in the same order — and under the same heading — as the shared page's rows for
+    the same features. A row moved on one build only fails here.
+    """
+
+    def setUp(self):
+        self.text = CATALOGUE.read_text(encoding="utf-8")
+        self.rows = catalogue_rows()
+        self.features = dict(re.findall(r'"([A-Z_]+)" to "([\w:]+)"', self.text))
+
+    def order(self, page, host):
+        return [key for key, row_page, _, hosts in self.rows
+                if row_page == page and host in hosts_of(hosts)]
+
+    def section_of(self, page, key):
+        return next(section for k, row_page, section, _ in self.rows
+                    if k == key and row_page == page)
+
+    def page_of(self, key):
+        return "SETTINGS" if key in self.order("SETTINGS", "IOS") else "BACKUPS"
+
+    def test_every_pair_names_two_rows(self):
+        self.assertGreaterEqual(len(self.features), 20, "the feature map lost entries")
+        for tool, shared in self.features.items():
+            self.assertIn(tool, self.order("TOOLS", "DESKTOP"), tool)
+            self.assertIn(shared, self.order("SETTINGS", "IOS") + self.order("BACKUPS", "IOS"), shared)
+
+    def test_the_desktop_rows_keep_the_shared_heading(self):
+        for tool, shared in self.features.items():
+            self.assertEqual(self.section_of(self.page_of(shared), shared),
+                             self.section_of("TOOLS", tool),
+                             f"{tool} sits under a different heading than {shared}")
+
+    def test_the_desktop_rows_keep_the_shared_order(self):
+        for page in ("SETTINGS", "BACKUPS"):
+            shared = self.order(page, "IOS")
+            desktop = [self.features[key] for key in self.order("TOOLS", "DESKTOP")
+                       if key in self.features and self.features[key] in shared]
+            self.assertGreaterEqual(len(desktop), 4, page)
+            # A subsequence: the shared page has rows the desktop cannot answer, and those are
+            # dropped rather than drawn disabled.
+            position = 0
+            for key in desktop:
+                self.assertIn(key, shared[position:], f"{key} moved on the desktop's {page.lower()} page")
+                position = shared.index(key, position) + 1
+
+    def test_the_page_bodies_draw_the_shared_sections_in_order(self):
+        bodies = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/"
+                  "VaultPageBody.kt").read_text(encoding="utf-8")
+        for name, page in (("SETTINGS_DESKTOP", "SETTINGS"), ("BACKUPS_DESKTOP", "BACKUPS")):
+            block = bodies.split(name + "(", 1)[1].split("listOf(", 1)[1].split(")", 1)[0]
+            drawn = re.findall(r"VaultSurfaceCatalogue\.([A-Z_]+)", block)
+            shared = []
+            for key in self.order(page, "IOS"):
+                section = self.section_of(page, key)
+                if section not in shared:
+                    shared.append(section)
+            paired = {self.section_of(self.page_of(key), key) for key in self.features.values()
+                      if self.page_of(key) == page}
+            self.assertTrue(set(drawn) <= set(shared), (name, drawn, shared))
+            self.assertEqual([section for section in shared if section in drawn], drawn, name)
+            self.assertEqual(sorted(paired), sorted(drawn), name)
+
+
 if __name__ == "__main__":
     unittest.main()

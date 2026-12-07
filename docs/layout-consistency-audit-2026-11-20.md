@@ -954,3 +954,55 @@ Guarded by `scripts/tests/test_shared_page_navigation.py`: the iOS host draws `S
 and not the sheet for these keys, both Android activities mount the one view, the two slots and their
 epoch guards exist, the "dialog closes back onto the page" rule is still in `updateSurface`, and the
 host neither converts the rows nor spells the description itself.
+
+## F28 — The shared pages were in three orders (2026-11-20)
+
+F3 recorded that two hosts use different keys for the same operation and kept both, on purpose: each
+host's dispatch answers its own vocabulary. What nobody had compared was the **order and the
+grouping** those two vocabularies produced, because the section order was the page body's but the row
+order inside a section was whichever list the host happened to build.
+
+Reading the three pages as the inventory describes them, the desktop's settings page and the shared
+settings page disagreed in every section:
+
+| Section | Shared page (Android/iOS) | Desktop page | |
+| --- | --- | --- | --- |
+| Security | `autoLock`, `passwordChange` | `CHANGE_PASSWORD`, `AUTO_LOCK` | order |
+| Vault | `cardLayout`, `searchIncludes`, … `storageLocation` | `STORAGE_LOCATION`, `CARD_LAYOUT`, `SEARCH_FIELDS` | order |
+| Hardware | `hardwareOath`, `hardwareSeedCopy`, `hardwareEnroll`, `hardwareRemove` | `ENROLL_HARDWARE_UNLOCK`, `REMOVE_HARDWARE_UNLOCK`, `HARDWARE_COPY`, `HARDWARE_OATH` | order |
+| Preferences | `prefsExport`, `prefsImport` | `EXPORT_PREFERENCES`, `IMPORT_PREFERENCES` | — |
+
+and its backups page drew three sections against everyone else's four, with the email clients and the
+LinSCP links sharing one "import and export" heading that no other build had, while the backup
+timestamp toggle sat on the desktop's *settings* page and on every other build's *backups* page.
+
+Two of those were not host drift at all: the inventory itself filed the iPhone's `fairEmail*`,
+`thunderbird*` and `linScp*` rows under `IMPORT_EXPORT` while `VaultSettingsSurfaces.backups` drew them
+under "Email clients" and "OfflineOTP links". The inventory is supposed to be the statement the hosts
+are held to; there it was describing a page nobody drew.
+
+What landed:
+
+* `EMAIL_CLIENTS` and `LINKS` are inventory sections, and the iPhone's rows are filed under them, so the
+  inventory and the page agree;
+* the inventory's tools rows are ordered and grouped like the shared pages — hardware in
+  oath→copy→enroll→remove, the vault rows ending with storage, the backups rows in the shared page's
+  order with the timestamp toggle among them;
+* `VaultSurfaceCatalogue.FEATURES` states which tool key is which shared key, so the pairing that F3
+  kept implicit is a value a guard can read;
+* `VaultPageBody.SETTINGS_DESKTOP` is security, vault, hardware, preferences and `BACKUPS_DESKTOP` is
+  encrypted backup, other formats, email clients, links — the shared pages' sections, in their order,
+  with the desktop's rows dropped where it has no counterpart rather than drawn disabled.
+
+No host code changed: the page is data-driven, so ordering the inventory ordered the page. Nothing was
+lost either — the timestamp toggle is a backup row now, on the page every other build shows it on.
+
+Guarded by `SameOrderOnEveryBuildTest` in `scripts/tests/test_vault_surface_catalogue.py`: every pair
+names two rows, each desktop row keeps its shared counterpart's heading, the desktop's sequence inside a
+page is a subsequence of the shared sequence, and each desktop body draws exactly the shared sections it
+has rows for, in the shared order. Reverting one ordering line makes it fail; that was checked.
+
+*Still different, and deliberately so:* the desktop page has no biometric row (it has no biometrics), and
+no `hideIssuer`, `info` or `about` row, because those operations are not separately dispatchable there —
+`hideIssuer` lives inside its card-layout dialog and About is reached from its tools list. Making them
+rows means giving the desktop real callbacks for them, which is feature work, not layout work.

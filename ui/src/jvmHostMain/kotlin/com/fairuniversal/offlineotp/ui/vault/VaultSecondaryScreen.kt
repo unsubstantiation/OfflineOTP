@@ -48,6 +48,8 @@ fun vaultSecondarySectionTitle(section: String, words: VaultSettingsStrings): St
     VaultSurfaceCatalogue.BACKUP -> words.encryptedBackupSection
     VaultSurfaceCatalogue.TRANSFER -> words.otherFormatsSection
     VaultSurfaceCatalogue.IMPORT_EXPORT -> words.importExportSection
+    VaultSurfaceCatalogue.EMAIL_CLIENTS -> words.emailClientsSection
+    VaultSurfaceCatalogue.LINKS -> words.linksSection
     else -> ""
 }
 

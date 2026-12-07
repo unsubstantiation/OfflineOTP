@@ -58,7 +58,14 @@ enum class VaultPageBody(
         )
     ),
 
-    /** The shared settings page Android and desktop now draw from the tools rows. */
+    /**
+     * The shared settings page the desktop draws from the tools rows.
+     *
+     * The sections — and the order of the rows inside them — are the ones the shared settings page
+     * shows: security, vault, hardware, preferences. The backup-policy section left this page when the
+     * rows were ordered like every other build's, because the one row it held here (the backup
+     * timestamp toggle) is a backup row everywhere else and now sits on the backups page below.
+     */
     SETTINGS_DESKTOP(
         SurfaceHost.DESKTOP,
         SurfacePage.SETTINGS,
@@ -67,12 +74,17 @@ enum class VaultPageBody(
             VaultSurfaceCatalogue.SECURITY,
             VaultSurfaceCatalogue.VAULT,
             VaultSurfaceCatalogue.HARDWARE,
-            VaultSurfaceCatalogue.BACKUP_POLICY,
             VaultSurfaceCatalogue.PREFERENCES
         )
     ),
 
-    /** The shared backups page, from the same rows. */
+    /**
+     * The shared backups page, from the same rows, grouped the way every build groups it: the
+     * encrypted-backup rows, the other formats, the email clients, then the OfflineOTP links.
+     *
+     * It used to be three sections, with the email exports and the LinSCP import sharing one "import
+     * and export" heading — the only page where the same rows sat under a heading no other build had.
+     */
     BACKUPS_DESKTOP(
         SurfaceHost.DESKTOP,
         SurfacePage.BACKUPS,
@@ -80,7 +92,8 @@ enum class VaultPageBody(
         listOf(
             VaultSurfaceCatalogue.BACKUP,
             VaultSurfaceCatalogue.TRANSFER,
-            VaultSurfaceCatalogue.IMPORT_EXPORT
+            VaultSurfaceCatalogue.EMAIL_CLIENTS,
+            VaultSurfaceCatalogue.LINKS
         )
     );
 

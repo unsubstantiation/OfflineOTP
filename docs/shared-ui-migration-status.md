@@ -7225,3 +7225,38 @@ which also compiles the Android host views and `Checks.kt` against the stubs, so
 Not evidenced: no iOS build, no Apple toolchain, no Android SDK. The iPhone composition compiles only under
 `kotlin-native` on CI, and that job is the oracle for it, exactly as it was for the theme import in the entry
 above.
+
+## The shared pages were in three orders
+
+F3 kept both vocabularies on purpose — each host answers its own keys — but nobody had compared the
+order and the grouping the two vocabularies produced. The desktop's settings page disagreed with the
+shared one in *every* section: password-change before auto-lock, storage first instead of last — and
+hardware running enroll→remove→copy→oath against everyone's oath→copy→enroll→remove — while its
+backups page drew three sections against the other builds' four, with the email clients and the
+LinSCP links under one "import and export" heading no other build has.
+
+Two of those were the inventory's fault, not the host's: `VaultSurfaceCatalogue` filed the iPhone's
+`fairEmail*`, `thunderbird*` and `linScp*` rows under `IMPORT_EXPORT` while the page it describes drew
+"Email clients" and "OfflineOTP links". The inventory is the statement the hosts are held to, so it was
+describing a page nobody drew.
+
+Landed: `EMAIL_CLIENTS`/`LINKS` are inventory sections; the tools rows are ordered and grouped like the
+shared pages; `VaultSurfaceCatalogue.FEATURES` names each tool key's shared counterpart; and the two
+desktop page bodies draw the shared sections in the shared order. No host code changed — the desktop's
+page is data-driven, so ordering the inventory ordered the page — and no feature moved off a build: the
+backup-timestamp toggle changed page (settings → backups), which is the page every other build shows it
+on.
+
+`SameOrderOnEveryBuildTest` pins it: each pair names two rows, each desktop row keeps its shared
+counterpart's heading, the desktop sequence is a subsequence of the shared one, and each desktop body
+draws exactly the shared sections it has rows for. Reverting one ordering line fails it, which was
+checked rather than assumed.
+
+Evidence: Python **1703** (3 skipped, 413 subtests — four up with the new guard class) and the Kotlin
+sandbox green, which compiles the contract, `:ui` and the Android activities together. Not evidenced:
+no desktop window and no device, so the pages were read, not seen; the contract's own
+`VaultPageBodyTest` (which runs in CI) is the check on the same invariants.
+
+Still different on the desktop page, and deliberately: no biometric row (no biometrics), and no
+`hideIssuer`, `info` or `about` row — those are not separately dispatchable there (`hideIssuer` lives in
+its card-layout dialog, About is reached from the tools list). Turning them into rows is feature work.
