@@ -152,8 +152,9 @@ final class UnlockComposeViewController: UIViewController {
         coordinator.onAbout = { [weak self] in self?.presentAbout() }
         coordinator.refresh()
         let composed = coordinator.presentation.viewController(
-            strings: UnlockStrings(appTitle: "OfflineOTP", passwordLabel: "Vault password",
-                                   unlockAction: "Unlock", unlocking: "Unlocking…"),
+            // The presentation carries the shared value's own wording: Swift cannot use Kotlin
+            // default arguments, and naming members here is what broke this file twice.
+            strings: coordinator.presentation.strings,
             actions: coordinator)
         addChild(composed)
         composed.view.frame = view.bounds

@@ -58,6 +58,15 @@ class UnlockPresentation {
 
     fun close() { active = false; setup.close(); nfcAvailable = false; usbAvailable = false; hardwareAvailable = false; hardwareVisible = false; hardwareError = null; error = null; busy = false; hint = null; quickUnlockLabel = null }
 
+    /**
+     * The wording this host shows.
+     *
+     * Swift cannot use Kotlin default arguments — the generated initializer takes every member — so a
+     * call site in `ComposeUnlockHost.swift` had to name all of them and broke twice when the value
+     * changed. The host names none of them now: it hands this to `viewController`.
+     */
+    val strings: UnlockStrings = UnlockStrings()
+
     fun viewController(strings: UnlockStrings, actions: UnlockActions): UIViewController =
         ComposeUIViewController {
             ForestTheme {
