@@ -55,6 +55,41 @@
     <string name="settings_title_theme_black_auto">Black theme</string>
     <string name="settings_title_theme">Theme</string>
     <string name="settings_title_card_layout">Card layout</string>
+    <!-- The shared card-layout dialog's own words (`SharedCardLayoutStrings` in `ui-foundation`).
+         The headings and toggles that already have a translated settings name reuse it; these are the
+         rows and option words the dialog adds, English in the base catalogue until a translator covers
+         them, which is exactly what the dialog showed before this file named them. -->
+    <string name="compose_card_layout_note">Choose the Compose vault card layout. Saving keeps your current filter and revealed entries.</string>
+    <string name="compose_card_layout_label_size">Label size</string>
+    <string name="compose_card_layout_single_tap">Single tap on card</string>
+    <string name="compose_card_layout_double_tap">Double tap on card</string>
+    <string name="compose_card_layout_auto_hide">Auto-hide revealed codes</string>
+    <string name="compose_card_layout_default">Default</string>
+    <string name="compose_card_layout_compact">Compact</string>
+    <string name="compose_card_layout_full">Full</string>
+    <string name="compose_card_layout_truncate">Truncate</string>
+    <string name="compose_card_layout_scroll">Scroll</string>
+    <string name="compose_card_layout_multiline">Multiline</string>
+    <string name="compose_card_layout_nothing">Nothing</string>
+    <string name="compose_card_layout_reveal_or_hide">Reveal or hide</string>
+    <string name="compose_card_layout_copy_token">Copy token</string>
+    <string name="compose_card_layout_dont_split">Don't split</string>
+    <string name="compose_card_layout_after_two">After two characters</string>
+    <string name="compose_card_layout_after_three">After three characters</string>
+    <string name="compose_card_layout_stay_visible">Stay visible until hidden</string>
+    <string name="compose_card_layout_sp">%1$d sp</string>
+    <string name="compose_card_layout_dp">%1$d dp</string>
+    <string name="compose_card_layout_seconds">%1$ds</string>
+    <string name="compose_card_layout_hide_issuer">Hide issuer label on cards</string>
+    <string name="compose_card_layout_show_previous">Show previous code when revealed</string>
+    <string name="compose_card_layout_individual_countdowns">Show individual countdown timers</string>
+    <string name="compose_card_layout_show_thumbnails">Show entry thumbnails</string>
+    <string name="compose_card_layout_highlight_expiring">Highlight expiring codes</string>
+    <string name="compose_card_layout_focus_search">Focus search on unlock</string>
+    <string name="compose_card_layout_minimize_on_copy">Minimize window after copying</string>
+    <string name="compose_card_layout_selected">Selected: %1$s</string>
+    <string name="compose_card_layout_save_failed">Could not save the layout. The current layout has not changed.</string>
+    <string name="compose_card_layout_saving">Saving…</string>
     <string name="settings_title_show_prev_token">Show previous token</string>
     <string name="settings_title_label_size">Label font size</string>
     <string name="settings_title_label_display">Label display</string>

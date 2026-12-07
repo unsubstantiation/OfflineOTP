@@ -20,6 +20,7 @@ import com.fairuniversal.offlineotp.ui.AndroidUriImportStrings
 import com.fairuniversal.offlineotp.ui.AndroidArchiveExportStrings
 import com.fairuniversal.offlineotp.ui.AndroidPasswordExportStrings
 import com.fairuniversal.offlineotp.ui.AndroidAutoLockStrings
+import com.fairuniversal.offlineotp.ui.AndroidSharedCardLayoutStrings
 import com.fairuniversal.offlineotp.ui.AndroidStorageLocationStrings
 import com.fairuniversal.offlineotp.ui.AndroidPasswordChangeStrings
 import com.fairuniversal.offlineotp.ui.AndroidSharedThumbnailPickerStrings
@@ -1131,7 +1132,8 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
                     adapter?.notifyDataSetChanged()
                 }
             },
-            onDismiss = closeHost
+            onDismiss = closeHost,
+            strings = AndroidSharedCardLayoutStrings.of(this)
         )
         cardDisplayPrompt = host
         host.show()

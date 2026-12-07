@@ -48,7 +48,13 @@ fun CardLayoutDialog(
     focusSearchOnStart: Boolean? = null,
     minimizeOnCopy: Boolean? = null,
     allowDefaultGrouping: Boolean = true,
-    onSaveSelection: ((PortableCardDisplaySelection) -> Unit)? = null
+    onSaveSelection: ((PortableCardDisplaySelection) -> Unit)? = null,
+    /**
+     * The dialog's words. The default is the English value, so the desktop preview keeps working;
+     * every Android host passes its own — the difference between a translated dialog and the
+     * English one this adapter used to render on the phone.
+     */
+    strings: SharedCardLayoutStrings = SharedCardLayoutStrings()
 ) {
     val layouts = Constants.CardLayouts.values()
     val labelModes = Constants.LabelDisplay.values()
@@ -128,6 +134,7 @@ fun CardLayoutDialog(
         focusSearchOnStart = focusSearchOnStart,
         allowDefaultGrouping = allowDefaultGrouping,
         minimizeOnCopy = minimizeOnCopy,
-        onSaveSelection = onSaveSelection
+        onSaveSelection = onSaveSelection,
+        strings = strings
     )
 }
