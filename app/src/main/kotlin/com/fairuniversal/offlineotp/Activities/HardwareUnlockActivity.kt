@@ -39,7 +39,9 @@ class HardwareUnlockActivity : BaseActivity() {
         }
         discovery = HardwareKeyDiscovery(this) { sessionReady() }
         setTitle(R.string.hardware_title)
-        setContentView(R.layout.activity_hardware_unlock)
+        // The form is a Compose dialog over an empty window, so the window is the content: the stub
+        // frame it used to inflate drew nothing and is gone with the other stub layouts.
+        setContentView(android.widget.FrameLayout(this))
 
     }
 

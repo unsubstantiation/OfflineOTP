@@ -74,7 +74,8 @@ enum class VaultPageBody(
             VaultSurfaceCatalogue.SECURITY,
             VaultSurfaceCatalogue.VAULT,
             VaultSurfaceCatalogue.HARDWARE,
-            VaultSurfaceCatalogue.PREFERENCES
+            VaultSurfaceCatalogue.PREFERENCES,
+            VaultSurfaceCatalogue.ABOUT
         )
     ),
 

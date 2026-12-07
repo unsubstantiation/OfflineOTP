@@ -247,11 +247,12 @@ class SameOrderOnEveryBuildTest(unittest.TestCase):
                 section = self.section_of(page, key)
                 if section not in shared:
                     shared.append(section)
-            paired = {self.section_of(self.page_of(key), key) for key in self.features.values()
-                      if self.page_of(key) == page}
+            # Every section the body draws is a shared section, in the shared order, and holds a row
+            # this build can answer (a section drawn empty would be a heading with nothing under it).
             self.assertTrue(set(drawn) <= set(shared), (name, drawn, shared))
             self.assertEqual([section for section in shared if section in drawn], drawn, name)
-            self.assertEqual(sorted(paired), sorted(drawn), name)
+            answerable = {self.section_of("TOOLS", key) for key in self.order("TOOLS", "DESKTOP")}
+            self.assertEqual(set(), set(drawn) - answerable, name)
 
 
 if __name__ == "__main__":

@@ -22,10 +22,15 @@ ANDROID = "{http://schemas.android.com/apk/res/android}"
 
 class AddEntrySurfaceTest(unittest.TestCase):
     def test_the_vault_frame_holds_only_the_shared_screen(self):
-        root = ET.parse(RES / "layout/activity_main.xml").getroot()
-        self.assertEqual("FrameLayout", root.tag)
-        self.assertEqual("@+id/cardList", root.attrib[ANDROID + "id"])
-        self.assertEqual([], list(root), "the frame must not gain a second view tree")
+        # The frame that held the vault was a layout with one empty FrameLayout in it; it is built
+        # in the activity now, so a layout file cannot grow a second view tree back into it.
+        self.assertFalse((RES / "layout/activity_main.xml").exists(),
+                         "the vault frame is built in code; a layout would be a second tree")
+        main = MAIN.read_text(encoding="utf-8")
+        frame = main.split("val content = android.widget.FrameLayout(this)", 1)[1].split(
+            "setContentView(content)", 1)[0]
+        self.assertIn("content.id = R.id.cardList", frame)
+        self.assertNotIn("addView(", frame, "the frame must not gain a second view")
         for removed in ("menu/menu_fab.xml", "menu/menu_main.xml", "layout/component_tags.xml"):
             self.assertFalse((RES / removed).exists(), removed)
         main = MAIN.read_text(encoding="utf-8")

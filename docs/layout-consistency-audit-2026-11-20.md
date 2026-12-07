@@ -1006,3 +1006,40 @@ has rows for, in the shared order. Reverting one ordering line makes it fail; th
 no `hideIssuer`, `info` or `about` row, because those operations are not separately dispatchable there —
 `hideIssuer` lives inside its card-layout dialog and About is reached from its tools list. Making them
 rows means giving the desktop real callbacks for them, which is feature work, not layout work.
+
+## F29 — The last layouts that held a Compose view (2026-11-20)
+
+F2 deleted the activity container and the settings/backups stub layouts; three were left. None of them
+drew anything: `activity_hardware_keys.xml` was one empty `FrameLayout` holding the shared hardware page,
+`activity_hardware_unlock.xml` was an empty `FrameLayout` under a Compose dialog, and `activity_main.xml`
+was one `FrameLayout` with an id and two window flags.
+
+| Activity | Was | Now |
+| --- | --- | --- |
+| `HardwareKeyActivity` | inflate `activity_hardware_keys`, `findViewById`, `addView(page)` | `setContentView(page)` |
+| `HardwareUnlockActivity` | inflate `activity_hardware_unlock` | `setContentView(FrameLayout(this))` |
+| `MainActivity` | inflate `activity_main`, use its `cardList` | build the `FrameLayout` in code, `id = R.id.cardList` |
+
+`R.id.cardList` is declared in `app/src/main/res/values/ids.xml` now, because a code-attached id still
+has to be a resource: the activity and three device tests find the vault by that id, and the palette of
+`R.id` constants is what the resource guard walks. The window flags the vault frame carried
+(`fitsSystemWindows`, `clipToPadding`, a `windowBackground`) are the activity's business already —
+`ThemedActivity` owns insets through `ActivityContentInsets`, which the old `fitsSystemWindows` root was
+fighting (F2 said the same when the settings page lost its container).
+
+Also in this slice: `ABOUT` left `VaultSurfaceCatalogue.NAVIGATION`. The exclusion exists so a page
+cannot offer a way into *itself*, and About has no page body — it is an overlay page. Removing it lets
+the desktop's settings page end with the About row the iPhone's page always had, which is the one row the
+desktop could only reach from its tools list.
+
+Guards repointed rather than dropped: `test_add_entry_menu`, `test_android_dark_forest_theme`,
+`test_compose_ui_module`, `test_hardware_key_wiring`, `test_secret_state_guards` (two cases) and
+`test_shared_ui_feedback` (three cases) used to parse the deleted layouts to prove that no native control
+was hiding in them; they now assert the layouts do not exist and that the id is attached in code, which
+is the stronger statement.
+
+*Still open:* `app/.../Dialogs/ManualEntryDialog.kt` and `dialog_manual_entry.xml` — a second, native
+entry form with no production reader (`ManualEntryDialog.dismissActive()` is the only call, and nothing
+shows the dialog). It stays until the ~47 sandbox `Checks.kt` references are rewritten against
+`SharedManualEntryDialog`: those blocks are the credential-clearing and concealment coverage that F6
+warns about, so deleting the dialog first would delete behaviour tests with it.

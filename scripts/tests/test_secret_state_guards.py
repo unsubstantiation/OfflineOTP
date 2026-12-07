@@ -32,8 +32,8 @@ def layout_inputs(layout):
 
 class SecretWidgetStateTest(unittest.TestCase):
     def test_hardware_page_has_no_hidden_secret_widgets(self):
-        layout = ET.parse(RES / "layout/activity_hardware_keys.xml").getroot()
-        self.assertEqual([], list(layout), "only a Compose mount may remain")
+        self.assertFalse((RES / "layout/activity_hardware_keys.xml").exists(),
+                         "the page is the activity's content; a layout could hold a second control")
         activity = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/HardwareKeyActivity.kt").read_text()
         for legacy in ("EditText", "TextView", "LinearLayout", "Button(", "performClick", "hardwareTargets", "String(typedPassword)"):
             self.assertNotIn(legacy, activity)
@@ -42,9 +42,8 @@ class SecretWidgetStateTest(unittest.TestCase):
         self.assertIn("owned?.fill", activity)
 
     def test_hardware_unlock_has_no_hidden_pin_buffer(self):
-        root = ET.parse(RES / "layout/activity_hardware_unlock.xml").getroot()
-        self.assertEqual("FrameLayout", root.tag)
-        self.assertEqual([], list(root))
+        self.assertFalse((RES / "layout/activity_hardware_unlock.xml").exists(),
+                         "the window is an empty frame built in the activity")
         activity = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/HardwareUnlockActivity.kt").read_text()
         for legacy in ("EditText", "String(typedPin)", "pin.setText", "findViewById"):
             self.assertNotIn(legacy, activity)

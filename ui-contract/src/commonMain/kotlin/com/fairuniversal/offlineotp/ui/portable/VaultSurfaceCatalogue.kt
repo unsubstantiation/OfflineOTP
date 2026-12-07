@@ -54,11 +54,15 @@ object VaultSurfaceCatalogue {
     const val LINKS = "links"
 
     /**
-     * Rows that open a page or a screen instead of changing something. A page body never draws them:
-     * the settings page must not offer a way into itself, and the backups page must not offer a way
-     * into itself either.
+     * Rows that open one of the two *pages* instead of changing something. A page body never draws
+     * them: the settings page must not offer a way into itself, and the backups page must not offer a
+     * way into itself either.
+     *
+     * About is not one of them. It is an overlay page with no page body of its own, so a settings page
+     * that offers it is not offering a way into itself — and the iPhone has always drawn an About row
+     * while the desktop, which had no row for it, could only reach About from its tools list.
      */
-    val NAVIGATION: Set<String> = setOf("SETTINGS", "ABOUT", "BACKUPS")
+    val NAVIGATION: Set<String> = setOf("SETTINGS", "BACKUPS")
 
     private val ALL = SurfaceHost.values().toSet()
     private val JVM = setOf(SurfaceHost.ANDROID, SurfaceHost.DESKTOP)

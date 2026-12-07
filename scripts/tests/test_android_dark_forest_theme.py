@@ -239,9 +239,10 @@ class AndroidDarkForestThemeTest(unittest.TestCase):
         self.assertIn("ForestPalette.warning", credentials)
         # The add menu and its overlay were native views; the shared bars paint themselves from
         # ForestPalette, so a light unreadable add surface cannot come back through XML.
-        layout = ET.parse(RES / "layout/activity_main.xml").getroot()
-        self.assertIsNone(layout.find(".//com.leinardi.android.speeddial.SpeedDialView"))
-        self.assertIsNone(layout.find(".//com.leinardi.android.speeddial.SpeedDialOverlayLayout"))
+        # The frame is built in code and there is no layout left to grow a SpeedDial back into.
+        self.assertFalse((RES / "layout/activity_main.xml").exists())
+        main = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/MainActivity.kt").read_text()
+        self.assertNotIn("SpeedDial", main)
         bars = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/"
                         "SharedVaultComponents.kt").read_text()
         self.assertIn(".background(ForestPalette.appBar)", bars)
