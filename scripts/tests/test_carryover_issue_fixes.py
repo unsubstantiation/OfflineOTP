@@ -159,12 +159,11 @@ class DialogImeTest(unittest.TestCase):
     """#805: the entry and password dialogs resize with the keyboard."""
 
     def test_entry_dialog_resizes_with_the_ime(self):
-        text = read(KOTLIN_APP / "Dialogs/ManualEntryDialog.kt")
-        self.assertIn("ActivityContentInsets.installDialog(", text)
-        self.assertNotIn("SOFT_INPUT_ADJUST_RESIZE", text)
-        dialog = ET.parse(LAYOUTS / "dialog_manual_entry.xml").getroot()
-        self.assertEqual("ScrollView", dialog.tag,
-                         "the entry form must stay scrollable so Save/Cancel remain reachable")
+        """The entry form is Compose now: one scrolling column, sized by Compose's own insets."""
+        frame = read(ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/DialogComponents.kt")
+        self.assertIn("rememberScrollState()", frame)
+        self.assertIn("verticalScroll(", frame, )
+        self.assertNotIn("SOFT_INPUT_ADJUST_RESIZE", frame)
 
     def test_password_prompt_is_the_shared_compose_dialog(self):
         # The AppCompat password dialog is gone. What replaced it is a Compose host, so the prompt

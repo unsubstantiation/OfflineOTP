@@ -151,7 +151,7 @@ it. Priority is user-visible parity first, then dead code, then polish.
 | --- | --- | --- | --- | --- |
 | 1 | Desktop + Android get the `hide issuer` row the iPhone has | The one settings row the desktop could only reach inside another dialog; the row now exists on all three builds | S | Yes |
 | 2 | One count label (`12 entries` / `3 of 12`), not two rules | The last F8 delta: Android builds it in the host, iOS in Swift, so "the same page" reads differently | S | Kotlin half yes, Swift half needs `kotlin-native` |
-| 3 | Retire `Dialogs/ManualEntryDialog.kt` + `dialog_manual_entry.xml` | 657 lines of native form nothing shows; **12 guard files / 30 tests** read it (§F30) | M | Yes |
+| 3 | Retire `Dialogs/ManualEntryDialog.kt` + `dialog_manual_entry.xml` | 657 lines of native form nothing shows; **12 guard files / 30 tests** read it, and it is the only place an `otpauth://` URI can be pasted (§F30, §F32) | M | Yes, after the URI field moves |
 | 4 | Android backups page on the shared backups rows | The last page that is its own build's shape (F27 follow-up): no automatic-backup, no timestamp row | L | Partly — the flow needs a device |
 | 5 | Android's secondary pages in the one vault frame | Every other build swaps pages in place; Android starts an activity per page (F25/F27 note) | L | No — device only |
 | 6 | Desktop restore asks for the new password twice (F24) | A wizard step that contradicts the page it belongs to | M | Partly |
@@ -167,7 +167,15 @@ it. Priority is user-visible parity first, then dead code, then polish.
    two vocabularies in one order, and the reachability guards forced both hosts to supply the callback
    rather than let the row advertise something nothing answers.
 
-### Measured, not estimated: deleting the legacy manual-entry dialog
+### Chunk 3, step one: seven guards moved (green)
+
+`test_ssh_connection_fields`, `test_secret_state_guards`, `test_shared_client_logic`, `test_ui_surface_regressions`, `test_android_window_modernization`, `test_carryover_issue_fixes` and `test_followup_bugfixes` now assert the live surfaces — the shared editor's SSH rows, `ManualEntryInput.withoutSecrets`/`build`, `EntryDraft` stamping, the adapter's `replaceEntry`, the dialog frame's scroll, the mOTP/Steam bounds — instead of the native dialog's views. Every step was run on its own, so the branch never went red.
+
+### Then blocked, for a real reason
+
+The remaining five guards are not the problem: **the dialog is the only place a URI can be pasted** (§F32). `OtpUriParser.parse(` has no other production caller, and `UriImportDialog` offers only an image picker. Porting the URI field into the shared import dialog comes first; deleting the dialog before that would delete the capability.
+
+### Measured, not estimated: what the deletion touches
 
 Attempted in this pass as one commit, and withdrawn. Deleting the two files and the
 `dismissActive()` call turned **30 guards in 12 files** red in one step — `test_manual_entry_otp_uri`

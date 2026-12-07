@@ -1114,3 +1114,29 @@ Consequences worth knowing:
   discards the queued job before a runner comes free.
 * The Apple toolchain cannot be exercised locally either, so a `macos-26` red X is *unverified*, not
   *broken*. Do not read it as a compile failure of the change it is attached to.
+
+## F32 — The dead entry dialog is the only place a URI can be pasted (2026-11-20)
+
+Chunk 3 of `docs/incomplete-feature-chunks-2026-11-20.md` was "delete `Dialogs/ManualEntryDialog.kt`".
+Seven of its twelve guards have been rewritten onto the live surfaces (`ManualEntryInput`, the shared
+editor, `SshConnection`, `DialogComponents`), all green, so the deletion looked mechanical. It is not,
+and the reason is a capability rather than a test:
+
+**`OtpUriParser.parse(` and `R.string.error_invalid_otp_uri` appear in exactly one production file — the
+legacy dialog.** The Android URI-import dialog that survives (`UriImportComposeView` →
+`ui-foundation/.../UriImportDialog.kt`) offers *choose an image* and a camera, and nothing else: there
+is no field to paste or type an `otpauth://` URI, and no `VIEW`/share intent accepts one. The old
+editor's URI row was the only way to enter a URI as text.
+
+So deleting it today would delete a feature, not dead code. The order is:
+
+1. Give `UriImportDialog` a bounded URI field that parses through `OtpUriParser` and reports
+   `error_invalid_otp_uri` generically (the same words the dialog used, in the shared strings), with the
+   URI never saved in view state — the assertions `test_manual_entry_otp_uri.py` makes today.
+2. Point that test at the shared dialog, and the sandbox at the flow.
+3. Then delete `ManualEntryDialog.kt`, its layout, its `run.sh`/stub entries and the remaining five
+   guards (`test_compose_ui_module`, `test_cross_app_feature_parity`, `test_desktop_email_support`,
+   `test_android_window_modernization`'s window case, the unreferenced-string census), which are the
+   ones that only check that the two forms agree field for field.
+
+That ordering is also the honest answer to "why is a 657-line file with no callers still here".
