@@ -8,9 +8,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -163,29 +160,25 @@ fun PortableSurfaceDialog(
     onAction: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(state.title, style = ForestType.title, color = ForestPalette.textPrimary) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                SharedSurfaceBody(
-                    sections = state.sections.map { section ->
-                        SurfaceSection(section.title, section.rows.map { it.asSurfaceRow() })
-                    },
-                    enabled = !state.busy,
-                    message = state.message,
-                    onChange = onChange,
-                    onAction = onAction
-                )
-            }
-        },
-        confirmButton = {
-            if (state.showConfirm) ForestTextAction(
-                state.confirmLabel, enabled = !state.busy, onClick = { onAction(PortableCardCommands.CONFIRM) }
+    SharedDialogFrame(
+        title = state.title,
+        onDismiss = onDismiss,
+        confirmLabel = if (state.showConfirm) state.confirmLabel else null,
+        onConfirm = { onAction(PortableCardCommands.CONFIRM) },
+        confirmEnabled = !state.busy,
+        dismissLabel = state.dismissLabel,
+        // A busy surface keeps its cancel action, as it did before the frame.
+        dismissEnabled = !state.busy,
+        content = {
+            SharedSurfaceBody(
+                sections = state.sections.map { section ->
+                    SurfaceSection(section.title, section.rows.map { it.asSurfaceRow() })
+                },
+                enabled = !state.busy,
+                message = state.message,
+                onChange = onChange,
+                onAction = onAction
             )
-        },
-        dismissButton = {
-            ForestTextAction(state.dismissLabel, enabled = !state.busy, onClick = onDismiss)
         }
     )
 }

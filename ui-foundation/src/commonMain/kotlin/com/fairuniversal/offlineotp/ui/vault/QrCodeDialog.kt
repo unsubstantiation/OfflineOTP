@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -89,10 +88,13 @@ private fun QrCodeDialogShell(
     onDismiss: () -> Unit,
     content: @Composable () -> Unit
 ) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(text = title, style = ForestType.title, color = ForestPalette.textPrimary) },
-        text = {
+    SharedDialogFrame(
+        title = title,
+        onDismiss = onDismiss,
+        confirmLabel = confirmLabel,
+        onConfirm = onDismiss,
+        // The code itself is content: the frame owns the chrome, never the matrix.
+        content = {
             Box(
                 modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
                 contentAlignment = Alignment.Center
@@ -107,9 +109,6 @@ private fun QrCodeDialogShell(
                     content()
                 }
             }
-        },
-        confirmButton = {
-            ForestTextAction(text = confirmLabel, onClick = onDismiss)
         }
     )
 }

@@ -1,7 +1,6 @@
 package com.fairuniversal.offlineotp.ui.vault
 
 import androidx.compose.foundation.layout.Column
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,8 +26,19 @@ fun EncryptedExportDialog(inputKey: Any, busy: Boolean, error: String?,
     var migrating by remember(inputKey) { mutableStateOf(false) }
     fun clear() { password = ""; confirmation = ""; recoveryPassword = "" }
     fun dismiss() { clear(); onDismiss() }
-    AlertDialog(onDismissRequest = { dismiss() }, title = { Text(text = title ?: strings.exportTitle) },
-        text = { ScrollableDialogBody {
+    SharedDialogFrame(
+        title = title ?: strings.exportTitle,
+        onDismiss = { dismiss() },
+        confirmLabel = strings.exportAction,
+        onConfirm = {
+            val first = password; val second = confirmation
+            clear()
+            onSubmit(first, second)
+        },
+        confirmEnabled = !busy && password.isNotEmpty() && password == confirmation,
+        dismissLabel = strings.cancel,
+        message = error,
+        content = {
             if (onSnapshot != null) {
                 Text(strings.fullVaultCopyNote)
                 ForestTextAction(strings.saveFullVaultCopy, enabled = !busy, onClick = {
@@ -57,14 +67,7 @@ fun EncryptedExportDialog(inputKey: Any, busy: Boolean, error: String?,
             OutlinedTextField(value = confirmation,
                 onValueChange = { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) confirmation = it }, enabled = !busy,
                 singleLine = true, label = { Text(text = strings.confirmPasswordField) }, visualTransformation = PasswordVisualTransformation())
-            SharedStatusMessage(error)
             if (busy) Text(text = strings.exportWorking)
-        } },
-        confirmButton = { ForestTextAction(text = strings.exportAction, enabled = !busy && password.isNotEmpty() && password == confirmation,
-            onClick = {
-                val first = password; val second = confirmation
-                clear()
-                onSubmit(first, second)
-            }) },
-        dismissButton = { ForestTextAction(text = strings.cancel, onClick = { dismiss() }) })
+        }
+    )
 }

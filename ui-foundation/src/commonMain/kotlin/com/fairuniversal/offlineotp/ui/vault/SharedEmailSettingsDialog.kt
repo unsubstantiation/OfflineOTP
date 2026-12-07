@@ -1,10 +1,6 @@
 package com.fairuniversal.offlineotp.ui.vault
 
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -12,7 +8,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import com.fairuniversal.offlineotp.ui.portable.PortableAddedEmailIdentityDraft
 import com.fairuniversal.offlineotp.ui.portable.PortableEmailConnectionDraft
@@ -42,11 +37,19 @@ fun SharedEmailSettingsDialog(
     var input by remember(inputKey) { mutableStateOf(initial.withoutSecrets()) }
     val effectivePrimary = input.primaryIdentityIndex ?: 0
     val survivingCount = (input.outgoing.size - input.removedIdentities.size) + input.addedIdentities.size
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(strings.settingsTitle) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
+    SharedDialogFrame(
+        title = strings.settingsTitle,
+        onDismiss = onDismiss,
+        confirmLabel = if (busy) strings.saving else strings.save,
+        onConfirm = {
+            val submitted = input
+            input = input.withoutSecrets()
+            onSubmit(submitted)
+        },
+        confirmEnabled = !busy,
+        dismissLabel = strings.cancel,
+        message = errorText ?: if (failed) strings.settingsFailure else null,
+        content = {
                 Text(strings.warning)
                 input.accountName?.let { name ->
                     OutlinedTextField(enabled = !busy,
@@ -234,20 +237,6 @@ fun SharedEmailSettingsDialog(
                         )
                     })
                 }
-                val failureMessage = errorText
-                    ?: if (failed) strings.settingsFailure else null
-                SharedStatusMessage(failureMessage)
-            }
-        },
-        confirmButton = {
-            ForestTextAction(if (busy) strings.saving else strings.save, enabled = !busy, onClick = {
-                val submitted = input
-                input = input.withoutSecrets()
-                onSubmit(submitted)
-            })
-        },
-        dismissButton = {
-            ForestTextAction(strings.cancel, onClick = onDismiss)
         }
     )
 }

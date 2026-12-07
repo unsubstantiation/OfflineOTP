@@ -1,6 +1,5 @@
 package com.fairuniversal.offlineotp.ui.vault
 
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,8 +21,18 @@ fun EncryptedRestoreDialog(inputKey: Any, busy: Boolean, count: Int?, failed: Bo
     var format by remember(inputKey) { mutableStateOf("auto") }
     var replace by remember(inputKey, count) { mutableStateOf(false) }
     fun dismiss() { password = ""; onDismiss() }
-    AlertDialog(onDismissRequest = { dismiss() }, title = { Text(text = strings.restoreTitle) },
-        text = { ScrollableDialogBody {
+    SharedDialogFrame(
+        title = strings.restoreTitle,
+        onDismiss = { dismiss() },
+        confirmLabel = if (count == null) strings.openBackup else if (replace) strings.replaceAllEntries else strings.mergeEntries,
+        onConfirm = {
+            if (count != null) onConfirm(replace)
+            else { val text = password; password = ""; if (onDecodeSelected != null) onDecodeSelected(text, format) else onDecode(text) }
+        },
+        confirmEnabled = !busy && (count != null || password.isNotEmpty()),
+        dismissLabel = strings.cancel,
+        message = if (failed) errorText ?: strings.restoreFailure else null,
+        content = {
             if (count == null) {
                 if (onDecodeSelected != null) FullBackupFormatSelection(format, busy, strings) { selected ->
                     format = selected; password = ""
@@ -40,14 +49,8 @@ fun EncryptedRestoreDialog(inputKey: Any, busy: Boolean, count: Int?, failed: Bo
                 RestoreModeSelection(replace = replace, busy = busy, strings = strings, onReplaceChange = { replace = it })
             }
             if (busy) Text(text = strings.decrypting)
-            if (failed) SharedStatusMessage(errorText ?: strings.restoreFailure)
-        } },
-        confirmButton = { ForestTextAction(text = if (count == null) strings.openBackup else if (replace) strings.replaceAllEntries else strings.mergeEntries,
-            enabled = !busy && (count != null || password.isNotEmpty()), onClick = {
-                if (count != null) onConfirm(replace)
-                else { val text = password; password = ""; if (onDecodeSelected != null) onDecodeSelected(text, format) else onDecode(text) }
-            }) },
-        dismissButton = { ForestTextAction(text = strings.cancel, onClick = { dismiss() }) })
+        }
+    )
 }
 
 /**

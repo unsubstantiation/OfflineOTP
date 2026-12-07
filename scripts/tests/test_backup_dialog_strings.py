@@ -94,7 +94,7 @@ class NoLiteralSurvivesTest(unittest.TestCase):
         self.assertNotIn('Text("', text)
         self.assertNotIn('ForestTextAction("', text)
         self.assertNotIn('Text(text = "', text)
-        self.assertIn("Text(text = strings.restoreTitle)", text)
+        self.assertIn("title = strings.restoreTitle,", text)
         self.assertIn("strings.entryCount(count)", text)
         self.assertIn("strings.selected(title)", text)
 
@@ -126,7 +126,7 @@ class NoLiteralSurvivesTest(unittest.TestCase):
             self.assertIn("strings." + field, text,
                           "BackupDialogStrings.%s is never used by the first-run restore" % field)
         self.assertIn("Text(strings.backupPasswordField)", text)
-        self.assertIn("Text(if (busy) strings.restoring else strings.cancel)", text)
+        self.assertIn("dismissLabel = if (busy) strings.restoring else strings.cancel,", text)
 
     def test_the_first_run_restore_takes_the_shared_value(self):
         text = (VAULT / ".." / "unlock" / "NewVaultRestoreDialog.kt").resolve().read_text(encoding="utf-8")

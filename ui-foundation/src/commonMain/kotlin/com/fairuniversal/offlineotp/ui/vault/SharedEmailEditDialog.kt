@@ -1,9 +1,5 @@
 package com.fairuniversal.offlineotp.ui.vault
 
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -11,7 +7,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import com.fairuniversal.offlineotp.ui.portable.PortableEmailEditDraft
 import com.fairuniversal.offlineotp.ui.portable.PortableEmailField
@@ -49,10 +44,19 @@ fun SharedEmailEditDialog(
         input = PortableEmailEditDraft()
         onDismiss()
     }
-    AlertDialog(
-        onDismissRequest = { dismiss() },
-        title = { Text(strings.editTitle) },
-        text = {
+    SharedDialogFrame(
+        title = strings.editTitle,
+        onDismiss = { dismiss() },
+        confirmLabel = if (busy) strings.saving else strings.save,
+        onConfirm = {
+            val submitted = input
+            input = input.withoutSecrets()
+            onSubmit(submitted)
+        },
+        confirmEnabled = !busy && !pickingThumbnail,
+        dismissLabel = strings.cancel,
+        message = error,
+        content = {
             if (pickingThumbnail && artworkPicker != null) {
                 artworkPicker(
                     input.thumbnail,
@@ -62,7 +66,7 @@ fun SharedEmailEditDialog(
                     },
                     { pickingThumbnail = false }
                 )
-            } else Column(Modifier.verticalScroll(rememberScrollState())) {
+            } else {
                 Text(strings.warning)
                 SharedEmailEditText(strings.issuer, input.issuer, !busy) { if (!busy) input = input.copy(issuer = it) }
                 SharedEmailEditText(strings.account, input.label, !busy) { if (!busy) input = input.copy(label = it) }
@@ -115,18 +119,7 @@ fun SharedEmailEditDialog(
                         }
                     )
                 }
-                SharedStatusMessage(error)
             }
-        },
-        confirmButton = {
-            ForestTextAction(if (busy) strings.saving else strings.save, enabled = !busy && !pickingThumbnail, onClick = {
-                val submitted = input
-                input = input.withoutSecrets()
-                onSubmit(submitted)
-            })
-        },
-        dismissButton = {
-            ForestTextAction(strings.cancel, onClick = { dismiss() })
         }
     )
     if (pickingThumbnail && artworkPicker == null && thumbnailNames.isNotEmpty()) {

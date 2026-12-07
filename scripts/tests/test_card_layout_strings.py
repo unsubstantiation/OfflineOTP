@@ -56,7 +56,7 @@ class CardLayoutStringsTest(unittest.TestCase):
         text = DIALOG.read_text(encoding="utf-8")
         self.assertEqual([], LITERAL.findall(text))
         self.assertEqual([], re.findall(r'"[A-Z][^"]{3,}"', text))
-        self.assertIn("Text(text = strings.title)", text)
+        self.assertIn("title = strings.title,", text)
         self.assertIn("strings.selected(label)", text)
         self.assertIn("strings.sp(size)", text)
         self.assertIn("strings.dp(sizeDp)", text)

@@ -44,8 +44,8 @@ class TheDialogTest(unittest.TestCase):
 
     def test_the_fallbacks_are_the_value(self):
         text = DIALOG.read_text(encoding="utf-8")
-        self.assertIn("Text(text = title ?: strings.title)", text)
-        self.assertIn("ForestTextAction(text = cancelLabel ?: strings.cancel", text)
+        self.assertIn("title = title ?: strings.title,", text)
+        self.assertIn("dismissLabel = cancelLabel ?: strings.cancel", text)
 
     def test_no_visible_literal_survives(self):
         self.assertEqual([], VISIBLE.findall(DIALOG.read_text(encoding="utf-8")))

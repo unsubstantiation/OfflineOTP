@@ -56,7 +56,7 @@ class PortableSurfaceNavigationTest(unittest.TestCase):
             self.assertNotIn(retired, host)
         self.assertIn('operationSurfaces.passwordCreate(draft: draft, catalog:', host)
         picker = (ROOT / 'ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedPasswordEntryDialog.kt').read_text()
-        self.assertIn('enabled = !busy && !pickingThumbnail', picker)
+        self.assertIn('confirmEnabled = !busy && !pickingThumbnail', picker)
         self.assertIn('if (busy) Text(text = strings.saving)', picker)
 
     def test_general_editor_uses_common_submit_and_domain_blank_field_rules(self):
@@ -149,7 +149,7 @@ class PortableSurfaceNavigationTest(unittest.TestCase):
         self.assertIn('busy = dialog.busy', artwork)
         self.assertIn('message = dialog.message', artwork)
         picker = (ROOT / 'ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedThumbnailPickerDialog.kt').read_text()
-        for marker in ['enabled = !busy', '.clickable(enabled = enabled)', 'if (message.isNotEmpty())', 'if (busy) Text(text = strings.saving)']:
+        for marker in ['enabled = !busy', '.clickable(enabled = enabled)', 'message = message.ifEmpty { null }', 'if (busy) Text(text = strings.saving)']:
             self.assertIn(marker, picker)
 
     def test_deletion_submission_is_shared_and_missing_identity_cannot_authorize_removal(self):

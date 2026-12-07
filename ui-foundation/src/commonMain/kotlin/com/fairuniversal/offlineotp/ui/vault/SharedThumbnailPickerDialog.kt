@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -107,13 +106,15 @@ fun SharedThumbnailPickerDialog(
     iconContent: (@Composable (String) -> Unit)? = null,
     strings: SharedThumbnailPickerStrings = SharedThumbnailPickerStrings()
 ) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(text = title ?: strings.title) },
-        text = {
+    SharedDialogFrame(
+        title = title ?: strings.title,
+        onDismiss = onDismiss,
+        confirmLabel = dismissLabel ?: strings.close,
+        onConfirm = onDismiss,
+        message = message.ifEmpty { null },
+        content = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (busy) Text(text = strings.saving)
-                if (message.isNotEmpty()) Text(text = message, color = ForestPalette.warning)
                 SharedThumbnailPickerContent(
                     selected = selected,
                     catalogNames = catalogNames,
@@ -125,7 +126,6 @@ fun SharedThumbnailPickerDialog(
                     strings = strings
                 )
             }
-        },
-        confirmButton = { ForestTextAction(text = dismissLabel ?: strings.close, onClick = onDismiss) }
+        }
     )
 }

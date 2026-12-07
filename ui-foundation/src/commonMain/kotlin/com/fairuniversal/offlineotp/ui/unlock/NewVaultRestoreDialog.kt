@@ -1,14 +1,9 @@
 package com.fairuniversal.offlineotp.ui.unlock
 
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -18,6 +13,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.fairuniversal.offlineotp.ui.portable.PortableInputBounds
+import com.fairuniversal.offlineotp.ui.vault.ForestTextAction
+import com.fairuniversal.offlineotp.ui.vault.SharedDialogFrame
 
 /** First-run full restore: decrypt a portable backup, then protect the new local vault with a new password. */
 @Composable
@@ -44,39 +41,39 @@ fun NewVaultRestoreDialog(
         confirmation = ""
         onDismiss()
     }
-    AlertDialog(
-        onDismissRequest = { if (!busy) dismiss() },
-        title = { Text(strings.newVaultTitle) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                if (onRestoreSelected != null) com.fairuniversal.offlineotp.ui.vault.FullBackupFormatSelection(format, busy, strings) { selected ->
-                    format = selected; backupPassword = ""
-                }
-                Text(strings.newVaultNote)
-                if (allowChooseBackup) TextButton(onClick = onChooseBackup, enabled = !busy) {
-                    Text(strings.chooseFullBackup)
-                }
-                Text(backupName ?: strings.noBackupSelected, modifier = Modifier.padding(vertical = 6.dp))
-                // Every readable backup is encrypted, so the password field is never optional.
-                OutlinedTextField(backupPassword, { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) backupPassword = it }, enabled = !busy,
-                    label = { Text(strings.backupPasswordField) }, singleLine = true,
-                    visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(newPassword, { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) newPassword = it }, enabled = !busy,
-                    label = { Text(strings.newVaultPasswordField) }, singleLine = true,
-                    visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(confirmation, { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) confirmation = it }, enabled = !busy,
-                    label = { Text(strings.confirmNewVaultPasswordField) }, singleLine = true,
-                    visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
-                com.fairuniversal.offlineotp.ui.vault.SharedStatusMessage(error, modifier = Modifier.padding(top = 8.dp))
-            }
-        },
-        confirmButton = { TextButton(onClick = {
+    SharedDialogFrame(
+        title = strings.newVaultTitle,
+        onDismiss = { if (!busy) dismiss() },
+        // The dismiss word says what the screen is doing, so a long restore is never a silent dialog.
+        dismissLabel = if (busy) strings.restoring else strings.cancel,
+        dismissEnabled = !busy,
+        confirmLabel = strings.newVaultRestore,
+        onConfirm = {
             val backup = backupPassword; val password = newPassword; val confirm = confirmation
             backupPassword = ""; newPassword = ""; confirmation = ""
             if (onRestoreSelected != null) onRestoreSelected(backup, password, confirm, format)
             else onRestore(backup, password, confirm)
-        }, enabled = !busy && backupName != null && backupPassword.isNotEmpty()
-            && newPassword.isNotEmpty() && newPassword == confirmation) { Text(strings.newVaultRestore) } },
-        dismissButton = { TextButton(enabled = !busy, onClick = { dismiss() }) { Text(if (busy) strings.restoring else strings.cancel) } }
+        },
+        confirmEnabled = !busy && backupName != null && backupPassword.isNotEmpty()
+            && newPassword.isNotEmpty() && newPassword == confirmation,
+        message = error,
+        content = {
+            if (onRestoreSelected != null) com.fairuniversal.offlineotp.ui.vault.FullBackupFormatSelection(format, busy, strings) { selected ->
+                format = selected; backupPassword = ""
+            }
+            Text(strings.newVaultNote)
+            if (allowChooseBackup) ForestTextAction(strings.chooseFullBackup, enabled = !busy, onClick = onChooseBackup)
+            Text(backupName ?: strings.noBackupSelected, modifier = Modifier.padding(vertical = 6.dp))
+            // Every readable backup is encrypted, so the password field is never optional.
+            OutlinedTextField(backupPassword, { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) backupPassword = it }, enabled = !busy,
+                label = { Text(strings.backupPasswordField) }, singleLine = true,
+                visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(newPassword, { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) newPassword = it }, enabled = !busy,
+                label = { Text(strings.newVaultPasswordField) }, singleLine = true,
+                visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(confirmation, { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) confirmation = it }, enabled = !busy,
+                label = { Text(strings.confirmNewVaultPasswordField) }, singleLine = true,
+                visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
+        }
     )
 }

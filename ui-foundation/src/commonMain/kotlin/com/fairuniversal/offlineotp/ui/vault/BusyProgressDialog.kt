@@ -1,6 +1,5 @@
 package com.fairuniversal.offlineotp.ui.vault
 
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import com.fairuniversal.offlineotp.ui.theme.ForestPalette
@@ -20,13 +19,12 @@ fun BusyProgressDialog(
     cancelLabel: String? = null,
     onCancel: (() -> Unit)? = null
 ) {
-    AlertDialog(
-        onDismissRequest = { onCancel?.invoke() },
-        title = { Text(text = title, style = ForestType.title, color = ForestPalette.textPrimary) },
-        text = { Text(text = message, style = ForestType.body, color = ForestPalette.textSecondary) },
-        confirmButton = {},
-        dismissButton = if (cancelLabel != null && onCancel != null) {
-            { ForestTextAction(text = cancelLabel, onClick = onCancel) }
-        } else null
+    SharedDialogFrame(
+        title = title,
+        // There is no action to dismiss with while the work owns the vault: the host decides when
+        // the dialog may close.
+        onDismiss = { onCancel?.invoke() },
+        dismissLabel = if (cancelLabel != null && onCancel != null) cancelLabel else null,
+        content = { Text(text = message, style = ForestType.body, color = ForestPalette.textSecondary) }
     )
 }

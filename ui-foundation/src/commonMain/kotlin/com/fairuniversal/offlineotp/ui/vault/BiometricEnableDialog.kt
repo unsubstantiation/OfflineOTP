@@ -3,7 +3,6 @@ package com.fairuniversal.offlineotp.ui.vault
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,37 +32,33 @@ fun BiometricEnableDialog(
     var password by remember { mutableStateOf("") }
     var error by remember { mutableStateOf(initialError) }
     fun dismiss() { password = ""; onDismiss() }
-    AlertDialog(
-        onDismissRequest = { dismiss() },
-        title = { Text(title) },
-        text = {
-            Column {
-                Text(detail, modifier = Modifier.padding(bottom = 12.dp))
-                OutlinedTextField(
-                    value = password,
-                    enabled = !busy,
-                    onValueChange = {
-                        if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) {
-                            password = it
-                            error = null
-                        }
-                    },
-                    label = { Text(passwordLabel) }, singleLine = true,
-                    visualTransformation = PasswordVisualTransformation(),
-                    modifier = Modifier.fillMaxWidth()
-                )
-                SharedStatusMessage(operationError ?: error, modifier = Modifier.padding(top = 8.dp))
-            }
+    SharedDialogFrame(
+        title = title,
+        onDismiss = { dismiss() },
+        dismissLabel = cancelLabel,
+        confirmLabel = confirmLabel,
+        onConfirm = {
+            val submitted = password
+            password = ""
+            error = onConfirm(submitted)
         },
-        confirmButton = {
-            ForestTextAction(text = confirmLabel, onClick = {
-                if (!busy) {
-                    val submitted = password
-                    password = ""
-                    error = onConfirm(submitted)
-                }
-            }, enabled = !busy && password.isNotEmpty())
-        },
-        dismissButton = { ForestTextAction(text = cancelLabel, onClick = { dismiss() }) }
+        confirmEnabled = !busy && password.isNotEmpty(),
+        message = operationError ?: error,
+        content = {
+            Text(detail, modifier = Modifier.padding(bottom = 12.dp))
+            OutlinedTextField(
+                value = password,
+                enabled = !busy,
+                onValueChange = {
+                    if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) {
+                        password = it
+                        error = null
+                    }
+                },
+                label = { Text(passwordLabel) }, singleLine = true,
+                visualTransformation = PasswordVisualTransformation(),
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
     )
 }

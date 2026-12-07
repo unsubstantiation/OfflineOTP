@@ -155,7 +155,7 @@ class FrameLayerBoundaryTest(unittest.TestCase):
         self.assertIn("remember(inputKey)", dialog)
         self.assertNotIn("rememberSaveable", dialog)
         self.assertIn("PasswordVisualTransformation()", dialog)
-        self.assertIn('pin = ""\n                onSubmit(submitted)', dialog)
+        self.assertIn('val submitted = pin\n            pin = ""\n            onSubmit(submitted)', dialog)
         host = (COMPOSE_HOST / "ComposeMain.kt").read_text()
         self.assertIn("transaction.submitPin(target, pin.toCharArray(), lifetime::checkActive)", host)
         self.assertIn("dialogs.close()", host)
@@ -164,8 +164,9 @@ class FrameLayerBoundaryTest(unittest.TestCase):
 
     def test_counter_confirmation_is_shared_and_host_keeps_only_an_id(self):
         dialog = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/EntryConfirmationDialog.kt").read_text()
-        self.assertIn("AlertDialog(", dialog)
-        self.assertIn("onDismissRequest = onDismiss", dialog)
+        # The counter confirmation draws the one frame; the frame owns both action slots.
+        self.assertIn("SharedDialogFrame(", dialog)
+        self.assertIn("onDismiss = onDismiss", dialog)
         self.assertNotIn("rememberSaveable", dialog)
         host = (COMPOSE_HOST / "ComposeMain.kt").read_text()
         self.assertIn("VaultEntryDialog(", host)
@@ -345,7 +346,7 @@ class FrameLayerBoundaryTest(unittest.TestCase):
         # The notice is the value's default now (chunk 10ak); the dialog only renders it.
         self.assertIn("Cancellation cannot undo", strings)
         self.assertIn("Text(text = transportNotice ?: strings.transportNotice)", dialog)
-        self.assertIn("text = confirmLabel ?: strings.confirm", dialog)
+        self.assertIn("confirmLabel = if (confirming) confirmLabel ?: strings.confirm else null", dialog)
         self.assertIn("pin.toCharArray(); pin =", dialog)
         self.assertNotIn("rememberSaveable", dialog)
 
@@ -861,7 +862,7 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertIn("A file may disable auto-lock",
                       (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/PreferencesImportStrings.kt").read_text())
         self.assertIn("applyDetail ?: strings.applyDetail", form)
-        self.assertIn("enabled = !busy && count != null && !failed", form)
+        self.assertIn("confirmEnabled = !busy && count != null && !failed", form)
         self.assertIn('platformName: String = "desktop"', form)
 
     def test_preferences_export_uses_worker_and_rechecks_lifetime(self):
@@ -917,7 +918,7 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertIn("VaultTool.available(actions)", tools)
         self.assertIn("SharedVaultToolsBar(", tools)
         self.assertIn("actions.onAddEntry", tools)
-        self.assertIn("heightIn(max = SurfaceRowMetrics.DIALOG_MAX_HEIGHT_DP.dp)", shared_tools)
+        self.assertIn("SharedDialogFrame(", shared_tools)
         self.assertIn("horizontalScroll", shared_tools)
         self.assertIn("expanded = false\n                onSelectTool(key)", shared_tools)
         self.assertNotIn("rememberSaveable", tools)
@@ -943,7 +944,7 @@ class ComposeUiWiringTest(unittest.TestCase):
         form = (UI_FOUNDATION / "vault/SharedCardLayoutDialog.kt").read_text()
         self.assertIn("Constants.CardLayouts.values()", adapter)
         self.assertIn("SharedCardLayoutDialog(", adapter)
-        self.assertIn('ForestTextAction(text = strings.save', form)
+        self.assertIn("confirmLabel = strings.save,", form)
 
     def test_email_details_rechecks_reveal_and_password_edit_is_reachable(self):
         host = (COMPOSE_HOST / "ComposeMain.kt").read_text()
@@ -1567,7 +1568,7 @@ class ComposeUiWiringTest(unittest.TestCase):
         shared_pw = (UI_FOUNDATION / "vault/SharedPasswordEntryDialog.kt").read_text(encoding="utf-8")
         self.assertIn("editing: Boolean = true", shared_pw)
         self.assertIn("!editing -> strings.addTitle", shared_pw)
-        self.assertIn("text = if (editing) strings.save else strings.add,", shared_pw)
+        self.assertIn("confirmLabel = if (editing) strings.save else strings.add,", shared_pw)
         self.assertIn("text = strings.switchToManual,", shared_pw)
 
         shared_manual = (UI_FOUNDATION / "vault/SharedManualEntryDialog.kt").read_text(encoding="utf-8")

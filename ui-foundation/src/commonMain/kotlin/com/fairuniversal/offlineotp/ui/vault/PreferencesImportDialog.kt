@@ -1,6 +1,5 @@
 package com.fairuniversal.offlineotp.ui.vault
 
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 
@@ -20,16 +19,21 @@ fun PreferencesImportDialog(busy: Boolean, count: Int?, skipped: Int, failed: Bo
                             applyDetail: String? = null,
                             failureText: String? = null,
                             strings: PreferencesImportStrings = PreferencesImportStrings()) {
-    AlertDialog(onDismissRequest = onDismiss, title = { Text(text = strings.title) },
-        text = { ScrollableDialogBody {
+    SharedDialogFrame(
+        title = strings.title,
+        onDismiss = onDismiss,
+        confirmLabel = strings.applyAction,
+        onConfirm = onConfirm,
+        confirmEnabled = !busy && count != null && !failed,
+        dismissLabel = strings.cancel,
+        message = if (failed) failureText ?: strings.failureLine(platformName) else null,
+        content = {
             Text(text = strings.onlyLine(platformName))
             if (busy) Text(text = strings.reading)
             if (count != null) {
                 Text(text = strings.readyLine(count, skipped))
                 Text(text = applyDetail ?: strings.applyDetail)
             }
-            if (failed) SharedStatusMessage(failureText ?: strings.failureLine(platformName))
-        } },
-        confirmButton = { ForestTextAction(text = strings.applyAction, enabled = !busy && count != null && !failed, onClick = onConfirm) },
-        dismissButton = { ForestTextAction(text = strings.cancel, onClick = onDismiss) })
+        }
+    )
 }

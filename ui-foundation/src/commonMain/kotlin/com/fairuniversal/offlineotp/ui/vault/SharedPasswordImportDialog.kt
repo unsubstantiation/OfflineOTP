@@ -1,6 +1,5 @@
 package com.fairuniversal.offlineotp.ui.vault
 
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -26,10 +25,15 @@ fun SharedPasswordImportDialog(
     strings: SharedPasswordImportStrings = SharedPasswordImportStrings()
 ) {
     var mode by remember(inputKey) { mutableStateOf(PortablePasswordImportMode.INDIVIDUAL) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(text = strings.title) },
-        text = { ScrollableDialogBody {
+    SharedDialogFrame(
+        title = strings.title,
+        onDismiss = onDismiss,
+        confirmLabel = if (count == null) strings.readAction else strings.importAction,
+        onConfirm = { if (count == null) onRead(mode) else onConfirm() },
+        confirmEnabled = !busy,
+        dismissLabel = strings.cancel,
+        message = if (failed) strings.failure else null,
+        content = {
             Text(text = strings.note)
             if (count == null && !busy) {
                 ForestTextAction(
@@ -44,15 +48,6 @@ fun SharedPasswordImportDialog(
             }
             if (busy) Text(text = strings.reading)
             if (count != null) Text(text = strings.readyLine(count))
-            if (failed) SharedStatusMessage(strings.failure)
-        } },
-        confirmButton = {
-            ForestTextAction(
-                text = if (count == null) strings.readAction else strings.importAction,
-                enabled = !busy,
-                onClick = { if (count == null) onRead(mode) else onConfirm() }
-            )
-        },
-        dismissButton = { ForestTextAction(text = strings.cancel, onClick = onDismiss) }
+        }
     )
 }

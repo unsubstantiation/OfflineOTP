@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -60,70 +59,65 @@ fun TagsDialog(
         onTagCreated(trimmed)
     }
 
-    AlertDialog(
-        onDismissRequest = { dismiss() },
-        title = { Text(text = title) },
-        text = {
-            ScrollableDialogBody {
-                OutlinedTextField(
-                    value = newTag,
-                    onValueChange = { if (it.length <= maxTagChars) newTag = it },
-                    label = { Text(text = newTagLabel) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                ForestTextAction(
-                    text = addTagLabel,
-                    enabled = newTag.trim().isNotEmpty(),
-                    onClick = { addTag() }
-                )
-                for ((tag, isChecked) in currentStates.entries.sortedBy { it.key.lowercase() }) {
-                    val count = tagCounts[tag]
-                    val label = if (count != null) "$tag ($count)" else tag
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable {
-                                val updated = LinkedHashMap(currentStates)
-                                updated[tag] = !isChecked
-                                currentStates = updated
-                            }
-                            .padding(vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Checkbox(
-                            checked = isChecked,
-                            onCheckedChange = { checked ->
-                                val updated = LinkedHashMap(currentStates)
-                                updated[tag] = checked
-                                currentStates = updated
-                            }
-                        )
-                        Text(text = label)
-                    }
+    SharedDialogFrame(
+        title = title,
+        onDismiss = { dismiss() },
+        confirmLabel = confirmLabel,
+        onConfirm = {
+            val trimmed = newTag.trim()
+            val finalStates = if (trimmed.isNotEmpty() && trimmed.length <= maxTagChars) {
+                LinkedHashMap(currentStates).also {
+                    it[trimmed] = true
+                    onTagCreated(trimmed)
                 }
-                SharedStatusMessage(errorText)
+            } else {
+                currentStates
             }
+            newTag = ""
+            onSelectionConfirmed(finalStates)
+            if (dismissOnConfirm) onDismiss()
         },
-        confirmButton = {
-            ForestTextAction(text = confirmLabel, onClick = {
-                val trimmed = newTag.trim()
-                val finalStates = if (trimmed.isNotEmpty() && trimmed.length <= maxTagChars) {
-                    LinkedHashMap(currentStates).also {
-                        it[trimmed] = true
-                        onTagCreated(trimmed)
-                    }
-                } else {
-                    currentStates
+        dismissLabel = dismissLabel,
+        message = errorText,
+        content = {
+            OutlinedTextField(
+                value = newTag,
+                onValueChange = { if (it.length <= maxTagChars) newTag = it },
+                label = { Text(text = newTagLabel) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+            ForestTextAction(
+                text = addTagLabel,
+                enabled = newTag.trim().isNotEmpty(),
+                onClick = { addTag() }
+            )
+            for ((tag, isChecked) in currentStates.entries.sortedBy { it.key.lowercase() }) {
+                val count = tagCounts[tag]
+                val label = if (count != null) "$tag ($count)" else tag
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            val updated = LinkedHashMap(currentStates)
+                            updated[tag] = !isChecked
+                            currentStates = updated
+                        }
+                        .padding(vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Checkbox(
+                        checked = isChecked,
+                        onCheckedChange = { checked ->
+                            val updated = LinkedHashMap(currentStates)
+                            updated[tag] = checked
+                            currentStates = updated
+                        }
+                    )
+                    Text(text = label)
                 }
-                newTag = ""
-                onSelectionConfirmed(finalStates)
-                if (dismissOnConfirm) onDismiss()
-            })
-        },
-        dismissButton = {
-            ForestTextAction(text = dismissLabel, onClick = { dismiss() })
+            }
         }
     )
 }

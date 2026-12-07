@@ -1,6 +1,5 @@
 package com.fairuniversal.offlineotp.ui.vault
 
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 
@@ -9,8 +8,16 @@ import androidx.compose.runtime.Composable
 fun ConfirmedSecretPreferenceDialog(title: String, description: String, confirmLabel: String, dismissLabel: String,
                                    valid: Boolean, onConfirm: () -> Unit, onDismiss: () -> Unit,
                                    credentialInput: @Composable () -> Unit) {
-    AlertDialog(onDismissRequest = onDismiss, title = { Text(title) },
-        text = { ScrollableDialogBody { Text(description); credentialInput() } },
-        confirmButton = { ForestTextAction(text = confirmLabel, enabled = valid, onClick = onConfirm) },
-        dismissButton = { ForestTextAction(text = dismissLabel, onClick = onDismiss) })
+    SharedDialogFrame(
+        title = title,
+        onDismiss = onDismiss,
+        confirmLabel = confirmLabel,
+        onConfirm = onConfirm,
+        confirmEnabled = valid,
+        dismissLabel = dismissLabel,
+        content = {
+            Text(description)
+            credentialInput()
+        }
+    )
 }

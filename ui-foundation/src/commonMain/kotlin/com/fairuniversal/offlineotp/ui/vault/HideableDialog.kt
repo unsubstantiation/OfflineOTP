@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -42,37 +41,34 @@ fun HideableDialog(
         onDismiss()
     }
 
-    AlertDialog(
-        onDismissRequest = { finish() },
-        title = { Text(text = title, style = ForestType.title, color = ForestPalette.textPrimary) },
-        text = {
-            ScrollableDialogBody {
-                Text(text = message, style = ForestType.body, color = ForestPalette.textSecondary)
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable {
-                            val next = !isHidden
-                            isHidden = next
-                            onHiddenChanged(next)
-                        }
-                        .padding(top = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Checkbox(
-                        checked = isHidden,
-                        onCheckedChange = { next ->
-                            isHidden = next
-                            onHiddenChanged(next)
-                        }
-                    )
-                    Text(text = dontShowAgainLabel, style = ForestType.body, color = ForestPalette.textPrimary)
-                }
+    SharedDialogFrame(
+        title = title,
+        onDismiss = { finish() },
+        confirmLabel = confirmLabel,
+        onConfirm = { finish() },
+        content = {
+            Text(text = message, style = ForestType.body, color = ForestPalette.textSecondary)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable {
+                        val next = !isHidden
+                        isHidden = next
+                        onHiddenChanged(next)
+                    }
+                    .padding(top = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Checkbox(
+                    checked = isHidden,
+                    onCheckedChange = { next ->
+                        isHidden = next
+                        onHiddenChanged(next)
+                    }
+                )
+                Text(text = dontShowAgainLabel, style = ForestType.body, color = ForestPalette.textPrimary)
             }
-        },
-        confirmButton = {
-            ForestTextAction(text = confirmLabel, onClick = { finish() })
         }
     )
 }

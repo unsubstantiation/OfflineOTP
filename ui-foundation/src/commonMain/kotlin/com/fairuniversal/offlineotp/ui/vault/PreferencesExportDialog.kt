@@ -1,7 +1,6 @@
 package com.fairuniversal.offlineotp.ui.vault
 
 import androidx.compose.foundation.layout.Row
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,32 +25,28 @@ fun PreferencesExportDialog(
     progress: SharedProgressStrings = SharedProgressStrings()
 ) {
     var includeBackupPassword by remember(inputKey) { mutableStateOf(false) }
-    AlertDialog(
-        onDismissRequest = { includeBackupPassword = false; onDismiss() },
-        title = { Text(text = strings.title) },
-        text = {
-            ScrollableDialogBody {
-                Text(text = strings.message)
-                if (detail.isNotEmpty()) Text(text = detail)
-                if (allowBackupPassword) {
-                    Row {
-                        Checkbox(enabled = !busy, checked = includeBackupPassword, onCheckedChange = { includeBackupPassword = it })
-                        Text(text = strings.backupPasswordLabel)
-                    }
+    SharedDialogFrame(
+        title = strings.title,
+        onDismiss = { includeBackupPassword = false; onDismiss() },
+        confirmLabel = strings.confirmLabel,
+        onConfirm = {
+            val include = allowBackupPassword && includeBackupPassword
+            includeBackupPassword = false
+            onConfirm(include)
+        },
+        confirmEnabled = !busy,
+        dismissLabel = strings.dismissLabel,
+        message = errorText,
+        content = {
+            Text(text = strings.message)
+            if (detail.isNotEmpty()) Text(text = detail)
+            if (allowBackupPassword) {
+                Row {
+                    Checkbox(enabled = !busy, checked = includeBackupPassword, onCheckedChange = { includeBackupPassword = it })
+                    Text(text = strings.backupPasswordLabel)
                 }
-                SharedStatusMessage(errorText)
-                if (busy) Text(text = progress.exporting)
             }
-        },
-        confirmButton = {
-            ForestTextAction(text = strings.confirmLabel, enabled = !busy, onClick = {
-                val include = allowBackupPassword && includeBackupPassword
-                includeBackupPassword = false
-                onConfirm(include)
-            })
-        },
-        dismissButton = {
-            ForestTextAction(text = strings.dismissLabel, onClick = { includeBackupPassword = false; onDismiss() })
+            if (busy) Text(text = progress.exporting)
         }
     )
 }

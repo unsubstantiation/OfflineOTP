@@ -1,13 +1,9 @@
 package com.fairuniversal.offlineotp.ui.vault
 
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -86,20 +82,11 @@ fun SharedVaultToolsDialog(
     onSelectTool: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(text = title, style = ForestType.title, color = ForestPalette.textPrimary) },
-        text = {
-            Column(
-                modifier = Modifier
-                    .heightIn(max = SurfaceRowMetrics.DIALOG_MAX_HEIGHT_DP.dp)
-                    .verticalScroll(rememberScrollState())
-            ) {
-                SharedVaultToolGroups(groups, message, onSelectTool = onSelectTool)
-            }
-        },
-        confirmButton = {},
-        dismissButton = { ForestTextAction(text = closeLabel, onClick = onDismiss) }
+    SharedDialogFrame(
+        title = title,
+        onDismiss = onDismiss,
+        dismissLabel = closeLabel,
+        content = { SharedVaultToolGroups(groups, message, onSelectTool = onSelectTool) }
     )
 }
 

@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -89,11 +88,72 @@ fun SharedCardLayoutDialog(
     }
     var focusSearchChecked by remember(inputKey) { mutableStateOf(focusSearchOnStart == true) }
     var minimizeOnCopyChecked by remember(inputKey) { mutableStateOf(minimizeOnCopy == true) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(text = strings.title) },
-        text = {
-            ScrollableDialogBody {
+    fun save() {
+                when {
+                    onSaveSelection != null -> onSaveSelection(
+                        PortableCardDisplaySelection(
+                            layout = selected,
+                            hideIssuer = hideIssuerChecked,
+                            showPreviousToken = showPreviousChecked,
+                            tokenGroupSize = selectedGroupSize,
+                            showIndividualCountdowns = showIndividualChecked,
+                            labelDisplay = selectedLabelDisplay,
+                            showThumbnails = showThumbnailsChecked,
+                            labelSizeSp = selectedLabelSizeSp,
+                            highlightExpiringTokens = highlightExpiringChecked,
+                            tapSingle = selectedTapSingle,
+                            tapDouble = selectedTapDouble,
+                            hideGlobalTimeout = hideGlobalTimeoutChecked,
+                            tapToRevealTimeoutSeconds = selectedRevealTimeoutSeconds,
+                            thumbnailSizeDp = selectedThumbnailSizeDp,
+                            focusSearchOnStart = focusSearchChecked,
+                            minimizeOnCopy = minimizeOnCopyChecked
+                        )
+                    )
+                    onSaveCompleteDisplay != null -> onSaveCompleteDisplay(
+                        selected,
+                        hideIssuerChecked,
+                        showPreviousChecked,
+                        selectedGroupSize,
+                        showIndividualChecked,
+                        selectedLabelDisplay,
+                        showThumbnailsChecked,
+                        selectedLabelSizeSp,
+                        highlightExpiringChecked,
+                        selectedTapSingle,
+                        selectedTapDouble
+                    )
+                    onSaveFullDisplay != null -> onSaveFullDisplay(
+                        selected,
+                        hideIssuerChecked,
+                        showPreviousChecked,
+                        selectedGroupSize,
+                        showIndividualChecked,
+                        selectedLabelDisplay,
+                        showThumbnailsChecked
+                    )
+                    onSaveCardDisplay != null -> onSaveCardDisplay(
+                        selected,
+                        hideIssuerChecked,
+                        showPreviousChecked,
+                        selectedGroupSize,
+                        showIndividualChecked
+                    )
+                    onSaveDisplay != null -> onSaveDisplay(selected, hideIssuerChecked, showPreviousChecked, selectedGroupSize)
+                    onSaveAppearance != null && hideIssuer != null -> onSaveAppearance(selected, hideIssuerChecked)
+                    else -> onSave(selected)
+                }
+    }
+
+    SharedDialogFrame(
+        title = strings.title,
+        onDismiss = onDismiss,
+        confirmLabel = strings.save,
+        onConfirm = { save() },
+        confirmEnabled = !busy,
+        dismissLabel = strings.cancel,
+        message = if (failed) error ?: strings.saveFailed else null,
+        content = {
                 Text(text = strings.note)
                 for (layout in PortableCardLayout.values()) {
                     val label = when (layout) {
@@ -361,68 +421,7 @@ fun SharedCardLayoutDialog(
                         Text(text = strings.minimizeOnCopy)
                     }
                 }
-                if (failed) SharedStatusMessage(error ?: strings.saveFailed)
                 if (busy) Text(text = strings.saving)
-            }
-        },
-        confirmButton = {
-            ForestTextAction(text = strings.save, enabled = !busy, onClick = {
-                when {
-                    onSaveSelection != null -> onSaveSelection(
-                        PortableCardDisplaySelection(
-                            layout = selected,
-                            hideIssuer = hideIssuerChecked,
-                            showPreviousToken = showPreviousChecked,
-                            tokenGroupSize = selectedGroupSize,
-                            showIndividualCountdowns = showIndividualChecked,
-                            labelDisplay = selectedLabelDisplay,
-                            showThumbnails = showThumbnailsChecked,
-                            labelSizeSp = selectedLabelSizeSp,
-                            highlightExpiringTokens = highlightExpiringChecked,
-                            tapSingle = selectedTapSingle,
-                            tapDouble = selectedTapDouble,
-                            hideGlobalTimeout = hideGlobalTimeoutChecked,
-                            tapToRevealTimeoutSeconds = selectedRevealTimeoutSeconds,
-                            thumbnailSizeDp = selectedThumbnailSizeDp,
-                            focusSearchOnStart = focusSearchChecked,
-                            minimizeOnCopy = minimizeOnCopyChecked
-                        )
-                    )
-                    onSaveCompleteDisplay != null -> onSaveCompleteDisplay(
-                        selected,
-                        hideIssuerChecked,
-                        showPreviousChecked,
-                        selectedGroupSize,
-                        showIndividualChecked,
-                        selectedLabelDisplay,
-                        showThumbnailsChecked,
-                        selectedLabelSizeSp,
-                        highlightExpiringChecked,
-                        selectedTapSingle,
-                        selectedTapDouble
-                    )
-                    onSaveFullDisplay != null -> onSaveFullDisplay(
-                        selected,
-                        hideIssuerChecked,
-                        showPreviousChecked,
-                        selectedGroupSize,
-                        showIndividualChecked,
-                        selectedLabelDisplay,
-                        showThumbnailsChecked
-                    )
-                    onSaveCardDisplay != null -> onSaveCardDisplay(
-                        selected,
-                        hideIssuerChecked,
-                        showPreviousChecked,
-                        selectedGroupSize,
-                        showIndividualChecked
-                    )
-                    onSaveDisplay != null -> onSaveDisplay(selected, hideIssuerChecked, showPreviousChecked, selectedGroupSize)
-                    onSaveAppearance != null && hideIssuer != null -> onSaveAppearance(selected, hideIssuerChecked)
-                    else -> onSave(selected)
-                }
-            })
-        },
-        dismissButton = { ForestTextAction(text = strings.cancel, onClick = onDismiss) }
+        }
     )
 }

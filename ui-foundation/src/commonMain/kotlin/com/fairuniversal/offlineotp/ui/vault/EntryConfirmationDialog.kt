@@ -1,8 +1,6 @@
 package com.fairuniversal.offlineotp.ui.vault
 
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,16 +28,18 @@ fun EntryConfirmationDialog(
     busy: Boolean = false,
     strings: SharedProgressStrings = SharedProgressStrings()
 ) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(text = title) },
-        text = { androidx.compose.foundation.layout.Column {
+    SharedDialogFrame(
+        title = title,
+        onDismiss = onDismiss,
+        dismissLabel = dismissLabel,
+        confirmLabel = confirmLabel,
+        onConfirm = onConfirm,
+        confirmEnabled = !busy,
+        message = error,
+        content = {
             Text(text = message)
-            SharedStatusMessage(error)
             if (busy) Text(text = strings.working)
-        } },
-        confirmButton = { ForestTextAction(text = confirmLabel, enabled = !busy, onClick = onConfirm) },
-        dismissButton = { ForestTextAction(text = dismissLabel, onClick = onDismiss) }
+        }
     )
 }
 
@@ -57,19 +57,18 @@ fun CheckboxConfirmationDialog(
     initialChecked: Boolean = false
 ) {
     var checked by remember(inputKey) { mutableStateOf(initialChecked) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(text = title) },
-        text = {
-            Column {
-                Text(text = message)
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(checked = checked, onCheckedChange = { checked = it })
-                    Text(text = checkboxLabel)
-                }
+    SharedDialogFrame(
+        title = title,
+        onDismiss = onDismiss,
+        dismissLabel = dismissLabel,
+        confirmLabel = confirmLabel,
+        onConfirm = { onConfirm(checked) },
+        content = {
+            Text(text = message)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Checkbox(checked = checked, onCheckedChange = { checked = it })
+                Text(text = checkboxLabel)
             }
-        },
-        confirmButton = { ForestTextAction(text = confirmLabel, onClick = { onConfirm(checked) }) },
-        dismissButton = { ForestTextAction(text = dismissLabel, onClick = onDismiss) }
+        }
     )
 }

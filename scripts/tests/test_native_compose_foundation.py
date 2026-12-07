@@ -31,7 +31,9 @@ class NativeComposeFoundationTest(unittest.TestCase):
         for path in COMMON.rglob('*.kt'):
             for line in path.read_text().splitlines():
                 if line.startswith('import '):
-                    for forbidden in ('java.', 'android.', '.Utilities.', '.Database.', '.View.', '.ui.vault.'):
+                    # `.ui.vault.` used to mean the Android host's package; ui-foundation carries a
+                    # vault package of its own now, so a shared dialog may import its frame from it.
+                    for forbidden in ('java.', 'android.', '.Utilities.', '.Database.', '.View.'):
                         self.assertNotIn(forbidden, line, str(path))
 
     def test_existing_host_delegates_instead_of_copying_unlock(self):
@@ -155,7 +157,7 @@ class NativeComposeFoundationTest(unittest.TestCase):
     def test_preferences_import_confirmation_is_shared_and_guarded_on_ios(self):
         form = (COMMON / 'com/fairuniversal/offlineotp/ui/vault/PreferencesImportDialog.kt').read_text()
         self.assertIn('platformName: String = "desktop"', form)
-        self.assertIn('enabled = !busy && count != null && !failed', form)
+        self.assertIn('confirmEnabled = !busy && count != null && !failed', form)
         swift = (ROOT / 'ios/App/Sources/ComposeVaultHost.swift').read_text()
         self.assertIn('PortableRow("prefsImport", text.prefsImport)', (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultSettingsSurfaces.kt').read_text())
         self.assertIn('case "prefsImport": kind = "preferences"', swift)
@@ -167,7 +169,7 @@ class NativeComposeFoundationTest(unittest.TestCase):
 
     def test_delete_confirmation_is_shared_and_guarded_on_ios(self):
         form = (COMMON / 'com/fairuniversal/offlineotp/ui/vault/EntryConfirmationDialog.kt').read_text()
-        self.assertIn('onDismissRequest = onDismiss', form)
+        self.assertIn('onDismiss = onDismiss,', form)
         self.assertNotIn('rememberSaveable', form)
         swift = (ROOT / 'ios/App/Sources/ComposeVaultHost.swift').read_text()
         # The question itself lives in `VaultOperationStrings.deleteQuestion`, which the shared surface

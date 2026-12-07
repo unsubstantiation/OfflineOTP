@@ -134,11 +134,11 @@ class OathDialogsHaveNoLiteralTest(unittest.TestCase):
     def test_the_three_oath_composables_have_no_visible_literal(self):
         text = OATH_DIALOG.read_text(encoding="utf-8")
         assert_no_literal(self, text)
-        self.assertIn("Text(text = strings.title)", text)
+        self.assertIn("title = strings.title,", text)
         self.assertIn("Text(strings.deleteNote(label))", text)
         self.assertIn("Text(strings.renameNote(label))", text)
-        self.assertIn("ForestTextAction(strings.deleteAction,", text)
-        self.assertIn("ForestTextAction(strings.renameAction,", text)
+        self.assertIn("confirmLabel = strings.deleteAction,", text)
+        self.assertIn("confirmLabel = strings.renameAction,", text)
 
     def test_every_oath_field_is_referenced(self):
         text = OATH_DIALOG.read_text(encoding="utf-8")
@@ -164,7 +164,7 @@ class AutomaticBackupStringsTest(unittest.TestCase):
     def test_the_prompt_has_no_visible_literal(self):
         text = AUTO_DIALOG.read_text(encoding="utf-8")
         assert_no_literal(self, text)
-        self.assertIn("Text(strings.title)", text)
+        self.assertIn("title = strings.title,", text)
         self.assertIn("strings.encryptionLine(", text)
         self.assertIn("strings.intervalLine(", text)
 

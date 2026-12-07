@@ -861,3 +861,50 @@ the settings and backups pages, and the iPhone still presents the settings page 
 now identical in both frames, so that is a navigation change rather than a layout one: give
 `SharedSurfacePage` an `onBack` on the iPhone and retire the two activities in favour of a page in
 `MainActivity`'s frame. Neither needs a second renderer, which was the point of this one.
+
+## F26 — One dialog frame (2026-11-20)
+
+The row list and the page frame agreed in the previous slice; the layer under them did not. Forty-seven
+shared files opened fifty-one `AlertDialog`s, and every one of them spelled out the same three parts
+with its own answers:
+
+| Part | What the fifty-one sites did |
+|---|---|
+| Body | 22 wrapped it in `ScrollableDialogBody`; 4 capped its height themselves; the rest had **no scroll at all**, so a long warning on a small window was simply cut off |
+| Status | one `SharedStatusMessage` line in most, an inline `Text` in some, `Text(…, color = warning)` in others, and two dialogs drew the same failure twice |
+| Actions | 58 `ForestTextAction`s in the confirm/dismiss slots, but 14 `TextButton`s in 4 files (`AboutDialog`, `HardwareUnlockDialog`, `HardwareEnrollmentDialog`, `NewVaultRestoreDialog`), a `Column` of actions in `SharedEmailDetailsDialog` where the frame has room for one, and the busy gate written three ways: `enabled = !busy`, `enabled = !busy && valid`, and nothing at all |
+
+The visible result was that the same operation looked different on the same build depending on which
+dialog ran it: a restore dialog disabled its Cancel while busy, the hardware unlock dialog kept it
+(either is defensible, but a user cannot learn both from one app), the iPhone's transport dialog used
+Material's small text button while the neighbouring prompt used the app's action row, and a dialog with
+three paragraphs of warning had no way to reach the third.
+
+`SharedDialogFrame` in `ui-foundation/commonMain/.../ui/vault/DialogComponents.kt` is the one frame:
+
+- title in `ForestType.title`/`textPrimary`, body always inside `heightIn(max = DIALOG_MAX_HEIGHT_DP)`
+  and `verticalScroll`, status always `SharedStatusMessage` inside the frame, then one action row;
+- `confirmLabel`/`onConfirm` and `dismissLabel`/`onDismiss` are the only two slots, in that order, and
+  both are `ForestTextAction`;
+- **the gates are separate**: `confirmEnabled` stops the commit while a long operation runs, and
+  `dismissEnabled` is what a busy dialog uses to keep its escape hatch. The old single `enabled` flag
+  could not say that, which is why four dialogs ignored `busy` for dismissal and one disabled Cancel.
+
+Everything that is not chrome stays in `content`: the QR matrix, the camera-preview placeholder, the
+thumbnail grid, the artwork picker that swaps into a form's body, the format pickers, and every field.
+`BusyProgressDialog` loses its confirm slot entirely, `PortableSurfaceDialog` and
+`SharedVaultToolsDialog` lose their own bounded column, and `AboutContent`'s two `TextButton`s became
+`ForestTextAction`s, so About reaches the same action row whether it is a page or a window.
+
+Guarded by `scripts/tests/test_shared_dialog_frame.py`: no shared file outside `DialogComponents.kt`
+may call `AlertDialog`, no shared dialog may use Material's `TextButton`, every `*Dialog.kt` with an
+`onDismiss` callback must draw the frame (or be a router that hands off to another shared dialog),
+nothing may pass the removed single `enabled` flag, and nothing outside the components file may
+hand-roll `ScrollableDialogBody`. Dialogs that keep their own busy wording still say so through the
+frame's `confirmLabel`/`dismissLabel` — `NewVaultRestoreDialog` renamed its Cancel to "Restoring…"
+before and still does.
+
+*Still open, and unchanged by this slice:* the F25 note. Android still starts a second activity for the
+settings and backups pages and the iPhone still presents the settings page as a sheet; the dialog layer
+under those pages is now one frame, so what remains there is navigation, not layout. The theme finding
+below (light theme reads as dark) is also untouched.

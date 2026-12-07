@@ -96,8 +96,8 @@ class HardwareUnlockDialogTest(unittest.TestCase):
 
     def test_the_busy_button_still_swaps_its_word(self):
         text = DIALOG.read_text(encoding="utf-8")
-        self.assertIn("Text(text = if (busy) cancelBusyLabel ?: strings.cancelBusy "
-                      "else dismissLabel ?: strings.dismiss)", text)
+        self.assertIn("dismissLabel = if (busy) cancelBusyLabel ?: strings.cancelBusy "
+                      "else dismissLabel ?: strings.dismiss,", text)
 
     def test_both_hosts_carry_a_value(self):
         self.assertIn("private val strings: HardwareUnlockStrings",

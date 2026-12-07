@@ -244,7 +244,7 @@ class SharedUiFeedbackTest(unittest.TestCase):
             self.assertIn(marker, form)
         shared = (FOUNDATION / "MultiChoiceSelectionDialog.kt").read_text()
         self.assertIn("allowEmpty: Boolean = false", shared)
-        self.assertIn("enabled = !busy && (allowEmpty || selected.isNotEmpty())", shared)
+        self.assertIn("confirmEnabled = !busy && (allowEmpty || selected.isNotEmpty())", shared)
         adapter = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/AndroidPreferencesPort.kt").read_text()
         policy = adapter.split("fun Settings.applyScreenPrivacy", 1)[1].split("enum class AppearancePreference", 1)[0]
         for key in ("enable_screenshot", "hide_in_app_switcher", "relock_screen_off"):
@@ -823,21 +823,29 @@ class SharedUiFeedbackTest(unittest.TestCase):
         self.assertIn("liveRegion = LiveRegionMode.Polite", tools)
         self.assertIn("SharedStatusMessage(message)", (FOUNDATION / "SharedSurfaceRows.kt").read_text())
         self.assertIn("if (!message.isNullOrEmpty())", tools)
+        # The frame's status slot is the one renderer; BiometricEnableDialog composes its two
+        # error sources into that slot instead of drawing a second line.
         for path, message in ((FOUNDATION / "BiometricEnableDialog.kt", "operationError ?: error"),
             (FOUNDATION.parent / "unlock/HardwareUnlockDialog.kt", "error")):
-            self.assertIn(f"SharedStatusMessage({message}", path.read_text())
+            self.assertIn(f"message = {message}", path.read_text())
         native = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/HardwareUnlockActivity.kt").read_text()
         self.assertNotIn("Toast.makeText", native)
         self.assertIn("unlockError = getString(R.string.hardware_failed)", native)
 
     def test_common_dialog_errors_use_one_status_renderer(self):
+        # The renderer is the frame's now; a dialog only decides which words reach it.
         names = ("TagsDialog", "SharedPasswordImportDialog", "SharedPasswordEntryDialog", "SharedEntryPinDialog",
             "SharedManualEntryDialog", "SharedEmailSettingsDialog", "SharedEmailPasswordDialog", "SharedEmailEditDialog",
             "SharedEmailAccountDialog", "SharedCardLayoutDialog", "PreferencesImportDialog", "PreferencesExportDialog",
             "PasswordChangeDialog", "LinScpImportDialog", "LinScpExportDialog",
             "EntryConfirmationDialog", "EncryptedRestoreDialog", "EmailImportDialog", "AutoLockDialog", "EncryptedExportDialog")
         for name in names:
-            self.assertIn("SharedStatusMessage(", (FOUNDATION / f"{name}.kt").read_text(), name)
+            body = (FOUNDATION / f"{name}.kt").read_text()
+            self.assertIn("SharedDialogFrame(", body, name)
+            self.assertIn("message =", body, name)
+        frame = (FOUNDATION / "DialogComponents.kt").read_text().split("fun SharedDialogFrame(", 1)[1]
+        self.assertIn("SharedStatusMessage(message)", frame)
+        self.assertIn("liveRegion", (FOUNDATION / "SharedVaultToolsDialog.kt").read_text())
 
     def test_backup_closing_failure_uses_allowlisted_destination_feedback(self):
         backup = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/BackupActivity.kt").read_text()

@@ -70,7 +70,7 @@ class EmailImportStringsParityTest(unittest.TestCase):
         source = STRINGS.read_text(encoding="utf-8")
         self.assertIn("val failure: String", source)
         self.assertNotIn("val passwordFailure", source)
-        self.assertIn("SharedStatusMessage(strings.failure)", DIALOG.read_text(encoding="utf-8"))
+        self.assertIn("message = if (failed) strings.failure else null", DIALOG.read_text(encoding="utf-8"))
 
     def test_the_cancel_button_uses_the_generic_resource(self):
         self.assertEqual("compose_cancel", mapped()["cancel"])

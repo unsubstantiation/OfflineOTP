@@ -1,6 +1,5 @@
 package com.fairuniversal.offlineotp.ui.vault
 
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -19,23 +18,38 @@ fun PasswordChangeDialog(inputKey: Any, busy: Boolean, result: String?, invalid:
     var next by remember(inputKey) { mutableStateOf("") }
     var confirmation by remember(inputKey) { mutableStateOf("") }
     fun clear() { current = ""; next = ""; confirmation = "" }
-    AlertDialog(onDismissRequest = { if (!busy) { clear(); onDismiss() } },
-        title = { Text(text = strings.title) }, text = { ScrollableDialogBody {
+    val done = result != null
+    SharedDialogFrame(
+        title = strings.title,
+        onDismiss = { if (!busy) { clear(); onDismiss() } },
+        confirmLabel = if (done) (if (requiresUnlock) strings.doneUnlock else strings.done)
+            else (if (requiresUnlock) strings.submitLocked else strings.submit),
+        onConfirm = {
+            if (done) {
+                clear(); onDismiss()
+            } else {
+                val a = current; val b = next; val c = confirmation; clear(); onSubmit(a, b, c)
+            }
+        },
+        confirmEnabled = done || (!busy && current.isNotEmpty() && next.isNotEmpty() && next != current && next == confirmation),
+        // A finished rekey has one action, Done; a live one offers the way out until it is submitted.
+        dismissLabel = if (!busy && !done) strings.cancel else null,
+        message = when {
+            errorText != null -> errorText
+            !done && !busy && invalid -> strings.invalid
+            else -> null
+        },
+        content = {
             Text(text = if (requiresUnlock) strings.noteLocked else strings.noteRekey)
             if (busy) Text(text = strings.busy)
-            else if (result != null) Text(text = result)
+            else if (done) Text(text = result)
             else {
                 RekeyField(strings.currentField, current, maxFieldChars) { current = it }
                 RekeyField(strings.nextField, next, maxFieldChars) { next = it }
                 RekeyField(strings.confirmField, confirmation, maxFieldChars) { confirmation = it }
-                SharedStatusMessage(errorText)
-                if (errorText == null && invalid) SharedStatusMessage(strings.invalid)
             }
-        } }, confirmButton = {
-            if (result != null) ForestTextAction(text = if (requiresUnlock) strings.doneUnlock else strings.done, onClick = { clear(); onDismiss() })
-            else ForestTextAction(text = if (requiresUnlock) strings.submitLocked else strings.submit, enabled = !busy && current.isNotEmpty() && next.isNotEmpty() && next != current && next == confirmation,
-                onClick = { val a = current; val b = next; val c = confirmation; clear(); onSubmit(a, b, c) })
-        }, dismissButton = { if (!busy && result == null) ForestTextAction(text = strings.cancel, onClick = { clear(); onDismiss() }) })
+        }
+    )
 }
 
 @Composable
