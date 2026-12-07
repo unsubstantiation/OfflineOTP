@@ -63,6 +63,18 @@ jobs:
           retention-days: 7
           path: reports/android-debug/
 
+      # The build log is an artifact, and an artifact is not readable from every sandbox or by everyone
+      # looking at the Checks tab. The Kotlin Native workflow already republishes its Gradle log as
+      # annotations; this job and the release job are where a broken resource link or a configuration
+      # error actually shows up, so they do the same.
+      - name: Report the cause of the failure
+        if: failure()
+        shell: bash
+        run: |
+          for mode in cause errors tail; do
+            bash scripts/report-build-annotations.sh reports/android-debug/build.log "$mode" || true
+          done
+
   compose-validation:
     if: github.event_name == 'workflow_dispatch' && !inputs.backup-only
     runs-on: ubuntu-24.04
