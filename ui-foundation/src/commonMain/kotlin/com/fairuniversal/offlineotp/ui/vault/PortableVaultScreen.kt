@@ -41,8 +41,19 @@ fun PortableVaultScreen(
         state.includeUntagged,
         state.tags.filter { it.selected }.joinToString("\n") { it.label }
     )
-    SharedVaultPage(
+    SharedVaultScreenRoot(
         isEmpty = state.cards.isEmpty(),
+        policy = SharedVaultHeaderPolicy.of(
+            hasTools = state.toolGroups.isNotEmpty(),
+            hasTags = state.tags.isNotEmpty(),
+            hasSort = state.sortOptions.isNotEmpty(),
+            hideGlobalTimeout = state.hideGlobalTimeout,
+            hasEntries = state.cards.isNotEmpty(),
+            globalProgress = state.globalProgress,
+            // The iPhone keeps its countdown and its app bar while its controls are hidden.
+            progressFollowsControls = false,
+            topBarFollowsControls = false
+        ),
         toast = state.toast,
         onDismissToast = onDismissToast,
         topBar = @Composable {
@@ -60,13 +71,13 @@ fun PortableVaultScreen(
                 }
             )
         },
-        progress = vaultPageSlot(!state.hideGlobalTimeout && state.cards.isNotEmpty() && state.globalProgress > 0f) {
+        progress = {
             SharedVaultGlobalProgressBar(
                 progress = state.globalProgress,
                 expiring = state.highlightExpiringTokens && state.globalExpiring
             )
         },
-        tools = vaultPageSlot(state.toolGroups.isNotEmpty()) {
+        tools = {
             SharedVaultToolsBar(
                 addLabel = strings.addEntryLabel,
                 onAdd = { onTool("add") },
@@ -95,7 +106,7 @@ fun PortableVaultScreen(
                 horizontalPaddingDp = 0
             )
         },
-        tags = vaultPageSlot(state.tags.isNotEmpty()) {
+        tags = {
             SharedVaultTagBar(
                 chips = state.tags.map { tag ->
                     (if (tag.count >= 0) "${tag.label} (${tag.count})" else tag.label) to tag.selected
@@ -118,7 +129,7 @@ fun PortableVaultScreen(
                 } else null
             )
         },
-        sort = vaultPageSlot(state.sortOptions.isNotEmpty()) {
+        sort = {
             SharedVaultSortBar(
                 label = strings.sort,
                 options = state.sortOptions.map { option -> option.label to option.selected },

@@ -26,12 +26,19 @@ fun VaultScreen(
     onDismissToast: (() -> Unit)? = null
 ) {
     val showControls = appearance.showControls
-    SharedVaultPage(
+    SharedVaultScreenRoot(
         isEmpty = state.isEmpty,
+        policy = SharedVaultHeaderPolicy.of(
+            showControls = showControls,
+            hasTags = state.tags.isNotEmpty(),
+            hideGlobalTimeout = appearance.hideGlobalTimeout,
+            hasEntries = state.totalEntries > 0,
+            globalProgress = state.globalProgress
+        ),
         modifier = modifier,
         toast = toast,
         onDismissToast = onDismissToast,
-        topBar = vaultPageSlot(showControls) {
+        topBar = {
             VaultTopBar(
                 title = strings.appTitle,
                 countLabel = countLabel(state, strings),
@@ -39,16 +46,16 @@ fun VaultScreen(
                 onLock = actions.onLock
             )
         },
-        progress = vaultPageSlot(showControls && !appearance.hideGlobalTimeout && state.totalEntries > 0 && state.globalProgress > 0f) {
+        progress = {
             SharedVaultGlobalProgressBar(
                 progress = state.globalProgress,
                 expiring = state.globalExpiring
             )
         },
-        tools = vaultPageSlot(showControls) {
+        tools = {
             VaultToolsBar(actions = actions, strings = strings)
         },
-        search = vaultPageSlot(showControls) {
+        search = {
             VaultSearchField(
                 value = state.filter.query,
                 hint = strings.searchHint,
@@ -56,14 +63,14 @@ fun VaultScreen(
                 focusOnStart = appearance.focusSearchOnStart
             )
         },
-        categories = vaultPageSlot(showControls) {
+        categories = {
             VaultCategoryTabs(
                 tabs = state.categories,
                 strings = strings,
                 onSelect = actions.onSelectCategory
             )
         },
-        tags = vaultPageSlot(showControls && state.tags.isNotEmpty()) {
+        tags = {
             VaultTagChips(
                 chips = state.tags,
                 strings = strings,
@@ -73,7 +80,7 @@ fun VaultScreen(
                 actions = actions
             )
         },
-        sort = vaultPageSlot(showControls) {
+        sort = {
             VaultSortBar(
                 options = state.sortOptions,
                 label = strings.sortAction,

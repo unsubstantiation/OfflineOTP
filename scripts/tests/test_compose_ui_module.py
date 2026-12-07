@@ -1373,7 +1373,7 @@ class ComposeUiWiringTest(unittest.TestCase):
             ("vault/VaultEntryDialog.kt", ("SharedVaultEntryDialog(",)),
             ("vault/VaultToolsBar.kt", ("SharedVaultToolsBar(",)),
             ("vault/VaultComponents.kt", ("SharedVaultTopBar(", "SharedVaultSortBar(", "SharedVaultEmptyState(", "SharedVaultEntryCard(", "SharedVaultCodeArea(")),
-            ("vault/VaultScreen.kt", ("SharedVaultPage(",)),
+            ("vault/VaultScreen.kt", ("SharedVaultScreenRoot(",)),
         ):
             adapter_text = (UI_MAIN / adapter_rel).read_text(encoding="utf-8") + (card_render_chain() if adapter_rel == "vault/VaultComponents.kt" else "")
             for call in shared_calls:
@@ -1381,7 +1381,8 @@ class ComposeUiWiringTest(unittest.TestCase):
             self.assertNotIn("AlertDialog(", adapter_text, f"{adapter_rel} should not own a second AlertDialog")
 
         portable_screen = (UI_FOUNDATION / "vault/PortableVaultScreen.kt").read_text(encoding="utf-8") + card_render_chain()
-        for call in ("SharedVaultPage(", "SharedVaultTopBar(", "SharedVaultEmptyState(", "SharedVaultEntryCard(", "SharedVaultCodeArea("):
+        for call in ("SharedVaultScreenRoot(", "SharedVaultTopBar(", "SharedVaultEmptyState(",
+                     "SharedVaultEntryCard(", "SharedVaultCodeArea("):
             self.assertIn(call, portable_screen)
         self.assertIn('longPress = PortableCardCommands.COUNTER', portable_screen)
         self.assertIn("card.visibleRevealedContent()", portable_screen)
@@ -1476,7 +1477,7 @@ class ComposeUiWiringTest(unittest.TestCase):
             ("vault/PortableVaultScreen.kt", UI_FOUNDATION / "vault/PortableVaultScreen.kt"),
         ):
             text = screen.read_text(encoding="utf-8") + card_render_chain()
-            self.assertIn("SharedVaultPage(", text, f"{name} must draw through the one vault page")
+            self.assertIn("SharedVaultScreenRoot(", text, f"{name} must draw through the one vault screen")
             self.assertNotIn("SharedVaultFilterHeader(", text,
                              f"{name} must not lay out a second filter band")
 

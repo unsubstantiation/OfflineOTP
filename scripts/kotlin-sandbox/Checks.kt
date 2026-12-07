@@ -9851,6 +9851,39 @@ fun main() {
             com.fairuniversal.offlineotp.ui.vault.PAGE_SPACING_DP == 12, { "page metrics drifted" })
     }
 
+    check("one header policy answers for every host's vault screen") {
+        // The two composition roots each decided which header regions existed. The differences were
+        // real - the desktop hides the whole control band with "show controls", the iPhone keeps its
+        // countdown and app bar - but they were policy, not layout, so they now live in one table.
+        fun p(showControls: Boolean = true, hasTools: Boolean = true, hasTags: Boolean = true,
+              hasSort: Boolean = true, hideGlobalTimeout: Boolean = false, hasEntries: Boolean = true,
+              globalProgress: Float = 0.5f, progressFollowsControls: Boolean = true,
+              topBarFollowsControls: Boolean = true) =
+            com.fairuniversal.offlineotp.ui.vault.SharedVaultHeaderPolicy.of(showControls, hasTools, hasTags, hasSort,
+                hideGlobalTimeout, hasEntries, globalProgress, progressFollowsControls, topBarFollowsControls)
+
+        val everything = p()
+        expect(everything.showTopBar && everything.showTools && everything.showSearch && everything.showCategories &&
+            everything.showTags && everything.showSort && everything.showProgress, { "controls on lost a region" })
+        // Progress is about the data, not the controls: no entries or no progress means no bar.
+        expect(!p(globalProgress = 0f).showProgress, { "a zero total still drew progress" })
+        expect(!p(hasEntries = false).showProgress, { "an empty vault still drew progress" })
+        expect(!p(hideGlobalTimeout = true).showProgress, { "a hidden global timeout still drew progress" })
+        // Absent data never draws its band, even with controls on.
+        expect(!p(hasTools = false).showTools && !p(hasTags = false).showTags && !p(hasSort = false).showSort,
+            { "a band with nothing in it was drawn" })
+        // Desktop: controls off hides the whole band, app bar and countdown included.
+        val desktopClosed = p(showControls = false)
+        expect(!desktopClosed.showTopBar && !desktopClosed.showProgress && !desktopClosed.showTools &&
+            !desktopClosed.showSearch && !desktopClosed.showCategories && !desktopClosed.showTags &&
+            !desktopClosed.showSort, { "the desktop closed vault kept a region" })
+        // iPhone: controls off hides only the bands it can turn off; its countdown and app bar stay.
+        val iphoneClosed = p(showControls = false, progressFollowsControls = false, topBarFollowsControls = false)
+        expect(iphoneClosed.showTopBar && iphoneClosed.showProgress && !iphoneClosed.showTools &&
+            !iphoneClosed.showSearch && !iphoneClosed.showCategories && !iphoneClosed.showTags &&
+            !iphoneClosed.showSort, { "the iPhone closed vault lost its countdown or app bar" })
+    }
+
     if (failures == 0) {
         println("\nAll sandbox checks passed.")
     } else {

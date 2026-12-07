@@ -585,7 +585,7 @@ class NativeComposeFoundationTest(unittest.TestCase):
 
         screen = (COMMON / 'com/fairuniversal/offlineotp/ui/vault/PortableVaultScreen.kt').read_text(encoding='utf-8') + card_render_chain()
         page = (COMMON / 'com/fairuniversal/offlineotp/ui/vault/SharedVaultPage.kt').read_text(encoding='utf-8')
-        self.assertIn('SharedVaultPage(', screen)
+        self.assertIn('SharedVaultScreenRoot(', screen)
         self.assertNotIn('SharedVaultFilterHeader(', screen)
         self.assertEqual(1, page.count('SharedVaultFilterHeader('))
         self.assertIn('showThumbnail = state.showThumbnails', screen)
