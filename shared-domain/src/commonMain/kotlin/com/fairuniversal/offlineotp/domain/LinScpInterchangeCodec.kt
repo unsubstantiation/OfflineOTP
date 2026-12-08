@@ -21,6 +21,37 @@ class LinScpInterchangeCodec {
         const val TUNNEL_LABEL = "linscp_tunnel_key_label"
         internal val MAGIC = "LSCPVLT2".encodeToByteArray()
         internal const val PREFIX = "lscp1$"
+
+        /**
+         * The name a session file gets: `key_session_yyyy-MM-dd_HH-mm-ss.json[.aes]`, UTC.
+         *
+         * Stated once, here and in the companion so that `:core` — compiled for the phone and the
+         * desktop — can call it without restating it. It used to be written twice, once here and once
+         * in `LinScpCredentials.exportFilename` through `java.text`, character-identical and ready to
+         * drift: the phone would have written a name the iPhone could not open.
+         */
+        fun sessionFilename(epochMillis: Long, plainText: Boolean): String {
+            val seconds = (epochMillis / 1000).coerceAtLeast(0)
+            val (year, month, day) = civilFromDays(seconds / 86400)
+            val daySeconds = seconds % 86400
+            fun pad(number: Long, length: Int = 2) = number.toString().padStart(length, '0')
+            return "key_session_${pad(year, 4)}-${pad(month)}-${pad(day)}_${pad(daySeconds / 3600)}-${pad(daySeconds / 60 % 60)}-${pad(daySeconds % 60)}.json" + if (plainText) "" else ".aes"
+        }
+
+        /** Howard Hinnant's `civil_from_days`, the only calendar arithmetic in the project. */
+        private fun civilFromDays(daysSinceEpoch: Long): Triple<Long, Long, Long> {
+            val z = daysSinceEpoch + 719_468L
+            val era = (if (z >= 0) z else z - 146_096L) / 146_097L
+            val doe = z - era * 146_097L
+            val yoe = (doe - doe / 1_460L + doe / 36_524L - doe / 146_096L) / 365L
+            var year = yoe + era * 400L
+            val doy = doe - (365L * yoe + yoe / 4L - yoe / 100L)
+            val mp = (5L * doy + 2L) / 153L
+            val day = doy - (153L * mp + 2L) / 5L + 1L
+            val month = mp + if (mp < 10L) 3L else -9L
+            if (month <= 2L) year += 1L
+            return Triple(year, month, day)
+        }
     }
     fun isEncrypted(bytes: ByteArray): Boolean = bytes.size >= 8 && MAGIC.indices.all { bytes[it] == MAGIC[it] }
     fun needsMasterKey(bytes: ByteArray): Boolean = try {
@@ -225,24 +256,5 @@ class LinScpInterchangeCodec {
         "ftp", "ftpes" -> 21; "ftps" -> 990; "dav" -> 80; "davs", "webdav", "webdavs", "s3" -> 443
         "rdp" -> 3389; "vnc", "spice" -> 5900; "local" -> 0; else -> 22
     }
-    fun filename(epochMillis: Long, plainText: Boolean): String {
-        val seconds = (epochMillis / 1000).coerceAtLeast(0)
-        val (year, month, day) = civilFromDays(seconds / 86400)
-        val daySeconds = seconds % 86400
-        fun pad(number: Long, length: Int = 2) = number.toString().padStart(length, '0')
-        return "key_session_${pad(year, 4)}-${pad(month)}-${pad(day)}_${pad(daySeconds / 3600)}-${pad(daySeconds / 60 % 60)}-${pad(daySeconds % 60)}.json" + if (plainText) "" else ".aes"
-    }
-    private fun civilFromDays(daysSinceEpoch: Long): Triple<Long, Long, Long> {
-        val z = daysSinceEpoch + 719_468L
-        val era = (if (z >= 0) z else z - 146_096L) / 146_097L
-        val doe = z - era * 146_097L
-        val yoe = (doe - doe / 1_460L + doe / 36_524L - doe / 146_096L) / 365L
-        var year = yoe + era * 400L
-        val doy = doe - (365L * yoe + yoe / 4L - yoe / 100L)
-        val mp = (5L * doy + 2L) / 153L
-        val day = doy - (153L * mp + 2L) / 5L + 1L
-        val month = mp + if (mp < 10L) 3L else -9L
-        if (month <= 2L) year += 1L
-        return Triple(year, month, day)
-    }
+    fun filename(epochMillis: Long, plainText: Boolean): String = sessionFilename(epochMillis, plainText)
 }

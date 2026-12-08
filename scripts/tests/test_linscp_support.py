@@ -177,7 +177,10 @@ class LinScpSupportTest(unittest.TestCase):
         codec = (CORE / "Utilities/LinScpCredentials.kt").read_text()
         self.assertIn("fun exportPlain", codec)
         self.assertIn("importPlainDocument(trimmed)", codec)
-        self.assertIn('if (plainText) ".json" else ".json.aes"', codec)
+        # The session name is the shared rule's, not a second copy in `:core`.
+        self.assertIn("LinScpInterchangeCodec.sessionFilename(epochMillis, plainText)", codec)
+        self.assertIn('if (plainText) "" else ".aes"',
+                      (ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/LinScpInterchangeCodec.kt").read_text())
 
 
 if __name__ == "__main__":

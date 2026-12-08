@@ -2,6 +2,9 @@
 
 package com.fairuniversal.offlineotp.ui.platform
 
+import com.fairuniversal.offlineotp.domain.ImageLimits
+import platform.CoreGraphics.CGImageGetHeight
+import platform.CoreGraphics.CGImageGetWidth
 import platform.CoreGraphics.CGImageRelease
 import platform.CoreImage.CIContext
 import platform.CoreImage.createCGImage
@@ -24,8 +27,18 @@ object IosQrImageReader {
             val ciImage = image.CIImage ?: return null
             CIContext().createCGImage(ciImage, fromRect = ciImage.extent) ?: return null
         } else null
+        val cgImage = sourceCgImage ?: renderedCgImage ?: return null
+        // The same bound the phone and the desktop apply before decoding: an image bigger than the
+        // shared limit is not handed to Vision at all. Stated in `:shared-domain` so all three builds
+        // answer it, and so `:ui-foundation`, which cannot see `:core`, is not the one that forgets.
+        val width = CGImageGetWidth(cgImage).toInt()
+        val height = CGImageGetHeight(cgImage).toInt()
+        if (!ImageLimits.valid(width, height)) {
+            if (renderedCgImage != null) CGImageRelease(renderedCgImage)
+            return null
+        }
         val handler = VNImageRequestHandler(
-            sourceCgImage ?: renderedCgImage ?: return null,
+            cgImage,
             options = emptyMap<Any?, Any>()
         )
         return try {

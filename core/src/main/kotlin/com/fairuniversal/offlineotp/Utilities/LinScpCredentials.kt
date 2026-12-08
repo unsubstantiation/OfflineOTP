@@ -6,6 +6,7 @@ import org.json.JSONException
 import org.json.JSONObject
 import com.fairuniversal.offlineotp.Database.Entry
 import com.fairuniversal.offlineotp.Database.VaultJson
+import com.fairuniversal.offlineotp.domain.LinScpInterchangeCodec
 import java.nio.ByteBuffer
 import java.nio.CharBuffer
 import java.nio.charset.CharacterCodingException
@@ -322,23 +323,18 @@ object LinScpCredentials {
         return parseVaultEntries(array)
     }
 
-    /** UTC timestamped filename matching LinSCP's `offlineotp_vault::timestamped_filename`. */
+    /**
+     * UTC timestamped filename matching LinSCP's `offlineotp_vault::timestamped_filename`.
+     *
+     * The rule is `LinScpInterchangeCodec.sessionFilename`'s, not a second copy of it: the iPhone
+     * asks the same object, so the phone and the iPhone cannot disagree about the name of a file one
+     * writes and the other opens. This delegates rather than restating, and the `java.text` format
+     * string that used to sit here went with the copy.
+     */
     @JvmStatic
     @JvmOverloads
-    fun exportFilename(epochMillis: Long = System.currentTimeMillis(), plainText: Boolean = false): String {
-        val unixSeconds = Math.floorDiv(epochMillis, 1000L).coerceAtLeast(0L)
-        val days = Math.floorDiv(unixSeconds, 86_400L)
-        val secondsOfDay = Math.floorMod(unixSeconds, 86_400L)
-        val (year, month, day) = civilFromDays(days)
-        val hour = secondsOfDay / 3_600L
-        val minute = (secondsOfDay % 3_600L) / 60L
-        val second = secondsOfDay % 60L
-        return String.format(
-            Locale.ROOT,
-            "key_session_%04d-%02d-%02d_%02d-%02d-%02d" + if (plainText) ".json" else ".json.aes",
-            year, month, day, hour, minute, second
-        )
-    }
+    fun exportFilename(epochMillis: Long = System.currentTimeMillis(), plainText: Boolean = false): String =
+        LinScpInterchangeCodec.sessionFilename(epochMillis, plainText)
 
     /**
      * Formats a `PASSWORD` entry's fields for the Android/desktop details dialog, expanding
@@ -1298,17 +1294,4 @@ object LinScpCredentials {
         null
     }
 
-    private fun civilFromDays(daysSinceEpoch: Long): Triple<Long, Long, Long> {
-        val z = daysSinceEpoch + 719_468L
-        val era = (if (z >= 0) z else z - 146_096L) / 146_097L
-        val doe = z - era * 146_097L
-        val yoe = (doe - doe / 1_460L + doe / 36_524L - doe / 146_096L) / 365L
-        var year = yoe + era * 400L
-        val doy = doe - (365L * yoe + yoe / 4L - yoe / 100L)
-        val mp = (5L * doy + 2L) / 153L
-        val day = doy - (153L * mp + 2L) / 5L + 1L
-        val month = mp + if (mp < 10L) 3L else -9L
-        if (month <= 2L) year += 1L
-        return Triple(year, month, day)
-    }
 }

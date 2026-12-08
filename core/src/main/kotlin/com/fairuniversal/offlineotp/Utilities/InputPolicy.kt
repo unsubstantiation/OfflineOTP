@@ -45,8 +45,10 @@ object InputPolicy {
         return value
     }
     const val MAX_PERIOD_SECONDS = 86400
-    const val MAX_IMAGE_DIMENSION = 8192
-    const val MAX_IMAGE_PIXELS = 4_000_000L
+    // The rule is the shared one: the iPhone's reader is Kotlin in `:ui-foundation` and cannot see
+    // `:core`, so a bound stated only here is a bound one build does not apply.
+    const val MAX_IMAGE_DIMENSION = com.fairuniversal.offlineotp.domain.ImageLimits.MAX_DIMENSION
+    const val MAX_IMAGE_PIXELS = com.fairuniversal.offlineotp.domain.ImageLimits.MAX_PIXELS
 
 
     @JvmStatic
@@ -82,10 +84,8 @@ object InputPolicy {
     }
 
     @JvmStatic
-    fun validImage(width: Int, height: Int): Boolean {
-        return width > 0 && height > 0 && width <= MAX_IMAGE_DIMENSION
-                && height <= MAX_IMAGE_DIMENSION && width.toLong() * height <= MAX_IMAGE_PIXELS
-    }
+    fun validImage(width: Int, height: Int): Boolean =
+        com.fairuniversal.offlineotp.domain.ImageLimits.valid(width, height)
 
     @JvmStatic
     fun tokenParameters(period: Int, digits: Int, counter: Long) {
