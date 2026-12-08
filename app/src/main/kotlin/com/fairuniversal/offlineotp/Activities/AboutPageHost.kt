@@ -41,6 +41,7 @@ import com.fairuniversal.offlineotp.ui.AndroidSharedNavigationStrings
 import com.fairuniversal.offlineotp.ui.host.AboutScreenComposeView
 import com.fairuniversal.offlineotp.ui.host.DeleteConfirmationComposeView
 import com.fairuniversal.offlineotp.ui.portable.PortableLibraryNotice
+import com.fairuniversal.offlineotp.ui.vault.SharedFeedback
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -115,7 +116,7 @@ class AboutPageHost(
         val revision = host.showNotice(message)
         val expiry = Runnable { host.dismissNotice(revision) }
         feedbackExpiry = expiry
-        feedbackHandler.postDelayed(expiry, 5000L)
+        feedbackHandler.postDelayed(expiry, SharedFeedback.DURATION_MS)
     }
 
     /** Opens a link in whatever handles it, or copies it when this device has nothing that does. */

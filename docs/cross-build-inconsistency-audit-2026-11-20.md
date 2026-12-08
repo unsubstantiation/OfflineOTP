@@ -42,27 +42,35 @@ with the hosts supplying words exactly as they supply `*Strings` today. Android 
 resources; the desktop and the iPhone answer English from one table, which is the recorded decision.
 Guard: no host file may contain a sentence literal that the catalogue does not already name.
 
-### 2. The transient message lives 5 s on Android, 2.5 s on the iPhone, and until the next action on the desktop
+### 2. The transient message lived 5 s, 2.5 s, and until the next action — **closed**
 
 `SharedFeedbackBanner` (`ui-foundation/…/ui/vault/SharedVaultScreen.kt:116`) is one component with no
-timer — its KDoc says "Hosts own expiry". They answer differently:
+timer, and its KDoc said so: hosts own expiry. They answered with three numbers — `5000L` in four Android
+hosts (`MainActivity.kt:314`, `BackupActivity.kt:494`, `SettingsActivity.kt:181`, `AboutPageHost.kt:119`),
+`Date().addingTimeInterval(2.5)` on the iPhone (`ios/App/Sources/ComposeVaultHost.swift`), and on the
+desktop no timer at all, where `copyNotice` survived until the next user action.
 
-* Android: `feedbackHandler.postDelayed( expiry, 5000L)` in four hosts — `MainActivity.kt:313`,
-  `BackupActivity.kt:493`, `SettingsActivity.kt:180`, `AboutPageHost.kt:118`;
-* iPhone: `toastExpiry = Date().addingTimeInterval(2.5)` (`ios/App/Sources/ComposeVaultHost.swift:531`);
-* desktop: `copyNotice` is cleared by the next user action, with no timer at all.
+What the fix does *not* do is move expiry into the banner, which is what this finding first proposed. The
+notice belongs to a screen's lifetime, and each host has to be able to drop it when that screen goes
+away — Android publishes a revision from its Compose view and dismisses only that revision, the desktop
+holds a string beside the vault it belongs to, the iPhone stamps a date it checks on refresh. Ownership
+stays where it is; the *lifetime* is `SharedFeedback.DURATION_MS` (5 s, `ui-foundation/…/ui/vault/
+SharedFeedback.kt`), which all three builds read, including the iPhone through
+`SharedFeedback.shared.durationSeconds` and the desktop through a `LaunchedEffect` on `copyNotice`.
 
-Why it does not need to differ: a banner's lifetime is not a platform capability. The same literal
-appears four times in one build and a different number in the other two.
+One channel is deliberately outside the timer: while an automatic backup has failed, the iPhone and the
+desktop show that failure instead of the transient notice, and it waits for the user's dismissal. A
+sentence that asks for an action should not disappear while it is being read.
 
-The shared move: `SharedFeedback.DURATION_MS` in the contract, the banner owning its own expiry with
-a `LaunchedEffect`, and the hosts publishing text only. Guard: no host may schedule a feedback
-dismissal of its own.
+Guarded by `scripts/tests/test_feedback_lifetime.py`: the constant is declared once with its derived
+seconds, every Android host schedules from it and none types a duration, the iPhone does not stamp a
+literal expiry, the desktop's timer clears the notice it was started for, and the failure channel is not
+on it.
 
 ### 3. The Thunderbird CSV cap is 4 MB on Android and the desktop, 8 MB on the iPhone
 
 * Shared rule: `shared-domain/…/domain/ThunderbirdCsvCodec.kt:23` — `MAX_FILE_BYTES = BrowserCsvCodec.MAX_FILE_BYTES` (4 MB at `BrowserCsvCodec.kt:7`).
-* Android: `app/…/Activities/MainActivity.kt:1959` reads with `ThunderbirdCsv.MAX_FILE_BYTES`.
+* Android: `app/…/Activities/MainActivity.kt:1960` reads with `ThunderbirdCsv.MAX_FILE_BYTES`.
 * Desktop: `desktop/…/control/DesktopThunderbirdImport.kt:36` — same constant.
 * iPhone: `ios/App/Sources/SharedEmailEntryAdapter.swift:12` — `data.count <= 8 * 1024 * 1024`.
 

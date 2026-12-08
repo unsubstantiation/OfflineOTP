@@ -34,7 +34,7 @@ check.
 and hides it at startup:
 
 ```
-// app/.../Activities/MainActivity.kt:721-730
+// app/.../Activities/MainActivity.kt:722-731
 // These views are retained only as compatibility engines; shared Compose owns the screen.
 speedDial?.close()
 setSpeedDialAccessibility(false)

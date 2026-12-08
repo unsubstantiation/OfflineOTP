@@ -40,6 +40,7 @@ import com.fairuniversal.offlineotp.ui.host.ComposeDialogHost
 import com.fairuniversal.offlineotp.ui.host.CheckboxConfirmationComposeView
 import com.fairuniversal.offlineotp.domain.RestoreWorkflow
 import com.fairuniversal.offlineotp.ui.vault.VaultStrings
+import com.fairuniversal.offlineotp.ui.vault.SharedFeedback
 import com.fairuniversal.offlineotp.ui.vault.VaultTool
 import com.fairuniversal.offlineotp.ui.host.EncryptedExportComposeView
 import com.fairuniversal.offlineotp.ui.host.EncryptedRestorePasswordComposeView
@@ -490,7 +491,7 @@ open class BackupActivity : BackgroundTaskActivity<BackupTaskResult>() {
         val revision = page.showNotice(message)
         val expiry = Runnable { page.dismissNotice(revision) }
         feedbackExpiry = expiry
-        feedbackHandler.postDelayed(expiry, 5000L)
+        feedbackHandler.postDelayed(expiry, SharedFeedback.DURATION_MS)
     }
 
     override fun onTaskFailure(error: TaskFailure) {
