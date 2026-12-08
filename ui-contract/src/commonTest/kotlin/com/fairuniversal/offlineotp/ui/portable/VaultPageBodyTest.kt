@@ -46,6 +46,41 @@ class VaultPageBodyTest {
         }
     }
 
+    @Test fun thePhoneDrawsTheSharedSectionsInTheSharedOrder() {
+        // The phone keeps sections nobody else has (appearance, backup policy, special), but the ones it
+        // shares with the desktop must appear in the same order — otherwise the same setting sits at a
+        // different height on two builds that call themselves the same page.
+        val android = VaultPageBody.SETTINGS_ANDROID.sections
+        val desktop = VaultPageBody.SETTINGS_DESKTOP.sections
+        assertEquals(
+            desktop.filter { it in android },
+            android.filter { it in desktop },
+            "the two settings pages order their shared sections differently"
+        )
+        // And the phone really draws the sections it gained, rather than naming them empty.
+        for (section in listOf(VaultSurfaceCatalogue.VAULT, VaultSurfaceCatalogue.PREFERENCES)) {
+            assertTrue(
+                VaultPageBody.SETTINGS_ANDROID.rows().any { it.section == section },
+                "the phone names the $section section and draws no row in it"
+            )
+        }
+    }
+
+    @Test fun noPageDrawsOneFeatureUnderTwoKeys() {
+        // A feature reaches the page under one key. When the phone's settings page kept `display` beside
+        // the shared `cardLayout` — or `storage` beside `storageLocation` — the same setting was drawn
+        // twice, in two sections, and each copy looked right on its own.
+        VaultPageBody.values().forEach { body ->
+            val keys = body.rows().map { it.key }.toSet()
+            VaultSurfaceCatalogue.FEATURES.forEach { (tool, shared) ->
+                assertFalse(
+                    tool in keys && shared in keys,
+                    "${body.host} ${body.page} draws $tool and $shared, one feature under two keys"
+                )
+            }
+        }
+    }
+
     @Test fun aToolsBarRowIsReachedAnotherWayAndNotByAPageToo() {
         // The bar is not a second copy of a page: a row declared there must be a row the build really has,
         // must not be drawn by a body, and must not be declared absent at the same time.

@@ -8733,7 +8733,7 @@ fun main() {
         try {
             fixture.settings.setAuthMethod(Constants.AuthMethod.PASSWORD)
             publish.invoke(activity)
-            overview.selectTool("display")
+            overview.selectTool("cardLayout")
             val display = field("settingsConfirmationPrompt").get(activity) as? com.fairuniversal.offlineotp.ui.host.CardDisplayComposeView
                 ?: throw AssertionError("Settings must use shared card display form")
             val chosen = fixture.settings.currentCardDisplaySelection(fixture.context).copy(hideIssuer = true, labelSizeSp = 18)
@@ -8746,7 +8746,7 @@ fun main() {
             auto.saveTimeout(180, true)
             expect(fixture.settings.currentAutoLockSeconds() == 180 && fixture.settings.getRelockOnBackground(),
                 { "shared Settings auto-lock did not persist" })
-            overview.selectTool("search")
+            overview.selectTool("searchIncludes")
             val search = field("settingsConfirmationPrompt").get(activity) as? com.fairuniversal.offlineotp.ui.host.MultiChoiceSelectionComposeView
                 ?: throw AssertionError("Settings must use shared search-fields form")
             search.confirmSelection(setOf(1, 2))
@@ -9087,12 +9087,12 @@ fun main() {
             expect(fixture.settings.getEncryption() == Constants.EncryptionType.PASSWORD, { "cancel changed encryption" })
             field("canGoBack").set(activity, false)
             publish.invoke(activity)
-            overview.selectTool("display")
+            overview.selectTool("cardLayout")
             expect(field("settingsConfirmationPrompt").get(activity) == null, { "task-busy overview dispatched settings action" })
             field("canGoBack").set(activity, true)
             field("overviewPickerPending").set(activity, true)
             publish.invoke(activity)
-            overview.selectTool("display")
+            overview.selectTool("cardLayout")
             expect(field("settingsConfirmationPrompt").get(activity) == null, { "pending picker must block more settings actions" })
             field("overviewPickerPending").set(activity, false)
             publish.invoke(activity)

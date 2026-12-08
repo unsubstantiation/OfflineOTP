@@ -39,11 +39,18 @@ enum class VaultPageBody(
     val absent: List<String> = emptyList()
 ) {
     /**
-     * Android's settings overview: its own rows, grouped into five sections.
+     * Android's settings overview: the shared sections first, then this build's own preferences.
      *
      * Hardware sits between the security rows and the appearance rows because that is where it sits
      * on every other build; before this the phone had no hardware rows on its settings page at all,
      * even though `HardwareKeyActivity` answers all four commands.
+     *
+     * The vault section and the preferences section are the shared ones. Card layout, the search
+     * fields, the storage location and the two preferences transfers were rows of this page's own —
+     * `display` under appearance, `search` under appearance, `storage` and the two transfers under
+     * backup policy — so the same settings sat in different sections, under different keys, here than
+     * on the desktop and the iPhone. They are the shared rows now, in the shared sections, in the
+     * shared order, and this build's appearance, backup-policy and special sections follow them.
      */
     SETTINGS_ANDROID(
         SurfaceHost.ANDROID,
@@ -51,9 +58,11 @@ enum class VaultPageBody(
         SurfacePage.SETTINGS,
         listOf(
             VaultSurfaceCatalogue.SECURITY,
+            VaultSurfaceCatalogue.VAULT,
             VaultSurfaceCatalogue.HARDWARE,
             VaultSurfaceCatalogue.APPEARANCE,
             VaultSurfaceCatalogue.BACKUP_POLICY,
+            VaultSurfaceCatalogue.PREFERENCES,
             VaultSurfaceCatalogue.SPECIAL
         )
     ),

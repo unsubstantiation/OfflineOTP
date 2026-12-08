@@ -18,7 +18,9 @@ object AndroidSectionTitles {
     /** The localized heading for [section], or "" for a section this build has no words for. */
     fun of(context: Context, section: String): String = when (section) {
         VaultSurfaceCatalogue.SECURITY -> context.getString(R.string.settings_category_title_security)
+        VaultSurfaceCatalogue.VAULT -> context.getString(R.string.settings_category_title_vault)
         VaultSurfaceCatalogue.HARDWARE -> context.getString(R.string.hardware_title)
+        VaultSurfaceCatalogue.PREFERENCES -> context.getString(R.string.settings_category_title_preferences)
         VaultSurfaceCatalogue.APPEARANCE -> context.getString(R.string.settings_category_title_ui)
         VaultSurfaceCatalogue.BACKUP_POLICY -> context.getString(R.string.settings_category_title_backup)
         VaultSurfaceCatalogue.SPECIAL -> context.getString(R.string.about_title_special_features)

@@ -66,19 +66,25 @@ object VaultSurfaceCatalogue {
 
     private val ALL = SurfaceHost.values().toSet()
     private val JVM = setOf(SurfaceHost.ANDROID, SurfaceHost.DESKTOP)
+    /** The two builds that open their settings as a page over the vault rather than as a window. */
+    private val MOBILE = setOf(SurfaceHost.ANDROID, SurfaceHost.IOS)
 
     private val rows: List<VaultSurfaceRow> = listOf(
-        // ---- settings: shared rows. iOS reads them through VaultSettingsSurfaces.settings();
-        // Android answers the same operations from its own preference page and from the tools bar.
+        // ---- settings: shared rows. iOS reads them all through VaultSettingsSurfaces.settings();
+        // Android draws the five it has under the same keys — its card layout, search fields, storage
+        // location and the two preferences transfers used to be its own rows (`display`, `search`,
+        // `storage`, `exportPreferences`, `importPreferences`), which put the same setting in a
+        // different place, under a different word, on each build. The keys are the shared ones now,
+        // so the row and the feature meet on every page that draws them.
         row("biometric", SurfacePage.SETTINGS, QUICK_UNLOCK, setOf(SurfaceHost.IOS)),
         row("autoLock", SurfacePage.SETTINGS, SECURITY, ALL),
         row("passwordChange", SurfacePage.SETTINGS, SECURITY, setOf(SurfaceHost.IOS)),
-        row("cardLayout", SurfacePage.SETTINGS, VAULT, setOf(SurfaceHost.IOS)),
-        row("searchIncludes", SurfacePage.SETTINGS, VAULT, setOf(SurfaceHost.IOS)),
+        row("cardLayout", SurfacePage.SETTINGS, VAULT, MOBILE),
+        row("searchIncludes", SurfacePage.SETTINGS, VAULT, MOBILE),
         row("hideIssuer", SurfacePage.SETTINGS, VAULT, setOf(SurfaceHost.IOS)),
         row("info", SurfacePage.SETTINGS, VAULT, setOf(SurfaceHost.IOS)),
         row("info2", SurfacePage.SETTINGS, VAULT, setOf(SurfaceHost.IOS)),
-        row("storageLocation", SurfacePage.SETTINGS, VAULT, setOf(SurfaceHost.IOS)),
+        row("storageLocation", SurfacePage.SETTINGS, VAULT, MOBILE),
         // The hardware page is one activity on Android (`HardwareKeyActivity`) and one surface on
         // iOS; both builds reach it from these four rows, so the rows share a key instead of the two
         // builds inventing one each. The desktop answers the same four commands from its own tools
@@ -87,8 +93,8 @@ object VaultSurfaceCatalogue {
         row("hardwareSeedCopy", SurfacePage.SETTINGS, HARDWARE, setOf(SurfaceHost.ANDROID, SurfaceHost.IOS)),
         row("hardwareEnroll", SurfacePage.SETTINGS, HARDWARE, setOf(SurfaceHost.ANDROID, SurfaceHost.IOS)),
         row("hardwareRemove", SurfacePage.SETTINGS, HARDWARE, setOf(SurfaceHost.ANDROID, SurfaceHost.IOS)),
-        row("prefsExport", SurfacePage.SETTINGS, PREFERENCES, setOf(SurfaceHost.IOS)),
-        row("prefsImport", SurfacePage.SETTINGS, PREFERENCES, setOf(SurfaceHost.IOS)),
+        row("prefsExport", SurfacePage.SETTINGS, PREFERENCES, MOBILE),
+        row("prefsImport", SurfacePage.SETTINGS, PREFERENCES, MOBILE),
         row("about", SurfacePage.SETTINGS, ABOUT, setOf(SurfaceHost.IOS)),
 
         // ---- settings: the Android preference page. These are app preferences (OS surfaces,
@@ -105,12 +111,10 @@ object VaultSurfaceCatalogue {
         row("themeMode", SurfacePage.SETTINGS, APPEARANCE, setOf(SurfaceHost.ANDROID)),
         row("blackAuto", SurfacePage.SETTINGS, APPEARANCE, setOf(SurfaceHost.ANDROID)),
         row("theme", SurfacePage.SETTINGS, APPEARANCE, setOf(SurfaceHost.ANDROID)),
-        row("display", SurfacePage.SETTINGS, APPEARANCE, setOf(SurfaceHost.ANDROID)),
         row("vaultBehavior", SurfacePage.SETTINGS, APPEARANCE, setOf(SurfaceHost.ANDROID)),
         row("tagBehavior", SurfacePage.SETTINGS, APPEARANCE, setOf(SurfaceHost.ANDROID)),
         row("singleTap", SurfacePage.SETTINGS, APPEARANCE, setOf(SurfaceHost.ANDROID)),
         row("doubleTap", SurfacePage.SETTINGS, APPEARANCE, setOf(SurfaceHost.ANDROID)),
-        row("search", SurfacePage.SETTINGS, APPEARANCE, setOf(SurfaceHost.ANDROID)),
         row("backupBroadcasts", SurfacePage.SETTINGS, BACKUP_POLICY, setOf(SurfaceHost.ANDROID)),
         row("separateBackupPassword", SurfacePage.SETTINGS, BACKUP_POLICY, setOf(SurfaceHost.ANDROID)),
         row("backupPasswordSource", SurfacePage.SETTINGS, BACKUP_POLICY, setOf(SurfaceHost.ANDROID)),
@@ -118,9 +122,6 @@ object VaultSurfaceCatalogue {
         row("backupFiles", SurfacePage.SETTINGS, BACKUP_POLICY, setOf(SurfaceHost.ANDROID)),
         row("backupRetention", SurfacePage.SETTINGS, BACKUP_POLICY, setOf(SurfaceHost.ANDROID)),
         row("backupFolder", SurfacePage.SETTINGS, BACKUP_POLICY, setOf(SurfaceHost.ANDROID)),
-        row("storage", SurfacePage.SETTINGS, BACKUP_POLICY, setOf(SurfaceHost.ANDROID)),
-        row("exportPreferences", SurfacePage.SETTINGS, BACKUP_POLICY, setOf(SurfaceHost.ANDROID)),
-        row("importPreferences", SurfacePage.SETTINGS, BACKUP_POLICY, setOf(SurfaceHost.ANDROID)),
         row("specialFeatures", SurfacePage.SETTINGS, SPECIAL, setOf(SurfaceHost.ANDROID)),
         row("resetKeyStore", SurfacePage.SETTINGS, SPECIAL, setOf(SurfaceHost.ANDROID)),
 
