@@ -22,6 +22,7 @@ import com.fairuniversal.offlineotp.Utilities.BackupHelper
 import com.fairuniversal.offlineotp.Utilities.Constants
 import com.fairuniversal.offlineotp.Utilities.Constants.AuthMethod
 import com.fairuniversal.offlineotp.ui.vault.HardwarePageAction
+import com.fairuniversal.offlineotp.ui.vault.SharedFeedback
 import com.fairuniversal.offlineotp.Utilities.Constants.EncryptionType
 import com.fairuniversal.offlineotp.Utilities.DatabaseHelper
 import com.fairuniversal.offlineotp.Utilities.EncryptionHelper
@@ -177,7 +178,7 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
         val revision = page.showNotice(message)
         val expiry = Runnable { page.dismissNotice(revision) }
         feedbackExpiry = expiry
-        feedbackHandler.postDelayed(expiry, 5000L)
+        feedbackHandler.postDelayed(expiry, SharedFeedback.DURATION_MS)
     }
 
     private fun clearSettingsFeedback() {

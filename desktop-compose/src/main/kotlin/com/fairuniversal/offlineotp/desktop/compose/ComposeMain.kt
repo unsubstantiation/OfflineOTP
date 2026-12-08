@@ -99,6 +99,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.delay
 import androidx.compose.ui.unit.dp
 import com.fairuniversal.offlineotp.desktop.ui.IssuerIcons
 import com.fairuniversal.offlineotp.ui.vault.VaultArtwork
@@ -578,6 +579,14 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
     var usedTokensHideForever by remember(vault) { mutableStateOf(false) }
     var moveFailed by remember(vault) { mutableStateOf(false) }
     var copyNotice by remember(vault) { mutableStateOf<String?>(null) }
+    // A transient notice is transient on the desktop too: the same lifetime as the phone and the
+    // iPhone, from the shared contract. A failure that offers its own dismissal keeps it.
+    LaunchedEffect(copyNotice) {
+        if (copyNotice != null) {
+            delay(com.fairuniversal.offlineotp.ui.vault.SharedFeedback.DURATION_MS)
+            copyNotice = null
+        }
+    }
     var secondaryPage by remember(vault) { mutableStateOf<VaultSecondaryPage?>(null) }
     val creation = remember(vault) { DesktopEntryCreation(vault) }
     val emailDetails = remember(vault) { DesktopEmailDetails(vault) }

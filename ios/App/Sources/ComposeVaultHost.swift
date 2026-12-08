@@ -528,7 +528,8 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
 
     private func message(_ text: String) {
         toast = text
-        toastExpiry = Date().addingTimeInterval(2.5)
+        // One lifetime for a notice, stated by the shared contract rather than chosen here.
+        toastExpiry = Date().addingTimeInterval(SharedFeedback.shared.durationSeconds)
         refresh()
     }
 

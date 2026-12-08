@@ -12,6 +12,7 @@ import com.fairuniversal.offlineotp.ui.vault.VaultComposeView
 import com.fairuniversal.offlineotp.ui.vault.VaultActions
 import com.fairuniversal.offlineotp.ui.vault.VaultTool
 import com.fairuniversal.offlineotp.ui.vault.HardwarePageAction
+import com.fairuniversal.offlineotp.ui.vault.SharedFeedback
 import com.fairuniversal.offlineotp.ui.vault.VaultAppearance
 import com.fairuniversal.offlineotp.ui.vault.VaultEntryKind
 import com.fairuniversal.offlineotp.ui.AndroidEmailDialogStrings
@@ -310,7 +311,7 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
         val revision = page.showNotice(message)
         val expiry = Runnable { page.dismissNotice(revision) }
         feedbackExpiry = expiry
-        feedbackHandler.postDelayed(expiry, 5000L)
+        feedbackHandler.postDelayed(expiry, SharedFeedback.DURATION_MS)
     }
 
     override fun onVaultLocked() {
