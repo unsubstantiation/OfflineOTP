@@ -174,6 +174,22 @@ side". `CardLayoutDialog` (`ui/src/jvmHostMain`) and `SharedCardLayoutDialog`
 at all (recorded as R4 in `docs/shared-compose-remaining-audit-2026-12-05.md`). Nothing here breaks;
 all of it makes the next reader open three directories to answer "where does this live".
 
+## A red test suite that no local gate runs
+
+Not a UI difference, but the same class of problem: something true of the tree that nobody sees.
+
+`Kotlin Native iOS validation` runs `:ui-model:desktopTest` and fails at it — on the run for the
+change that fixed finding 4, and on the run for the change before it, so this is not new. The task's
+own report is on the runner (`ui-model/build/reports/tests/desktopTest/index.html`) and is not
+downloadable from here, so *which* tests fail is not stated in this document: what is measured is
+that the suite is red and that the gates which run locally do not reach it. `scripts/kotlin-sandbox`
+compiles `ui-contract`'s common tests and nothing of `ui-model`'s desktop tests; the Debian, Windows
+and Android jobs build but do not run them.
+
+So the first task here is not a fix but a name: read that report once on a machine that can, then
+either fix the tests or state why they are expected to fail — the state now is a suite that has been
+red long enough that its being red is unremarkable.
+
 ## Recorded elsewhere, not recounted here
 
 * Android starts an activity per page while the other builds swap pages in place — `docs/android-page-overlay-plan.md`.
