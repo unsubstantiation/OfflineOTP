@@ -148,10 +148,11 @@ class FrameLayerBoundaryTest(unittest.TestCase):
         self.assertIn("dialogs.close()", host)
 
     def test_pin_dialog_masks_and_does_not_save_input(self):
-        wrapper = (UI_MAIN / "vault/EntryPinDialog.kt").read_text()
+        # The `:ui` adapter that wrapped this dialog was never called — and what it did carry was
+        # wrong: it passed `InputPolicy.MAX_TAG_CHARS` as a PIN length. Hosts call the shared dialog
+        # directly, so the properties are asserted on the thing that is drawn.
         dialog = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedEntryPinDialog.kt").read_text()
-        self.assertIn("SharedEntryPinDialog(", wrapper)
-        self.assertIn("InputPolicy.MAX_TAG_CHARS", wrapper)
+        self.assertFalse((UI_MAIN / "vault/EntryPinDialog.kt").exists())
         self.assertIn("remember(inputKey)", dialog)
         self.assertNotIn("rememberSaveable", dialog)
         self.assertIn("PasswordVisualTransformation()", dialog)
@@ -1365,7 +1366,6 @@ class ComposeUiWiringTest(unittest.TestCase):
             ("vault/EmailEntryDialog.kt", ("SharedEmailAccountDialog(",)),
             ("vault/EmailPasswordDialog.kt", ("SharedEmailPasswordDialog(",)),
             ("vault/EmailSettingsDialog.kt", ("SharedEmailSettingsDialog(",)),
-            ("vault/EntryPinDialog.kt", ("SharedEntryPinDialog(",)),
             ("vault/ManualEntryDialog.kt", ("SharedManualEntryDialog(",)),
             ("vault/PasswordEntryDialog.kt", ("SharedPasswordEntryDialog(",)),
             ("vault/PasswordImportDialog.kt", ("SharedPasswordImportDialog(",)),

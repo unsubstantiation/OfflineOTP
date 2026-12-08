@@ -104,8 +104,11 @@ class SharedUiFeedbackTest(unittest.TestCase):
         self.assertIn('"autoLock", "prefsExportConfirm", "prefsConfirm"', swift)
 
     def test_restore_mode_selection_is_shared_and_merge_by_default(self):
-        mode = (FOUNDATION / "RestoreModeDialog.kt").read_text()
-        self.assertIn("mutableStateOf(false)", mode)
+        mode = (FOUNDATION / "RestoreModeSelection.kt").read_text()
+        # Merge is the default, and the state that decides it lives where the selection is
+        # drawn: `EncryptedRestoreDialog`, not the standalone dialog nobody called.
+        restore = (FOUNDATION / "EncryptedRestoreDialog.kt").read_text()
+        self.assertIn("mutableStateOf(false)", restore)
         self.assertIn("strings.replaceWarning", mode)
         self.assertIn("if (!busy) onReplaceChange(true)", mode)
         for name in ("EncryptedRestoreDialog.kt",):

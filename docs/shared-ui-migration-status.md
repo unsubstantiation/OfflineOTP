@@ -5413,7 +5413,8 @@ warning are the text a user is most likely to misread, and all of it was English
 The slice covered three files that belong together because they call each other:
 
 - `EncryptedRestoreDialog.kt` — the restore editor, the source-format picker and its encoding choices;
-- `RestoreModeDialog.kt` — the merge/replace selection and the picker-first dialog Android shows;
+- `RestoreModeSelection.kt` — the merge/replace selection the restore dialogs embed (the standalone
+  dialog that asked the same question before the picker took over was dead and is gone);
 - the shared entry point those two use, `FullBackupFormatSelection`, now also used by the first-run
   restore dialog, which forwards a value it accepts.
 
