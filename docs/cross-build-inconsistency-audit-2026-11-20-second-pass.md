@@ -15,6 +15,11 @@ the Kotlin it names.
 What that found is below. Each finding names the file and line behind it, says why the platform cannot
 explain the difference, and says what the one rule would be.
 
+Two of the five are closed and their sections say what replaced them: finding 1 (`ImageLimits` in
+`:shared-domain`, applied by all three readers) and finding 4 (`LinScpInterchangeCodec.sessionFilename`,
+which `:core` now calls instead of restating). The sections stay as written — they record what was
+measured — and findings 2, 3 and 5 are still open.
+
 ## Findings
 
 ### 1. The iPhone's copy of the input limits is ten of twelve, and two of the missing ones are bounds
@@ -47,6 +52,15 @@ The one rule: the image bounds join the iPhone's copy, and the reader applies th
 The guard for what exists now is the one below — `scripts/tests/test_cross_build_second_pass.py` fails
 the day the two sides disagree, which is the failure that matters more than the missing pair, because a
 copy that agrees by care will stop agreeing by accident.
+
+**Closed.** Not by copying the two numbers into a third place but by removing the reason they were
+missing: the bounds are `ImageLimits` in `:shared-domain` (`MAX_DIMENSION` 8192, `MAX_PIXELS`
+4 000 000, `valid`), which is the module `:ui-foundation` can see and `:core` cannot replace. `:core`'s
+`InputPolicy.MAX_IMAGE_DIMENSION` / `MAX_IMAGE_PIXELS` / `validImage` delegate to it, so the phone's and
+the desktop's two enforcement points are unchanged, and `IosQrImageReader.payload` reads the CGImage's
+width and height and returns `null` before Vision is handed a picture the other two builds refuse.
+`InputPolicy.swift` states the pair as well, because it exists to say what Kotlin says. The guard now
+measures the one statement and the three readers rather than the absence.
 
 ### 2. Default export file names are three tables, and only the encrypted backup has a rule
 
@@ -136,6 +150,16 @@ The one rule: `LinScpInterchangeCodec` is the rule, `LinScpCredentials` delegate
 guard asserts both copies still exist and still agree on the name pattern, so a half-migration fails
 loudly instead of leaving one build on the old copy.
 
+**Closed.** The name and the calendar arithmetic are `LinScpInterchangeCodec.Companion.sessionFilename`
+(`civilFromDays` beside it, private) — in the companion rather than on an instance so a module compiled
+without an instance can call it. `LinScpCredentials.exportFilename` keeps its name, its `@JvmStatic` and
+its default arguments, because the desktop's picker and the phone's save intent call it, and becomes one
+line that delegates; the `java.text` format string and the second `civilFromDays` are gone, not kept in
+step. The iPhone still calls `LinScpInterchangeCodec().filename(…)`, which delegates to the same
+statement. The guard flipped from "both copies exist and agree" to "one statement, no copy in `:core`,
+three builds still calling it", so the half-migration it was written to catch is now the half-revert it
+catches.
+
 ### 5. The iPhone's list rule is stated twice in Swift: once live, once as its own test oracle
 
 The iPhone's live list path is Kotlin: `SharedEntryListAdapter.swift:48` bridges every query into
@@ -199,6 +223,10 @@ language). That is a port, not a duplicate.
 * Counts here are text measurements. "Agrees exactly" means the numbers in the two files are equal, not
   that both are used the same way; finding 1's two missing bounds is precisely the case where equality
   of the shared list hid an absence outside it.
+* Finding 1's Kotlin half is compiled here; its Swift half is not. `ImageLimits`, the delegating
+  `InputPolicy` and the three readers' call sites are checked by `scripts/kotlin-sandbox/run.sh` and by
+  the guard, but `IosQrImageReader.kt` is `iosMain` — no gate in this sandbox compiles it — so the
+  `CGImageGetWidth`/`CGImageGetHeight` call is read, not built, until the iOS workflow runs.
 * Finding 2 needs a product decision before it can be closed: which name wins for the browser CSV and
   the Thunderbird export, and whether the phone's FairEmail and Thunderbird exports should become dated.
   The audit can state that three answers is one too many; it cannot choose between them.

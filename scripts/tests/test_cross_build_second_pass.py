@@ -52,7 +52,7 @@ def kotlin_policy():
 def swift_policy():
     """`InputPolicy.swift`'s constants as {propertyName: int}, arithmetic evaluated."""
     found = {}
-    for name, value in re.findall(r"static let (\w+)\s*=\s*([0-9_ *+()]+)", read(SWIFT_POLICY)):
+    for name, value in re.findall(r"static let (\w+)\s*(?::\s*\w+)?\s*=\s*([0-9_ *+()]+)", read(SWIFT_POLICY)):
         found[name] = eval(value.replace("_", "").strip())
     return found
 
@@ -87,19 +87,31 @@ class InputPolicyMirrorTest(unittest.TestCase):
         expected = eval(kotlin.group(1).replace("_", ""))  # the cap is written as arithmetic
         self.assertEqual(expected, swift_policy()["maxDocumentBytes"])
 
-    def test_the_two_image_bounds_are_kotlins_only(self):
-        # The audit's finding: the phone and the desktop refuse an image over these bounds before
-        # decoding it; the iPhone's reader does not know the rule at all. If this fails, the reader
-        # gained the bound and the finding is closed rather than stale.
-        kotlin = kotlin_policy()
-        self.assertEqual(8192, kotlin["MAX_IMAGE_DIMENSION"])
-        self.assertEqual(4_000_000, kotlin["MAX_IMAGE_PIXELS"])
-        self.assertNotIn("maxImageDimension", swift_policy(), "`InputPolicy.swift` states an image bound now")
-        reader = read(ROOT / "ui-foundation/src/iosMain/kotlin/com/fairuniversal/offlineotp/ui/platform/IosQrImageReader.kt")
-        self.assertNotIn("validImage", reader, "the iPhone's QR reader checks image bounds now")
-        for path in ("app/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/ScanQRCodeFromFile.kt",
-                     "desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/qr/ZxingQrDecoder.kt"):
-            self.assertIn("InputPolicy.validImage(", read(ROOT / path), f"{path} stopped applying the bound")
+    def test_the_image_bounds_are_one_rule_that_three_builds_apply(self):
+        """The audit's finding 1, closed: one statement in `:shared-domain`, three builds reading it.
+
+        It was two bounds in `:core` — visible to the phone and the desktop and not to the iPhone's
+        reader, which is Kotlin in `:ui-foundation` and could not see `:core` — so a 12 000-pixel
+        photograph was refused by two builds and decoded by the third.
+        """
+        shared = read(ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/ImageLimits.kt")
+        self.assertIn("const val MAX_DIMENSION = 8192", shared)
+        self.assertIn("const val MAX_PIXELS = 4_000_000L", shared)
+        self.assertIn("fun valid(width: Int, height: Int): Boolean", shared)
+        # `:core` delegates instead of restating, and the Swift copy carries the same two numbers.
+        policy = read(ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/InputPolicy.kt")
+        self.assertIn("const val MAX_IMAGE_DIMENSION = com.fairuniversal.offlineotp.domain.ImageLimits.MAX_DIMENSION", policy)
+        self.assertIn("com.fairuniversal.offlineotp.domain.ImageLimits.valid(width, height)", policy)
+        swift = swift_policy()
+        self.assertEqual(8192, swift["maxImageDimension"])
+        self.assertEqual(4_000_000, swift["maxImagePixels"])
+        # Every reader applies it: the phone, the desktop, and — the one that did not — the iPhone.
+        for path, call in (
+            ("app/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/ScanQRCodeFromFile.kt", "InputPolicy.validImage("),
+            ("desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/qr/ZxingQrDecoder.kt", "InputPolicy.validImage("),
+            ("ui-foundation/src/iosMain/kotlin/com/fairuniversal/offlineotp/ui/platform/IosQrImageReader.kt", "ImageLimits.valid("),
+        ):
+            self.assertIn(call, read(ROOT / path), f"{path} no longer applies the image bounds")
 
     def test_the_password_range_agrees(self):
         # Swift states a floor and a ceiling for the vault password; Kotlin states the same two numbers
@@ -159,18 +171,30 @@ class ArtworkParserTest(unittest.TestCase):
                       read(ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/View/AndroidIssuerArtwork.kt"))
 
 
-class LinScpDuplicationTest(unittest.TestCase):
-    def test_the_linscp_rule_is_still_in_two_modules(self):
+class LinScpRuleTest(unittest.TestCase):
+    def test_the_linscp_rule_is_one_statement_three_builds_call(self):
+        """The audit's finding 4, closed: the calendar arithmetic and the name live once.
+
+        They were two character-identical copies — one in `:core` behind `java.text`, one in
+        `:shared-domain` — that agreed only for as long as nobody edited either.
+        """
         core = read(ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/LinScpCredentials.kt")
         shared = read(ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/LinScpInterchangeCodec.kt")
-        for text, where in ((core, "core"), (shared, "shared-domain")):
-            self.assertIn("private fun civilFromDays(", text, f"the {where} copy of the calendar rule is gone")
-            self.assertIn("key_session_", text, f"the {where} copy no longer names session files")
-        # The iPhone is the shared copy; the phone and the desktop are the core one.
+        self.assertIn("fun sessionFilename(epochMillis: Long, plainText: Boolean): String", shared)
+        self.assertIn("private fun civilFromDays(", shared)
+        self.assertIn("key_session_", shared)
+        self.assertNotIn("civilFromDays", core, "the core copy of the calendar rule came back")
+        self.assertNotIn("key_session_", core, "the core copy of the name pattern came back")
+        self.assertIn("LinScpInterchangeCodec.sessionFilename(epochMillis, plainText)", core,
+                      "`:core` stopped delegating the session name")
+        # All three builds still reach that one statement: the phone and the desktop through `:core`,
+        # which is compiled for both, and the iPhone directly.
         self.assertIn("LinScpInterchangeCodec().filename(",
                       read(ROOT / "ios/App/Sources/SharedLinScp.swift"))
-        self.assertIn("LinScpCredentials.exportFilename(",
-                      read(ROOT / "desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/DesktopSavePicker.kt"))
+        for path in ("desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/DesktopSavePicker.kt",
+                     "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/MainActivity.kt"):
+            self.assertIn("LinScpCredentials.exportFilename(", read(ROOT / path),
+                          f"{path} stopped naming its session files through `:core`")
 
 
 class SwiftListMirrorTest(unittest.TestCase):

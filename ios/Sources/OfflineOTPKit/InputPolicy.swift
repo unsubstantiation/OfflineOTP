@@ -3,7 +3,8 @@ import Foundation
 /// The input bounds `:core` enforces, restated for Swift.
 ///
 /// Every number here has a counterpart in `core/src/main/kotlin/com/fairuniversal/offlineotp/
-/// Utilities/InputPolicy.kt`, `Constants.kt` or `BoundedInputReader.kt`, and
+/// Utilities/InputPolicy.kt`, `Constants.kt`, `BoundedInputReader.kt` or `ImageLimits.kt` in
+/// `:shared-domain`, and
 /// `scripts/tests/test_ios_plan.py` fails when the two disagree. A client that accepted what another
 /// rejects would either write a vault the other cannot open or silently drop data.
 public enum InputPolicy {
@@ -19,6 +20,11 @@ public enum InputPolicy {
     /// The longest `otpauth://` link accepted before parsing starts (`MAX_URI_CHARS`).
     public static let maxURIChars = 16384
     public static let maxVaultPasswordChars = 1024
+    /// The picture bounds a decoder may accept (`ImageLimits` in `:shared-domain`). They were missing
+    /// from this copy until the QR reader was measured: a limit absent here is a limit the app does
+    /// not apply, whatever the other builds do.
+    public static let maxImageDimension = 8192
+    public static let maxImagePixels: Int64 = 4_000_000
     /// The shortest password either existing client accepts when a vault is created
     /// (`Constants.AUTH_MIN_PASSWORD_LENGTH`). Enforced by the UIs, not by the vault engine.
     public static let minVaultPasswordChars = 6
