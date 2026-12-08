@@ -15,11 +15,12 @@ the Kotlin it names.
 What that found is below. Each finding names the file and line behind it, says why the platform cannot
 explain the difference, and says what the one rule would be.
 
-Four of the five are closed and their sections say what replaced them: finding 1 (`ImageLimits` in
+All five are closed and their sections say what replaced them: finding 1 (`ImageLimits` in
 `:shared-domain`, applied by all three readers), finding 2 (`ExportFileNames`, one table every save
-sheet reads), finding 3 (`PortableVectorDocument` is the only reader of the bundled marks) and finding 4
-(`LinScpInterchangeCodec.sessionFilename`, which `:core` now calls instead of restating). The sections
-stay as written — they record what was measured — and finding 5 is still open.
+sheet reads), finding 3 (`PortableVectorDocument` is the only reader of the bundled marks), finding 4
+(`LinScpInterchangeCodec.sessionFilename`, which `:core` now calls instead of restating) and finding 5
+(the projection left the shipped library for the test target). The sections stay as written — they
+record what was measured.
 
 ## Findings
 
@@ -232,6 +233,20 @@ The one rule: the oracle keeps its job and loses its claim to be the rule — a 
 `test_cross_build_second_pass.py`: the live path must still be the Kotlin policy, the mirror must still
 have no production caller, and the oracle must still compare against it.
 
+**Closed**, the first of the two ways. `ios/Tests/OfflineOTPKitTests/EntryListProjectionOracle.swift`
+states the projection now, under a header that says what it is: an oracle with no production caller,
+compared case by case against Kotlin's `EntryListPolicy` by `SharedEntryListAdapterTests` and by its own
+`EntryListProjectionTests`. `ios/project.yml` adds the file to the app test bundle, so both of those
+tests still see it, and `Package.swift` picks it up with the rest of the test directory.
+
+The split is narrower than the finding, and the difference is worth recording: only the *engine* moved.
+The file also held `EntryCategory`, `SortMode`, `SearchInclude`, `TagFunctionality`, `EntryTagFilter` and
+`EntryListQuery`, and production reads most of them — the tab strip and the store take `EntryCategory`,
+the settings store `SortMode`/`SearchInclude`/`TagFunctionality`, and `SharedEntryListAdapter` builds an
+`EntryListQuery`. Those stay in the library as `ios/Sources/OfflineOTPKit/EntryListVocabulary.swift`,
+which is what they are: the words and stored values the iPhone's UI speaks, not a second answer to the
+list question.
+
 ## Measured and found consistent — no finding, recorded so the next pass does not repeat the work
 
 * **Text, tag and entry caps.** One statement (`EntryMetadata`, `InputPolicy`), read by the phone, the
@@ -278,6 +293,10 @@ language). That is a port, not a duplicate.
   `GoldenInteropTest.desktopRestoresSharedBackupsAndExportsTheSameDocument`). They are not this finding's,
   and this change neither fixes nor hides them: 488 tests with 4 failures before, 489 with the same 4
   after, the extra one being the new bound test.
+* Finding 5's move is checked by reading, not by compiling: no Swift compiler is reachable here, so
+  the claim that the two tests still see the oracle rests on `ios/project.yml` listing the file and on
+  `import OfflineOTPKit` naming the module its vocabulary comes from. The next `iOS build` dispatch is
+  the proof.
 * Finding 1's Kotlin half is compiled here; its Swift half is not. `ImageLimits`, the delegating
   `InputPolicy` and the three readers' call sites are checked by `scripts/kotlin-sandbox/run.sh` and by
   the guard, but `IosQrImageReader.kt` is `iosMain` — no gate in this sandbox compiles it — so the

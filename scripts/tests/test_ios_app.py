@@ -467,7 +467,7 @@ class IosAppTest(unittest.TestCase):
 
     def test_the_tabs_are_the_other_clients_tabs(self):
         """Five tabs, the same order, the same titles, and no entry kind without a home."""
-        projection = (IOS / "Sources/OfflineOTPKit/EntryListProjection.swift").read_text(
+        projection = (IOS / "Sources/OfflineOTPKit/EntryListVocabulary.swift").read_text(
             encoding="utf-8")
         presentation = (ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp/View/"
                         "EntryListPresentation.kt").read_text(encoding="utf-8")
@@ -500,7 +500,7 @@ class IosAppTest(unittest.TestCase):
             self.assertIn(name, mapping, f"{name} has no tab")
 
     def test_the_five_orders_and_the_tag_rules_match_the_shared_enums(self):
-        projection = (IOS / "Sources/OfflineOTPKit/EntryListProjection.swift").read_text(
+        projection = (IOS / "Sources/OfflineOTPKit/EntryListVocabulary.swift").read_text(
             encoding="utf-8")
         constants = (ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/"
                      "Constants.kt").read_text(encoding="utf-8")

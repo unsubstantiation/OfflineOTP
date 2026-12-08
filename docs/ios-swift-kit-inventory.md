@@ -23,7 +23,7 @@ format code that is deliberately kept as a compatibility oracle for the standalo
 | `Entry.swift` | Entry vocabulary and per-kind seed limits | app, app tests, kit tests, kit | `Entry`/`EntryJson` (`:core`) |
 | `EntryCredentialProjection.swift` | Immutable projection from the shared document boundary | app, kit | `EntryCredentialProjection` (`:core`) |
 | `EntryDraft.swift` | Refusal reasons with the builder's wording | app | `EntryDraft`/`ManualEntryInput` (`:core`) |
-| `EntryListProjection.swift` | Tab, search and tag vocabulary | app, app tests, kit tests, kit | `EntryListPresentation`/`EntryTagFilter` (`:core`) |
+| `EntryListVocabulary.swift` | Tab, sort, search and tag vocabulary — the list engine is not here | app, app tests, kit | `EntryListPresentation`/`EntryTagFilter` (`:core`) |
 | `EntryUsage.swift` | Clock port and counter vocabulary | app | `EntryUsage` (`:core`) |
 | `ExportFileNames.swift` | Default save-sheet names, restated | app | `ExportFileNames` (`:shared-domain`) |
 | `HardwareUnlockEnvelope.swift` | FIDO PRF unlock record format | app, kit tests | `HardwareUnlockEnvelope` (`:core`) |
