@@ -160,19 +160,33 @@ One loose end was left on purpose: `BackupDialogStrings.modeTitle`, `modeBody`, 
 `docs/translation-coverage.md`, which is the R1 translation sweep, not this pass. They are recorded
 here so the sweep finds them.
 
-### 8. Two catalogs of the same preference vocabulary
+### 8. Two catalogs of the same preference vocabulary — **corrected, and guarded**
 
-`PreferencesExport.catalog` (`core/…/Utilities/PreferencesExport.kt:125`) lists 25 `ui_*` keys;
-`IosPreferencesCodec.catalog` (`shared-domain/…/domain/IosPreferencesCodec.kt:14`) lists 23. The two
-differences are `ui_minimize_on_copy` and `ui_used_tokens_shown`, and both are explainable (the iPhone
-has no minimize-on-copy setting; `ui_used_tokens_shown` is device-bound rather than portable). One
-guard (`test_preferences_export.py`) compares them.
+There are three preference catalogs, one per build, and two of them state the same `ui_*` vocabulary:
 
-Why it does not need to differ: two hand-kept lists of one vocabulary drift by default; the current
-difference is correct, the shape is not.
+| Catalog | Entries | Vocabulary |
+| --- | --- | --- |
+| `PreferencesExport.catalog` (`core/…/Utilities/PreferencesExport.kt:125`) — the phone's | 47 `pref_*` + `secret_backup_password` | Android's own names |
+| `PreferencesExport.desktopCatalog` (`PreferencesExport.kt:199`) | 24 `ui_*` | the shared names |
+| `IosPreferencesCodec.catalog` (`shared-domain/…/domain/IosPreferencesCodec.kt:14`) | 23 `ui_*` | the shared names |
 
-The shared move: one catalog in `shared-domain`, the platform differences stated as a per-platform
-refusal list — which is what `IosPreferencesCodec.deviceBound` already is.
+An earlier version of this finding said `PreferencesExport.catalog` lists 25 `ui_*` keys, and that "one
+guard compares them". Both were wrong. 25 is the number of `ui_*` *constants* the file declares, not
+catalog entries — the phone's catalog contains none of them, because the phone's settings are not named
+`ui_*`. And no guard compared the two `ui_*` lists: `test_preferences_export.py` names the iOS file and
+the desktop catalog separately, and never puts them side by side.
+
+Measured from the lists themselves, the desktop's and the iPhone's differ by exactly one key,
+`ui_minimize_on_copy` (the iPhone has no such setting), and every key they share carries the same kind.
+`ui_used_tokens_shown` is not a catalog entry on either side; it is device-bound on the iPhone.
+
+Why it does not need to differ: two hand-kept lists of one vocabulary drift by default; that the current
+difference is correct is luck, and until now nothing checked it.
+
+Guarded by `scripts/tests/test_preferences_catalogs.py`: the recorded key is the only difference, no
+kind drifts where the keys meet, and the phone's catalog declares each key once. The shared move — one
+`ui_*` catalog in `shared-domain` with a per-platform refusal list, which is what
+`IosPreferencesCodec.deviceBound` already is — remains open.
 
 ### 9. Shape: two modules with a source set of the same name
 
