@@ -215,11 +215,17 @@ Not a UI difference, but the same class of problem: something true of the tree t
   every push instead: the Kotlin sandbox (app sources, `core`, `ui`, a subset of `shared-domain`, plus
   `ui-contract`'s common tests), `:desktop-compose:packageDesktop` (which compiles), and the three
   platform builds.
-* **`Kotlin Native iOS validation` runs `:ui-model:desktopTest` on every push and is red.** It failed
-  on the change that closed finding 4 and on the change before it, so this is not new. The task's
-  report is on the runner (`ui-model/build/reports/tests/desktopTest/index.html`) and is not
-  downloadable from here, so *which* tests fail is not stated in this document: what is measured is
-  that the suite is red and that no gate reachable from here runs it.
+* **`Kotlin Native iOS validation` runs `:ui-model:desktopTest` on every push, and it was red for one
+  test in a stale fixture.** The name, from a run's log: `VaultToolsTest[desktop] >
+  everyToolRoutesOnceInStableGroupedOrderWithoutInvokingAdd[desktop]`, `java.lang.AssertionError` at
+  `VaultToolsTest.kt:40`, `411 tests completed, 1 failed`. The cause was not a product fault: when
+  `HIDE_ISSUER` became a desktop tools row (`VaultSurfaceCatalogue.kt:177`), `VaultTool` gained a
+  twenty-ninth constant and the test's hand-written fixture of callbacks did not, so
+  `assertEquals(VaultTool.values().toList(), available(actions))` could no longer hold. The fixture, the
+  expected call order and the call count are the enum's now, and
+  `scripts/tests/test_vault_tool_routing.py` recomputes all three from `VaultTools.kt`, `VaultActions.kt`
+  and the test itself, so the next row added fails in seconds here instead of on a macOS runner — which
+  is where this hid, and why nothing reachable from here had run that test since the row was added.
 
 So the first task is not a fix but a name: read that report once on a machine that can, then either
 fix the tests or state why they are expected to fail. Until then a change to `desktop`, `ui-model`,
