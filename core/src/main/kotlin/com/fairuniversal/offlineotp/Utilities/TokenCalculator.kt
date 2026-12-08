@@ -3,16 +3,17 @@ package com.fairuniversal.offlineotp.Utilities
 import com.fairuniversal.offlineotp.domain.EntryRecordAlgorithm
 import com.fairuniversal.offlineotp.domain.OtpCrypto
 import com.fairuniversal.offlineotp.domain.OtpEngine
+import com.fairuniversal.offlineotp.domain.OtpTiming
 import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
 
 /** JVM compatibility API; token algorithms and parameter policy live in shared-domain. */
 object TokenCalculator {
-    const val TOTP_DEFAULT_PERIOD = 30
+    const val TOTP_DEFAULT_PERIOD = OtpTiming.PERIOD_SECONDS
     const val TOTP_DEFAULT_DIGITS = 6
     const val HOTP_INITIAL_COUNTER = 1
     const val STEAM_DEFAULT_DIGITS = 5
-    const val MOTP_STEP_SECONDS = 10
+    const val MOTP_STEP_SECONDS = OtpTiming.MOTP_STEP_SECONDS
     enum class HashAlgorithm { SHA1, SHA256, SHA512 }
     @JvmField val DEFAULT_ALGORITHM = HashAlgorithm.SHA1
 

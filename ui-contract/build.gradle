@@ -16,6 +16,9 @@ kotlin {
     iosArm64()
     iosSimulatorArm64()
     sourceSets {
+        // The clock the codes run on (step, expiry window) belongs to the domain that computes them,
+        // so the contract reads it from there instead of restating 30 and 8 of its own.
+        commonMain.dependencies { api project(':shared-domain') }
         // The rules this module states are pure, so they are asserted once for every target rather
         // than through the JVM adapter that consumes them. `:ui-model:desktopTest` used to be their
         // only proof, which left the Apple path with no test at all.

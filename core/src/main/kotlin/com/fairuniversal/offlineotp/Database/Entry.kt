@@ -27,6 +27,7 @@ import org.apache.commons.codec.binary.Base32
 import org.apache.commons.codec.binary.Hex
 import org.json.JSONException
 import org.json.JSONObject
+import com.fairuniversal.offlineotp.domain.OtpTiming
 import com.fairuniversal.offlineotp.Utilities.InputPolicy
 import com.fairuniversal.offlineotp.Utilities.PasswordMaterial
 import com.fairuniversal.offlineotp.Utilities.BrowserPasswordCsv
@@ -907,7 +908,7 @@ open class Entry {
         // Token placeholder shown while an mOTP entry has no PIN
         private const val MOTP_NO_PIN_CODE = "PINREQ"
         private const val COLOR_DEFAULT = 0
-        private const val EXPIRY_TIME = 8               // Seconds before the period ends to highlight the token
+        private const val EXPIRY_TIME = OtpTiming.EXPIRY_WARNING_SECONDS
 
         /** The color an entry switches to while its token is about to expire. */
         const val COLOR_RED = 1

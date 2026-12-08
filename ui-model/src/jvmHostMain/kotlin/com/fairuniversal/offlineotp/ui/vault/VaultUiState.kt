@@ -4,6 +4,7 @@ import com.fairuniversal.offlineotp.Utilities.Constants
 import com.fairuniversal.offlineotp.View.EntryListPresentation
 import com.fairuniversal.offlineotp.ui.portable.PortableCardLayout
 import com.fairuniversal.offlineotp.ui.portable.PortableLabelDisplay
+import com.fairuniversal.offlineotp.domain.OtpTiming
 
 /**
  * How a search box and a tag selection combine when both are active.
@@ -194,10 +195,11 @@ data class VaultAppearance(
     val focusSearchOnStart: Boolean = false,
     val hideCountdownWhenMasked: Boolean = false,
     /**
-     * How many seconds before rollover a code is flagged as expiring. 8 matches the Android card's
-     * `Entry.EXPIRY_TIME` and the Swing client's token colour change.
+     * How many seconds before rollover a code is flagged as expiring: the one window
+     * [OtpTiming.EXPIRY_WARNING_SECONDS] states, which the engine's `Entry.EXPIRY_TIME`, the Android
+     * card and the iPhone's card all read.
      */
-    val expiringSeconds: Int = 8
+    val expiringSeconds: Int = OtpTiming.EXPIRY_WARNING_SECONDS
 ) {
     private val portableLayout: PortableCardLayout
         get() = PortableCardLayout.values().firstOrNull { it.name == cardLayout.name } ?: PortableCardLayout.DEFAULT

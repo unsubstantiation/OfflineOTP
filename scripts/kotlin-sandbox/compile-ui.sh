@@ -112,11 +112,14 @@ mapfile -d '' DOMAIN_SOURCES < <(find "$ROOT/shared-domain/src/commonMain/kotlin
 "$KOTLINC" -jvm-target 11 -nowarn -module-name shared-domain "${DOMAIN_SOURCES[@]}" -d "$OUT/domain"
 # Contracts must remain toolkit-free; foundation must compile WITHOUT core/model classes.
 mapfile -d '' CONTRACT_SOURCES < <(find "$ROOT/ui-contract/src/commonMain/kotlin" -name '*.kt' -print0 | sort -z)
-"$KOTLINC" -jvm-target 11 -nowarn -module-name ui-contract "${CONTRACT_SOURCES[@]}" -d "$OUT/contract"
+# The contract reads the engine's clock (`OtpTiming`) — the Gradle edge is `ui-contract -> shared-domain` —
+# so its compilation needs the domain output; nothing of core's is on this classpath.
+"$KOTLINC" -jvm-target 11 -nowarn -module-name ui-contract -cp "$OUT/domain:$STDLIB" \
+    "${CONTRACT_SOURCES[@]}" -d "$OUT/contract"
 # Foundation must compile WITHOUT core/model on the classpath, and as a separate module from :ui-contract.
 mapfile -d '' FOUNDATION_SOURCES < <(find "$ROOT/ui-foundation/src/commonMain/kotlin" -name '*.kt' -print0 | sort -z)
 echo "phase 0: native-compatible presentation (no core/model classpath; JVM stubs only)"
-"$KOTLINC" -jvm-target 11 -nowarn -module-name ui-foundation -cp "$OUT/contract:$STDLIB" "${FOUNDATION_SOURCES[@]}" "${COMPOSE_STUB_SOURCES[@]}" -d "$OUT/foundation"
+"$KOTLINC" -jvm-target 11 -nowarn -module-name ui-foundation -cp "$OUT/contract:$OUT/domain:$STDLIB" "${FOUNDATION_SOURCES[@]}" "${COMPOSE_STUB_SOURCES[@]}" -d "$OUT/foundation"
 
 echo "phase 0b: ios host seam (${#IOS_UI_SOURCES[@]} files, UIKit + Compose iOS stubs)"
 [[ ${#IOS_UI_SOURCES[@]} -gt 0 ]] || { echo "no sources under ui-foundation/src/iosMain/kotlin" >&2; exit 2; }
@@ -138,7 +141,7 @@ echo "phase 2: frame layer (${#MODEL_SOURCES[@]} files, deliberately NO Compose 
     -d "$OUT/model"
 
 echo "phase 3: shared ui widgets (${#UI_SOURCES[@]} files, Compose Multiplatform stubs)"
-"$KOTLINC" -jvm-target 11 -nowarn -module-name ui -cp "$OUT/foundation:$OUT/contract:$OUT/core:$OUT/model-isolated:$STDLIB" \
+"$KOTLINC" -jvm-target 11 -nowarn -module-name ui -cp "$OUT/foundation:$OUT/contract:$OUT/domain:$OUT/core:$OUT/model-isolated:$STDLIB" \
     "${UI_ONLY_SOURCES[@]}" "${COMPOSE_STUB_SOURCES[@]}" \
     -d "$OUT/ui-isolated"
 "$KOTLINC" -jvm-target 11 -nowarn -cp "$OUT/core:$OUT/model:$STDLIB" \

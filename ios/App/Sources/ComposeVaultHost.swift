@@ -247,7 +247,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
                 previous = ""
             }
             let seconds = PortableCodeFormat.shared.secondsRemaining(kind: kind, period: Int32(entry.period), unixSeconds: Int64(now.timeIntervalSince1970))?.intValue ?? 0
-            let nonDefaultPeriod = entry.kind == .motp || entry.period != 30
+            let nonDefaultPeriod = entry.kind == .motp || entry.period != OtpTiming.shared.periodSeconds()
             let showCountdown = store.showIndividualTimeouts || nonDefaultPeriod
             let title = entry.issuer.isEmpty ? (entry.label.isEmpty ? "Untitled entry" : entry.label) : entry.issuer
             var metadata = kind
@@ -308,7 +308,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
                 revealedContent: revealedContent,
                 isNote: entry.kind == .note,
                 pinRequired: pinRequired,
-                periodSeconds: Int32(entry.kind == .motp ? 10 : max(entry.period, 1)),
+                periodSeconds: Int32(entry.kind == .motp ? OtpTiming.shared.motpStepSeconds() : max(entry.period, 1)),
                 showCountdown: showCountdown,
                 counterLabel: counterLabel,
                 isEmail: entry.kind == .email, stableId: identity,
@@ -332,10 +332,13 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         let countLabel = VaultCountLabel.shared.of(
             shown: Int32(cards.count), total: Int32(totalEntries), entries: "entries")
         let nowMillis = Int64((now.timeIntervalSince1970 * 1000.0).rounded())
-        let modMillis = ((nowMillis % 30_000) + 30_000) % 30_000
-        let remainingMillis = 30_000 - modMillis
-        let globalProgress: Float = totalEntries == 0 ? 0 : Float(remainingMillis) / 30_000.0
-        let globalExpiring = totalEntries > 0 && remainingMillis <= 8_000
+        // The step and the warning window are the shared ones; this host used to type 30 000 and
+        // 8 000 here, which is how its card and the other two hosts' cards could drift apart.
+        let periodMillis = OtpTiming.shared.periodMillis()
+        let modMillis = ((nowMillis % periodMillis) + periodMillis) % periodMillis
+        let remainingMillis = periodMillis - modMillis
+        let globalProgress: Float = totalEntries == 0 ? 0 : Float(remainingMillis) / Float(periodMillis)
+        let globalExpiring = totalEntries > 0 && remainingMillis <= OtpTiming.shared.warningMillis()
         return PortableVaultState(
             tabs: EntryCategory.allCases.map {
                 PortableChip(label: $0.title, count: Int32(store.entryCount(for: $0)), selected: $0 == store.category)

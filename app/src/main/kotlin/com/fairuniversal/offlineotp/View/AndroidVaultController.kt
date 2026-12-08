@@ -63,6 +63,7 @@ import com.fairuniversal.offlineotp.ui.vault.VaultFilterCombination
 import com.fairuniversal.offlineotp.ui.vault.VaultCards
 import com.fairuniversal.offlineotp.ui.vault.VaultProjection
 import com.fairuniversal.offlineotp.ui.vault.VaultStrings
+import com.fairuniversal.offlineotp.domain.OtpTiming
 import javax.crypto.SecretKey
 
 /** Android vault operations and session/search ownership, independent of the list renderer. */
@@ -821,7 +822,7 @@ class AndroidVaultController(
             showIndividualCountdowns = settings.isShowIndividualTimeoutsEnabled(),
             focusSearchOnStart = settings.isFocusSearchOnStartEnabled(),
             hideCountdownWhenMasked = settings.getTapToReveal(),
-            expiringSeconds = if (settings.isHighlightTokenOptionEnabled()) 8 else -1
+            expiringSeconds = OtpTiming.expiringSeconds(settings.isHighlightTokenOptionEnabled())
         )
     }
 

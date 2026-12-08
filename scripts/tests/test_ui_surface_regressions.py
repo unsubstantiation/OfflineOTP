@@ -95,8 +95,9 @@ class CustomPeriodCardLabelTest(unittest.TestCase):
     def test_the_phone_only_labels_a_non_default_revealed_period(self):
         presentation = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/"
                         "PortablePresentation.kt").read_text(encoding="utf-8")
-        self.assertIn('if (revealed && hasCode && periodSeconds > 0 && periodSeconds != 30', presentation,
-                      "the label is for a revealed code whose actual step differs from the 30 s default")
+        self.assertIn('if (revealed && hasCode && periodSeconds > 0 && periodSeconds != OtpTiming.PERIOD_SECONDS',
+                      presentation,
+                      "the label is for a revealed code whose actual step differs from the shared default")
         self.assertIn("customPeriodLabel = card.customPeriodLabel.ifEmpty { null }",
                       (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/"
                        "PortableCardPresentation.kt").read_text(encoding="utf-8"))

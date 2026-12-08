@@ -11,7 +11,8 @@ ROOT = Path(__file__).resolve().parents[1]
 PROJECT_EDGES = {
     "core": {"shared-domain"},
     "shared-domain": set(),
-    "ui-contract": set(),
+    # `shared-domain` for `OtpTiming`: the 30 s step and the 8 s warning are the engine's numbers.
+    "ui-contract": {"shared-domain"},
     "ui-foundation": {"ui-contract", "shared-domain"},
     "ui-model": {"ui-contract", "core"},
     "ui": {"ui-foundation", "ui-model", "core"},
@@ -24,7 +25,8 @@ PROJECT_EDGES = {
 # Only these modules are presently native-compatible. commonMain alone is not proof of that.
 COMMON_IMPORTS = {
     "shared-domain": ("kotlin", "com.fairuniversal.offlineotp.domain"),
-    "ui-contract": ("kotlin", "com.fairuniversal.offlineotp.ui"),
+    "ui-contract": ("kotlin", "com.fairuniversal.offlineotp.domain",
+                    "com.fairuniversal.offlineotp.ui"),
     "ui-foundation": ("kotlin", "kotlinx.coroutines", "androidx.compose",
                       "com.fairuniversal.offlineotp.ui"),
 }
