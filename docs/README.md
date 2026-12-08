@@ -29,6 +29,7 @@ history for removed batch journals rather than treating them as active instructi
 - [Android's secondary pages in the one vault frame](android-page-overlay-plan.md) (two pages moved, two planned; the page stack and the device checklist)
 - [The phone's settings rows, measured on the other builds — 2026-11-20](settings-feature-parity-2026-11-20.md) (which Android-only settings rows another build already draws, and which are platform surfaces)
 - [Cross-build inconsistencies that have no reason to be — 2026-11-20](cross-build-inconsistency-audit-2026-11-20.md) (words, durations, bounds, validators and catalogs that exist three times; the measured pass over everything that should be one rule)
+- [Cross-build inconsistencies, second pass — 2026-11-20](cross-build-inconsistency-audit-2026-11-20-second-pass.md) (the rules kept in each build's own source: the iPhone's copy of the input limits, three tables of export names, two XML parsers, the LinSCP rule in two modules, and the iPhone's list rule stated twice)
 - [Completion work list for the shared Compose codebase](shared-compose-completion-chunks.md) (current; the ordered chunks that close the 2026-12-05 audit below)
 - [What remains for the shared Compose codebase — 2026-12-05](shared-compose-remaining-audit-2026-12-05.md) (read at `3e76998`; its remaining gaps are the chunks above; supersedes the two 2026-11-20 pages below)
 - [What remains for the shared Compose codebase — 2026-11-20](shared-compose-remaining-audit-2026-11-20.md) (read at `59a5520`)
