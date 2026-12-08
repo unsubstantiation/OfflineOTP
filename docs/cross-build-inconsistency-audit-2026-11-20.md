@@ -137,20 +137,28 @@ a question about intent, and this audit cannot answer it.
 The shared move: whatever the answer, state the guarantee once (`VaultSaveExecutor` or a documented
 `FileByteStore` contract) and let each platform implement exactly that.
 
-### 7. Shared surfaces nobody calls, pinned by guards that read their text
+### 7. Shared surfaces nobody calls, pinned by guards that read their text — **closed**
 
-* `RestoreModeDialog` (`ui-foundation/…/ui/vault/RestoreModeDialog.kt:25`) is declared and called
-  from nowhere in production — Android, desktop, iOS or shared. Three guards
-  (`test_backup_dialog_strings.py`, `test_build_unification.py`, `test_shared_ui_feedback.py`) read
-  its text, so what is pinned is the wording, not that anyone sees it.
-* `EntryPinDialog` (`ui/src/jvmHostMain/…/ui/vault/EntryPinDialog.kt`) is likewise uncalled; the
-  live path is `SharedEntryPinDialog`.
+* `RestoreModeDialog` (`ui-foundation/…/ui/vault/RestoreModeDialog.kt`) was declared and called from
+  nowhere in production — Android, desktop, iOS or shared. Three guards
+  (`test_backup_dialog_strings.py`, `test_build_unification.py`, `test_shared_ui_feedback.py`) read its
+  text, so what was pinned was the wording, not that anyone sees it. The live surface is
+  `RestoreModeSelection`, embedded by `EncryptedRestoreDialog` (merge by default, state in that file),
+  and the file is `RestoreModeSelection.kt` now.
+* `EntryPinDialog` (`ui/src/jvmHostMain/…/ui/vault/EntryPinDialog.kt`) was likewise uncalled; the live
+  path is `SharedEntryPinDialog`. What the adapter did carry was wrong as well: it passed
+  `InputPolicy.MAX_TAG_CHARS` as a PIN length.
 
-Why it does not need to differ: dead surface is the same problem on every build, and it reads as a
-place where a fix "already exists".
+Closed by deleting both, re-pointing the guards at the surfaces that are drawn, and adding
+`scripts/tests/test_shared_surface_usage.py`: every `@Composable` declared in a shared module must have
+a call site outside its own declaration — a composable drawn only by its own file counts, one that
+nobody calls does not.
 
-The shared move: delete, or wire it where a host still builds its own. Guard: every public composable
-in `ui-foundation`/`ui` has at least one call site outside its own file.
+One loose end was left on purpose: `BackupDialogStrings.modeTitle`, `modeBody`, `chooseToReplace` and
+`chooseToMerge` were used only by the deleted dialog and are now unreferenced. Removing them means
+`compose_backup_mode_title` out of 31 locale files and the coverage counts in
+`docs/translation-coverage.md`, which is the R1 translation sweep, not this pass. They are recorded
+here so the sweep finds them.
 
 ### 8. Two catalogs of the same preference vocabulary
 

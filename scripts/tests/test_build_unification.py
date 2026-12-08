@@ -66,7 +66,7 @@ class BuildUnificationTest(unittest.TestCase):
             self.assertIn('dismissLabel =', form)
 
     def test_restore_mode_labels_remain_explicit(self):
-        mode = (ROOT / 'ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/RestoreModeDialog.kt').read_text()
+        mode = (ROOT / 'ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/RestoreModeSelection.kt').read_text()
         # The labels are explicit — the selected one says so — and now come from the host-resolved value.
         self.assertIn('else strings.merge, enabled = !busy', mode)
         self.assertIn('else strings.replaceAllCurrent, enabled = !busy', mode)

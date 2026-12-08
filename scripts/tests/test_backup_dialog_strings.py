@@ -28,7 +28,7 @@ ROOT = Path(__file__).resolve().parents[2]
 VAULT = ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault"
 STRINGS = VAULT / "BackupDialogStrings.kt"
 RESTORE = VAULT / "EncryptedRestoreDialog.kt"
-MODE = VAULT / "RestoreModeDialog.kt"
+MODE = VAULT / "RestoreModeSelection.kt"
 MAPPER = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/ui/AndroidBackupDialogStrings.kt"
 ACTIVITIES = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities"
 HOST_VIEWS = ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt"
@@ -139,7 +139,10 @@ class NoLiteralSurvivesTest(unittest.TestCase):
         self.assertNotIn('ForestTextAction("', text)
         self.assertNotIn('Text(text = "', text)
         self.assertIn("Text(text = strings.mergeDisclosure)", text)
-        self.assertIn("strings.chooseToReplace", text)
+        # The selection names the state it is in and offers the other one; the standalone
+        # dialog that asked the same question before the picker existed is gone.
+        self.assertIn("strings.replaceAllCurrent", text)
+        self.assertNotIn("RestoreModeDialog(", text)
 
     def test_the_dialogs_still_default_to_the_english_text(self):
         for path in (RESTORE, MODE):
