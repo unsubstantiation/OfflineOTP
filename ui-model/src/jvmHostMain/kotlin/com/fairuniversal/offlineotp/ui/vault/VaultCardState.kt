@@ -1,5 +1,7 @@
 package com.fairuniversal.offlineotp.ui.vault
 
+import com.fairuniversal.offlineotp.ui.portable.PortableVaultWording
+
 /** The five vault tabs, mirroring `EntryListPresentation.Category` at the UI boundary. */
 enum class VaultEntryKind { OTP, NOTES, SSH_KEYS, PASSWORDS, EMAILS }
 
@@ -55,8 +57,12 @@ data class VaultCardState(
     /** Actual non-default rollover interval, not seconds remaining; absent on concealed rows. */
     val customPeriodSeconds: Int? = null
 ) {
-    /** Brand first, falling back to the account name when the entry has no issuer. */
-    val title: String get() = issuer.ifBlank { label }
+    /**
+     * Brand first, then the account name, then the shared word for an entry nobody named — the same
+     * rule the iPhone's card reads ([com.fairuniversal.offlineotp.ui.portable.PortableVaultWording.cardTitle]).
+     * A blank title used to draw a card with no name at all on this build and "Untitled entry" there.
+     */
+    val title: String get() = PortableVaultWording.cardTitle(issuer, label)
 
     /** Account name, or empty when it would repeat [title] on the same card. */
     val subtitle: String get() = if (label == title) "" else label

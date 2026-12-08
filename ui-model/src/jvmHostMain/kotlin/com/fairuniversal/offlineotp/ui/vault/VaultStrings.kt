@@ -2,6 +2,7 @@ package com.fairuniversal.offlineotp.ui.vault
 
 import com.fairuniversal.offlineotp.Utilities.Constants
 import com.fairuniversal.offlineotp.ui.portable.PortableCardText
+import com.fairuniversal.offlineotp.ui.portable.PortableVaultWording
 import com.fairuniversal.offlineotp.ui.portable.VaultCountLabel
 import com.fairuniversal.offlineotp.View.EntryListPresentation
 
@@ -59,9 +60,10 @@ data class VaultStrings(
     val sortAction: String = "Sort",
     val clearFilters: String = "Clear",
     val allTags: String = "All tags",
-    val tagRuleAny: String = "Rule: Any tag",
-    val tagRuleAll: String = "Rule: All tags",
-    val tagRuleSingle: String = "Rule: One tag",
+    // The page's three sentences, from the one statement the phone, the desktop and the iPhone read.
+    val tagRuleAny: String = PortableVaultWording.TAG_RULE_ANY,
+    val tagRuleAll: String = PortableVaultWording.TAG_RULE_ALL,
+    val tagRuleSingle: String = PortableVaultWording.TAG_RULE_SINGLE,
 
     /** Screen-reader text for the tag-rule button; the label above is what sighted users read. */
     val tagRuleDescription: String = "How selected tags combine",
@@ -103,7 +105,7 @@ data class VaultStrings(
     val noMatchesDescription: String = "No entry matches the current search and tag filter.",
     val emptyTabTitle: String = "Nothing in this tab",
     val emptyTabDescription: String = "Entries of this kind appear here.",
-    val tagChipUntagged: String = "Untagged",
+    val tagChipUntagged: String = PortableVaultWording.UNTAGGED,
     /** Noun after the entry count in the app bar. */
     val entriesSuffix: String = "entries",
     // Tab and sort labels travel with the rest: the Android resources own the wording
@@ -156,12 +158,12 @@ data class VaultStrings(
         Constants.TagFunctionality.SINGLE -> tagRuleSingle
     }
 
-    /** `Tag (3)` as the tag panel shows it. */
-    fun tagCount(name: String, count: Int): String = if (count <= 0) name else "$name ($count)"
+    /** `Tag (3)` as the tag panel shows it; a zero count is not a count. */
+    fun tagCount(name: String, count: Int): String = PortableVaultWording.counted(name, count)
 
     /** `Codes (12)` in a tab label. */
     fun categoryCount(category: EntryListPresentation.Category, count: Int): String =
-        if (count <= 0) categoryTitle(category) else "${categoryTitle(category)} ($count)"
+        PortableVaultWording.counted(categoryTitle(category), count)
 
     /** Category-specific primary creation CTA label shown in empty tabs across Android, Desktop and iOS. */
     fun addEntryTitle(category: EntryListPresentation.Category?): String = when (category) {

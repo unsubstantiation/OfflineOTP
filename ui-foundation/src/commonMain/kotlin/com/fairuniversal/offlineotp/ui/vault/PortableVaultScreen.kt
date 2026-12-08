@@ -3,6 +3,7 @@ package com.fairuniversal.offlineotp.ui.vault
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.fairuniversal.offlineotp.ui.portable.PortableCardCommands
+import com.fairuniversal.offlineotp.ui.portable.PortableVaultWording
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.background
@@ -99,23 +100,30 @@ fun PortableVaultScreen(
         },
         categories = @Composable {
             SharedVaultCategoryBar(
-                tabs = state.tabs.map { tab ->
-                    (if (tab.count >= 0) "${tab.label} (${tab.count})" else tab.label) to tab.selected
-                },
+                tabs = state.tabs.map { tab -> strings.countText(tab.label, tab.count) to tab.selected },
                 onSelect = onTab,
                 horizontalPaddingDp = 0
             )
         },
         tags = {
             SharedVaultTagBar(
-                chips = state.tags.map { tag ->
-                    (if (tag.count >= 0) "${tag.label} (${tag.count})" else tag.label) to tag.selected
+                // The untagged chip is the page's: the state carries how many rows it would match,
+                // and the selection. A host that has no untagged rows and no untagged filter shows none.
+                chips = state.tags.map { tag -> strings.countText(tag.label, tag.count) to tag.selected } +
+                    if (state.untaggedCount > 0 || state.includeUntagged) {
+                        listOf(strings.countText(strings.untagged, state.untaggedCount) to state.includeUntagged)
+                    } else {
+                        emptyList()
+                    },
+                onToggleChip = { index ->
+                    val tag = state.tags.getOrNull(index)
+                    // The untagged chip answers with the key, never with the word it draws.
+                    onTag(tag?.label ?: PortableVaultWording.UNTAGGED_KEY)
                 },
-                onToggleChip = { index -> state.tags.getOrNull(index)?.let { onTag(it.label) } },
                 horizontalPaddingDp = 0,
                 leadingContent = {
                     ForestTextAction(
-                        text = state.tagRule,
+                        text = strings.tagRuleTitle(state.tagFunctionality),
                         onClick = { onTool("tagRule") },
                         color = ForestPalette.textSecondary,
                         contentDescription = strings.tagRuleDescription

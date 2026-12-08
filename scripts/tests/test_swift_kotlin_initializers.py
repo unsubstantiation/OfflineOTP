@@ -14,9 +14,15 @@ after nineteen green steps. This test reads the two halves of the boundary inste
 public Kotlin classes the framework exposes with their constructor arity, collects the initializer
 calls the Swift sources make, and reports a call that cannot compile.
 
-It is a static approximation, not a compiler. It only knows constructor arity, so a renamed method
-or a changed parameter type still needs the real build. What it does cover is the failure mode that
-cost the run.
+The same reading covers the label side of the boundary, which is how a *rename* breaks the app:
+`PortableVaultState`'s `tagRule` became `tagFunctionality` when the state stopped carrying a sentence,
+and Swift writing the old label fails to compile with `incorrect argument label`. So each
+`Name(...)` is checked against the argument names of every constructor the class exports, not only
+against how many it takes.
+
+It is a static approximation, not a compiler. A renamed method, a changed parameter type or a type
+that moved between frameworks still needs the real build. What it covers is the two failure modes
+that have cost a dispatched run.
 """
 from pathlib import Path
 import re
@@ -100,8 +106,21 @@ def _has_default(parameter: str) -> bool:
     return False
 
 
+def _without_comments(text: str) -> str:
+    """Drop `//` and `/* */` comments, keeping the characters around them."""
+    return re.sub(r"/\*.*?\*/|//[^\n]*", " ", text, flags=re.S)
+
+
+def _parameter_name(parameter: str) -> str:
+    """The name Swift has to use for this parameter: the identifier before its type."""
+    head = parameter.split(":", 1)[0]
+    head = re.sub(r"^(?:(?:private|internal|public|protected|override|vararg|noinline|crossinline|val|var)\s+)+",
+                  "", head.strip())
+    return head.split()[-1] if head.split() else ""
+
+
 def kotlin_initializers(root: Path) -> dict[str, dict]:
-    """Public Kotlin classes as Swift sees them: total parameters and whether `init()` exists."""
+    """Public Kotlin classes as Swift sees them: parameters, whether `init()` exists, and their names."""
     initializers: dict[str, dict] = {}
     for source in KOTLIN_SOURCES:
         for path in sorted((root / source).rglob("*.kt")):
@@ -118,14 +137,35 @@ def kotlin_initializers(root: Path) -> dict[str, dict]:
                             break
                 else:
                     continue
+                # A KDoc between two parameters can hold a colon of its own (`PortableChip(label: …)`),
+                # which would split one parameter into two and hide the label check below.
                 parameters = [p for p in map(_strip_leading_decoration,
-                                             _split_top_level(text[opening + 1:index])) if p]
+                                             _split_top_level(_without_comments(text[opening + 1:index]))) if p]
                 body_start = text.find("{", index)
                 body = text[body_start:body_start + 3000] if body_start != -1 else ""
+                # Every public constructor is an initializer; the argument *labels* have to match
+                # one of them, which is how a renamed parameter becomes a Swift compile error.
+                labels = [[_parameter_name(p) for p in parameters]]
+                for ctor in re.finditer(r"\bconstructor\s*\(", body):
+                    start = ctor.end() - 1
+                    depth = 0
+                    for offset in range(start, len(body)):
+                        if body[offset] == "(":
+                            depth += 1
+                        elif body[offset] == ")":
+                            depth -= 1
+                            if depth == 0:
+                                break
+                    else:
+                        continue
+                    labels.append([_parameter_name(p) for p in
+                                   map(_strip_leading_decoration,
+                                       _split_top_level(_without_comments(body[start + 1:offset]))) if p])
                 initializers[name] = {
                     "file": path.relative_to(root).as_posix(),
                     "total": len(parameters),
                     "required": sum(1 for p in parameters if not _has_default(p)),
+                    "labels": labels,
                     # Kotlin's default arguments are not exported, so `init()` exists only when the
                     # class has no parameters or declares a real no-argument constructor.
                     "empty": not parameters or bool(re.search(r"\bconstructor\s*\(\s*\)", body)),
@@ -133,6 +173,7 @@ def kotlin_initializers(root: Path) -> dict[str, dict]:
             for match in OBJECT.finditer(text):
                 initializers.setdefault(match.group(1), {
                     "file": path.relative_to(root).as_posix(), "total": 0, "required": 0, "empty": True,
+                    "labels": [[]],
                 })
     return initializers
 
@@ -163,8 +204,10 @@ def swift_calls(root: Path):
                             break
                 else:
                     continue
-                yield path, text[:match.start()].count("\n") + 1, match.group(1), \
-                    len(_split_top_level(text[opening + 1:index]))
+                arguments = [a for a in _split_top_level(text[opening + 1:index]) if a.strip()]
+                labels = [re.match(r"\s*([A-Za-z_]\w*)\s*:(?!:)", a).group(1)
+                          if re.match(r"\s*([A-Za-z_]\w*)\s*:(?!:)", a) else None for a in arguments]
+                yield path, text[:match.start()].count("\n") + 1, match.group(1), len(arguments), labels
 
 
 def unexported_initializers(root: Path) -> list[str]:
@@ -172,13 +215,21 @@ def unexported_initializers(root: Path) -> list[str]:
     initializers = kotlin_initializers(root)
     declared_in_swift = swift_types(root)
     problems = []
-    for path, line, name, arguments in swift_calls(root):
+    for path, line, name, arguments, labels in swift_calls(root):
         info = initializers.get(name)
         if info is None or name in declared_in_swift:
             continue
         where = f"{path.relative_to(root).as_posix()}:{line}"
         if arguments == 0 and info["empty"]:
             continue
+        # A label Swift writes has to be the Kotlin parameter's name: `tagRule:` where the Kotlin
+        # constructor says `tagFunctionality:` is a rename, and Swift will not compile it.
+        if arguments and None not in labels and info["required"] <= arguments <= info["total"]:
+            same_arity = [names for names in info["labels"] if len(names) == arguments]
+            if same_arity and labels not in same_arity:
+                problems.append(
+                    f"{where}: {name}({', '.join(f'{l}:' for l in labels)}) but {info['file']} names "
+                    f"its {arguments} parameters {', '.join(same_arity[0])}")
         if arguments == 0 and not info["empty"]:
             problems.append(
                 f"{where}: {name}() but {info['file']} exports no no-argument initializer "
@@ -202,9 +253,38 @@ class SwiftKotlinInitializerTest(unittest.TestCase):
         self.assertGreater(len(initializers), 100)
         self.assertIn("ScannerControlsPresentation", initializers)
         self.assertTrue(initializers["ScannerControlsPresentation"]["empty"])
-        calls = [name for _, _, name, _ in swift_calls(ROOT) if name in initializers]
+        calls = [name for _, _, name, _, _ in swift_calls(ROOT) if name in initializers]
         self.assertGreater(len(calls), 10)
         self.assertIn("ScannerControlsPresentation", calls)
+
+    def test_a_renamed_parameter_is_caught(self):
+        """A Kotlin rename is a Swift compile error, and the labels are the only place it shows."""
+        import tempfile
+
+        kotlin = """
+package com.example
+
+data class PortableVaultState(
+    val tabs: List<String>,
+    val tagFunctionality: String = "OR",
+    val cards: List<String>
+)
+"""
+        swift = "let state = PortableVaultState(tabs: [], tagRule: \"OR\", cards: [])\n"
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / KOTLIN_SOURCES[0]).mkdir(parents=True)
+            (root / KOTLIN_SOURCES[0] / "PortablePresentation.kt").write_text(kotlin, encoding="utf-8")
+            (root / SWIFT_SOURCES[0]).mkdir(parents=True)
+            (root / SWIFT_SOURCES[0] / "ComposeVaultHost.swift").write_text(swift, encoding="utf-8")
+            problems = unexported_initializers(root)
+            self.assertEqual(1, len(problems), problems)
+            self.assertIn("tagRule:", problems[0])
+            self.assertIn("tagFunctionality", problems[0])
+            # The same call with the right label is accepted.
+            (root / SWIFT_SOURCES[0] / "ComposeVaultHost.swift").write_text(
+                swift.replace("tagRule:", "tagFunctionality:"), encoding="utf-8")
+            self.assertEqual([], unexported_initializers(root))
 
     def test_the_rule_catches_the_break_that_failed_the_ios_build(self):
         """The exact pair that broke the build, and the constructor that fixes it."""

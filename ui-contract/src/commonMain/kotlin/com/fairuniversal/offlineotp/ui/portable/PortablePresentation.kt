@@ -158,7 +158,7 @@ data class PortableVaultState(
     val query: String,
     val tags: List<PortableChip>,
     val includeUntagged: Boolean,
-    val tagRule: String,
+    val tagFunctionality: String = "OR",
     val cards: List<PortableCard>,
     val sortLabel: String,
     val toast: String,
@@ -178,7 +178,13 @@ data class PortableVaultState(
     val focusSearchOnStart: Boolean = false,
     val toolGroups: List<PortableToolGroup> = emptyList(),
     /** The words the empty state shows. A host assigns its own value to translate them. */
-    val strings: PortableEmptyStateStrings = PortableEmptyStateStrings()
+    val strings: PortableEmptyStateStrings = PortableEmptyStateStrings(),
+    /**
+     * How many rows in the current filter carry no tags. The page words the chip
+     * ([PortableVaultWording.UNTAGGED]) and decides whether it is worth showing, so the host passes a
+     * count rather than a sentence — this used to be a `PortableChip(label: "Untagged", count: -1)`.
+     */
+    val untaggedCount: Int = 0
 ) {
     val labelDisplay: PortableLabelDisplay
         get() = PortableLabelDisplay.values().firstOrNull { it.name == labelDisplayName }
@@ -195,7 +201,7 @@ data class PortableVaultState(
         query: String,
         tags: List<PortableChip>,
         includeUntagged: Boolean,
-        tagRule: String,
+        tagFunctionality: String,
         cards: List<PortableCard>,
         sortLabel: String,
         toast: String,
@@ -218,7 +224,7 @@ data class PortableVaultState(
         query = query,
         tags = tags,
         includeUntagged = includeUntagged,
-        tagRule = tagRule,
+        tagFunctionality = tagFunctionality,
         cards = cards,
         sortLabel = sortLabel,
         toast = toast,
@@ -244,7 +250,7 @@ data class PortableVaultState(
         query: String,
         tags: List<PortableChip>,
         includeUntagged: Boolean,
-        tagRule: String,
+        tagFunctionality: String,
         cards: List<PortableCard>,
         sortLabel: String,
         toast: String,
@@ -265,7 +271,7 @@ data class PortableVaultState(
         query = query,
         tags = tags,
         includeUntagged = includeUntagged,
-        tagRule = tagRule,
+        tagFunctionality = tagFunctionality,
         cards = cards,
         sortLabel = sortLabel,
         toast = toast,
@@ -290,7 +296,7 @@ data class PortableVaultState(
         query: String,
         tags: List<PortableChip>,
         includeUntagged: Boolean,
-        tagRule: String,
+        tagFunctionality: String,
         cards: List<PortableCard>,
         sortLabel: String,
         toast: String,
@@ -308,7 +314,7 @@ data class PortableVaultState(
         query = query,
         tags = tags,
         includeUntagged = includeUntagged,
-        tagRule = tagRule,
+        tagFunctionality = tagFunctionality,
         cards = cards,
         sortLabel = sortLabel,
         toast = toast,
@@ -331,7 +337,7 @@ data class PortableVaultState(
         query: String,
         tags: List<PortableChip>,
         includeUntagged: Boolean,
-        tagRule: String,
+        tagFunctionality: String,
         cards: List<PortableCard>,
         sortLabel: String,
         toast: String,
@@ -342,7 +348,7 @@ data class PortableVaultState(
         query = query,
         tags = tags,
         includeUntagged = includeUntagged,
-        tagRule = tagRule,
+        tagFunctionality = tagFunctionality,
         cards = cards,
         sortLabel = sortLabel,
         toast = toast,
@@ -362,7 +368,7 @@ data class PortableVaultState(
         query: String,
         tags: List<PortableChip>,
         includeUntagged: Boolean,
-        tagRule: String,
+        tagFunctionality: String,
         cards: List<PortableCard>,
         sortLabel: String,
         toast: String,
@@ -374,7 +380,7 @@ data class PortableVaultState(
         query = query,
         tags = tags,
         includeUntagged = includeUntagged,
-        tagRule = tagRule,
+        tagFunctionality = tagFunctionality,
         cards = cards,
         sortLabel = sortLabel,
         toast = toast,
@@ -394,7 +400,7 @@ data class PortableVaultState(
         query: String,
         tags: List<PortableChip>,
         includeUntagged: Boolean,
-        tagRule: String,
+        tagFunctionality: String,
         cards: List<PortableCard>,
         sortLabel: String,
         toast: String,
@@ -408,7 +414,7 @@ data class PortableVaultState(
         query = query,
         tags = tags,
         includeUntagged = includeUntagged,
-        tagRule = tagRule,
+        tagFunctionality = tagFunctionality,
         cards = cards,
         sortLabel = sortLabel,
         toast = toast,
@@ -459,7 +465,7 @@ data class PortableVaultState(
     companion object {
         val EMPTY = PortableVaultState(
             tabs = emptyList(), query = "", tags = emptyList(), includeUntagged = false,
-            tagRule = "Any", cards = emptyList(), sortLabel = "Order", toast = ""
+            tagFunctionality = "OR", cards = emptyList(), sortLabel = "Order", toast = ""
         )
     }
 }

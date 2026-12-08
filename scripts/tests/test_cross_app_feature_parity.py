@@ -101,7 +101,11 @@ class CrossAppFeatureParityTest(unittest.TestCase):
         self.assertIn("store.importPayload(text, allowDuplicateIssuer: request.allowAdditional)", ios_backup)
 
         # Multi-tag filtering (OR / AND / SINGLE + Untagged) & Tag editing
-        self.assertIn('PortableChip(label: "Untagged"', ios_backup)
+        # The untagged chip is the page's, from a count the host supplies; the tap answers with the
+        # contract's key rather than the word, so a translated label cannot break the filter.
+        self.assertIn("untaggedCount: Int32(untaggedCount)", ios_backup)
+        self.assertIn("tagFunctionality: store.tagFunctionality.rawValue", ios_backup)
+        self.assertIn("if tag == PortableVaultWording.shared.UNTAGGED_KEY { store.toggleUntagged() }", ios_backup)
         self.assertIn('case "tagEdit":', ios_backup)
 
         # Manual reordering through the shared card actions

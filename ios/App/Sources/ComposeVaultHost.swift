@@ -249,7 +249,8 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             let seconds = PortableCodeFormat.shared.secondsRemaining(kind: kind, period: Int32(entry.period), unixSeconds: Int64(now.timeIntervalSince1970))?.intValue ?? 0
             let nonDefaultPeriod = entry.kind == .motp || entry.period != OtpTiming.shared.periodSeconds()
             let showCountdown = store.showIndividualTimeouts || nonDefaultPeriod
-            let title = entry.issuer.isEmpty ? (entry.label.isEmpty ? "Untitled entry" : entry.label) : entry.issuer
+            // The title rule, the untitled word and the concealed word are the contract's now.
+            let title = PortableVaultWording.shared.cardTitle(issuer: entry.issuer, label: entry.label)
             var metadata = kind
             if entry.kind?.isOtp == true && showCountdown && seconds > 0 { metadata += " · \(seconds)s" }
             if revealed, entry.kind == .hotp { metadata += " · counter \(entry.counter)" }
@@ -290,7 +291,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
                 index: Int32(index),
                 title: title,
                 subtitle: revealed && !entry.label.isEmpty && !entry.issuer.isEmpty ? entry.label : "",
-                concealedTitle: entry.label.isEmpty ? "Concealed" : entry.label,
+                concealedTitle: PortableVaultWording.shared.concealedTitle(label: entry.label),
                 code: PortableCodeFormat.shared.grouped(code: code ?? "", groupSize: Int32(store.tokenGroupSize)),
                 previousCode: previous,
                 metadata: metadata,
@@ -318,13 +319,9 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             PortableChip(label: tag, count: Int32(store.tagCounts(for: store.category)[tag] ?? 0),
                          selected: store.selectedTags.contains(tag))
         }
-        let untagged = PortableChip(label: "Untagged", count: -1, selected: store.includeUntagged)
-        let rule: String
-        switch store.tagFunctionality {
-        case .or: rule = "Any tag"
-        case .and: rule = "All tags"
-        case .single: rule = "One tag"
-        }
+        // The untagged chip and the tag-rule sentence are the page's: the state carries the count and
+        // the stored spelling, so the words cannot drift from the phone's and the desktop's again.
+        let untaggedCount = store.entries.filter { $0.tags.isEmpty }.count
         let totalEntries = store.entries.count
         // The sentence is the contract's (`VaultCountLabel`), the noun is this build's — the same
         // two things Android and the desktop hand to `VaultStrings.countLabel`. This host used to
@@ -344,9 +341,9 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
                 PortableChip(label: $0.title, count: Int32(store.entryCount(for: $0)), selected: $0 == store.category)
             },
             query: store.query,
-            tags: chips + [untagged],
+            tags: chips,
             includeUntagged: store.includeUntagged,
-            tagRule: rule,
+            tagFunctionality: store.tagFunctionality.rawValue,
             cards: cards,
             sortLabel: store.sortMode.title,
             toast: automaticBackup.failed ? automaticBackup.message : toast,
@@ -367,7 +364,8 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             customThumbnailSizeDp: Int32(store.thumbnailSizeDp),
             focusSearchOnStart: store.focusSearchOnStart,
             toolGroups: settingsSurfaces.toolGroups(state: settingsSnapshot(), appendDateTime: store.backupAppendDateTime),
-            strings: VaultHostWording.shared.surface.emptyState)
+            strings: VaultHostWording.shared.surface.emptyState,
+            untaggedCount: Int32(untaggedCount))
     }
 
     // MARK: - Vault actions
@@ -392,7 +390,8 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
     func toggleTag(tag: String) {
         guard active, store.isUnlocked else { return }
         noteActivity()
-        if tag == "Untagged" { store.toggleUntagged() }
+        // The page answers the untagged chip with the contract's key, never with the word it drew.
+        if tag == PortableVaultWording.shared.UNTAGGED_KEY { store.toggleUntagged() }
         else { store.toggleTag(tag) }
         refresh()
     }

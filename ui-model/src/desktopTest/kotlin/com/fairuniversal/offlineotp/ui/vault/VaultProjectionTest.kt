@@ -302,7 +302,7 @@ class VaultProjectionTest {
             query = "",
             tags = emptyList(),
             includeUntagged = false,
-            tagRule = "Any",
+            tagFunctionality = "OR",
             cards = emptyList(),
             sortLabel = "Order",
             toast = ""
