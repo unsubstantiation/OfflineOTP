@@ -80,21 +80,27 @@ Kotlin constants are `VaultProtocol.MAX_DOCUMENT_BYTES`, `FairEmailImport.MAX_BY
 `BrowserPasswordCsv.MAX_FILE_BYTES` (`VaultProtocol.kt:149`, `FairEmailImport.kt:19`). A guard over
 `ios/App/Sources` for a `1024 * 1024` literal would hold all nine.
 
-### 4. One field, two validators: the HOTP counter
+### 4. One field, three validators: the HOTP counter — **closed**
 
-The same question — "may this text become a counter?" — answered twice, differently:
+The same question — "may this text become a counter?" — was answered in three places, differently:
 
-* Android, `app/…/View/EntryActionDialogs.kt:147` — `text.isNotEmpty() && text.toLong() in 0 until Long.MAX_VALUE`.
-* Desktop, `desktop/…/control/DesktopEntryActions.kt:188` — `text.trim().toLongOrNull()?.let { it in 0L until EntryUsage.MAX_COUNTER }`.
+* Android, `app/…/View/EntryActionDialogs.kt` — `text.isNotEmpty() && text.toLong() in 0 until Long.MAX_VALUE`;
+* desktop, `desktop/…/control/DesktopEntryActions.kt:188` — `text.trim().toLongOrNull()?.let { it in 0L until EntryUsage.MAX_COUNTER }`;
+* desktop again, in the same file, `submitCounter` — `counterText.trim().toLongOrNull()` then
+  `parsed < 0L || parsed >= EntryUsage.MAX_COUNTER`.
 
-The desktop trims surrounding whitespace, Android does not, so `" 42"` is rejected on the phone and
-accepted on the desktop; and both re-derive a bound that `shared-domain/…/domain/CounterAdvance.kt:7`
-already states (`MAX_COUNTER`).
+This audit found the first two; writing the fix found the third, which is the one that could *drop a
+value the dialog had just accepted*: `isValidCounter` refused `MAX_COUNTER` and so did `submitCounter`,
+while the phone's dialog accepted it and then let the entry model refuse it after the sheet closed.
 
-Why it does not need to differ: it is a value rule, not a platform capability.
-
-The shared move: one validator beside `CounterAdvance.MAX_COUNTER`; both hosts call it. Guard: a unit
-test over the accepted forms, and a text guard that neither host holds a `toLong` counter check.
+Closed by `CounterAdvance.isValidText` / `CounterAdvance.isValidValue`
+(`shared-domain/…/domain/CounterAdvance.kt`): trim, digits only, `0..MAX_COUNTER` — where
+`MAX_COUNTER` is accepted because it is the value a chip stops at, and `next` refusing to advance
+from it is what stopping means. Both hosts now ask that one function; the characters are checked
+before the number because `String.toLongOrNull` follows the platform's number grammar, so a rule
+that leaned on it alone would read Arabic-Indic digits on the JVM and refuse them on Kotlin/Native.
+Guarded by `scripts/tests/test_counter_input.py` (no host re-states the range) and by
+`CounterAdvanceTextTest` plus a sandbox check.
 
 ### 5. The shared UI still spells its spacing as numbers
 

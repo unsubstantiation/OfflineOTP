@@ -1338,6 +1338,24 @@ fun main() {
         }
     }
 
+    check("one counter-text rule for the phone and the desktop") {
+        // `CounterAdvance.isValidText` is the only copy of this rule. Both hosts used to ask their
+        // own questions and disagreed about `" 42"`; the desktop is covered by its own test run, and
+        // the sandbox can only reach the phone's side of the same function.
+        val counter = com.fairuniversal.offlineotp.domain.CounterAdvance
+        for (text in listOf("0", "1", "42", " 42", "42 ", "\t7\n", counter.MAX_COUNTER.toString())) {
+            expect(counter.isValidText(text), { "rejected valid counter text \"$text\"" })
+        }
+        for (text in listOf("", " ", "-1", "+5", "abc", "4.2", "0x10", "\u0661\u0662",
+                "9223372036854775808", Long.MAX_VALUE.toString())) {
+            expect(!counter.isValidText(text), { "accepted invalid counter text \"$text\"" })
+        }
+        expect(com.fairuniversal.offlineotp.View.EntryActionDialogs.isValidCounter(" 42"),
+                { "the Android dialog refuses a counter the shared rule accepts" })
+        expect(!com.fairuniversal.offlineotp.View.EntryActionDialogs.isValidCounter("+5"),
+                { "the Android dialog kept a rule of its own" })
+    }
+
     check("TOTP/HOTP agree with an independent HMAC implementation") {
         val algorithms = mapOf(
                 TokenCalculator.HashAlgorithm.SHA1 to "SHA1",
