@@ -241,6 +241,24 @@ Two things that look like candidates and are not:
 * Finding 2's numbers move with any host edit; they are a snapshot at `5aff4ad`, and the first step
   (the 36 verbatim duplicates) is the part a guard can hold still.
 
+## Status after the first fixes — 2026-11-20
+
+Findings 3, 4 and 5 are implemented on the branch that follows this page, and finding 2's first step
+is implemented with a shrinking list. Finding 1 is untouched.
+
+| Finding | What changed | What holds it |
+| --- | --- | --- |
+| 5 | `OtpTiming` in `:shared-domain` states the 30 s step, the 10 s mOTP step and the 8 s warning window; the six Kotlin sites and the iPhone's four literals read it, `:ui-contract` gains a `:shared-domain` edge, and the contract's card stopped using its own 5 s window | `scripts/tests/test_otp_timing.py`, `OtpTimingTest` |
+| 3 | `PortableVaultWording` states the tag rule, the untagged chip, the count format and the two card stand-ins; `PortableVaultState` carries `tagFunctionality` and `untaggedCount` instead of a sentence; the page words them | `scripts/tests/test_portable_vault_words.py`, `PortableVaultWordingTest` |
+| 4 | The intent is `EntryTextPolicy`'s documentation (accents and case never reorder; the device's language decides where a letter sorts); `TextCollation.primary()` is the one JVM collator, the iPhone compares with `Locale.current`, and the suite asserts what ships instead of `Locale.ROOT` | `scripts/tests/test_entry_collation.py` |
+| 2, first step | Six sentences the catalogue already named are read from it on the phone — the four email messages and the two copy-picker titles — and the restore confirmation's title comes from `AndroidBackupDialogStrings`. The 26 remaining (file, sentence) pairs are listed as a budget that may only shrink | `scripts/tests/test_host_sentence_duplicates.py` |
+| 1 | Not started | — |
+
+The remainder of finding 2 is unchanged in kind and smaller in number: 22 distinct sentences a host
+still types that a shared value also states, plus the 66 near-misses that need a decision each. The
+26 pairs left are in six files; five of the six are Swift, where no gate here can compile the edit,
+which is why this pass moved the Kotlin half and recorded the rest rather than guessing.
+
 ## Suggested order
 
 1. **Finding 2, first step** — forbid the 36 verbatim duplicates with one Python check and delete the

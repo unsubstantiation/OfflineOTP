@@ -112,8 +112,10 @@ class NoLiteralSurvivesTest(unittest.TestCase):
         hosts = HOST_VIEWS.read_text(encoding="utf-8")
         self.assertIn("class EncryptedExportComposeView(", hosts)
         activity = (ACTIVITIES / "BackupActivity.kt").read_text(encoding="utf-8")
-        self.assertEqual(2, activity.count("AndroidBackupDialogStrings.of(this)"),
-                         "both the restore and the export prompt must resolve the wording")
+        # Three now: the restore confirmation's title resolves the value too, instead of typing the
+        # same sentence the restore editor shows.
+        self.assertEqual(3, activity.count("AndroidBackupDialogStrings.of(this)"),
+                         "the restore, the restore confirmation and the export prompt must resolve the wording")
         self.assertIn("strings = AndroidBackupDialogStrings.of(this),", activity)
 
     def test_the_first_run_restore_has_no_visible_literal(self):
