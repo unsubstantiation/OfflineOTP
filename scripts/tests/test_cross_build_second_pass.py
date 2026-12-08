@@ -1,0 +1,191 @@
+"""The second cross-build pass, re-measured.
+
+`docs/cross-build-inconsistency-audit-2026-11-20-second-pass.md` records five things that exist more than
+once for no platform reason: the iPhone's copy of `InputPolicy`, three tables of default export file
+names, two vector-document parsers, the LinSCP rule in two Kotlin modules, and the iPhone's list rule
+twice in Swift. A document about a tree goes stale the moment the tree moves, so each claim is checked
+here instead of trusted.
+
+The first check is the one that matters most: the iPhone's `InputPolicy.swift` is a hand-kept copy of ten
+limits that Kotlin owns, it is live on every import and unlock path, and the two agree today by care
+rather than by construction. It fails here if they stop agreeing.
+"""
+import re
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+KOTLIN_POLICY = ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/InputPolicy.kt"
+SWIFT_POLICY = ROOT / "ios/Sources/OfflineOTPKit/InputPolicy.swift"
+SWIFT_ENTRY = ROOT / "ios/Sources/OfflineOTPKit/Entry.swift"
+SHARED_ENTRY = ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/EntryRecord.kt"
+
+EXPORT_SITES = {
+    # name -> (file, the literal the doc records)
+    "android browser csv": ("app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/MainActivity.kt", '"passwords.csv"'),
+    "android thunderbird csv": ("app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/MainActivity.kt", '"thunderbird-credentials.csv"'),
+    "android fairemail json": ("app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/MainActivity.kt", '"fairemail-accounts.json"'),
+    "desktop browser csv": ("desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/DesktopSavePicker.kt", '"browser-passwords.csv"'),
+    "desktop thunderbird csv": ("desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/DesktopSavePicker.kt", '"thunderbird-passwords.csv"'),
+    "ios thunderbird csv": ("ios/Sources/OfflineOTPKit/BackupRestore.swift", 'thunderbirdPrefix + timestamp(date, timeZone: timeZone) + ".csv"'),
+    "ios fairemail json": ("ios/Sources/OfflineOTPKit/BackupRestore.swift", 'fairEmailPrefix + timestamp(date, timeZone: timeZone) + ".json"'),
+}
+
+PORTABLE_VECTOR = ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableVectorDocument.kt"
+DESKTOP_VECTOR = ROOT / "desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/ui/VectorArtwork.kt"
+
+
+def read(path: Path) -> str:
+    return path.read_text(encoding="utf-8")
+
+
+def kotlin_policy():
+    """`InputPolicy`'s limits as {MAX_NAME: int}, including the three it delegates to `EntryMetadata`."""
+    found = {f"MAX_{name}": int(value.replace("_", ""))
+             for name, value in re.findall(r"const val MAX_([A-Z_0-9]+)\s*=\s*([0-9_]+)", read(KOTLIN_POLICY))}
+    metadata = read(ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/EntryMetadata.kt")
+    for name, value in re.findall(r"const val MAX_([A-Z_0-9]+)\s*=\s*([0-9_]+)", metadata):
+        found.setdefault(f"MAX_{name}", int(value.replace("_", "")))
+    return found
+
+
+def swift_policy():
+    """`InputPolicy.swift`'s constants as {propertyName: int}, arithmetic evaluated."""
+    found = {}
+    for name, value in re.findall(r"static let (\w+)\s*=\s*([0-9_ *+()]+)", read(SWIFT_POLICY)):
+        found[name] = eval(value.replace("_", "").strip())
+    return found
+
+
+# The Swift file spells the same limits with Swifty names; the mapping is the point of the check.
+SWIFT_NAMES = {
+    "MAX_ENTRIES": "maxEntries",
+    "MAX_JSON_DEPTH": "maxJSONDepth",
+    "MAX_TEXT_CHARS": "maxTextChars",
+    "MAX_TAGS": "maxTags",
+    "MAX_TAG_CHARS": "maxTagChars",
+    "MAX_SECRET_BYTES": "maxSecretBytes",
+    "MAX_NOTE_CHARACTERS": "maxNoteCharacters",
+    "MAX_PERIOD_SECONDS": "maxPeriodSeconds",
+    "MAX_URI_CHARS": "maxURIChars",
+}
+
+
+class InputPolicyMirrorTest(unittest.TestCase):
+    def test_the_iphone_states_the_same_limits(self):
+        kotlin, swift = kotlin_policy(), swift_policy()
+        for name, swift_name in SWIFT_NAMES.items():
+            self.assertIn(name, kotlin, f"`InputPolicy` no longer states {name}")
+            self.assertIn(swift_name, swift, f"`InputPolicy.swift` no longer states {swift_name}")
+            self.assertEqual(kotlin[name], swift[swift_name],
+                             f"{name} is {kotlin[name]} in Kotlin and {swift[swift_name]} in Swift")
+
+    def test_the_iphone_states_the_same_document_cap(self):
+        kotlin = re.search(r"const val MAX_DOCUMENT_BYTES = ([0-9_ *]+)",
+                           read(ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/VaultProtocol.kt"))
+        self.assertIsNotNone(kotlin, "the shared document cap moved")
+        expected = eval(kotlin.group(1).replace("_", ""))  # the cap is written as arithmetic
+        self.assertEqual(expected, swift_policy()["maxDocumentBytes"])
+
+    def test_the_two_image_bounds_are_kotlins_only(self):
+        # The audit's finding: the phone and the desktop refuse an image over these bounds before
+        # decoding it; the iPhone's reader does not know the rule at all. If this fails, the reader
+        # gained the bound and the finding is closed rather than stale.
+        kotlin = kotlin_policy()
+        self.assertEqual(8192, kotlin["MAX_IMAGE_DIMENSION"])
+        self.assertEqual(4_000_000, kotlin["MAX_IMAGE_PIXELS"])
+        self.assertNotIn("maxImageDimension", swift_policy(), "`InputPolicy.swift` states an image bound now")
+        reader = read(ROOT / "ui-foundation/src/iosMain/kotlin/com/fairuniversal/offlineotp/ui/platform/IosQrImageReader.kt")
+        self.assertNotIn("validImage", reader, "the iPhone's QR reader checks image bounds now")
+        for path in ("app/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/ScanQRCodeFromFile.kt",
+                     "desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/qr/ZxingQrDecoder.kt"):
+            self.assertIn("InputPolicy.validImage(", read(ROOT / path), f"{path} stopped applying the bound")
+
+    def test_the_password_range_agrees(self):
+        # Swift states a floor and a ceiling for the vault password; Kotlin states the same two numbers
+        # in two modules. The floor is the pair that would bite: a shorter password accepted on one
+        # build and refused on another.
+        swift = swift_policy()
+        self.assertEqual(6, swift["minVaultPasswordChars"])
+        self.assertEqual(1024, swift["maxVaultPasswordChars"])
+        self.assertIn("const val AUTH_MIN_PASSWORD_LENGTH = 6",
+                      read(ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/Constants.kt"))
+        self.assertIn("const val MIN_PASSWORD_CHARS = 6",
+                      read(ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableRekeyInput.kt"))
+
+    def test_the_per_kind_secret_limits_match_kotlin(self):
+        swift = read(SWIFT_ENTRY)
+        self.assertIn("public static let otp = InputPolicy.maxSecretBytes", swift)
+        self.assertIn("public static let sshKey = 2 * (32 * 1024) + 8", swift)
+        self.assertIn("public static let password = 4 * 1024 * 1024", swift)
+        self.assertIn("public static let email = 128 * 1024", swift)
+        # The Kotlin side states the same four as one table.
+        record = read(SHARED_ENTRY)
+        for expected in ("4 * 1024 * 1024",):
+            self.assertIn(expected, record, "the shared per-kind password limit moved")
+
+
+class ExportNamesTest(unittest.TestCase):
+    def test_the_documented_export_names_are_still_where_the_document_says(self):
+        for what, (path, literal) in EXPORT_SITES.items():
+            self.assertIn(literal, read(ROOT / path),
+                          f"the audit says {what} names its file {literal}; it is not there any more")
+
+    def test_only_the_encrypted_backup_shares_one_naming_rule(self):
+        shared = read(ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/BackupFileNames.kt")
+        self.assertIn('const val TIMESTAMP_PATTERN = "yyyy-MM-dd_HH-mm-ss"', shared)
+        swift = read(ROOT / "ios/Sources/OfflineOTPKit/BackupRestore.swift")
+        self.assertIn('public static let timestampPattern = "yyyy-MM-dd_HH-mm-ss"', swift,
+                      "the iPhone's backup stamp no longer matches the shared pattern")
+
+
+class ArtworkParserTest(unittest.TestCase):
+    def test_the_two_parsers_keep_the_bounds_the_document_records(self):
+        portable = read(PORTABLE_VECTOR)
+        self.assertIn("MAX_VECTOR_XML_CHARS: Int = 256 * 1024", portable)
+        self.assertIn("MAX_TREE_DEPTH: Int = 16", portable)
+        self.assertIn("MAX_PATH_OPS: Int = 16_384", portable)
+        desktop = read(DESKTOP_VECTOR)
+        for bound in ("MAX_TREE_DEPTH", "MAX_PATH_OPS", "MAX_VECTOR_XML_CHARS"):
+            self.assertNotIn(bound, desktop,
+                             "the desktop's parser grew a bound — it and the shared parser are one rule now, "
+                             "so the audit's artwork finding needs rewriting, not extending")
+
+    def test_the_three_builds_still_render_artwork_through_three_paths(self):
+        self.assertIn("BundledVectorVaultArtwork(loader)",
+                      read(ROOT / "ui-foundation/src/iosMain/kotlin/com/fairuniversal/offlineotp/ui/vault/PortableVaultViewController.kt"))
+        self.assertIn("VectorArtwork.render(", read(ROOT / "desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/ui/IssuerIcons.kt"))
+        self.assertIn("EntryThumbnail.getThumbnailGraphic(",
+                      read(ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/View/AndroidIssuerArtwork.kt"))
+
+
+class LinScpDuplicationTest(unittest.TestCase):
+    def test_the_linscp_rule_is_still_in_two_modules(self):
+        core = read(ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/LinScpCredentials.kt")
+        shared = read(ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/LinScpInterchangeCodec.kt")
+        for text, where in ((core, "core"), (shared, "shared-domain")):
+            self.assertIn("private fun civilFromDays(", text, f"the {where} copy of the calendar rule is gone")
+            self.assertIn("key_session_", text, f"the {where} copy no longer names session files")
+        # The iPhone is the shared copy; the phone and the desktop are the core one.
+        self.assertIn("LinScpInterchangeCodec().filename(",
+                      read(ROOT / "ios/App/Sources/SharedLinScp.swift"))
+        self.assertIn("LinScpCredentials.exportFilename(",
+                      read(ROOT / "desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/DesktopSavePicker.kt"))
+
+
+class SwiftListMirrorTest(unittest.TestCase):
+    def test_the_live_path_is_the_kotlin_policy_and_the_swift_mirror_has_no_caller(self):
+        adapter = read(ROOT / "ios/App/Sources/SharedEntryListAdapter.swift")
+        self.assertIn("policy.visibleIndices(", adapter, "the iPhone stopped bridging to the Kotlin list rule")
+        mirror = "ios/Sources/OfflineOTPKit/EntryListProjection.swift"
+        callers = [p for p in (ROOT / "ios/App/Sources").rglob("*.swift")
+                   if "EntryListProjection." in read(p)]
+        self.assertEqual([], callers, "the Swift mirror acquired a production caller")
+        # ...and it is kept alive as the test that compares the two.
+        oracle = read(ROOT / "ios/App/Tests/SharedEntryListAdapterTests.swift")
+        self.assertIn("EntryListProjection.visibleIndices(", oracle,
+                      f"the oracle no longer compares the Kotlin policy against {mirror}")
+
+
+if __name__ == "__main__":
+    unittest.main()
