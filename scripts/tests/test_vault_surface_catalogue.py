@@ -171,6 +171,102 @@ class HostsMatchTheInventoryTest(unittest.TestCase):
 
 
 
+# The shared settings rows Android still does not draw, and the reason it does not. The desktop's
+# settings page draws thirteen rows; the phone draws ten of the same features under the same keys after
+# adopting the vault and preferences sections. What is left is a row per reason, not a row per accident —
+# a new one fails `test_the_phone_draws_every_shared_settings_row_or_states_the_gap` until it is either
+# drawn or written down here.
+SETTINGS_GAPS = {
+    "CHANGE_PASSWORD":
+        "the phone changes the vault password from its Authentication dialog, which is one row "
+        "(`authentication`) that also carries the biometric and encryption choices.",
+    "HIDE_ISSUER":
+        "the phone has no hide-issuer dialog of its own: the switch is in the card-layout dialog it "
+        "opens from the vault section, so a row for it would open the same window twice.",
+    "ABOUT":
+        "the phone draws About as a page over the vault, from the vault screen's top bar; "
+        "SettingsActivity is a separate activity with no route into that frame.",
+}
+
+
+def features_to_shared():
+    """`FEATURES`: the desktop's tool key to the key the shared pages use for the same feature."""
+    return dict(re.findall(r'"([A-Z_]+)" to "(\w+)"', CATALOGUE.read_text(encoding="utf-8")))
+
+
+def page_body_sections(name):
+    """The section constants one `VaultPageBody` entry draws, in order."""
+    body = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/"
+            "VaultPageBody.kt").read_text(encoding="utf-8")
+    entry = body.split("    %s(" % name, 1)[1].split("\n    ),", 1)[0]
+    return re.findall(r"VaultSurfaceCatalogue\.([A-Z_]+)", entry)
+
+
+class ThePhoneDrawsTheSharedSettingsRowsTest(unittest.TestCase):
+    """
+    The same settings, in the same sections, under the same keys, on both builds.
+
+    Android's settings page built its own rows for card layout, the search fields, the storage location
+    and the two preferences transfers (as `display`, `search`, `storage`, `exportPreferences`,
+    `importPreferences`) while every other build drew the shared ones — so one setting lived in the
+    appearance section here, the vault section there, and the two pages could not be compared at all.
+    They are the shared rows now. This guard keeps the mapping closed in both directions: every row the
+    desktop's settings page draws is drawn by the phone too, or is a recorded gap.
+    """
+
+    def setUp(self):
+        self.rows = catalogue_rows()
+        self.features = features_to_shared()
+        self.android = {key for key, page, _, hosts in self.rows
+                        if page == "SETTINGS" and "ANDROID" in hosts_of(hosts)}
+
+    def test_the_phone_draws_every_shared_settings_row_or_states_the_gap(self):
+        desktop_sections = page_body_sections("SETTINGS_DESKTOP")
+        self.assertGreaterEqual(len(desktop_sections), 4, "the desktop page states no sections")
+        # The desktop's about section also holds the two navigation rows (`SETTINGS`, `BACKUPS`), which
+        # open a page rather than draw a setting; a page never draws a way into itself.
+        navigation = {"SETTINGS", "BACKUPS"}
+        shared_rows = [key for key, page, section, hosts in self.rows
+                       if page == "TOOLS" and section in desktop_sections
+                       and "DESKTOP" in hosts_of(hosts) and key not in navigation]
+        self.assertGreaterEqual(len(shared_rows), 12, "the desktop page census is blind")
+        missing = set()
+        for key in shared_rows:
+            shared = self.features.get(key)
+            if shared is None:
+                missing.add(key)
+            elif shared not in self.android:
+                missing.add(key)
+        self.assertEqual(set(SETTINGS_GAPS), missing,
+                         "a shared settings row is neither drawn on the phone nor a recorded gap")
+
+    def test_a_gap_records_which_row_it_is_and_why(self):
+        for key, reason in SETTINGS_GAPS.items():
+            self.assertGreater(len(reason.split()), 8, "%s: the reason records nothing" % key)
+            self.assertNotIn(self.features.get(key), self.android,
+                             "%s is recorded as a gap and drawn anyway" % key)
+
+    def test_the_phone_and_the_desktop_share_the_vault_and_preferences_sections(self):
+        shared = {"VAULT", "PREFERENCES"}
+        for name in ("SETTINGS_ANDROID", "SETTINGS_DESKTOP"):
+            drawn = set(page_body_sections(name))
+            self.assertTrue(shared <= drawn, "%s does not draw the shared sections" % name)
+        # And the phone's copies of those rows are the shared keys, not keys of its own.
+        vault = {key for key, page, section, hosts in self.rows
+                 if page == "SETTINGS" and section == "VAULT" and "ANDROID" in hosts_of(hosts)}
+        self.assertEqual({"cardLayout", "searchIncludes", "storageLocation"}, vault)
+        preferences = {key for key, page, section, hosts in self.rows
+                       if page == "SETTINGS" and section == "PREFERENCES" and "ANDROID" in hosts_of(hosts)}
+        self.assertEqual({"prefsExport", "prefsImport"}, preferences)
+
+    def test_no_row_is_one_feature_under_two_keys(self):
+        # The five keys the phone used to draw beside the shared ones are gone from the inventory.
+        retired = {"display", "search", "storage", "exportPreferences", "importPreferences"}
+        keys = {key for key, _, _, _ in self.rows}
+        self.assertEqual(set(), retired & keys, "a retired duplicate key is back in the inventory")
+        self.assertEqual(set(), retired & self.android)
+
+
 class SameOrderOnEveryBuildTest(unittest.TestCase):
     """
     The same page, in the same order and under the same headings, whichever build draws it.

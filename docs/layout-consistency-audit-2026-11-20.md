@@ -1262,14 +1262,49 @@ Written after F29–F32. Every row below is a place where two builds draw the sa
 
 | Surface | Difference today | The shared move | Verification |
 | --- | --- | --- | --- |
-| Settings page | Android draws its own five sections (SECURITY, HARDWARE, APPEARANCE, BACKUP_POLICY, SPECIAL) from `SettingsActivity`'s list; desktop and iOS draw SECURITY, VAULT, HARDWARE, PREFERENCES, ABOUT from the contract | one page body for Android too: `SETTINGS_ANDROID` gains VAULT (display/hide-issuer/card-layout/search) and PREFERENCES, and `SettingsActivity`'s items lose their own grouping | Android host: `SettingsActivity` items + `dispatchSettingsOverviewAction` (device to verify) |
+| ~~Settings page~~ | **closed — see "the phone's settings page is the shared page's sections first" below** | `SETTINGS_ANDROID` draws SECURITY, VAULT, HARDWARE, APPEARANCE, BACKUP_POLICY, PREFERENCES, SPECIAL; the five shared rows moved to the shared keys | contract tests + `test_vault_surface_catalogue.py`; a device confirms the sections render in that order |
 | Backups page | Android draws BACKUP only (backup/restore); desktop and iOS draw BACKUP, TRANSFER, EMAIL_CLIENTS, LINKS | `BACKUPS_ANDROID` states the same four sections, `BackupActivity` adopts the rows whose handlers exist (`automaticBackup`, `backupTimestamp` are already wired in `MainActivity`), the rest stay Android-only until the flow moves | `BackupActivity` (866 lines, SAF + restore handshake) — device to verify |
 | Page frame | Android starts an activity per page; desktop and iOS swap the page inside the one frame (`SharedPageNavigation`) | one vault frame on Android: the pages become overlays in `MainActivity`, the four activities retire | device only — back stack, insets, session guards |
 | Count label on iOS | iOS composes the same sentence in Swift (`ComposeVaultHost.swift`) | call the Kotlin rule once `ui-model` is reachable from the framework, or move the rule into `ui-contract` with the words supplied by the host | `kotlin-native` to verify the Swift call |
+
+### The phone's settings page is the shared page's sections first (2026-12-07)
+
+The settings page was the last place where the *same* feature had two layouts, and the difference was
+not in the frame — both builds had drawn `SharedSurfacePage` for a while. It was in the rows. Card
+layout, the search fields, the storage location and the two preferences transfers were rows of the
+phone's own, under keys of the phone's own (`display`, `search`, `storage`, `exportPreferences`,
+`importPreferences`), in different sections: card layout under **appearance**, storage under **backup**.
+Every other build drew the shared rows — `cardLayout`, `searchIncludes`, `storageLocation`, `prefsExport`,
+`prefsImport` — under **vault** and **preferences**. So the two pages held the same five settings at
+different heights under different headings, each internally consistent, and no guard could see it because
+the inventory had a row for each build rather than one row for the feature.
+
+What changed:
+
+* `VaultSurfaceCatalogue` gives those five rows `MOBILE` (Android and iOS) instead of iOS alone, and the
+  phone's five duplicates are deleted from the inventory.
+* `SETTINGS_ANDROID` draws the shared sections in the shared order — security, vault, hardware — then the
+  phone's own appearance and backup-policy sections, then preferences, then special. The shared five keep
+  their relative order on both builds, which is what `thePhoneDrawsTheSharedSectionsInTheSharedOrder`
+  asserts.
+* `SettingsActivity`'s items and its dispatch answer the shared keys, and `AndroidSectionTitles` gained
+  the two headings the phone did not have (`Vault`, `Preferences`; new base-catalogue names, translated
+  like the rest of the roster).
+
+Three shared rows are still not on the phone, and each is a fact about the build rather than an omission:
+`CHANGE_PASSWORD` (the phone changes it from its Authentication dialog, which is one row), `HIDE_ISSUER`
+(the switch lives inside the card-layout dialog, so a row would open the same window twice) and `ABOUT`
+(the phone draws About as a page *over* the vault from the vault screen's top bar, and `SettingsActivity`
+is a separate activity with no route into that frame). `test_vault_surface_catalogue.py` holds the gap
+table to those three and fails on a fourth — it compares the desktop's thirteen settings rows, through
+`VaultSurfaceCatalogue.FEATURES`, to the phone's page, and reads every gap's reason.
+
+Nothing about the phone's own sections changed: appearance, backup policy and special keep every row
+they had, which is the "as many features as possible" half of the same move.
 
 **Closed since the table was written:** the second composition root. Both vault screens fill
 `SharedVaultScreenRoot` and neither decides which header regions exist (F8 above) — the Kotlin part
 needed no device, and what an iPhone build would add is only confirmation that the two flags it sets
 render as the sheet it drew before.
 
-Nothing here is blocked on a decision — the ordering is the decision. The two device rows come first because they are the only places left where the *same* feature has two layouts; the Kotlin rows are cleanup that removes duplication without changing what anyone sees.
+Nothing here is blocked on a decision — the ordering is the decision. Of the two device rows, the backups page landed in a previous slice and the settings page landed in the one above; the page frame — one activity per page on Android versus one frame that swaps pages elsewhere — is the last place where the *same* feature still has two layouts, and it is the one that cannot be verified without a device.

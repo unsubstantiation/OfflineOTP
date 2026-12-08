@@ -27,6 +27,11 @@
     <string name="settings_category_title_security">Security</string>
     <string name="settings_category_title_ui">User interface</string>
     <string name="settings_category_title_backup">Backup</string>
+    <!-- The two sections the phone's settings page gained when it adopted the shared rows: the
+         vault rows (card layout, search fields, storage location) and the preferences transfers, both
+         under the heading every other build gives them. -->
+    <string name="settings_category_title_vault">Vault</string>
+    <string name="settings_category_title_preferences">Preferences</string>
     <!-- The backups page's own section headings, after the "Backup" category above: the sections are
          `VaultPageBody.BACKUPS_ANDROID`'s, these are only their words. The shared page carries the
          same three headings in `VaultSettingsStrings` (otherFormatsSection, emailClientsSection,

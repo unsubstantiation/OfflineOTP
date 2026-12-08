@@ -298,13 +298,17 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
         items["theme"] = PortableToolItem("theme", getString(R.string.settings_title_theme),
             enabled = Build.VERSION.SDK_INT < Build.VERSION_CODES.Q ||
                 s.currentAppearanceValue(this, AppearancePreference.THEME_MODE) != "auto")
-        items["display"] = PortableToolItem("display", getString(R.string.settings_title_card_layout),
+        // The shared keys, not this page's own: `cardLayout`, `searchIncludes` and `storageLocation` are
+        // the rows every other build draws, so the setting sits in the same section under the same name
+        // here, on the desktop and on the iPhone. These were `display`, `search` and `storage`.
+        items["cardLayout"] = PortableToolItem("cardLayout", getString(R.string.settings_title_card_layout),
             value = display.layout.name)
         items["vaultBehavior"] = PortableToolItem("vaultBehavior", getString(R.string.settings_title_vault_behavior))
         items["tagBehavior"] = PortableToolItem("tagBehavior", getString(R.string.settings_title_tag_functionality))
         items["singleTap"] = PortableToolItem("singleTap", getString(R.string.settings_title_tap_single))
         items["doubleTap"] = PortableToolItem("doubleTap", getString(R.string.settings_title_tap_double))
-        items["search"] = PortableToolItem("search", getString(R.string.settings_title_search_includes),
+        items["searchIncludes"] = PortableToolItem("searchIncludes",
+            getString(R.string.settings_title_search_includes),
             value = s.getSearchValues().joinToString { it.name.lowercase(Locale.ROOT) })
         items["backupBroadcasts"] = PortableToolItem("backupBroadcasts", getString(R.string.settings_title_backup_broadcasts))
         items["separateBackupPassword"] = PortableToolItem("separateBackupPassword",
@@ -316,9 +320,12 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
         items["backupFiles"] = PortableToolItem("backupFiles", getString(R.string.settings_title_backup_files))
         items["backupRetention"] = PortableToolItem("backupRetention", getString(R.string.settings_title_auto_backup_keep))
         items["backupFolder"] = PortableToolItem("backupFolder", getString(R.string.settings_title_backup_location))
-        items["storage"] = PortableToolItem("storage", getString(R.string.settings_title_storage_location))
-        items["exportPreferences"] = PortableToolItem("exportPreferences", getString(R.string.settings_title_preferences_export))
-        items["importPreferences"] = PortableToolItem("importPreferences", getString(R.string.settings_title_preferences_import))
+        items["storageLocation"] = PortableToolItem("storageLocation",
+            getString(R.string.settings_title_storage_location))
+        items["prefsExport"] = PortableToolItem("prefsExport",
+            getString(R.string.settings_title_preferences_export))
+        items["prefsImport"] = PortableToolItem("prefsImport",
+            getString(R.string.settings_title_preferences_import))
         // The same four commands the tools bar offers, on the page the other builds call settings.
         // They open `HardwareKeyActivity` on the action it already answers; nothing about the key
         // protocol, the PIN or the account list moves into this activity.
@@ -364,8 +371,8 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
             "screenPrivacy" -> showSharedScreenPrivacy()
             "inputProtection" -> showSharedInputProtection()
             "revealTimeout" -> showSharedRevealTimeout()
-            "display" -> showSharedCardDisplay()
-            "search" -> showSharedSearchFields()
+            "cardLayout" -> showSharedCardDisplay()
+            "searchIncludes" -> showSharedSearchFields()
             "singleTap" -> showSharedTapAction(false)
             "doubleTap" -> showSharedTapAction(true)
             "autoLock" -> showSharedAutoLock()
@@ -388,9 +395,9 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
             "backupFiles" -> showSharedBackupFiles()
             "backupRetention" -> showSharedBackupRetention()
             "backupFolder" -> requestBackupAccess()
-            "storage" -> showStorageLocation()
-            "exportPreferences" -> confirmPreferencesExport()
-            "importPreferences" -> requestPreferencesImport()
+            "storageLocation" -> showStorageLocation()
+            "prefsExport" -> confirmPreferencesExport()
+            "prefsImport" -> requestPreferencesImport()
 
         }
     }
