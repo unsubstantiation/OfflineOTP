@@ -24,7 +24,9 @@ concurrency:
 jobs:
   kotlin-native:
     runs-on: macos-26
-    timeout-minutes: 90
+    # The bounded steps below add up to more than ninety minutes; the job has to outlast them or a
+    # slow-but-successful run dies after every step passed.
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -52,7 +54,9 @@ jobs:
           xcrun --sdk iphoneos --show-sdk-version | tee -a reports/kotlin-native-ios/environment.txt
 
       - name: Test shared Kotlin and compile device and simulator frameworks
-        timeout-minutes: 50
+        # Same bound as the iOS build's framework step: this one also links both Release slices, and
+        # two workflows that run one expensive build should not disagree about how long it may take.
+        timeout-minutes: 60
         shell: bash
         run: |
           set -euo pipefail
