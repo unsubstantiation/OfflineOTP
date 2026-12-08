@@ -1,6 +1,7 @@
 package com.fairuniversal.offlineotp.desktop.compose
 
 import com.fairuniversal.offlineotp.Utilities.BackupFileNames
+import com.fairuniversal.offlineotp.domain.ExportFileNames
 import java.awt.Dialog
 import java.awt.FileDialog
 import java.awt.Window
@@ -24,7 +25,7 @@ internal object DesktopSavePicker {
         val parent = Dialog(owner)
         val picker = FileDialog(parent, "Export plaintext browser passwords", FileDialog.SAVE)
         return try {
-            picker.file = "browser-passwords.csv"
+            picker.file = ExportFileNames.BROWSER_PASSWORDS
             picker.isVisible = true
             val name = picker.file ?: return null
             File(picker.directory, name)
@@ -35,7 +36,7 @@ internal object DesktopSavePicker {
         val parent = Dialog(owner)
         val picker = FileDialog(parent, "Export plaintext FairEmail accounts", FileDialog.SAVE)
         return try {
-            picker.file = "fairemail-accounts.json"
+            picker.file = ExportFileNames.FAIR_EMAIL_ACCOUNTS
             picker.isVisible = true
             val name = picker.file ?: return null
             File(picker.directory, name)
@@ -56,7 +57,7 @@ internal object DesktopSavePicker {
         val parent = Dialog(owner)
         val picker = FileDialog(parent, "Export plaintext Thunderbird CSV", FileDialog.SAVE)
         return try {
-            picker.file = "thunderbird-passwords.csv"
+            picker.file = ExportFileNames.THUNDERBIRD_CREDENTIALS
             picker.isVisible = true
             val name = picker.file ?: return null
             File(picker.directory, name)
@@ -147,7 +148,7 @@ internal object DesktopSavePicker {
         val parent = Dialog(owner)
         val picker = FileDialog(parent, "Export portable preferences (choose a new filename)", FileDialog.SAVE)
         return try {
-            picker.file = "offlineotp-preferences.json"
+            picker.file = ExportFileNames.PREFERENCES
             picker.isVisible = true
             val name = picker.file ?: return null
             File(picker.directory, name)

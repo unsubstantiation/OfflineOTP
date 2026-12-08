@@ -172,7 +172,8 @@ class BrowserPasswordExportTest(unittest.TestCase):
         self.assertIn('"password" -> if (password.isNotEmpty()) values[i] = password', codec)
         view = details
         self.assertIn("case\"csvExport\":", view.replace(" ", ""))
-        self.assertIn("onExport(csv.data, \"passwords.csv\")", view)
+        # The name is the shared table's, not a literal typed at the call site.
+        self.assertIn("onExport(csv.data, ExportFileNames.browserPasswords)", view)
         self.assertIn("SharedPasswordEntryAdapter.supportsCommonEdit(entry)", view)
         self.assertIn('PortableRow("csvExport", text.csvExport)', (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultSettingsSurfaces.kt').read_text())
         self.assertIn("public func exportBrowserPasswordsCsv()", read(IOS_APP / "VaultStore.swift"))

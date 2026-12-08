@@ -1352,6 +1352,11 @@ class PortableBackupExportRequest internal constructor(password: String, generat
 /** Only whitelisted settings and selection identifiers enter this request, not arbitrary drafts. */
 class PortablePreferenceRequest internal constructor(val operation: String, val values: Map<String, String>,
     val selection: List<String>, val rememberNotice: Boolean, generation: Long) : PortableSubmitRequest(operation, generation) {
+    /**
+     * The name the settings export is saved under. A mirror of `ExportFileNames.PREFERENCES` in
+     * `:shared-domain`: this module states no engine dependency, so the string is repeated here rather
+     * than imported, and `scripts/tests/test_cross_build_second_pass.py` fails if the two disagree.
+     */
     val exportFilename: String get() = "offlineotp-preferences.json"
 }
 class PortablePreferenceCompletion(val accepted: Boolean, val closeSurface: Boolean, val message: String,

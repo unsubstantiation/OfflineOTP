@@ -15,10 +15,11 @@ the Kotlin it names.
 What that found is below. Each finding names the file and line behind it, says why the platform cannot
 explain the difference, and says what the one rule would be.
 
-Two of the five are closed and their sections say what replaced them: finding 1 (`ImageLimits` in
-`:shared-domain`, applied by all three readers) and finding 4 (`LinScpInterchangeCodec.sessionFilename`,
-which `:core` now calls instead of restating). The sections stay as written — they record what was
-measured — and findings 2, 3 and 5 are still open.
+Three of the five are closed and their sections say what replaced them: finding 1 (`ImageLimits` in
+`:shared-domain`, applied by all three readers), finding 2 (`ExportFileNames`, one table every save
+sheet reads) and finding 4 (`LinScpInterchangeCodec.sessionFilename`, which `:core` now calls instead
+of restating). The sections stay as written — they record what was measured — and findings 3 and 5 are
+still open.
 
 ## Findings
 
@@ -89,6 +90,28 @@ Why it does not need to differ: a file name is text. The picker is platform; the
 The one rule: one table of default names, dated where the content is a backup, and each build's picker
 reading it. Guarded as recorded evidence today — the audit's names are re-measured by
 `test_cross_build_second_pass.py`, so this table cannot silently become wrong.
+
+**Closed**, with the decision the audit declined to make. `ExportFileNames` in `:shared-domain` states
+four names — `browser-passwords.csv`, `thunderbird-credentials.csv`, `fairemail-accounts.json`,
+`offlineotp-preferences.json` — and every save sheet reads them: the phone's three exports and the
+settings page, the desktop's four pickers, the iPhone through `ExportFileNames.swift`. The name that
+won in each case is the one that says what the file holds: `browser-passwords.csv` distinguishes the
+browser CSV from the Thunderbird one, and `thunderbird-credentials.csv` says credentials because that
+CSV carries URL, username, password and realm, not passwords alone.
+
+None of the four is dated, and that is the second decision. Dating exists so a *repeated* write does
+not overwrite an earlier one; `BackupFileNames` already says so and keeps the stamp for the encrypted
+backup, which the app writes on a timer without asking. A plaintext export happens when a user presses
+the button, and on every build they name it in a save sheet before it is written — so the iPhone's
+`fairemail_backup_<stamp>.json` and `thunderbird_logins_<stamp>.csv` became the shared names, and its
+per-dialect `chrome-passwords.csv` became `browser-passwords.csv` like the other two builds. The
+dialect is still in the file's content, which is the platform's business; it was only in the name.
+
+Three strings that look like these names are *not* save-sheet names and were left alone: the label an
+imported browser CSV is filed under when it arrived without a name (`MainActivity.kt:1879`,
+`PasswordEntryCodec.kt:39`, `PortableFileImportRequest.filename`) still reads `passwords.csv` in three
+places. That is the import-label question, not this one, and the guard records the three rather than
+pretending they are gone.
 
 ### 3. Issuer artwork renders through three pipelines, and only one of the two XML parsers is bounded
 
@@ -227,6 +250,6 @@ language). That is a port, not a duplicate.
   `InputPolicy` and the three readers' call sites are checked by `scripts/kotlin-sandbox/run.sh` and by
   the guard, but `IosQrImageReader.kt` is `iosMain` — no gate in this sandbox compiles it — so the
   `CGImageGetWidth`/`CGImageGetHeight` call is read, not built, until the iOS workflow runs.
-* Finding 2 needs a product decision before it can be closed: which name wins for the browser CSV and
-  the Thunderbird export, and whether the phone's FairEmail and Thunderbird exports should become dated.
-  The audit can state that three answers is one too many; it cannot choose between them.
+* Finding 2's names are decided in code, but the decision is a product judgement the audit could not
+  make from the source: `browser-passwords.csv` and `thunderbird-credentials.csv` won, and no plaintext
+  export is dated. If that is the wrong call, it is one table plus one guard to change, not five sites.

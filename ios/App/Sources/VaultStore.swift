@@ -1672,7 +1672,7 @@ public final class VaultStore: ObservableObject {
         }
         do {
             let data = try SharedPasswordEntryAdapter.exportCsv(entries: selected, dialect: dialect)
-            return ExportedBackup(name: "\(dialect.browserName.lowercased())-passwords.csv", data: data)
+            return ExportedBackup(name: ExportFileNames.browserPasswords, data: data)
         } catch {
             message = "The browser password CSV could not be written."
             return nil
@@ -1697,7 +1697,7 @@ public final class VaultStore: ObservableObject {
         let chosen = SharedPasswordEntryAdapter.agreedDialect(exportable.map(\.0))
         do {
             let data = try SharedPasswordEntryAdapter.exportCsv(entries: exportable.map(\.0), dialect: chosen)
-            return ExportedBackup(name: "passwords.csv", data: data)
+            return ExportedBackup(name: ExportFileNames.browserPasswords, data: data)
         } catch {
             message = "The browser password CSV could not be written."
             return nil
@@ -1835,7 +1835,7 @@ public final class VaultStore: ObservableObject {
             }
             defer { for index in 0..<bytes.size { bytes.set(index: index, value: 0) } }
             let data = Data((0..<Int(bytes.size)).map { UInt8(bitPattern: bytes.get(index: Int32($0))) })
-            return ExportedBackup(name: BackupFileNames.fairEmail(now), data: data)
+            return ExportedBackup(name: ExportFileNames.fairEmailAccounts, data: data)
         } catch {
             message = "The FairEmail backup could not be written."
             return nil
@@ -1885,7 +1885,7 @@ public final class VaultStore: ObservableObject {
         guard isUnlocked else { return nil }
         do {
             let data = try SharedEmailEntryAdapter.exportThunderbird(selected ?? entries)
-            return ExportedBackup(name: BackupFileNames.thunderbird(now), data: data)
+            return ExportedBackup(name: ExportFileNames.thunderbirdCredentials, data: data)
         } catch EmailCredentialError.noExportableAccounts {
             message = "There are no email credentials in this vault to export."
             return nil

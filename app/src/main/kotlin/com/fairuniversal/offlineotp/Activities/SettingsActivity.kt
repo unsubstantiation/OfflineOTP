@@ -99,6 +99,7 @@ import com.fairuniversal.offlineotp.ui.AndroidPreferencesImportStrings
 import com.fairuniversal.offlineotp.ui.AndroidPreferencesExportStrings
 import com.fairuniversal.offlineotp.ui.host.PreferencesImportComposeView
 import com.fairuniversal.offlineotp.ui.host.StorageLocationComposeView
+import com.fairuniversal.offlineotp.domain.ExportFileNames
 
 import java.util.Arrays
 import java.util.function.BooleanSupplier
@@ -1729,7 +1730,7 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
         preferencesExportPending = export
         preferencesExportGeneration = overviewGeneration
         val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
-            .setType("application/json").putExtra(Intent.EXTRA_TITLE, "offlineotp-preferences.json")
+            .setType("application/json").putExtra(Intent.EXTRA_TITLE, ExportFileNames.PREFERENCES)
         try {
             launchSettingsDocumentPicker(intent, Constants.INTENT_SETTINGS_PREFERENCES_EXPORT)
         } catch (_: RuntimeException) {

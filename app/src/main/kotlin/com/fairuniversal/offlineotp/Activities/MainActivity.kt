@@ -119,6 +119,7 @@ import java.util.Locale
 
 import javax.crypto.SecretKey
 import com.fairuniversal.offlineotp.domain.AccountName
+import com.fairuniversal.offlineotp.domain.ExportFileNames
 
 /** Main screen hosting the shared vault Compose screen and the authentication flow. */
 open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceChangeListener {
@@ -1659,7 +1660,7 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
                 val file = try { EmailMaterial.exportBackup(accounts) }
                     catch (_: Exception) { showVaultFeedback(R.string.email_export_failed, selectionGeneration); return@MultiChoiceSelectionComposeView }
                 val uriIntent = Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
-                    .setType("application/json").putExtra(Intent.EXTRA_TITLE, "fairemail-accounts.json")
+                    .setType("application/json").putExtra(Intent.EXTRA_TITLE, ExportFileNames.FAIR_EMAIL_ACCOUNTS)
                 try {
                     emailExportPending = file
                     emailExportGeneration = VaultSession.generation()
@@ -2041,7 +2042,7 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
                 val file = try { ThunderbirdImport.exportCsv(chosen) }
                     catch (_: Exception) { showVaultFeedback(R.string.thunderbird_export_failed, selectionGeneration); return@MultiChoiceSelectionComposeView }
                 val uriIntent = Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
-                    .setType("text/csv").putExtra(Intent.EXTRA_TITLE, "thunderbird-credentials.csv")
+                    .setType("text/csv").putExtra(Intent.EXTRA_TITLE, ExportFileNames.THUNDERBIRD_CREDENTIALS)
                 try {
                     thunderbirdExportPending = file
                     thunderbirdExportGeneration = VaultSession.generation()
@@ -2343,7 +2344,7 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
                         }
                     val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
                         .setType("text/csv")
-                        .putExtra(Intent.EXTRA_TITLE, if (entry != null) "${entry.getLabel()}.csv" else "passwords.csv")
+                        .putExtra(Intent.EXTRA_TITLE, if (entry != null) "${entry.getLabel()}.csv" else ExportFileNames.BROWSER_PASSWORDS)
                     try {
                         passwordCsvExportPending = bytes
                         passwordCsvExportGeneration = generation

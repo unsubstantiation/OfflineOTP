@@ -2434,7 +2434,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             guard let csv = store.exportBrowserPasswordsCsv() else {
                 return store.message ?? "No browser passwords could be exported."
             }
-            onExport(csv.data, "passwords.csv")
+            onExport(csv.data, ExportFileNames.browserPasswords)
             closeSurface()
             return nil
         case "copy", "copyNote", "copyPublic", "copyPrivate", "copySshPassword",
