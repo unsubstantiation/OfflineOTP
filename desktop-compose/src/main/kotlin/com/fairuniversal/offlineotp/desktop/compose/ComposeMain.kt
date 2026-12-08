@@ -139,6 +139,7 @@ import java.awt.Toolkit
 import java.awt.AWTEvent
 import java.awt.Component
 import java.awt.event.AWTEventListener
+import com.fairuniversal.offlineotp.ui.portable.VaultSentences
 
 /**
  * Compose Desktop entry point: the shared `:ui` screen over the existing portable vault.
@@ -189,7 +190,7 @@ private fun ApplicationScope.ComposeVaultApp(controller: VaultController, locati
     var showAbout by remember { mutableStateOf(false) }
     val buildVersion = remember {
         object {}.javaClass.getResourceAsStream("/offlineotp-build-version.txt")
-            ?.bufferedReader(Charsets.UTF_8)?.use { it.readText().trim() } ?: "Build version unavailable"
+            ?.bufferedReader(Charsets.UTF_8)?.use { it.readText().trim() } ?: VaultSentences.preferences.buildUnavailable
     }
     var session by remember { mutableStateOf<DesktopVaultState?>(null) }
     var closing by remember { mutableStateOf(false) }
@@ -359,7 +360,7 @@ private fun DesktopUnlockContent(controller: VaultController, location: DesktopS
     // Android flow and the desktop flow came to disagree about what first run even is.
     val setup = remember(controller) {
         SetupWizardState(validate = { password, confirmation ->
-            if (password == confirmation) null else "The new vault passwords do not match."
+            if (password == confirmation) null else VaultSentences.controller.newVaultPasswordsDiffer
         })
     }
     LaunchedEffect(busy, restoreBusy, hardwareDialog, failure, restoreError) {
@@ -404,7 +405,7 @@ private fun DesktopUnlockContent(controller: VaultController, location: DesktopS
             if (source == null || !storageAvailable() || controller.isInitialized()) {
                 restoreError = "Select a backup in an empty vault folder and try again."
             } else if (newPassword != confirmation) {
-                restoreError = "The new vault passwords do not match."
+                restoreError = VaultSentences.controller.newVaultPasswordsDiffer
             } else {
                 restoreBusy = true; restoreError = null
                 try {
@@ -1236,7 +1237,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
                 DesktopHardwareRemoval.Status.REMOVING -> "Removing the local record… Closing cannot undo a deletion already started."
                 DesktopHardwareRemoval.Status.REMOVED -> "Local hardware-unlock record is absent. Use the vault password next time; hardware unlock requires enrollment again."
                 DesktopHardwareRemoval.Status.FAILED -> "Could not remove the local record. Check storage permissions; do not assume hardware unlock was disabled."
-            }, confirmLabel = if (request.status == DesktopHardwareRemoval.Status.CONFIRM) "Remove local record" else "Close",
+            }, confirmLabel = if (request.status == DesktopHardwareRemoval.Status.CONFIRM) VaultSentences.hardware.removeAction else "Close",
             dismissLabel = "Cancel", onConfirm = {
                 if (request.status == DesktopHardwareRemoval.Status.CONFIRM) hardwareRemoval.confirm(request, lifetime::checkActive)
                 else hardwareRemoval.dismiss(request)
@@ -1375,7 +1376,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
         if (request.status == DesktopThunderbirdExport.Status.SELECT) {
             MultiChoiceSelectionDialog(
                 inputKey = request,
-                title = "Export Thunderbird CSV",
+                title = VaultSentences.operations.exportThunderbirdCsv,
                 message = "Select the email or password credentials to export as a Thunderbird-compatible CSV.",
                 items = request.candidates.map { it.label },
                 confirmLabel = "Choose file…",
@@ -1577,7 +1578,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
                     } catch (_: Exception) { copyNotice = "The password export destination could not be selected." }
                 }
             }, onDismiss = { passwordExporter.dismiss(request) })
-        else EntryConfirmationDialog(title = "Export browser passwords (plaintext)",
+        else EntryConfirmationDialog(title = VaultSentences.export.passwordsTitle,
             message = when (request.status) {
                 DesktopPasswordExport.Status.CONFIRM -> "Export group ${request.selected + 1} (${request.groups[request.selected].count} records) from the snapshot? This unencrypted CSV contains passwords and may contain notes, OTP seeds and provider-specific secrets. Anyone with the file can read them. Store it securely and remove it when no longer needed. Existing files will not be overwritten."
                 DesktopPasswordExport.Status.WRITING -> "Writing plaintext CSV. Closing cannot stop an already-started write."
@@ -1690,7 +1691,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
         MultiChoiceSelectionDialog(
             inputKey = presenter.filter.searchIncludes,
             title = "Search fields",
-            message = "Choose which entry fields match when searching the vault.",
+            message = VaultSentences.preferences.searchIntro,
             items = allIncludes.map { include ->
                 when (include) {
                     Constants.SearchIncludes.LABEL -> "Account"
@@ -1816,7 +1817,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
             inputKey = "usedTokensNotice",
             title = "Token usage",
             message = "OfflineOTP records token usage (revealing or copying a token) so entries can be sorted by \"Most used\" or \"Last used\".",
-            dontShowAgainLabel = "Don't show this message again",
+            dontShowAgainLabel = VaultSentences.preferences.dontShowAgain,
             confirmLabel = "OK",
             initialHidden = usedTokensHideForever,
             onHiddenChanged = { hidden -> usedTokensHideForever = hidden },
@@ -2202,6 +2203,6 @@ private fun failureText(failure: VaultController.Failure): String = when (failur
     VaultController.Failure.AUTHENTICATION_FAILED -> "That password does not open this vault."
     VaultController.Failure.CORRUPT -> "The vault file is damaged."
     VaultController.Failure.IO_FAILURE -> "The vault file could not be read or written."
-    VaultController.Failure.ALREADY_EXISTS -> "A vault already exists here."
+    VaultController.Failure.ALREADY_EXISTS -> VaultSentences.controller.vaultAlreadyExists
     VaultController.Failure.INVALID_INPUT -> "The password was rejected."
 }

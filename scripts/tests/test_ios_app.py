@@ -892,9 +892,11 @@ class IosAppTest(unittest.TestCase):
         # The wording has no Android counterpart, so it is pinned here instead of compared.
         wording = (SOURCES / "BiometricUnlock.swift").read_text(encoding="utf-8")
         for sentence in ("Too many attempts. Enter your password to unlock.",
-                         "Set up Face ID on this device first.",
-                         "Enter the vault password to turn this on."):
+                         "Set up Face ID on this device first."):
             self.assertIn(sentence, wording)
+        # The one sentence a shared catalogue also states is read from it, not typed again.
+        self.assertNotIn("Enter the vault password to turn this on.", wording)
+        self.assertIn("VaultSentences.shared.operationStrings().enableQuickUnlockDetail", wording)
 
     def test_a_code_is_announced_one_character_at_a_time_and_fits_a_thumb(self):
         """TalkBack and VoiceOver read the same Compose semantics, not a SwiftUI copy."""

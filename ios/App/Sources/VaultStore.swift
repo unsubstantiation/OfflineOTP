@@ -356,7 +356,7 @@ public final class VaultStore: ObservableObject {
     public func restoreNewVault(encrypted data: Data, backupPassword: String,
                                 newPassword: String, confirmation: String, format: String? = nil) -> Bool {
         message = nil
-        guard !hasVault, !isUnlocked else { message = "A vault already exists here."; return false }
+        guard !hasVault, !isUnlocked else { message = VaultSentences.shared.controllerStrings().vaultAlreadyExists; return false }
         if let error = PortableNewVaultRestoreInput.shared.validationError(backupPassword: backupPassword,
                 newPassword: newPassword, confirmation: confirmation, format: format ?? "auto") {
             message = error; return false
@@ -386,7 +386,7 @@ public final class VaultStore: ObservableObject {
         } catch VaultCryptoError.authenticationFailed {
             message = BackupWording.wrongPassword
         } catch EncryptedBackupError.invalidPassword {
-            message = "The backup password is empty or too long."
+            message = VaultSentences.shared.controllerStrings().backupPasswordInvalid
         } catch {
             message = BackupWording.unreadableBackup
         }
@@ -409,7 +409,7 @@ public final class VaultStore: ObservableObject {
             return
         }
         guard password == confirmation else {
-            message = "The two passwords do not match."
+            message = VaultSentences.shared.controllerStrings().rekeyPasswordsDiffer
             return
         }
         do {
@@ -1016,17 +1016,17 @@ public final class VaultStore: ObservableObject {
                 if let newAccount = vault.vaultIdentifier {
                     do {
                         try biometrics.save(key: changed.key, account: newAccount)
-                        message = "Vault password updated."
+                        message = VaultSentences.shared.controllerStrings().vaultPasswordUpdated
                     } catch {
                         disableBiometricUnlock(announcing: false)
                         message = "Vault password updated. Turn quick unlock back on if desired."
                     }
                 } else {
                     disableBiometricUnlock(announcing: false)
-                    message = "Vault password updated."
+                    message = VaultSentences.shared.controllerStrings().vaultPasswordUpdated
                 }
             } else {
-                message = "Vault password updated."
+                message = VaultSentences.shared.controllerStrings().vaultPasswordUpdated
             }
             return true
         } catch VaultOpenError.authenticationFailed {
@@ -1039,7 +1039,7 @@ public final class VaultStore: ObservableObject {
             message = PortableRekeyInput.shared.recoveryMessage()
             return false
         } catch {
-            message = "The vault password could not be updated."
+            message = VaultSentences.shared.controllerStrings().rekeyFailed
             return false
         }
     }
@@ -1304,7 +1304,7 @@ public final class VaultStore: ObservableObject {
     public func setThumbnail(at index: Int, name: String) -> Bool {
         guard entries.indices.contains(index) else { return false }
         if !name.isEmpty, !ThumbnailCatalog.names.contains(name) {
-            message = "Unknown brand logo name."
+            message = VaultSentences.shared.controllerStrings().artworkUnknownName
             return false
         }
         var proposed = entries
@@ -1400,7 +1400,7 @@ public final class VaultStore: ObservableObject {
     public func exportBackup(password: String, now: Date = Date()) -> ExportedBackup? {
         guard isUnlocked else { return nil }
         guard !password.isEmpty, password.count <= InputPolicy.maxVaultPasswordChars else {
-            message = "The backup password is empty or too long."
+            message = VaultSentences.shared.controllerStrings().backupPasswordInvalid
             return nil
         }
         do {
@@ -1411,7 +1411,7 @@ public final class VaultStore: ObservableObject {
                 name: BackupFileNames.encrypted(now, appendTimestamp: backupAppendDateTime),
                 data: data)
         } catch {
-            message = "The backup could not be written."
+            message = VaultSentences.shared.controllerStrings().backupWriteFailed
             return nil
         }
     }
@@ -1460,7 +1460,7 @@ public final class VaultStore: ObservableObject {
             message = BackupWording.wrongPassword
             return nil
         } catch EncryptedBackupError.invalidPassword {
-            message = "The backup password is empty or too long."
+            message = VaultSentences.shared.controllerStrings().backupPasswordInvalid
             return nil
         } catch {
             message = BackupWording.unreadableBackup
@@ -1479,7 +1479,7 @@ public final class VaultStore: ObservableObject {
     public func restore(encrypted data: Data, replace: Bool, format: String? = nil) -> RestorePlan? {
         guard let pending = pendingRestore, pending.source == data, pending.format == format,
               restoreWorkflow.confirm(ticket: pending.ticket, authority: Int64(generation), permitted: isUnlocked, replace: replace) else {
-            cancelPendingRestore(); message = "Open and preview this backup again before restoring."; return nil
+            cancelPendingRestore(); message = VaultSentences.shared.controllerStrings().restoreRepreview; return nil
         }
         pendingRestore = nil // Single-use ownership transfer; never decrypt another file at confirmation.
         defer { restoreWorkflow.cancel() }
@@ -1513,7 +1513,7 @@ public final class VaultStore: ObservableObject {
     public func exportLinScpVault(password: String, now: Date = Date(), selected: [Entry]? = nil, plainText: Bool = false) -> ExportedBackup? {
         guard isUnlocked else { return nil }
         guard plainText || (!password.isEmpty && password.count <= InputPolicy.maxVaultPasswordChars) else {
-            message = "The backup password is empty or too long."
+            message = VaultSentences.shared.controllerStrings().backupPasswordInvalid
             return nil
         }
         do {
@@ -1526,7 +1526,7 @@ public final class VaultStore: ObservableObject {
             message = "There are no keys or login sessions to export."
             return nil
         } catch {
-            message = "The LinSCP vault could not be written."
+            message = VaultSentences.shared.controllerStrings().linScpExportFailed
             return nil
         }
     }
@@ -1560,7 +1560,7 @@ public final class VaultStore: ObservableObject {
             message = BackupWording.wrongPassword
             return nil
         } catch EncryptedBackupError.invalidPassword {
-            message = "The backup password is empty or too long."
+            message = VaultSentences.shared.controllerStrings().backupPasswordInvalid
             return nil
         } catch SharedLinScp.Failure.missingMasterKey, SharedLinScp.Failure.invalidMasterKey {
             message = "A valid Base64 LinSCP sessions.key is required to decrypt saved passwords."
@@ -1837,7 +1837,7 @@ public final class VaultStore: ObservableObject {
             let data = Data((0..<Int(bytes.size)).map { UInt8(bitPattern: bytes.get(index: Int32($0))) })
             return ExportedBackup(name: ExportFileNames.fairEmailAccounts, data: data)
         } catch {
-            message = "The FairEmail backup could not be written."
+            message = VaultSentences.shared.controllerStrings().fairEmailWriteFailed
             return nil
         }
     }
@@ -1853,7 +1853,7 @@ public final class VaultStore: ObservableObject {
             }
             return parsed.count
         } catch {
-            message = "That file is not a valid Thunderbird CSV export."
+            message = VaultSentences.shared.controllerStrings().thunderbirdInvalid
             return nil
         }
     }
@@ -1875,7 +1875,7 @@ public final class VaultStore: ObservableObject {
             if plan != nil { category = .emails }
             return plan
         } catch {
-            message = "That file is not a valid Thunderbird CSV export."
+            message = VaultSentences.shared.controllerStrings().thunderbirdInvalid
             return nil
         }
     }

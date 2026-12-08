@@ -66,6 +66,7 @@ import com.fairuniversal.offlineotp.ui.vault.VaultStrings
 import com.fairuniversal.offlineotp.domain.OtpTiming
 import com.fairuniversal.offlineotp.ui.portable.VaultControllerStrings
 import com.fairuniversal.offlineotp.ui.portable.VaultOperationStrings
+import com.fairuniversal.offlineotp.ui.portable.VaultSentences
 import javax.crypto.SecretKey
 
 /** Android vault operations and session/search ownership, independent of the list renderer. */
@@ -79,8 +80,8 @@ class AndroidVaultController(
     // The messages and operation names are the shared catalogues'; this host typed six of them
     // itself. `VaultControllerStrings` has no Android resource mapping yet, so this reads the
     // shipped English — the same words the other two builds show, which is the point of the change.
-    private val messages: VaultControllerStrings = VaultControllerStrings()
-    private val operations: VaultOperationStrings = VaultOperationStrings()
+    private val messages: VaultControllerStrings = VaultSentences.controller
+    private val operations: VaultOperationStrings = VaultSentences.operations
     private val taskHandler: Handler = Handler(Looper.getMainLooper())
     private var filter: EntryFilter? = null
     private val entries: EntryList = EntryList()

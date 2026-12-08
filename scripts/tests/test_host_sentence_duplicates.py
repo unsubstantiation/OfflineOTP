@@ -12,16 +12,23 @@ with a capital letter, contains no format specifier and is not an identifier. Ho
 `app/src/main/kotlin`, `desktop/src/main`, `desktop-compose/src/main` and `ios/App/Sources`; shared
 trees are `ui-contract`'s and `ui-foundation`'s `commonMain`. A literal in both is a duplicate.
 
-[REMAINING] is the list this pass did not move, and it may only shrink. Each entry is a sentence a
-host still types that a shared `*Strings` value also states. They were left because the site needs a
-decision rather than a substitution — a Swift file with no catalogue instance in hand, or a desktop
-picker whose wording belongs to a surface that has not been given a value yet — and because every
-Swift edit here is unverifiable without a macOS runner. The four the pass did move are asserted
-below, so a fix cannot quietly come back.
+[REMAINING] is now empty, and that is the point of the file: it was 26 pairs after the first step
+(the Kotlin half), and the second step closed the rest by giving a host with no resource mapping one
+value to read — `VaultSentences` in `:ui-contract`, whose members are the five catalogues themselves.
+The table stays as the ratchet: a new duplicate fails, and a host that goes back to spelling its own
+copy fails on its own line. `scripts/tests/test_vault_sentences.py` is the companion guard — it
+checks that every `VaultSentences` reference a host writes names a real member of the real
+catalogue, which is the compile the desktop and the iPhone cannot get locally.
 
-What this does not prove: nothing about the near-misses. Sentences that differ by a word ("A vault
-already exists here." against "…in this folder.") are not duplicates by this rule and are the part of
-finding 2 that needs a decision per sentence.
+What this does not prove: nothing about the near-misses. Sentences that deliberately differ by a word
+("A vault already exists here." against "A vault already exists in this folder.") are not duplicates
+by this rule and were never in the table; they are the part of finding 2 that needs a wording
+decision per sentence, not a substitution.
+
+The other thing this does not prove is that the Swift compiles. The iPhone has no local compiler
+here and `ios.yml` is dispatch-only, so `VaultSentences.shared.<catalogue>().<member>` is checked for
+the *shape* of the reference — object, function, member — and not for the ObjC export rules behind
+it. That is what the `Analyze (swift)` job and a dispatched `ios.yml` run are for.
 """
 import re
 import unittest
@@ -36,50 +43,9 @@ LITERAL = re.compile(r'"((?:[^"\\]|\\.)*)"')
 IDENTIFIER = re.compile(r"[A-Za-z0-9_]+")
 COMMENT = re.compile(r"/\*.*?\*/|//[^\n]*", re.S)
 
-# The sentences this pass left where they were, per host file. May only shrink; a new pair fails.
-REMAINING = {
-    "app/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/BiometricKeyStore.kt": {
-        "Enter the vault password to turn this on.": 1,
-    },
-    "desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt": {
-        "A vault already exists here.": 1,
-        "Build version unavailable": 1,
-        "Choose which entry fields match when searching the vault.": 1,
-        "Don't show this message again": 1,
-        "Export Thunderbird CSV": 1,
-        "Export browser passwords (plaintext)": 1,
-        "Remove local record": 1,
-        "The new vault passwords do not match.": 2,
-    },
-    "desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/control/DesktopEntryActions.kt": {
-        "Set HOTP counter": 1,
-    },
-    "ios/App/Sources/BiometricUnlock.swift": {
-        "Enter the vault password to turn this on.": 1,
-    },
-    "ios/App/Sources/ComposeUnlockHost.swift": {
-        "Build version unavailable": 1,
-        "Open the backup again before restoring.": 1,
-    },
-    "ios/App/Sources/ComposeVaultHost.swift": {
-        "That file is not an OfflineOTP preferences file this version can read.": 1,
-        "The vault is locked or backgrounded. Close and try again.": 1,
-    },
-    "ios/App/Sources/VaultStore.swift": {
-        "A vault already exists here.": 1,
-        "Open and preview this backup again before restoring.": 1,
-        "That file is not a valid Thunderbird CSV export.": 2,
-        "The FairEmail backup could not be written.": 1,
-        "The LinSCP vault could not be written.": 1,
-        "The backup could not be written.": 1,
-        "The backup password is empty or too long.": 5,
-        "The two passwords do not match.": 1,
-        "The vault password could not be updated.": 1,
-        "Unknown brand logo name.": 1,
-        "Vault password updated.": 3,
-    },
-}
-
+# Every sentence a host typed, per host file, that a shared value also states. Empty since the second
+# step; a new pair fails the test below, which is the whole point of keeping the table.
+REMAINING: dict = {}
 
 def is_prose(text: str) -> bool:
     if len(text.split()) < 3 or not text[:1].isupper():

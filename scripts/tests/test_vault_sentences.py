@@ -1,0 +1,147 @@
+"""`VaultSentences` must be a pointer, and every reference to it must land.
+
+The second step of the third-pass audit's finding 2 replaced 26 sentences that a host spelled for
+itself with reads of the catalogue that already stated them. The desktop and the iPhone have no
+resource mapping to resolve a catalogue through, so the shared layer gained one value they can read:
+`VaultSentences` in `:ui-contract`, whose members are the five catalogues themselves and whose
+functions exist for the Apple host (`VaultSentences.shared.controllerStrings()`, a method on the
+shared instance, the same shape as `OtpTiming.periodSeconds`).
+
+Three things can go wrong that no JVM gate would catch, and this file is the check for each:
+
+* the pointer grows a sentence of its own — a literal in `VaultSentences.kt` means the "one place" is
+  two places again;
+* a reference names a member the catalogue does not have. In Kotlin the compiler says so; in Swift
+  nothing here does, and `ios.yml` is dispatch-only, so the *shape* of the reference — object,
+  function, member — is resolved against the Kotlin source instead;
+* a translated resource and the catalogue drift apart. `BiometricWording.enableQuestion` is now this
+  catalogue's value, and the string resource beside it is its translated face; if someone edits one
+  and not the other, the phone shows a sentence no other build shares, which is the finding.
+
+What this cannot prove: that the Swift compiles. It proves the names exist and are asked for in the
+form the framework exports them, not that the export rules agree; `Analyze (swift)` and a dispatched
+`ios.yml` are the gates for that.
+"""
+import re
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+CONTRACT = ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable"
+SENTENCES = CONTRACT / "VaultSentences.kt"
+HOST_TREES = ("app/src/main/kotlin", "desktop/src/main", "desktop-compose/src/main", "ios/App/Sources",
+              "ui-foundation/src/commonMain/kotlin", "ui/src")
+KOTLIN_SUFFIXES = (".kt",)
+SWIFT_SUFFIXES = (".swift",)
+COMMENT = re.compile(r"/\*.*?\*/|//[^\n]*", re.S)
+
+PROPERTY = re.compile(r"^\s*val (\w+): (Vault\w+Strings) = (Vault\w+Strings)\(\)", re.M)
+FUNCTION = re.compile(r"^\s*fun (\w+)\(\): (Vault\w+Strings) = (\w+)\s*$", re.M)
+MEMBER = re.compile(r"^\s*(?:val|var) (\w+): String\b", re.M)
+KOTLIN_READ = re.compile(r"VaultSentences\.(\w+)\.(\w+)")
+SWIFT_READ = re.compile(r"VaultSentences\.shared\.(\w+)\(\)\.(\w+)")
+RESOURCE = re.compile(r'<string name="settings_dialog_biometric_enable">(.*?)</string>', re.S)
+
+
+def source(path: Path) -> str:
+    return COMMENT.sub("", path.read_text(encoding="utf-8"))
+
+
+def catalogues() -> dict:
+    """catalogue class name -> the String members it states."""
+    found = {}
+    for path in sorted(CONTRACT.glob("Vault*Strings.kt")):
+        text = source(path)
+        name = re.search(r"^(?:data )?class (\w+)\b", text, re.M).group(1)
+        found[name] = set(MEMBER.findall(text))
+    return found
+
+
+def pointer() -> tuple:
+    """property name -> catalogue, and function name -> catalogue."""
+    text = source(SENTENCES)
+    properties = {}
+    for name, declared, assigned in PROPERTY.findall(text):
+        assert declared == assigned, f"{name} is declared {declared} but assigned {assigned}"
+        properties[name] = declared
+    functions = {}
+    for name, returned, target in FUNCTION.findall(text):
+        functions[name] = properties[target]
+    return properties, functions
+
+
+class VaultSentencesTest(unittest.TestCase):
+    def test_the_pointer_states_nothing_of_its_own(self):
+        literals = [m for m in re.findall(r'"((?:[^"\\]|\\.)*)"', source(SENTENCES))]
+        prose = [text for text in literals if len(text.split()) >= 3]
+        self.assertEqual([], prose, "VaultSentences must point at a catalogue, never restate one")
+
+    def test_every_catalogue_a_host_needs_is_here(self):
+        properties, functions = pointer()
+        self.assertEqual({"controller", "operations", "preferences", "export", "hardware"},
+                         set(properties))
+        self.assertEqual({"controllerStrings", "operationStrings", "preferenceStrings",
+                          "exportStrings", "hardwareStrings"}, set(functions))
+        catalogues()  # parses, and fails loudly if a catalogue lost its shape
+
+    def test_every_kotlin_read_names_a_real_member(self):
+        stated = catalogues()
+        properties, _ = pointer()
+        reads = []
+        for tree in HOST_TREES:
+            for path in sorted((ROOT / tree).rglob("*")):
+                if path.suffix not in KOTLIN_SUFFIXES or not path.is_file():
+                    continue
+                for line_number, line in enumerate(source(path).splitlines(), 1):
+                    for group, member in KOTLIN_READ.findall(line):
+                        reads.append((path.relative_to(ROOT).as_posix(), line_number, group, member))
+        self.assertGreater(len(reads), 5, "the measurement found almost nothing; is the pattern stale?")
+        for path, line_number, group, member in reads:
+            self.assertIn(group, properties, f"{path}:{line_number} reads VaultSentences.{group}, which is not here")
+            self.assertIn(member, stated[properties[group]],
+                          f"{path}:{line_number} reads {properties[group]}.{member}, which the catalogue does not state")
+
+    def test_every_swift_read_names_a_real_member(self):
+        stated = catalogues()
+        _, functions = pointer()
+        reads = []
+        for tree in HOST_TREES:
+            for path in sorted((ROOT / tree).rglob("*.swift")):
+                for line_number, line in enumerate(source(path).splitlines(), 1):
+                    for function, member in SWIFT_READ.findall(line):
+                        reads.append((path.relative_to(ROOT).as_posix(), line_number, function, member))
+        self.assertGreater(len(reads), 5, "the Apple host reads almost nothing; the pattern or the files moved")
+        for path, line_number, function, member in reads:
+            self.assertIn(function, functions,
+                          f"{path}:{line_number} reads VaultSentences.shared.{function}(), which is not here")
+            self.assertIn(member, stated[functions[function]],
+                          f"{path}:{line_number} reads {functions[function]}.{member}, which the catalogue does not state")
+
+    def test_the_apple_host_reads_functions_and_the_kotlin_hosts_read_properties(self):
+        swift_text = "".join(source(p) for p in (ROOT / "ios/App/Sources").glob("*.swift"))
+        self.assertNotIn("VaultSentences.shared.controller.", swift_text,
+                         "the Apple host reads the shared instance through a function, not a property")
+        kotlin_text = "".join(source(p) for tree in ("app/src/main/kotlin", "desktop/src/main",
+                                                    "desktop-compose/src/main")
+                              for p in (ROOT / tree).rglob("*.kt"))
+        self.assertNotIn("controllerStrings()", kotlin_text,
+                         "Kotlin reads the properties; only the Apple host needs the functions")
+
+    def test_the_biometric_resource_says_what_the_catalogue_says(self):
+        stated = catalogues()["VaultOperationStrings"]
+        self.assertIn("enableQuickUnlockDetail", stated)
+        value = re.search(r'^\s*val enableQuickUnlockDetail: String = "(.*?)",', source(
+            CONTRACT / "VaultOperationStrings.kt"), re.M).group(1)
+        resource = (ROOT / "app/src/main/res/values/strings_settings.xml").read_text(encoding="utf-8")
+        self.assertEqual(value, RESOURCE.search(resource).group(1),
+                         "the phone's biometric prompt and the shared sentence must be the same words")
+
+    def test_the_hosts_that_were_migrated_read_the_pointer(self):
+        for path in ("desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt",
+                     "desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/control/DesktopEntryActions.kt",
+                     "app/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/BiometricKeyStore.kt"):
+            self.assertIn("VaultSentences", source(ROOT / path), f"{path} went back to spelling its own copy")
+
+
+if __name__ == "__main__":
+    unittest.main()

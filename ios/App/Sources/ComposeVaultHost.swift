@@ -991,7 +991,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             } catch PreferencesExport.PreferencesError.wrongPlatform(let source, _) {
                 summary.preferencesError = "That preferences file was exported from \(source) and cannot be imported on iOS."
             } catch {
-                summary.preferencesError = "That file is not an OfflineOTP preferences file this version can read."
+                summary.preferencesError = VaultSentences.shared.controllerStrings().preferencesUnreadable
             }
             return controller.preferencesImportSurface(summary: summary)
         case "backupExportDialog":
@@ -1266,7 +1266,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
     }
 
     func action(key: String) -> String? {
-        guard active, foreground, store.isUnlocked else { return "The vault is locked or backgrounded. Close and try again." }
+        guard active, foreground, store.isUnlocked else { return VaultSentences.shared.controllerStrings().vaultLockedOrBackgrounded }
         noteActivity()
         defer { if active { refresh() } }
         if key == "dismiss" {

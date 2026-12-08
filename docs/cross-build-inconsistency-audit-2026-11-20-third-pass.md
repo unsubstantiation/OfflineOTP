@@ -251,13 +251,25 @@ is implemented with a shrinking list. Finding 1 is untouched.
 | 5 | `OtpTiming` in `:shared-domain` states the 30 s step, the 10 s mOTP step and the 8 s warning window; the six Kotlin sites and the iPhone's four literals read it, `:ui-contract` gains a `:shared-domain` edge, and the contract's card stopped using its own 5 s window | `scripts/tests/test_otp_timing.py`, `OtpTimingTest` |
 | 3 | `PortableVaultWording` states the tag rule, the untagged chip, the count format and the two card stand-ins; `PortableVaultState` carries `tagFunctionality` and `untaggedCount` instead of a sentence; the page words them | `scripts/tests/test_portable_vault_words.py`, `PortableVaultWordingTest` |
 | 4 | The intent is `EntryTextPolicy`'s documentation (accents and case never reorder; the device's language decides where a letter sorts); `TextCollation.primary()` is the one JVM collator, the iPhone compares with `Locale.current`, and the suite asserts what ships instead of `Locale.ROOT` | `scripts/tests/test_entry_collation.py` |
-| 2, first step | Six sentences the catalogue already named are read from it on the phone — the four email messages and the two copy-picker titles — and the restore confirmation's title comes from `AndroidBackupDialogStrings`. The 26 remaining (file, sentence) pairs are listed as a budget that may only shrink | `scripts/tests/test_host_sentence_duplicates.py` |
+| 2 | Every verbatim duplicate is gone, in two steps. First the Kotlin half: six sentences the catalogue already named are read from it on the phone (the four email messages, the two copy-picker titles), and the restore confirmation's title comes from `AndroidBackupDialogStrings`. Then the rest: `VaultSentences` in `:ui-contract` is the shipped English a host with no resource mapping reads, so `ComposeMain.kt` (nine sites), `DesktopEntryActions.kt`, `BiometricKeyStore.kt` and four Swift files (fifteen sites) stopped spelling their own copies. The count is now zero and the table that held the 26 may only stay empty | `scripts/tests/test_host_sentence_duplicates.py`, `scripts/tests/test_vault_sentences.py` |
 | 1 | Not started | — |
 
-The remainder of finding 2 is unchanged in kind and smaller in number: 22 distinct sentences a host
-still types that a shared value also states, plus the 66 near-misses that need a decision each. The
-26 pairs left are in six files; five of the six are Swift, where no gate here can compile the edit,
-which is why this pass moved the Kotlin half and recorded the rest rather than guessing.
+Re-measured after the move, the same rule on the same trees gives **87** English literals in the
+phone's host code, **208** in the desktop's and **150** on the iPhone — down from 95, 217 and 170.
+The rest of what a host types is not a duplicate of anything shared: it is the near-misses below.
+
+What finding 2 left undone is the other half of the same inventory: **66 near-misses** — 23 groups
+of sentences that differ by a word. They are not duplicates by the rule the guard applies, so no
+substitution settles them; each group needs one decision ("The Thunderbird CSV could not be written."
+or "That file is not a valid Thunderbird CSV export.") and then one edit per host. That is a wording
+pass, and it is what the message catalogue in the first audit exists to make possible.
+
+The Swift half of the verbatim duplicates was moved without a compiler. What stands behind it is
+that every reference names a real catalogue member (`test_vault_sentences.py` resolves the object,
+the function and the member against the Kotlin source), that the sentences were byte-identical
+before the change, and that the shape — a method on the shared instance, a property on the returned
+class — is the one this codebase already uses in Swift (`OtpTiming.shared.periodSeconds()`,
+`entry.issuer`). It is not a build.
 
 ## Suggested order
 
