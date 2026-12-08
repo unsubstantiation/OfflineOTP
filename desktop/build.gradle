@@ -42,6 +42,8 @@ dependencies {
     // All domain, OTP, parser, session and hardware logic comes from the shared module. Core's api
     // dependencies (org.json and the portable yubikit surface) arrive transitively.
     implementation project(':core')
+    // The vector-document reader: one parser for the bundled marks on every build.
+    implementation project(':ui-contract')
 
     // Toolkit-free frame layer shared with the Compose host.
     // It is pure Kotlin: no Compose artifact reaches this module.

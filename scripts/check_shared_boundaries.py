@@ -15,7 +15,9 @@ PROJECT_EDGES = {
     "ui-foundation": {"ui-contract", "shared-domain"},
     "ui-model": {"ui-contract", "core"},
     "ui": {"ui-foundation", "ui-model", "core"},
-    "desktop": {"core", "ui-model"},
+    # `ui-contract` because the bundled marks are read once for every build: the desktop's own
+    # unbounded XML parser went, and `PortableVectorDocument` parses them now.
+    "desktop": {"core", "ui-model", "ui-contract"},
     "desktop-compose": {"core", "desktop", "ui"},
     "app": {"core", "ui-model", "ui"},
 }

@@ -30,6 +30,14 @@ data class PortableVectorDocument(
         const val MAX_TREE_DEPTH: Int = 16
         const val MAX_PATH_OPS: Int = 16_384
 
+        /**
+         * The one SVG/Android `pathData` reader: `M L H V C S Q T A Z` and their relative forms, the
+         * implicit start at the origin, and compact arc flags. Public because the desktop rasteriser
+         * turns the same operations into Java2D paths: a second reader on the JVM is a second answer
+         * to "what does this mark look like", and the two would drift.
+         */
+        fun parsePathData(data: String): List<PortablePathOp>? = PathDataReader(data).parse()
+
         /** Parses a bundled `<vector>` XML string, or returns null when malformed or unsupported. */
         fun parse(xml: String): PortableVectorDocument? {
             if (xml.isBlank() || xml.length > MAX_VECTOR_XML_CHARS) return null

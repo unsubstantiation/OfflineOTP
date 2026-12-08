@@ -15,11 +15,11 @@ the Kotlin it names.
 What that found is below. Each finding names the file and line behind it, says why the platform cannot
 explain the difference, and says what the one rule would be.
 
-Three of the five are closed and their sections say what replaced them: finding 1 (`ImageLimits` in
+Four of the five are closed and their sections say what replaced them: finding 1 (`ImageLimits` in
 `:shared-domain`, applied by all three readers), finding 2 (`ExportFileNames`, one table every save
-sheet reads) and finding 4 (`LinScpInterchangeCodec.sessionFilename`, which `:core` now calls instead
-of restating). The sections stay as written — they record what was measured — and findings 3 and 5 are
-still open.
+sheet reads), finding 3 (`PortableVectorDocument` is the only reader of the bundled marks) and finding 4
+(`LinScpInterchangeCodec.sessionFilename`, which `:core` now calls instead of restating). The sections
+stay as written — they record what was measured — and finding 5 is still open.
 
 ## Findings
 
@@ -147,6 +147,28 @@ the one permitted difference. Until then the bounds table above is measured by t
 fails if the desktop's parser grows a bound (that would mean the parser was patched instead of shared)
 or if a build stops using the renderer the table says.
 
+**Closed.** The desktop parses through `PortableVectorDocument` now, so there is one XML reader and one
+`pathData` reader for all three builds and the bounds are the shared ones by construction. What is left
+in `desktop/…/ui/VectorArtwork.kt` is a rasteriser: 610 lines became 200, the DOM parser, the colour
+and gradient parsing and the whole second `pathData` engine are deleted rather than given limits of
+their own, and `VectorPaths.of` only turns the shared operations into a Java2D path. Android still
+rasterises with its own `VectorDrawable` and the iPhone still draws on the shared Compose canvas; those
+two were never the finding, and the renderer is the part that legitimately differs per build.
+
+The change is measured, not assumed. A scratch harness rendered all 466 bundled marks through the old
+and the new code at 96 px and 48 px: **892 of 932 renders are byte-identical**, and the 40 that differ
+differ on 1–21 pixels with a maximum channel delta of 42/255 — antialiasing at edges, because the two
+readers approximate arcs with different segment counts. The desktop's own `VectorArtworkTest` (seven
+tests, including a new one that a document over the shared 256 KiB bound is refused) runs in
+`scripts/kotlin-sandbox/compile-desktop.sh`, and `run.sh` gained a fourth phase that renders every
+bundled mark through the Java2D path, so the desktop file is compiled and exercised by a gate that runs
+here rather than by none.
+
+One edge was added to the reviewed module graph to make that possible: `:desktop` now depends on
+`:ui-contract` (`scripts/check_shared_boundaries.py`), which is where the model already lived for the
+iPhone. That is the module-shape question finding 9 of the first pass records, decided in the smallest
+form that closes this finding: `:desktop` gains `:ui-contract`, which itself has no dependencies.
+
 ### 4. The LinSCP rule is one rule in two Kotlin modules
 
 The same import/export rule — vault detection by magic, the session column name, the calendar conversion
@@ -246,6 +268,16 @@ language). That is a port, not a duplicate.
 * Counts here are text measurements. "Agrees exactly" means the numbers in the two files are equal, not
   that both are used the same way; finding 1's two missing bounds is precisely the case where equality
   of the shared list hid an absence outside it.
+* The artwork equivalence above is a measurement taken once, by a throwaway harness, not a gate: what
+  stays is the desktop's `VectorArtworkTest` in `compile-desktop.sh` and `run.sh`'s fourth phase, which
+  prove the marks still parse and still draw, not that they draw the same pixels they used to.
+* `compile-desktop.sh` reports four failures on this change and on `master` alike
+  (`DesktopThunderbirdAndActionsTest.entryActionsEnforceLiveRevealAndRollBackFailedMutations`,
+  `EntryEditorAndBackupTest.passwordImportIsAtomicAndPreservesTheOriginalFile`,
+  `EntryEditorAndBackupTest.visibilityPersistsAcrossVaultAndEncryptedBackupAndFailsClosed`,
+  `GoldenInteropTest.desktopRestoresSharedBackupsAndExportsTheSameDocument`). They are not this finding's,
+  and this change neither fixes nor hides them: 488 tests with 4 failures before, 489 with the same 4
+  after, the extra one being the new bound test.
 * Finding 1's Kotlin half is compiled here; its Swift half is not. `ImageLimits`, the delegating
   `InputPolicy` and the three readers' call sites are checked by `scripts/kotlin-sandbox/run.sh` and by
   the guard, but `IosQrImageReader.kt` is `iosMain` — no gate in this sandbox compiles it — so the
