@@ -950,7 +950,13 @@ class IosAppTest(unittest.TestCase):
         self.assertIn("ditto ui-foundation/build/XCFrameworks/release/OfflineOTPPresentation.xcframework", compose)
         self.assertIn(": \"${ANDROID_HOME:?", compose)
         self.assertIn("simctl bootstatus", WORKFLOW)
-        self.assertNotIn("generic/platform=iOS Simulator", WORKFLOW)
+        # A Debug simulator compile may run first — it is the cheap way to find a Swift mistake — but
+        # the Release device build is what the run exists for, and it still produces the artifact.
+        self.assertIn("-destination 'generic/platform=iOS'", WORKFLOW)
+        self.assertLess(WORKFLOW.index("generic/platform=iOS Simulator"),
+                        WORKFLOW.index("generic/platform=iOS'"),
+                        "the simulator compile has to come before the device link it front-runs")
+        self.assertIn("test -d build/DerivedData/Build/Products/Release-iphoneos/OfflineOTP.app", WORKFLOW)
         self.assertNotIn("Build the app for the simulator", WORKFLOW)
         self.assertNotIn("Boot the app test simulator", WORKFLOW)
         self.assertIn("Run the app unit tests against the real Kotlin framework", WORKFLOW)
@@ -962,7 +968,7 @@ class IosAppTest(unittest.TestCase):
         self.assertIn("ARCHS=arm64", WORKFLOW)
         self.assertNotIn("swift test", WORKFLOW)
         self.assertNotIn("swift build -c release --build-tests", WORKFLOW)
-        self.assertIn(":ui-model:desktopTest", WORKFLOW)
+        self.assertIn(":shared-domain:iosSimulatorArm64Test", WORKFLOW)
         self.assertNotIn("-scheme OfflineOTPKit", WORKFLOW)
 
     def test_the_password_edit_sheet_matches_its_initializer(self):

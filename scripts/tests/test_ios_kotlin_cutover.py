@@ -223,8 +223,12 @@ class IosKotlinCutoverTest(unittest.TestCase):
 
     def test_ci_validates_shared_kotlin_and_the_app_not_retired_package_tests(self):
         workflow = (ROOT / ".github/workflows/ios.yml").read_text()
-        self.assertIn(":ui-model:desktopTest", workflow)
         self.assertIn(":ui-foundation:assembleOfflineOTPPresentationReleaseXCFramework", workflow)
+        # The JVM half of the same policy runs in the workflow that is not on a scarce runner; the
+        # dispatched iOS build spends its runner on the app.
+        native = (ROOT / ".github/workflows/kotlin-native-ios-validation.yml").read_text()
+        self.assertIn(":ui-model:desktopTest", native)
+        self.assertIn(":ui-foundation:desktopTest", native)
         self.assertIn("xcodebuild", workflow)
         self.assertNotIn("swift test", workflow)
         self.assertNotIn("swift build -c release --build-tests", workflow)

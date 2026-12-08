@@ -18,9 +18,21 @@ STRINGS = ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineo
 class ScannerOverlayWordingTest(unittest.TestCase):
     def test_the_overlay_takes_its_word(self):
         text = SCANNER.read_text(encoding="utf-8")
-        self.assertIn("private val strings: CameraCaptureStrings = CameraCaptureStrings()", text)
+        self.assertIn("private val strings: CameraCaptureStrings", text)
         self.assertIn("ForestTextAction(strings.cancel,", text)
         self.assertNotIn('"Cancel"', text, "the overlay must not spell its action in English")
+
+    def test_the_app_can_construct_it_from_swift(self):
+        """A defaulted parameter is not a no-argument initializer across the Kotlin/Native boundary.
+
+        `ScannerControlsPresentation()` in `QrCameraScanner.swift` is what the app writes, and the
+        constructor that makes it compile has to exist for real — Kotlin's default arguments are not
+        exported to Swift, so with only a default the app target failed to build.
+        """
+        text = SCANNER.read_text(encoding="utf-8")
+        self.assertIn("constructor() : this(CameraCaptureStrings())", text)
+        app = (ROOT / "ios/App/Sources/QrCameraScanner.swift").read_text(encoding="utf-8")
+        self.assertIn("ScannerControlsPresentation()", app)
 
     def test_the_value_still_names_the_word(self):
         text = STRINGS.read_text(encoding="utf-8")
