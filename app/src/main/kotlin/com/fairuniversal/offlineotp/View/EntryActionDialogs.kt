@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Context
 import com.fairuniversal.offlineotp.R
 import com.fairuniversal.offlineotp.Utilities.EntryThumbnail
+import com.fairuniversal.offlineotp.domain.CounterAdvance
 import com.fairuniversal.offlineotp.Utilities.Settings
 import com.fairuniversal.offlineotp.ui.host.ComposeDialogHost
 import com.fairuniversal.offlineotp.ui.AndroidSharedProgressStrings
@@ -55,10 +56,10 @@ class EntryActionDialogs(private val context: Context, @Suppress("UNUSED_PARAMET
             inputLabel = context.getString(R.string.dialog_title_counter),
             confirmLabel = context.getString(R.string.button_save),
             dismissLabel = context.getString(android.R.string.cancel),
-            isValid = { text -> isValidCounter(text) },
+            isValid = CounterAdvance::isValidText,
             onSubmit = { text ->
-                if (isValidCounter(text)) {
-                    save.accept(text.toLong())
+                if (CounterAdvance.isValidText(text)) {
+                    save.accept(text.trim().toLong())
                 }
                 untrack(pending.host)
             },
@@ -142,16 +143,14 @@ class EntryActionDialogs(private val context: Context, @Suppress("UNUSED_PARAMET
     }
 
     companion object {
-        /** Whether [text] may be saved as an HOTP counter; mirrors `InputPolicy.tokenParameters`. */
+        /**
+         * Whether [text] may be saved as an HOTP counter.
+         *
+         * The rule is [CounterAdvance.isValidText] — the same function the desktop asks — so the
+         * accepted forms cannot differ between the two builds again. The dialog used to hold its
+         * own copy, which did not trim and paraphrased the ceiling as `0 until Long.MAX_VALUE`.
+         */
         @JvmStatic
-        fun isValidCounter(text: String): Boolean {
-            // Long.MAX_VALUE is rejected by the entry model, so offering it here only produced a
-            // confusing "could not save" after the dialog closed.
-            return try {
-                text.isNotEmpty() && text.toLong() in 0 until Long.MAX_VALUE
-            } catch (_: NumberFormatException) {
-                false
-            }
-        }
+        fun isValidCounter(text: String): Boolean = CounterAdvance.isValidText(text)
     }
 }

@@ -1,6 +1,7 @@
 package com.fairuniversal.offlineotp.desktop.control
 
 import com.fairuniversal.offlineotp.Database.Entry
+import com.fairuniversal.offlineotp.Utilities.EntryUsage
 import com.fairuniversal.offlineotp.Utilities.PasswordImport
 import com.fairuniversal.offlineotp.Utilities.ThumbnailCatalog
 import com.fairuniversal.offlineotp.Utilities.TokenCalculator
@@ -139,6 +140,18 @@ class DesktopThunderbirdAndActionsTest {
         assertTrue(actions.openCounter(hotp.getListId(), revealed = true) { true })
         assertTrue(actions.submitCounter(actions.pending!!, "42", revealed = true) { true })
         assertEquals(42L, hotp.getCounter())
+
+        // The accepted forms come from `CounterAdvance`: surrounding whitespace is not part of a
+        // number a person typed, and the ceiling the chip stops at is still storable. The action
+        // used to trim and then refuse `MAX_COUNTER`, so a value the dialog had accepted was
+        // dropped after the sheet closed.
+        assertTrue(actions.openCounter(hotp.getListId(), revealed = true) { true })
+        assertTrue(actions.submitCounter(actions.pending!!, " 43 ", revealed = true) { true })
+        assertEquals(43L, hotp.getCounter())
+
+        assertTrue(actions.openCounter(hotp.getListId(), revealed = true) { true })
+        assertTrue(actions.submitCounter(actions.pending!!, EntryUsage.MAX_COUNTER.toString(), revealed = true) { true })
+        assertEquals(EntryUsage.MAX_COUNTER, hotp.getCounter())
 
         assertTrue(actions.openThumbnail(hotp.getListId()) { true })
         val validThumb = ThumbnailCatalog.NAMES.first { it != ThumbnailCatalog.DEFAULT_NAME }

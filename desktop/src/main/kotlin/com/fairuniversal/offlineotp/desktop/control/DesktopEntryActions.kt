@@ -2,9 +2,9 @@ package com.fairuniversal.offlineotp.desktop.control
 
 import com.fairuniversal.offlineotp.Database.Entry
 import com.fairuniversal.offlineotp.Utilities.EntryMetadataDetails
-import com.fairuniversal.offlineotp.Utilities.EntryUsage
 import com.fairuniversal.offlineotp.Utilities.LinScpCredentials
 import com.fairuniversal.offlineotp.Utilities.ThumbnailCatalog
+import com.fairuniversal.offlineotp.domain.CounterAdvance
 import com.fairuniversal.offlineotp.desktop.qr.QrCodeImage
 
 /**
@@ -161,7 +161,7 @@ class DesktopEntryActions(
     fun submitCounter(request: Request, counterText: String, revealed: Boolean, active: () -> Boolean): Boolean {
         if (!current(request) || request.surface != Surface.COUNTER || !revealed || !active()) return false
         val parsed = counterText.trim().toLongOrNull() ?: return false
-        if (parsed < 0L || parsed >= EntryUsage.MAX_COUNTER) return false
+        if (!CounterAdvance.isValidValue(parsed)) return false
         val ok = state.setCounter(request.entryId, parsed, persist)
         dismiss(request)
         return ok
@@ -185,8 +185,12 @@ class DesktopEntryActions(
         state.entries().firstOrNull { it.getListId() == id }
 
     companion object {
-        fun isValidCounter(text: String): Boolean =
-            text.trim().toLongOrNull()?.let { it in 0L until EntryUsage.MAX_COUNTER } == true
+        /**
+         * Whether [text] may be saved as an HOTP counter: [CounterAdvance.isValidText], the same
+         * function the phone asks. This used to be a second copy of the rule with its own trimming
+         * and ceiling.
+         */
+        fun isValidCounter(text: String): Boolean = CounterAdvance.isValidText(text)
 
         private fun displayTitle(entry: Entry): String =
             entry.getIssuer().ifBlank { entry.getLabel().ifBlank { "Entry" } }
