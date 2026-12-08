@@ -174,21 +174,27 @@ side". `CardLayoutDialog` (`ui/src/jvmHostMain`) and `SharedCardLayoutDialog`
 at all (recorded as R4 in `docs/shared-compose-remaining-audit-2026-12-05.md`). Nothing here breaks;
 all of it makes the next reader open three directories to answer "where does this live".
 
-## A red test suite that no local gate runs
+## Where the verification does not reach
 
 Not a UI difference, but the same class of problem: something true of the tree that nobody sees.
 
-`Kotlin Native iOS validation` runs `:ui-model:desktopTest` and fails at it — on the run for the
-change that fixed finding 4, and on the run for the change before it, so this is not new. The task's
-own report is on the runner (`ui-model/build/reports/tests/desktopTest/index.html`) and is not
-downloadable from here, so *which* tests fail is not stated in this document: what is measured is
-that the suite is red and that the gates which run locally do not reach it. `scripts/kotlin-sandbox`
-compiles `ui-contract`'s common tests and nothing of `ui-model`'s desktop tests; the Debian, Windows
-and Android jobs build but do not run them.
+* **`Compose desktop validation` is `workflow_dispatch` only.** It is the one workflow that runs
+  `:core:test`, `:ui-model:desktopTest`, `:ui-contract:desktopTest`, `:ui-foundation:desktopTest`,
+  `:desktop:test` and `:desktop-compose:test` — so every Kotlin test outside `ui-contract`'s common
+  set runs only when a person dispatches it. Its most recent run failed (2026-12-07). What runs on
+  every push instead: the Kotlin sandbox (app sources, `core`, `ui`, a subset of `shared-domain`, plus
+  `ui-contract`'s common tests), `:desktop-compose:packageDesktop` (which compiles), and the three
+  platform builds.
+* **`Kotlin Native iOS validation` runs `:ui-model:desktopTest` on every push and is red.** It failed
+  on the change that closed finding 4 and on the change before it, so this is not new. The task's
+  report is on the runner (`ui-model/build/reports/tests/desktopTest/index.html`) and is not
+  downloadable from here, so *which* tests fail is not stated in this document: what is measured is
+  that the suite is red and that no gate reachable from here runs it.
 
-So the first task here is not a fix but a name: read that report once on a machine that can, then
-either fix the tests or state why they are expected to fail — the state now is a suite that has been
-red long enough that its being red is unremarkable.
+So the first task is not a fix but a name: read that report once on a machine that can, then either
+fix the tests or state why they are expected to fail. Until then a change to `desktop`, `ui-model`,
+`ui-foundation` or `core` is compiled by the gates that run here and *tested* by none of them — which
+is why the fix for finding 4 carries a sandbox check as well as a JVM test.
 
 ## Recorded elsewhere, not recounted here
 
