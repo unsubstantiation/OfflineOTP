@@ -6,6 +6,8 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+import com.fairuniversal.offlineotp.ui.portable.PortableVectorDocument
+
 import java.awt.Color
 import java.awt.geom.Rectangle2D
 import java.awt.image.BufferedImage
@@ -75,19 +77,21 @@ class VectorArtworkTest {
             "M10,10 C10,20 30,20 30,10 S50,0 50,10z"
         )
         for (data in cases) {
-            val path = PathDataParser(data, java.awt.geom.Path2D.WIND_NON_ZERO).parse()
-            assertNotNull(data, path)
-            val bounds: Rectangle2D = path!!.bounds2D
+            // The reader is `:ui-contract`'s: the desktop only turns its operations into a Java2D path.
+            val ops = PortableVectorDocument.parsePathData(data)
+            assertNotNull(data, ops)
+            val bounds: Rectangle2D = VectorPaths.of(ops!!, evenOdd = false).bounds2D
             assertTrue("$data has a non-empty bounds $bounds", bounds.width > 0 && bounds.height > 0)
         }
     }
 
     @Test
     fun arcFlagsWrittenWithoutSeparatorsStayTwoFlags() {
-        val path = PathDataParser("M10,10 a5,5 0 00-5,5", java.awt.geom.Path2D.WIND_NON_ZERO).parse()
-        assertNotNull(path)
+        val ops = PortableVectorDocument.parsePathData("M10,10 a5,5 0 00-5,5")
+        assertNotNull(ops)
+        val path = VectorPaths.of(ops!!, evenOdd = false)
         // A quarter circle of radius 5 ends five points left and five below the start.
-        assertClose(5.0, path!!.bounds2D.minX, "left edge")
+        assertClose(5.0, path.bounds2D.minX, "left edge")
         assertClose(10.0, path.bounds2D.minY, "top edge")
         assertClose(15.0, path.bounds2D.maxY, "bottom edge")
     }
@@ -103,6 +107,16 @@ class VectorArtworkTest {
         """)))!!
         assertEquals(Color.WHITE.alpha, image.getRGB(2, 24) ushr 24)
         assertEquals("clipped right half stays transparent", 0, image.getRGB(45, 24) ushr 24)
+    }
+
+    @Test
+    fun aDocumentOverTheSharedBoundIsRefused() {
+        // 256 KiB is `PortableVectorDocument.MAX_VECTOR_XML_CHARS`; the desktop's own parser had no
+        // limit at all, so this is the document that used to be parsed.
+        val padding = " ".repeat(PortableVectorDocument.MAX_VECTOR_XML_CHARS)
+        val huge = vector("""<path android:fillColor="#FFFFFF" android:pathData="M0,0 L10,0 L10,10 Z"/>""")
+            .readBytes().decodeToString() + padding
+        assertNull(VectorArtwork.render(huge.byteInputStream(), 32))
     }
 
     @Test

@@ -226,7 +226,14 @@ class ExportNamesTest(unittest.TestCase):
 
 
 class ArtworkParserTest(unittest.TestCase):
-    def test_the_two_parsers_keep_the_bounds_the_document_records(self):
+    def test_one_parser_reads_the_marks_and_three_render_them(self):
+        """The audit's finding 3, closed: the desktop stopped parsing.
+
+        It carried a second XML parser with no bounds at all, so the same 466 bundled marks were read
+        by two readers and one of them could not refuse anything. `PortableVectorDocument` is the
+        reader on every build now; what differs per build is the thing that legitimately differs —
+        Android's `VectorDrawable`, the shared Compose canvas, and Java2D.
+        """
         portable = read(PORTABLE_VECTOR)
         self.assertIn("MAX_VECTOR_XML_CHARS: Int = 256 * 1024", portable)
         self.assertIn("MAX_TREE_DEPTH: Int = 16", portable)
@@ -234,8 +241,23 @@ class ArtworkParserTest(unittest.TestCase):
         desktop = read(DESKTOP_VECTOR)
         for bound in ("MAX_TREE_DEPTH", "MAX_PATH_OPS", "MAX_VECTOR_XML_CHARS"):
             self.assertNotIn(bound, desktop,
-                             "the desktop's parser grew a bound — it and the shared parser are one rule now, "
-                             "so the audit's artwork finding needs rewriting, not extending")
+                             "the desktop states a bound of its own: it parses again instead of reading")
+        for second_parser in ("DocumentBuilderFactory", "org.w3c.dom", "PathDataParser", "PathDataReader"):
+            self.assertNotIn(second_parser, desktop,
+                             "the desktop grew a parser again; `PortableVectorDocument` is the one reader")
+        self.assertIn("PortableVectorDocument.parse(", desktop)
+        self.assertIn("VectorPaths.of(", desktop)
+
+    def test_no_build_reads_path_data_with_its_own_reader(self):
+        # The one reader is public so the desktop's rasteriser and its tests reach it; a second copy
+        # anywhere is the finding coming back.
+        self.assertIn("fun parsePathData(data: String): List<PortablePathOp>?", read(PORTABLE_VECTOR))
+        self.assertIn("VectorPaths.of(", read(DESKTOP_VECTOR))
+        readers = [path.relative_to(ROOT).as_posix() for path in ROOT.rglob("*.kt")
+                   if "class PathDataReader" in read(path) or "class PathDataParser" in read(path)]
+        self.assertEqual(["ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/"
+                          "PortableVectorDocument.kt"], readers,
+                         "a second path-data reader exists")
 
     def test_the_three_builds_still_render_artwork_through_three_paths(self):
         self.assertIn("BundledVectorVaultArtwork(loader)",

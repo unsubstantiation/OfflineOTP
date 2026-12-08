@@ -33,6 +33,7 @@ With your own toolchain, set `JAVA_HOME`, `JAVA_BIN`, `KOTLINC` and, if necessar
 | `compile-ui.sh` | Separate domain/contract/foundation/JVM adapter boundaries, presentation tests and platform host seams |
 | `compile-android-tests.sh` | Instrumentation source type-check only; no Android tests executed |
 | `run.sh` (phase 3) | `ui-contract`'s own `commonTest`, run against a subset of `kotlin.test` in `contract-tests/` |
+| `run.sh` (phase 4) | The desktop's Java2D artwork rasteriser over every bundled mark, in `artwork-tests/` |
 
 Invoke the scripts from the repository root as `bash scripts/kotlin-sandbox/<name>`;
 use `bash scripts/run-jvm-tests.sh` for the JVM runner.

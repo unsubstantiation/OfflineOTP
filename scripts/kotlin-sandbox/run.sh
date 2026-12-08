@@ -606,3 +606,14 @@ mkdir -p "$OUT/contract"
     "$SANDBOX/contract-tests/kotlin/test/SandboxTest.kt" \
     "$SANDBOX/contract-tests/Runner.kt" -d "$OUT/contract"
 "$JAVA_BIN" -cp "$OUT/contract:$STDLIB" RunnerKt "${CONTRACT_TEST_CLASSES[@]}"
+
+# Phase 4 compiles and runs the desktop's Java2D artwork rasteriser over every bundled mark. It is the
+# only gate in this sandbox that reaches a `:desktop` source, and it exists because the file used to
+# carry its own unbounded XML parser: the parser is `:ui-contract`'s now, so what remains is the drawing
+# and this proves it still draws the marks the app ships.
+ARTWORK_OUT="$OUT/artwork"
+mkdir -p "$ARTWORK_OUT"
+"$KOTLINC" -jvm-target 11 -nowarn -cp "$OUT/contract:$STDLIB" \
+    "$ROOT/desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/ui/VectorArtwork.kt" \
+    "$SANDBOX/artwork-tests/ArtworkChecks.kt" -d "$ARTWORK_OUT"
+"$JAVA_BIN" -cp "$ARTWORK_OUT:$OUT/contract:$STDLIB" ArtworkChecksKt "$ROOT/app/src/main/res/drawable"
