@@ -16,6 +16,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 CORE = ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities"
+TIMING = ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/OtpTiming.kt"
 SHARED = ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain"
 SWIFT_KIT = ROOT / "ios/Sources/OfflineOTPKit"
 
@@ -123,11 +124,11 @@ MIRRORS = {
         "platformIos": (CORE / "PreferencesExport.kt", "PLATFORM_IOS"),
     },
     "TokenCalculator": {
-        "totpDefaultPeriod": (CORE / "TokenCalculator.kt", "TOTP_DEFAULT_PERIOD"),
+        "totpDefaultPeriod": (TIMING, "PERIOD_SECONDS"),
         "totpDefaultDigits": (CORE / "TokenCalculator.kt", "TOTP_DEFAULT_DIGITS"),
         "hotpInitialCounter": (CORE / "TokenCalculator.kt", "HOTP_INITIAL_COUNTER"),
         "steamDefaultDigits": (CORE / "TokenCalculator.kt", "STEAM_DEFAULT_DIGITS"),
-        "motpStepSeconds": (CORE / "TokenCalculator.kt", "MOTP_STEP_SECONDS"),
+        "motpStepSeconds": (TIMING, "MOTP_STEP_SECONDS"),
         "steamAlphabet": (SHARED / "OtpEngine.kt", "STEAM"),
     },
 }

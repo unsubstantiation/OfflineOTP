@@ -1,5 +1,7 @@
 package com.fairuniversal.offlineotp.ui.portable
 
+import com.fairuniversal.offlineotp.domain.OtpTiming
+
 /** Clock-free display policy for validated ASCII OTP values. No native entry or date types. */
 object PortableCodeFormat {
     /** The group size a vault uses until the user picks another one (`0` ungrouped, `2`, `3`). */
@@ -40,7 +42,7 @@ object PortableCodeFormat {
 
     fun stepSeconds(kind: String, period: Int): Int? = when (kind) {
         "TOTP", "STEAM" -> period.takeIf { it > 0 }
-        "MOTP" -> 10
+        "MOTP" -> OtpTiming.MOTP_STEP_SECONDS
         else -> null
     }
 

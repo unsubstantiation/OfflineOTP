@@ -136,11 +136,18 @@ def string_matches(text):
         yield match
 
 
+# The module's word catalogues: files whose whole job is to hold the sentences a host reads, so a
+# literal in one is the point rather than a leak. `*Strings.kt` is the general case; the page's own
+# three tag-rule sentences, the untagged chip and the two card stand-ins are rules as well as words
+# (`PortableVaultWording.tagRule`, `counted`, `cardTitle`), which is why they sit beside them.
+CATALOGUE_FILES = {"PortableVaultWording.kt"}
+
+
 def literals_by_file():
     """file -> Counter of every prose literal in it, whatever position it sits in."""
     found = {}
     for path in sorted(CONTRACT.glob("*.kt")):
-        if path.name.endswith("Strings.kt"):
+        if path.name.endswith("Strings.kt") or path.name in CATALOGUE_FILES:
             continue
         text = strip_comments(path.read_text(encoding="utf-8"))
         counted = Counter(match.group(1) for match in STRING.finditer(text) if is_prose(match.group(1)))

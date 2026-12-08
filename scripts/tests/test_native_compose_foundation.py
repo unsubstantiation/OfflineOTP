@@ -1,5 +1,6 @@
 """Architecture gates only: actual Kotlin/Native and Xcode builds are still required."""
 from pathlib import Path
+import re
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -26,7 +27,10 @@ class NativeComposeFoundationTest(unittest.TestCase):
         self.assertIn("api project(':shared-domain')", build)
         self.assertIn("export rootProject.dependencies.project(':shared-domain')", build)
         self.assertIn("api project(':ui-contract')", build)
-        self.assertNotIn('project(', (ROOT / 'ui-contract/build.gradle').read_text())
+        # The contract names one project edge and no other: the domain that states the code clock.
+        contract_build = (ROOT / 'ui-contract/build.gradle').read_text()
+        self.assertEqual(["api project(':shared-domain')"],
+                         re.findall(r"(?:api|implementation) project\('[^']+'\)", contract_build))
         self.assertIn("baseName = 'OfflineOTPPresentation'", build)
         for path in COMMON.rglob('*.kt'):
             for line in path.read_text().splitlines():
@@ -573,7 +577,7 @@ class NativeComposeFoundationTest(unittest.TestCase):
                      'val truncatedLabelMaxLines: Int', 'val thumbnailSizeDp: Float',
                      'enum class PortableLabelDisplay', 'val labelDisplayName: String = "TRUNCATE"',
                      'val showThumbnails: Boolean = true',
-                     'val periodSeconds: Int = 30', 'val showCountdown: Boolean = true',
+                     'val periodSeconds: Int = OtpTiming.PERIOD_SECONDS', 'val showCountdown: Boolean = true',
                      'val counterLabel: String = ""', 'val isEmail: Boolean = false'):
             self.assertIn(prop, portable)
 
@@ -615,7 +619,7 @@ class NativeComposeFoundationTest(unittest.TestCase):
         self.assertIn('public static let tapSingleKey = "ui_tap_single"', ios_prefs)
         self.assertIn('public static let tapDoubleKey = "ui_tap_double"', ios_prefs)
 
-        self.assertIn('periodSeconds: Int32(entry.kind == .motp ? 10 : max(entry.period, 1))', host)
+        self.assertIn('periodSeconds: Int32(entry.kind == .motp ? OtpTiming.shared.motpStepSeconds() : max(entry.period, 1))', host)
         self.assertIn('labelSizeSp: Int32(store.labelSizeSp)', host)
         self.assertIn('highlightExpiringTokens: store.highlightToken', host)
         self.assertIn('tapSingleName: store.tapSingle', host)

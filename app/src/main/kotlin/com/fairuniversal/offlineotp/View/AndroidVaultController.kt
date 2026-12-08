@@ -63,6 +63,9 @@ import com.fairuniversal.offlineotp.ui.vault.VaultFilterCombination
 import com.fairuniversal.offlineotp.ui.vault.VaultCards
 import com.fairuniversal.offlineotp.ui.vault.VaultProjection
 import com.fairuniversal.offlineotp.ui.vault.VaultStrings
+import com.fairuniversal.offlineotp.domain.OtpTiming
+import com.fairuniversal.offlineotp.ui.portable.VaultControllerStrings
+import com.fairuniversal.offlineotp.ui.portable.VaultOperationStrings
 import javax.crypto.SecretKey
 
 /** Android vault operations and session/search ownership, independent of the list renderer. */
@@ -73,6 +76,11 @@ class AndroidVaultController(
 ) : Filterable, EntryEditorHost {
 
     private val context: Context = context
+    // The messages and operation names are the shared catalogues'; this host typed six of them
+    // itself. `VaultControllerStrings` has no Android resource mapping yet, so this reads the
+    // shipped English — the same words the other two builds show, which is the point of the change.
+    private val messages: VaultControllerStrings = VaultControllerStrings()
+    private val operations: VaultOperationStrings = VaultOperationStrings()
     private val taskHandler: Handler = Handler(Looper.getMainLooper())
     private var filter: EntryFilter? = null
     private val entries: EntryList = EntryList()
@@ -552,9 +560,9 @@ class AndroidVaultController(
                     view.clearEntryEditor(); "The entry or session changed."
                 } else {
                     val replacement = try { input.build(actual) } catch (_: Exception) { null }
-                    if (replacement == null) "Invalid email entry. Check field values and JSON structure."
+                    if (replacement == null) messages.emailEntryInvalid
                     else if (replaceEntry(actual, replacement, preserveMissingPin = false)) null
-                    else "Could not save email entry. Original retained."
+                    else messages.emailEntrySaveFailed
                 }
             }
         }
@@ -585,7 +593,7 @@ class AndroidVaultController(
                         val replacement = try { input.build(actual) } catch (_: Exception) { null }
                         if (replacement == null) "Invalid email settings. Check server, port and sender fields."
                         else if (replaceEntry(actual, replacement, preserveMissingPin = false)) null
-                        else "Could not save email settings. Original retained."
+                        else messages.emailSettingsSaveFailed
                     }
                 }
             },
@@ -624,7 +632,7 @@ class AndroidVaultController(
                         val replacement = try { input.build(actual) } catch (_: Exception) { null }
                         if (replacement == null) "Invalid email credentials."
                         else if (replaceEntry(actual, replacement, preserveMissingPin = false)) null
-                        else "Could not save email credentials. Original retained."
+                        else messages.emailCredentialsRetained
                     }
                 }
             },
@@ -821,7 +829,7 @@ class AndroidVaultController(
             showIndividualCountdowns = settings.isShowIndividualTimeoutsEnabled(),
             focusSearchOnStart = settings.isFocusSearchOnStartEnabled(),
             hideCountdownWhenMasked = settings.getTapToReveal(),
-            expiringSeconds = if (settings.isHighlightTokenOptionEnabled()) 8 else -1
+            expiringSeconds = OtpTiming.expiringSeconds(settings.isHighlightTokenOptionEnabled())
         )
     }
 
@@ -1626,7 +1634,7 @@ class AndroidVaultController(
             val pending = object { var host: ComposeDialogHost? = null }
             val view = EntryCopyComposeView(
                 activity = activity,
-                title = "Choose password to copy",
+                title = operations.choosePasswordToCopy,
                 cancelLabel = context.getString(android.R.string.cancel),
                 fields = currentChoices.map { it.first },
                 onSelect = { index ->
@@ -1677,7 +1685,7 @@ class AndroidVaultController(
             val pending = object { var host: ComposeDialogHost? = null }
             val view = EntryCopyComposeView(
                 activity = activity,
-                title = "Choose field to copy",
+                title = operations.chooseFieldToCopy,
                 cancelLabel = context.getString(android.R.string.cancel),
                 fields = labels,
                 onSelect = { index ->
@@ -1732,7 +1740,7 @@ class AndroidVaultController(
             val pending = object { var host: ComposeDialogHost? = null }
             val view = EntryCopyComposeView(
                 activity = activity,
-                title = "Choose field to copy",
+                title = operations.chooseFieldToCopy,
                 cancelLabel = context.getString(android.R.string.cancel),
                 fields = labels,
                 onSelect = { index ->

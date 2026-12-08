@@ -43,7 +43,10 @@ class PortableVaultScreenStringsTest(unittest.TestCase):
             sorted(["appName", "add", "sort", "importAction", "settings", "lock", "clear", "searchHint",
                     "addEntryLabel", "tools", "close", "addEntryDescription", "sortDescription",
                     "backupsDescription", "lockDescription", "toolsDescription", "tagRuleDescription",
-                    "clearDescription"]),
+                    "clearDescription",
+                    # The tag rule's three sentences and the untagged chip: the page words them now, so
+                    # the iPhone cannot read "Any tag" while the other two read "Rule: Any tag".
+                    "tagRuleAny", "tagRuleAll", "tagRuleSingle", "untagged"]),
             sorted(field_names()))
 
     def test_the_screen_has_no_visible_literal(self):
@@ -58,8 +61,13 @@ class PortableVaultScreenStringsTest(unittest.TestCase):
             "contentDescription = strings.", "")))
 
     def test_every_field_is_referenced(self):
-        text = SCREEN.read_text(encoding="utf-8")
-        self.assertEqual([], sorted(f for f in field_names() if "strings." + f not in text))
+        # `tagRuleTitle` in the value itself picks one of the three tag-rule sentences, so a reference
+        # from there counts: what must not happen is a field nobody reads at all.
+        screen = SCREEN.read_text(encoding="utf-8")
+        value = STRINGS.read_text(encoding="utf-8")
+        unused = [f for f in field_names()
+                  if "strings." + f not in screen and value.count(f) < 2]
+        self.assertEqual([], sorted(unused))
 
     def test_the_screen_takes_the_value_with_a_default(self):
         self.assertIn("strings: PortableVaultScreenStrings = PortableVaultScreenStrings()",

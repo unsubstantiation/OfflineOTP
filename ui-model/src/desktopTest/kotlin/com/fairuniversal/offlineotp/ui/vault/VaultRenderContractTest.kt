@@ -49,7 +49,7 @@ class VaultRenderContractTest {
                 canCopyPassword = false, detailLabel = "", revealedContent = "", isNote = !isOtp,
                 pinRequired = pinRequired, isOtp = isOtp),
                 PortableVaultState(tabs = emptyList(), query = "", tags = emptyList(), includeUntagged = false,
-                    tagRule = "", cards = emptyList(), sortLabel = "", toast = ""),
+                    tagFunctionality = "OR", cards = emptyList(), sortLabel = "", toast = ""),
                 PortableCardLayout.DEFAULT).showCodeArea
         data class Case(val what: String, val hasCode: Boolean, val isOtp: Boolean, val revealed: Boolean,
                         val pin: Boolean, val counter: Boolean, val shown: Boolean)

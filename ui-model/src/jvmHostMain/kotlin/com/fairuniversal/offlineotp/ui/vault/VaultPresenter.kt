@@ -4,6 +4,7 @@ import com.fairuniversal.offlineotp.Utilities.Constants
 import com.fairuniversal.offlineotp.ui.portable.PortableCardDisplaySelection
 import com.fairuniversal.offlineotp.ui.portable.PortableCardLayout
 import com.fairuniversal.offlineotp.ui.portable.PortableTapMode
+import com.fairuniversal.offlineotp.domain.OtpTiming
 
 /**
  * The state a vault screen keeps between frames, in one place for every host.
@@ -180,7 +181,7 @@ class VaultPresenter(
             showThumbnails = showThumbnails,
             thumbnailSizeDp = resolvedThumbnailSizeDp,
             labelSizeSp = normalizedSize.takeIf { it > 0 },
-            expiringSeconds = if (highlightExpiringTokens) 8 else -1
+            expiringSeconds = OtpTiming.expiringSeconds(highlightExpiringTokens)
         )
         this.tapSingle = tapSingle
         this.tapDouble = tapDouble

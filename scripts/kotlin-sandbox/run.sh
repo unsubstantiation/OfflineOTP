@@ -40,6 +40,8 @@ fi
 
 CORE_SOURCES=(
     "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/ImageLimits.kt"
+    # The code clock: `Entry.EXPIRY_TIME` and `TokenCalculator`'s step constants read it.
+    "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/OtpTiming.kt"
     "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/ExportFileNames.kt"
     "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/LinScpInterchangeCodec.kt"
     "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/LinScpTransport.kt"
@@ -190,6 +192,7 @@ CORE_SOURCES=(
     "$KOTLIN_CORE/Utilities/ThumbnailAssets.kt"
     "$KOTLIN_CORE/Utilities/ThumbnailCatalog.kt"
     "$KOTLIN_CORE/Utilities/TokenCalculator.kt"
+    "$KOTLIN_CORE/Utilities/TextCollation.kt"
     "$KOTLIN_CORE/Utilities/TokenFormat.kt"
     "$KOTLIN_CORE/Utilities/VaultContracts.kt"
     "$KOTLIN_CORE/Utilities/VaultRestoreMerge.kt"
@@ -602,6 +605,7 @@ done < <(find "$CONTRACT_COMMON_TEST" -name '*.kt' | sort)
 mkdir -p "$OUT/contract"
 "$KOTLINC" -jvm-target 11 -nowarn -Xallow-kotlin-package \
     $(find "$ROOT/ui-contract/src/commonMain" -name '*.kt' | sort) \
+    $(find "$ROOT/shared-domain/src/commonMain" -name 'OtpTiming.kt' | sort) \
     $(find "$CONTRACT_COMMON_TEST" -name '*.kt' | sort) \
     "$SANDBOX/contract-tests/kotlin/test/SandboxTest.kt" \
     "$SANDBOX/contract-tests/Runner.kt" -d "$OUT/contract"

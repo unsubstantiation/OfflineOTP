@@ -5,6 +5,7 @@ import com.fairuniversal.offlineotp.Database.EntryList
 import com.fairuniversal.offlineotp.Database.EntryTagFilter
 import com.fairuniversal.offlineotp.Utilities.Constants
 import com.fairuniversal.offlineotp.View.EntryListPresentation
+import com.fairuniversal.offlineotp.domain.OtpTiming
 
 /**
  * Turns the shared display projection into one immutable [VaultUiState].
@@ -132,8 +133,9 @@ class VaultProjection(
         }
         val all = entries.getEntries()
         val empty = emptyMessages(all.size, filter, strings)
-        val remainingMillis = 30_000L - Math.floorMod(nowMillis, 30_000L)
-        val globalProgress = if (all.isEmpty()) 0f else (remainingMillis.toFloat() / 30_000f).coerceIn(0f, 1f)
+        val periodMillis = OtpTiming.periodMillis()
+        val remainingMillis = periodMillis - Math.floorMod(nowMillis, periodMillis)
+        val globalProgress = if (all.isEmpty()) 0f else (remainingMillis.toFloat() / periodMillis).coerceIn(0f, 1f)
         val globalExpiring = all.isNotEmpty() && appearance.expiringSeconds > 0 &&
             remainingMillis <= appearance.expiringSeconds * 1000L
         return VaultUiState(

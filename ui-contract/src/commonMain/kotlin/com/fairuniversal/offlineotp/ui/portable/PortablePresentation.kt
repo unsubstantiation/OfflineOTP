@@ -1,5 +1,7 @@
 package com.fairuniversal.offlineotp.ui.portable
 
+import com.fairuniversal.offlineotp.domain.OtpTiming
+
 /**
  * Toolkit-free presentation values for the shared production renderer and Apple host bridge.
  *
@@ -31,7 +33,7 @@ data class PortableCard(
     val revealedContent: String = "",
     val isNote: Boolean = false,
     val pinRequired: Boolean = false,
-    val periodSeconds: Int = 30,
+    val periodSeconds: Int = OtpTiming.PERIOD_SECONDS,
     val showCountdown: Boolean = true,
     val counterLabel: String = "",
     val isEmail: Boolean = false,
@@ -91,7 +93,7 @@ data class PortableCard(
         isNote = isNote,
         isOtp = isOtp,
         pinRequired = pinRequired,
-        periodSeconds = 30,
+        periodSeconds = OtpTiming.PERIOD_SECONDS,
         showCountdown = true,
         counterLabel = "",
         isEmail = false
@@ -114,21 +116,25 @@ data class PortableCard(
     /** Revealed body (note text, SSH public key, password URL, email address) is hidden until revealed. */
     fun visibleRevealedContent(): String = if (revealed) revealedContent else ""
 
-    /** Matches `:ui-model`'s 5-second rollover warning window. */
+    /**
+     * Whether the row is inside the rollover warning window the whole vault shares
+     * ([OtpTiming.EXPIRY_WARNING_SECONDS], 8 s). This used to be its own 5-second window, so an
+     * iPhone card turned red three seconds after the phone's and the desktop's.
+     */
     val isExpiring: Boolean
-        get() = hasCode && secondsLeft in 1..5
+        get() = hasCode && secondsLeft in 1..OtpTiming.EXPIRY_WARNING_SECONDS
 
     /** Normalized countdown arc fraction for time-based OTP cards (`0f` when hidden or counter-based). */
     val countdownProgress: Float
         get() {
             if (!hasCode || secondsLeft <= 0) return 0f
-            val step = if (metadata.startsWith("MOTP")) 10 else maxOf(periodSeconds.coerceAtLeast(1), secondsLeft)
+            val step = if (metadata.startsWith("MOTP")) OtpTiming.MOTP_STEP_SECONDS else maxOf(periodSeconds.coerceAtLeast(1), secondsLeft)
             return (secondsLeft.toFloat() / step.toFloat()).coerceIn(0f, 1f)
         }
 
     /** Non-default rollover interval summary matching `:ui-model`'s custom-period card label. */
     val customPeriodLabel: String
-        get() = if (revealed && hasCode && periodSeconds > 0 && periodSeconds != 30 && !metadata.startsWith("MOTP")) {
+        get() = if (revealed && hasCode && periodSeconds > 0 && periodSeconds != OtpTiming.PERIOD_SECONDS && !metadata.startsWith("MOTP")) {
             "${periodSeconds}s period"
         } else {
             ""
@@ -152,7 +158,7 @@ data class PortableVaultState(
     val query: String,
     val tags: List<PortableChip>,
     val includeUntagged: Boolean,
-    val tagRule: String,
+    val tagFunctionality: String = "OR",
     val cards: List<PortableCard>,
     val sortLabel: String,
     val toast: String,
@@ -172,7 +178,13 @@ data class PortableVaultState(
     val focusSearchOnStart: Boolean = false,
     val toolGroups: List<PortableToolGroup> = emptyList(),
     /** The words the empty state shows. A host assigns its own value to translate them. */
-    val strings: PortableEmptyStateStrings = PortableEmptyStateStrings()
+    val strings: PortableEmptyStateStrings = PortableEmptyStateStrings(),
+    /**
+     * How many rows in the current filter carry no tags. The page words the chip
+     * ([PortableVaultWording.UNTAGGED]) and decides whether it is worth showing, so the host passes a
+     * count rather than a sentence — this used to be a `PortableChip(label: "Untagged", count: -1)`.
+     */
+    val untaggedCount: Int = 0
 ) {
     val labelDisplay: PortableLabelDisplay
         get() = PortableLabelDisplay.values().firstOrNull { it.name == labelDisplayName }
@@ -189,7 +201,7 @@ data class PortableVaultState(
         query: String,
         tags: List<PortableChip>,
         includeUntagged: Boolean,
-        tagRule: String,
+        tagFunctionality: String,
         cards: List<PortableCard>,
         sortLabel: String,
         toast: String,
@@ -212,7 +224,7 @@ data class PortableVaultState(
         query = query,
         tags = tags,
         includeUntagged = includeUntagged,
-        tagRule = tagRule,
+        tagFunctionality = tagFunctionality,
         cards = cards,
         sortLabel = sortLabel,
         toast = toast,
@@ -238,7 +250,7 @@ data class PortableVaultState(
         query: String,
         tags: List<PortableChip>,
         includeUntagged: Boolean,
-        tagRule: String,
+        tagFunctionality: String,
         cards: List<PortableCard>,
         sortLabel: String,
         toast: String,
@@ -259,7 +271,7 @@ data class PortableVaultState(
         query = query,
         tags = tags,
         includeUntagged = includeUntagged,
-        tagRule = tagRule,
+        tagFunctionality = tagFunctionality,
         cards = cards,
         sortLabel = sortLabel,
         toast = toast,
@@ -284,7 +296,7 @@ data class PortableVaultState(
         query: String,
         tags: List<PortableChip>,
         includeUntagged: Boolean,
-        tagRule: String,
+        tagFunctionality: String,
         cards: List<PortableCard>,
         sortLabel: String,
         toast: String,
@@ -302,7 +314,7 @@ data class PortableVaultState(
         query = query,
         tags = tags,
         includeUntagged = includeUntagged,
-        tagRule = tagRule,
+        tagFunctionality = tagFunctionality,
         cards = cards,
         sortLabel = sortLabel,
         toast = toast,
@@ -325,7 +337,7 @@ data class PortableVaultState(
         query: String,
         tags: List<PortableChip>,
         includeUntagged: Boolean,
-        tagRule: String,
+        tagFunctionality: String,
         cards: List<PortableCard>,
         sortLabel: String,
         toast: String,
@@ -336,7 +348,7 @@ data class PortableVaultState(
         query = query,
         tags = tags,
         includeUntagged = includeUntagged,
-        tagRule = tagRule,
+        tagFunctionality = tagFunctionality,
         cards = cards,
         sortLabel = sortLabel,
         toast = toast,
@@ -356,7 +368,7 @@ data class PortableVaultState(
         query: String,
         tags: List<PortableChip>,
         includeUntagged: Boolean,
-        tagRule: String,
+        tagFunctionality: String,
         cards: List<PortableCard>,
         sortLabel: String,
         toast: String,
@@ -368,7 +380,7 @@ data class PortableVaultState(
         query = query,
         tags = tags,
         includeUntagged = includeUntagged,
-        tagRule = tagRule,
+        tagFunctionality = tagFunctionality,
         cards = cards,
         sortLabel = sortLabel,
         toast = toast,
@@ -388,7 +400,7 @@ data class PortableVaultState(
         query: String,
         tags: List<PortableChip>,
         includeUntagged: Boolean,
-        tagRule: String,
+        tagFunctionality: String,
         cards: List<PortableCard>,
         sortLabel: String,
         toast: String,
@@ -402,7 +414,7 @@ data class PortableVaultState(
         query = query,
         tags = tags,
         includeUntagged = includeUntagged,
-        tagRule = tagRule,
+        tagFunctionality = tagFunctionality,
         cards = cards,
         sortLabel = sortLabel,
         toast = toast,
@@ -453,7 +465,7 @@ data class PortableVaultState(
     companion object {
         val EMPTY = PortableVaultState(
             tabs = emptyList(), query = "", tags = emptyList(), includeUntagged = false,
-            tagRule = "Any", cards = emptyList(), sortLabel = "Order", toast = ""
+            tagFunctionality = "OR", cards = emptyList(), sortLabel = "Order", toast = ""
         )
     }
 }
@@ -627,7 +639,7 @@ data class PortableEntryDraft(
     val hiddenLabel: String = "",
     val secret: String = "",
     val digits: String = "6",
-    val period: String = "30",
+    val period: String = OtpTiming.PERIOD_SECONDS.toString(),
     val counter: String = "0",
     val algorithm: String = "SHA1",
     val pin: String = "",

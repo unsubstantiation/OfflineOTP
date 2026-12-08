@@ -702,7 +702,9 @@ open class BackupActivity : BackgroundTaskActivity<BackupTaskResult>() {
         if (!accepted) { clearActiveAction(); showBackupFeedback(R.string.backup_toast_import_failed); return }
         pendingRestoreDocument = text; pendingRestoreWorkflow = workflow
         var dialog: CheckboxConfirmationComposeView? = null
-        dialog = CheckboxConfirmationComposeView(this, "Restore full backup", "Backup contains ${workflow.count} entries. Nothing changes until you confirm.",
+        // The title is the restore editor's, from the value this activity already resolves so it can be
+        // translated; it used to be typed here as well.
+        dialog = CheckboxConfirmationComposeView(this, AndroidBackupDialogStrings.of(this).restoreTitle, "Backup contains ${workflow.count} entries. Nothing changes until you confirm.",
             "Replace existing entries", "Restore", "Cancel", onConfirm = { replace ->
                 if (pendingRestoreWorkflow === workflow && workflow.confirm(ticket, VaultSession.generation(), canOperate(), replace)) {
                     val document = pendingRestoreDocument

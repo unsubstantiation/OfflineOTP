@@ -141,8 +141,10 @@ class IosTagChipsShowCountsTest(unittest.TestCase):
     def test_the_chip_title_comes_from_the_shared_counts(self):
         self.assertIn("store.tags(for: store.category)", self.list_view)
         self.assertIn("store.tagCounts(for: store.category)[tag]", self.list_view)
-        self.assertIn('tag.count >= 0) "${tag.label} (${tag.count})"',
-            (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/PortableVaultScreen.kt").read_text())
+        # The page decorates the chip from the shared count format now, so the phone's own
+        # `if (count) "$tag ($count)" else tag` and the iPhone's read the same rule.
+        self.assertIn("strings.countText(tag.label, tag.count)",
+                      (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/PortableVaultScreen.kt").read_text())
 
     def test_the_counts_count_each_entry_once_per_tag(self):
         self.assertIn("public func tagCounts(for category: EntryCategory) -> [String: Int]", self.store)

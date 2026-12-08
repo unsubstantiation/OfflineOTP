@@ -8,6 +8,7 @@ import java.util.Collections
 import java.util.Comparator
 import java.util.HashSet
 import java.util.concurrent.atomic.AtomicLong
+import com.fairuniversal.offlineotp.Utilities.TextCollation
 
 /** The complete entry list; the adapter keeps a sorted/filtered copy of it. */
 class EntryList {
@@ -190,12 +191,7 @@ class EntryList {
     }
 
     class IssuerComparator : Comparator<Entry> {
-        private val collator: Collator
-
-        constructor() {
-            collator = Collator.getInstance()
-            collator.strength = Collator.PRIMARY
-        }
+        private val collator: Collator = TextCollation.primary()
 
         @Synchronized
         override fun compare(o1: Entry, o2: Entry): Int {
@@ -204,12 +200,7 @@ class EntryList {
     }
 
     class LabelComparator : Comparator<Entry> {
-        private val collator: Collator
-
-        constructor() {
-            collator = Collator.getInstance()
-            collator.strength = Collator.PRIMARY
-        }
+        private val collator: Collator = TextCollation.primary()
 
         @Synchronized
         override fun compare(o1: Entry, o2: Entry): Int {

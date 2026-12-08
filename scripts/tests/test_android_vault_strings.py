@@ -25,6 +25,7 @@ ROOT = Path(__file__).resolve().parents[2]
 CATALOGUE = ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultStrings.kt"
 CARD_TEXT = ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableCardText.kt"
 CARD_STRINGS = ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableCardStrings.kt"
+VAULT_WORDING = ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableVaultWording.kt"
 MAPPER = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/ui/AndroidVaultStrings.kt"
 COMPOSE_STRINGS = ROOT / "app/src/main/res/values/strings_compose.xml"
 VALUES = ROOT / "app/src/main/res/values"
@@ -40,17 +41,20 @@ TAB_SORT = {
 
 
 def catalogue_defaults():
-    """field -> English text, resolving the `PortableCardText` constants the catalogue reuses."""
+    """field -> English text, resolving the shared constants the catalogue reuses."""
     # The words moved to `PortableCardStrings`; `PortableCardText.PIN_REQUIRED` and its two siblings are
     # getters onto it, so the constants still resolve to exactly the text the resource must match.
     words = dict(re.findall(r'val (\w+): String = "([^"]*)"', CARD_STRINGS.read_text(encoding="utf-8")))
     card = {"PIN_REQUIRED": words["pinRequired"], "COUNTER": words["counter"], "NO_CODE": words["noCode"]}
-    by_name = {"PIN_REQUIRED": "pinRequired", "COUNTER": "counterLabel", "NO_CODE": "noCode"}
+    # The page's words — the tag rule, the untagged chip — are stated once in `PortableVaultWording`
+    # and the catalogue reads them there, so the resource has to match that statement.
+    vault = dict(re.findall(r'const val (\w+): String = "([^"]*)"', VAULT_WORDING.read_text(encoding="utf-8")))
     defaults = {}
     text = CATALOGUE.read_text(encoding="utf-8")
-    for match in re.finditer(r'val (\w+): String = (?:PortableCardText\.(\w+)|"([^"]*)")', text):
-        field, const, literal = match.group(1), match.group(2), match.group(3)
-        defaults[field] = card[const] if const else literal
+    for match in re.finditer(
+            r'val (\w+): String = (?:PortableCardText\.(\w+)|PortableVaultWording\.(\w+)|"([^"]*)")', text):
+        field, const, shared, literal = match.groups()
+        defaults[field] = card[const] if const else vault[shared] if shared else literal
     return defaults
 
 

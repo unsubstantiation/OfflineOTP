@@ -93,7 +93,9 @@ class SharedUiRendererTest(unittest.TestCase):
     def test_compiler_gate_builds_renderer_without_core_or_model_before_adapters(self):
         gate = read('scripts/kotlin-sandbox/compile-ui.sh')
         self.assertIn('-module-name ui-contract', gate)
-        self.assertIn('-module-name ui-foundation -cp "$OUT/contract:$STDLIB"', gate)
+        self.assertIn('-module-name ui-contract -cp "$OUT/domain:$STDLIB"', gate,
+                      "the contract reads OtpTiming from the domain, so the gate must provide it")
+        self.assertIn('-module-name ui-foundation -cp "$OUT/contract:$OUT/domain:$STDLIB"', gate)
         self.assertIn('ui-model/src/jvmHostMain/kotlin', gate)
         self.assertIn('ui/src/jvmHostMain/kotlin', gate)
         self.assertIn('ui-foundation/src/iosMain/kotlin', gate)

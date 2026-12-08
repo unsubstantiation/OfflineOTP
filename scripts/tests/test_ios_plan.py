@@ -102,7 +102,9 @@ class IosPlanTest(unittest.TestCase):
     def test_token_rules_match_the_calculator(self):
         calculator = (CORE / "Utilities/TokenCalculator.kt").read_text(encoding="utf-8")
         self.assertIn("const val STEAM_DEFAULT_DIGITS = 5", calculator)
-        self.assertIn("const val MOTP_STEP_SECONDS = 10", calculator)
+        timing = (ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/OtpTiming.kt").read_text()
+        self.assertIn("const val MOTP_STEP_SECONDS = OtpTiming.MOTP_STEP_SECONDS", calculator)
+        self.assertIn("const val MOTP_STEP_SECONDS = 10", timing)
         # The Steam alphabet is fixed; a Swift implementation copies it character for character.
         alphabet = "23456789BCDFGHJKMNPQRTVWXY"
         self.assertEqual(26, len(alphabet))
