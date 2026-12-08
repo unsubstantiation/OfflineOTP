@@ -1308,3 +1308,28 @@ needed no device, and what an iPhone build would add is only confirmation that t
 render as the sheet it drew before.
 
 Nothing here is blocked on a decision — the ordering is the decision. Of the two device rows, the backups page landed in a previous slice and the settings page landed in the one above; the page frame — one activity per page on Android versus one frame that swaps pages elsewhere — is the last place where the *same* feature still has two layouts, and it is the one that cannot be verified without a device.
+
+### The phone's settings rows the other builds do not state (2026-11-20)
+
+The slice above moved five features from the phone's own keys onto the shared ones. The reverse
+direction was left as an assumption: the phone states about two dozen settings rows alone, which read
+as "the desktop and the iPhone lack these features". `docs/settings-feature-parity-2026-11-20.md`
+measures that instead, row by row, and the assumption does not survive:
+
+* fifteen of the twenty-four rows are capabilities the other builds already have, drawn **inside a
+  shared dialog** — the card display holds the tap actions, the reveal timeout, minimize-on-copy,
+  focus-search-on-start and hide-global-timeout; the tag filter cycles the tag rule; the shared
+  automatic-backup dialog holds the folder, the password source and the retained count;
+* seven are platform surfaces no other build can have (app locale, theme and "black in auto mode",
+  screen-capture and app-switcher policy, input protection, the panic responder, the encrypted-backup
+  broadcast, KeyStore reset, special features);
+* one row is genuinely two keys for one feature — the phone's `biometricUnlock` and the iPhone's
+  `biometric` — with two different flows, so settling it is a product decision rather than a rename;
+* one row is left undecided on purpose (`backupFiles`, whose two checkboxes another build splits
+  differently).
+
+So there is no wholesale lift to do, and building one would have added fourteen duplicate entry points
+for settings the other builds already offer — the thing `noPageDrawsOneFeatureUnderTwoKeys` is there to
+prevent. `scripts/tests/test_settings_feature_parity.py` keeps the table honest: every Android-only
+SETTINGS row is in it, the table states no other row, each verdict is one of the four the document
+defines, and every file and line it cites still exists.
