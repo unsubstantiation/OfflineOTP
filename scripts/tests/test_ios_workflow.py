@@ -8,6 +8,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 WORKFLOW = ROOT / ".github/workflows/ios.yml"
+KOTLIN_NATIVE = ROOT / ".github/workflows/kotlin-native-ios-validation.yml"
 
 
 class IosWorkflowTest(unittest.TestCase):
@@ -58,11 +59,47 @@ class IosWorkflowTest(unittest.TestCase):
         generate = self.step("Generate the Xcode project")
         self.assertLess(self.steps.index(compose), self.steps.index(generate))
         self.assertIn("test -f ios/Frameworks/OfflineOTPPresentation.xcframework/Info.plist", compose["run"])
-        self.assertIn(":ui-model:desktopTest", compose["run"])
         self.assertIn(":ui-foundation:assembleOfflineOTPPresentationReleaseXCFramework", compose["run"])
         self.assertNotIn("swift test", self.text)
         self.assertNotIn("swift build -c release --build-tests", self.text)
         self.assertNotIn("path: ios/.build", self.text)
+
+    def test_the_framework_link_has_a_budget_of_its_own(self):
+        """A link that takes thirty minutes must not share a budget with tests that already passed.
+
+        The framework step once ran the four desktop test tasks and then the Release link, under a
+        30-minute limit. On a cold runner the build finished at 30m06s — `BUILD SUCCESSFUL`,
+        xcframework written — and the step was killed eleven seconds later, so the run failed after
+        succeeding and the tests that had passed in that step were lost with it. The link has its own
+        step now, with a budget that clears it, and the tests have a short one.
+        """
+        compose = self.step("Build required Compose presentation XCFramework")
+        tests = self.step("Run the shared Kotlin tests")
+        self.assertGreaterEqual(compose["timeout-minutes"], 45,
+                                "the framework link's budget no longer clears a thirty-minute cold link")
+        self.assertNotIn("desktopTest", compose["run"],
+                         "the framework step runs the desktop tests again, so a slow link can eat their budget")
+        for task in (":ui-model:desktopTest", ":ui-contract:desktopTest",
+                     ":ui-foundation:desktopTest", ":shared-domain:desktopTest"):
+            self.assertIn(task, tests["run"], f"{task} is no longer run before the framework is linked")
+        self.assertLess(self.steps.index(tests), self.steps.index(compose))
+        self.assertGreaterEqual(tests["timeout-minutes"], 10)
+
+    def test_one_expensive_link_has_one_budget_in_both_workflows(self):
+        native = yaml.safe_load(KOTLIN_NATIVE.read_text())
+        native_steps = native["jobs"]["kotlin-native"]["steps"]
+        native_link = next(s for s in native_steps
+                           if "assembleOfflineOTPPresentationReleaseXCFramework" in s.get("run", ""))
+        compose = self.step("Build required Compose presentation XCFramework")
+        self.assertEqual(compose["timeout-minutes"], native_link["timeout-minutes"],
+                         "the two workflows that link the same framework disagree about how long it may take")
+        self.assertGreaterEqual(native["jobs"]["kotlin-native"]["timeout-minutes"],
+                                sum(s.get("timeout-minutes", 0) for s in native_steps))
+
+    def test_the_job_budget_clears_the_sum_of_its_step_budgets(self):
+        bounded = sum(step.get("timeout-minutes", 0) for step in self.steps)
+        self.assertGreaterEqual(self.job["timeout-minutes"], bounded,
+                                "the job would be killed before its own step limits could expire")
 
     def test_long_builds_share_the_failure_diagnostic_log(self):
         self.assertEqual("${{ github.workspace }}/ios/build-log.txt", self.job["env"]["IOS_BUILD_LOG"])

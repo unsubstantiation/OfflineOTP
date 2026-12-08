@@ -227,10 +227,22 @@ Not a UI difference, but the same class of problem: something true of the tree t
   and the test itself, so the next row added fails in seconds here instead of on a macOS runner — which
   is where this hid, and why nothing reachable from here had run that test since the row was added.
 
-So the first task is not a fix but a name: read that report once on a machine that can, then either
-fix the tests or state why they are expected to fail. Until then a change to `desktop`, `ui-model`,
-`ui-foundation` or `core` is compiled by the gates that run here and *tested* by none of them — which
-is why the fix for finding 4 carries a sandbox check as well as a JVM test.
+* **`iOS build` reaches the Swift compile only after a thirty-minute link, and that step's budget was
+  exactly thirty.** A dispatch on `8d65d2e` reported the framework step's own output: `BUILD SUCCESSFUL
+  in 30m 6s`, `xcframework successfully written out`, and then `The action 'Build required Compose
+  presentation XCFramework' has timed out after 30 minutes` — the build succeeded and the step was
+  killed eleven seconds later. The step also ran the four desktop test tasks before the link, so the
+  run failed after passing and took those results with it. The link is its own 60-minute step now, the
+  tests are a 20-minute step before it, and both workflows state the same budget for the same link
+  (`kotlin-native-ios-validation.yml` had 50). Two job budgets were smaller than the sum of their own
+  step limits — 120 against 175, and 90 against 97 — and now clear them, so a slow run finishes instead
+  of being killed after every step passed.
+
+The first task on the next dispatch is therefore a confirmation, not a fix: the framework step should
+pass, and the Swift compile after it should run for the first time. Until a dispatch says so, the Swift
+app is compiled by nothing reachable from here — which is why the Swift edits in findings 1 and 2 of
+this audit's second pass are read, not compiled, and why the fix for finding 4 carries a sandbox check
+as well as a JVM test.
 
 ## Recorded elsewhere, not recounted here
 

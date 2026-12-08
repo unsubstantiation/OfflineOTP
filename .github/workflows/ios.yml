@@ -22,8 +22,10 @@ concurrency:
 jobs:
   build:
     runs-on: ${{ inputs.runner || 'macos-26' }}
-    # Gradle/Kotlin Native and Xcode builds have separate bounded steps below.
-    timeout-minutes: 120
+    # Gradle/Kotlin Native and Xcode builds have separate bounded steps below. The job budget is the
+    # sum of those bounds plus the unchecked steps, so a run that is slow everywhere still finishes
+    # instead of dying after every step has passed.
+    timeout-minutes: 210
     env:
       IOS_BUILD_LOG: ${{ github.workspace }}/ios/build-log.txt
     steps:
@@ -93,16 +95,30 @@ jobs:
           python3 scripts/ios/generate-app-icon.py
           python3 scripts/ios/generate-app-icon.py --check
 
-      - name: Build required Compose presentation XCFramework
-        timeout-minutes: 30
+      - name: Run the shared Kotlin tests
+        timeout-minutes: 20
         shell: bash
         run: |
           set -euo pipefail
           : "${ANDROID_HOME:?Android SDK setup must provide ANDROID_HOME for root Gradle configuration}"
           java -version
-          # Exercise shared Kotlin presentation policies, then compile the real iOS implementation.
-          # Remaining Swift dependencies are compiled by xcodebuild, not a legacy SwiftPM test gate.
-          ./gradlew --no-daemon --init-script gradle/ci-maven-mirror.init.gradle :ui-model:desktopTest :ui-contract:desktopTest :ui-foundation:desktopTest :shared-domain:desktopTest :ui-foundation:assembleOfflineOTPPresentationReleaseXCFramework \
+          # The presentation policies the app draws with, exercised on the JVM. Kept out of the
+          # framework step below so a slow Kotlin/Native link cannot consume the budget of tests that
+          # had already passed — and so a failing link still leaves the test result behind.
+          ./gradlew --no-daemon --init-script gradle/ci-maven-mirror.init.gradle \
+            :ui-model:desktopTest :ui-contract:desktopTest :ui-foundation:desktopTest :shared-domain:desktopTest \
+            2>&1 | tee -a "$IOS_BUILD_LOG"
+
+      - name: Build required Compose presentation XCFramework
+        # Kotlin/Native links the Release framework for both device and simulator here, and on a cold
+        # runner that took 30m06s — the budget has to clear the link, not the build's average day.
+        timeout-minutes: 60
+        shell: bash
+        run: |
+          set -euo pipefail
+          : "${ANDROID_HOME:?Android SDK setup must provide ANDROID_HOME for root Gradle configuration}"
+          ./gradlew --no-daemon --init-script gradle/ci-maven-mirror.init.gradle \
+            :ui-foundation:assembleOfflineOTPPresentationReleaseXCFramework \
             2>&1 | tee -a "$IOS_BUILD_LOG"
           test -f ui-foundation/build/XCFrameworks/release/OfflineOTPPresentation.xcframework/Info.plist
           mkdir -p ios/Frameworks
