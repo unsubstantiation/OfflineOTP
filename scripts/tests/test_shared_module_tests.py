@@ -101,7 +101,11 @@ class SharedModuleTestSourceSetTest(unittest.TestCase):
                 self.assertIn(task, workflow, "%s does not run %s" % (name, task))
 
     def test_the_desktop_gate_and_the_phone_gate_both_carry_them(self):
-        for name in (".github/workflows/compose-desktop-validation.yml", ".github/workflows/ios.yml"):
+        # The phone gate is the Kotlin/Native workflow, which runs these tasks for every pull request
+        # that touches their modules. The dispatched iOS build used to run them too — two runners for
+        # one answer, and the iOS one is the hard one to get.
+        for name in (".github/workflows/compose-desktop-validation.yml",
+                     ".github/workflows/kotlin-native-ios-validation.yml"):
             workflow = (ROOT / name).read_text()
             self.assertIn(":ui-contract:desktopTest", workflow, name)
             self.assertIn(":ui-foundation:desktopTest", workflow, name)

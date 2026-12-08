@@ -20,8 +20,18 @@ interface ScannerControlActions { fun cancel() }
  * [CameraCaptureStrings] already names it, so a host that translates passes its own.
  */
 class ScannerControlsPresentation(
-    private val strings: CameraCaptureStrings = CameraCaptureStrings()
+    private val strings: CameraCaptureStrings
 ) {
+    /**
+     * The no-argument initializer the app calls.
+     *
+     * It is a real constructor rather than a defaulted parameter because Kotlin/Native does not export
+     * Kotlin's default arguments: a `strings = CameraCaptureStrings()` default leaves Swift with only
+     * `init(strings:)`, and `ScannerControlsPresentation()` there fails to compile with "'init()' is
+     * unavailable" — which is exactly how the iOS build died, at a call site no gate could compile.
+     */
+    constructor() : this(CameraCaptureStrings())
+
     private var active = true
     fun close() { active = false }
     fun viewController(actions: ScannerControlActions): UIViewController = ComposeUIViewController {

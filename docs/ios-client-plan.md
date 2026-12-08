@@ -2,8 +2,10 @@
 
 The app has shared Kotlin/Compose presentation but still uses substantial Swift engine/host
 code. The [Kotlin cutover](ios-kotlin-cutover.md) is incomplete. Only a narrow bridge to the
-official YubiKit SDK is intended to remain Swift. The last reported iOS build failed;
-subsequent changes await native validation. Minimum deployment target: **iOS 17**.
+official YubiKit SDK is intended to remain Swift. The last reported iOS build failed — on
+`ScannerControlsPresentation()`, a no-argument initializer that Kotlin/Native does not export from a
+defaulted parameter — and the call site and the constructor agree again; no run has confirmed it
+since, so subsequent changes await native validation. Minimum deployment target: **iOS 17**.
 
 `:core` uses JVM APIs and cannot simply be linked into Kotlin/Native. Portable logic is
 being extracted to `shared-domain`; platform crypto/storage services need Kotlin/Native

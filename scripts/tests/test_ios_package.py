@@ -382,7 +382,8 @@ class IosPackageTest(unittest.TestCase):
         self.assertIn("macos-26", workflow)
         self.assertNotIn("swift test", workflow)
         self.assertNotIn("swift build -c release --build-tests", workflow)
-        self.assertIn(":ui-model:desktopTest", workflow)
+        self.assertIn("Run the app unit tests against the real Kotlin framework", workflow)
+        self.assertIn(":shared-domain:iosSimulatorArm64Test", workflow)
         self.assertIn("-destination 'generic/platform=iOS'", workflow)
         self.assertIn("scripts/ios/generate-token-vectors.py", workflow)
         # No signing, no secrets, no publishing: the certificate story belongs to the app target and

@@ -44,6 +44,16 @@ jobs:
       - name: Cache Gradle packages and build cache
         uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
 
+      - name: Cache the Kotlin/Native toolchain
+        # Nothing on the runner image ships Kotlin/Native: a cold run downloads the prebuilt
+        # distribution and its dependencies into ~/.konan before it can compile a line of Kotlin.
+        # Apple runners are the scarce resource here, so that download is paid once per Kotlin
+        # version instead of once per run.
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.os }}-${{ hashFiles('**/*.gradle', 'gradle.properties', 'gradle/wrapper/gradle-wrapper.properties') }}
+
       - name: Show the toolchain
         shell: bash
         run: |
@@ -95,23 +105,68 @@ jobs:
           python3 scripts/ios/generate-app-icon.py
           python3 scripts/ios/generate-app-icon.py --check
 
-      - name: Run the shared Kotlin tests
-        timeout-minutes: 20
+      - name: Compute the framework cache key
+        id: framework-key
         shell: bash
         run: |
           set -euo pipefail
-          : "${ANDROID_HOME:?Android SDK setup must provide ANDROID_HOME for root Gradle configuration}"
-          java -version
-          # The presentation policies the app draws with, exercised on the JVM. Kept out of the
-          # framework step below so a slow Kotlin/Native link cannot consume the budget of tests that
-          # had already passed — and so a failing link still leaves the test result behind.
-          ./gradlew --no-daemon --init-script gradle/ci-maven-mirror.init.gradle \
-            :ui-model:desktopTest :ui-contract:desktopTest :ui-foundation:desktopTest :shared-domain:desktopTest \
-            2>&1 | tee -a "$IOS_BUILD_LOG"
+          # Every input that can change the linked Kotlin: sources, build scripts, resources. A key
+          # that misses costs the link (what this workflow used to pay on every run); a key that hits
+          # with a different Kotlin in the tree would test code nobody wrote, so the digest covers
+          # the whole repository's Kotlin rather than the four modules the framework exposes.
+          echo "digest=${{ hashFiles('**/*.kt', '**/*.kts', '**/*.gradle', 'gradle/**', 'gradle.properties', 'ui-*/src/**', 'shared-*/src/**', '.github/workflows/ios.yml') }}" >> "$GITHUB_OUTPUT"
+
+      - name: Restore the Compose presentation XCFramework
+        id: framework-restore
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          # The run id in the key keeps `save` from racing another run to the same entry; the
+          # restore key drops it, so any earlier entry with the same Kotlin digest still matches.
+          key: presentation-xcframework-${{ runner.os }}-${{ steps.framework-key.outputs.digest }}-${{ github.run_id }}
+          restore-keys: presentation-xcframework-${{ runner.os }}-${{ steps.framework-key.outputs.digest }}
+          path: ui-foundation/build/XCFrameworks/release
+
+      - name: Check the restored Compose presentation XCFramework
+        id: framework-check
+        shell: bash
+        run: |
+          set -euo pipefail
+          FRAMEWORK=ui-foundation/build/XCFrameworks/release/OfflineOTPPresentation.xcframework
+          if [ ! -d "$FRAMEWORK" ]; then
+            echo "usable=false" >> "$GITHUB_OUTPUT"
+            echo "No cached Compose presentation XCFramework: linking it." | tee -a "$IOS_BUILD_LOG"
+            exit 0
+          fi
+          # A restored cache is only trusted when it is the whole thing: the Info.plist and both
+          # Release slices, each with its binary. An entry that cannot pass this is deleted rather
+          # than linked, because a stale or truncated framework would test code nobody wrote.
+          python3 - "$FRAMEWORK" <<'PYTHON' 2>&1 | tee -a "$IOS_BUILD_LOG"
+          import pathlib
+          import plistlib
+          import sys
+
+          framework = pathlib.Path(sys.argv[1])
+          plist_path = framework / "Info.plist"
+          if not plist_path.is_file():
+              sys.exit(f"{plist_path} is missing from the restored cache")
+          libraries = plistlib.loads(plist_path.read_bytes()).get("AvailableLibraries", [])
+          slices = {library["LibraryIdentifier"] for library in libraries}
+          if len(slices) != 2 or not any("simulator" in name for name in slices):
+              sys.exit(f"the restored cache holds slices {sorted(slices)}, not the device and simulator pair")
+          for library in libraries:
+              binary = (framework / library["LibraryIdentifier"] / library["LibraryPath"]
+                        / pathlib.Path(library["LibraryPath"]).stem)
+              if not binary.is_file():
+                  sys.exit(f"the restored cache is missing {binary}")
+          print("using the cached Compose presentation XCFramework for slices " + ", ".join(sorted(slices)))
+          PYTHON
+          echo "usable=true" >> "$GITHUB_OUTPUT"
 
       - name: Build required Compose presentation XCFramework
         # Kotlin/Native links the Release framework for both device and simulator here, and on a cold
         # runner that took 30m06s — the budget has to clear the link, not the build's average day.
+        # It only runs when the cache above had no complete framework for this Kotlin.
+        if: success() && steps.framework-check.outputs.usable != 'true'
         timeout-minutes: 60
         shell: bash
         run: |
@@ -121,6 +176,20 @@ jobs:
             :ui-foundation:assembleOfflineOTPPresentationReleaseXCFramework \
             2>&1 | tee -a "$IOS_BUILD_LOG"
           test -f ui-foundation/build/XCFrameworks/release/OfflineOTPPresentation.xcframework/Info.plist
+
+      - name: Save the Compose presentation XCFramework
+        # Saved only after the link succeeded, so a killed or failed link can never leave a truncated
+        # framework for the next run to trust.
+        if: success() && steps.framework-check.outputs.usable != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          key: presentation-xcframework-${{ runner.os }}-${{ steps.framework-key.outputs.digest }}-${{ github.run_id }}
+          path: ui-foundation/build/XCFrameworks/release
+
+      - name: Install the Compose presentation XCFramework into the app
+        shell: bash
+        run: |
+          set -euo pipefail
           mkdir -p ios/Frameworks
           rm -rf ios/Frameworks/OfflineOTPPresentation.xcframework
           ditto ui-foundation/build/XCFrameworks/release/OfflineOTPPresentation.xcframework \
@@ -162,6 +231,27 @@ jobs:
           fi
           printf '%s\n' "$listing" | grep -q OfflineOTPAppTests
 
+      - name: Compile the app for the simulator before the device link
+        # The device link is the expensive Swift compile and it used to be the first thing that ever
+        # compiled the app: the run that found `'init()' is unavailable` had already spent twenty
+        # minutes, and the same error costs a Debug compile instead. Same derived data as the test
+        # step below, same configuration, so its objects are the ones the tests reuse.
+        timeout-minutes: 15
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd ios
+          xcodebuild -project OfflineOTP.xcodeproj -scheme OfflineOTP \
+            -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/SimulatorDerivedData \
+            -clonedSourcePackagesDirPath build/SourcePackages \
+            ARCHS=arm64 \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            build 2>&1 | tee -a "$IOS_BUILD_LOG"
+
       - name: Build the unsigned Release app for iOS devices
         timeout-minutes: 20
         shell: bash
@@ -172,6 +262,7 @@ jobs:
             -configuration Release \
             -destination 'generic/platform=iOS' \
             -derivedDataPath build/DerivedData \
+            -clonedSourcePackagesDirPath build/SourcePackages \
             ARCHS=arm64 \
             LD_GENERATE_MAP_FILE=YES \
             CODE_SIGN_IDENTITY="" \
@@ -225,6 +316,7 @@ jobs:
               -destination "platform=iOS Simulator,id=$IOS_TEST_DEVICE" \
               -destination-timeout 120 \
               -derivedDataPath build/SimulatorDerivedData \
+              -clonedSourcePackagesDirPath build/SourcePackages \
               -resultBundlePath build/OfflineOTPAppTests.xcresult \
               -parallel-testing-enabled NO \
               ARCHS=arm64 \

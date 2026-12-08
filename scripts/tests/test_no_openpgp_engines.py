@@ -51,7 +51,7 @@ class NoOpenPgpEnginesTest(unittest.TestCase):
                     for forbidden in ('cargo ', 'scripts/openpgp/', 'rust-toolchain@', 'rust-cache@'):
                         self.assertNotIn(forbidden, text, str(path))
         ios = (ROOT / '.github/workflows/ios.yml').read_text()
-        for required in (':ui-model:desktopTest', 'assembleOfflineOTPPresentationReleaseXCFramework',
+        for required in (':shared-domain:iosSimulatorArm64Test', 'assembleOfflineOTPPresentationReleaseXCFramework',
                          'xcodebuild -project', 'report-ipa-contents.py'):
             self.assertIn(required, ios)
         android = (ROOT / '.github/workflows/android.yml').read_text()
