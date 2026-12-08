@@ -12,8 +12,6 @@ public enum BackupFileNames {
     public static let timestampPattern = "yyyy-MM-dd_HH-mm-ss"
     public static let encryptedPrefix = "otp_accounts_"
     public static let encryptedSuffix = ".json.aes"
-    public static let fairEmailPrefix = "fairemail_backup_"
-    public static let thunderbirdPrefix = "thunderbird_logins_"
 
     public static func timestamp(_ date: Date = Date(), timeZone: TimeZone = .current) -> String {
         let formatter = DateFormatter()
@@ -32,16 +30,6 @@ public enum BackupFileNames {
         appendTimestamp
             ? encryptedPrefix + timestamp(date, timeZone: timeZone) + encryptedSuffix
             : "otp_accounts" + encryptedSuffix
-    }
-
-    /// Dated FairEmail JSON backup name.
-    public static func fairEmail(_ date: Date = Date(), timeZone: TimeZone = .current) -> String {
-        fairEmailPrefix + timestamp(date, timeZone: timeZone) + ".json"
-    }
-
-    /// Dated Thunderbird CSV export name.
-    public static func thunderbird(_ date: Date = Date(), timeZone: TimeZone = .current) -> String {
-        thunderbirdPrefix + timestamp(date, timeZone: timeZone) + ".csv"
     }
 
 

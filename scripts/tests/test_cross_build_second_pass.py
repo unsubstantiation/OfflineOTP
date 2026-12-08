@@ -20,15 +20,50 @@ SWIFT_POLICY = ROOT / "ios/Sources/OfflineOTPKit/InputPolicy.swift"
 SWIFT_ENTRY = ROOT / "ios/Sources/OfflineOTPKit/Entry.swift"
 SHARED_ENTRY = ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/EntryRecord.kt"
 
+EXPORT_NAMES = ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/ExportFileNames.kt"
+SWIFT_EXPORT_NAMES = ROOT / "ios/Sources/OfflineOTPKit/ExportFileNames.swift"
+
+# Every save sheet in the app, and the constant it must reach for. Finding 2: the same export was
+# named three ways, so a file the phone wrote was not findable under the desktop's name.
 EXPORT_SITES = {
-    # name -> (file, the literal the doc records)
-    "android browser csv": ("app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/MainActivity.kt", '"passwords.csv"'),
-    "android thunderbird csv": ("app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/MainActivity.kt", '"thunderbird-credentials.csv"'),
-    "android fairemail json": ("app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/MainActivity.kt", '"fairemail-accounts.json"'),
-    "desktop browser csv": ("desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/DesktopSavePicker.kt", '"browser-passwords.csv"'),
-    "desktop thunderbird csv": ("desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/DesktopSavePicker.kt", '"thunderbird-passwords.csv"'),
-    "ios thunderbird csv": ("ios/Sources/OfflineOTPKit/BackupRestore.swift", 'thunderbirdPrefix + timestamp(date, timeZone: timeZone) + ".csv"'),
-    "ios fairemail json": ("ios/Sources/OfflineOTPKit/BackupRestore.swift", 'fairEmailPrefix + timestamp(date, timeZone: timeZone) + ".json"'),
+    "android browser csv": ("app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/MainActivity.kt",
+                            "ExportFileNames.BROWSER_PASSWORDS"),
+    "android thunderbird csv": ("app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/MainActivity.kt",
+                                "ExportFileNames.THUNDERBIRD_CREDENTIALS"),
+    "android fairemail json": ("app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/MainActivity.kt",
+                               "ExportFileNames.FAIR_EMAIL_ACCOUNTS"),
+    "android preferences json": ("app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/SettingsActivity.kt",
+                                 "ExportFileNames.PREFERENCES"),
+    "desktop browser csv": ("desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/DesktopSavePicker.kt",
+                            "ExportFileNames.BROWSER_PASSWORDS"),
+    "desktop thunderbird csv": ("desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/DesktopSavePicker.kt",
+                                "ExportFileNames.THUNDERBIRD_CREDENTIALS"),
+    "desktop fairemail json": ("desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/DesktopSavePicker.kt",
+                               "ExportFileNames.FAIR_EMAIL_ACCOUNTS"),
+    "desktop preferences json": ("desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/DesktopSavePicker.kt",
+                                 "ExportFileNames.PREFERENCES"),
+    "ios browser csv": ("ios/App/Sources/VaultStore.swift", "ExportFileNames.browserPasswords"),
+    "ios browser csv group": ("ios/App/Sources/VaultStore.swift", "ExportFileNames.browserPasswords"),
+    "ios compose browser csv": ("ios/App/Sources/ComposeVaultHost.swift", "ExportFileNames.browserPasswords"),
+    "ios thunderbird csv": ("ios/App/Sources/VaultStore.swift", "ExportFileNames.thunderbirdCredentials"),
+    "ios fairemail json": ("ios/App/Sources/VaultStore.swift", "ExportFileNames.fairEmailAccounts"),
+}
+
+# The named exports, and the two places that state a name rather than import it: `:ui-contract`
+# declares no engine dependency on purpose, and `OfflineOTPKit` does not link the Kotlin framework.
+MIRRORS = {
+    "ui-contract/…/PortableVaultController.kt": (
+        "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableVaultController.kt",
+        '"offlineotp-preferences.json"'),
+}
+
+# Strings that look like these names but are not save-sheet names: the label an imported browser CSV
+# is filed under when the file arrived without one. Recorded so the sweep below does not have to pretend
+# they are gone — closing them is the import-label question, not this finding.
+IMPORT_LABELS = {
+    "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/MainActivity.kt",
+    "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableVaultController.kt",
+    "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/PasswordEntryCodec.kt",
 }
 
 PORTABLE_VECTOR = ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableVectorDocument.kt"
@@ -138,10 +173,49 @@ class InputPolicyMirrorTest(unittest.TestCase):
 
 
 class ExportNamesTest(unittest.TestCase):
-    def test_the_documented_export_names_are_still_where_the_document_says(self):
-        for what, (path, literal) in EXPORT_SITES.items():
-            self.assertIn(literal, read(ROOT / path),
-                          f"the audit says {what} names its file {literal}; it is not there any more")
+    def test_every_save_sheet_reaches_the_one_name_table(self):
+        """The audit's finding 2, closed: five answers, one table, and no host typing a name."""
+        table = dict(re.findall(r'const val (\w+) = "([^"]+)"', read(EXPORT_NAMES)))
+        self.assertEqual(
+            {"BROWSER_PASSWORDS": "browser-passwords.csv",
+             "THUNDERBIRD_CREDENTIALS": "thunderbird-credentials.csv",
+             "FAIR_EMAIL_ACCOUNTS": "fairemail-accounts.json",
+             "PREFERENCES": "offlineotp-preferences.json"},
+            table)
+        for what, (path, reference) in EXPORT_SITES.items():
+            self.assertIn(reference, read(ROOT / path),
+                          f"{what} stopped naming its file through `ExportFileNames`")
+        # The two mirrors state the same four names, in the same order, spelling for spelling.
+        swift = dict(re.findall(r'public static let (\w+) = "([^"]+)"', read(SWIFT_EXPORT_NAMES)))
+        self.assertEqual(
+            {"browserPasswords": table["BROWSER_PASSWORDS"],
+             "thunderbirdCredentials": table["THUNDERBIRD_CREDENTIALS"],
+             "fairEmailAccounts": table["FAIR_EMAIL_ACCOUNTS"],
+             "preferences": table["PREFERENCES"]}, swift)
+        for where, (path, literal) in MIRRORS.items():
+            self.assertIn(literal, read(ROOT / path), f"{where} no longer mirrors the name table")
+
+    def test_no_other_source_types_one_of_those_names(self):
+        # The next copy is what this fails on: a sixth answer added beside the table, in any build.
+        names = re.findall(r'const val \w+ = "([^"]+)"', read(EXPORT_NAMES))
+        offenders = []
+        for pattern in ("**/*.kt", "**/*.swift"):
+            for path in ROOT.rglob(pattern):
+                relative = path.relative_to(ROOT).as_posix()
+                if relative in IMPORT_LABELS or relative in (
+                    "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/ExportFileNames.kt",
+                    "ios/Sources/OfflineOTPKit/ExportFileNames.swift",
+                    "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableVaultController.kt",
+                ):
+                    continue
+                segments = relative.split("/")
+                if any(s in ("test", "Tests") or s.endswith("Test") for s in segments):
+                    continue
+                if relative.startswith("scripts/"):
+                    continue
+                text = read(path)
+                offenders += [(relative, name) for name in names if name in text]
+        self.assertEqual([], offenders, "an export name is typed outside the one table")
 
     def test_only_the_encrypted_backup_shares_one_naming_rule(self):
         shared = read(ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/BackupFileNames.kt")

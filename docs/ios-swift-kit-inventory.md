@@ -25,6 +25,7 @@ format code that is deliberately kept as a compatibility oracle for the standalo
 | `EntryDraft.swift` | Refusal reasons with the builder's wording | app | `EntryDraft`/`ManualEntryInput` (`:core`) |
 | `EntryListProjection.swift` | Tab, search and tag vocabulary | app, app tests, kit tests, kit | `EntryListPresentation`/`EntryTagFilter` (`:core`) |
 | `EntryUsage.swift` | Clock port and counter vocabulary | app | `EntryUsage` (`:core`) |
+| `ExportFileNames.swift` | Default save-sheet names, restated | app | `ExportFileNames` (`:shared-domain`) |
 | `HardwareUnlockEnvelope.swift` | FIDO PRF unlock record format | app, kit tests | `HardwareUnlockEnvelope` (`:core`) |
 | `InputPolicy.swift` | Input bounds restated | app, kit tests, kit | `InputPolicy` (`:core`) |
 | `InterchangeAdapter.swift` | Codec injection port and refusal reasons | app, app tests, kit | `InterchangeCodec`/`OtpParseError` (`:core`) |
@@ -53,10 +54,11 @@ it restated live in `PortableArgon2id.validateParameters` and the container head
   both `ios/Package.swift` and `ios/project.yml`. Removing them means editing the test sets and
   proving an Apple build — not possible here.
 * `BackupRestore.swift` holds the only remaining *live* duplicate rule in the package:
-  `VaultStore` names every encrypted, FairEmail and Thunderbird export through the Swift
-  `BackupFileNames`, and `BackupWording`/`RestorePlan` are read by `ComposeVaultHost`. Its
+  `VaultStore` names its encrypted backups through the Swift `BackupFileNames`, and
+  `BackupWording`/`RestorePlan` are read by `ComposeVaultHost`. Its
   `VaultRestoreMerge.plan` has no production caller (only `ios/Tests`), so half of that file is
-  already dead.
+  already dead. The FairEmail and Thunderbird names left this file when they stopped being dated:
+  they are `ExportFileNames.swift` now, one table shared with the phone and the desktop.
 * `EncryptedBackup.swift`, `VaultContainer.swift`, `JSONValue.swift`, `HardwareUnlockEnvelope.swift`
   and `ThumbnailCatalog.swift` contain real format logic. They are the compatibility oracles the
   standalone SwiftPM tests check the Kotlin implementations against, so deleting them would remove
