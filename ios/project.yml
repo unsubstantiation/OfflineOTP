@@ -101,6 +101,7 @@ targets:
       - path: Tests/OfflineOTPKitTests/FullBackupRestoreContractTests.swift
       - path: Tests/OfflineOTPKitTests/VaultRoundTripTests.swift
       - path: Tests/OfflineOTPKitTests/BackupRestoreTests.swift
+      - path: Tests/OfflineOTPKitTests/EntryListProjectionOracle.swift
       - path: Tests/OfflineOTPKitTests/EntryListProjectionTests.swift
       - path: Tests/OfflineOTPKitTests/PersistenceInterruptionTests.swift
       - path: Tests/OfflineOTPKitTests/PropertyListSettingsAtomicTests.swift

@@ -294,17 +294,36 @@ class LinScpRuleTest(unittest.TestCase):
 
 
 class SwiftListMirrorTest(unittest.TestCase):
-    def test_the_live_path_is_the_kotlin_policy_and_the_swift_mirror_has_no_caller(self):
+    def test_the_live_path_is_the_kotlin_policy_and_the_oracle_is_not_shipped(self):
+        """The audit's finding 5, closed: the second engine left the library.
+
+        `EntryListProjection` was a full Swift list implementation inside `OfflineOTPKit` with no
+        production caller — the live path bridges into Kotlin's `EntryListPolicy` — kept as its own
+        test's oracle. A second engine in the shipped library is a second answer waiting for a caller,
+        so it lives in the test target now and the library keeps only the vocabulary production reads.
+        """
         adapter = read(ROOT / "ios/App/Sources/SharedEntryListAdapter.swift")
         self.assertIn("policy.visibleIndices(", adapter, "the iPhone stopped bridging to the Kotlin list rule")
-        mirror = "ios/Sources/OfflineOTPKit/EntryListProjection.swift"
-        callers = [p for p in (ROOT / "ios/App/Sources").rglob("*.swift")
+        self.assertFalse((ROOT / "ios/Sources/OfflineOTPKit/EntryListProjection.swift").exists(),
+                         "the shipped library has a second list engine again")
+        self.assertNotIn("enum EntryListProjection",
+                         read(ROOT / "ios/Sources/OfflineOTPKit/EntryListVocabulary.swift"),
+                         "the library states the projection again")
+        oracle = read(ROOT / "ios/Tests/OfflineOTPKitTests/EntryListProjectionOracle.swift")
+        self.assertIn("public enum EntryListProjection", oracle)
+        self.assertIn("import OfflineOTPKit", oracle, "the oracle stopped using the shared vocabulary")
+        # No production file may reach it, and both the differential test and its own tests may.
+        callers = [p.relative_to(ROOT).as_posix() for p in (ROOT / "ios/App/Sources").rglob("*.swift")
                    if "EntryListProjection." in read(p)]
-        self.assertEqual([], callers, "the Swift mirror acquired a production caller")
-        # ...and it is kept alive as the test that compares the two.
-        oracle = read(ROOT / "ios/App/Tests/SharedEntryListAdapterTests.swift")
-        self.assertIn("EntryListProjection.visibleIndices(", oracle,
-                      f"the oracle no longer compares the Kotlin policy against {mirror}")
+        self.assertEqual([], callers, "the Swift oracle acquired a production caller")
+        self.assertIn("EntryListProjection.visibleIndices(",
+                      read(ROOT / "ios/App/Tests/SharedEntryListAdapterTests.swift"),
+                      "the oracle no longer compares the Kotlin policy against the Swift projection")
+        self.assertIn("EntryListProjection.visibleIndices(",
+                      read(ROOT / "ios/Tests/OfflineOTPKitTests/EntryListProjectionTests.swift"))
+        # The app test bundle compiles it, or neither of those two tests would see it.
+        self.assertIn("Tests/OfflineOTPKitTests/EntryListProjectionOracle.swift",
+                      read(ROOT / "ios/project.yml"))
 
 
 if __name__ == "__main__":

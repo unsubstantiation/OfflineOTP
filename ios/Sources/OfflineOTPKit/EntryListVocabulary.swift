@@ -1,11 +1,15 @@
 import Foundation
 
-/// Which tab an entry belongs to.
+/// Tab, sort, search and tag **vocabulary** for the iPhone — the words and stored values, not the
+/// list engine.
 ///
-/// The mapping is the one `EntryListPresentation.categoryOf` applies for both existing clients, and
-/// the order is the order of Android's tab strip and the desktop tab strip. It lives here, once, for
-/// the same reason it lives once in `:core`: a new entry kind that lands in the wrong tab on one
-/// client only is exactly the drift this project keeps removing.
+/// The live list path is Kotlin (`SharedEntryListAdapter` bridges every query into
+/// `EntryListPolicy` in `:shared-domain`), so the projection that used to sit below these enums is
+/// not here: it is `ios/Tests/OfflineOTPKitTests/EntryListProjectionOracle.swift`, where it is
+/// compiled for the tests that compare it against the Kotlin rule and never shipped. What stays is
+/// what production reads — `EntryCategory` on the tab strip and in the store, `SortMode`,
+/// `SearchInclude` and `TagFunctionality` in the settings, `EntryListQuery` in the adapter — and the
+/// `EntryTagFilter` rule they are described against.
 public enum EntryCategory: String, CaseIterable, Equatable {
     case otp = "OTP"
     case notes = "NOTES"
@@ -147,106 +151,5 @@ public struct EntryListQuery: Equatable {
     /// Manual drag/move reordering is only valid in the unsorted, unfiltered view (`EntryListPresentation.canDrag`).
     public var canReorder: Bool {
         sortMode == .unsorted && text.isEmpty && selectedTags.isEmpty && !includeUntagged
-    }
-}
-
-/// The list projection: category, live search, tag filter and the five orders.
-///
-/// A pure function over the vault's entries, returning **source indices** rather than copies. That
-/// keeps the vault's own order addressable (an edit or a delete needs it) and keeps the projection
-/// from owning entries, which is the rule `EntryListPresentation` states on the JVM side: clearing a
-/// projection must never destroy vault data.
-///
-/// Search replaces the tag filter while it has text, exactly as `EntryListPresentation.refreshTags`
-/// does, and it covers the whole vault before the tab is applied — the sandbox check
-/// *"the adapter keeps a live search across tag and sort refreshes"* pins that rule for both clients.
-public enum EntryListProjection {
-    /// Source indices of the entries to show, in display order.
-    public static func visibleIndices(_ entries: [Entry], query: EntryListQuery) -> [Int] {
-        var candidates: [Int]
-        if !query.text.isEmpty {
-            let text = query.text
-            let includes = query.includes
-            candidates = entries.indices.filter {
-                matchesSearch(entries[$0], text: text, includes: includes)
-            }
-        } else if !query.selectedTags.isEmpty || query.includeUntagged {
-            let tags = query.selectedTags
-            let untagged = query.includeUntagged
-            let functionality = query.tagFunctionality
-            candidates = entries.indices.filter {
-                EntryTagFilter.matches(entries[$0], tags: tags, includeUntagged: untagged,
-                                       functionality: functionality)
-            }
-        } else {
-            candidates = Array(entries.indices)
-        }
-        if let category = query.category {
-            candidates = candidates.filter { EntryCategory.of(entries[$0]) == category }
-        }
-        return ordered(candidates, entries: entries, sortMode: query.sortMode)
-    }
-
-    /// Whether `entry` answers `text`, over the selected fields.
-    ///
-    /// Case-insensitive substring, locale-independent — the same match `contains(ignoreCase = true)`
-    /// makes on the JVM, and deliberately not `lowercased()`, which made the Android search depend on
-    /// the device language (under Turkish, `"I"` folds to `"ı"`).
-    public static func matchesSearch(_ entry: Entry, text: String, includes: Set<SearchInclude>) -> Bool {
-        guard !text.isEmpty else { return true }
-        if includes.contains(.label) {
-            if contains(entry.label, text) { return true }
-            if contains(entry.hiddenLabel, text) { return true }
-        }
-        if includes.contains(.issuer), contains(entry.issuer, text) { return true }
-        if includes.contains(.tags), entry.tags.contains(where: { contains($0, text) }) { return true }
-        return false
-    }
-
-    /// Reorders `indices` without dropping any: the five sort modes, stable.
-    ///
-    /// `unsorted` keeps the vault's order, so choosing it again restores what the file says rather
-    /// than freezing the previous order. The comparisons mirror the JVM comparators: `issuer` and
-    /// `label` compare at collator *primary* strength (case- and accent-insensitive), `last_used`
-    /// and `most_used` are descending. Ties keep the vault order, which is what a stable
-    /// `Collections.sort` gives the other clients.
-    public static func ordered(_ indices: [Int], entries: [Entry], sortMode: SortMode) -> [Int] {
-        guard sortMode != .unsorted else { return indices }
-        return indices.sorted { first, second in
-            let a = entries[first]
-            let b = entries[second]
-            switch sortMode {
-            case .issuer:
-                return compareText(a.issuer, b.issuer, first, second)
-            case .label:
-                return compareText(a.label, b.label, first, second)
-            case .lastUsed:
-                if a.lastUsed != b.lastUsed { return a.lastUsed > b.lastUsed }
-                return first < second
-            case .mostUsed:
-                if a.usedFrequency != b.usedFrequency { return a.usedFrequency > b.usedFrequency }
-                return first < second
-            case .unsorted:
-                return first < second
-            }
-        }
-    }
-
-    private static func compareText(_ first: String, _ second: String,
-                                    _ firstIndex: Int, _ secondIndex: Int) -> Bool {
-        let result = folded(first).compare(folded(second), options: [], range: nil, locale: nil)
-        if result != .orderedSame { return result == .orderedAscending }
-        return firstIndex < secondIndex
-    }
-
-    /// Collator primary strength: base letters only, so `"apple"`, `"Apple"` and `"Ápple"` compare
-    /// equal and fall back to the vault order instead of sorting by byte value.
-    private static func folded(_ value: String) -> String {
-        value.folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive],
-                      locale: nil)
-    }
-
-    private static func contains(_ haystack: String, _ needle: String) -> Bool {
-        haystack.range(of: needle, options: [.caseInsensitive], range: nil, locale: nil) != nil
     }
 }
