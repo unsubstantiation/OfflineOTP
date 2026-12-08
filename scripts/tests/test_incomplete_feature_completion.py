@@ -183,7 +183,9 @@ class AndroidBiometricWordingIsTranslatableTest(unittest.TestCase):
 
     def test_the_description_matches_the_constant_a_second_account_cannot_use_it(self):
         # The settings summary is what a user reads; the constant is the fallback copy of it.
-        constant = re.search(r"const val switchDetail =\s*(.*?)\n\s*const val enableQuestion", self.biometric,
+        # `enableQuestion` is no longer a `const val`: it is the shared catalogue's sentence, so the
+        # boundary the regex looks for is a plain `val`.
+        constant = re.search(r"const val switchDetail =\s*(.*?)\n\s*(?:const )?val enableQuestion", self.biometric,
                              re.S).group(1)
         # The pieces carry their own spacing, exactly as the Kotlin concatenation does.
         expected = "".join(re.findall(r'"([^"]*)"', constant))

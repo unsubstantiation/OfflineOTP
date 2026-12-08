@@ -67,7 +67,11 @@ class CrossBuildAuditTest(unittest.TestCase):
 
     def test_the_three_literal_counts_are_still_right(self):
         """The table's 95 / 217 / 170, re-measured; a fix that changes one is a document edit."""
-        quoted = {"android": 95, "desktop": 217, "ios": 170}
+        # Finding 2 moved literals out of three host trees: 95 -> 87 on the phone (six catalogue
+        # sentences and the biometric prompt), 217 -> 208 on the desktop (nine), 170 -> 150 on the
+        # iPhone (fifteen). The table in the audit page keeps the snapshot it was measured at; the
+        # status section records these.
+        quoted = {"android": 87, "desktop": 208, "ios": 150}
         for build, expected in quoted.items():
             measured = len(english_literals(host_sources(BUILDS[build])))
             self.assertAlmostEqual(

@@ -6,6 +6,7 @@ import com.fairuniversal.offlineotp.Utilities.LinScpCredentials
 import com.fairuniversal.offlineotp.Utilities.ThumbnailCatalog
 import com.fairuniversal.offlineotp.domain.CounterAdvance
 import com.fairuniversal.offlineotp.desktop.qr.QrCodeImage
+import com.fairuniversal.offlineotp.ui.portable.VaultSentences
 
 /**
  * Headless entry sub-dialog owner for the desktop Compose client (QR code display from Edit,
@@ -59,7 +60,7 @@ class DesktopEntryActions(
         pending = Request(
             entryId = entryId,
             surface = Surface.COUNTER,
-            title = "Set HOTP counter",
+            title = VaultSentences.operations.setHotpCounter,
             initialCounter = entry.getCounter().toString()
         )
         changed()

@@ -178,7 +178,7 @@ final class UnlockComposeViewController: UIViewController {
         guard presentedViewController == nil else { return }
         let buildVersion = (Bundle.main.object(forInfoDictionaryKey: "OfflineOTPBuildVersion") as? String)
             ?? (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String)
-            ?? "Build version unavailable"
+            ?? VaultSentences.shared.preferenceStrings().buildUnavailable
         let about = AboutComposeViewController(version: buildVersion) { url in
             UIApplication.shared.open(url, options: [:], completionHandler: nil)
         }
@@ -302,7 +302,7 @@ final class RestoreCoordinator: NSObject, NewVaultRestoreActions {
     func execute(request: PortableNewVaultRestoreRequest) -> PortableNewVaultRestoreResult {
         guard active, UIApplication.shared.applicationState != .background, !store.hasVault, !store.isUnlocked, !data.isEmpty,
               Int64(store.generation) == request.generation, let credentials = request.takeCredentials() else {
-            return PortableNewVaultRestoreResult(saved: false, recoveryRequired: false, safeError: "Open the backup again before restoring.")
+            return PortableNewVaultRestoreResult(saved: false, recoveryRequired: false, safeError: VaultSentences.shared.controllerStrings().newVaultReopen)
         }
         let saved = store.restoreNewVault(encrypted: data, backupPassword: credentials.backupPassword,
             newPassword: credentials.vaultPassword, confirmation: credentials.vaultPassword,

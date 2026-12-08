@@ -13,6 +13,7 @@ import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
 
 import com.fairuniversal.offlineotp.R
+import com.fairuniversal.offlineotp.ui.portable.VaultSentences
 
 import java.security.KeyStore
 import java.security.MessageDigest
@@ -121,7 +122,9 @@ object BiometricKeyStore {
             "Unlock this vault with fingerprint or face instead of typing the password. The vault stays encrypted" +
                 " with the password: biometrics only releases a key this device keeps, and the password still" +
                 " works. A second account on this device cannot use it. Only strong biometrics are used."
-        const val enableQuestion = "Enter the vault password to turn this on."
+        // The one sentence here that a shared catalogue also states, so it is that value; the
+        // resource below it stays the translated face, and a guard asserts the two still agree.
+        val enableQuestion: String = VaultSentences.operations.enableQuickUnlockDetail
         const val wrongPassword = "That password does not open this vault."
         const val saveFailed = "This device could not keep the unlock key. Try again."
         const val unavailable = "This device cannot use biometric unlock."

@@ -112,7 +112,7 @@ public enum BiometricWording {
         "Unlock this vault with Face ID instead of typing the password. The vault stays encrypted "
         + "with the password: Face ID only releases a key this device keeps, and the password still "
         + "works. A second account on this device cannot use it."
-    public static let enableQuestion = "Enter the vault password to turn this on."
+    public static let enableQuestion = VaultSentences.shared.operationStrings().enableQuickUnlockDetail
     public static let wrongPassword = "That password does not open this vault."
     public static let saveFailed = "This device could not keep the unlock key. Try again."
     public static let unavailable = "This device cannot use biometric unlock."
