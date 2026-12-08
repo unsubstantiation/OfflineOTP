@@ -3,16 +3,19 @@ import OfflineOTPKit
 import OfflineOTPPresentation
 
 /// Only Foundation text primitives remain native; Kotlin owns filtering, counts and ordering.
-/// These exact options preserve the previous iOS comparison behavior during caller migration.
+/// The options and the locale are the shared collation intent in `EntryTextPolicy`'s documentation:
+/// accent-, case- and width-blind, in the device's language.
 private final class FoundationEntryText: NSObject, EntryTextPolicy {
     func contains(haystack: String, needle: String) -> Bool {
         haystack.range(of: needle, options: [.caseInsensitive], range: nil, locale: nil) != nil
     }
     func comparePrimary(first: String, second: String) -> Int32 {
+        // Case, accents and width do not reorder anything; the *device's* language decides where a
+        // letter sorts, which is what the phone and the desktop get from `Collator.getInstance()`.
+        // `locale: nil` folded the accents away and compared bytes, so `Åsa` sorted before `Zebra`
+        // here and after it on the other two builds.
         let options: String.CompareOptions = [.caseInsensitive, .diacriticInsensitive, .widthInsensitive]
-        let a = first.folding(options: options, locale: nil)
-        let b = second.folding(options: options, locale: nil)
-        return sign(a.compare(b, options: [], range: nil, locale: nil))
+        return sign(first.compare(second, options: options, range: nil, locale: Locale.current))
     }
     func compareTag(first: String, second: String) -> Int32 {
         let result = first.compare(second, options: [.caseInsensitive], range: nil, locale: nil)

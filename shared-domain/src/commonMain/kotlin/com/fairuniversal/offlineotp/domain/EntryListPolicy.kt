@@ -1,6 +1,26 @@
 package com.fairuniversal.offlineotp.domain
 
-/** Platform text primitives only. Preserve existing collation/search/Unicode equality semantics. */
+/**
+ * Platform text primitives only — with the collation intent written down, because a host that guesses
+ * it wrong produces a list that looks sorted and is not.
+ *
+ * [comparePrimary] is the vault's alphabetical order, and it is two rules:
+ *
+ * * **case, accents and width do not reorder anything.** `apple`, `Apple` and `Ápple` compare equal,
+ *   and the caller's stable sort keeps the order the vault holds them in.
+ * * **the device's language decides where a letter sorts.** A Swedish phone puts `å`, `ä` and `ö`
+ *   after `z`; a German one sorts `ä` with `a`. Neither is wrong, and neither build may decide it for
+ *   the other, which is why the locale is the *device's* on both — `Collator.getInstance()` on the JVM
+ *   (`TextCollation.primary()` in `:core`) and `String.compare(_:options:range:locale:)` with
+ *   `Locale.current` in Swift.
+ *
+ * The iPhone implemented the first rule and skipped the second: it folded accents and case away with
+ * `locale: nil` and compared the bytes, so `Åsa` sorted before `Zebra` there and after it on the
+ * phone and the desktop. The folding was not the mistake; `locale: nil` was.
+ *
+ * [compareTag] is deliberately narrower: tags compare case-insensitively and an exact match breaks the
+ * tie, because a tag list is the user's own spelling rather than a language's alphabet.
+ */
 interface EntryTextPolicy {
     fun contains(haystack: String, needle: String): Boolean
     fun comparePrimary(first: String, second: String): Int

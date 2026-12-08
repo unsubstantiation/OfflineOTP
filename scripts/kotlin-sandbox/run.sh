@@ -192,6 +192,7 @@ CORE_SOURCES=(
     "$KOTLIN_CORE/Utilities/ThumbnailAssets.kt"
     "$KOTLIN_CORE/Utilities/ThumbnailCatalog.kt"
     "$KOTLIN_CORE/Utilities/TokenCalculator.kt"
+    "$KOTLIN_CORE/Utilities/TextCollation.kt"
     "$KOTLIN_CORE/Utilities/TokenFormat.kt"
     "$KOTLIN_CORE/Utilities/VaultContracts.kt"
     "$KOTLIN_CORE/Utilities/VaultRestoreMerge.kt"

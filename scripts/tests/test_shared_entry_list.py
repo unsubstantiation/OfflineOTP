@@ -14,7 +14,10 @@ class SharedEntryListTest(unittest.TestCase):
         for retired in ('EntryListProjection.visibleIndices(', 'EntryTagFilter.sortedNames(', 'EntryCategory.of(', 'listQuery.canReorder'):
             self.assertNotIn(retired, store)
         adapter = (APP / 'SharedEntryListAdapter.swift').read_text()
-        for primitive in ('.range(of: needle', '.folding(options:', 'precomposedStringWithCanonicalMapping'):
+        # Foundation primitives only: search, the device-locale collation and Unicode identity.
+        # `folding(options:)` was the third of those until the collation intent was written down — it
+        # folded accents away and compared bytes with `locale: nil` (`test_entry_collation.py`).
+        for primitive in ('.range(of: needle', 'locale: Locale.current', 'precomposedStringWithCanonicalMapping'):
             self.assertIn(primitive, adapter)
         for forbidden in ('secretBytes', 'VaultDocument.', 'Base32.', 'entries.sorted', 'entries.filter'):
             self.assertNotIn(forbidden, adapter)

@@ -14,7 +14,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SharedEntryListTest {
-    private val primary = Collator.getInstance(Locale.ROOT).apply { strength = Collator.PRIMARY }
+    // The shipping collator, not a locale-pinned stand-in: pinning `Locale.ROOT` here asserted an
+    // order the desktop never ran. `theShippingOrderIsAccentBlindAndLocaleAware` states the intent.
+    private val primary = TextCollation.primary()
     private val policy = EntryListPolicy(object : EntryTextPolicy {
         override fun contains(haystack: String, needle: String) = haystack.contains(needle, ignoreCase = true)
         override fun comparePrimary(first: String, second: String) = primary.compare(first, second)
@@ -61,6 +63,22 @@ class SharedEntryListTest {
         assertEquals(listOf(composed, decomposed, "a", "a"), rows[0].metadata.tags)
         assertEquals(2, policy.count(rows, "OTP"))
     }
+    @Test fun theShippingOrderIsAccentBlindAndLocaleAware() {
+        // Case and accents do not reorder a vault; a stable sort keeps the source order instead.
+        assertEquals(0, primary.compare("apple", "APPLE"))
+        assertEquals(0, primary.compare("apple", "Ápple"))
+        // Where a letter sorts is the device's answer — Swedish reads å after z, German sorts ä with a
+        // — so the shipping helper must be the device's collator and not a pinned one. This asserts
+        // that identity without asserting which language the machine running the suite speaks: the
+        // JDK's own locale data, not this test, decides the answer.
+        val device = Collator.getInstance().apply { strength = Collator.PRIMARY }
+        assertEquals(device.compare("Åsa", "Zebra"), primary.compare("Åsa", "Zebra"))
+        assertEquals(device.compare("Äpfel", "Brot"), primary.compare("Äpfel", "Brot"))
+        // …and the accent-blind half is not a locale's opinion at all.
+        assertEquals(0, device.compare("Åsa", "Asa"))
+        assertEquals(0, device.compare("Äpfel", "Apfel"))
+    }
+
     @Test fun categoriesAndDragEligibilityRemainCapabilityIndependent() {
         assertEquals(listOf("OTP", "NOTES", "SSH_KEYS", "PASSWORDS", "PASSWORDS", "EMAILS", "OTP"),
             listOf("HOTP", "NOTE", "SSH_KEY", "PASSWORD", "PASSWORD_ARCHIVE", "EMAIL", "future").map { policy.category(it) })
