@@ -114,3 +114,21 @@ That the move is finished. Two of the four pages are on the frame; the other two
 with the state machine each one has to take over, and neither can be proven by any check in this
 repository. The page stack, the two moved pages and the guards around them are real; the rest is a
 plan with a checklist, not a feature.
+
+## What the settings window is made of, measured (2026-11-20)
+
+"So what a host has to take over is the state machine behind it" is true but not executable. The
+numbers below were measured on the file that has to move so the next session starts from the inventory
+rather than from another reading of it. `SettingsActivity` is 1,924 lines; `BackupActivity` is 932.
+
+| Concern in `SettingsActivity` | Size | What a host must supply |
+| --- | --- | --- |
+| Shared-dialog flows (`show*`, `prompt*`, `confirm*`) | 29 methods | the confirmation or prompt, wrapped not copied: the session guards, `canGoBack` and the "one prompt at a time" rule (`settingsConfirmationPrompt`, `biometricPrompt`) stay with the page |
+| Document pickers (`launchSettingsDocumentPicker`, `requestBackupAccess`, `startActivityForResult`) | 8 call sites | request codes move to the frame; the page keeps the pending flag (`overviewPickerPending`) |
+| Encryption change (`ChangeEncryptionTask`, `tryEncryptionChangeWithAuth`, `startEncryptionChangeTask`, `onSuccessfulEncryptionChange`, `onTaskResult`, `generateNewEncryptionKey`) | 14 references | the task and its callback stay in the activity, because they outlive a page |
+| Preferences transfer (`PreferencesExport`, `confirmPreferencesExport`, `requestPreferencesImport`, `previewPreferencesImport`) | 41 references | the same handoff the backups page already uses: pick in the frame, publish in the page |
+| Preference listener (`onSharedPreferenceChanged` → theme, language, screen policy, special features) | 1 override, ~45 lines | the vault underneath now repaints itself; nothing for the page to take over |
+
+Nothing above can be checked by this repository: a document picker, a device-credential challenge and
+a theme recreate are device behaviour. The plan stays what it says it is — a checklist — until a
+device walks it.
