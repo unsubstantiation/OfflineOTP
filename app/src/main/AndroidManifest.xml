@@ -15,6 +15,7 @@
     <uses-feature android:name="android.hardware.nfc" android:required="false" />
     <uses-feature android:name="android.hardware.usb.host" android:required="false" />
 
+    <!-- No activity declares screenOrientation; every screen rotates (the first-run wizard says so). -->
     <application
         android:allowBackup="false"
         android:fullBackupContent="@xml/backup_rules"

@@ -41,6 +41,11 @@ extension KeyValueSettings {
     public func remove(_ key: String) { }
 
     public func keys() -> Set<String> { [] }
+
+    /// Consumes the most recent persist failure this store recorded, if any, so a caller can
+    /// branch on it exactly once. Adapters that cannot detect a failed write keep the default
+    /// and report nothing; a caller that gets false may still adopt the value for this session.
+    public func consumePersistFailure() -> Bool { false }
 }
 
 /// Stable setting names, shared with `VaultSettingsKeys` in `:core`.

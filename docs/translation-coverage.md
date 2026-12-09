@@ -70,6 +70,49 @@ they are not machine-translated, and they are not marked `translatable="false"`,
 visible and a translator can fill it under review, exactly like the seven translated `compose_*`
 names. They were missing from this page by omission, not by policy; this section is the record.
 
+## The decision on the names no language carries: the rest of the base catalogue
+
+The "How to read the coverage" table above leaves one number implicit: **726 base names are absent
+from every `values-*` directory** (measured 2026-11-20 with the report's own matcher). 376 of them
+are the `compose_*` roster recorded above. The other **350** are recorded here, because until now
+they were the largest set of English-only names with no stated decision:
+
+| File | Names |
+| --- | ---: |
+| `strings_main.xml` | 99 |
+| `settings.xml` | 99 |
+| `strings_settings.xml` | 74 |
+| `strings_hardware.xml` | 36 |
+| `strings_about.xml` | 14 |
+| `strings_intro.xml` | 13 |
+| `security.xml` | 6 (recorded above) |
+| `strings_auth.xml` | 4 |
+| `strings_backup.xml` | 4 |
+
+Of the 350, six are the `security_*` sentences recorded above. **17 are the Android faces of the
+biometric quick-unlock wording** — `biometric_prompt_title`, `biometric_prompt_subtitle`,
+`biometric_prompt_enable_subtitle`, `biometric_unlock_button`, `settings_title_biometric`,
+`settings_desc_biometric`, `settings_key_biometric_enabled`, `settings_dialog_biometric_enable`,
+and every `settings_toast_biometric_*` (turned_on/turned_off/unavailable/not_enrolled/save_failed/
+cancelled/locked_out/stale/wrong_password). They are the same class as the security six, and they
+are called out by name because they are the surface a wrong translation would mislead most.
+
+The remaining 327 are the English face of the settings screen, the import/export flows, the SSH and
+password surfaces and the About page. In `strings_about.xml` several are proper nouns, project names
+and URLs (author names, licence and website labels) that stay English by construction regardless of
+locale; the prose ones (`about_description`, `about_dialog_special_features`) are translatable like
+everything else here.
+
+The decision is identical to the two above: they stay English, they are not machine-translated,
+they are not marked `translatable="false"`, and the gap stays visible — `--missing <lang>` lists
+them. A translator takes them from that list, in review, exactly like the roster. Nothing in this
+section changes what a host renders; it records that the English in front of the user is a
+deliberate fallback, not an oversight.
+
+(One matcher artefact, left alone: `strings_compose.xml`'s own header comment contains a literal
+`<string name="...">`, which the naive scan counts as a name. It accounts for the "1" in that file's
+bucket; the pinned 975 does not move for it.)
+
 ## What a translator does
 
 * Take a name from the report's `--missing` list, or a `compose_*` name from the base catalogue.

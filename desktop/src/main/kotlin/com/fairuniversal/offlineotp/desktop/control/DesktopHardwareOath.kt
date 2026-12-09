@@ -6,6 +6,7 @@ import com.yubico.yubikit.oath.OathType
 import com.fairuniversal.offlineotp.Utilities.JvmOperationLock
 import com.fairuniversal.offlineotp.domain.OperationHandoff
 import com.fairuniversal.offlineotp.domain.AccountName
+import com.fairuniversal.offlineotp.ui.portable.VaultSentences
 import java.util.concurrent.Executor
 
 /** UI-thread OATH browser. No seed import, key enrollment or vault mutation. */
@@ -143,14 +144,14 @@ class DesktopHardwareOath(private val state: DesktopVaultState, private val work
                         when (delivered) {
                             is HardwareKeyManager.Result.Ok<*> -> {
                                 request.accounts = delivered.value as HardwareOathClient.Accounts
-                                request.message = if (renameTo != null) "Account renamed on the key. Vault unchanged. Read accounts again before another operation." else if (deleteConfirmed) "Account deleted from the key. Vault unchanged. Read accounts again before another operation." else if (request.accounts!!.items.isEmpty()) "No OATH accounts found." else null
+                                request.message = if (renameTo != null) VaultSentences.hardware.renameDone else if (deleteConfirmed) VaultSentences.hardware.deleteDone else if (request.accounts!!.items.isEmpty()) VaultSentences.hardware.oathEmpty else null
                             }
                             else -> {
                                 request.accounts = null
                                 request.message = when (delivered) {
                                     HardwareKeyManager.Result.NoKey -> "No PC/SC security key found."
                                     HardwareKeyManager.Result.Canceled -> if (mutation) "Hardware operation canceled. The key may already have changed; read it before retrying. No automatic retry was made. Vault unchanged." else "Hardware operation canceled."
-                                    else -> if (renameTo != null) "Rename did not report success. It may already have completed or the key may not support renaming. Read the key before retrying; no automatic retry was made. Vault unchanged." else if (deleteConfirmed) "Deletion did not report success. It may already have completed; read the key before retrying. No automatic retry was made. Vault unchanged."
+                                    else -> if (renameTo != null) VaultSentences.hardware.renameUncertain else if (deleteConfirmed) VaultSentences.hardware.deleteUncertain
                                         else "Could not access the key. Check its OATH password, connection and touch requirement."
                                 }
                             }
