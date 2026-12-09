@@ -31,7 +31,6 @@ public protocol VaultCryptoProvider {
 public struct VaultCrypto {
     public static let derivedKeyBytes = 32
     public static let vaultKeyBytes = 32
-    public static let halfBytes = 16
     public static let saltBytes = 16
     public static let nonceBytes = 12
     public static let tagBytes = 16
@@ -43,13 +42,6 @@ public struct VaultCrypto {
     public static let argon2Iterations = 3
     public static let argon2Parallelism = 4
     public static let argon2SaltBytes = 16
-    public static let argon2AuthDerivedBytes = 64
-
-    /// Legacy PBKDF2 constants retained for reading/restoring existing vaults and backups.
-    public static let minAuthIterations = 30000
-    public static let minBackupIterations = 140000
-    public static let maxBackupIterations = 160000
-    public static let maxIterations = 20_000_000
 
     public struct Credentials: Equatable, CustomStringConvertible, CustomDebugStringConvertible {
         public let key: [UInt8]

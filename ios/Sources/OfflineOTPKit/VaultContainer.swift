@@ -6,7 +6,6 @@ public enum VaultContainer {
     private static let magic: [UInt8] = [79, 84, 80, 86, 76, 84, 13, 10]
     public static let headerBytes = 40
     public static let overheadBytes = 68
-    public static let maxPlaintextBytes = InputPolicy.maxDocumentBytes - overheadBytes
     public struct Header {
         fileprivate let bytes: Data
         public var salt: [UInt8] { Array(bytes.dropFirst(24).prefix(16)) }

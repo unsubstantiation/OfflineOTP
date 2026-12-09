@@ -16,7 +16,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 CORE = ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities"
-TIMING = ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/OtpTiming.kt"
 SHARED = ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain"
 SWIFT_KIT = ROOT / "ios/Sources/OfflineOTPKit"
 
@@ -91,21 +90,14 @@ MIRRORS = {
         "argon2Iterations": (CORE / "Constants.kt", "ARGON2_ITERATIONS"),
         "argon2Parallelism": (CORE / "Constants.kt", "ARGON2_PARALLELISM"),
         "argon2SaltBytes": (CORE / "Constants.kt", "ARGON2_SALT_LENGTH"),
-        "argon2AuthDerivedBytes": (CORE / "Constants.kt", "ARGON2_AUTH_HASH_LENGTH"),
-        "minAuthIterations": (CORE / "Constants.kt", "PBKDF2_MIN_AUTH_ITERATIONS"),
-        "minBackupIterations": (CORE / "Constants.kt", "PBKDF2_MIN_BACKUP_ITERATIONS"),
-        "maxBackupIterations": (CORE / "Constants.kt", "PBKDF2_MAX_BACKUP_ITERATIONS"),
         "saltBytes": (CORE / "Constants.kt", "PBKDF2_SALT_LENGTH"),
         "nonceBytes": (CORE / "Constants.kt", "ENCRYPTION_IV_LENGTH"),
-        "maxIterations": (SHARED / "VaultProtocol.kt", "MAX_VAULT_PBKDF2"),
     },
     "EncryptedBackup": {
         "magic": (SHARED / "VaultProtocol.kt", "BACKUP_MAGIC"),
-        "formatVersionArgon2id": (CORE / "EncryptedBackupHeader.kt", "FORMAT_VERSION_ARGON2ID"),
         "iterationBytes": (CORE / "EncryptedBackupHeader.kt", "ITERATION_BYTES"),
         "saltBytes": (CORE / "EncryptedBackupHeader.kt", "SALT_BYTES"),
         "argon2SaltBytes": (CORE / "EncryptedBackupHeader.kt", "ARGON2_SALT_BYTES"),
-        "maxReadIterations": (CORE / "EncryptedBackupHeader.kt", "MAX_ITERATIONS"),
     },
     "VaultContainer": {
         "magic": (SHARED / "VaultProtocol.kt", "VAULT_MAGIC"),
@@ -119,42 +111,27 @@ MIRRORS = {
     "PreferencesExport": {
         "format": (CORE / "PreferencesExport.kt", "FORMAT"),
         "version": (CORE / "PreferencesExport.kt", "VERSION"),
-        "platformAndroid": (CORE / "PreferencesExport.kt", "PLATFORM_ANDROID"),
-        "platformDesktop": (CORE / "PreferencesExport.kt", "PLATFORM_DESKTOP"),
-        "platformIos": (CORE / "PreferencesExport.kt", "PLATFORM_IOS"),
-    },
-    "TokenCalculator": {
-        "totpDefaultPeriod": (TIMING, "PERIOD_SECONDS"),
-        "totpDefaultDigits": (CORE / "TokenCalculator.kt", "TOTP_DEFAULT_DIGITS"),
-        "hotpInitialCounter": (CORE / "TokenCalculator.kt", "HOTP_INITIAL_COUNTER"),
-        "steamDefaultDigits": (CORE / "TokenCalculator.kt", "STEAM_DEFAULT_DIGITS"),
-        "motpStepSeconds": (TIMING, "MOTP_STEP_SECONDS"),
-        "steamAlphabet": (SHARED / "OtpEngine.kt", "STEAM"),
     },
 }
 
 # Swift-only shape constants with no Kotlin constant to compare against. They are listed so a *new*
 # unmapped mirror fails instead of slipping through.
 SHAPE_ONLY = {
-    "VaultCrypto": {"derivedKeyBytes", "vaultKeyBytes", "halfBytes", "tagBytes"},
-    "EncryptedBackup": {"nonceBytes", "tagBytes", "minBytes", "minArgon2Bytes", "argon2HeaderBytes"},
-    "VaultContainer": {"maxPlaintextBytes"},
+    "VaultCrypto": {"derivedKeyBytes", "vaultKeyBytes", "tagBytes"},
+    "EncryptedBackup": {"nonceBytes", "tagBytes", "minBytes", "argon2HeaderBytes"},
+    "VaultContainer": set(),
     "HardwareUnlockEnvelope": set(),
     # One entry per stored preference key; the key sharing is checked as a set below, not pair by pair.
-    "PreferencesExport": {"sortModeKey", "inactivityLockKey", "cardLayoutKey", "labelDisplayKey",
-                          "labelSizeSpKey", "tagFunctionalityKey", "hideIssuerKey", "showPrevTokenKey",
+    "PreferencesExport": {"inactivityLockKey", "cardLayoutKey", "labelDisplayKey",
+                          "labelSizeSpKey", "hideIssuerKey", "showPrevTokenKey",
                           "showIndividualTimeoutsKey", "hideGlobalTimeoutKey", "showThumbnailsKey",
                           "thumbnailSizeDpKey", "highlightTokenKey", "tapSingleKey", "tapDoubleKey",
                           "tapToRevealTimeoutKey", "focusSearchOnStartKey", "relockBackgroundKey",
-                          "backupAppendDateTimeKey", "splitGroupSizeKey", "searchIncludesKey",
-                          "selectedTagsKey", "untaggedSelectedKey", "quickUnlockKey",
-                          "usedTokensShownKey", "themeKey", "maxBytes", "maxKeys", "maxStringChars", "maxSetValues"},
-    "TokenCalculator": set(),
+                          "splitGroupSizeKey"},
 }
 
 SWIFT_FILES = {
     "VaultCrypto": SWIFT_KIT / "VaultCrypto.swift",
-    "TokenCalculator": SWIFT_KIT / "TokenCalculator.swift",
     "EncryptedBackup": SWIFT_KIT / "EncryptedBackup.swift",
     "VaultContainer": SWIFT_KIT / "VaultContainer.swift",
     "HardwareUnlockEnvelope": SWIFT_KIT / "HardwareUnlockEnvelope.swift",
@@ -163,7 +140,6 @@ SWIFT_FILES = {
 
 HEADERS = {
     "VaultCrypto": "public struct VaultCrypto {",
-    "TokenCalculator": "public enum TokenCalculator {",
     "EncryptedBackup": "public enum EncryptedBackup {",
     "VaultContainer": "public enum VaultContainer {",
     "HardwareUnlockEnvelope": "public enum HardwareUnlockEnvelope {",

@@ -114,7 +114,7 @@ object PreferencesExport {
 
         // The iOS client's key for the same device-bound concept. It is listed here even though the
         // iOS exchange is not implemented yet, so the shared code states the reason rather than
-        // leaving the Swift mirror (`PreferencesExport.quickUnlockKey`) unexplained.
+        // leaving the device-bound iOS key unexplained.
         IOS_QUICK_UNLOCK to "the iOS quick-unlock flag is bound to this device's key store"
     )
 

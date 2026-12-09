@@ -6,15 +6,6 @@ public enum PreferencesExport {
     public static let format = "offlineotp.preferences"
     public static let version = 1
 
-    public static let platformAndroid = "android"
-    public static let platformDesktop = "desktop"
-    public static let platformIos = "ios"
-
-    public static let maxBytes = 512 * 1024
-    public static let maxKeys = 512
-    public static let maxStringChars = 64 * 1024
-    public static let maxSetValues = 256
-
     public enum Kind: String {
         case boolean = "BOOLEAN"
         case integer = "INTEGER"
@@ -34,8 +25,6 @@ public enum PreferencesExport {
         }
     }
 
-    /// Mirrors `SortMode.settingsKey` and the desktop client's `PreferencesExport.UI_SORT_MODE`.
-    public static let sortModeKey = "ui_sort_mode"
     /// Mirrors `VaultStore.inactivitySettingKey`.
     public static let inactivityLockKey = "ui_inactivity_lock_seconds"
     /// Mirrors `VaultStore.cardLayoutSettingKey` and `PreferencesExport.UI_CARD_LAYOUT`.
@@ -44,8 +33,6 @@ public enum PreferencesExport {
     public static let labelDisplayKey = "ui_label_display"
     /// Mirrors `VaultStore.labelSizeSpSettingKey` and `PreferencesExport.UI_LABEL_SIZE_SP`.
     public static let labelSizeSpKey = "ui_label_size_sp"
-    /// Mirrors `VaultStore.tagFunctionalitySettingKey` and `PreferencesExport.UI_TAG_FUNCTIONALITY`.
-    public static let tagFunctionalityKey = "ui_tag_functionality"
     /// Mirrors `VaultStore.hideIssuerSettingKey`.
     public static let hideIssuerKey = "ui_hide_issuer"
     /// Mirrors `VaultStore.showPrevTokenSettingKey` and `PreferencesExport.UI_SHOW_PREV_TOKEN`.
@@ -70,23 +57,8 @@ public enum PreferencesExport {
     public static let focusSearchOnStartKey = "ui_focus_search_on_start"
     /// Mirrors `VaultStore.relockBackgroundSettingKey` and `PreferencesExport.UI_RELOCK_BACKGROUND`.
     public static let relockBackgroundKey = "ui_relock_background"
-    /// Mirrors `VaultStore.backupAppendDateTimeSettingKey` and `PreferencesExport.UI_BACKUP_APPEND_DATE_TIME`.
-    public static let backupAppendDateTimeKey = "ui_backup_append_date_time"
     /// Mirrors `VaultStore.splitGroupSizeSettingKey` and `PreferencesExport.UI_SPLIT_GROUP_SIZE`.
     public static let splitGroupSizeKey = "ui_split_group_size"
-    /// Mirrors `VaultStore.searchIncludesSettingKey` and `PreferencesExport.UI_SEARCH_INCLUDES`.
-    public static let searchIncludesKey = "ui_search_includes"
-    /// Mirrors `VaultStore.selectedTagsSettingKey` and `PreferencesExport.UI_SELECTED_TAGS`.
-    public static let selectedTagsKey = "ui_selected_tags"
-    /// Mirrors `VaultStore.untaggedSelectedSettingKey` and `PreferencesExport.UI_UNTAGGED_SELECTED`.
-    public static let untaggedSelectedKey = "ui_untagged_selected"
-    /// Mirrors `VaultStore.biometricSettingKey`; device-bound, listed so the reason is visible.
-    public static let quickUnlockKey = "biometric_unlock"
-    /// Mirrors `VaultStore.usedTokensShownSettingKey`; one-install dialog acknowledgement.
-    public static let usedTokensShownKey = "ui_used_tokens_shown"
-    /// Mirrors `VaultStore.themeSettingKey` and the desktop client's `PreferencesExport.UI_THEME`;
-    /// the shared Compose theme's appearance (`system`, `light`, `dark`, `black`).
-    public static let themeKey = "ui_theme"
 
     /// One typed preference value. `customStringConvertible` never prints a value.
     public enum Value: Equatable, CustomStringConvertible {

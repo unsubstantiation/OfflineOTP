@@ -101,17 +101,6 @@ public enum JSONValue: Equatable, Hashable {
     }
 }
 
-/// One named field of an entry, kept in a list so the stored order can be reproduced.
-public struct JSONField: Equatable {
-    public let name: String
-    public let value: JSONValue
-
-    public init(_ name: String, _ value: JSONValue) {
-        self.name = name
-        self.value = value
-    }
-}
-
 extension JSONValue {
     /// Decodes JSON text through Foundation and converts it into the typed model above.
     ///

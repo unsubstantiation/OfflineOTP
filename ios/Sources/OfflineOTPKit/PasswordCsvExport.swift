@@ -28,6 +28,5 @@ public enum PasswordCsvExport {
     /// The editable fields, in the vocabulary every browser shares.
     public static let fieldURL = "url"
     public static let fieldUsername = "username"
-    public static let fieldPassword = "password"
 
 }

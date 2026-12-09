@@ -262,10 +262,6 @@ class IosAppTest(unittest.TestCase):
         self.assertIn("fileReader.start(url: url, maxBytes: Int32(InputPolicy.maxDocumentBytes))", root)
         self.assertIn("IosFileReader()", root)
         self.assertNotIn("Data(contentsOf: url)", root)
-        reader = (KIT / "BoundedFileReader.swift").read_text()
-        self.assertIn("remaining + 1", reader)
-        self.assertIn("guard next.count <= remaining", reader)
-        self.assertIn("result.append(next)", reader)
         host = sources["ComposeVaultHost.swift"]
         self.assertIn("nativeRequestID == request", host)
         self.assertGreaterEqual(host.count("nativeRequestID = UUID()"), 4)
@@ -540,7 +536,6 @@ class IosAppTest(unittest.TestCase):
         self.assertIn("const val MAX_COUNTER: Long = Long.MAX_VALUE - 1", rule)
         self.assertIn("CounterAdvance.next(", shared)
         self.assertIn("CounterAdvance.MAX_COUNTER", shared)
-        self.assertIn("maxCounter: Int64 = Int64.max - 1", usage)
         self.assertNotIn("func recordUse(", usage)
         self.assertNotIn("func advanceHotp(", usage)
         self.assertNotIn("func markImported(", usage)

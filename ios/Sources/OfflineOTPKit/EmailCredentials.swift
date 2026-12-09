@@ -4,9 +4,6 @@ import Foundation
 /// interpretation/export and Thunderbird interchange are shared Kotlin implementations.
 public enum EmailMaterial {
     public static let maxBytes = SecretLimit.email
-    public static let maxCredentialChars = 16 * 1024
-    public static let maxImportBytes = 8 * 1024 * 1024
-    public static let secretMask = "********"
 
     public struct Account: Equatable, CustomStringConvertible {
         public let account: [String: JSONValue]
@@ -25,18 +22,6 @@ public enum EmailMaterial {
 
         public var description: String {
             "EmailAccount(redacted)"
-        }
-    }
-
-    public struct Detail: Equatable {
-        public let label: String
-        public let value: String
-        public let secret: Bool
-
-        public init(label: String, value: String, secret: Bool = false) {
-            self.label = label
-            self.value = value
-            self.secret = secret
         }
     }
 
@@ -183,8 +168,6 @@ public struct AddedEmailIdentityInput: Equatable, CustomStringConvertible {
 
 /// Multi-identity connection & sender settings editor model mirroring `EmailSettingsInput.kt` in `:core`.
 public struct EmailSettingsInput: Equatable, CustomStringConvertible {
-    public static let maxIdentities = 16
-
     public var protocolMode: Int
     public var incoming: EmailConnectionInput
     public var outgoing: [EmailConnectionInput]
@@ -215,12 +198,6 @@ public struct EmailSettingsInput: Equatable, CustomStringConvertible {
         self.removableIdentities = removableIdentities
         self.primaryIdentityIndex = primaryIdentityIndex
         self.addedIdentities = addedIdentities
-    }
-
-    public func withoutSecrets() -> EmailSettingsInput {
-        var copy = self
-        copy.addedIdentities = addedIdentities.map { $0.withoutSecret() }
-        return copy
     }
 
     public var description: String { "EmailSettingsInput(redacted)" }

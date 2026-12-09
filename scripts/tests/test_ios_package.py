@@ -217,7 +217,6 @@ class IosPackageTest(unittest.TestCase):
         expectations = {
             "derivedKeyBytes": 256 // 8,
             "vaultKeyBytes": kotlin_const("Utilities/Constants.kt", "ENCRYPTION_KEY_LENGTH"),
-            "halfBytes": 16,
             "saltBytes": kotlin_const("Utilities/Constants.kt", "PBKDF2_SALT_LENGTH"),
             "nonceBytes": kotlin_const("Utilities/Constants.kt", "ENCRYPTION_IV_LENGTH"),
             "tagBytes": 128 // 8,
@@ -225,18 +224,9 @@ class IosPackageTest(unittest.TestCase):
             "argon2Iterations": kotlin_const("Utilities/Constants.kt", "ARGON2_ITERATIONS"),
             "argon2Parallelism": kotlin_const("Utilities/Constants.kt", "ARGON2_PARALLELISM"),
             "argon2SaltBytes": kotlin_const("Utilities/Constants.kt", "ARGON2_SALT_LENGTH"),
-            "argon2AuthDerivedBytes": kotlin_const("Utilities/Constants.kt",
-                                                   "ARGON2_AUTH_HASH_LENGTH"),
-            "minAuthIterations": kotlin_const("Utilities/Constants.kt",
-                                              "PBKDF2_MIN_AUTH_ITERATIONS"),
-            "minBackupIterations": kotlin_const("Utilities/Constants.kt",
-                                                "PBKDF2_MIN_BACKUP_ITERATIONS"),
-            "maxBackupIterations": kotlin_const("Utilities/Constants.kt",
-                                                "PBKDF2_MAX_BACKUP_ITERATIONS"),
         }
         for name, value in expectations.items():
             self.assertIn(f"static let {name} = {value}", crypto, f"{name} drifted from :core")
-        self.assertIn("maxIterations = 20_000_000", crypto)
         self.assertIn("const val TYPE_ARGON2ID = 2", argon)
         self.assertIn("const val VERSION = 0x13", argon)
         self.assertNotIn("CCKeyDerivationPBKDF", crypto)
@@ -250,11 +240,8 @@ class IosPackageTest(unittest.TestCase):
         header = (CORE / "Utilities/EncryptedBackupHeader.kt").read_text(encoding="utf-8")
         for name, value in (("iterationBytes", 4), ("saltBytes", 12), ("argon2SaltBytes", 16)):
             self.assertIn(f"public static let {name} = {value}", backup)
-        self.assertIn("public static let formatVersionArgon2id: UInt8 = 1", backup)
         self.assertIn("public static let minBytes = "
                       "iterationBytes + saltBytes + nonceBytes + tagBytes", backup)
-        self.assertIn("public static let minArgon2Bytes = argon2HeaderBytes + nonceBytes + tagBytes",
-                      backup)
         for line in ("const val ITERATION_BYTES = 4", "const val SALT_BYTES = 12",
                      "const val ARGON2_SALT_BYTES = 16",
                      "const val ARGON2_HEADER_BYTES = 4 + 1 + 4 + 4 + 1 + ARGON2_SALT_BYTES",
@@ -262,7 +249,6 @@ class IosPackageTest(unittest.TestCase):
             self.assertIn(line, header)
         self.assertEqual(1_000_000, kotlin_const("Utilities/EncryptedBackupHeader.kt",
                                                  "MAX_ITERATIONS"))
-        self.assertIn("maxReadIterations = 1_000_000", backup)
         # Backup derivation is shared; Swift must not recreate deterministic writer KDF policy.
         self.assertIn("crypto.sealFreshBackup(password: password, document: plain)", backup)
         self.assertIn("crypto.openBackupPassword(password: password, bytes: data)", backup)
@@ -328,22 +314,17 @@ class IosPackageTest(unittest.TestCase):
                          "a JSON field is missing from the Swift canonical order")
 
     def test_the_token_rules_match_the_calculator(self):
-        token = (SOURCES / "TokenCalculator.swift").read_text(encoding="utf-8")
         calculator = (CORE / "Utilities/TokenCalculator.kt").read_text(encoding="utf-8")
         alphabet = "23456789BCDFGHJKMNPQRTVWXY"
         shared = (ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/OtpEngine.kt").read_text()
         self.assertIn(alphabet, shared)
         self.assertIn("OtpEngine", calculator)
-        self.assertIn(alphabet, token)
         self.assertIn("const val STEAM_DEFAULT_DIGITS = 5", calculator)
-        self.assertIn("public static let steamDefaultDigits = 5", token)
         timing = (ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/OtpTiming.kt").read_text()
         self.assertIn("const val MOTP_STEP_SECONDS = OtpTiming.MOTP_STEP_SECONDS", calculator)
         self.assertIn("const val MOTP_STEP_SECONDS = 10", timing)
-        self.assertIn("public static let motpStepSeconds: Int64 = 10", token)
         self.assertIn("const val TOTP_DEFAULT_PERIOD = OtpTiming.PERIOD_SECONDS", calculator)
         self.assertIn("const val PERIOD_SECONDS = 30", timing)
-        self.assertIn("public static let totpDefaultPeriod = 30", token)
         self.assertIn('const val MOTP_NO_PIN_CODE = "PINREQ"',
                       (CORE / "Database/Entry.kt").read_text(encoding="utf-8"))
         self.assertIn('public static let motpNoPinCode = "PINREQ"',
