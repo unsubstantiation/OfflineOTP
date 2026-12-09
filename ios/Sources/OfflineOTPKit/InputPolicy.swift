@@ -17,14 +17,7 @@ public enum InputPolicy {
     public static let maxNoteCharacters = 200
     public static let maxPeriodSeconds = 86400
     public static let maxDocumentBytes = 16 * 1024 * 1024
-    /// The longest `otpauth://` link accepted before parsing starts (`MAX_URI_CHARS`).
-    public static let maxURIChars = 16384
     public static let maxVaultPasswordChars = 1024
-    /// The picture bounds a decoder may accept (`ImageLimits` in `:shared-domain`). They were missing
-    /// from this copy until the QR reader was measured: a limit absent here is a limit the app does
-    /// not apply, whatever the other builds do.
-    public static let maxImageDimension = 8192
-    public static let maxImagePixels: Int64 = 4_000_000
     /// The shortest password either existing client accepts when a vault is created
     /// (`Constants.AUTH_MIN_PASSWORD_LENGTH`). Enforced by the UIs, not by the vault engine.
     public static let minVaultPasswordChars = 6

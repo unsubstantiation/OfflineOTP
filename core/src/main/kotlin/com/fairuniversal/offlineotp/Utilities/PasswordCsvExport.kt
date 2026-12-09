@@ -44,9 +44,6 @@ object PasswordCsvExport {
     const val FIELD_USERNAME = "username"
     const val FIELD_PASSWORD = "password"
 
-    /** The required column set of each dialect, plus what makes a header unambiguous. */
-    private val REQUIRED = listOf(FIELD_URL, FIELD_USERNAME, FIELD_PASSWORD)
-
     /** Contract for the common URL/username/password form, shared by all JVM hosts. */
     @JvmStatic
     fun supportsCommonEdit(entry: Entry): Boolean {

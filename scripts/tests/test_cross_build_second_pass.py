@@ -102,7 +102,6 @@ SWIFT_NAMES = {
     "MAX_SECRET_BYTES": "maxSecretBytes",
     "MAX_NOTE_CHARACTERS": "maxNoteCharacters",
     "MAX_PERIOD_SECONDS": "maxPeriodSeconds",
-    "MAX_URI_CHARS": "maxURIChars",
 }
 
 
@@ -133,13 +132,10 @@ class InputPolicyMirrorTest(unittest.TestCase):
         self.assertIn("const val MAX_DIMENSION = 8192", shared)
         self.assertIn("const val MAX_PIXELS = 4_000_000L", shared)
         self.assertIn("fun valid(width: Int, height: Int): Boolean", shared)
-        # `:core` delegates instead of restating, and the Swift copy carries the same two numbers.
+        # `:core` delegates instead of restating; the iPhone's reader applies the shared Kotlin bounds.
         policy = read(ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/InputPolicy.kt")
         self.assertIn("const val MAX_IMAGE_DIMENSION = com.fairuniversal.offlineotp.domain.ImageLimits.MAX_DIMENSION", policy)
         self.assertIn("com.fairuniversal.offlineotp.domain.ImageLimits.valid(width, height)", policy)
-        swift = swift_policy()
-        self.assertEqual(8192, swift["maxImageDimension"])
-        self.assertEqual(4_000_000, swift["maxImagePixels"])
         # Every reader applies it: the phone, the desktop, and — the one that did not — the iPhone.
         for path, call in (
             ("app/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/ScanQRCodeFromFile.kt", "InputPolicy.validImage("),

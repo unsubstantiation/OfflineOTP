@@ -12,7 +12,6 @@ import Foundation
 /// the old OfflineOTP export that wrote it is retired, and selecting `offlineotp` refuses that header.
 public enum EncryptedBackup {
     public static let magic: [UInt8] = [0x4F, 0x4F, 0x54, 0x50] // "OOTP"
-    public static let formatVersionArgon2id: UInt8 = 1
 
     public static let iterationBytes = 4
     public static let saltBytes = 12
@@ -21,9 +20,6 @@ public enum EncryptedBackup {
     public static let nonceBytes = VaultCrypto.nonceBytes
     public static let tagBytes = VaultCrypto.tagBytes
     public static let minBytes = iterationBytes + saltBytes + nonceBytes + tagBytes
-    public static let minArgon2Bytes = argon2HeaderBytes + nonceBytes + tagBytes
-    /// Legacy PBKDF2 reading ceiling: a header asking for more work than this is refused first.
-    public static let maxReadIterations = 1_000_000
 
     public enum Kdf: Equatable {
         case argon2id

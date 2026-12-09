@@ -1081,29 +1081,6 @@ object LinScpCredentials {
         else -> 22
     }
 
-    private fun unescapeIniValue(escaped: String): String {
-        val out = StringBuilder(escaped.length)
-        var i = 0
-        while (i < escaped.length) {
-            val ch = escaped[i++]
-            if (ch == '\\' && i < escaped.length) {
-                when (val next = escaped[i++]) {
-                    'n' -> out.append('\n')
-                    'r' -> out.append('\r')
-                    't' -> out.append('\t')
-                    '\\' -> out.append('\\')
-                    else -> {
-                        out.append('\\')
-                        out.append(next)
-                    }
-                }
-            } else {
-                out.append(ch)
-            }
-        }
-        return out.toString()
-    }
-
     private fun parseToggleIni(raw: String?): Boolean? = when (raw?.trim()?.lowercase(Locale.ROOT)) {
         null, "" -> null
         "0", "off", "no", "false" -> false

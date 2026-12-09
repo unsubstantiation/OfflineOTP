@@ -56,7 +56,7 @@ class SwiftKitInventoryTest(unittest.TestCase):
         document = read(DOC)
         # The claims that make the document worth having: what could not be deleted, and why.
         for claim in ("Cannot be deleted from this environment", "Base32.swift",
-                      "BoundedFileReader.swift", "BackupRestore.swift",
+                      "BackupRestore.swift",
                       "compatibility oracles", "maintaining a second engine"):
             self.assertIn(claim, document)
 

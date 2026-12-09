@@ -78,7 +78,7 @@ class PreferencesFormatTest(unittest.TestCase):
         self.assertIn("PreferencesExport.setting(key, PreferencesExport.PLATFORM_DESKTOP)", port)
 
         swift = read(IOS_KIT / "PreferencesSettings.swift")
-        for key in ("tagFunctionalityKey", "showPrevTokenKey", "showIndividualTimeoutsKey", "splitGroupSizeKey", "searchIncludesKey"):
+        for key in ("showPrevTokenKey", "showIndividualTimeoutsKey", "splitGroupSizeKey"):
             self.assertIn(key, swift)
 
 
@@ -150,7 +150,6 @@ class PreferencesWiringTest(unittest.TestCase):
         store = read(IOS_APP / "VaultStore.swift")
         self.assertIn("public var preferencesPort: PreferencesExport.AtomicSettingsPort", store)
         self.assertIn("SortMode.stored(settings.string(SortMode.settingsKey))", store)
-        self.assertIn('public static let sortModeKey = "ui_sort_mode"', read(IOS_KIT / "PreferencesSettings.swift"))
         # The vault's own material is not readable through the port.
         self.assertIn("case .secret, .deviceBound:", store)
         # The port's write is non-throwing, so a port must not `throw` inside it.

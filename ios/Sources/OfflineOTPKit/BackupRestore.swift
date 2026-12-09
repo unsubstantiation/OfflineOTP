@@ -78,8 +78,6 @@ public enum VaultRestoreMerge {
 /// and the desktop client, and so a test can pin them.
 public enum BackupWording {
     public static let replaceSwitch = "Replace existing entries"
-    public static let replaceSwitchDetail = "When off, the backup is merged with the current entries."
-    public static let restoreQuestion = "Restore this backup into the current vault?"
     public static let emptyBackup = "The backup contains no entries."
     public static let duplicateBackup =
         "The restored entries would duplicate entries already in the vault."

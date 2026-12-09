@@ -4,7 +4,6 @@ package com.fairuniversal.offlineotp.Utilities
 /** Bounded PWD1 credential payload retaining source CSV columns and opaque LinSCP metadata. */
 object PasswordMaterial {
     const val MAX_BYTES = BrowserPasswordCsv.MAX_FILE_BYTES
-    private const val MAGIC = 0x50574431 // PWD1
 
     class Fields internal constructor(private val names: List<String>, private val values: List<String>) {
         fun value(name: String): String = names.indexOfFirst { it.trim().equals(name, ignoreCase = true) }

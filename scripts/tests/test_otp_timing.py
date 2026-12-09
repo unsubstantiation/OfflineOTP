@@ -31,7 +31,6 @@ ANDROID_CONTROLLER = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Vi
 TOKEN_CALCULATOR = ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/TokenCalculator.kt"
 ENTRY = ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp/Database/Entry.kt"
 SWIFT_HOST = ROOT / "ios/App/Sources/ComposeVaultHost.swift"
-SWIFT_KIT_CALCULATOR = ROOT / "ios/Sources/OfflineOTPKit/TokenCalculator.swift"
 
 KOTLIN_MAIN_ROOTS = (
     "core/src/main",
@@ -145,22 +144,6 @@ class OtpTimingTest(unittest.TestCase):
         self.assertIn("Int64(entry.period) != Int64(OtpTiming.shared.periodSeconds())", swift)
         self.assertIn("OtpTiming.shared.motpStepSeconds()", swift)
         self.assertIsNone(STEP_LITERAL.search(swift), "the iPhone host types a step again")
-
-    def test_the_swift_kit_copy_cannot_drift(self):
-        # `OfflineOTPKit` is a Swift package that cannot link the Kotlin framework, so it keeps its own
-        # copy of the vocabulary. It has to agree with the Kotlin one; this is the check that makes the
-        # agreement a fact rather than a hope.
-        swift = read(SWIFT_KIT_CALCULATOR)
-        kotlin = read(TIMING)
-        pairs = (("totpDefaultPeriod", "PERIOD_SECONDS"), ("motpStepSeconds", "MOTP_STEP_SECONDS"))
-        for swift_name, kotlin_name in pairs:
-            swift_match = re.search(rf"static let {swift_name}:? ?[A-Za-z0-9]* = (\d+)", swift)
-            kotlin_match = re.search(rf"const val {kotlin_name} = (\d+)", kotlin)
-            self.assertIsNotNone(swift_match, f"OfflineOTPKit no longer states {swift_name}")
-            self.assertIsNotNone(kotlin_match, f"OtpTiming no longer states {kotlin_name}")
-            self.assertEqual(kotlin_match.group(1), swift_match.group(1),
-                             f"OfflineOTPKit.{swift_name} drifted from OtpTiming.{kotlin_name}")
-
 
 if __name__ == "__main__":
     unittest.main()

@@ -118,8 +118,8 @@ class BuildUnificationTest(unittest.TestCase):
         self.assertIn('!it.startsWith("addPass:")', controller)
 
         prefs_kt = (ROOT / 'core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/PreferencesExport.kt').read_text()
-        prefs_swift = (ROOT / 'ios/Sources/OfflineOTPKit/PreferencesSettings.swift').read_text()
         for key in ('ui_selected_tags', 'ui_untagged_selected'):
+            # The iPhone kit no longer restates these; nothing in `ios/` read them. The shared
+            # catalog still owns them for the other builds.
             self.assertIn(f'"{key}"', prefs_kt)
-            self.assertIn(f'"{key}"', prefs_swift)
         self.assertIn('"ui_minimize_on_copy"', prefs_kt)

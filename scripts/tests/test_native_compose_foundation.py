@@ -687,9 +687,12 @@ class NativeComposeFoundationTest(unittest.TestCase):
         core_prefs = (ROOT / 'core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/PreferencesExport.kt').read_text(encoding='utf-8')
         ios_prefs = (ROOT / 'ios/Sources/OfflineOTPKit/PreferencesSettings.swift').read_text(encoding='utf-8')
         for key in ('"ui_thumbnail_size_dp"', '"ui_focus_search_on_start"',
-                    '"ui_relock_background"', '"ui_backup_append_date_time"'):
+                    '"ui_relock_background"'):
             self.assertIn(key, core_prefs)
             self.assertIn(key, ios_prefs)
+        # `ui_backup_append_date_time` is no longer restated in the iPhone kit (nothing in `ios/`
+        # read it); the shared catalog still knows it for the desktop's export.
+        self.assertIn('"ui_backup_append_date_time"', core_prefs)
 
     def test_unified_vault_tools_bar_hideable_notice_and_tabbed_about_libraries_parity(self):
         portable_screen = (COMMON / 'com/fairuniversal/offlineotp/ui/vault/PortableVaultScreen.kt').read_text(encoding='utf-8') + card_render_chain()
