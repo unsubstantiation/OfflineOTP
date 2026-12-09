@@ -4,9 +4,6 @@ import com.google.zxing.BarcodeFormat
 import com.google.zxing.qrcode.QRCodeWriter
 import com.fairuniversal.offlineotp.Database.Entry
 
-import java.awt.Color
-import java.awt.image.BufferedImage
-
 /**
  * Renders an entry as a QR code, the desktop counterpart of Android's `menu_popup_show_qr_code`.
  *
@@ -15,13 +12,13 @@ import java.awt.image.BufferedImage
  * desktop menu can hide the item for exactly the same entries. The image work itself is
  * compile-verified in the sandbox (the zxing stubs never encode pixels) and runs against zxing-core
  * in the packaged build, like [ZxingQrDecoder].
+ *
+ * The shared QR contract — error correction level L (zxing's default; the phone passes it
+ * explicitly to CoreImage) and zxing's 4-module quiet zone. The matrix zxing emits therefore
+ * already carries the blank border every scannable code needs; nothing downstream has to re-add
+ * it, and the iPhone pads CoreImage's bare matrix by the same four modules.
  */
 object QrCodeImage {
-
-    /** Modules per pixel; Android's BarcodeEncoder picks the largest scale that fits the screen. */
-    const val DEFAULT_SCALE = 6
-
-    private const val MAX_SCALE = 40
 
     /**
      * The `otpauth://` payload for [entry], or null when the entry cannot be encoded (notes, SSH
@@ -67,33 +64,4 @@ object QrCodeImage {
         return Matrix(side, chars.toString())
     }
 
-    /**
-     * Draws [payload] as a black-on-white QR image, scaled by [scale] modules per pixel. The quiet
-     * zone comes from zxing, as on Android, so the code stays scannable on a white dialog.
-     */
-    fun render(payload: String, scale: Int = DEFAULT_SCALE): BufferedImage {
-        if (payload.isEmpty()) throw IllegalArgumentException("empty QR payload")
-        val module = scale.coerceIn(1, MAX_SCALE)
-        // Zero asks zxing for the natural size; the scale is applied here so the caller can pick it.
-        val matrix = QRCodeWriter().encode(payload, BarcodeFormat.QR_CODE, 0, 0)
-        val width = matrix.getWidth() * module
-        val height = matrix.getHeight() * module
-        if (width <= 0 || height <= 0) throw IllegalStateException("empty QR matrix")
-
-        val image = BufferedImage(width, height, BufferedImage.TYPE_INT_RGB)
-        val graphics = image.createGraphics()
-        try {
-            graphics.color = Color.WHITE
-            graphics.fillRect(0, 0, width, height)
-            graphics.color = Color.BLACK
-            for (x in 0 until matrix.getWidth()) {
-                for (y in 0 until matrix.getHeight()) {
-                    if (matrix.get(x, y)) graphics.fillRect(x * module, y * module, module, module)
-                }
-            }
-        } finally {
-            graphics.dispose()
-        }
-        return image
-    }
 }

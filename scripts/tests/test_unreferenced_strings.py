@@ -54,6 +54,13 @@ DORMANT = {
     # The first-run wizard is password-only now (shared Compose credentials step), so the two
     # KeyStore-mode explanations it used to show are translated but unread. Existing KeyStore
     # vaults still exist, so the wording stays until a screen points at it again.
+    # The dormant special-features screen (`preferences_special.xml`) was deleted in the sixth
+    # pass; these were its row summaries. What they described is drawn elsewhere now (the tools
+    # dialog's `specialFeatures` item with `about_dialog_special_features`, the screenshot policy
+    # from the settings screen) — reviving these summaries or pruning their 31 locale families is a
+    # separate slice either way.
+    "settings_desc_special_features",
+    "settings_desc_clear_keystore",
     "intro_slide2_desc_keystore",
     "intro_slide3_desc_keystore",
     "about_desc_support",
@@ -113,6 +120,13 @@ DEAD = {
     "about_name_author1",
     "about_name_author2",
     "about_name_author_original",
+    # Read only by the dormant special-features screen; the sixth pass deleted the screen and
+    # nothing reads this name now. The title and dialog messages the screen showed
+    # (`settings_title_*`, `about_*_special_features`) are live elsewhere.
+    "settings_key_clear_keystore",
+    # The dormant screen's third row summary; present only in the base catalogue, never
+    # translated — unlike its siblings, it has no locale families to keep.
+    "settings_desc_enable_screenshot",
 }
 
 # Read by nothing in the production trees above, but read by the Android device suite.

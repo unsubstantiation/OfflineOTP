@@ -176,7 +176,7 @@ There are three preference catalogs, one per build, and two of them state the sa
 | --- | --- | --- |
 | `PreferencesExport.catalog` (`core/…/Utilities/PreferencesExport.kt:125`) — the phone's | 47 `pref_*` + `secret_backup_password` | Android's own names |
 | `PreferencesExport.desktopCatalog` (`PreferencesExport.kt:199`) | 24 `ui_*` | the shared names |
-| `IosPreferencesCodec.catalog` (`shared-domain/…/domain/IosPreferencesCodec.kt:14`) | 23 `ui_*` | the shared names |
+| `IosPreferencesCodec.catalog` (`shared-domain/…/domain/IosPreferencesCodec.kt:14`) | 23 `ui_*` at the time of writing; 24 since the fifth pass added `ui_theme` | the shared names |
 
 An earlier version of this finding said `PreferencesExport.catalog` lists 25 `ui_*` keys, and that "one
 guard compares them". Both were wrong. 25 is the number of `ui_*` *constants* the file declares, not

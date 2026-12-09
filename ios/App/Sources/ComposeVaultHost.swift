@@ -1218,15 +1218,22 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             matrixBits: matrix?.bits ?? "", key: key)
     }
 
+    /// The shared QR contract, the same one zxing emits on the phone and the desktop: error
+    /// correction level L, and a quiet zone of four blank modules on every side. CoreImage emits
+    /// the bare code, so the border is added here; a code without it is not what the shared
+    /// `QrCodeDialog` expects, and scanners cannot rely on margin they cannot see.
+    static let qrQuietZoneModules = 4
+
     private func qrMatrix(for payload: String) -> (size: Int, bits: String)? {
         guard !payload.isEmpty,
               let filter = CIFilter(name: "CIQRCodeGenerator") else { return nil }
         filter.setValue(Data(payload.utf8), forKey: "inputMessage")
-        filter.setValue("M", forKey: "inputCorrectionLevel")
+        filter.setValue("L", forKey: "inputCorrectionLevel")
         guard let output = filter.outputImage else { return nil }
         let width = Int(output.extent.width)
         let height = Int(output.extent.height)
-        guard width > 0, width == height, width <= 256 else { return nil }
+        let quiet = Self.qrQuietZoneModules
+        guard width > 0, width == height, width <= 256 - quiet * 2 else { return nil }
         var pixels = [UInt8](repeating: 255, count: width * height * 4)
         let context = CIContext(options: [.useSoftwareRenderer: true])
         context.render(
@@ -1237,12 +1244,21 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             format: .RGBA8,
             colorSpace: CGColorSpaceCreateDeviceRGB()
         )
+        let side = width + quiet * 2
         var chars = String()
-        chars.reserveCapacity(width * height)
-        for idx in 0..<(width * height) {
-            chars.append(pixels[idx * 4] < 128 ? "1" : "0")
+        chars.reserveCapacity(side * side)
+        for row in 0..<side {
+            for col in 0..<side {
+                let inCode = row >= quiet && row < quiet + width && col >= quiet && col < quiet + width
+                if !inCode {
+                    chars.append("0")
+                    continue
+                }
+                let idx = (row - quiet) * width + (col - quiet)
+                chars.append(pixels[idx * 4] < 128 ? "1" : "0")
+            }
         }
-        return (width, chars)
+        return (side, chars)
     }
 
     private func openDetails(at index: Int) {

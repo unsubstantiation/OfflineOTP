@@ -170,15 +170,10 @@ fun main() {
     application {
         // Resolve the shared theme's appearance before the window mounts so the very first frame is
         // painted from the stored setting. The desktop stores `ui_theme` (`system`, `light`, `dark`,
-        // `black`); `system` (and anything unrecognized) keeps the dark surfaces this build has
-        // always painted, because Compose Multiplatform on the JVM has no documented dark-mode
-        // detection to fall back on.
+        // `black`); the value resolves through the shared `forestAppearanceFrom` — the same mapping
+        // the iPhone applies — so `system` follows the OS via `isSystemInDarkTheme` like every build.
         com.fairuniversal.offlineotp.ui.theme.ForestThemeState.select(
-            when (controller.savedTheme().trim().lowercase()) {
-                "light" -> com.fairuniversal.offlineotp.ui.theme.ForestAppearance.Light
-                "black" -> com.fairuniversal.offlineotp.ui.theme.ForestAppearance.Black
-                else -> com.fairuniversal.offlineotp.ui.theme.ForestAppearance.Dark
-            }
+            com.fairuniversal.offlineotp.ui.theme.forestAppearanceFrom(controller.savedTheme())
         )
         ComposeVaultApp(controller, DesktopStorageLocation(directory))
     }
@@ -1537,11 +1532,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
                 }
                 if (plan.contains(PreferencesExport.UI_THEME)) {
                     com.fairuniversal.offlineotp.ui.theme.ForestThemeState.select(
-                        when (controller.savedTheme().trim().lowercase()) {
-                            "light" -> com.fairuniversal.offlineotp.ui.theme.ForestAppearance.Light
-                            "black" -> com.fairuniversal.offlineotp.ui.theme.ForestAppearance.Black
-                            else -> com.fairuniversal.offlineotp.ui.theme.ForestAppearance.Dark
-                        }
+                        com.fairuniversal.offlineotp.ui.theme.forestAppearanceFrom(controller.savedTheme())
                     )
                 }
                 if (plan.contains(PreferencesExport.UI_TAG_FUNCTIONALITY)) presenter.applyFilter(presenter.filter.copy(tagFunctionality = controller.savedTagFunctionality()))

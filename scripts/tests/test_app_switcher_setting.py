@@ -38,12 +38,19 @@ class AppSwitcherSettingTest(unittest.TestCase):
         self.assertIsNotNone(preference, "the setting needs a row in preferences.xml")
         self.assertEqual("CheckBoxPreference", preference.tag.split("}")[-1])
         self.assertEqual("false", preference.get(ANDROID + "defaultValue"))
-        # It is a privacy option, not a "special feature" hidden behind another switch.
-        special = ET.parse(RES / "xml/preferences_special.xml").getroot()
-        self.assertIsNone(
-            special.find(f".//*[@{ANDROID}key='@string/settings_key_hide_in_app_switcher']"),
-            "the app switcher setting must not be hidden under special features",
-        )
+        # It is a privacy option, not a "special feature" hidden behind another switch. The
+        # dormant special-features screen (`preferences_special.xml`) is gone; the guard pins its
+        # absence and pins that the hidden-features flow can never offer the switch either.
+        self.assertFalse((RES / "xml/preferences_special.xml").exists(),
+                         "the dormant special-features preference screen must not come back")
+        about = read(KOTLIN / "Activities/AboutPageHost.kt")
+        self.assertNotIn("settings_key_hide_in_app_switcher", about,
+                         "the app switcher setting must not be offered by the hidden-features flow")
+        settings = read(KOTLIN / "Activities/SettingsActivity.kt")
+        start = settings.index("about_title_special_features")
+        end = settings.index("showSharedKeyStoreReset")
+        self.assertNotIn("hide_in_app_switcher", settings[start:end],
+                         "the special-features dialog must not offer the app switcher setting")
         self.assertIn("settings_title_hide_in_app_switcher", self.strings)
         self.assertIn("settings_desc_hide_in_app_switcher", self.strings)
 
