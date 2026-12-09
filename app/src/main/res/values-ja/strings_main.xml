@@ -75,7 +75,7 @@
     <string name="dialog_msg_confirm_delete">アカウント \"%1$s\" を削除してもよろしいですか？</string>
     <string name="dialog_msg_used_tokens">OfflineOTP はあなたがトークンを使用したタイミングを追跡します(「タップして表示」を使用するかクリップボードにコピーした場合)。これにより、トークンを「使用回数順」または「使用した順」で並び替えることができます。\n\nこのメッセージは再度表示されることはありません。</string>
     <string name="dialog_msg_auto_time">あなたの端末の<b>設定</b>で<b>日付と時刻の自動設定</b>を有効すると、Time-based One-time Password (TOTP) が正確に動作します。</string>
-    <string name="dialog_hint_dont_show_again">Don\'t show this message again.</string>
+    <string name="dialog_hint_dont_show_again">このメッセージを今後表示しない。</string>
     <string name="yes">はい</string>
     <string name="no">いいえ</string>
     <!-- Shortcuts -->

@@ -584,7 +584,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
               let fresh = try? SharedTokenAdapter().code(for: store.entries[index], unixTime: Int64(Date().timeIntervalSince1970)),
               fresh != Entry.motpNoPinCode else { return }
         guard store.recordUse(at: index), store.isUnlocked else {
-            message(store.message ?? "Token not copied: the vault could not be saved.")
+            message(store.message ?? VaultSentences.shared.controllerStrings().copyNotSaved)
             return
         }
         IosClipboard.shared.writeCode(code: fresh)
@@ -593,7 +593,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
 
     private func copySecret(_ secret: String, label: String, at index: Int) {
         guard store.recordUse(at: index), store.isUnlocked else {
-            message(store.message ?? "Not copied: the vault could not be saved.")
+            message(store.message ?? VaultSentences.shared.controllerStrings().copyNotSaved)
             return
         }
         IosClipboard.shared.writeCode(code: secret)
@@ -2204,7 +2204,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
                 guard let self = self, self.active, self.store.isUnlocked, self.store.generation == generation,
                       self.surfaceKey == "hardwareSeedCopy" else { return }
                 self.hardwareBusy = false
-                self.hardwareMessage = error ?? "Account copied. The vault entry was not removed. Verify codes on the key; HOTP counters are independent."
+                self.hardwareMessage = error ?? VaultSentences.shared.hardwareStrings().seedDone
                 self.refresh()
             }
             return nil
@@ -2861,7 +2861,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             }
             if deleteConfirmed { self.hardwareAccounts = [] }
             if rename != nil { self.hardwareAccounts = [] }
-            self.hardwareMessage = error ?? (rename != nil ? VaultSentences.shared.hardwareStrings().renameDone : deleteConfirmed ? VaultSentences.shared.hardwareStrings().deleteDone : result?.accounts.isEmpty == true ? VaultSentences.shared.hardwareStrings().oathEmpty : "Ready. Codes are cleared on expiry or close.")
+            self.hardwareMessage = error ?? (rename != nil ? VaultSentences.shared.hardwareStrings().renameDone : deleteConfirmed ? VaultSentences.shared.hardwareStrings().deleteDone : result?.accounts.isEmpty == true ? VaultSentences.shared.hardwareStrings().oathEmpty : VaultSentences.shared.hardwareStrings().oathReady)
             self.refresh()
         }
         return nil

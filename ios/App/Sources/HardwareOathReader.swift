@@ -102,7 +102,7 @@ final class HardwareOathReader {
             switch result {
             case .success(let value): completion(value, nil)
             case .failure:
-                completion(nil, rename != nil ? VaultSentences.shared.hardwareStrings().renameUncertain : deleteConfirmed ? VaultSentences.shared.hardwareStrings().deleteUncertain : "OATH operation failed, timed out or was cancelled. Check key identity, OATH password, touch and transport support. No automatic retry was made. If calculating HOTP, its counter may already have advanced.")
+                completion(nil, rename != nil ? VaultSentences.shared.hardwareStrings().renameUncertain : deleteConfirmed ? VaultSentences.shared.hardwareStrings().deleteUncertain : VaultSentences.shared.hardwareStrings().oathOperationFailed)
             }
         })
     }

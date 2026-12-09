@@ -46,7 +46,7 @@ class ScannerControlsPresentation(
 }
 
 /** Chrome the app draws over a platform camera surface. */
-object ScannerOverlayMetrics {
+private object ScannerOverlayMetrics {
     /** Around an overlay bar. */
     const val INSET_DP = 8
 }

@@ -1505,7 +1505,7 @@ class AndroidVaultController(
             else text.ifEmpty { selected.getCurrentOTP() ?: "" }
         if (otp.isEmpty()) return
         if (!recordCopyUse(selected)) {
-            Toast.makeText(context, "Not copied: the vault could not be saved or the session changed.", Toast.LENGTH_LONG).show()
+            Toast.makeText(context, context.getString(R.string.toast_copy_not_saved), Toast.LENGTH_LONG).show()
             return
         }
         Tools.copyToClipboard(context, otp)
@@ -1606,7 +1606,7 @@ class AndroidVaultController(
         val value = selected.accountToCopy()
         if (value.isEmpty()) return false
         if (!recordCopyUse(selected)) {
-            Toast.makeText(context, "Not copied: the vault could not be saved or the session changed.", Toast.LENGTH_LONG).show()
+            Toast.makeText(context, context.getString(R.string.toast_copy_not_saved), Toast.LENGTH_LONG).show()
             return false
         }
         Tools.copyToClipboard(context, value)
@@ -1619,7 +1619,7 @@ class AndroidVaultController(
         if (choices.isEmpty()) return false
         if (choices.map { it.second }.distinct().size == 1) {
             if (!recordCopyUse(selected)) {
-                Toast.makeText(context, "Not copied: the vault could not be saved or the session changed.", Toast.LENGTH_LONG).show()
+                Toast.makeText(context, context.getString(R.string.toast_copy_not_saved), Toast.LENGTH_LONG).show()
                 return false
             }
             Tools.copyToClipboard(context, choices.first().second)
@@ -1645,7 +1645,7 @@ class AndroidVaultController(
                         val value = actual.passwordChoicesToCopy().getOrNull(index)?.second.orEmpty()
                         if (value.isEmpty()) return@Consumer
                         if (!recordCopyUse(actual)) {
-                            Toast.makeText(context, "Not copied: the vault could not be saved or the session changed.", Toast.LENGTH_LONG).show()
+                            Toast.makeText(context, context.getString(R.string.toast_copy_not_saved), Toast.LENGTH_LONG).show()
                             return@Consumer
                         }
                         Tools.copyToClipboard(context, value)
@@ -1701,7 +1701,7 @@ class AndroidVaultController(
                         }
                         if (value.isEmpty()) return@Consumer
                         if (!recordCopyUse(actual)) {
-                            Toast.makeText(context, "Not copied: the vault could not be saved or the session changed.", Toast.LENGTH_LONG).show()
+                            Toast.makeText(context, context.getString(R.string.toast_copy_not_saved), Toast.LENGTH_LONG).show()
                             return@Consumer
                         }
                         Tools.copyToClipboard(context, value)
@@ -1756,7 +1756,7 @@ class AndroidVaultController(
                         }
                         if (value.isEmpty()) return@Consumer
                         if (!recordCopyUse(actual)) {
-                            Toast.makeText(context, "Not copied: the vault could not be saved or the session changed.", Toast.LENGTH_LONG).show()
+                            Toast.makeText(context, context.getString(R.string.toast_copy_not_saved), Toast.LENGTH_LONG).show()
                             return@Consumer
                         }
                         Tools.copyToClipboard(context, value)

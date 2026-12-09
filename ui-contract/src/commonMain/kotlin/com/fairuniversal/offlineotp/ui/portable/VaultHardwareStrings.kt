@@ -37,6 +37,13 @@ class VaultHardwareStrings {
     val seedUsb: String = "Copy seed using USB-C"
     val seedEmpty: String = "No compatible TOTP/HOTP accounts in this vault."
     val seedBusy: String = "Copying to key… Cancellation cannot undo a completed write."
+    // The cancel-and-failure sibling of the rename/delete `…Uncertain` sentences: a copy whose
+    // response was lost may already have written the credential to the key.
+    val seedUncertain: String =
+        "The copy did not report success. It may already have completed; check the key before retrying; no automatic retry was made. Vault unchanged."
+    // The HOTP sibling of the rename/delete `…Uncertain` sentences: a calculate whose response was
+    // lost may have advanced the key's counter.
+    val hotpUncertain: String = "The key counter may have advanced before the connection ended. Check the account before retrying."
 
     // ---- the accounts the key is holding
     val oathTitle: String = "Security-key OATH accounts"
@@ -88,4 +95,17 @@ class VaultHardwareStrings {
         "Deletion did not report success. It may already have completed; read the key before " +
             "retrying. No automatic retry was made. Vault unchanged."
     val oathEmpty: String = "No OATH accounts found on this key."
+    val oathOperationFailed: String =
+        "The key operation failed or timed out. Check the key protocol and PIN or OATH password, then try again."
+
+    // ---- the idle line after a successful hardware read, and the two refusals before a write;
+    // shared with the Android `hardware_no_candidates` face (`strings_hardware.xml`).
+    /** Shown by the iPhone after a hardware list comes back with accounts: time-based codes are never persisted on the key. */
+    val oathReady: String = "Ready. Codes are cleared on expiry or close."
+    /** Shown after the seed reaches the key; Android resolves the same sentence as `hardware_copy_done` (its HOTP counters stay independent). */
+    val seedDone: String = "Account copied to key. Check that the codes work before removing the app copy."
+    /** Shown when no vault account the OATH policy can copy exists; Android resolves the same sentence as `hardware_no_candidates`. */
+    val seedNoCandidates: String = "No compatible TOTP or HOTP accounts are available to copy."
+    /** Shown by the iPhone when one account's parameters fail the OATH copy policy; a refusal, not a failure. */
+    val seedUnsupported: String = "Unsupported OATH account parameters or name."
 }

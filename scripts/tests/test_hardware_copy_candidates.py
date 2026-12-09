@@ -35,9 +35,11 @@ class HardwareCopyCandidatesGuardTest(unittest.TestCase):
         # Nothing may be published before the candidate check: no empty request leaks out.
         self.assertLess(open_.index("candidates.isEmpty()"), open_.index("pending = Request(candidates)"))
 
-    def test_the_desktop_host_says_the_phone_sentence(self):
+    def test_the_desktop_host_reads_the_shared_catalogue_for_the_phone_sentence(self):
+        # The sentence lives in VaultHardwareStrings.seedNoCandidates; the Android face is
+        # `hardware_no_candidates`, pinned to the catalogue byte for byte by test_hardware_oath_wording.py.
         self.assertIn("if (hardwareCopy.open() == DesktopHardwareCopy.OpenResult.NOTHING_TO_COPY)", self.compose)
-        self.assertIn('"No compatible TOTP or HOTP accounts are available to copy."', self.compose)
+        self.assertIn("copyNotice = VaultSentences.hardware.seedNoCandidates", self.compose)
 
     def test_the_phone_still_refuses_an_empty_picker(self):
         self.assertIn("if (candidates.isEmpty())", self.android)

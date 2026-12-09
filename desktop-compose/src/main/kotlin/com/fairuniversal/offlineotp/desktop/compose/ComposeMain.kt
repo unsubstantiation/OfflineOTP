@@ -865,7 +865,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
         copyNotice = when (result) {
             DesktopEntryCopy.Result.COPIED -> null
             DesktopEntryCopy.Result.UNAVAILABLE -> "No copyable value is available for this entry."
-            DesktopEntryCopy.Result.SAVE_FAILED -> "Nothing was copied: the vault could not be saved."
+            DesktopEntryCopy.Result.SAVE_FAILED -> VaultSentences.controller.copyNotSaved
             DesktopEntryCopy.Result.CLIPBOARD_FAILED -> "The system clipboard is unavailable."
         }
         revision++
@@ -1112,7 +1112,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
         if (lifetime.checkActive() && hardwareOath.pending == null) {
             // An empty picker is not a state the phone ever shows, so this one is not either.
             if (hardwareCopy.open() == DesktopHardwareCopy.OpenResult.NOTHING_TO_COPY)
-                copyNotice = "No compatible TOTP or HOTP accounts are available to copy."
+                copyNotice = VaultSentences.hardware.seedNoCandidates
         }
     }, hardwareOath = {
         if (lifetime.checkActive() && hardwareCopy.pending == null) hardwareOath.open()
@@ -1256,9 +1256,9 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
             selecting = request.status == DesktopHardwareCopy.Status.SELECT, confirming = request.status == DesktopHardwareCopy.Status.CONFIRM,
             message = when (request.status) {
                 DesktopHardwareCopy.Status.WRITING -> "Writing to security key… Touch it if prompted."
-                DesktopHardwareCopy.Status.COPIED -> "Copied to key with touch required. Vault entry unchanged."
+                DesktopHardwareCopy.Status.COPIED -> VaultSentences.hardware.seedDone
                 DesktopHardwareCopy.Status.NO_KEY -> "No PC/SC security key found."
-                DesktopHardwareCopy.Status.FAILED -> "Copy did not report success. Check the key before retrying: an issued device write may have completed."
+                DesktopHardwareCopy.Status.FAILED -> VaultSentences.hardware.seedUncertain
                 else -> null
             }, onSelect = { index -> hardwareCopy.select(request, index, lifetime::checkActive) },
             onSubmit = { pin -> hardwareCopy.submit(request, pin, lifetime::checkActive) },
@@ -1828,8 +1828,8 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
     if (showUsedTokensNotice) {
         HideableDialog(
             inputKey = "usedTokensNotice",
-            title = "Token usage",
-            message = "OfflineOTP records token usage (revealing or copying a token) so entries can be sorted by \"Most used\" or \"Last used\".",
+            title = VaultSentences.preferences.tokenUsageTitle,
+            message = VaultSentences.preferences.tokenUsageMessage,
             dontShowAgainLabel = VaultSentences.preferences.dontShowAgain,
             confirmLabel = "OK",
             initialHidden = usedTokensHideForever,
