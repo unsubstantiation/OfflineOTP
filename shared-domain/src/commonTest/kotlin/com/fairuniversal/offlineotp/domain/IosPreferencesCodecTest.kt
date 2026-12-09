@@ -7,7 +7,7 @@ class IosPreferencesCodecTest {
     private fun wire(settings: String, platform: String = "ios", version: String = "1", suffix: String = "") =
         """{"format":"offlineotp.preferences","version":$version,"platform":"$platform","settings":$settings$suffix}"""
     @Test fun allPortableKeysAndTypesRoundTripWhileDeviceSecretsAreNeverNamed() {
-        assertEquals(23, codec.catalog.size)
+        assertEquals(24, codec.catalog.size)
         val values = codec.catalog.map { rule -> when (rule.kind) {
             "BOOLEAN" -> PreferenceItem(rule.key, rule.kind, booleanValue = true)
             "INTEGER" -> PreferenceItem(rule.key, rule.kind, integerValue = Int.MIN_VALUE)
@@ -21,7 +21,7 @@ class IosPreferencesCodecTest {
         val json = result.json!!
         codec.deviceBound.forEach { assertFalse(json.contains(it)) }
         val planned = codec.plan(json)
-        assertNull(planned.error); assertEquals(23, planned.values.size)
+        assertNull(planned.error); assertEquals(24, planned.values.size)
         for (item in values) {
             val actual = planned.values.single { it.key == item.key }
             assertEquals(item.kind, actual.kind); assertEquals(item.booleanValue, actual.booleanValue)

@@ -8,8 +8,9 @@ other build can have.
 
 This guard keeps that table honest in both directions: every Android-only SETTINGS row is in it, the
 table states no row the inventory does not, every verdict is one of the four the document defines, and
-every file and line the table cites still exists — a citation that rots fails here rather than reading
-as evidence. A row added to the catalogue without a stated reason fails too.
+every file, line and anchor the table cites still supports the claim — each citation names the
+identifier the cited line must contain, and a citation that rots fails here rather than reading as
+evidence. A row added to the catalogue without a stated reason fails too.
 
 These checks read text; they do not run Android, iOS or desktop.
 """
@@ -23,7 +24,10 @@ PARITY = ROOT / "docs/settings-feature-parity-2026-11-20.md"
 
 ROW = re.compile(r'row\("([^"]+)",\s*SurfacePage\.(\w+),\s*([A-Z_]+),\s*(.+?)\)\s*,?$', re.M)
 TABLE = re.compile(r"^\|\s*`([a-zA-Z0-9]+)`\s*\|\s*`([a-z-]+)`\s*\|(.*)\|\s*$", re.M)
-CITATION = re.compile(r"`([^`\s]+\.(?:kt|swift|java)):(\d+)`")
+# A citation names the file, the line and the identifier that line must contain
+# (`Path.kt:123#Identifier`). The anchor is what makes a rotted citation fail: a line number that
+# still points at *a* line is not evidence that the line still supports the claim.
+CITATION = re.compile(r"`([^`\s]+\.(?:kt|swift|java)):(\d+)#([A-Za-z_][A-Za-z0-9_]*)`")
 
 VERDICTS = {
     "presented-elsewhere",   # another build has the setting, in a shared dialog rather than a row
@@ -77,16 +81,20 @@ class SettingsFeatureParityTest(unittest.TestCase):
                 self.assertTrue(CITATION.search(evidence),
                                 f"{key} claims another build draws the setting without naming the file and line")
 
-    def test_every_cited_line_still_exists(self):
+    def test_every_cited_line_still_exists_and_names_its_anchor(self):
         for key, _, evidence in parity_table():
-            for path, line in CITATION.findall(evidence):
+            for path, line, anchor in CITATION.findall(evidence):
                 cited = ROOT / path
                 self.assertTrue(cited.is_file(), f"{key} cites {path}, which does not exist")
                 source = cited.read_text(encoding="utf-8").splitlines()
                 number = int(line)
                 self.assertLessEqual(number, len(source), f"{key} cites {path}:{line}, past the end of the file")
-                self.assertTrue(source[number - 1].strip(),
+                cited_line = source[number - 1]
+                self.assertTrue(cited_line.strip(),
                                 f"{key} cites {path}:{line}, which is blank")
+                self.assertIn(anchor.lower(), cited_line.lower(),
+                              f"{key} cites {path}:{line} but the line does not name `{anchor}`; "
+                              "the citation no longer supports the claim — re-check it")
 
 
 if __name__ == "__main__":

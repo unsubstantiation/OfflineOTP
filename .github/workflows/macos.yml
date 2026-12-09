@@ -76,12 +76,21 @@ jobs:
           ditto -x -k artifacts/OfflineOTP-macos-arm64.zip build/unpacked
           test -x build/unpacked/OfflineOTP.app/Contents/MacOS/OfflineOTP
 
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      # archive: false publishes a single raw file, not an outer archive, and SHA256SUMS.txt beside the
+      # zip proves its integrity, so each file is uploaded on its own; a multi-path upload would be rejected.
+      - name: Upload macOS app bundle
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: OfflineOTP-macos-arm64
           archive: false
-          path: |
-            artifacts/OfflineOTP-macos-arm64.zip
-            artifacts/SHA256SUMS.txt
+          path: artifacts/OfflineOTP-macos-arm64.zip
+          if-no-files-found: error
+          retention-days: 14
+      - name: Upload the checksums
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: SHA256SUMS
+          archive: false
+          path: artifacts/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 14

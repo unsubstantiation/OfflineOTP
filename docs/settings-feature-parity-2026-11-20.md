@@ -12,7 +12,9 @@ own name was searched across `desktop/src`, `desktop-compose/src`, `ui/src/jvmHo
 `ui-model/src`, `ui-foundation/src`, `ui-contract/src`, `shared-domain/src` and `ios/App/Sources`. A
 row is only called *presented elsewhere* when another build reads or writes the same setting, and the
 verdict names the file and line that reads it. `scripts/tests/test_settings_feature_parity.py` keeps
-this table and the inventory in step, and checks every cited line still exists.
+this table and the inventory in step, and checks every citation — since 2026-12-09, each citation also
+names the identifier the cited line must contain, so a line number that still points at *a* line but
+no longer at the claim fails the guard instead of passing silently.
 
 The verdicts are four:
 
@@ -29,26 +31,26 @@ The verdicts are four:
 | --- | --- | --- |
 | `authentication` | `platform-surface` | The vault's authentication method is Android's own flow (`AuthMethod` appears in no desktop, iOS or shared file): `SettingsActivity.showSharedAuthentication`. |
 | `encryption` | `platform-surface` | `EncryptionType` and `ChangeEncryptionTask` live in `app`; no desktop, iOS or shared file names either. |
-| `biometricUnlock` | `same-feature-two-keys` | The iPhone states the same feature as `biometric` (`ios/App/Sources/ComposeVaultHost.swift:998`) with its own flow; the phone's row is `app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/SettingsActivity.kt:584`. |
+| `biometricUnlock` | `same-feature-two-keys` | The iPhone states the same feature as `biometric` (`ios/App/Sources/ComposeVaultHost.swift:1002#biometricSurface`) with its own flow; the phone's row is `app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/SettingsActivity.kt:584#showSharedBiometricSelection`. |
 | `panicActions` | `platform-surface` | `panic` appears in no desktop or iOS file; the phone answers it with `PanicResponderActivity`. |
 | `screenPrivacy` | `platform-surface` | Screen-capture and app-switcher policy: `SettingsActivity.applyScreenshotPolicyForForeground`. |
 | `inputProtection` | `platform-surface` | `Settings.getBlockAccessibility` never reaches a desktop or iOS file. |
-| `revealTimeout` | `presented-elsewhere` | Desktop card display: `desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/control/DesktopLayoutSettings.kt:34`. iPhone: `ios/App/Sources/ComposeVaultHost.swift:942`. |
+| `revealTimeout` | `presented-elsewhere` | Desktop card display: `desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/control/DesktopLayoutSettings.kt:34#readTapToRevealTimeout`. iPhone: `ios/App/Sources/ComposeVaultHost.swift:945#tapToRevealTimeoutSeconds`. |
 | `language` | `platform-surface` | The phone overrides its own locale; the desktop and the iPhone follow the OS language. |
 | `themeMode` | `platform-surface` | The phone's light/dark/auto setting; the other builds follow the system appearance. |
 | `blackAuto` | `platform-surface` | "Black in auto mode" is a phone theme policy. |
-| `theme` | `platform-surface` | The desktop imports one fixed theme (`desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt:117`) and has no switch. |
-| `vaultBehavior` | `presented-elsewhere` | Its three flags are the desktop card display's: `desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/control/DesktopLayoutSettings.kt:32`, `:38`, `:40`; the iPhone's: `ios/App/Sources/ComposeVaultHost.swift:363`, `:365`. |
-| `tagBehavior` | `presented-elsewhere` | Desktop stores it (`desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/control/VaultController.kt:177`) and cycles it from the filter row (`ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultComponents.kt:86`); the iPhone cycles it in `ios/App/Sources/ComposeVaultHost.swift:407`. |
-| `singleTap` | `presented-elsewhere` | Desktop: `desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/control/DesktopLayoutSettings.kt:28`; iPhone: `ios/App/Sources/VaultStore.swift:179`. |
-| `doubleTap` | `presented-elsewhere` | Desktop: `desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/control/DesktopLayoutSettings.kt:30`; iPhone: `ios/App/Sources/ComposeVaultHost.swift:941`. |
+| `theme` | `needs-decision` | All three builds store and honor `ui_theme` (`system`, `light`, `dark`, `black`); only the phone draws a switch. The desktop resolves it through the shared `forestAppearanceFrom` at startup and after a preferences import (`desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt:176#forestAppearanceFrom`, `:1535#forestAppearanceFrom`); the iPhone through its own switch onto `ForestAppearance` (`ios/App/Sources/VaultStore.swift:694#applySharedAppearance`). Whether the other builds grow a row or record the phone-only choice is a product decision. |
+| `vaultBehavior` | `presented-elsewhere` | Its three flags are the desktop card display's: `desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/control/DesktopLayoutSettings.kt:32#readHideGlobalTimeout`, `:38#readFocusSearchOnStart`, `:40#readMinimizeOnCopy`; the iPhone's: `ios/App/Sources/ComposeVaultHost.swift:363#hideGlobalTimeout`, `:365#focusSearchOnStart`. |
+| `tagBehavior` | `presented-elsewhere` | Desktop stores it (`desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/control/VaultController.kt:185#savedTagFunctionality`) and cycles it from the filter row (`ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultComponents.kt:86#cycleTagRule`); the iPhone cycles it in `ios/App/Sources/ComposeVaultHost.swift:406#toggleTagRule`. |
+| `singleTap` | `presented-elsewhere` | Desktop: `desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/control/DesktopLayoutSettings.kt:28#readTapSingle`; iPhone: `ios/App/Sources/VaultStore.swift:179#tapSingleSettingKey`. |
+| `doubleTap` | `presented-elsewhere` | Desktop: `desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/control/DesktopLayoutSettings.kt:30#readTapDouble`; iPhone: `ios/App/Sources/ComposeVaultHost.swift:944#tapDouble`. |
 | `backupBroadcasts` | `platform-surface` | The encrypted-backup broadcast receiver and its unique WorkManager job are Android's backup service. |
-| `separateBackupPassword` | `presented-elsewhere` | The desktop passes a backup password of its own into `desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/storage/DesktopAutomaticBackupStore.kt:12` from its automatic-backup dialog (`desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt:1207`). |
-| `backupPasswordSource` | `presented-elsewhere` | Same two files: the dialog offers a vault copy or a password, the configuration carries which (`desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt:1194`). |
-| `autoBackupMode` | `presented-elsewhere` | The shared automatic-backup dialog the desktop and the iPhone open: `ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/AutomaticBackupDialog.kt:16`. |
+| `separateBackupPassword` | `presented-elsewhere` | The desktop passes a backup password of its own into `desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/storage/DesktopAutomaticBackupStore.kt:12#Configuration` from its automatic-backup dialog (`desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt:1207#AutomaticBackupDialog`). |
+| `backupPasswordSource` | `presented-elsewhere` | Same two files: the dialog offers a vault copy or a password, the configuration carries which (`desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt:1209#vaultCopyEnabled`). |
+| `autoBackupMode` | `presented-elsewhere` | The shared automatic-backup dialog the desktop and the iPhone open: `ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/AutomaticBackupDialog.kt:16#AutomaticBackupDialog`. |
 | `backupFiles` | `needs-decision` | The append-date half is the desktop's `BACKUP_TIMESTAMP` row; the "ask every time" half has no desktop counterpart, because the desktop always answers through a save dialog. |
-| `backupRetention` | `presented-elsewhere` | The desktop's configuration keeps the count: `desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/storage/DesktopAutomaticBackupStore.kt:12`. |
-| `backupFolder` | `presented-elsewhere` | The same configuration's folder, chosen in the shared dialog: `desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/storage/DesktopAutomaticBackupStore.kt:12`. |
+| `backupRetention` | `presented-elsewhere` | The desktop's configuration keeps the count: `desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/storage/DesktopAutomaticBackupStore.kt:12#Configuration`. |
+| `backupFolder` | `presented-elsewhere` | The same configuration's folder, chosen in the shared dialog: `desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/storage/DesktopAutomaticBackupStore.kt:12#Configuration`. |
 | `specialFeatures` | `platform-surface` | The phone's hidden-features switch gates Android-only extras. |
 | `resetKeyStore` | `platform-surface` | KeyStore wipe and key regeneration are Android's keystore. |
 
@@ -66,3 +68,23 @@ The verdicts are four:
   choosing one flow, which is a product decision, not a rename.
 * **One row left undecided on purpose:** `backupFiles`, whose two checkboxes are two unrelated
   behaviours that another build splits differently.
+
+## Revision 2026-12-09 (sixth pass)
+
+Every citation in the table carries an anchor now (`path:line#identifier`), and
+`test_settings_feature_parity.py` requires the cited line to name it — the fifth pass found that a
+citation could rot in content while the line number stayed valid, and the guard could not see that.
+The rows were re-verified against the code as of this revision.
+
+Two corrections fell out of that re-verification:
+
+* **`theme`** is re-classified from `platform-surface` to `needs-decision`. Its evidence
+  (`ComposeMain.kt:117`, an import line) no longer supported the claim "the desktop imports one fixed
+  theme": the desktop resolves a stored `ui_theme` through the shared `forestAppearanceFrom` at
+  startup and after a preferences import (2026-12-09), the iPhone maps its own stored `ui_theme`
+  onto `ForestAppearance` in `VaultStore.swift`, and neither build draws a control of its own.
+  Whether the other builds grow a row — or record that the phone keeps the only switch — is a
+  product decision, not a move.
+* **`revealTimeout`**'s iPhone citation now points at the `tapToRevealTimeoutSeconds` entry in the
+  card-display snapshot (`ComposeVaultHost.swift:945`), which is where the iPhone states the setting;
+  the desktop card-display citation is unchanged.

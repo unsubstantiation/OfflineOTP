@@ -174,18 +174,13 @@ class VaultController(private val vault: PasswordVault) {
         true
     } catch (_: Exception) { false }
 
-    /** The shared Compose theme's appearance (`system`, `light`, `dark`, `black`); unset keeps `system`. */
+    /**
+     * The stored appearance (`system`, `light`, `dark`, `black`); unset keeps `system`.
+     * The desktop has no row of its own for it — the value arrives with a preferences import —
+     * and resolves it through the shared `forestAppearanceFrom`, exactly as the iPhone does.
+     */
     fun savedTheme(): String =
         vault.preferences.getString(com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_THEME, "system")
-
-    fun trySaveTheme(value: String): Boolean {
-        val normalized = value.trim().lowercase()
-        if (normalized !in setOf("system", "light", "dark", "black")) return false
-        return try {
-            vault.preferences.putString(com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_THEME, normalized)
-            true
-        } catch (_: Exception) { false }
-    }
 
     fun savedTagFunctionality(): Constants.TagFunctionality =
         com.fairuniversal.offlineotp.Utilities.PreferenceTokens.parse(

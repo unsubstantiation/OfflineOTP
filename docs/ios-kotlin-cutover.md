@@ -727,7 +727,8 @@ simulator and device execution remain outstanding.
 ### Workable chunk 3: preferences interchange
 
 Deleted the Swift `PreferencesExport.swift` interchange engine and obsolete native
-codec tests. `IosPreferencesCodec` now owns the 23-key iOS catalog, device-bound
+codec tests. `IosPreferencesCodec` owns the iOS portable catalog (23 keys at the time of this
+chunk; 24 since the fifth pass added `ui_theme`), device-bound
 exclusions, export construction, typed-value validation, import summaries and the
 complete application plan. It reuses the shared bounded preferences parser. A
 failed or foreign document yields no values to apply; known values are all checked
