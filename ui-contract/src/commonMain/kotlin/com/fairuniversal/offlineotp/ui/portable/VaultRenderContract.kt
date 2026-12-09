@@ -57,7 +57,7 @@ class VaultCardContent(
     override fun toString() = "VaultCardContent(redacted)"
 
     companion object {
-        /** U+2022, which every monospaced font the app uses provides. */
+        /** U+2022, which the bundled Inter typeface (every build) provides. */
         const val MASK_CHARACTER = '\u2022'
 
         /**

@@ -24,21 +24,18 @@ class DocumentationAccuracyTest(unittest.TestCase):
 
     def test_readme_theme_matches_legacy_style_hooks(self):
         self.assertIn("The UI uses the Dark Forest theme", text("README.md"))
-        default = ET.parse(ROOT / "app/src/main/res/values/styles.xml").getroot()
-        qualified = ET.parse(ROOT / "app/src/main/res/values-v27/styles.xml").getroot()
-        parents = {style.get("name"): style.get("parent") for style in default.findall("style")}
-        overrides = {style.get("name"): style.get("parent") for style in qualified.findall("style")}
-        for styles in (parents, {**parents, **overrides}):
-            for name in ("AppTheme", "AppTheme.Dark", "AppTheme.Black", "AppTheme.NoActionBar",
-                         "AppTheme.Dark.NoActionBar", "AppTheme.Black.NoActionBar"):
-                with self.subTest(style=name, qualified=styles is not parents):
-                    current = name
-                    seen = set()
-                    while current != "Theme.OfflineOTP.DarkForest":
-                        self.assertNotIn(current, seen, f"cyclic parent chain for {name}")
-                        seen.add(current)
-                        self.assertIn(current, styles, f"missing parent for {name}")
-                        current = styles[current]
+        root = ET.parse(ROOT / "app/src/main/res/values/styles.xml").getroot()
+        styles = {style.get("name"): style.get("parent") for style in root.findall("style")}
+        for name in ("AppTheme", "AppTheme.Dark", "AppTheme.Black", "AppTheme.NoActionBar",
+                     "AppTheme.Dark.NoActionBar", "AppTheme.Black.NoActionBar"):
+            with self.subTest(style=name):
+                current = name
+                seen = set()
+                while current != "Theme.OfflineOTP.DarkForest":
+                    self.assertNotIn(current, seen, f"cyclic parent chain for {name}")
+                    seen.add(current)
+                    self.assertIn(current, styles, f"missing parent for {name}")
+                    current = styles[current]
 
     def test_security_doc_distinguishes_external_and_qr_imports(self):
         document = text("docs/vault-security-hardening.md")

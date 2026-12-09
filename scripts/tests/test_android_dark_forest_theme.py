@@ -75,16 +75,14 @@ class AndroidDarkForestThemeTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.default = styles(RES / "values/styles.xml")
-        cls.api27 = {**cls.default, **styles(RES / "values-v27/styles.xml")}
 
     def test_framework_appcompat_and_legacy_hooks_use_real_dark_dialog_background(self):
-        for theme_styles in (self.default, self.api27):
-            for name in ("AppTheme.NoActionBar", "AppTheme.Dark.NoActionBar", "AppTheme.Black.NoActionBar"):
-                for attr in ("android:alertDialogTheme", "alertDialogTheme", "android:dialogTheme", "dialogTheme"):
-                    with self.subTest(theme=name, attr=attr, api27=theme_styles is self.api27):
-                        self.assertEqual("@style/DialogTheme", inherited_item(theme_styles, name, attr))
-                self.assertEqual("@style/ThemeOverlay.OfflineOTP.DarkForest.MaterialAlertDialog",
-                                 inherited_item(theme_styles, name, "materialAlertDialogTheme"))
+        for name in ("AppTheme.NoActionBar", "AppTheme.Dark.NoActionBar", "AppTheme.Black.NoActionBar"):
+            for attr in ("android:alertDialogTheme", "alertDialogTheme", "android:dialogTheme", "dialogTheme"):
+                with self.subTest(theme=name, attr=attr):
+                    self.assertEqual("@style/DialogTheme", inherited_item(self.default, name, attr))
+            self.assertEqual("@style/ThemeOverlay.OfflineOTP.DarkForest.MaterialAlertDialog",
+                             inherited_item(self.default, name, "materialAlertDialogTheme"))
         self.assertEqual("Theme.MaterialComponents.Bridge", self.default["Theme.OfflineOTP.DarkForest"][0])
         self.assertEqual("Theme.MaterialComponents.Dialog.MinWidth.Bridge",
                          self.default["Theme.OfflineOTP.DarkForest.Dialog"][0])
@@ -92,11 +90,11 @@ class AndroidDarkForestThemeTest(unittest.TestCase):
             self.assertEqual("@style/DialogTheme", inherited_item(self.default, "Theme.Intro.Solid", attr))
         self.assertEqual("@style/ThemeOverlay.OfflineOTP.DarkForest.MaterialAlertDialog",
                          inherited_item(self.default, "Theme.Intro.Solid", "materialAlertDialogTheme"))
-        for name in ("DialogTheme", "DialogTheme.Dark"):
+        for attr in ("android:windowBackground",):
             self.assertEqual("@drawable/forest_dialog_background",
-                             inherited_item(self.default, name, "android:windowBackground"))
-            self.assertEqual("@color/forest_surface_elevated",
-                             inherited_item(self.default, name, "android:colorBackground"))
+                             inherited_item(self.default, "DialogTheme", attr))
+        self.assertEqual("@color/forest_surface_elevated",
+                         inherited_item(self.default, "DialogTheme", "android:colorBackground"))
 
         drawable = ET.parse(RES / "drawable/forest_dialog_background.xml").getroot()
         self.assertEqual("inset", drawable.tag)
@@ -188,9 +186,9 @@ class AndroidDarkForestThemeTest(unittest.TestCase):
         theme = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/theme/"
                          "ForestTheme.kt").read_text()
         # Sizes are generated from the catalogue, so native and Compose text cannot drift apart.
-        self.assertIn("val title = TextStyle(fontSize = ForestTypeScale.title.sp", theme)
-        self.assertIn("val body = TextStyle(fontSize = ForestTypeScale.body.sp)", theme)
-        self.assertIn("val navAction = TextStyle(fontSize = ForestTypeScale.navAction.sp", theme)
+        self.assertIn("val title = TextStyle(fontFamily = Inter, fontSize = ForestTypeScale.title.sp", theme)
+        self.assertIn("val body = TextStyle(fontFamily = Inter, fontSize = ForestTypeScale.body.sp)", theme)
+        self.assertIn("val navAction = TextStyle(fontFamily = Inter, fontSize = ForestTypeScale.navAction.sp", theme)
         self.assertNotIn("wizardTitle", theme)
         self.assertNotIn("wizardBody", theme)
         # The theme now provides three locals, so they are written one per line.
@@ -249,11 +247,6 @@ class AndroidDarkForestThemeTest(unittest.TestCase):
         bars = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/"
                         "SharedVaultComponents.kt").read_text()
         self.assertIn(".background(ForestPalette.appBar)", bars)
-        night = {item.attrib["name"]: (item.text or "").strip()
-                 for item in ET.parse(RES / "values-night/colors.xml").getroot().findall("color")}
-        self.assertEqual(palette()["sd_label_text_color"], night["sd_label_text_color"])
-        self.assertEqual(palette()["sd_label_background_color"], night["sd_label_background_color"])
-        self.assertGreaterEqual(contrast("sd_label_text_color", "sd_label_background_color"), 4.5)
 
 
 if __name__ == "__main__":

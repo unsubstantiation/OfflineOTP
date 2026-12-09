@@ -41,6 +41,8 @@ import com.fairuniversal.offlineotp.ui.AndroidSharedNavigationStrings
 import com.fairuniversal.offlineotp.ui.host.AboutScreenComposeView
 import com.fairuniversal.offlineotp.ui.host.DeleteConfirmationComposeView
 import com.fairuniversal.offlineotp.ui.portable.PortableLibraryNotice
+import com.fairuniversal.offlineotp.ui.vault.AboutLibraries
+import com.fairuniversal.offlineotp.ui.vault.AboutLinkTrust
 import com.fairuniversal.offlineotp.ui.vault.SharedFeedback
 import org.json.JSONArray
 import org.json.JSONObject
@@ -76,12 +78,12 @@ class AboutPageHost(
         } catch (_: android.content.pm.PackageManager.NameNotFoundException) { "" }
         val libraries = try {
             activity.resources.openRawResource(R.raw.aboutlibraries).bufferedReader(Charsets.UTF_8).use {
-                parseLibraryNotices(it.readText().ifBlank { "{}" })
+                parseLibraryNotices(it.readText().ifBlank { "{}" }) + AboutLibraries.interFont
             }
         } catch (_: Exception) {
             // Never silently substitute a generic catalog for this build's generated notices.
             listOf(PortableLibraryNotice("Library notices unavailable",
-                "Please consult the source distribution for this build."))
+                "Please consult the source distribution for this build."), AboutLibraries.interFont)
         }
         val view = AboutScreenComposeView(activity, version, libraries, AboutFlavorLinks.extras(),
             onOpenLink = ::openLink, onVersionTap = ::versionTap, onClose = { close() },
@@ -122,8 +124,12 @@ class AboutPageHost(
     /** Opens a link in whatever handles it, or copies it when this device has nothing that does. */
     private fun openLink(url: String): Boolean {
         if (closed || activity.isFinishing()) return false
-        // The catalog is the whole truth about where an About link may lead.
-        if (!com.fairuniversal.offlineotp.ui.vault.AboutLinkTrust.isKnownLink(url)) return false
+        // The catalog is the whole truth about where an About link may lead; a build may also
+        // render its own flavor extras (F-Droid donations), which it trusts for the same reason —
+        // shipping them is the vetting. Every other URL is refused, exactly as for catalog links.
+        if (!AboutLinkTrust.isKnownLink(url)
+            && !(AboutLinkTrust.isWebUrl(url) && AboutFlavorLinks.extras().any { it.url == url }))
+            return false
         try { activity.startActivity(Intent(Intent.ACTION_VIEW).apply { data = Uri.parse(url) }) }
         catch (_: ActivityNotFoundException) {
             val clipboard = activity.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager

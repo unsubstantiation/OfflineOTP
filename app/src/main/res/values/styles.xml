@@ -19,6 +19,7 @@
          ============================================================================ -->
     <!-- Material bridge supplies the Android widget contract alongside shared Compose UI. -->
     <style name="Theme.OfflineOTP.DarkForest" parent="Theme.MaterialComponents.Bridge">
+        <item name="android:fontFamily">@font/inter_family</item>
         <item name="isMaterialTheme">true</item>
 
         <!-- Core Forest & Sage/Emerald Brand Palette -->
@@ -118,6 +119,7 @@
 
     <!-- Homemade Dark Forest Overlays & Dialogs -->
     <style name="Theme.OfflineOTP.DarkForest.AppBarOverlay" parent="ThemeOverlay.MaterialComponents.Dark.ActionBar">
+        <item name="android:fontFamily">@font/inter_family</item>
         <item name="colorPrimary">@color/forest_appbar</item>
         <item name="colorPrimaryDark">@color/colorPrimaryDark</item>
         <item name="colorAccent">@color/colorAccent</item>
@@ -128,6 +130,7 @@
     </style>
 
     <style name="Theme.OfflineOTP.DarkForest.PopupOverlay" parent="ThemeOverlay.MaterialComponents.Dark">
+        <item name="android:fontFamily">@font/inter_family</item>
         <item name="android:colorBackground">@color/forest_surface_elevated</item>
         <item name="colorBackgroundFloating">@color/forest_surface_elevated</item>
         <item name="android:colorBackgroundFloating">@color/forest_surface_elevated</item>
@@ -146,6 +149,7 @@
     </style>
 
     <style name="Theme.OfflineOTP.DarkForest.Dialog" parent="Theme.MaterialComponents.Dialog.MinWidth.Bridge">
+        <item name="android:fontFamily">@font/inter_family</item>
         <item name="isMaterialTheme">true</item>
         <item name="colorPrimary">@color/colorPrimary</item>
         <item name="colorPrimaryDark">@color/colorPrimaryDark</item>
@@ -198,6 +202,7 @@
     </style>
 
     <style name="ThemeOverlay.OfflineOTP.DarkForest.MaterialAlertDialog" parent="ThemeOverlay.MaterialComponents.MaterialAlertDialog">
+        <item name="android:fontFamily">@font/inter_family</item>
         <item name="colorPrimary">@color/colorPrimary</item>
         <item name="colorSecondary">@color/colorAccent</item>
         <item name="colorSurface">@color/forest_surface_elevated</item>
@@ -219,18 +224,22 @@
 
     <!-- These backgrounds are already dark when loaded by either Android or AppCompat. -->
     <style name="Widget.OfflineOTP.DarkForest.Spinner" parent="Widget.AppCompat.Spinner">
+        <item name="android:fontFamily">@font/inter_family</item>
         <item name="android:popupBackground">@drawable/forest_popup_background</item>
     </style>
 
     <style name="Widget.OfflineOTP.DarkForest.PopupMenu" parent="Widget.AppCompat.PopupMenu">
+        <item name="android:fontFamily">@font/inter_family</item>
         <item name="android:popupBackground">@drawable/forest_popup_background</item>
     </style>
 
     <style name="Widget.OfflineOTP.DarkForest.PopupMenu.Overflow" parent="Widget.AppCompat.PopupMenu.Overflow">
+        <item name="android:fontFamily">@font/inter_family</item>
         <item name="android:popupBackground">@drawable/forest_popup_background</item>
     </style>
 
     <style name="Widget.OfflineOTP.DarkForest.ListPopupWindow" parent="Widget.AppCompat.ListPopupWindow">
+        <item name="android:fontFamily">@font/inter_family</item>
         <item name="android:popupBackground">@drawable/forest_popup_background</item>
     </style>
 
@@ -252,6 +261,7 @@
     </style>
 
     <style name="Widget.OfflineOTP.DarkForest.TabLayout" parent="Widget.MaterialComponents.TabLayout">
+        <item name="android:fontFamily">@font/inter_family</item>
         <item name="tabBackground">@color/forest_surface</item>
         <item name="tabIndicatorColor">@color/colorAccent</item>
         <item name="tabIndicatorHeight">@dimen/forest_tab_indicator_height</item>
@@ -262,41 +272,49 @@
 
     <!-- Homemade Dark Forest Typography & Shape Styles -->
     <style name="TextAppearance.OfflineOTP.DarkForest.Headline5" parent="TextAppearance.MaterialComponents.Headline5">
+        <item name="android:fontFamily">@font/inter_family</item>
         <item name="android:textSize">@dimen/forest_text_title</item>
         <item name="android:textColor">@color/forest_text_primary</item>
     </style>
 
     <style name="TextAppearance.OfflineOTP.DarkForest.Headline6" parent="TextAppearance.MaterialComponents.Headline6">
+        <item name="android:fontFamily">@font/inter_family</item>
         <item name="android:textSize">@dimen/forest_text_title</item>
         <item name="android:textColor">@color/forest_text_primary</item>
     </style>
 
     <style name="TextAppearance.OfflineOTP.DarkForest.Subtitle1" parent="TextAppearance.MaterialComponents.Subtitle1">
+        <item name="android:fontFamily">@font/inter_family</item>
         <item name="android:textSize">@dimen/forest_text_body</item>
         <item name="android:textColor">@color/forest_text_secondary</item>
     </style>
 
     <style name="TextAppearance.OfflineOTP.DarkForest.Subtitle2" parent="TextAppearance.MaterialComponents.Subtitle2">
+        <item name="android:fontFamily">@font/inter_family</item>
         <item name="android:textSize">@dimen/forest_text_subtitle</item>
         <item name="android:textColor">@color/forest_text_secondary</item>
     </style>
 
     <style name="TextAppearance.OfflineOTP.DarkForest.Body1" parent="TextAppearance.MaterialComponents.Body1">
+        <item name="android:fontFamily">@font/inter_family</item>
         <item name="android:textSize">@dimen/forest_text_body</item>
         <item name="android:textColor">@color/forest_text_primary</item>
     </style>
 
     <style name="TextAppearance.OfflineOTP.DarkForest.Body2" parent="TextAppearance.MaterialComponents.Body2">
+        <item name="android:fontFamily">@font/inter_family</item>
         <item name="android:textSize">@dimen/forest_text_body</item>
         <item name="android:textColor">@color/forest_text_secondary</item>
     </style>
 
     <style name="TextAppearance.OfflineOTP.DarkForest.Caption" parent="TextAppearance.MaterialComponents.Caption">
+        <item name="android:fontFamily">@font/inter_family</item>
         <item name="android:textSize">@dimen/forest_text_label</item>
         <item name="android:textColor">@color/forest_text_secondary</item>
     </style>
 
     <style name="TextAppearance.OfflineOTP.DarkForest.Button" parent="TextAppearance.MaterialComponents.Button">
+        <item name="android:fontFamily">@font/inter_family</item>
         <item name="android:textSize">@dimen/forest_text_nav_action</item>
         <item name="android:textColor">@color/forest_text_primary</item>
     </style>
@@ -316,8 +334,6 @@
     <!-- ============================================================================
          Application Theme Hooks (all unified onto Theme.OfflineOTP.DarkForest)
          ============================================================================ -->
-    <style name="AppTheme.AppBarOverlay" parent="Theme.OfflineOTP.DarkForest.AppBarOverlay" />
-
     <!-- The first-run wizard's window. Only the solid variant is left: the wizard is a Compose
          screen on the unified theme now, so the translucent pager window this base used to pair
          with is gone. Without this base the manifest's @style/Theme.Intro.Solid has a parent AAPT
@@ -376,7 +392,9 @@
 
     <style name="AppBaseTheme" parent="Theme.OfflineOTP.DarkForest" />
 
-    <style name="AppTheme" parent="AppBaseTheme" />
+    <style name="AppTheme" parent="AppBaseTheme">
+        <item name="android:windowLightNavigationBar">false</item>
+    </style>
 
     <style name="AppTheme.NoActionBar" parent="AppTheme">
         <item name="windowActionBar">false</item>
@@ -390,20 +408,20 @@
     <!-- Dark & Black Theme Hooks (unified onto Dark Forest theme) -->
     <style name="AppBaseTheme.Dark" parent="AppBaseTheme" />
 
-    <style name="AppTheme.Dark" parent="AppBaseTheme.Dark" />
+    <style name="AppTheme.Dark" parent="AppBaseTheme.Dark">
+        <item name="android:windowLightNavigationBar">false</item>
+    </style>
 
     <style name="AppTheme.Dark.NoActionBar" parent="AppTheme.Dark">
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
     </style>
 
-    <style name="DialogTheme.Dark" parent="DialogTheme" />
-
     <style name="AppBaseTheme.Black" parent="AppBaseTheme" />
 
-    <style name="AppTheme.Black" parent="AppBaseTheme.Black" />
-
-    <style name="CardViewStyle.Black" parent="CardViewStyle" />
+    <style name="AppTheme.Black" parent="AppBaseTheme.Black">
+        <item name="android:windowLightNavigationBar">false</item>
+    </style>
 
     <style name="AppTheme.Black.NoActionBar" parent="AppTheme.Black">
         <item name="windowActionBar">false</item>

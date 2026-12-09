@@ -1,5 +1,12 @@
 {
-  "comment": "What each shipping build links, generated from the build files. Android reads AboutLibraries from its own build (R.raw.aboutlibraries) and carries no list here. The generator emits AboutLibraries.kt (both lists); scripts/tests/test_about_libraries.py fails when a version here drifts from the build files.",
+  "comment": "What each shipping build links, generated from the build files. Android reads AboutLibraries from its own build (R.raw.aboutlibraries) and carries no list here beyond the shared typeface. The `common` list is appended to both desktop and ios lists and is exposed as `AboutLibraries.interFont` for hosts whose generated metadata cannot see it (Android). The generator emits AboutLibraries.kt; scripts/tests/test_about_libraries.py fails when a version here drifts from the build files.",
+  "common": [
+    {
+      "name": "Inter 4.1 (InterVariable.ttf master; static instances shipped)",
+      "license": "SIL Open Font License 1.1",
+      "scope": "Every build — the app's only typeface (Android XML family and Compose surfaces). Copyright (c) 2016 The Inter Project Authors. OFL.txt ships with the app."
+    }
+  ],
   "desktop": [
     {
       "name": "Kotlin Standard Library 2.4.21 & kotlinx-coroutines 1.11.0",

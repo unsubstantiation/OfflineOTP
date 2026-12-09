@@ -153,14 +153,12 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.Spinner
 import android.widget.TextView
-import com.github.aakira.expandablelayout.ExpandableLinearLayout
 import android.widget.Toast
 import android.widget.Filterable
 import android.widget.FrameLayout
 import android.widget.ImageButton
 import androidx.cardview.widget.CardView
 import androidx.documentfile.provider.DocumentFile
-import me.zhanghai.android.materialprogressbar.MaterialProgressBar
 import javax.crypto.SecretKey
 import java.io.ByteArrayOutputStream
 import android.net.Uri
@@ -194,10 +192,6 @@ import androidx.fragment.app.FragmentActivity
 import androidx.fragment.app.FragmentPagerAdapter
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
-import androidx.recyclerview.widget.GridLayoutManager
-import androidx.recyclerview.widget.ItemTouchHelper
-import androidx.recyclerview.widget.LinearLayoutManager
-import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.tabs.TabLayout
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
@@ -465,13 +459,7 @@ private class FakeView : View() {
 }
 
 
-// --- fakes for the drag & drop, dialog and password helper checks -------------------------------
-
-
-private class DragViewHolder(view: View, viewType: Int, position: Int) : RecyclerView.ViewHolder(view) {
-    override val itemViewType: Int = viewType
-    override val adapterPosition: Int = position
-}
+// --- fakes for the dialog and password helper checks ------------------------------------------
 
 
 private class RecordingInputMethodManager : InputMethodManager() {
@@ -4833,7 +4821,8 @@ fun main() {
         val activity = AboutScreenActivity(json)
         val host = activity.host()
         val view = activity.container.getChildAt(0) as com.fairuniversal.offlineotp.ui.host.AboutScreenComposeView
-        expect(view.libraries == notices, { "generated metadata not passed to common UI" })
+        expect(view.libraries == notices + com.fairuniversal.offlineotp.ui.vault.AboutLibraries.interFont,
+            { "generated metadata not passed to common UI, or the bundled typeface notice missing" })
         expect(AboutFlavorLinks.extras().size == 2, { "F-Droid donations missing" })
         host.close()
         expect(activity.container.childCount == 0, { "closing left the About page on screen" })
@@ -6902,6 +6891,16 @@ fun main() {
             ForestType.label.fontSize.value == ForestTypeScale.label.toFloat() &&
             ForestType.mono.fontSize.value == ForestTypeScale.mono.toFloat(),
             { "a type style does not read the generated scale" })
+        // Inter is the only face: every style names it, and the digits that must not jog carry
+        // tabular figures rather than the old platform monospace.
+        expect(listOf(ForestType.title, ForestType.section, ForestType.navAction, ForestType.subtitle,
+                ForestType.body, ForestType.code, ForestType.previousCode, ForestType.label,
+                ForestType.tab, ForestType.mono).all { it.fontFamily != null },
+            { "a type style does not name the bundled Inter family" })
+        expect(ForestType.code.fontFeatureSettings == "tnum" &&
+            ForestType.previousCode.fontFeatureSettings == "tnum" &&
+            ForestType.mono.fontFeatureSettings == "tnum",
+            { "the tabular figures are missing from the digits that must not jog" })
         expect(ForestTypeScale.title == 20 && ForestTypeScale.navAction == 16 &&
             ForestTypeScale.body == 14 && ForestTypeScale.label == 12,
             { "the generated type scale drifted from 20/16/14/12" })

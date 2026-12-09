@@ -9,6 +9,15 @@ ROOT = Path(__file__).resolve().parents[2]
 SKIP_DIRS = {".git", ".gradle", ".cache", ".venv", "build", "node_modules", "reports", "__pycache__"}
 
 
+def published_stem(name):
+    # A bare Path(file).stem would turn OfflineOTP-debian12-x64.tar.gz into "…-x64.tar"; the raw
+    # archive publishes under the name a consumer expects ("OfflineOTP-debian12-x64").
+    for suffix in (".tar.gz", ".zip", ".ipa", ".apk"):
+        if name.endswith(suffix):
+            return name[: -len(suffix)]
+    return Path(name).stem
+
+
 class NoGithubAutomationTest(unittest.TestCase):
     def test_only_reviewed_workflows_and_no_local_actions(self):
         workflow_dir = ROOT / ".github/workflows"
@@ -62,6 +71,7 @@ class NoGithubAutomationTest(unittest.TestCase):
         expected = {
             "android": ["OfflineOTP-fdroid-release.apk", "OfflineOTP-play-release.apk"],
             "windows": ["OfflineOTP-windows-x64.zip", "SHA256SUMS.txt"],
+            "debian": ["OfflineOTP-debian12-x64.tar.gz", "SHA256SUMS.txt"],
             "macos": ["OfflineOTP-macos-arm64.zip", "SHA256SUMS.txt"],
             "ios": ["OfflineOTP-ios-unsigned.ipa"],
         }
@@ -82,7 +92,7 @@ class NoGithubAutomationTest(unittest.TestCase):
             self.assertEqual(sorted(f"artifacts/{file}" for file in files), sorted(paths))
             for upload, file in zip(uploads, files):
                 if "name" in upload:
-                    self.assertEqual(Path(file).stem, upload["name"])
+                    self.assertEqual(published_stem(file), upload["name"])
 
     def test_workflow_outputs_are_platform_specific(self):
         workflows = ROOT / ".github/workflows"

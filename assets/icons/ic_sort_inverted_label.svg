@@ -57,15 +57,11 @@
      d="M0 0h24v24H0z"
      fill="none"
      id="path4" />
-  <text
-     xml:space="preserve"
-     style="font-style:normal;font-variant:normal;font-weight:bold;font-stretch:normal;font-size:11.34062767px;line-height:1.25;font-family:sans-serif;-inkscape-font-specification:'sans-serif Bold';letter-spacing:0px;word-spacing:0px;fill:#000000;fill-opacity:1;stroke:none;stroke-width:0.28351569"
-     x="1.9589658"
-     y="21"
-     id="text29"><tspan
-       sodipodi:role="line"
-       id="tspan27"
-       x="1.9589658"
-       y="21"
-       style="stroke-width:0.28351569">L</tspan></text>
+  <!-- The "L" is the Inter Bold outline (Inter 4.1, SIL OFL 1.1), baked at generation time so the
+       icon carries no font dependency; regenerate together with the font, like the monograms. -->
+  <path
+     id="inter_L"
+     transform="translate(1.9589658,21) scale(0.0055374159,-0.0055374159)"
+     d="M134.6418 0V1490H440.1971V253.3165H1082.6791V0Z"
+     fill="#000000" />
 </svg>

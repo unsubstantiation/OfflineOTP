@@ -817,14 +817,13 @@ class ComposeUiWiringTest(unittest.TestCase):
                 self.assertNotIn(name, text, f"{path} depends on a legacy renderer fixture")
             self.assertNotIn("androidx.recyclerview", text)
         gradle = (ROOT / "app/build.gradle").read_text()
-        self.assertIn("androidTestImplementation 'androidx.recyclerview:", gradle)
-        self.assertNotIn("implementation 'androidx.recyclerview:", gradle)
+        self.assertNotIn("recyclerview", gradle)
         harness = (ROOT / "scripts/kotlin-sandbox/run.sh").read_text()
         production = harness.split("APP_SOURCES=(", 1)[1].split("\n)", 1)[0]
         self.assertNotIn("androidTest", production)
         for name in legacy:
             self.assertNotIn(name, production)
-        self.assertIn('-Xfriend-paths="$OUT/app" "${LEGACY_FIXTURES[@]}"', harness)
+        self.assertIn('-Xfriend-paths="$OUT/app"', harness)
 
     def test_android_controller_owns_vault_rules_without_recycler_dependencies(self):
         view = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/View"

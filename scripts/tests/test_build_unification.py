@@ -14,8 +14,10 @@ class BuildUnificationTest(unittest.TestCase):
         result = subprocess.run([sys.executable, str(ROOT / 'scripts/generate-theme.py'), '--check'], capture_output=True, text=True)
         self.assertEqual(0, result.returncode, result.stdout + result.stderr)
         catalog = json.loads((ROOT / 'shared/theme/forest.json').read_text())
-        # Existing Android library integrations keep their resource aliases.
-        for name in ('sd_label_text_color', 'about_libraries_card', 'forest_otp_amber'):
+        # forest_otp_amber is the one survivor of the hand-kept alias era: styles.xml consumes it
+        # for colorOtp. The SpeedDial and About-Libraries aliases it sat beside are gone — their
+        # screens went with them (ninth pass), and nothing generates them anymore.
+        for name in ('forest_otp_amber',):
             self.assertIn(name, catalog['androidResources'])
 
     def test_password_form_is_shared_and_obsolete_forms_stay_removed(self):

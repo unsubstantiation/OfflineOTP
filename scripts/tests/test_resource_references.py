@@ -22,7 +22,7 @@ RES = APP_SRC / "main/res"
 ANDROID = "{http://schemas.android.com/apk/res/android}"
 
 # Resources supplied by the compiled dependencies (AppCompat, Material, design, AboutLibraries,
-# materialprogressbar, zxing) rather than by this project's res/ tree.
+# zxing) rather than by this project's res/ tree.
 LIBRARY_PROVIDED = {
     ("string", "appbar_scrolling_view_behavior"),
     ("style", "TextAppearance.AppCompat.Headline"),
@@ -30,7 +30,6 @@ LIBRARY_PROVIDED = {
     ("style", "TextAppearance.AppCompat.Widget.TextView.SpinnerItem"),
     ("style", "Widget.AppCompat.Button.Borderless.Colored"),
     ("style", "Widget.AppCompat.Button.ButtonBar.AlertDialog"),
-    ("style", "Widget.MaterialProgressBar.ProgressBar.Horizontal.NoPadding"),
     ("raw", "aboutlibraries"),
     ("attr", "actionBarPopupTheme"),
     ("attr", "actionBarSize"),

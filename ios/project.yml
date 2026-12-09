@@ -14,13 +14,14 @@ options:
 packages:
   # The format layer: vault, backup, entry document and token maths. Shared with the JVM clients
   # through the fixed vectors in desktop/src/test/resources/golden, not through code.
+  # YubiKit v1.5.0 — pin is the tag's commit, verified with `git ls-remote … refs/tags/v1.5.0`.
   YubiKit:
     url: https://github.com/Yubico/yubikit-swift.git
-    revision: 03fe66d15b6e863e87a44c7a263b7bffedda9d79
+    revision: 03fe66d15b6e863e87a44c7a263b7bffedda9d79 # v1.5.0
   # SwiftLog 1.17.2 requires Swift tools 6.2 or later.
   SwiftLog:
     url: https://github.com/apple/swift-log.git
-    revision: c7413d967b97aae67c46452bf7645bdb7b200e8e
+    revision: c7413d967b97aae67c46452bf7645bdb7b200e8e # 1.17.2
   OfflineOTPKit:
     path: .
 
@@ -51,6 +52,15 @@ targets:
         includes:
           - "thumb_*.xml"
         buildPhase: resources
+      # Compose Multiplatform resolves its iOS resources against the main bundle at
+      # `compose-resources/composeResources/<packageOfResClass>/`; the sync task that would create
+      # this tree only runs for the embedAndSign Xcode flow, which this static-XCFramework app does
+      # not use. The folder reference below ships the same bytes the Gradle build would, pinned
+      # byte-identical to ui-foundation's composeResources by scripts/tests/test_inter_font.py.
+      # Kept OUTSIDE App/Resources so the parent group entry cannot double-add flattened copies.
+      - path: App/ComposeResources/compose-resources
+        type: folder
+        buildPhase: resources
     dependencies:
       # Required: scripts/ios/build-compose-framework.sh must run before XcodeGen/build.
       # No SwiftUI authentication fallback when the framework is absent.
@@ -80,7 +90,8 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.fairuniversal.offlineotp
         GENERATE_INFOPLIST_FILE: NO
         INFOPLIST_FILE: "$(DERIVED_FILE_DIR)/OfflineOTP-Info.plist"
-        TARGETED_DEVICE_FAMILY: "1,2"
+        # iPhone only: the plist orientations are iPhone-scoped and no iPad test or QA row exists.
+        TARGETED_DEVICE_FAMILY: "1"
         ENABLE_USER_SCRIPT_SANDBOXING: YES
         # Without this the catalog compiles but no icon is chosen, and iOS draws the blank
         # placeholder — which is what every build before this shipped.

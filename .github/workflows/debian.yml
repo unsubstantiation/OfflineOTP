@@ -46,6 +46,9 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - name: Cache Gradle packages and build cache
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+
       - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
         with:
           cmdline-tools-version: '15859902'
@@ -67,9 +70,21 @@ jobs:
           tar -C desktop-compose/build/release -czf artifacts/OfflineOTP-debian12-x64.tar.gz OfflineOTP
           (cd artifacts && sha256sum OfflineOTP-debian12-x64.tar.gz > SHA256SUMS.txt)
 
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      # archive: false publishes a single raw file, not an outer archive, and SHA256SUMS.txt beside the
+      # tar.gz proves its integrity, so each file is uploaded on its own; a multi-path upload would be rejected.
+      - name: Upload the Debian app image
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: OfflineOTP-debian12-x64
-          path: artifacts/
+          archive: false
+          path: artifacts/OfflineOTP-debian12-x64.tar.gz
+          if-no-files-found: error
+          retention-days: 14
+      - name: Upload the checksums
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: SHA256SUMS
+          archive: false
+          path: artifacts/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 14

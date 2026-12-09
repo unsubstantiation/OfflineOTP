@@ -86,7 +86,7 @@ class KotlinSandboxHarnessTest(unittest.TestCase):
     def test_listed_sources_exist(self):
         """Every APP_SOURCES/CORE_SOURCES entry of run.sh must resolve to a file in the checkout."""
         missing = []
-        for variable in ("CORE_SOURCES", "APP_SOURCES", "LEGACY_FIXTURES"):
+        for variable in ("CORE_SOURCES", "APP_SOURCES"):
             for entry in run_sh_sources(variable):
                 if "*" in entry:
                     if expands_to_nothing(entry):
