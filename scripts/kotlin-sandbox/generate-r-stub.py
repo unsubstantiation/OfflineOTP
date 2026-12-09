@@ -72,7 +72,9 @@ def collect():
             source = Path(entry)
             if not source.is_file():
                 raise SystemExit(f"listed source is missing: {source}")
-            for found in re.finditer(r"\bR\.(\w+)\.(\w+)", source.read_text()):
+            # `android.R.*` is the framework, not this app's R class: a match whose `R` is
+            # preceded by a dot (or any word char) belongs to the framework stub, never here.
+            for found in re.finditer(r"(?<![\w.])R\.(\w+)\.(\w+)", source.read_text()):
                 groups[found.group(1)].add(found.group(2))
     return groups
 

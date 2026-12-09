@@ -73,4 +73,19 @@ class VaultHardwareStrings {
     val oathBusy: String = "Waiting for security key… Close to cancel."
     val renameWord: String = "RENAME"
     val deleteWord: String = "DELETE"
+
+    // ---- rename/delete completion and the empty-key case, shared with the Android `hardware_*`
+    // faces (`strings_hardware.xml`); a guard pins the catalogue, the Android resources and the
+    // Apple/desktop hosts to these one wording.
+    val renameDone: String =
+        "Account renamed on key. Vault unchanged. Read accounts again before another operation."
+    val deleteDone: String =
+        "Account deleted from key. Vault unchanged. Read accounts again before another operation."
+    val renameUncertain: String =
+        "Rename did not report success. It may already have completed or the key may not support " +
+            "renaming. Read the key before retrying; no automatic retry was made. Vault unchanged."
+    val deleteUncertain: String =
+        "Deletion did not report success. It may already have completed; read the key before " +
+            "retrying. No automatic retry was made. Vault unchanged."
+    val oathEmpty: String = "No OATH accounts found on this key."
 }

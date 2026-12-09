@@ -164,7 +164,7 @@ class PreferencesWiringTest(unittest.TestCase):
         self.assertIn("func remove(_ key: String)", kit)
         self.assertIn("public func remove(_ key: String) { }", kit)
         bridge = read(ROOT / "ios/App/Sources/SharedPropertyListSettings.swift")
-        self.assertIn("try? engine.remove(key: key)", bridge)
+        self.assertIn("attempt { try engine.remove(key: key) }", bridge)
 
     def test_the_sandbox_executes_the_ports(self):
         run = read(SANDBOX / "run.sh")

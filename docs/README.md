@@ -25,7 +25,7 @@ history for removed batch journals rather than treating them as active instructi
 - [Current migration and verification status](shared-ui-migration-status.md)
 - [Active shared UI completion plan](shared-ui-completion-plan.md)
 - [Incomplete features and their chunks — 2026-11-20](incomplete-feature-chunks-2026-11-20.md) (current; what the app does not do yet, priority order)
-- [Translation coverage](translation-coverage.md) (what each language covers, and the decision that keeps 383 shared names English)
+- [Translation coverage](translation-coverage.md) (what each language covers, and the decisions that keep the still-English names English)
 - [Android's secondary pages in the one vault frame](android-page-overlay-plan.md) (two pages moved, two planned; the page stack and the device checklist)
 - [The phone's settings rows, measured on the other builds — 2026-11-20](settings-feature-parity-2026-11-20.md) (which Android-only settings rows another build already draws, and which are platform surfaces)
 - [Cross-build inconsistencies that have no reason to be — 2026-11-20](cross-build-inconsistency-audit-2026-11-20.md) (words, durations, bounds, validators and catalogs that exist three times; the measured pass over everything that should be one rule)

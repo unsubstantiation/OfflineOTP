@@ -47,8 +47,10 @@ kotlin {
 }
 
 // The generated Res accessors land in a fixed package so the theme's import does not depend on
-// module-name sanitizing rules.
-composeResources {
+// module-name sanitizing rules. The Compose plugin registers this extension as `compose.resources`
+// (org.jetbrains.compose.resources.ResourcesExtension); there is no project-level `composeResources`
+// method — that is only the internal output-directory constant.
+compose.resources {
     packageOfResClass = 'com.fairuniversal.offlineotp.ui.theme.generated'
 }
 

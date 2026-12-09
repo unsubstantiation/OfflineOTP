@@ -871,55 +871,79 @@ public final class VaultStore: ObservableObject {
     }
 
     /// Persists the Compose vault card density (`DEFAULT`, `COMPACT`, or `FULL`).
-    public func setCardLayout(_ layout: String) {
+    @discardableResult
+    public func setCardLayout(_ layout: String) -> Bool {
+        _ = settings.consumePersistFailure()
         let resolved = VaultStore.storedCardLayout(layout)
         cardLayout = resolved
         settings.setString(VaultStore.cardLayoutSettingKey, resolved)
+        return !settings.consumePersistFailure()
     }
 
     /// Persists whether backup filenames append a timestamp (`ui_backup_append_date_time`).
-    public func setBackupAppendDateTime(_ append: Bool) {
+    @discardableResult
+    public func setBackupAppendDateTime(_ append: Bool) -> Bool {
+        _ = settings.consumePersistFailure()
         backupAppendDateTime = append
         settings.setString(VaultStore.backupAppendDateTimeSettingKey, append ? "true" : "false")
+        return !settings.consumePersistFailure()
     }
 
     /// Persists whether issuer titles stay concealed on unrevealed rows (`ui_hide_issuer`).
-    public func setHideIssuer(_ hidden: Bool) {
+    @discardableResult
+    public func setHideIssuer(_ hidden: Bool) -> Bool {
+        _ = settings.consumePersistFailure()
         hideIssuer = hidden
         settings.setString(VaultStore.hideIssuerSettingKey, hidden ? "true" : "false")
+        return !settings.consumePersistFailure()
     }
 
     /// Persists whether the previous rolling code is shown on revealed OTP cards (`ui_show_prev_token`).
-    public func setShowPreviousToken(_ show: Bool) {
+    @discardableResult
+    public func setShowPreviousToken(_ show: Bool) -> Bool {
+        _ = settings.consumePersistFailure()
         showPreviousToken = show
         settings.setString(VaultStore.showPrevTokenSettingKey, show ? "true" : "false")
+        return !settings.consumePersistFailure()
     }
 
     /// Persists whether standard 30-second countdown rings are shown on OTP cards (`ui_show_individual_timeouts`).
-    public func setShowIndividualTimeouts(_ show: Bool) {
+    @discardableResult
+    public func setShowIndividualTimeouts(_ show: Bool) -> Bool {
+        _ = settings.consumePersistFailure()
         showIndividualTimeouts = show
         settings.setString(VaultStore.showIndividualTimeoutsSettingKey, show ? "true" : "false")
+        return !settings.consumePersistFailure()
     }
 
     /// Persists whether the one-time token-usage sort notice has been shown (`ui_used_tokens_shown`).
-    public func setUsedTokensDialogShown(_ shown: Bool) {
+    @discardableResult
+    public func setUsedTokensDialogShown(_ shown: Bool) -> Bool {
+        _ = settings.consumePersistFailure()
         usedTokensDialogShown = shown
         settings.setString(VaultStore.usedTokensShownSettingKey, shown ? "true" : "false")
+        return !settings.consumePersistFailure()
     }
 
     /// Persists explicit OTP digit grouping (`0` ungrouped, `2` pairs, `3` triplets).
-    public func setTokenGroupSize(_ groupSize: Int) {
+    @discardableResult
+    public func setTokenGroupSize(_ groupSize: Int) -> Bool {
+        _ = settings.consumePersistFailure()
         let resolved = VaultStore.storedTokenGroupSize(groupSize)
         tokenGroupSize = resolved
         settings.setInteger(VaultStore.splitGroupSizeSettingKey, resolved)
+        return !settings.consumePersistFailure()
     }
 
     /// Persists which fields (`LABEL`, `ISSUER`, `TAGS`) search matches (`ui_search_includes`).
-    public func setSearchIncludes(_ includes: Set<SearchInclude>) {
-        guard !includes.isEmpty else { return }
+    @discardableResult
+    public func setSearchIncludes(_ includes: Set<SearchInclude>) -> Bool {
+        _ = settings.consumePersistFailure()
+        guard !includes.isEmpty else { return true }
         searchIncludes = includes
         let ordered = SearchInclude.allCases.filter { includes.contains($0) }.map(\.rawValue)
         settings.setString(VaultStore.searchIncludesSettingKey, ordered.joined(separator: "\n"))
+        return !settings.consumePersistFailure()
     }
 
     private static func storedInactivityLockSeconds(_ raw: Int?) -> Int {
@@ -928,12 +952,15 @@ public final class VaultStore: ObservableObject {
     }
 
     /// Persists the idle auto-lock timeout (defaults to 10 minutes; `0` disables auto-lock).
-    public func setInactivityLockSeconds(_ seconds: Int) {
-        if isUnlocked && inactivity.expired(nowMillis: elapsedMillis()) { lock(); return }
+    @discardableResult
+    public func setInactivityLockSeconds(_ seconds: Int) -> Bool {
+        _ = settings.consumePersistFailure()
+        if isUnlocked && inactivity.expired(nowMillis: elapsedMillis()) { lock(); return true }
         let clamped = max(0, seconds)
         inactivityLockSeconds = clamped
         settings.setInteger(VaultStore.inactivitySettingKey, clamped)
         armInactivity()
+        return !settings.consumePersistFailure()
     }
 
     /// Resets the inactivity clock when the person interacts with the app.
@@ -1038,10 +1065,13 @@ public final class VaultStore: ObservableObject {
         SharedEntryListAdapter.count(entries, category: category)
     }
 
-    public func setSortMode(_ mode: SortMode) {
+    @discardableResult
+    public func setSortMode(_ mode: SortMode) -> Bool {
+        _ = settings.consumePersistFailure()
         sortMode = mode
         // A write failure only loses the preference; the order still applies to this session.
         settings.setString(SortMode.settingsKey, mode.rawValue)
+        return !settings.consumePersistFailure()
     }
 
     /// Selects a tag, keeping a live search and the chosen order — Android's drawer and the desktop
@@ -1067,13 +1097,16 @@ public final class VaultStore: ObservableObject {
 
     /// Switches how tags combine. `single` collapses the selection to one tag, as Android's
     /// single-tag mode does.
-    public func setTagFunctionality(_ functionality: TagFunctionality) {
+    @discardableResult
+    public func setTagFunctionality(_ functionality: TagFunctionality) -> Bool {
+        _ = settings.consumePersistFailure()
         tagFunctionality = functionality
         if functionality == .single, selectedTags.count > 1 {
             selectedTags = Array(selectedTags.prefix(1))
             persistTagSelection()
         }
         settings.setString(VaultStore.tagFunctionalitySettingKey, functionality.rawValue)
+        return !settings.consumePersistFailure()
     }
 
     /// Drops the search and the tag filter, leaving the tab and the order alone.

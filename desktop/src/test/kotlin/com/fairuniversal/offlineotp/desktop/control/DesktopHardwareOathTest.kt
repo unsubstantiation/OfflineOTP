@@ -59,7 +59,7 @@ class DesktopHardwareOathTest {
             active = true
             assertTrue(owner.submit(request, charArrayOf(), null) { active })
             worker.run(); ui.run(); assertFalse(request.busy)
-            assertEquals("No OATH accounts found.", request.message)
+            assertEquals("No OATH accounts found on this key.", request.message)
         } finally { owner.close(); state.lock() }
     }
 
@@ -194,7 +194,7 @@ class DesktopHardwareOathTest {
             val duplicate = "duplicate".toCharArray()
             assertFalse(owner.submit(request, duplicate, null) { true }); assertTrue(duplicate.all { it == ' ' })
             worker.run(); assertTrue(pin.all { it == ' ' }); assertTrue(request.busy)
-            ui.run(); assertFalse(request.busy); assertEquals("No OATH accounts found.", request.message)
+            ui.run(); assertFalse(request.busy); assertEquals("No OATH accounts found on this key.", request.message)
             val invalid = "invalid".toCharArray()
             assertFalse(owner.submit(request, invalid, 0) { true }); assertTrue(invalid.all { it == ' ' })
             owner.dismiss(request); owner.open()

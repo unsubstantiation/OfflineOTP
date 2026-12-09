@@ -447,9 +447,10 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
     }
 
     private func applySortMode(_ mode: SortMode, announce: Bool) {
-        store.setSortMode(mode)
+        let saved = store.setSortMode(mode)
         if announce {
-            message("Sorted by \(mode.title.lowercased())")
+            message(saved ? "Sorted by \(mode.title.lowercased())"
+                          : VaultSentences.shared.preferenceStrings().settingSaveFailed)
         }
         if (mode == .lastUsed || mode == .mostUsed) && !store.usedTokensDialogShown {
             openSurface("usedTokensNotice")
@@ -2288,12 +2289,14 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             hardwareMessage = "Code copied. Clipboard clears automatically."
             return nil
         case "hideIssuer":
-            store.setHideIssuer(!store.hideIssuer)
-            message(store.hideIssuer ? "Issuer titles hidden while concealed." : "Issuer titles shown while concealed.")
+            let issuerHidden = store.setHideIssuer(!store.hideIssuer)
+            message(issuerHidden ? (store.hideIssuer ? "Issuer titles hidden while concealed." : "Issuer titles shown while concealed.")
+                                : VaultSentences.shared.preferenceStrings().settingSaveFailed)
             return nil
         case "backupTimestamp":
-            store.setBackupAppendDateTime(!store.backupAppendDateTime)
-            message(store.backupAppendDateTime ? "Backup filenames will include timestamps." : "Backup filenames will omit timestamps.")
+            let timestamped = store.setBackupAppendDateTime(!store.backupAppendDateTime)
+            message(timestamped ? (store.backupAppendDateTime ? "Backup filenames will include timestamps." : "Backup filenames will omit timestamps.")
+                              : VaultSentences.shared.preferenceStrings().settingSaveFailed)
             return nil
         case "passwordImportPreview":
             return previewFileImport()
@@ -2858,7 +2861,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             }
             if deleteConfirmed { self.hardwareAccounts = [] }
             if rename != nil { self.hardwareAccounts = [] }
-            self.hardwareMessage = error ?? (rename != nil ? "Account renamed on key. Vault unchanged. Read accounts again before another operation." : deleteConfirmed ? "Account deleted from key. Vault unchanged. Read accounts again before another operation." : result?.accounts.isEmpty == true ? "No OATH accounts on this key." : "Ready. Codes are cleared on expiry or close.")
+            self.hardwareMessage = error ?? (rename != nil ? VaultSentences.shared.hardwareStrings().renameDone : deleteConfirmed ? VaultSentences.shared.hardwareStrings().deleteDone : result?.accounts.isEmpty == true ? VaultSentences.shared.hardwareStrings().oathEmpty : "Ready. Codes are cleared on expiry or close.")
             self.refresh()
         }
         return nil

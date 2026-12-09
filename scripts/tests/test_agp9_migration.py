@@ -49,3 +49,12 @@ class Agp9MigrationTest(unittest.TestCase):
         self.assertNotIn('export rootProject.findProject', text)
         for module in ('ui-contract', 'shared-domain'):
             self.assertIn(f"export rootProject.dependencies.project(':{module}')", text)
+
+    def test_compose_resources_configured_through_the_compose_extension(self):
+        # A bare top-level `composeResources { }` block fails configuration with
+        # "Could not find method composeResources()"; the Compose plugin registers
+        # the extension as `compose.resources` (ResourcesExtension, org.jetbrains.compose.resources).
+        text = (ROOT / 'ui-foundation/build.gradle').read_text()
+        self.assertIn('compose.resources {', text)
+        self.assertNotIn('\ncomposeResources {', text)
+        self.assertIn("packageOfResClass = 'com.fairuniversal.offlineotp.ui.theme.generated'", text)

@@ -63,6 +63,8 @@ data class VaultPreferenceStrings(
     val searchTags: String = "Tags",
     val searchSelectionError: String = "Select at least one search field.",
     val searchSavedMessage: String = "Search fields updated.",
+    /** The one failure sentence every preference write shows when the setting could not be persisted. */
+    val settingSaveFailed: String = "Could not save settings. Please try again.",
 
     val sortTitle: String = "Sort entries",
     val sortSection: String = "Order",

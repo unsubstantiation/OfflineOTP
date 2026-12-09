@@ -890,7 +890,9 @@ class IosAppTest(unittest.TestCase):
         self.assertIn("store.enableBiometricUnlock(password: password)", host)
         self.assertIn("store.disableBiometricUnlock()", host)
 
-        # The wording has no Android counterpart, so it is pinned here instead of compared.
+        # Android carries the same sentences; scripts/tests/test_biometric_wording_parity.py keeps the
+        # two builds equal. The sentences below are additionally pinned here because this host reads
+        # them at the call sites verified below.
         wording = (SOURCES / "BiometricUnlock.swift").read_text(encoding="utf-8")
         for sentence in ("Too many attempts. Enter your password to unlock.",
                          "Set up biometric unlock on this device first."):
@@ -1054,7 +1056,8 @@ class HardwareOathDeletionTests(unittest.TestCase):
         selection = host[host.index('case "hardwareDeleteSelect":'):host.index('case "hardwareDeleteConfirm":')]
         self.assertIn('draft.removeValue(forKey: "hardwarePassword")', selection)
         self.assertIn("if deleteConfirmed { self.hardwareAccounts = [] }", host)
-        self.assertIn("It may already have completed", reader)
+        self.assertIn("hardwareStrings().renameUncertain", reader)
+        self.assertIn("hardwareStrings().deleteUncertain", reader)
 
 
 if __name__ == "__main__":
