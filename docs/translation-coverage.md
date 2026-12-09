@@ -17,8 +17,9 @@ python3 scripts/string-coverage-report.py --missing de  # every key `values-de` 
 ```
 
 The report treats `app/src/main/res/values/` as the base catalogue and every `values-*` directory as a
-translation. `values-night` and `values-v27` are **not** languages: they are overrides (a dark palette,
-an API-level variant) and the report lists them apart.
+translation. `values-night` is **not** a language: it is an override (a night palette) and the
+report lists it apart. `values-v27` no longer exists — `minSdk = 28`, so the override it carried
+(`windowLightNavigationBar` on the app themes) lives in the base catalogue now.
 
 At the commit this page was written:
 
@@ -51,6 +52,17 @@ At the commit this page was written:
 The audit's earlier figure — "0 across 32 `values-*` dirs" — was measured against
 `values-*/strings_compose.xml` alone, before the seven translated names existed there; it is corrected
 here and in `docs/shared-compose-remaining-audit-2026-12-05.md`.
+
+## The decision on the six security-adjacent English names
+
+`res/values/security.xml` holds the six sentences for the import-confirmation and vault-unavailable
+dialogs (`security_vault_error_title`, `security_vault_error`, `security_import_title`,
+`security_import_details`, `security_import_motp_details`, `security_import_period`). They are the
+same class of sentence the compose roster keeps English on purpose — a mistranslated "before this
+is added to your vault" is worse than none — and they carry the same decision: they stay English,
+they are not machine-translated, and they are not marked `translatable="false"`, so the gap stays
+visible and a translator can fill it under review, exactly like the seven translated `compose_*`
+names. They were missing from this page by omission, not by policy; this section is the record.
 
 ## What a translator does
 

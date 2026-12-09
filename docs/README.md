@@ -25,7 +25,7 @@ history for removed batch journals rather than treating them as active instructi
 - [Current migration and verification status](shared-ui-migration-status.md)
 - [Active shared UI completion plan](shared-ui-completion-plan.md)
 - [Incomplete features and their chunks — 2026-11-20](incomplete-feature-chunks-2026-11-20.md) (current; what the app does not do yet, priority order)
-- [Translation coverage](translation-coverage.md) (what each language covers, and the decision that keeps 376 shared names English)
+- [Translation coverage](translation-coverage.md) (what each language covers, and the decision that keeps 383 shared names English)
 - [Android's secondary pages in the one vault frame](android-page-overlay-plan.md) (two pages moved, two planned; the page stack and the device checklist)
 - [The phone's settings rows, measured on the other builds — 2026-11-20](settings-feature-parity-2026-11-20.md) (which Android-only settings rows another build already draws, and which are platform surfaces)
 - [Cross-build inconsistencies that have no reason to be — 2026-11-20](cross-build-inconsistency-audit-2026-11-20.md) (words, durations, bounds, validators and catalogs that exist three times; the measured pass over everything that should be one rule)
@@ -36,6 +36,7 @@ history for removed batch journals rather than treating them as active instructi
 - [Cross-build inconsistencies, sixth pass — 2026-12-09](cross-build-inconsistency-audit-2026-12-09-sixth-pass.md) (the appearance contract's desktop half resolving `system` to Dark while the iPhone followed the OS for the same stored value, the three builds encoding the same otpauth:// into different QR matrices with nothing stating the intended ECC level or quiet zone, thirty-two unreferenced drawables packaged by the release build, a citation guard that checked a line existed rather than that it matched the claim, and the readers measured as accepting L+M+Q+H by construction. All five findings are now resolved on the branch — implemented, with guards — and the fourth pass's findings remain open)
 - [Cross-build inconsistencies, seventh pass — 2026-12-09](cross-build-inconsistency-audit-2026-12-09-seventh-pass.md) (what ships that nothing reads: forty-one public constants and one public function in the iPhone kit no production path references — eight are named by no guard, and five public types (the whole `TokenCalculator` enum, `BoundedFileReader`, `JSONField`, `EmailMaterial.Detail`) have zero callers — plus three dead privates in the JVM `core` module. All action pins re-verified online against their tags; the transient notice lifetime, toolchain, host GUI literals and Android component wiring measured consistent; both findings fixed on this branch — the dead iPhone-kit vocabulary and types and the three dead JVM privates are deleted)
 - [Cross-build inconsistencies, eighth pass — 2026-12-09](cross-build-inconsistency-audit-2026-12-09-eighth-pass.md) (what the catalogues still shipped: the typed-resource census blind spot — the backup-type `string-array` pair in 31 catalogues, dead dimens and generated colour aliases, the superseded iPhone settings writers and LinSCP file-import entries. Findings 1–3 executed on this branch with guards re-pinned; the `.java-version` nit recorded, not acted on)
+- [Cross-build inconsistencies, ninth pass — 2026-12-09](cross-build-inconsistency-audit-2026-12-09-ninth-pass.md) (what should have been one thing and still is not: the F-Droid About page ships two donate links the generated link gate can never open, the dead Android dependencies and the alias colours kept alive only for them, the letter tiles painted two palettes with one of them unreachable in production, 954,691 bytes of release resources re-shipped by the debug source set — recorded, nothing applied)
 - [Completion work list for the shared Compose codebase](shared-compose-completion-chunks.md) (current; the ordered chunks that close the 2026-12-05 audit below)
 - [What remains for the shared Compose codebase — 2026-12-05](shared-compose-remaining-audit-2026-12-05.md) (read at `3e76998`; its remaining gaps are the chunks above; supersedes the two 2026-11-20 pages below)
 - [What remains for the shared Compose codebase — 2026-11-20](shared-compose-remaining-audit-2026-11-20.md) (read at `59a5520`)
@@ -112,7 +113,9 @@ neither proof of a current vulnerability nor proof that later code is safe.
 
 ## Notices and maintenance
 
-The [project license](../LICENSE.txt), [font license](../assets/thumbnails/DEJAVU-LICENSE.md)
+The [project license](../LICENSE.txt), the [Inter OFL 1.1 notice](../assets/fonts/inter/OFL.txt)
+(Inter is the only typeface in every build; see [assets/fonts/inter/README.md](../assets/fonts/inter/README.md)),
+the [thumbnail monogram font attribution](../assets/thumbnails/DEJAVU-LICENSE.md)
 and [artwork sources](../assets/thumbnails/README.md) retain their original legal text.
 The [changelog](../CHANGELOG.md) is chronological, not a current feature matrix.
 Generated About/theme content comes from `shared/`; edit its sources, then regenerate.

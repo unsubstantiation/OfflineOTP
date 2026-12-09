@@ -60,7 +60,10 @@ def main():
                 patch = ImageOps.flip(patch)
             adaptive.paste(patch, (x, y))
 
-    for variant in ('main', 'debug'):
+    # The debug source set intentionally carries no launcher artwork: it overlays main, which
+    # already has all of it. Write web icons and densities to main only; anything else here would
+    # silently re-ship duplicated resources in every debug build (ninth-pass audit, finding 8).
+    for variant in ('main',):
         folder = ROOT / f'app/src/{variant}'
         save(art, folder / 'ic_launcher-web.png', 512)
         for density, size in DENSITIES.items():

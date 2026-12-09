@@ -3,7 +3,8 @@
     <dimen name="activity_margin_small">8dp</dimen>
     <dimen name="activity_margin_medium">12dp</dimen>
     <dimen name="activity_margin_xlarge">48dp</dimen>
-    <dimen name="card_thumbnail_size">42dp</dimen>
+    <!-- Fallback for corrupt preferences only; matches settings_default_thumbnail_size. -->
+    <dimen name="card_thumbnail_size">46dp</dimen>
 
     <!-- LetterBitmap reads TypedValue.float, not a fraction or a dimension with units. -->
     <item name="tile_letter_font_size_scale" format="float" type="dimen">0.67</item>

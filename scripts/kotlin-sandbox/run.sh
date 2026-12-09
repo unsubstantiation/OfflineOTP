@@ -468,17 +468,7 @@ APP_SOURCES=(
     "$ROOT/app/src/fdroid/kotlin/com/fairuniversal/offlineotp/Utilities/AboutFlavorLinks.kt"
 )
 
-# Historical renderer fixtures are never part of APP_SOURCES or the shipping source set.
-#
-# Empty since the retired card renderer went: `EntriesCardAdapter`, `EntryViewHolder`, the drag-and-drop
-# trio and the three `component_card_*` layouts were the only entries, and the checks now drive the
-# production controller through `Harness.kt`. The list stays because the compile line below and
-# `generate-r-stub.py` both read it — a future fixture belongs here, not in APP_SOURCES.
-LEGACY_FIXTURES=(
-)
-
 STUBS=("$SANDBOX"/stubs/android/*.kt
-    "$SANDBOX"/stubs/androidx/recyclerview/widget/*.kt
     "$SANDBOX"/stubs/androidx/work/*.kt
     "$SANDBOX"/stubs/androidx/documentfile/provider/*.kt
     "$SANDBOX"/stubs/androidx/appcompat/app/*.kt
@@ -495,9 +485,6 @@ STUBS=("$SANDBOX"/stubs/android/*.kt
     "$SANDBOX"/stubs/androidx/cardview/widget/*.kt
     "$SANDBOX"/stubs/androidx/biometric/*.kt
     "$SANDBOX"/stubs/com/google/zxing/integration/android/*.kt
-    "$SANDBOX"/stubs/com/leinardi/android/speeddial/*.kt
-    "$SANDBOX"/stubs/com/github/aakira/expandablelayout/*.kt
-    "$SANDBOX"/stubs/me/zhanghai/android/materialprogressbar/*.kt
     "$SANDBOX"/stubs/com/google/android/material/snackbar/*.kt
     "$SANDBOX"/stubs/com/google/android/material/switchmaterial/*.kt
     "$SANDBOX"/stubs/com/google/android/material/textfield/*.kt
@@ -538,6 +525,8 @@ STUBS=("$SANDBOX"/stubs/android/*.kt
     "$SANDBOX/stubs-compose/androidx/compose/ui/semantics/Semantics.kt"
     "$SANDBOX/stubs-compose/androidx/compose/ui/text/TextStyle.kt"
     "$SANDBOX/stubs-compose/androidx/compose/ui/text/font/Font.kt"
+    "$SANDBOX/stubs-compose/org/jetbrains/compose/resources/Resources.kt"
+    "$SANDBOX/stubs-compose/com/fairuniversal/offlineotp/ui/theme/generated/Res.kt"
     "$SANDBOX/stubs-compose/androidx/compose/ui/text/input/VisualTransformation.kt"
     "$SANDBOX/stubs-compose/androidx/compose/ui/text/style/TextStyle.kt"
     "$SANDBOX/stubs-compose/androidx/compose/ui/unit/Unit.kt"
@@ -590,7 +579,7 @@ echo "output:  $OUT"
     "${APP_SOURCES[@]}" "${STUBS[@]}" -d "$OUT/app"
 # Compile the checks separately: production cannot accidentally depend on legacy fixtures.
 "$KOTLINC" -jvm-target 11 -nowarn -cp "$OUT/app:$OUT/core:$STDLIB" \
-    -Xfriend-paths="$OUT/app" "${LEGACY_FIXTURES[@]}" "$SANDBOX/Checks.kt" "$SANDBOX/Harness.kt" -d "$OUT/checks"
+    -Xfriend-paths="$OUT/app" "$SANDBOX/Checks.kt" "$SANDBOX/Harness.kt" -d "$OUT/checks"
 "$JAVA_BIN" -cp "$OUT/checks:$OUT/app:$OUT/core:$STDLIB" ChecksKt
 
 # Phase 3 runs ui-contract's own commonTest — the module's real test source set, which Gradle compiles

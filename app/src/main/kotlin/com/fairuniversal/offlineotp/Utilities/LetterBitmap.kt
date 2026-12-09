@@ -38,10 +38,11 @@ import com.fairuniversal.offlineotp.R
 /**
  * Original: http://stackoverflow.com/questions/23122088/colored-boxed-with-letters-a-la-gmail
  * Draws the first letter/digit, or a "?" placeholder. Created afresh for each thumbnail request.
+ * The glyph is Inter Bold — the one typeface in the app, in the XML paths as in Compose.
  */
 internal open class LetterBitmap(context: Context) {
     private val paint = TextPaint().apply {
-        setTypeface(Typeface.create("sans-serif-light", Typeface.BOLD))
+        setTypeface(context.resources.getFont(R.font.inter_bold))
         color = Color.WHITE
         setTextAlign(Paint.Align.CENTER)
         isAntiAlias = true
@@ -49,6 +50,8 @@ internal open class LetterBitmap(context: Context) {
     private val bounds = Rect()
     private val canvas = Canvas()
     private val colors: IntArray = run {
+        // Generated from shared/theme/forest.json (values/forest_letter_tile_colors.xml) — the same
+        // palette the shared Compose tiles use, so every host paints an entry's tile alike.
         val typedArray = context.resources.obtainTypedArray(R.array.letter_tile_colors)
         try {
             IntArray(typedArray.length()) { i -> typedArray.getColor(i, Color.BLACK) }

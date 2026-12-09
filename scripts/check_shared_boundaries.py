@@ -27,7 +27,10 @@ COMMON_IMPORTS = {
     "shared-domain": ("kotlin", "com.fairuniversal.offlineotp.domain"),
     "ui-contract": ("kotlin", "com.fairuniversal.offlineotp.domain",
                     "com.fairuniversal.offlineotp.ui"),
+    # `org.jetbrains.compose`: compose-resources accessor for the bundled Inter typeface
+    # (Res.font.inter_*), the one fontFace the common code may name.
     "ui-foundation": ("kotlin", "kotlinx.coroutines", "androidx.compose",
+                      "org.jetbrains.compose",
                       "com.fairuniversal.offlineotp.ui"),
 }
 # Catch qualified uses as well as imports. Platform source sets are intentionally excluded.

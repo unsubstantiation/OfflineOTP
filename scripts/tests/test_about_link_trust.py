@@ -53,6 +53,14 @@ class AboutLinkTrustTest(unittest.TestCase):
         intent = text.index("Intent(Intent.ACTION_VIEW)")
         self.assertLess(gate, intent, "the intent is fired before the gate")
 
+    def test_android_admits_the_flavor_its_own_extras_are_measured_against(self):
+        # The F-Droid flavor exists in part to offer donations, which the Play build must not.
+        # The gate therefore admits exactly the flavor's declared extras, never a second list.
+        text = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/AboutPageHost.kt").read_text(encoding="utf-8")
+        self.assertIn("AboutFlavorLinks.extras().any { it.url == url }", text)
+        self.assertNotIn('"flocke.shadowice.org', text)
+        self.assertNotIn('"richyhbm.co.uk', text)
+
     def test_desktop_gates_browse(self):
         text = (ROOT / "desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt").read_text(encoding="utf-8")
         self.assertIn("AboutLinkTrust.isKnownLink(url) && runCatching {", text)

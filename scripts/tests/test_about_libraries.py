@@ -37,6 +37,23 @@ class AboutLibrariesTest(unittest.TestCase):
                 self.assertTrue(entry["license"].strip())
                 self.assertTrue(entry["scope"].strip())
 
+    def test_the_shared_typeface_notice_serves_both_builds(self):
+        # Inter (SIL OFL 1.1) is bundled in every build; the catalog states it once under `common`,
+        # the generator appends it to both lists and exposes it as `AboutLibraries.interFont` for the
+        # Android host (whose AboutLibraries metadata cannot see a font).
+        data = catalog()
+        self.assertEqual(1, len(data["common"]))
+        self.assertIn("Inter 4.1", data["common"][0]["name"])
+        self.assertIn("SIL Open Font License 1.1", data["common"][0]["license"])
+        generated = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/AboutLibraries.kt").read_text(encoding="utf-8")
+        self.assertIn("val interFont", generated)
+        for section in ("desktop", "ios"):
+            with self.subTest(section=section):
+                body = generated.split(f"val {section}: List<PortableLibraryNotice>", 1)[1]
+                self.assertIn("Inter 4.1", body)
+                self.assertIn("SIL Open Font License 1.1", body)
+        self.assertTrue((ROOT / "assets/fonts/inter/InterVariable.ttf").is_file())
+
     def test_the_desktop_list_matches_its_build_files(self):
         desktop = " ".join(entry["name"] + " " + entry["scope"] for entry in catalog()["desktop"])
         build_gradle = (ROOT / "desktop/build.gradle").read_text(encoding="utf-8")

@@ -4,7 +4,18 @@ package com.fairuniversal.offlineotp.ui.vault
 import com.fairuniversal.offlineotp.ui.portable.PortableLibraryNotice
 
 object AboutLibraries {
+    /** The one typeface every build ships; the Android host appends this to its generated Maven notices. */
+    val interFont: PortableLibraryNotice = PortableLibraryNotice(
+        name = "Inter 4.1 (InterVariable.ttf master; static instances shipped)",
+        license = "SIL Open Font License 1.1",
+        scope = "Every build — the app's only typeface (Android XML family and Compose surfaces). Copyright (c) 2016 The Inter Project Authors. OFL.txt ships with the app."
+    )
     val desktop: List<PortableLibraryNotice> = listOf(
+        PortableLibraryNotice(
+            name = "Inter 4.1 (InterVariable.ttf master; static instances shipped)",
+            license = "SIL Open Font License 1.1",
+            scope = "Every build — the app's only typeface (Android XML family and Compose surfaces). Copyright (c) 2016 The Inter Project Authors. OFL.txt ships with the app."
+        ),
         PortableLibraryNotice(
             name = "Kotlin Standard Library 2.4.21 & kotlinx-coroutines 1.11.0",
             license = "Apache License 2.0",
@@ -32,6 +43,11 @@ object AboutLibraries {
         )
     )
     val ios: List<PortableLibraryNotice> = listOf(
+        PortableLibraryNotice(
+            name = "Inter 4.1 (InterVariable.ttf master; static instances shipped)",
+            license = "SIL Open Font License 1.1",
+            scope = "Every build — the app's only typeface (Android XML family and Compose surfaces). Copyright (c) 2016 The Inter Project Authors. OFL.txt ships with the app."
+        ),
         PortableLibraryNotice(
             name = "Kotlin/Native Standard Library 2.4.21 & kotlinx-coroutines 1.11.0",
             license = "Apache License 2.0",

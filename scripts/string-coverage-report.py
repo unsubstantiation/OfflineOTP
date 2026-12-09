@@ -42,9 +42,9 @@ def locale_names(directory):
     return names
 
 
-# `values-*` also names qualifier directories that are not languages — `values-night` (a theme) and
-# `values-v27` (an API level). They hold overrides, not translations, so they are reported apart.
-QUALIFIERS = {"values-night", "values-v27", "values-land", "values-sw600dp"}
+# `values-*` also names qualifier directories that are not languages; they hold overrides, not
+# translations, so they are reported apart.
+QUALIFIERS = {"values-night", "values-land", "values-sw600dp"}
 
 
 def locales():
@@ -97,10 +97,12 @@ def main(argv):
         print("no language locale names any of the %d `compose_*` names: %s"
               % (len(roster), ", ".join(untranslated)))
     others = qualifiers()
+    print()
     if others:
-        print()
         print("qualifier directories (overrides, not translations): %s"
               % ", ".join(path.name for path in others))
+    else:
+        print("qualifier directories (overrides, not translations): none present")
     shared_counts = {len(shared) for _name, _t, shared in rows}
     print()
     print("`compose_*` names named per language locale: %s"

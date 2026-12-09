@@ -12,6 +12,7 @@ class TextStyle(
     val fontSize: TextUnit = TextUnit.Unspecified,
     val fontWeight: FontWeight? = null,
     val fontFamily: FontFamily? = null,
+    val fontFeatureSettings: String? = null,
     val letterSpacing: TextUnit = TextUnit.Unspecified,
     val lineHeight: TextUnit = TextUnit.Unspecified,
     val textAlign: TextAlign? = null

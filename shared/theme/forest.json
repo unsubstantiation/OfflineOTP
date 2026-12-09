@@ -76,14 +76,7 @@
     "github_dark": "accent",
     "warning_red": "warning",
     "black": "backgroundDeep",
-    "expiring_red_dark": "warning",
-    "sd_label_text_color": "@color/forest_text_primary",
-    "sd_label_background_color": "@color/forest_surface_elevated",
-    "about_libraries_card": "surface",
-    "about_libraries_title_openSource": "textPrimary",
-    "about_libraries_text_openSource": "textSecondary",
-    "about_libraries_dividerDark_openSource": "divider",
-    "about_libraries_dividerLight_openSource": "divider"
+    "expiring_red_dark": "warning"
   },
   "swiftNames": {
     "thumbnailBackground": "thumbnail"

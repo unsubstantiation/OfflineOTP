@@ -106,6 +106,17 @@ class SharedThemeConsistencyTest(unittest.TestCase):
         self.assertNotIn('name="forest_card_corner_radius"', hand_written)
         self.assertNotIn('name="forest_dialog_corner_radius"', hand_written)
 
+    def test_letter_tile_palette_is_generated_once_for_compose_and_the_legacy_bitmap(self):
+        catalogue = json.loads(source("shared/theme/forest.json"))["letterTileColors"]
+        array = ET.parse(ROOT / "app/src/main/res/values/forest_letter_tile_colors.xml").getroot().find("array")
+        self.assertEqual({"#" + value[2:] for value in catalogue},
+                         {(node.text or "").strip() for node in array})
+        palette = source("ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/theme/ForestPalette.kt")
+        for value in catalogue:
+            self.assertIn(f"Color(0x{value})", palette)
+        settings = source("app/src/main/res/values/settings.xml")
+        self.assertNotIn('name="letter_tile_colors"', settings)
+
     def test_type_scale_is_generated_once_for_compose_and_the_xml_text_appearances(self):
         catalogue = json.loads(source("shared/theme/forest.json"))["typeSp"]
         scale = source("ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/theme/ForestTypeScale.kt")

@@ -35,6 +35,17 @@ class SharedAppIconTest(unittest.TestCase):
                 with self.assertRaises(subprocess.CalledProcessError):
                     MAC.generate(destination)
 
+    def test_web_icon_and_fastlane_listing_icon_are_byte_identical(self):
+        """The module-root web icon and the fastlane store icon are the same master artwork.
+
+        `scripts/branding/generate_icons.py` regenerates both; this pins them so a hand-edit of
+        one cannot ship an icon the generator never produced.
+        """
+        master = ROOT / "fastlane/metadata/android/en-US/images/icon.png"
+        twin = ROOT / "app/src/main/ic_launcher-web.png"
+        self.assertEqual(master.read_bytes(), twin.read_bytes(),
+                         f"{twin} does not match {master}; regenerate with scripts/branding/generate_icons.py")
+
     def test_every_platform_uses_android_branding(self):
         branding = (ROOT / "scripts/branding/generate_icons.py").read_text()
         for path in ("design/forest-lock-no-circle.png", "res/mipmap-{density}/{name}.png",

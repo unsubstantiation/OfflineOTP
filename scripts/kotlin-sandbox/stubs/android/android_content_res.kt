@@ -35,6 +35,9 @@ open class Resources {
      */
     open fun openRawResource(id: Int): java.io.InputStream = java.io.ByteArrayInputStream(ByteArray(0))
 
+    /** Inert stand-in: hands back the placeholder typeface without loading font bytes. */
+    open fun getFont(id: Int): android.graphics.Typeface = android.graphics.Typeface.DEFAULT
+
     /** Recognisable placeholder; the settings checks override it with their own values. */
     open fun getString(id: Int): String = "res:$id"
 
