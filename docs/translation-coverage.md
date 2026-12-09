@@ -17,19 +17,25 @@ python3 scripts/string-coverage-report.py --missing de  # every key `values-de` 
 ```
 
 The report treats `app/src/main/res/values/` as the base catalogue and every `values-*` directory as a
-translation. `values-night` is **not** a language: it is an override (a night palette) and the
-report lists it apart. `values-v27` no longer exists — `minSdk = 28`, so the override it carried
-(`windowLightNavigationBar` on the app themes) lives in the base catalogue now.
+translation. No qualifier directory ships today — `values-night` and `values-v27` are both gone
+(the first with the themed-alias removal, the second because `minSdk = 28`, so the
+`windowLightNavigationBar` items they carried live in the base catalogue) — and the report lists a
+qualifier section only when one exists.
 
 At the commit this page was written:
 
 | Measure | Value |
 | --- | --- |
-| Base string names | 981 |
+| Base string names | 975 |
 | Of those, the shared Compose roster (`compose_*`) | 383 |
 | Language directories | 30 |
-| Base names a language names | 245 – 256 |
+| Base names a language names | 238 – 249 |
 | `compose_*` names every language names | 7 |
+
+Since `values-night/` was deleted (see the ninth-pass audit), the report prints
+"qualifier directories (overrides, not translations): none present" — there is no
+night overlay left to list. The per-locale base roster is 238 for `values-hu`, 249
+for `values-bg`, `values-fa`, `values-hi` and `values-sr`, and 241 everywhere else.
 
 ## The decision on the 383 `compose_*` names
 

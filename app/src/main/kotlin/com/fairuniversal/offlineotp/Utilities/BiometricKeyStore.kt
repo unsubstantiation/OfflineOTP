@@ -125,7 +125,9 @@ object BiometricKeyStore {
         // The one sentence here that a shared catalogue also states, so it is that value; the
         // resource below it stays the translated face, and a guard asserts the two still agree.
         val enableQuestion: String = VaultSentences.operations.enableQuickUnlockDetail
-        const val wrongPassword = "That password does not open this vault."
+        // The one unlock-failure sentence; the shared catalogue owns it, the resource below stays
+        // the translated face, and a guard asserts the three still agree.
+        val wrongPassword: String = VaultSentences.controller.authenticationFailed
         const val saveFailed = "This device could not keep the unlock key. Try again."
         const val unavailable = "This device cannot use biometric unlock."
         const val notEnrolled = "Set up fingerprint or face unlock on this device first."

@@ -100,23 +100,17 @@ public enum BiometricKeyError: Error, Equatable {
 /// The sentences the quick unlock uses, in one place so a test can pin them and so the same words are
 /// used on the lock screen and in the settings sheet.
 ///
-/// There is no Android or desktop wording to copy here — neither client has a biometric unlock — so
-/// these are ours, and they follow the other clients' voice: short, and never explaining what the
-/// system refused.
+/// Android owns translated faces of these sentences (`strings_settings.xml` / `strings_auth.xml`,
+/// with the `BiometricKeyStore.kt` constants as fallbacks); iOS has no string table, so these are
+/// ours — they follow the other clients' voice: short, and never explaining what the system refused.
+/// The unlock-failure sentence is the shared catalogue's, read from it rather than typed again.
 public enum BiometricWording {
     public static let reason = "Unlock your OfflineOTP vault."
-    public static let cancel = "Use password"
-    public static let use = "Use"
-    public static let switchTitle = "Unlock with Face ID"
-    public static let switchDetail =
-        "Unlock this vault with Face ID instead of typing the password. The vault stays encrypted "
-        + "with the password: Face ID only releases a key this device keeps, and the password still "
-        + "works. A second account on this device cannot use it."
-    public static let enableQuestion = VaultSentences.shared.operationStrings().enableQuickUnlockDetail
-    public static let wrongPassword = "That password does not open this vault."
+    /** The one unlock-failure sentence; the shared catalogue owns it (finding 2, tenth pass). */
+    public static let wrongPassword = VaultSentences.shared.controllerStrings().authenticationFailed
     public static let saveFailed = "This device could not keep the unlock key. Try again."
     public static let unavailable = "This device cannot use biometric unlock."
-    public static let notEnrolled = "Set up Face ID on this device first."
+    public static let notEnrolled = "Set up biometric unlock on this device first."
     public static let cancelled = "Biometric unlock was cancelled. Enter your password."
     public static let lockedOut = "Too many attempts. Enter your password to unlock."
     public static let stale =

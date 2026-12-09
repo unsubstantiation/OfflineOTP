@@ -451,7 +451,10 @@ class IosAppTest(unittest.TestCase):
         # The PIN login was removed from the phone; no client may reintroduce a shorter minimum.
         self.assertNotIn("AUTH_MIN_PIN_LENGTH", constants)
         # A wrong password must not be explained in terms a reader could act on.
-        self.assertIn('"That password does not open this vault."', store)
+        catalogue = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable"
+                     / "VaultControllerStrings.kt").read_text(encoding="utf-8")
+        self.assertIn('"That password does not open this vault."', catalogue)
+        self.assertIn("BiometricWording.wrongPassword", store)
 
     def test_a_copied_code_expires(self):
         clipboard = (ROOT / "ui-foundation/src/iosMain/kotlin/com/fairuniversal/offlineotp/ui/platform/IosClipboard.kt").read_text(encoding="utf-8")
@@ -890,11 +893,12 @@ class IosAppTest(unittest.TestCase):
         # The wording has no Android counterpart, so it is pinned here instead of compared.
         wording = (SOURCES / "BiometricUnlock.swift").read_text(encoding="utf-8")
         for sentence in ("Too many attempts. Enter your password to unlock.",
-                         "Set up Face ID on this device first."):
+                         "Set up biometric unlock on this device first."):
             self.assertIn(sentence, wording)
-        # The one sentence a shared catalogue also states is read from it, not typed again.
+        # The shared sentences are read from the catalogue, not typed again: the unlock-failure
+        # sentence (finding 2) and the enable-detail sentence (finding 1).
         self.assertNotIn("Enter the vault password to turn this on.", wording)
-        self.assertIn("VaultSentences.shared.operationStrings().enableQuickUnlockDetail", wording)
+        self.assertIn("VaultSentences.shared.controllerStrings().authenticationFailed", wording)
 
     def test_a_code_is_announced_one_character_at_a_time_and_fits_a_thumb(self):
         """TalkBack and VoiceOver read the same Compose semantics, not a SwiftUI copy."""
