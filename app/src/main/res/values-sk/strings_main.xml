@@ -2,7 +2,6 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <!-- Buttons -->
     <string name="button_cancel">Zrušiť</string>
-    <string name="button_enter_details">Zadať detaily</string>
     <string name="button_scan_qr">Načítať QR kód</string>
     <string name="button_save">Uložiť</string>
     <string name="button_new_tag">Nový štítok</string>
@@ -13,8 +12,6 @@
     <!-- Custom formatting -->
     <string name="format_custom_period">%d s</string>
     <!-- Hints -->
-    <string name="hint_label">Popis</string>
-    <string name="hint_secret">Tajný kľúč</string>
     <!-- Labels -->
     <string name="label_hidden">Skryté</string>
     <string name="label_type">Typ</string>
@@ -37,8 +34,6 @@
     <string name="menu_main_settings">Nastavenia</string>
     <string name="menu_main_sort">Zoradiť</string>
     <string name="menu_sort_none">Nezoradiť</string>
-    <string name="menu_sort_issuer">Vydavateľ</string>
-    <string name="menu_sort_label">Popis</string>
     <string name="menu_sort_last_used">Naposledy použité</string>
     <string name="menu_sort_most_used">Najpoužívanejšie</string>
     <string name="menu_popup_edit">Upraviť</string>
@@ -70,7 +65,6 @@
     <string name="error_invalid_secret">Neplatný tajný kľúč</string>
     <!-- Dialogs -->
     <string name="dialog_title_auth">Overiť</string>
-    <string name="dialog_title_manual_entry">Zadať detaily</string>
     <string name="dialog_title_remove">Odstrániť</string>
     <string name="dialog_title_counter">Počítadlo</string>
     <string name="dialog_title_used_tokens">Využitie tokenov</string>

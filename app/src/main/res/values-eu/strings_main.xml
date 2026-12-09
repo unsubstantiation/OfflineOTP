@@ -2,7 +2,6 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <!-- Buttons -->
     <string name="button_cancel">Ezeztatu</string>
-    <string name="button_enter_details">Xehetasunak idatzi</string>
     <string name="button_scan_qr">QR kodea eskaneatu</string>
     <string name="button_save">Gorde</string>
     <string name="button_new_tag">Etiketa berria</string>
@@ -13,8 +12,6 @@
     <!-- Custom formatting -->
     <string name="format_custom_period">%d s</string>
     <!-- Hints -->
-    <string name="hint_label">Etiketa</string>
-    <string name="hint_secret">Sekretua</string>
     <!-- Labels -->
     <string name="label_hidden">Ezkutua</string>
     <string name="label_type">Mota</string>
@@ -37,8 +34,6 @@
     <string name="menu_main_settings">Ezarpenak</string>
     <string name="menu_main_sort">Ordenatu</string>
     <string name="menu_sort_none">Ordenatu gabe</string>
-    <string name="menu_sort_issuer">Jaulkitzailea</string>
-    <string name="menu_sort_label">Etiketa</string>
     <string name="menu_sort_last_used">Azken erabiltze-data</string>
     <string name="menu_sort_most_used">Gehien erabilia</string>
     <string name="menu_popup_edit">Editatu</string>
@@ -70,7 +65,6 @@
     <string name="error_invalid_secret">Sekretua ez da zuzena</string>
     <!-- Dialogs -->
     <string name="dialog_title_auth">Autentifikatu</string>
-    <string name="dialog_title_manual_entry">Xehetasunak idatzi</string>
     <string name="dialog_title_remove">Ezabatu</string>
     <string name="dialog_title_counter">Kontagailua</string>
     <string name="dialog_title_used_tokens">Tokenen erabilera</string>

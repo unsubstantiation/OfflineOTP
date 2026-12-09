@@ -28,13 +28,18 @@ jobs:
           apt-get update -qq
           # binutils: jpackage's jlink step strips native libraries with objcopy, which is missing
           # from debian:bookworm-slim and otherwise fails the app-image build.
+          # python3: scripts/check_build_inputs.py runs on the runner image; debian:bookworm-slim
+          # does not ship it.
           DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
-            ca-certificates curl git unzip zip binutils libstdc++6 \
+            ca-certificates curl git unzip zip binutils libstdc++6 python3 \
             libfreetype6 libfontconfig1 libx11-6 libxext6 libxrender1 libxtst6 libxi6 libasound2 libpcsclite1 libgl1 libegl1 libxrandr2 \
             build-essential pkg-config
           rm -rf /var/lib/apt/lists/*
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Verify build inputs
+        run: python3 scripts/check_build_inputs.py
 
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:

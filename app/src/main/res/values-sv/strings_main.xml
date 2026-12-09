@@ -2,7 +2,6 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <!-- Buttons -->
     <string name="button_cancel">Avbryt</string>
-    <string name="button_enter_details">Ange detaljer</string>
     <string name="button_scan_qr">Skanna QR-kod</string>
     <string name="button_save">Spara</string>
     <string name="button_new_tag">Ny tagg</string>
@@ -13,8 +12,6 @@
     <!-- Custom formatting -->
     <string name="format_custom_period">%d s</string>
     <!-- Hints -->
-    <string name="hint_label">Etikett</string>
-    <string name="hint_secret">Hemlig</string>
     <!-- Labels -->
     <string name="label_hidden">Dold</string>
     <string name="label_type">Typ</string>
@@ -37,8 +34,6 @@
     <string name="menu_main_settings">Inställningar</string>
     <string name="menu_main_sort">Sortera</string>
     <string name="menu_sort_none">Osorterade</string>
-    <string name="menu_sort_issuer">Utfärdare</string>
-    <string name="menu_sort_label">Etikett</string>
     <string name="menu_sort_last_used">Senast använda</string>
     <string name="menu_sort_most_used">Mest använda</string>
     <string name="menu_popup_edit">Redigera</string>
@@ -70,7 +65,6 @@
     <string name="error_invalid_secret">Ogiltig hemlighet</string>
     <!-- Dialogs -->
     <string name="dialog_title_auth">Autentisera</string>
-    <string name="dialog_title_manual_entry">Ange detaljer</string>
     <string name="dialog_title_remove">Ta bort</string>
     <string name="dialog_title_counter">Räknare</string>
     <string name="dialog_title_used_tokens">Tokens användning</string>

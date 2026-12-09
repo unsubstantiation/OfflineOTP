@@ -174,6 +174,19 @@ class VaultController(private val vault: PasswordVault) {
         true
     } catch (_: Exception) { false }
 
+    /** The shared Compose theme's appearance (`system`, `light`, `dark`, `black`); unset keeps `system`. */
+    fun savedTheme(): String =
+        vault.preferences.getString(com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_THEME, "system")
+
+    fun trySaveTheme(value: String): Boolean {
+        val normalized = value.trim().lowercase()
+        if (normalized !in setOf("system", "light", "dark", "black")) return false
+        return try {
+            vault.preferences.putString(com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_THEME, normalized)
+            true
+        } catch (_: Exception) { false }
+    }
+
     fun savedTagFunctionality(): Constants.TagFunctionality =
         com.fairuniversal.offlineotp.Utilities.PreferenceTokens.parse(
             Constants.TagFunctionality.values(),

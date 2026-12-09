@@ -531,6 +531,26 @@ open class Settings(private val context: Context) {
         return theme
     }
 
+    /**
+     * The shared Compose theme's appearance for the same stored configuration [getTheme] reads.
+     * The two must agree, so the Compose screens paint what the window is painted.
+     */
+    open fun getComposeAppearance(): com.fairuniversal.offlineotp.ui.theme.ForestAppearance {
+        val themeMode = getString(R.string.settings_key_theme_mode, R.string.settings_default_theme_mode)
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && themeMode == "auto") {
+            val blackTheme = getBoolean(R.string.settings_key_theme_black_auto, false)
+            val systemDark = when (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) {
+                Configuration.UI_MODE_NIGHT_YES -> true
+                else -> false
+            }
+            return com.fairuniversal.offlineotp.ui.theme.forestAppearanceFor(themeMode, null, blackTheme, systemDark)
+        }
+
+        val themeName = getString(R.string.settings_key_theme, R.string.settings_default_theme)
+        return com.fairuniversal.offlineotp.ui.theme.forestAppearanceFrom(themeName)
+    }
+
     open fun getLabelSize(): Int {
         return getInt(R.string.settings_key_label_size, R.integer.settings_default_label_size)
     }

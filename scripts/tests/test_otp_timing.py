@@ -142,7 +142,7 @@ class OtpTimingTest(unittest.TestCase):
         swift = read(SWIFT_HOST)
         self.assertIn("OtpTiming.shared.periodMillis()", swift)
         self.assertIn("remainingMillis <= OtpTiming.shared.warningMillis()", swift)
-        self.assertIn("entry.period != OtpTiming.shared.periodSeconds()", swift)
+        self.assertIn("Int64(entry.period) != Int64(OtpTiming.shared.periodSeconds())", swift)
         self.assertIn("OtpTiming.shared.motpStepSeconds()", swift)
         self.assertIsNone(STEP_LITERAL.search(swift), "the iPhone host types a step again")
 

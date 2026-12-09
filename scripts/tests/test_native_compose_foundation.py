@@ -97,7 +97,9 @@ class NativeComposeFoundationTest(unittest.TestCase):
         self.assertIn('PortableRow("aboutLink:website"', (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultPreferenceSurfaces.kt').read_text())
         self.assertIn('PortableRow("aboutLink:issues"', (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultPreferenceSurfaces.kt').read_text())
         self.assertIn('AboutInfo.shared.url(id: parts[1])', ios)
-        self.assertIn('["http", "https"].contains(url.scheme ?? "")', ios)
+        # The iPhone's About-link gate is the catalog-derived predicate, not a typed scheme list.
+        self.assertIn('AboutLinkTrust.isKnownLink(parts[1])', ios)
+        self.assertIn('AboutLinkTrust.isKnownLink(url)', (ROOT / 'ios/App/Sources/ComposeUnlockHost.swift').read_text(encoding='utf-8'))
         native = (MODULE / 'src/iosMain/kotlin/com/fairuniversal/offlineotp/ui/vault/AboutViewController.kt').read_text()
         self.assertIn('if (active) AboutDialog(', native)
         self.assertIn('active && actions.openLink(url)', native)
@@ -107,7 +109,9 @@ class NativeComposeFoundationTest(unittest.TestCase):
         unlock_swift = (ROOT / 'ios/App/Sources/ComposeUnlockHost.swift').read_text()
         self.assertIn('AboutPresentation()', unlock_swift)
         self.assertIn('AboutComposeViewController(', unlock_swift)
-        self.assertIn('AboutInfo.shared.url(id:', unlock_swift)
+        # The iPhone's launcher refuses any URL the catalog didn't declare; the dialog's own ids are not re-typed here.
+        self.assertIn('AboutLinkTrust.isKnownLink(url)', unlock_swift)
+        self.assertNotIn('allowedIds', unlock_swift)
 
     def test_auto_lock_uses_one_dialog_and_contract_with_guarded_native_save(self):
         self.assertFalse((ROOT / 'ios/Sources/OfflineOTPKit/AutoLockOptions.swift').exists())
@@ -619,7 +623,7 @@ class NativeComposeFoundationTest(unittest.TestCase):
         self.assertIn('public static let tapSingleKey = "ui_tap_single"', ios_prefs)
         self.assertIn('public static let tapDoubleKey = "ui_tap_double"', ios_prefs)
 
-        self.assertIn('periodSeconds: Int32(entry.kind == .motp ? OtpTiming.shared.motpStepSeconds() : max(entry.period, 1))', host)
+        self.assertIn('periodSeconds: entry.kind == .motp ? Int32(OtpTiming.shared.motpStepSeconds()) : Int32(max(entry.period, 1)),', host)
         self.assertIn('labelSizeSp: Int32(store.labelSizeSp)', host)
         self.assertIn('highlightExpiringTokens: store.highlightToken', host)
         self.assertIn('tapSingleName: store.tapSingle', host)
@@ -706,7 +710,9 @@ class NativeComposeFoundationTest(unittest.TestCase):
         about_dialog = (COMMON / 'com/fairuniversal/offlineotp/ui/vault/AboutDialog.kt').read_text(encoding='utf-8')
         self.assertIn('SharedVaultTab(label = strings.aboutTab', about_dialog)
         self.assertIn('SharedVaultTab(label = strings.librariesTab', about_dialog)
-        self.assertIn('PortableLibraryCatalog.bundled', about_dialog)
+        # No default catalog exists any more: every host must pass its own build's list.
+        self.assertNotIn('PortableLibraryCatalog', about_dialog)
+        self.assertIn('libraries: List<PortableLibraryNotice>,', about_dialog)
 
     def test_ios_and_portable_foundation_support_website_password_creation_and_mode_switching(self):
         bridge = (MODULE / 'src/iosMain/kotlin/com/fairuniversal/offlineotp/ui/vault/PortableVaultViewController.kt').read_text(encoding='utf-8')

@@ -135,9 +135,12 @@ class IosAppTest(unittest.TestCase):
                                          ("hardwareSeedUSB", "seedUsb", "supportedUsb")]:
             self.assertIn(f'PortableRow("{action}", text.{word}, enabled = enabled && summary.{capability})',
                           hardware)
-        catalog = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortablePresentation.kt").read_text()
-        self.assertIn("Yubico YubiKit Swift 1.5.0", catalog)
-        self.assertIn("Apple SwiftLog 1.17.2", catalog)
+        # The iPhone's About list is generated into AboutLibraries.kt from shared/about/libraries.json,
+        # so it records exactly what this build links (YubiKit Swift pinned by commit, SwiftLog 1.17.2).
+        catalog = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/AboutLibraries.kt").read_text()
+        self.assertIn("Yubico YubiKit Swift (revision 03fe66d1)", catalog)
+        self.assertIn("Apple SwiftLog 1.17.2 (revision c7413d96)", catalog)
+        self.assertIn("ios/project.yml", (ROOT / "scripts/tests/test_about_libraries.py").read_text())
 
     def test_background_fences_queued_backup_restore_and_authentication_actions(self):
         host = app_sources()["ComposeVaultHost.swift"]

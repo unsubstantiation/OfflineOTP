@@ -7,7 +7,6 @@
 
     <!-- Buttons -->
     <string name="button_cancel">Cancel</string>
-    <string name="button_enter_details">Enter details</string>
     <string name="hint_secure_note">Secure note (1–200 characters); use Label as the title</string>
     <string name="label_ssh_public">Public key</string>
     <string name="hint_ssh_public">Public key (optional)</string>
@@ -37,8 +36,6 @@
     <string name="format_custom_period">%d s</string>
 
     <!-- Hints -->
-    <string name="hint_label">Label</string>
-    <string name="hint_secret">Secret</string>
 
     <!-- Labels -->
     <string name="label_clipboard_content" translatable="false">OTP Token</string>
@@ -73,8 +70,6 @@
     <string name="menu_main_sort">Sort</string>
 
     <string name="menu_sort_none">Unsorted</string>
-    <string name="menu_sort_issuer">Issuer</string>
-    <string name="menu_sort_label">Account</string>
     <string name="menu_sort_last_used">Last used</string>
     <string name="menu_sort_most_used">Most used</string>
 
@@ -132,7 +127,6 @@
 
     <!-- Dialogs -->
     <string name="dialog_title_auth">Authenticate</string>
-    <string name="dialog_title_manual_entry">Enter details</string>
     <string name="dialog_title_duplicate_issuer">Issuer already exists</string>
     <string name="dialog_msg_duplicate_issuer">An account for %1$s is already in your vault. Add another account from this issuer anyway?</string>
     <string name="hint_otp_uri">otpauth:// URI</string>

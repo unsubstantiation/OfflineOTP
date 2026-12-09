@@ -75,3 +75,20 @@ class SwiftBridgeCompileContractsTest(unittest.TestCase):
         self.assertIn("let cards: [PortableCard] = indices.compactMap { index -> PortableCard? in", host)
         self.assertIn("summary.copyCandidates = store.entries.enumerated().compactMap "
                       "{ index, entry -> PortableHardwareCandidate? in", host)
+
+    def test_kotlin_int_call_sites_do_not_mix_swift_int(self):
+        """Kotlin `Int` exports to Swift as `Int32`; Swift `Int` does not mix with it.
+
+        Build #213 reported "missing argument label 'from:' in call" at the card's countdown:
+        `periodSeconds: Int32(entry.kind == .motp ? OtpTiming.shared.motpStepSeconds() : max(entry.period, 1))`
+        — the ternary mixed Int32 (Kotlin `Int`) with Swift `Int` from `max(entry.period, 1)`, so no
+        `Int32(_:)` was applicable and the call fell back to `Int32(from:)`. The countdown comparison
+        had the same shape in `entry.period != OtpTiming.shared.periodSeconds()`. Widening both sides
+        of the comparison and narrowing each ternary branch keeps the mix explicit. This guard finds
+        the shapes the build rejected, not every possible mis-typed call.
+        """
+        host = (SOURCES / "ComposeVaultHost.swift").read_text(encoding="utf-8")
+        self.assertNotIn("entry.period != OtpTiming.shared.periodSeconds()", host)
+        self.assertIn("Int64(entry.period) != Int64(OtpTiming.shared.periodSeconds())", host)
+        self.assertNotIn("Int32(entry.kind == .motp ? OtpTiming.shared.motpStepSeconds()", host)
+        self.assertIn("periodSeconds: entry.kind == .motp ? Int32(OtpTiming.shared.motpStepSeconds()) : Int32(max(entry.period, 1)),", host)

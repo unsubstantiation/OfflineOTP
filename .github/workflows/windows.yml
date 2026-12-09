@@ -22,6 +22,10 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      - name: Verify build inputs
+        shell: pwsh
+        run: python scripts/check_build_inputs.py
+
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
@@ -49,12 +53,16 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force artifacts | Out-Null
           Compress-Archive -Path desktop-compose/build/release/OfflineOTP -DestinationPath artifacts/OfflineOTP-windows-x64.zip
+          $hash = (Get-FileHash -Algorithm SHA256 artifacts/OfflineOTP-windows-x64.zip).Hash.ToLower()
+          [System.IO.File]::WriteAllText("artifacts/SHA256SUMS.txt", "$hash  OfflineOTP-windows-x64.zip`n")
 
       - name: Upload Windows app bundle
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: OfflineOTP-windows-x64
           archive: false
-          path: artifacts/OfflineOTP-windows-x64.zip
+          path: |
+            artifacts/OfflineOTP-windows-x64.zip
+            artifacts/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 14

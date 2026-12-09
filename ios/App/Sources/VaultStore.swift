@@ -187,6 +187,7 @@ public final class VaultStore: ObservableObject {
     public static let selectedTagsSettingKey = "ui_selected_tags"
     public static let untaggedSelectedSettingKey = "ui_untagged_selected"
     public static let usedTokensShownSettingKey = "ui_used_tokens_shown"
+    public static let themeSettingKey = "ui_theme"
     static let biometricEnabled = "enabled"
     static let biometricDisabled = "disabled"
 
@@ -211,6 +212,7 @@ public final class VaultStore: ObservableObject {
     @Published public private(set) var backupAppendDateTime = true
     @Published public private(set) var tokenGroupSize = 3
     @Published public private(set) var usedTokensDialogShown = false
+    @Published public private(set) var theme = "system"
 
     private let vault: PasswordVault
     private let settings: PropertyListSettings
@@ -322,6 +324,8 @@ public final class VaultStore: ObservableObject {
         self.biometricUnlockEnabled =
             settings.string(VaultStore.biometricSettingKey) == VaultStore.biometricEnabled
         self.biometry = biometrics.availability()
+        self.theme = VaultStore.storedTheme(settings.string(VaultStore.themeSettingKey))
+        VaultStore.applySharedAppearance(self.theme)
     }
 
     // MARK: - Unlocking
@@ -669,7 +673,33 @@ public final class VaultStore: ObservableObject {
             settings.string(VaultStore.searchIncludesSettingKey))
         reconcileStoredTagSelection()
         usedTokensDialogShown = settings.string(VaultStore.usedTokensShownSettingKey) == "true"
+        // A preferences import may have replaced `ui_theme` underneath us; re-apply it.
+        theme = VaultStore.storedTheme(settings.string(VaultStore.themeSettingKey))
+        VaultStore.applySharedAppearance(theme)
         armInactivity()
+    }
+
+    /// Validates the stored appearance, falling back to `system` (follow the OS).
+    private static func storedTheme(_ raw: String?) -> String {
+        guard let candidate = raw?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased(),
+              ["system", "light", "dark", "black"].contains(candidate) else {
+            return "system"
+        }
+        return candidate
+    }
+
+    /// Maps the stored value onto the shared Compose theme. Compose for iOS implements
+    /// `isSystemInDarkTheme`, so `system` is meaningful here; the holder is common snapshot state,
+    /// so every mounted ForestTheme follows the selection.
+    private static func applySharedAppearance(_ theme: String) {
+        let appearance: ForestAppearance
+        switch theme {
+        case "light": appearance = .light
+        case "dark": appearance = .dark
+        case "black": appearance = .black
+        default: appearance = .system
+        }
+        ForestThemeState.shared.select(appearance: appearance)
     }
 
     private static func storedCardLayout(_ raw: String?) -> String {

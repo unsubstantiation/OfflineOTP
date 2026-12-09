@@ -510,8 +510,14 @@ class PortablePresentationTest {
             listOf("PIN", "COUNTER", "DELETE"),
             com.fairuniversal.offlineotp.ui.portable.PortableEntryDialogKind.values().map { it.name }
         )
-        val libs = com.fairuniversal.offlineotp.ui.portable.PortableLibraryCatalog.bundled
-        assertTrue(libs.size >= 6)
+        // The per-build catalogs live in ui-foundation (AboutLibraries); notice objects stay valid here.
+        val libs = listOf(
+            com.fairuniversal.offlineotp.ui.portable.PortableLibraryNotice(
+                name = "Kotlin Standard Library",
+                license = "Apache License 2.0",
+                scope = "Desktop"
+            )
+        )
         assertTrue(libs.all { it.name.isNotBlank() && it.license.isNotBlank() })
     }
 }

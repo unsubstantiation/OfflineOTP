@@ -2,7 +2,6 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <!-- Buttons -->
     <string name="button_cancel">Mégse</string>
-    <string name="button_enter_details">Adja meg a részleteket</string>
     <string name="button_scan_qr">QR-kód beolvasása</string>
     <string name="button_save">Mentés</string>
     <string name="button_new_tag">Új címke</string>
@@ -13,8 +12,6 @@
     <!-- Custom formatting -->
     <string name="format_custom_period">%d másodperc</string>
     <!-- Hints -->
-    <string name="hint_label">Címke</string>
-    <string name="hint_secret">Titok</string>
     <!-- Labels -->
     <string name="label_hidden">Rejtett</string>
     <string name="label_type">Típus</string>
@@ -37,8 +34,6 @@
     <string name="menu_main_settings">Beállítások</string>
     <string name="menu_main_sort">Rendezés</string>
     <string name="menu_sort_none">Rendezetlen</string>
-    <string name="menu_sort_issuer">Kibocsátó</string>
-    <string name="menu_sort_label">Cím</string>
     <string name="menu_sort_last_used">Utoljára használt</string>
     <string name="menu_sort_most_used">Legtöbbet használt</string>
     <string name="menu_popup_edit">Szerkesztés</string>
@@ -70,7 +65,6 @@
     <string name="error_invalid_secret">Érvénytelen titok</string>
     <!-- Dialogs -->
     <string name="dialog_title_auth">Hitelesítés</string>
-    <string name="dialog_title_manual_entry">Adja meg a részleteket</string>
     <string name="dialog_title_remove">Eltávolítás</string>
     <string name="dialog_title_counter">Számláló</string>
     <string name="dialog_title_used_tokens">Tokenhasználat</string>

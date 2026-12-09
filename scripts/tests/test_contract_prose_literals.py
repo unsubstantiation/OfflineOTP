@@ -53,17 +53,6 @@ JUSTIFIED = {
             1, "a debug `toString` diagnostic; no host renders it"),
         "PortableVaultState(tabs=${tabs.size}, cards=${cards.size}, hasQuery=${query.isNotEmpty()})": (
             1, "a debug `toString` diagnostic; no host renders it"),
-        "Kotlin Standard Library & kotlinx-coroutines": (1, "a dependency name in the About library table"),
-        "JetBrains Compose Multiplatform & AndroidX Compose": (1, "a dependency name in the About library table"),
-        "ZXing (Zebra Crossing)": (1, "a dependency name in the About library table"),
-        "Yubico YubiKit Swift 1.5.0": (1, "a dependency name in the About library table"),
-        "Apple SwiftLog 1.17.2": (1, "a dependency name in the About library table"),
-        "Apache License 2.0": (6, "a licence name; every host prints the licences as published"),
-        "Android, Desktop, iOS": (2, "a platform list, the same in every language"),
-        "Android, Desktop, iOS (QR matrix encoding & decoding)": (1, "a platform list with the component's scope"),
-        "Android, Desktop (OATH & FIDO2 hardware keys)": (1, "a platform list with the component's scope"),
-        "iOS (native NFC / USB-C OATH and WebAuthn PRF)": (1, "a platform list with the component's scope"),
-        "iOS (YubiKit logging interface; SDK log output disabled)": (1, "a platform list with the component's scope"),
     },
     "VaultCountLabel.kt": {
         # The vault's count sentence. It holds no English word: two numbers and the noun the host

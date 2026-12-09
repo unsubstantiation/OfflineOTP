@@ -487,8 +487,8 @@ class VaultWordingParityTest(unittest.TestCase):
         labels = kotlin_label_map("sortTitle")
         expected = {
             "UNSORTED": strings["menu_sort_none"],
-            "ISSUER": strings["menu_sort_issuer"],
-            "LABEL": strings["menu_sort_label"],
+            "ISSUER": strings["label_issuer"],
+            "LABEL": strings["label_label"],
             "LAST_USED": strings["menu_sort_last_used"],
             "MOST_USED": strings["menu_sort_most_used"],
         }

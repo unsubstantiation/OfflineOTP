@@ -22,6 +22,36 @@
     "colorPrimaryVariant": "FF2E7D32",
     "forest_earth_muted": "FF8D7B68"
   },
+  "lightTokens": {
+    "background": "FFE9F1EA",
+    "backgroundDeep": "FFD5E3D9",
+    "surface": "FFFFFFFF",
+    "surfaceElevated": "FFEDF4EE",
+    "surfaceVariant": "FFDFEBE3",
+    "appBar": "FFE0ECE4",
+    "primary": "FF2E7D32",
+    "accent": "FF1B5E20",
+    "textPrimary": "FF15241B",
+    "textSecondary": "FF3E5747",
+    "textHint": "FF5E7767",
+    "onPrimary": "FFFFFFFF",
+    "divider": "FFBBD2C4",
+    "warning": "FFB3261E",
+    "otpAmber": "FF8F6A0B",
+    "otpAmberMuted": "FFE3C87A",
+    "thumbnailBackground": "FFC8D8CC",
+    "scrim": "66424F45",
+    "selection": "332E7D32",
+    "colorPrimaryVariant": "FF1B5E20",
+    "forest_earth_muted": "FF6F6156"
+  },
+  "blackTokens": {
+    "background": "FF000000",
+    "backgroundDeep": "FF000000",
+    "surface": "FF0B100C",
+    "surfaceElevated": "FF131C16",
+    "surfaceVariant": "FF18241C"
+  },
   "androidResources": {
     "colorPrimary": "primary",
     "colorPrimaryDark": "appBar",

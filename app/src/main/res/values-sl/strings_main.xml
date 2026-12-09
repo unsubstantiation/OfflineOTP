@@ -2,7 +2,6 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <!-- Buttons -->
     <string name="button_cancel">Prekliči</string>
-    <string name="button_enter_details">Vnesite podatke</string>
     <string name="button_scan_qr">Skeniraj QR kodo</string>
     <string name="button_save">Shrani</string>
     <string name="button_new_tag">Nova oznaka</string>
@@ -13,8 +12,6 @@
     <!-- Custom formatting -->
     <string name="format_custom_period">%d s</string>
     <!-- Hints -->
-    <string name="hint_label">Oznaka</string>
-    <string name="hint_secret">Skrivni ključ</string>
     <!-- Labels -->
     <string name="label_hidden">Skrit</string>
     <string name="label_type">Vrsta</string>
@@ -37,8 +34,6 @@
     <string name="menu_main_settings">Nastavitve</string>
     <string name="menu_main_sort">Razvrsti</string>
     <string name="menu_sort_none">Nesortirano</string>
-    <string name="menu_sort_issuer">Issuer</string>
-    <string name="menu_sort_label">Oznaka</string>
     <string name="menu_sort_last_used">Nazadnje uporabljeno</string>
     <string name="menu_sort_most_used">Most used</string>
     <string name="menu_popup_edit">Edit</string>
@@ -70,7 +65,6 @@
     <string name="error_invalid_secret">Invalid secret</string>
     <!-- Dialogs -->
     <string name="dialog_title_auth">Preveri identiteto</string>
-    <string name="dialog_title_manual_entry">Vnesite podatke</string>
     <string name="dialog_title_remove">Odstrani</string>
     <string name="dialog_title_counter">Števec</string>
     <string name="dialog_title_used_tokens">Tokens usage</string>

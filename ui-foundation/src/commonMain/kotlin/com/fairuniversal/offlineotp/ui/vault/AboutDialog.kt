@@ -20,7 +20,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.fairuniversal.offlineotp.ui.portable.PortableLibraryCatalog
 import com.fairuniversal.offlineotp.ui.portable.PortableLibraryNotice
 import com.fairuniversal.offlineotp.ui.theme.ForestPalette
 import com.fairuniversal.offlineotp.ui.theme.ForestType
@@ -63,7 +62,7 @@ object AboutMetrics {
 fun AboutContent(
     version: String,
     onOpenLink: (String) -> Boolean,
-    libraries: List<PortableLibraryNotice> = PortableLibraryCatalog.bundled,
+    libraries: List<PortableLibraryNotice>,
     extraLinks: List<AboutLink> = emptyList(),
     onVersionTap: (() -> Unit)? = null,
     strings: AboutStrings = AboutStrings(),
@@ -155,7 +154,7 @@ fun AboutDialog(
     version: String,
     onDismiss: () -> Unit,
     onOpenLink: (String) -> Boolean,
-    libraries: List<PortableLibraryNotice> = PortableLibraryCatalog.bundled,
+    libraries: List<PortableLibraryNotice>,
     strings: AboutStrings = AboutStrings()
 ) {
     SharedDialogFrame(
@@ -177,7 +176,7 @@ fun AboutDialog(
 fun SharedAboutScreen(
     version: String,
     onOpenLink: (String) -> Boolean,
-    libraries: List<PortableLibraryNotice> = PortableLibraryCatalog.bundled,
+    libraries: List<PortableLibraryNotice>,
     extraLinks: List<AboutLink> = emptyList(),
     onVersionTap: (() -> Unit)? = null,
     onBack: (() -> Unit)? = null,

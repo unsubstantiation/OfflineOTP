@@ -3754,6 +3754,7 @@ fun main() {
             "preferenceStore()Landroid/content/SharedPreferences;",
             "getAllTagsToggle()Z",
             "getAndroidBackupServiceEnabled()Z",
+            "getComposeAppearance()Lcom/fairuniversal/offlineotp/ui/theme/ForestAppearance;",
             "getAuthCredentials()Ljava/lang/String;",
             "getAuthInactivity()Z",
             "getAuthInactivityDelay()I",
@@ -8017,8 +8018,8 @@ fun main() {
                 { "onVaultLocked did not clear migrationCollector and awaitingMigrationQr" })
 
             // Verify PortableTapMode, reveal-timeout normalization, and 24-key desktop preferences catalog parity.
-            expect(PreferencesExport.desktopCatalog.size == 24,
-                { "expected 24 desktop preferences keys, got ${PreferencesExport.desktopCatalog.size}" })
+            expect(PreferencesExport.desktopCatalog.size == 25,
+                { "expected 25 desktop preferences keys (24 + ui_theme for the shared appearance), got ${PreferencesExport.desktopCatalog.size}" })
             expect(PreferencesExport.setting(PreferencesExport.UI_MINIMIZE_ON_COPY, PreferencesExport.PLATFORM_DESKTOP) != null &&
                 PreferencesExport.setting(PreferencesExport.UI_SELECTED_TAGS, PreferencesExport.PLATFORM_DESKTOP) != null &&
                 PreferencesExport.setting(PreferencesExport.UI_UNTAGGED_SELECTED, PreferencesExport.PLATFORM_DESKTOP) != null,

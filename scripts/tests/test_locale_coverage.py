@@ -40,14 +40,17 @@ TRANSLATED_COMPOSE = {
 }
 
 # The floor each language directory already clears. A translation may gain names; losing one is a
-# regression this test refuses.
+# regression this test refuses. The floors dropped by six in the fifth-pass fix: `menu_sort_issuer`,
+# `menu_sort_label`, `hint_label`, `hint_secret`, `dialog_title_manual_entry` and
+# `button_enter_details` were the same word as an existing key in every locale, so the duplicates were
+# merged into `label_issuer`, `label_label` and `shortcut_name_enter_details` and the copies deleted.
 FLOORS = {
-    "values-ar": 248, "values-ast": 248, "values-bg": 256, "values-ca": 248, "values-cs": 248,
-    "values-de": 248, "values-el": 248, "values-es": 248, "values-eu": 248, "values-fa": 256,
-    "values-fr": 248, "values-gl": 248, "values-hi": 256, "values-hu": 245, "values-in": 248,
-    "values-it": 248, "values-iw": 248, "values-ja": 248, "values-nl": 248, "values-pl": 248,
-    "values-pt-rBR": 248, "values-ru": 248, "values-sk": 248, "values-sl": 248, "values-sr": 256,
-    "values-sv": 248, "values-tr": 248, "values-uk": 248, "values-zh-rCN": 248, "values-zh-rTW": 248,
+    "values-ar": 242, "values-ast": 242, "values-bg": 250, "values-ca": 242, "values-cs": 242,
+    "values-de": 242, "values-el": 242, "values-es": 242, "values-eu": 242, "values-fa": 250,
+    "values-fr": 242, "values-gl": 242, "values-hi": 250, "values-hu": 239, "values-in": 242,
+    "values-it": 242, "values-iw": 242, "values-ja": 242, "values-nl": 242, "values-pl": 242,
+    "values-pt-rBR": 242, "values-ru": 242, "values-sk": 242, "values-sl": 242, "values-sr": 250,
+    "values-sv": 242, "values-tr": 242, "values-uk": 242, "values-zh-rCN": 242, "values-zh-rTW": 242,
 }
 
 

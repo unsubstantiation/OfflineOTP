@@ -1,0 +1,52 @@
+{
+  "comment": "What each shipping build links, generated from the build files. Android reads AboutLibraries from its own build (R.raw.aboutlibraries) and carries no list here. The generator emits AboutLibraries.kt (both lists); scripts/tests/test_about_libraries.py fails when a version here drifts from the build files.",
+  "desktop": [
+    {
+      "name": "Kotlin Standard Library 2.4.21 & kotlinx-coroutines 1.11.0",
+      "license": "Apache License 2.0",
+      "scope": "Desktop — runtime and the shared vault engine"
+    },
+    {
+      "name": "JetBrains Compose Multiplatform 1.12.2 (compose-compiler 2.4.21)",
+      "license": "Apache License 2.0",
+      "scope": "Desktop — Compose surfaces (shared forest theme included)"
+    },
+    {
+      "name": "Yubico YubiKit 3.3.0 (core, oath, fido, desktop PC/SC)",
+      "license": "Apache License 2.0",
+      "scope": "Desktop — hardware security keys via PC/SC (HID excluded)"
+    },
+    {
+      "name": "ZXing (Zebra Crossing) 3.5.4",
+      "license": "Apache License 2.0",
+      "scope": "Desktop — QR image-file import"
+    },
+    {
+      "name": "org.json 20260814",
+      "license": "JSON License",
+      "scope": "Desktop — vault JSON documents (api dependency of :core)"
+    }
+  ],
+  "ios": [
+    {
+      "name": "Kotlin/Native Standard Library 2.4.21 & kotlinx-coroutines 1.11.0",
+      "license": "Apache License 2.0",
+      "scope": "iOS — the shared vault engine (XCFramework)"
+    },
+    {
+      "name": "JetBrains Compose Multiplatform 1.12.2 (Kotlin/Native)",
+      "license": "Apache License 2.0",
+      "scope": "iOS — Compose surfaces (OfflineOTPPresentation XCFramework)"
+    },
+    {
+      "name": "Yubico YubiKit Swift (revision 03fe66d1)",
+      "license": "Apache License 2.0",
+      "scope": "iOS — OATH and WebAuthn PRF hardware keys (NFC / USB-C)"
+    },
+    {
+      "name": "Apple SwiftLog 1.17.2 (revision c7413d96)",
+      "license": "Apache License 2.0",
+      "scope": "iOS — YubiKit's logging interface; SDK log output disabled"
+    }
+  ]
+}

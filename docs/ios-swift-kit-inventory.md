@@ -16,6 +16,7 @@ format code that is deliberately kept as a compatibility oracle for the standalo
 | File | What it is now | Used by | Shared owner it mirrors |
 | --- | --- | --- | --- |
 | `BackupRestore.swift` | Swift `BackupFileNames`, `BackupWording`, `VaultRestoreMerge`/`RestorePlan` | app, app tests, kit tests | `BackupFileNames` (`:core`), `VaultRestoreMerge` (`:core`), `BackupWording` (`:ui-model`) |
+| `AboutLinkTrust.swift` | Generated About-link allowlist; the iPhone's launcher gate | app | `AboutLinkTrust.kt` (generated into `:ui-foundation` by `scripts/generate-about.py`) |
 | `Base32.swift` | RFC 4648 implementation | app tests, kit tests | Base32 in `:core` (Commons Codec); oracle only |
 | `BoundedFileReader.swift` | Byte-limit reader | kit tests | `BoundedInputReader` (`:core`) |
 | `EmailCredentials.swift` | Transitional EMAIL field models | app, app tests, kit | `EmailEntryInput`/`EmailEditInput`/`EmailSettingsInput` (`:core`) |
