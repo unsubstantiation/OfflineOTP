@@ -397,7 +397,7 @@ final class VaultStoreTests: XCTestCase {
         XCTAssertTrue(destination.restoreNewVault(encrypted: exported.data,
             backupPassword: "backup password", newPassword: "new vault password",
             confirmation: "new vault password"))
-        XCTAssertEqual(destination.entries.map(\\.label).sorted(), ["alice", "bob"])
+        XCTAssertEqual(destination.entries.map(\.label).sorted(), ["alice", "bob"])
         XCTAssertTrue(destination.isUnlocked)
         let reopened = VaultStore(directory: elsewhere)
         reopened.unlock(password: "new vault password")
