@@ -33,7 +33,4 @@
         jeśli nie chcesz wprowadzać go za każdym razem podczas tworzenia kopii zapasowej.</string>
     <string name="backup_button_backup">Utwórz kopię zapasową</string>
     <string name="backup_button_restore">Przywróć kopię zapasową</string>
-    <string-array name="backup_list_type_names">
-        <item>Zaszyfrowane</item>
-    </string-array>
 </resources>

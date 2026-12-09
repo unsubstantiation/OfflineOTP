@@ -114,12 +114,19 @@ class SharedThemeConsistencyTest(unittest.TestCase):
         theme = source("ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/theme/ForestTheme.kt")
         for name in catalogue:
             self.assertIn(f"ForestTypeScale.{name}.sp", theme)
+        # Android textAppearance styles consume only these five; the other five `typeSp` names have no Android `@dimen/` consumer.
+        android_names = {"title", "navAction", "body", "subtitle", "label"}
         dimens = {node.attrib["name"]: (node.text or "").strip()
                   for node in ET.parse(ROOT / "app/src/main/res/values/forest_type.xml").getroot()}
-        self.assertEqual(len(catalogue), len(dimens))
+        expected = {f"forest_text_{re.sub(r'(?<!^)(?=[A-Z])', '_', name).lower()}" for name in android_names}
+        self.assertEqual(expected, set(dimens))
         for name, value in catalogue.items():
             snake = re.sub(r"(?<!^)(?=[A-Z])", "_", name).lower()
-            self.assertEqual(f"{value}sp", dimens[f"forest_text_{snake}"])
+            key = f"forest_text_{snake}"
+            if name in android_names:
+                self.assertEqual(f"{value}sp", dimens[key])
+            else:
+                self.assertNotIn(key, dimens)
         # A native text appearance names the scale rather than repeating a number.
         styles = source("app/src/main/res/values/styles.xml")
         appearances = re.findall(

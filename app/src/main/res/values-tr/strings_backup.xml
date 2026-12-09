@@ -38,7 +38,4 @@ olursa gözükmekte</string>
         uygulama ayarlarından varsayılan bir parola tanımlayabilirsiniz.</string>
     <string name="backup_button_backup">Yedek oluştur</string>
     <string name="backup_button_restore">Yedeği geri yükle</string>
-    <string-array name="backup_list_type_names">
-        <item>Şifrelenmiş</item>
-    </string-array>
 </resources>

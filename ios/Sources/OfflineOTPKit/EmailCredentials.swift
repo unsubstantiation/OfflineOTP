@@ -158,10 +158,6 @@ public struct AddedEmailIdentityInput: Equatable, CustomStringConvertible {
         self.password = password
     }
 
-    public func withoutSecret() -> AddedEmailIdentityInput {
-        AddedEmailIdentityInput(identity: identity, connection: connection, password: "")
-    }
-
     public var description: String { "AddedEmailIdentityInput(redacted)" }
 
 }

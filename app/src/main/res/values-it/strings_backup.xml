@@ -38,7 +38,4 @@
         non vuoi doverla inserire ogni volta che crei un backup.</string>
     <string name="backup_button_backup">Crea backup</string>
     <string name="backup_button_restore">Ripristina backup</string>
-    <string-array name="backup_list_type_names">
-        <item>Crittografato</item>
-    </string-array>
 </resources>

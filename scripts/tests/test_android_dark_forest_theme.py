@@ -45,6 +45,8 @@ def palette():
 
 
 def color(name):
+    if re.fullmatch(r"#[0-9a-fA-F]{6}", name):
+        return tuple(int(name[index:index + 2], 16) / 255 for index in (1, 3, 5))
     colors = palette()
     seen = set()
     while name.startswith("@color/"):
@@ -144,7 +146,8 @@ class AndroidDarkForestThemeTest(unittest.TestCase):
             self.assertEqual("false", items[0].get(ANDROID + "state_enabled"))
             self.assertEqual("@color/forest_text_hint", items[0].get(ANDROID + "color"))
             self.assertEqual("@color/" + enabled, items[1].get(ANDROID + "color"))
-        for background in ("forest_background", "forest_surface", "forest_surface_elevated", "forest_surface_variant"):
+        # #263F30 is `surfaceVariant` itself; the forest_surface_variant Android alias restated it and is gone.
+        for background in ("forest_background", "forest_surface", "forest_surface_elevated", "#263F30"):
             for foreground in ("forest_text_primary", "forest_text_secondary", "forest_text_hint",
                                "colorAccent", "warning_red", "expiring_red_dark"):
                 with self.subTest(foreground=foreground, background=background):

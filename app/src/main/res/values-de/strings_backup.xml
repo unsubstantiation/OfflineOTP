@@ -29,7 +29,4 @@
     <string name="backup_label_crypt">Die Sicherung wird verschlüsselt mit einem selbst erstellten Passwort mit AES 256-bit Verschlüsselung. Sie können einen Standard Passwort einstellen wenn sie nicht möchten, denn jedes mal einzugeben bei der Sicherung.</string>
     <string name="backup_button_backup">Sicherung erstellen</string>
     <string name="backup_button_restore">Sicherung wiederherstellen</string>
-    <string-array name="backup_list_type_names">
-        <item>Verschlüsselt</item>
-    </string-array>
 </resources>

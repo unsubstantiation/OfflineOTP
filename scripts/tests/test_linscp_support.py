@@ -75,7 +75,9 @@ class LinScpSupportTest(unittest.TestCase):
             self.assertNotIn(forbidden, service)
         store = (IOS / "App/Sources/VaultStore.swift").read_text()
         self.assertIn("SharedLinScp.export(chosen, password: plainText ? nil : password)", store)
-        self.assertIn("SharedLinScp.importData(", store)
+        # The unreferenced LinSCP file-import entry is gone; the live flows are the Compose-host selection import/export and the store's `linScpOpen:` hook.
+        host = (IOS / "App/Sources/ComposeVaultHost.swift").read_text()
+        self.assertIn("SharedLinScp.importData(", host)
         self.assertEqual(4, store.count("linScpOpen: SharedLinScp.openDocument"))
         boundary = (IOS / "Sources/OfflineOTPKit/InterchangeAdapter.swift").read_text()
         self.assertNotIn("func linScp(", boundary)

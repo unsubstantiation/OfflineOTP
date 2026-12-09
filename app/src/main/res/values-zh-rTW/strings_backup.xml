@@ -30,7 +30,4 @@
     <string name="backup_label_crypt">備份將使用AES 256以及自定義密碼加密儲存。 如果您不想在每次創建備份時都輸入密碼，則可以在設置中設定預設密碼。</string>
     <string name="backup_button_backup">建立備份</string>
     <string name="backup_button_restore">還原備份</string>
-    <string-array name="backup_list_type_names">
-        <item>加密</item>
-    </string-array>
 </resources>

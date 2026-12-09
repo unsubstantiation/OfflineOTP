@@ -24,6 +24,8 @@ def palette():
 
 
 def color(value):
+    if re.fullmatch(r"#[0-9a-fA-F]{6}", value):
+        return value
     name = value.removeprefix("@color/")
     assert name in palette(), name
     return palette()[name]
@@ -91,8 +93,9 @@ class DesktopIssuerIconsTest(unittest.TestCase):
 class OtpAmberColorTest(unittest.TestCase):
     def test_amber_token_exists_and_is_readable_on_every_forest_surface(self):
         self.assertEqual("#FFC857", color("forest_otp_amber"))
+        # #263F30 is `surfaceVariant` itself; the forest_surface_variant Android alias restated it and is gone.
         for surface in ("forest_background", "forest_background_deep", "forest_surface",
-                        "forest_surface_elevated", "forest_surface_variant", "forest_appbar"):
+                        "forest_surface_elevated", "#263F30", "forest_appbar"):
             with self.subTest(surface=surface):
                 self.assertGreaterEqual(contrast("forest_otp_amber", surface), 4.5)
         # The warning color stays distinct from the resting token color.

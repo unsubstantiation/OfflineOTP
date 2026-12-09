@@ -33,7 +33,4 @@
         configurações se não quiser digitar todas as vezes que criar um backup.</string>
     <string name="backup_button_backup">Criar backup</string>
     <string name="backup_button_restore">Restaurar backup</string>
-    <string-array name="backup_list_type_names">
-        <item>Criptografado</item>
-    </string-array>
 </resources>

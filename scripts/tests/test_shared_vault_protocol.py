@@ -87,7 +87,7 @@ class SharedVaultProtocolTest(unittest.TestCase):
         for line in vault.splitlines():
             if any('VaultContainer.' + name + '(' in line for name in ['header']):
                 self.assertIn('protocolPolicy: protocolPolicy', line)
-            if any('VaultContainer.' + name + '(' in line for name in ['fromSettings', 'open', 'openWithKey', 'seal']):
+            if any('VaultContainer.' + name + '(' in line for name in ['open', 'openWithKey', 'seal']):
                 self.assertIn('crypto: crypto', line)
 
     def test_no_native_protocol_implementation_or_default_remains(self):

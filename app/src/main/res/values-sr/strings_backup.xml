@@ -40,7 +40,4 @@
 ако не желите да је унесете сваки пут када креирате резервну копију.</string>
     <string name="backup_button_backup">Направите резервну копију</string>
     <string name="backup_button_restore">Вратити из резервне копије</string>
-    <string-array name="backup_list_type_names">
-        <item>Шифровано</item>
-    </string-array>
 </resources>

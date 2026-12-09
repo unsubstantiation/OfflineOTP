@@ -16,7 +16,6 @@ package com.fairuniversal.offlineotp
 import android.app.AlertDialog
 import android.content.Context
 import android.widget.EditText
-import android.widget.ListView
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.test.core.app.ActivityScenario
@@ -160,13 +159,5 @@ class AndroidThemeDeviceTest {
             val cancel = requireNotNull(dialog.getButton(AlertDialog.BUTTON_NEGATIVE))
             ThemeDeviceTestSupport.assertTextReadable("$label cancel", cancel, ThemeDeviceTestSupport.surface(context))
         }
-    }
-
-    private fun assertListReadable(label: String, list: ListView, surface: Int) {
-        val adapter = requireNotNull(list.adapter)
-        assertTrue("$label is empty", adapter.getCount() > 0)
-        val row = adapter.getView(0, null, list)
-        val text = requireNotNull(ThemeDeviceTestSupport.firstText(row))
-        ThemeDeviceTestSupport.assertTextReadable("$label row", text, surface)
     }
 }

@@ -18,19 +18,6 @@ public enum VaultContainer {
     public static func header(_ data: Data, protocolPolicy: VaultProtocolAdapter) throws -> Header {
         Header(bytes: try protocolPolicy.vaultHeader(data))
     }
-    public static func fromSettings(_ settings: KeyValueSettings, crypto: VaultCrypto) throws -> Header {
-        var strings: [String: String] = [:]
-        var integers: [String: Int] = [:]
-        for key in [VaultSettingsKeys.authSalt, VaultSettingsKeys.authKdf] {
-            strings[key] = settings.string(key)
-        }
-        for key in [VaultSettingsKeys.authMemoryKiB, VaultSettingsKeys.authIterations, VaultSettingsKeys.authParallelism] {
-            integers[key] = settings.integer(key)
-        }
-        do { return Header(bytes: try crypto.headerFromSettings(strings: strings, integers: integers)) }
-        catch { throw VaultOpenError.corrupt }
-    }
-
     public static func open(crypto: VaultCrypto, password: String, data: Data) throws -> Data {
         try crypto.openContainerPassword(password: password, bytes: data)
     }

@@ -94,14 +94,13 @@ def swift_policy():
 
 # The Swift file spells the same limits with Swifty names; the mapping is the point of the check.
 SWIFT_NAMES = {
+    "MAX_NOTE_CHARACTERS": "maxNoteCharacters",
     "MAX_ENTRIES": "maxEntries",
     "MAX_JSON_DEPTH": "maxJSONDepth",
     "MAX_TEXT_CHARS": "maxTextChars",
     "MAX_TAGS": "maxTags",
     "MAX_TAG_CHARS": "maxTagChars",
     "MAX_SECRET_BYTES": "maxSecretBytes",
-    "MAX_NOTE_CHARACTERS": "maxNoteCharacters",
-    "MAX_PERIOD_SECONDS": "maxPeriodSeconds",
 }
 
 

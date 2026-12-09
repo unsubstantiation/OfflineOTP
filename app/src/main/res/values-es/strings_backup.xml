@@ -35,7 +35,4 @@
         no quiere tener que introducirla cada vez que cree una copia de seguridad.</string>
     <string name="backup_button_backup">Crear copia de seguridad</string>
     <string name="backup_button_restore">Restaurar copia de seguridad</string>
-    <string-array name="backup_list_type_names">
-        <item>Cifrado</item>
-    </string-array>
 </resources>
