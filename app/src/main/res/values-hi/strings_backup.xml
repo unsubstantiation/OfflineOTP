@@ -30,8 +30,4 @@
     <string name="backup_label_crypt">बैकअप को एईएस 256-बिट एन्क्रिप्शन का उपयोग करके कस्टम पासवर्ड के साथ एन्क्रिप्ट किया जाएगा। यदि आप बैकअप बनाते समय इसे हर बार दर्ज नहीं करना चाहते हैं तो आप सेटिंग्स में एक डिफ़ॉल्ट पासवर्ड सेट कर सकते हैं।</string>
     <string name="backup_button_backup">बैकअप बनाएँ</string>
     <string name="backup_button_restore">बैकअप बहाल करें</string>
-    <string-array name="backup_list_type_names">
-        <item>गोपित</item>
-        <item>ओपन-पीजीपी</item>
-    </string-array>
 </resources>

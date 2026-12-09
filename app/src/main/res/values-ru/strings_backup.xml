@@ -32,7 +32,4 @@
     <string name="backup_label_crypt">Резервная копия будет храниться зашифрованной алгоритмом AES 256 бит с использованием указанного пользователем пароля. Вы можете установить пароль по умолчанию в настройках, если не хотите вводить его каждый раз при создании резервной копии.</string>
     <string name="backup_button_backup">Создать копию</string>
     <string name="backup_button_restore">Восстановить из копии</string>
-    <string-array name="backup_list_type_names">
-        <item>Зашифрованный</item>
-    </string-array>
 </resources>

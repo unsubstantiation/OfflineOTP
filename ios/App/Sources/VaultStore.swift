@@ -50,10 +50,6 @@ public final class VaultStore: ObservableObject {
         isUnlocked && (sessionVisibility[entry] ?? entry.detailsVisible)
     }
 
-    public func displayEntry(_ entry: Entry) -> Entry {
-        (try? SharedEntryMutationAdapter.setDetailsVisible(entry, visible: isRevealed(entry))) ?? entry
-    }
-
     public func toggleReveal(at index: Int) {
         guard isUnlocked, entries.indices.contains(index) else { return }
         _ = setDetailsVisible(at: index, !isRevealed(entries[index]))
@@ -462,11 +458,6 @@ public final class VaultStore: ObservableObject {
         biometry = biometrics.availability()
     }
 
-    /// Clears the sentence the last action left behind, when the person moves on from it.
-    public func clearMessage() {
-        message = nil
-    }
-
     /// Common presentation completion text; may include recovery guidance after uncertain creation.
     public func reportFirstRunRestoreResult(_ text: String) { message = text }
 
@@ -764,17 +755,6 @@ public final class VaultStore: ObservableObject {
         return raw != "false"
     }
 
-    private static func storedTapMode(_ raw: String?, fallback: String) -> String {
-        guard let candidate = raw?.uppercased() else { return fallback }
-        // The phone's two further copy gestures — copy in the background, send keystrokes to the
-        // previous app — are copies this host cannot perform. `PortableTapMode.fromName` reads them
-        // as COPY for every host that shares it; treating them as unknown here is what made an
-        // imported copy-on-tap reveal the code instead.
-        if candidate == "COPY_BACKGROUND" || candidate == "SEND_KEYSTROKES" { return "COPY" }
-        guard ["NOTHING", "REVEAL", "COPY"].contains(candidate) else { return fallback }
-        return candidate
-    }
-
     /// The token to persist for a chosen gesture: `COPY` keeps a stored gesture this host cannot
     /// perform (the phone's copy-in-the-background and keystroke send), as `PortableTapMode.storeToken`
     /// does for the other hosts.
@@ -785,6 +765,17 @@ public final class VaultStore: ObservableObject {
             return existing
         }
         return chosen
+    }
+
+    private static func storedTapMode(_ raw: String?, fallback: String) -> String {
+        guard let candidate = raw?.uppercased() else { return fallback }
+        // The phone's two further copy gestures — copy in the background, send keystrokes to the
+        // previous app — are copies this host cannot perform. `PortableTapMode.fromName` reads them
+        // as COPY for every host that shares it; treating them as unknown here is what made an
+        // imported copy-on-tap reveal the code instead.
+        if candidate == "COPY_BACKGROUND" || candidate == "SEND_KEYSTROKES" { return "COPY" }
+        guard ["NOTHING", "REVEAL", "COPY"].contains(candidate) else { return fallback }
+        return candidate
     }
 
     private static func storedTokenGroupSize(_ raw: Int?) -> Int {
@@ -823,15 +814,25 @@ public final class VaultStore: ObservableObject {
         var changes: [String: PreferencesExport.Value] = [:]
         let enums: [(String, String, [String])] = [
             ("layout", PreferencesExport.cardLayoutKey, ["DEFAULT", "COMPACT", "FULL"]),
-            ("labelDisplay", PreferencesExport.labelDisplayKey, ["TRUNCATE", "SCROLL", "MULTILINE"]),
-            ("tapSingle", PreferencesExport.tapSingleKey, ["NOTHING", "REVEAL", "COPY"]),
-            ("tapDouble", PreferencesExport.tapDoubleKey, ["NOTHING", "REVEAL", "COPY"])
+            ("labelDisplay", PreferencesExport.labelDisplayKey, ["TRUNCATE", "SCROLL", "MULTILINE"])
         ]
         for (field, key, allowed) in enums {
             if let raw = draft[field] {
                 guard allowed.contains(raw) else { throw VaultCryptoError.invalidParameters }
                 changes[key] = .text(raw)
             }
+        }
+        // The phone's own `COPY_BACKGROUND`/`SEND_KEYSTROKES` may be stored; a plain `COPY` save keeps
+        // the stored spelling, as the other hosts' writers do through `PortableTapMode.storeToken`.
+        if let raw = draft["tapSingle"] {
+            guard ["NOTHING", "REVEAL", "COPY"].contains(raw) else { throw VaultCryptoError.invalidParameters }
+            let resolved = raw
+            changes[PreferencesExport.tapSingleKey] = .text(VaultStore.storedTapToken(resolved, existing: settings.string(VaultStore.tapSingleSettingKey)))
+        }
+        if let raw = draft["tapDouble"] {
+            guard ["NOTHING", "REVEAL", "COPY"].contains(raw) else { throw VaultCryptoError.invalidParameters }
+            let resolved = raw
+            changes[PreferencesExport.tapDoubleKey] = .text(VaultStore.storedTapToken(resolved, existing: settings.string(VaultStore.tapDoubleSettingKey)))
         }
         let flags: [(String, String)] = [
             ("hideIssuer", PreferencesExport.hideIssuerKey),
@@ -876,71 +877,10 @@ public final class VaultStore: ObservableObject {
         settings.setString(VaultStore.cardLayoutSettingKey, resolved)
     }
 
-    /// Persists how card labels overflow (`TRUNCATE`, `SCROLL`, or `MULTILINE`).
-    public func setLabelDisplay(_ mode: String) {
-        let resolved = VaultStore.storedLabelDisplay(mode)
-        labelDisplay = resolved
-        settings.setString(VaultStore.labelDisplaySettingKey, resolved)
-    }
-
-    /// Persists the optional card label font size (`0` = default, or `12...24` sp).
-    public func setLabelSizeSp(_ sizeSp: Int) {
-        let resolved = VaultStore.storedLabelSizeSp(sizeSp)
-        labelSizeSp = resolved
-        settings.setInteger(VaultStore.labelSizeSpSettingKey, resolved)
-    }
-
-    /// Persists whether issuer thumbnails / letter tiles are shown on cards (`ui_show_thumbnails`).
-    public func setShowThumbnails(_ show: Bool) {
-        showThumbnails = show
-        settings.setString(VaultStore.showThumbnailsSettingKey, show ? "true" : "false")
-    }
-
-    /// Persists the optional card thumbnail size (`0` = layout default, or `20...96` dp).
-    public func setThumbnailSizeDp(_ sizeDp: Int) {
-        let resolved = VaultStore.storedThumbnailSizeDp(sizeDp)
-        thumbnailSizeDp = resolved
-        settings.setInteger(VaultStore.thumbnailSizeDpSettingKey, resolved)
-    }
-
-    /// Persists whether search receives focus when the vault opens (`ui_focus_search_on_start`).
-    public func setFocusSearchOnStart(_ focus: Bool) {
-        focusSearchOnStart = focus
-        settings.setString(VaultStore.focusSearchOnStartSettingKey, focus ? "true" : "false")
-    }
-
-    /// Persists whether entering the background locks the vault immediately (`ui_relock_background`).
-    public func setRelockOnBackground(_ relock: Bool) {
-        relockOnBackground = relock
-        settings.setString(VaultStore.relockBackgroundSettingKey, relock ? "true" : "false")
-    }
-
     /// Persists whether backup filenames append a timestamp (`ui_backup_append_date_time`).
     public func setBackupAppendDateTime(_ append: Bool) {
         backupAppendDateTime = append
         settings.setString(VaultStore.backupAppendDateTimeSettingKey, append ? "true" : "false")
-    }
-
-    /// Persists whether expiring OTP tokens highlight during their final seconds (`ui_highlight_token`).
-    public func setHighlightToken(_ highlight: Bool) {
-        highlightToken = highlight
-        settings.setString(VaultStore.highlightTokenSettingKey, highlight ? "true" : "false")
-    }
-
-    /// Persists the single-tap card action (`NOTHING`, `REVEAL`, or `COPY`).
-    public func setTapSingle(_ mode: String) {
-        let resolved = VaultStore.storedTapMode(mode, fallback: "REVEAL")
-        tapSingle = resolved
-        settings.setString(VaultStore.tapSingleSettingKey,
-            VaultStore.storedTapToken(resolved, existing: settings.string(VaultStore.tapSingleSettingKey)))
-    }
-
-    /// Persists the double-tap card action (`NOTHING`, `REVEAL`, or `COPY`).
-    public func setTapDouble(_ mode: String) {
-        let resolved = VaultStore.storedTapMode(mode, fallback: "NOTHING")
-        tapDouble = resolved
-        settings.setString(VaultStore.tapDoubleSettingKey,
-            VaultStore.storedTapToken(resolved, existing: settings.string(VaultStore.tapDoubleSettingKey)))
     }
 
     /// Persists whether issuer titles stay concealed on unrevealed rows (`ui_hide_issuer`).
@@ -959,22 +899,6 @@ public final class VaultStore: ObservableObject {
     public func setShowIndividualTimeouts(_ show: Bool) {
         showIndividualTimeouts = show
         settings.setString(VaultStore.showIndividualTimeoutsSettingKey, show ? "true" : "false")
-    }
-
-    /// Persists whether the global 30-second rollover progress bar is hidden (`ui_hide_global_timeout`).
-    public func setHideGlobalTimeout(_ hidden: Bool) {
-        hideGlobalTimeout = hidden
-        settings.setString(VaultStore.hideGlobalTimeoutSettingKey, hidden ? "true" : "false")
-    }
-
-    /// Persists the auto-hide delay for revealed cards (`0` = stay visible until hidden).
-    public func setTapToRevealTimeoutSeconds(_ seconds: Int) {
-        let resolved = VaultStore.storedRevealTimeoutSeconds(seconds)
-        tapToRevealTimeoutSeconds = resolved
-        if resolved == 0 {
-            revealedAtDates.removeAll()
-        }
-        settings.setInteger(VaultStore.tapToRevealTimeoutSettingKey, resolved)
     }
 
     /// Persists whether the one-time token-usage sort notice has been shown (`ui_used_tokens_shown`).
@@ -1529,16 +1453,6 @@ public final class VaultStore: ObservableObject {
         }
     }
 
-    /// True when `data` is a LinSCP `LSCPVLT2` encrypted vault requiring a backup password.
-    public func isLinScpEncryptedVault(_ data: Data) -> Bool {
-        SharedLinScp.isEncryptedVault(data)
-    }
-
-    /// True when `data` is a LinSCP `sessions.ini` (or bundle) requiring a `sessions.key` secret.
-    public func needsLinScpMasterKey(_ data: Data) -> Bool {
-        SharedLinScp.needsSessionMasterKey(data)
-    }
-
     /// Exports SSH keys and login sessions in LinSCP's `LSCPVLT2` encrypted credential-vault format.
     public func exportLinScpVault(password: String, now: Date = Date(), selected: [Entry]? = nil, plainText: Bool = false) -> ExportedBackup? {
         guard isUnlocked else { return nil }
@@ -1566,39 +1480,6 @@ public final class VaultStore: ObservableObject {
         guard isUnlocked, !selected.isEmpty, selected.allSatisfy({ $0.kind == .sshKey || $0.kind == .password }) else { return nil }
         do { return install(document: try entryDocuments.encode(selected), replace: false) }
         catch { message = "Invalid LinSCP selection."; return nil }
-    }
-
-    /// Imports SSH keys and saved sessions from a LinSCP `LSCPVLT2` vault, `BackupBundle`, or `sessions.ini`.
-    public func importLinScp(
-        data: Data,
-        password: String? = nil,
-        masterKeyText: String? = nil,
-        replace: Bool = false
-    ) -> RestorePlan? {
-        do {
-            let keyData = masterKeyText?
-                .trimmingCharacters(in: .whitespacesAndNewlines)
-                .data(using: .utf8)
-            let imported = try SharedLinScp.importData(
-                data,
-                password: password,
-                masterKeyData: (keyData?.isEmpty == false) ? keyData : nil
-            )
-            let document = try entryDocuments.encode(imported)
-            return install(document: document, replace: replace)
-        } catch VaultCryptoError.authenticationFailed {
-            message = BackupWording.wrongPassword
-            return nil
-        } catch EncryptedBackupError.invalidPassword {
-            message = VaultSentences.shared.controllerStrings().backupPasswordInvalid
-            return nil
-        } catch SharedLinScp.Failure.missingMasterKey, SharedLinScp.Failure.invalidMasterKey {
-            message = "A valid Base64 LinSCP sessions.key is required to decrypt saved passwords."
-            return nil
-        } catch {
-            message = "That file could not be imported as LinSCP credentials."
-            return nil
-        }
     }
 
     // MARK: - Browser Passwords, FairEmail & Thunderbird

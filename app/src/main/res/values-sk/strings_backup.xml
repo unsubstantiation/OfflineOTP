@@ -29,7 +29,4 @@
     <string name="backup_label_crypt">Záloha bude uložená v súbore zašifrovanom heslom použitím algoritmu AES 256-bit. Môžete si nastaviť predvolené heslo v nastaveniach ak ho nechcete zadávať zakaždým, keď vytvárate zálohu.</string>
     <string name="backup_button_backup">Vytvoriť zálohu</string>
     <string name="backup_button_restore">Obnoviť zálohu</string>
-    <string-array name="backup_list_type_names">
-        <item>Zašifrovaná</item>
-    </string-array>
 </resources>

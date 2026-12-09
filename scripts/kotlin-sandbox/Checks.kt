@@ -367,7 +367,6 @@ private fun publicMethods(type: Class<*>): List<String> =
 
 private val INT_TYPE: Class<*> = Int::class.javaPrimitiveType!!
 private val LONG_TYPE: Class<*> = Long::class.javaPrimitiveType!!
-private val FLOAT_TYPE: Class<*> = Float::class.javaPrimitiveType!!
 private val BOOLEAN_TYPE: Class<*> = Boolean::class.javaPrimitiveType!!
 
 private fun field(type: Class<*>, name: String): java.lang.reflect.Field? =
@@ -395,11 +394,6 @@ private fun expectMethod(type: Class<*>, signature: String) {
 /** Asserts that a public method exists, without resolving its parameter types. */
 private fun expectMethodArity(type: Class<*>, name: String, parameterCount: Int) {
     expectDeclaredMethod(type, name, parameterCount) { Modifier.isPublic(it) }
-}
-
-/** Asserts that a protected method exists, without resolving its parameter types. */
-private fun expectProtectedMethodArity(type: Class<*>, name: String, parameterCount: Int) {
-    expectDeclaredMethod(type, name, parameterCount) { Modifier.isProtected(it) }
 }
 
 private fun expectDeclaredMethod(type: Class<*>, name: String, parameterCount: Int,
@@ -1051,12 +1045,6 @@ private class ScreenActivity : BaseActivity() {
 
 /** The preference key the fake context maps a resource id to. */
 private fun settingsKey(resId: Int): String = "key:" + resId
-
-/**
- * The key a platform fragment uses for a preference: the fragment stub resolves the resource id
- * to "res:<id>", so the checks address the preferences of a fragment the same way.
- */
-private fun fragmentKey(resId: Int): String = "res:" + resId
 
 /**
  * The converted panic responder, driven by the checks: it answers with a controllable intent and

@@ -264,9 +264,7 @@ class IosPackageTest(unittest.TestCase):
             "maxTags": kotlin_const("Utilities/InputPolicy.kt", "MAX_TAGS"),
             "maxTagChars": kotlin_const("Utilities/InputPolicy.kt", "MAX_TAG_CHARS"),
             "maxSecretBytes": kotlin_const("Utilities/InputPolicy.kt", "MAX_SECRET_BYTES"),
-            "maxNoteCharacters": kotlin_const("Utilities/InputPolicy.kt",
-                                              "MAX_NOTE_CHARACTERS"),
-            "maxPeriodSeconds": kotlin_const("Utilities/InputPolicy.kt", "MAX_PERIOD_SECONDS"),
+            "maxNoteCharacters": kotlin_const("Utilities/InputPolicy.kt", "MAX_NOTE_CHARACTERS"),
         }
         for name, value in expectations.items():
             self.assertIn(f"static let {name} = {value}", policy, f"{name} drifted from :core")

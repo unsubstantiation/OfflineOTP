@@ -2,31 +2,8 @@
     <dimen name="activity_margin">16dp</dimen>
     <dimen name="activity_margin_small">8dp</dimen>
     <dimen name="activity_margin_medium">12dp</dimen>
-    <dimen name="activity_margin_large">32dp</dimen>
     <dimen name="activity_margin_xlarge">48dp</dimen>
-
-    <dimen name="activity_horizontal_margin">16dp</dimen>
-    <dimen name="activity_vertical_margin">16dp</dimen>
-
     <dimen name="card_thumbnail_size">42dp</dimen>
-    <dimen name="about_author_img_size">80dp</dimen>
-    <dimen name="navigation_drawer_width">240dp</dimen>
-
-    <dimen name="linear_layout_divider_size">12dp</dimen>
-    <dimen name="linear_layout_divider_size_small">6dp</dimen>
-
-    <dimen name="fab_With_label_padding">8dp</dimen>
-
-    <dimen name="scroll_padding_bottom">95dp</dimen>
-
-    <!-- Legacy layout names remain in use by the About, entry-card and drawer layouts. -->
-    <dimen name="activity_margin_xxsmall">1dp</dimen>
-    <dimen name="activity_margin_xsmall">4dp</dimen>
-    <dimen name="card_padding_without_corners">14dp</dimen>
-    <dimen name="author_image_size">64dp</dimen>
-    <dimen name="drawer_width">200dp</dimen>
-    <dimen name="divider_size">1dp</dimen>
-    <dimen name="fab_recyclerview_padding">84dp</dimen>
 
     <!-- LetterBitmap reads TypedValue.float, not a fraction or a dimension with units. -->
     <item name="tile_letter_font_size_scale" format="float" type="dimen">0.67</item>
@@ -36,7 +13,5 @@
     <dimen name="forest_card_content_padding">@dimen/activity_margin</dimen>
     <!-- forest_card_corner_radius and forest_dialog_corner_radius are generated into
          forest_dimens.xml from shared/theme/forest.json so Compose and the XML themes agree. -->
-    <dimen name="forest_divider_height">1dp</dimen>
     <dimen name="forest_tab_indicator_height">2dp</dimen>
-    <dimen name="aboutLibraries_card_inner_padding">16dp</dimen>
 </resources>

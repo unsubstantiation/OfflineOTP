@@ -71,11 +71,9 @@ class CredentialSettingsPublicationTest(unittest.TestCase):
         self.assertIn('defer { result.destroy() }', bridge)
 
     def test_header_from_settings_deletes_native_metadata_policy(self):
+        # The unreferenced stored-KDF-settings opener is gone; the container opens via `open(`/`openWithKey(`.
         source = (ROOT / 'ios/Sources/OfflineOTPKit/VaultContainer.swift').read_text()
-        header = source.split('public static func fromSettings(', 1)[1].split('public static func open(', 1)[0]
-        self.assertIn('crypto.headerFromSettings(strings: strings, integers: integers)', header)
-        for deleted in ['base64URLDecode', 'trimmingCharacters', '??', 'makeVaultHeader', 'kdf ==']:
-            self.assertNotIn(deleted, header)
+        self.assertNotIn('fromSettings', source)
         bridge = (ROOT / 'ios/App/Sources/SharedVaultCrypto.swift').read_text()
         self.assertIn('try engine.headerFromSettings(strings: strings, integers: numbers)', bridge)
         native = (ROOT / 'shared-domain/src/iosMain/kotlin/com/fairuniversal/offlineotp/domain/IosVaultCrypto.kt').read_text()

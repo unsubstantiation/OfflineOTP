@@ -29,7 +29,4 @@
     <string name="backup_label_crypt">De back-up wordt versleuteld opgeslagen met een aangepast wachtwoord met behulp van AES 256-bit encryptie. U kunt een standaard wachtwoord instellen in de instellingen als u het niet elke keer in wil voeren als u een back-up maakt.</string>
     <string name="backup_button_backup">Back-up maken</string>
     <string name="backup_button_restore">Back-up terugzetten</string>
-    <string-array name="backup_list_type_names">
-        <item>Versleuteld</item>
-    </string-array>
 </resources>

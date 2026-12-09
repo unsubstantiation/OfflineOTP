@@ -38,7 +38,4 @@
         idazten eze ibiltzeko, ezarpenetan defektuzko pasahitz bat ezarri dezakezu.</string>
     <string name="backup_button_backup">Sortu babeskopia</string>
     <string name="backup_button_restore">Berrezarri babeskopia</string>
-    <string-array name="backup_list_type_names">
-        <item>Zifratuta</item>
-    </string-array>
 </resources>

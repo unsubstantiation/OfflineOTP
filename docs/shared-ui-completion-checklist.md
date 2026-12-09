@@ -32,7 +32,7 @@ admission tickets are not locks and cannot undo completed IO.
 | --- | --- | --- |
 | Credential provisioning | `SharedVaultCrypto` → `IosVaultCrypto` → `VaultPasswordProvisioning` / `VaultPasswordCredentials` | Swift fresh-salt/KDF/credential-settings assembly policy |
 | Stored credential metadata | Shared facade → `VaultStoredPasswordCredentials` / `VaultPasswordSettings` | Swift legacy credential decoding, normalization, defaults and verifier comparison |
-| Settings-to-header | `VaultContainer.fromSettings` → shared crypto facade → `VaultPasswordSettings.descriptor` | Native settings-to-descriptor construction policy |
+| Settings-to-header | Shared persistence `openPassword(password:vault:settings:)`; the settings descriptor is built inside the shared engine (`IosVaultCrypto`) | Native settings-to-header construction policy (`VaultContainer.fromSettings` and the native Base64/KDF normalization), deleted |
 | Password byte-open | `PasswordVault.open` → `SharedVaultCrypto.openPassword` → `VaultPasswordOpen` | Native container/legacy authentication branch and `deriveSessionKey`; file/model ownership remains native |
 | Container crypto | Shared facade → `VaultContainerCrypto`; plaintext-only copy opening through `VaultPasswordOpen.openContainer` | Native key-layout/AAD/nonce/framing logic; Swift derive-then-open and direct container key-export surface |
 | Credential settings publication | `writeEncrypted` → shared persistence `commit(..., publication)` → private post-promotion publication | Separate native post-save sequencing and nonthrowing credential publication; quarantine is common-owned |

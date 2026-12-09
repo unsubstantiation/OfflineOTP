@@ -31,7 +31,4 @@
         don\'t want to have to enter it every time you create a backup.</string>
     <string name="backup_button_backup">バックアップを作成</string>
     <string name="backup_button_restore">バックアップから復元</string>
-    <string-array name="backup_list_type_names">
-        <item>暗号化</item>
-    </string-array>
 </resources>

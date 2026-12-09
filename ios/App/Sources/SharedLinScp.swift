@@ -11,11 +11,6 @@ enum SharedLinScp {
         return output
     }
     private static func clear(_ bytes: KotlinByteArray) { for index in 0..<bytes.size { bytes.set(index: index, value: 0) } }
-    static func isEncryptedVault(_ data: Data) -> Bool {
-        guard data.count >= 8 else { return false }
-        let input = bytes(Data(data.prefix(8))); defer { clear(input) }
-        return LinScpInterchangeCodec().isEncrypted(bytes: input)
-    }
     static func needsSessionMasterKey(_ data: Data) -> Bool {
         guard !data.isEmpty, data.count <= InputPolicy.maxDocumentBytes else { return false }
         let input = bytes(data); defer { clear(input) }

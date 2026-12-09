@@ -37,7 +37,4 @@
         non queres ter que escribilo cada vez que fas unha copia de apoio.</string>
     <string name="backup_button_backup">Crear copia de apoio</string>
     <string name="backup_button_restore">Restablecer copia de apoio</string>
-    <string-array name="backup_list_type_names">
-        <item>Cifrada</item>
-    </string-array>
 </resources>

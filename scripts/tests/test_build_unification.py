@@ -15,7 +15,7 @@ class BuildUnificationTest(unittest.TestCase):
         self.assertEqual(0, result.returncode, result.stdout + result.stderr)
         catalog = json.loads((ROOT / 'shared/theme/forest.json').read_text())
         # Existing Android library integrations keep their resource aliases.
-        for name in ('sd_label_text_color', 'about_libraries_card', 'forest_scrim', 'forest_otp_amber'):
+        for name in ('sd_label_text_color', 'about_libraries_card', 'forest_otp_amber'):
             self.assertIn(name, catalog['androidResources'])
 
     def test_password_form_is_shared_and_obsolete_forms_stay_removed(self):

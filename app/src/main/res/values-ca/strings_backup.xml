@@ -38,7 +38,4 @@
          voleu haver d\'escriure-la cada vegada que creeu una còpia de seguretat.</string>
     <string name="backup_button_backup">Crea una còpia de seguretat</string>
     <string name="backup_button_restore">Restaura còpia de seguretat</string>
-    <string-array name="backup_list_type_names">
-        <item>Encriptat</item>
-    </string-array>
 </resources>

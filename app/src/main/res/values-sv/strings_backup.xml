@@ -38,7 +38,4 @@
         don\'t want to have to enter it every time you create a backup.</string>
     <string name="backup_button_backup">Skapa säkerhetskopia</string>
     <string name="backup_button_restore">Återställ säkerhetskopia</string>
-    <string-array name="backup_list_type_names">
-        <item>Krypterad</item>
-    </string-array>
 </resources>

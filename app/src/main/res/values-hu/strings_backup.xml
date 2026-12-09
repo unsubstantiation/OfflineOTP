@@ -38,7 +38,4 @@
         amikor biztonsági mentést hoz létre.</string>
     <string name="backup_button_backup">Biztonsági mentés létrehozása</string>
     <string name="backup_button_restore">Biztonsági mentés visszaállítása</string>
-    <string-array name="backup_list_type_names">
-        <item>Titkosított</item>
-    </string-array>
 </resources>
