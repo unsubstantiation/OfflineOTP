@@ -127,6 +127,27 @@ class VaultSentencesTest(unittest.TestCase):
         self.assertNotIn("controllerStrings()", kotlin_text,
                          "Kotlin reads the properties; only the Apple host needs the functions")
 
+    def test_the_unlock_failure_sentence_is_one_sentence_everywhere(self):
+        stated = catalogues()["VaultControllerStrings"]
+        self.assertIn("authenticationFailed", stated)
+        value = re.search(r'^\s*val authenticationFailed: String = "(.*?)",', source(
+            CONTRACT / "VaultControllerStrings.kt"), re.M).group(1)
+        resource = (ROOT / "app/src/main/res/values/strings_settings.xml").read_text(encoding="utf-8")
+        face = re.search(r'<string name="settings_toast_biometric_wrong_password">(.*?)</string>',
+                         resource, re.S).group(1)
+        self.assertEqual(value, face,
+                         "the phone's wrong-password toast and the shared sentence must be the same words")
+        for path in ("ios/App/Sources/BiometricUnlock.swift",
+                     "desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt",
+                     "app/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/BiometricKeyStore.kt"):
+            self.assertIn("authenticationFailed", source(ROOT / path),
+                          f"{path} went back to spelling its own copy")
+        # The Apple host reads it through the shared instance; the Kotlin hosts through the property.
+        self.assertIn("VaultSentences.shared.controllerStrings().authenticationFailed",
+                      source(ROOT / "ios/App/Sources/BiometricUnlock.swift"))
+        self.assertIn("VaultSentences.controller.authenticationFailed",
+                      source(ROOT / "desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt"))
+
     def test_the_biometric_resource_says_what_the_catalogue_says(self):
         stated = catalogues()["VaultOperationStrings"]
         self.assertIn("enableQuickUnlockDetail", stated)

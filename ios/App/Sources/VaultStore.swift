@@ -339,7 +339,7 @@ public final class VaultStore: ObservableObject {
             let unlocked = try vault.open(password: password)
             guard adoptUnlocked(unlocked, expected: expected) else { return }
         } catch VaultOpenError.authenticationFailed {
-            message = "That password does not open this vault."
+            message = BiometricWording.wrongPassword
         } catch VaultOpenError.missing {
             hasVault = false
             message = "There is no vault in this folder yet."
@@ -386,7 +386,7 @@ public final class VaultStore: ObservableObject {
         } catch VaultCryptoError.authenticationFailed {
             message = BackupWording.wrongPassword
         } catch EncryptedBackupError.invalidPassword {
-            message = VaultSentences.shared.controllerStrings().backupPasswordInvalid
+            message = BackupWording.wrongPassword
         } catch {
             message = BackupWording.unreadableBackup
         }
@@ -1414,7 +1414,7 @@ public final class VaultStore: ObservableObject {
             message = BackupWording.wrongPassword
             return nil
         } catch EncryptedBackupError.invalidPassword {
-            message = VaultSentences.shared.controllerStrings().backupPasswordInvalid
+            message = BackupWording.wrongPassword
             return nil
         } catch {
             message = BackupWording.unreadableBackup

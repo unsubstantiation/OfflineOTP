@@ -2213,7 +2213,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
 /** Wording for the controller's failure enum; the controller itself carries no UI strings. */
 private fun failureText(failure: VaultController.Failure): String = when (failure) {
     VaultController.Failure.MISSING -> "No vault found in this folder."
-    VaultController.Failure.AUTHENTICATION_FAILED -> "That password does not open this vault."
+    VaultController.Failure.AUTHENTICATION_FAILED -> VaultSentences.controller.authenticationFailed
     VaultController.Failure.CORRUPT -> "The vault file is damaged."
     VaultController.Failure.IO_FAILURE -> "The vault file could not be read or written."
     VaultController.Failure.ALREADY_EXISTS -> VaultSentences.controller.vaultAlreadyExists

@@ -29,6 +29,8 @@ data class VaultControllerStrings(
     val actionEnable: String = "Enable",
     val actionDelete: String = "Delete",
     val actionExport: String = "Export",
+    /** The wrong-password answer for unlock/restore surfaces; wired on every host (see the guard). */
+    val authenticationFailed: String = "That password does not open this vault.",
 
     // Auto-lock
     val autoLockDelayInvalid: String = "Enter a delay of zero or more seconds.",
