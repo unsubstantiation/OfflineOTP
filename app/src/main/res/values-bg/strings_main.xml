@@ -79,7 +79,7 @@
     <string name="dialog_msg_auto_time">Please enable the <b>Automatic date &amp; time</b> option in
         your phones <b>Settings</b> to ensure the correct generation of time-based
         one-time-passwords (TOTP).</string>
-    <string name="dialog_hint_dont_show_again">Don\'t show this message again.</string>
+    <string name="dialog_hint_dont_show_again">Не показвай това съобщение отново.</string>
     <string name="yes">Yes</string>
     <string name="no">No</string>
     <!-- Shortcuts -->

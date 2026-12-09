@@ -1000,7 +1000,7 @@ public final class VaultStore: ObservableObject {
                         message = VaultSentences.shared.controllerStrings().vaultPasswordUpdated
                     } catch {
                         disableBiometricUnlock(announcing: false)
-                        message = "Vault password updated. Turn quick unlock back on if desired."
+                        message = VaultSentences.shared.controllerStrings().vaultPasswordUpdated + VaultSentences.shared.controllerStrings().rekeyFollowUpQuickUnlock
                     }
                 } else {
                     disableBiometricUnlock(announcing: false)

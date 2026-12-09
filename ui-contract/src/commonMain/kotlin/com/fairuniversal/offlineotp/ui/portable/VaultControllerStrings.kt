@@ -158,6 +158,9 @@ data class VaultControllerStrings(
     val vaultPasswordUpdated: String = "Vault password updated.",
     /** Appended straight after [vaultPasswordUpdated], so it keeps the leading space that joins them. */
     val rekeyFollowUp: String = " Reconfigure remembered backups and re-enroll hardware unlock if enabled.",
+    /** Appended after [vaultPasswordUpdated] on the Apple rekey path when biometric re-enrollment failed,
+     * so it too keeps the leading space that joins them. */
+    val rekeyFollowUpQuickUnlock: String = " Turn quick unlock back on if desired.",
     val rekeyFailed: String = "The vault password could not be updated.",
     val rekeyCurrentPassword: String = "Enter the current vault password.",
     val rekeyPasswordsDiffer: String = "The two passwords do not match.",
@@ -173,6 +176,7 @@ data class VaultControllerStrings(
     val entrySecretRequired: String = "Re-enter the secret when changing OTP type.",
     val entrySaveFailed: String = "The entry could not be saved.",
     val entrySaved: String = "Entry saved.",
+    val copyNotSaved: String = "Nothing was copied: the vault could not be saved.",
 
     // Email editor
     val emailEditorStale: String = "The email entry or session changed. Close and reopen the editor.",

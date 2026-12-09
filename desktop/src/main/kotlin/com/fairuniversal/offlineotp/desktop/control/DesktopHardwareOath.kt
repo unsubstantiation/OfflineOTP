@@ -150,9 +150,11 @@ class DesktopHardwareOath(private val state: DesktopVaultState, private val work
                                 request.accounts = null
                                 request.message = when (delivered) {
                                     HardwareKeyManager.Result.NoKey -> "No PC/SC security key found."
-                                    HardwareKeyManager.Result.Canceled -> if (mutation) "Hardware operation canceled. The key may already have changed; read it before retrying. No automatic retry was made. Vault unchanged." else "Hardware operation canceled."
+                                    HardwareKeyManager.Result.Canceled -> if (mutation)
+                                        if (renameTo != null) VaultSentences.hardware.renameUncertain else VaultSentences.hardware.deleteUncertain
+                                        else "Hardware operation canceled."
                                     else -> if (renameTo != null) VaultSentences.hardware.renameUncertain else if (deleteConfirmed) VaultSentences.hardware.deleteUncertain
-                                        else "Could not access the key. Check its OATH password, connection and touch requirement."
+                                        else VaultSentences.hardware.oathOperationFailed
                                 }
                             }
                         }

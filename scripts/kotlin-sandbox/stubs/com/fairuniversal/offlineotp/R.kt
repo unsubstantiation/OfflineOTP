@@ -1379,17 +1379,18 @@ object R {
         const val thunderbird_import_success = 0x7f0c032f
         const val toast_auth_failed_fatal = 0x7f0c0330
         const val toast_copied_to_clipboard = 0x7f0c0331
-        const val toast_entry_exists = 0x7f0c0332
-        const val toast_file_load_error = 0x7f0c0333
-        const val toast_intent_creation_failed = 0x7f0c0334
-        const val toast_invalid_qr_code = 0x7f0c0335
-        const val toast_no_keystroke_receiver = 0x7f0c0336
-        const val toast_qr_checksum_exception = 0x7f0c0337
-        const val toast_qr_error = 0x7f0c0338
-        const val toast_qr_failed_to_generate = 0x7f0c0339
-        const val toast_qr_format_error = 0x7f0c033a
-        const val toast_qr_unsupported = 0x7f0c033b
-        const val yes = 0x7f0c033c
+        const val toast_copy_not_saved = 0x7f0c0332
+        const val toast_entry_exists = 0x7f0c0333
+        const val toast_file_load_error = 0x7f0c0334
+        const val toast_intent_creation_failed = 0x7f0c0335
+        const val toast_invalid_qr_code = 0x7f0c0336
+        const val toast_no_keystroke_receiver = 0x7f0c0337
+        const val toast_qr_checksum_exception = 0x7f0c0338
+        const val toast_qr_error = 0x7f0c0339
+        const val toast_qr_failed_to_generate = 0x7f0c033a
+        const val toast_qr_format_error = 0x7f0c033b
+        const val toast_qr_unsupported = 0x7f0c033c
+        const val yes = 0x7f0c033d
     }
     object style {
         const val AppTheme_Black_NoActionBar = 0x7f0d0000

@@ -14,7 +14,7 @@ final class HardwareOathWriter {
               let kind = entry.kind,
               let names = OathCopyPolicy().names(kind: kind.rawValue, digits: Int32(entry.digits),
                       period: Int64(entry.period), counter: entry.counter, issuer: entry.issuer, account: entry.label) else {
-            completion("Unsupported OATH account parameters or name."); return
+            completion(VaultSentences.shared.hardwareStrings().seedUnsupported); return
         }
         native.start(transport, operation: { connection in
             try Task.checkCancellation()
@@ -48,7 +48,7 @@ final class HardwareOathWriter {
         }, completion: { result in
             switch result {
             case .success: completion(nil)
-            case .failure: completion("Copy failed, timed out or was cancelled. Check OATH password, transport and account support; an existing ID is never overwritten. No retry was made. The account may already exist on the key if its response was lost; inspect the key before trying again.")
+            case .failure: completion(VaultSentences.shared.hardwareStrings().seedUncertain)
             }
         })
     }

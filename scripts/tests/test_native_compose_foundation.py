@@ -122,10 +122,9 @@ class NativeComposeFoundationTest(unittest.TestCase):
         self.assertIn("api project(':ui-contract')", (ROOT / 'ui-model/build.gradle').read_text())
         form = (COMMON / 'com/fairuniversal/offlineotp/ui/vault/AutoLockDialog.kt').read_text()
         self.assertIn('(options + currentSeconds).distinct()', form)
-        native = (MODULE / 'src/iosMain/kotlin/com/fairuniversal/offlineotp/ui/vault/AutoLockViewController.kt').read_text()
-        self.assertIn('if (active) AutoLockDialog(', native)
-        self.assertIn('seconds in AutoLockOptions.including(currentSeconds)', native)
-        self.assertIn('val saved = actions.save(seconds)', native)
+        # The never-wired iOS bridge (`AutoLockViewController.kt`) was deleted (twelfth pass): the
+        # Swift host drives the shared surface directly. The class must not come back.
+        self.assertFalse((MODULE / 'src/iosMain/kotlin/com/fairuniversal/offlineotp/ui/vault/AutoLockViewController.kt').exists())
         swift = (ROOT / 'ios/App/Sources/ComposeVaultHost.swift').read_text()
         for guard in ('guard active, store.isUnlocked else', 'case "autoLock"',
                       'try store.saveAutoLockSettings(seconds: Int(request.seconds), relockOnBackground: request.relockOnBackground)',
@@ -157,10 +156,9 @@ class NativeComposeFoundationTest(unittest.TestCase):
         self.assertIn('PortableRekeyInput.shared.validationError(', capability)
         self.assertNotIn('newPassword.count', capability)
         self.assertIn('PortableRekeyInput.shared.recoveryMessage()', capability)
-        bridge = (MODULE / 'src/iosMain/kotlin/com/fairuniversal/offlineotp/ui/vault/PasswordChangeViewController.kt').read_text()
-        self.assertIn('if (active && !busy && result == null)', bridge)
-        self.assertIn('requiresUnlock = false', bridge)
-        self.assertIn('actions.successMessage()', bridge)
+        # The never-wired iOS bridge (`PasswordChangeViewController.kt`) was deleted (twelfth pass):
+        # the Swift host drives rekey through the shared Compose surface. The class must not come back.
+        self.assertFalse((MODULE / 'src/iosMain/kotlin/com/fairuniversal/offlineotp/ui/vault/PasswordChangeViewController.kt').exists())
 
     def test_preferences_import_confirmation_is_shared_and_guarded_on_ios(self):
         form = (COMMON / 'com/fairuniversal/offlineotp/ui/vault/PreferencesImportDialog.kt').read_text()
@@ -171,9 +169,9 @@ class NativeComposeFoundationTest(unittest.TestCase):
         self.assertIn('case "prefsImport": kind = "preferences"', swift)
         self.assertIn('SharedPreferences.apply(pendingImport, into: store.preferencesPort)', swift)
         self.assertIn('store.reloadInactivityLock()', swift)
-        bridge = (MODULE / 'src/iosMain/kotlin/com/fairuniversal/offlineotp/ui/vault/PreferencesImportViewController.kt').read_text()
-        self.assertIn('platformName = "iOS"', bridge)
-        self.assertIn('if (active && !busy && count != null && !failed)', bridge)
+        # The never-wired iOS bridge (`PreferencesImportViewController.kt`) was deleted (twelfth pass):
+        # the Swift host drives the shared surface directly. The class must not come back.
+        self.assertFalse((MODULE / 'src/iosMain/kotlin/com/fairuniversal/offlineotp/ui/vault/PreferencesImportViewController.kt').exists())
 
     def test_delete_confirmation_is_shared_and_guarded_on_ios(self):
         form = (COMMON / 'com/fairuniversal/offlineotp/ui/vault/EntryConfirmationDialog.kt').read_text()
@@ -195,8 +193,9 @@ class NativeComposeFoundationTest(unittest.TestCase):
         self.assertIn('store.remove(at: Int(request.entryIndex))', swift)
         self.assertIn('openedFields != nil && store.entries[selectedIndex].compact() == openedFields', swift)
         self.assertIn('if store.isRevealed(entry)', swift)
-        bridge = (MODULE / 'src/iosMain/kotlin/com/fairuniversal/offlineotp/ui/vault/EntryConfirmationViewController.kt').read_text()
-        self.assertIn('if (failure == null) { close(); actions.dismiss() } else error = failure', bridge)
+        # The never-wired iOS bridge (`EntryConfirmationViewController.kt`) was deleted (twelfth pass):
+        # the shared confirmation surface is opened by the Swift host. The class must not come back.
+        self.assertFalse((MODULE / 'src/iosMain/kotlin/com/fairuniversal/offlineotp/ui/vault/EntryConfirmationViewController.kt').exists())
 
     def test_biometric_enrollment_confirmation_is_shared_compose(self):
         form = (COMMON / 'com/fairuniversal/offlineotp/ui/vault/BiometricEnableDialog.kt').read_text()
@@ -208,8 +207,9 @@ class NativeComposeFoundationTest(unittest.TestCase):
         self.assertIn('openSurface("biometricEnable")', host)
         self.assertIn('store.enableBiometricUnlock(password: password)', host)
         self.assertIn('store.biometry.isAvailable', host)
-        bridge = (MODULE / 'src/iosMain/kotlin/com/fairuniversal/offlineotp/ui/vault/BiometricEnableViewController.kt').read_text()
-        self.assertIn('actions.confirm(password)', bridge)
+        # The never-wired iOS bridge (`BiometricEnableViewController.kt`) was deleted (twelfth pass):
+        # the Swift host drives the shared surface directly. The class must not come back.
+        self.assertFalse((MODULE / 'src/iosMain/kotlin/com/fairuniversal/offlineotp/ui/vault/BiometricEnableViewController.kt').exists())
 
     def test_desktop_otp_image_import_is_discoverable_from_tools(self):
         strings = (ROOT / 'ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultStrings.kt').read_text()

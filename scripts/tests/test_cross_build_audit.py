@@ -69,9 +69,12 @@ class CrossBuildAuditTest(unittest.TestCase):
         """The table's 95 / 217 / 170, re-measured; a fix that changes one is a document edit."""
         # Finding 2 moved literals out of three host trees: 95 -> 87 on the phone (six catalogue
         # sentences and the biometric prompt), 217 -> 208 on the desktop (nine), 170 -> 150 on the
-        # iPhone (fifteen). The table in the audit page keeps the snapshot it was measured at; the
-        # status section records these.
-        quoted = {"android": 87, "desktop": 208, "ios": 150}
+        # iPhone (fifteen). The twelfth pass moved more shared wordings out the same way — the
+        # copy-not-saved sentence, the used-tokens notice, the hardware copy/HOTP/operation and
+        # cancel-path wordings, and the idle-hardware, copy-refusal and copy-completion sentences:
+        # 87 -> 85 on the phone, 208 -> 194 on the desktop, 150 -> 129 on the iPhone. The table in
+        # the audit page keeps the snapshot it was measured at; the status section records these.
+        quoted = {"android": 85, "desktop": 194, "ios": 129}
         for build, expected in quoted.items():
             measured = len(english_literals(host_sources(BUILDS[build])))
             self.assertAlmostEqual(

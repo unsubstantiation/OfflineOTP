@@ -6,6 +6,7 @@ import com.fairuniversal.offlineotp.Utilities.InputPolicy
 import com.fairuniversal.offlineotp.Utilities.JvmOperationLock
 import com.fairuniversal.offlineotp.domain.OperationHandoff
 import com.fairuniversal.offlineotp.domain.AccountName
+import com.fairuniversal.offlineotp.ui.portable.VaultSentences
 import java.util.concurrent.Executor
 
 /** Explicit seed-export authority. A worker receives a detached entry, never a live vault entry. */
@@ -18,8 +19,6 @@ class DesktopHardwareCopy(private val state: DesktopVaultState, private val work
     private companion object {
         /** Host copy for a vault entry that carries neither an issuer nor a label. */
         const val UNNAMED = "Unnamed account"
-        const val INTERRUPTED =
-            "Copy canceled. The account may already be written to the key; read the key before retrying. Vault unchanged."
     }
     class Request internal constructor(internal val entries: List<Entry>) {
         val labels = entries.map {
@@ -64,14 +63,15 @@ class DesktopHardwareCopy(private val state: DesktopVaultState, private val work
     }
     /**
      * Cancels the pending copy and closes the form. Returns the warning when a write was already in
-     * flight: cancelling cannot undo a credential the key may already have received, and the Android
-     * copy flow has always reported that (`hardware_copy_uncertain`). Null when nothing was writing.
+     * flight: cancelling cannot undo a credential the key may already have received. The Android
+     * `hardware_copy_uncertain` face states the same words; both read [VaultSentences.hardware]'s
+     * `seedUncertain`. Null when nothing was writing.
      */
     fun dismiss(request: Request): String? {
         if (pending !== request) return null
         val writing = work != null
         work?.cancel(); work = null; pending = null; changed()
-        return if (writing) INTERRUPTED else null
+        return if (writing) VaultSentences.hardware.seedUncertain else null
     }
     fun close() { closed = true; pending?.let(::dismiss) }
     fun submit(request: Request, pin: CharArray, active: () -> Boolean): Boolean {

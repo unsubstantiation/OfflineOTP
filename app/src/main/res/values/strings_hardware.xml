@@ -16,7 +16,7 @@
     <string name="hardware_copy_warning">This sends the secret over USB or NFC to the key and leaves the app copy intact. Use a trusted key and a private connection. Key-held accounts are not in app backups. HOTP counters advance separately; do not use both copies interchangeably.</string>
     <string name="hardware_require_touch">Require touch for this account (supported keys only)</string>
     <string name="hardware_copy_done">Account copied to key. Check that the codes work before removing the app copy.</string>
-    <string name="hardware_copy_uncertain">The copy may have completed before the connection ended. Check the key before retrying.</string>
+    <string name="hardware_copy_uncertain">The copy did not report success. It may already have completed; check the key before retrying; no automatic retry was made. Vault unchanged.</string>
     <string name="hardware_enroll_warning">A FIDO2 key with user verification and PRF can unlock this password vault instead of the app password. This replaces any previously registered key. The password still works, so the key is not a required second factor. App-password automatic backups resume after password unlock. Changing the app password removes key unlock.</string>
     <string name="hardware_enroll_password_only">Key unlock requires a password-encrypted vault with password authentication. Existing Keystore vaults remain supported but cannot use this shortcut.</string>
     <string name="hardware_enroll_done">Key unlock was set up. Keep your app password and a verified backup.</string>
