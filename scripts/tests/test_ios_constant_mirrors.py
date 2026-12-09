@@ -148,7 +148,7 @@ SHAPE_ONLY = {
                           "tapToRevealTimeoutKey", "focusSearchOnStartKey", "relockBackgroundKey",
                           "backupAppendDateTimeKey", "splitGroupSizeKey", "searchIncludesKey",
                           "selectedTagsKey", "untaggedSelectedKey", "quickUnlockKey",
-                          "usedTokensShownKey", "maxBytes", "maxKeys", "maxStringChars", "maxSetValues"},
+                          "usedTokensShownKey", "themeKey", "maxBytes", "maxKeys", "maxStringChars", "maxSetValues"},
     "TokenCalculator": set(),
 }
 

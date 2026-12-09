@@ -84,6 +84,9 @@ public enum PreferencesExport {
     public static let quickUnlockKey = "biometric_unlock"
     /// Mirrors `VaultStore.usedTokensShownSettingKey`; one-install dialog acknowledgement.
     public static let usedTokensShownKey = "ui_used_tokens_shown"
+    /// Mirrors `VaultStore.themeSettingKey` and the desktop client's `PreferencesExport.UI_THEME`;
+    /// the shared Compose theme's appearance (`system`, `light`, `dark`, `black`).
+    public static let themeKey = "ui_theme"
 
     /// One typed preference value. `customStringConvertible` never prints a value.
     public enum Value: Equatable, CustomStringConvertible {

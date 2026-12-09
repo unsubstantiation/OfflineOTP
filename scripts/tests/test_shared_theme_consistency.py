@@ -28,8 +28,9 @@ def kotlin_ui_files():
 class SharedThemeConsistencyTest(unittest.TestCase):
     def test_colours_are_chosen_only_in_the_generated_palette(self):
         offenders = []
+        generated = {"ForestPalette.kt", "ForestLightPalette.kt", "ForestBlackPalette.kt"}
         for path in kotlin_ui_files():
-            if path == THEME / "ForestPalette.kt":
+            if path.name in generated and path.parent == THEME:
                 continue
             for number, line in enumerate(path.read_text().splitlines(), 1):
                 if "Color(0x" in line:
@@ -73,10 +74,10 @@ class SharedThemeConsistencyTest(unittest.TestCase):
 
     def test_theme_provides_the_text_defaults_material_and_bare_text_read(self):
         theme = source("ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/theme/ForestTheme.kt")
-        for marker in ("MaterialTheme(colorScheme = forestColorScheme", "typography = forestTypography",
+        for marker in ("MaterialTheme(colorScheme = scheme", "typography = forestTypography",
                        "shapes = forestShapes", "LocalTextStyle provides ForestType.body",
-                       "LocalContentColor provides ForestPalette.textPrimary",
-                       "LocalTextSelectionColors provides forestSelectionColors"):
+                       "LocalContentColor provides scheme.onBackground",
+                       "LocalTextSelectionColors provides forestSelectionColorsFor("):
             self.assertIn(marker, theme)
         # Material's roles map onto the app's named styles rather than repeating their numbers.
         for role, style in (("bodyLarge", "ForestType.body"), ("headlineSmall", "ForestType.title"),

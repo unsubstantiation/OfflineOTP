@@ -2,7 +2,6 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <!-- Buttons -->
     <string name="button_cancel">إلغاء</string>
-    <string name="button_enter_details">إدخال التفاصيل</string>
     <string name="button_scan_qr">مسح رمز الكيو آر</string>
     <string name="button_save">حفظ</string>
     <string name="button_new_tag">علامة جديدة</string>
@@ -13,8 +12,6 @@
     <!-- Custom formatting -->
     <string name="format_custom_period">%d ثا</string>
     <!-- Hints -->
-    <string name="hint_label">تسمية</string>
-    <string name="hint_secret">سر</string>
     <!-- Labels -->
     <string name="label_hidden">مخفية</string>
     <string name="label_type">نوع</string>
@@ -37,8 +34,6 @@
     <string name="menu_main_settings">إعدادات</string>
     <string name="menu_main_sort">ترتيب</string>
     <string name="menu_sort_none">بدون ترتيب</string>
-    <string name="menu_sort_issuer">المصدر</string>
-    <string name="menu_sort_label">تسمية</string>
     <string name="menu_sort_last_used">آخر استخدام</string>
     <string name="menu_sort_most_used">الأكثر استخداما</string>
     <string name="menu_popup_edit">تعديل</string>
@@ -70,7 +65,6 @@
     <string name="error_invalid_secret">سر غير صالح</string>
     <!-- Dialogs -->
     <string name="dialog_title_auth">مصادقة</string>
-    <string name="dialog_title_manual_entry">أدخل التفاصيل</string>
     <string name="dialog_title_remove">حذف</string>
     <string name="dialog_title_counter">عداد</string>
     <string name="dialog_title_used_tokens">استخدام الرموز</string>

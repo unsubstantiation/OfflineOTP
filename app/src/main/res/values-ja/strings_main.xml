@@ -2,7 +2,6 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <!-- Buttons -->
     <string name="button_cancel">キャンセル</string>
-    <string name="button_enter_details">詳細を入力</string>
     <string name="button_scan_qr">QR コードをスキャン</string>
     <string name="button_save">保存</string>
     <string name="button_new_tag">新しいタグ</string>
@@ -13,8 +12,6 @@
     <!-- Custom formatting -->
     <string name="format_custom_period">%d 秒</string>
     <!-- Hints -->
-    <string name="hint_label">ラベル</string>
-    <string name="hint_secret">秘密鍵</string>
     <!-- Labels -->
     <string name="label_hidden">非表示</string>
     <string name="label_type">種類</string>
@@ -37,8 +34,6 @@
     <string name="menu_main_settings">設定</string>
     <string name="menu_main_sort">並べ替え</string>
     <string name="menu_sort_none">並び替えない</string>
-    <string name="menu_sort_issuer">発行者順</string>
-    <string name="menu_sort_label">ラベル順</string>
     <string name="menu_sort_last_used">使用した順</string>
     <string name="menu_sort_most_used">使用回数順</string>
     <string name="menu_popup_edit">編集</string>
@@ -70,7 +65,6 @@
     <string name="error_invalid_secret">無効な秘密鍵です</string>
     <!-- Dialogs -->
     <string name="dialog_title_auth">認証</string>
-    <string name="dialog_title_manual_entry">詳細を入力</string>
     <string name="dialog_title_remove">削除</string>
     <string name="dialog_title_counter">カウンター</string>
     <string name="dialog_title_used_tokens">トークンの使用</string>

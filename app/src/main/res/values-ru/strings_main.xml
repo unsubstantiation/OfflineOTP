@@ -2,7 +2,6 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <!-- Buttons -->
     <string name="button_cancel">Отмена</string>
-    <string name="button_enter_details">Введите детали</string>
     <string name="button_scan_qr">Сканировать QR-код</string>
     <string name="button_save">Сохранить</string>
     <string name="button_new_tag">Новый тег</string>
@@ -13,8 +12,6 @@
     <!-- Custom formatting -->
     <string name="format_custom_period">%d сек.</string>
     <!-- Hints -->
-    <string name="hint_label">Ярлык</string>
-    <string name="hint_secret">Секрет</string>
     <!-- Labels -->
     <string name="label_hidden">Скрыто</string>
     <string name="label_type">Тип</string>
@@ -37,8 +34,6 @@
     <string name="menu_main_settings">Настройки</string>
     <string name="menu_main_sort">Сортировка</string>
     <string name="menu_sort_none">Без сортировки</string>
-    <string name="menu_sort_issuer">Издатель</string>
-    <string name="menu_sort_label">Ярлык</string>
     <string name="menu_sort_last_used">Последнее использование</string>
     <string name="menu_sort_most_used">Часто используемые</string>
     <string name="menu_popup_edit">Изменить</string>
@@ -70,7 +65,6 @@
     <string name="error_invalid_secret">Некорректный секрет</string>
     <!-- Dialogs -->
     <string name="dialog_title_auth">Проверка подлинности</string>
-    <string name="dialog_title_manual_entry">Введите детали</string>
     <string name="dialog_title_remove">Убрать</string>
     <string name="dialog_title_counter">Счётчик</string>
     <string name="dialog_title_used_tokens">Использование токенов</string>

@@ -51,3 +51,7 @@ annotation class ExperimentalFoundationApi
 fun Modifier.basicMarquee(iterations: Int = 3): Modifier = this
 
 fun Modifier.verticalScroll(state: ScrollState): Modifier = this
+
+/** Compile-only: the real one reads the OS appearance; the sandbox has no OS to read. */
+@Composable
+fun isSystemInDarkTheme(): Boolean = true

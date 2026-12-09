@@ -2,7 +2,6 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <!-- Buttons -->
     <string name="button_cancel">Batal</string>
-    <string name="button_enter_details">Masukkan rincian</string>
     <string name="button_scan_qr">Pindai Kode QR</string>
     <string name="button_save">Simpan</string>
     <string name="button_new_tag">Tanda baru</string>
@@ -13,8 +12,6 @@
     <!-- Custom formatting -->
     <string name="format_custom_period">%d detik</string>
     <!-- Hints -->
-    <string name="hint_label">Label</string>
-    <string name="hint_secret">Rahasia</string>
     <!-- Labels -->
     <string name="label_hidden">Tersembunyi</string>
     <string name="label_type">Tipe</string>
@@ -37,8 +34,6 @@
     <string name="menu_main_settings">Pengaturan</string>
     <string name="menu_main_sort">Urutkan</string>
     <string name="menu_sort_none">Tidak urut</string>
-    <string name="menu_sort_issuer">Penerbit</string>
-    <string name="menu_sort_label">Label</string>
     <string name="menu_sort_last_used">Terakhir digunakan</string>
     <string name="menu_sort_most_used">Paling sering digunakan</string>
     <string name="menu_popup_edit">Sunting</string>
@@ -70,7 +65,6 @@
     <string name="error_invalid_secret">Rahasia tidak valid</string>
     <!-- Dialogs -->
     <string name="dialog_title_auth">Autentikasi</string>
-    <string name="dialog_title_manual_entry">Masukkan rincian</string>
     <string name="dialog_title_remove">Hapus</string>
     <string name="dialog_title_counter">Penghitung</string>
     <string name="dialog_title_used_tokens">Penggunaan token</string>

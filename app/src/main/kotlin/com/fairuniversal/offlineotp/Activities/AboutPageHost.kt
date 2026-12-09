@@ -122,6 +122,8 @@ class AboutPageHost(
     /** Opens a link in whatever handles it, or copies it when this device has nothing that does. */
     private fun openLink(url: String): Boolean {
         if (closed || activity.isFinishing()) return false
+        // The catalog is the whole truth about where an About link may lead.
+        if (!com.fairuniversal.offlineotp.ui.vault.AboutLinkTrust.isKnownLink(url)) return false
         try { activity.startActivity(Intent(Intent.ACTION_VIEW).apply { data = Uri.parse(url) }) }
         catch (_: ActivityNotFoundException) {
             val clipboard = activity.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager

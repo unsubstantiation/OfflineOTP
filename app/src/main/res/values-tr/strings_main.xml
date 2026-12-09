@@ -2,7 +2,6 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <!-- Buttons -->
     <string name="button_cancel">İptal</string>
-    <string name="button_enter_details">Detayları Girin</string>
     <string name="button_scan_qr">QR Kodu Tara</string>
     <string name="button_save">Kaydet</string>
     <string name="button_new_tag">Yeni etiket</string>
@@ -13,8 +12,6 @@
     <!-- Custom formatting -->
     <string name="format_custom_period">%d lar(ler)</string>
     <!-- Hints -->
-    <string name="hint_label">Etiket</string>
-    <string name="hint_secret">Gizlenmiş</string>
     <!-- Labels -->
     <string name="label_hidden">Gizli</string>
     <string name="label_type">Tip</string>
@@ -37,8 +34,6 @@
     <string name="menu_main_settings">Ayarlar</string>
     <string name="menu_main_sort">Sırala</string>
     <string name="menu_sort_none">Sıralanmamış</string>
-    <string name="menu_sort_issuer">Sağlayan</string>
-    <string name="menu_sort_label">Etiket</string>
     <string name="menu_sort_last_used">Son kullanılan</string>
     <string name="menu_sort_most_used">En çok kullanılan</string>
     <string name="menu_popup_edit">Düzenle</string>
@@ -70,7 +65,6 @@
     <string name="error_invalid_secret">Geçersiz gizli anahtar</string>
     <!-- Dialogs -->
     <string name="dialog_title_auth">Kimlik doğrulama</string>
-    <string name="dialog_title_manual_entry">Detayları girin</string>
     <string name="dialog_title_remove">Kaldır</string>
     <string name="dialog_title_counter">Sayaç</string>
     <string name="dialog_title_used_tokens">Token kod kullanımı</string>

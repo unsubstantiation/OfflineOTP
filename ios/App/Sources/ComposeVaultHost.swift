@@ -247,7 +247,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
                 previous = ""
             }
             let seconds = PortableCodeFormat.shared.secondsRemaining(kind: kind, period: Int32(entry.period), unixSeconds: Int64(now.timeIntervalSince1970))?.intValue ?? 0
-            let nonDefaultPeriod = entry.kind == .motp || entry.period != OtpTiming.shared.periodSeconds()
+            let nonDefaultPeriod = entry.kind == .motp || Int64(entry.period) != Int64(OtpTiming.shared.periodSeconds())
             let showCountdown = store.showIndividualTimeouts || nonDefaultPeriod
             // The title rule, the untitled word and the concealed word are the contract's now.
             let title = PortableVaultWording.shared.cardTitle(issuer: entry.issuer, label: entry.label)
@@ -309,7 +309,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
                 revealedContent: revealedContent,
                 isNote: entry.kind == .note,
                 pinRequired: pinRequired,
-                periodSeconds: Int32(entry.kind == .motp ? OtpTiming.shared.motpStepSeconds() : max(entry.period, 1)),
+                periodSeconds: entry.kind == .motp ? Int32(OtpTiming.shared.motpStepSeconds()) : Int32(max(entry.period, 1)),
                 showCountdown: showCountdown,
                 counterLabel: counterLabel,
                 isEmail: entry.kind == .email, stableId: identity,
@@ -2123,11 +2123,8 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             return submitFileImport()
         }
         if command == "link", parts.count > 1 {
-            let allowedIds = ["website", "releases", "changelog", "license", "source", "issues",
-                              "author1", "author2", "originalAuthor", "originalApp", "contributors", "support"]
-            guard allowedIds.contains(where: { AboutInfo.shared.url(id: $0) == parts[1] }),
-                  let url = URL(string: parts[1]),
-                  ["http", "https"].contains(url.scheme ?? "") else {
+            // The catalog is the whole truth about where an About link may lead.
+            guard AboutLinkTrust.isKnownLink(parts[1]), let url = URL(string: parts[1]) else {
                 return "Unsupported link."
             }
             onOpenLink(url)
@@ -2135,8 +2132,8 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         }
         if command == "aboutLink", parts.count > 1,
            ["website", "issues"].contains(parts[1]),
-           let url = URL(string: AboutInfo.shared.url(id: parts[1])),
-           ["http", "https"].contains(url.scheme ?? "") {
+           AboutLinkTrust.isKnownLink(AboutInfo.shared.url(id: parts[1])),
+           let url = URL(string: AboutInfo.shared.url(id: parts[1])) {
             onOpenLink(url)
             return nil
         }

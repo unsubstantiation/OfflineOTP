@@ -2,7 +2,6 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <!-- Buttons -->
     <string name="button_cancel">रद्द करें</string>
-    <string name="button_enter_details">विवरण दर्ज करें</string>
     <string name="button_scan_qr">क्यूआर कोड स्कैन करें</string>
     <string name="button_save">सहेजें</string>
     <string name="button_new_tag">नया टैग</string>
@@ -13,8 +12,6 @@
     <!-- Custom formatting -->
     <string name="format_custom_period">%d सेकेंड</string>
     <!-- Hints -->
-    <string name="hint_label">लेबल</string>
-    <string name="hint_secret">गुप्त</string>
     <!-- Labels -->
     <string name="label_hidden">छिपा हुआ</string>
     <string name="label_type">प्रकार</string>
@@ -37,8 +34,6 @@
     <string name="menu_main_settings">सेटिंग्स</string>
     <string name="menu_main_sort">क्रम में लगायें</string>
     <string name="menu_sort_none">अवर्गीकृत</string>
-    <string name="menu_sort_issuer">जारीकर्ता</string>
-    <string name="menu_sort_label">लेबल</string>
     <string name="menu_sort_last_used">आखरी इस्त्तमाल किया गया</string>
     <string name="menu_sort_most_used">सर्वाधिक इस्तेमाल किया गया</string>
     <string name="menu_popup_edit">संपादित करें</string>
@@ -70,7 +65,6 @@
     <string name="error_invalid_secret">अमान्य रहस्य</string>
     <!-- Dialogs -->
     <string name="dialog_title_auth">प्रमाणित</string>
-    <string name="dialog_title_manual_entry">विवरण दर्ज करें</string>
     <string name="dialog_title_remove">हटाएं</string>
     <string name="dialog_title_counter">काउंटर</string>
     <string name="dialog_title_used_tokens">टोकन का उपयोग</string>

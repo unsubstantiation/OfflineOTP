@@ -35,7 +35,7 @@ IOS_HOST = ROOT / "ui-foundation/src/iosMain/kotlin/com/fairuniversal/offlineotp
 TAB_SORT = {
     "categoryOtp": "tab_otp", "categoryNotes": "tab_notes", "categoryKeys": "tab_ssh_keys",
     "categoryPasswords": "tab_passwords", "categoryEmail": "tab_email",
-    "sortUnsorted": "menu_sort_none", "sortIssuer": "menu_sort_issuer", "sortLabel": "menu_sort_label",
+    "sortUnsorted": "menu_sort_none", "sortIssuer": "label_issuer", "sortLabel": "label_label",
     "sortLastUsed": "menu_sort_last_used", "sortMostUsed": "menu_sort_most_used",
 }
 

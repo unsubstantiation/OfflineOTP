@@ -23,7 +23,7 @@ class AboutPresentation {
         ForestTheme {
             if (active) AboutDialog(version, onDismiss = {
                 if (active) { close(); actions.dismiss() }
-            }, onOpenLink = { url -> active && actions.openLink(url) })
+            }, libraries = AboutLibraries.ios, onOpenLink = { url -> active && actions.openLink(url) })
         }
     }
 }

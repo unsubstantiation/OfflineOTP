@@ -2,7 +2,6 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <!-- Buttons -->
     <string name="button_cancel">Ακύρωση</string>
-    <string name="button_enter_details">Εισάγετε λεπτομέρειες</string>
     <string name="button_scan_qr">Σάρωση QR κωδικού</string>
     <string name="button_save">Αποθήκευση</string>
     <string name="button_new_tag">Νέα ετικέτα</string>
@@ -13,8 +12,6 @@
     <!-- Custom formatting -->
     <string name="format_custom_period">%d\"</string>
     <!-- Hints -->
-    <string name="hint_label">Ετικέτα</string>
-    <string name="hint_secret">Μυστικό</string>
     <!-- Labels -->
     <string name="label_hidden">Κρυφό</string>
     <string name="label_type">Τύπος</string>
@@ -37,8 +34,6 @@
     <string name="menu_main_settings">Ρυθμίσεις</string>
     <string name="menu_main_sort">Ταξινόμηση</string>
     <string name="menu_sort_none">Αταξινόμητο</string>
-    <string name="menu_sort_issuer">Εκδότης</string>
-    <string name="menu_sort_label">Ετικέτα</string>
     <string name="menu_sort_last_used">Τελευταία χρήση</string>
     <string name="menu_sort_most_used">Τελευταία χρήση</string>
     <string name="menu_popup_edit">Επεξεργασία</string>
@@ -70,7 +65,6 @@
     <string name="error_invalid_secret">Μη έγκυρο secret</string>
     <!-- Dialogs -->
     <string name="dialog_title_auth">Ταυτοποίηση</string>
-    <string name="dialog_title_manual_entry">Εισάγετε λεπτομέρειες</string>
     <string name="dialog_title_remove">Διαγραφή</string>
     <string name="dialog_title_counter">Μετρητής</string>
     <string name="dialog_title_used_tokens">Χρήση tokens</string>

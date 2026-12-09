@@ -221,13 +221,9 @@ final class AboutCoordinator: NSObject, AboutActions {
 
     func openLink(url: String) -> Bool {
         guard active else { return false }
-        let allowedIds = ["website", "releases", "changelog", "license", "source", "issues",
-                          "author1", "author2", "originalAuthor", "originalApp", "contributors", "support"]
-        guard allowedIds.contains(where: { AboutInfo.shared.url(id: $0) == url }),
-              let target = URL(string: url),
-              ["http", "https"].contains(target.scheme ?? "") else {
-            return false
-        }
+        // The catalog is the whole truth about where an About link may lead (generated from the
+        // same content.json the dialog renders); anything else is refused.
+        guard AboutLinkTrust.isKnownLink(url), let target = URL(string: url) else { return false }
         onOpenLink(target)
         return true
     }

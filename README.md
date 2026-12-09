@@ -140,8 +140,9 @@ missing credentials do not produce a replacement debug release. The manual Andro
 device gate runs 59 selected test cases across the F-Droid (API 28) and Play (API 36)
 flavors; it is not the full device suite.
 
-Artifacts include separate Android APKs, Windows x64 ZIP, Debian x64 archive and
-checksums, macOS ARM64 ZIP and `OfflineOTP-ios-unsigned.ipa`. The iOS workflow runs
+Artifacts include separate Android APKs, a Windows x64 ZIP, a Debian x64 archive and a
+macOS ARM64 ZIP — each desktop archive is published with a `SHA256SUMS.txt` — and
+`OfflineOTP-ios-unsigned.ipa`. The iOS workflow runs
 shared Kotlin and Kotlin/Native simulator tests, the app XCTest target and an unsigned
 device build; it does not run the retired standalone SwiftPM suite. A successful build
 is not a physical-device, signature-trust or App Store acceptance test.

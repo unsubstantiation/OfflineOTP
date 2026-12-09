@@ -168,6 +168,18 @@ fun main() {
         return
     }
     application {
+        // Resolve the shared theme's appearance before the window mounts so the very first frame is
+        // painted from the stored setting. The desktop stores `ui_theme` (`system`, `light`, `dark`,
+        // `black`); `system` (and anything unrecognized) keeps the dark surfaces this build has
+        // always painted, because Compose Multiplatform on the JVM has no documented dark-mode
+        // detection to fall back on.
+        com.fairuniversal.offlineotp.ui.theme.ForestThemeState.select(
+            when (controller.savedTheme().trim().lowercase()) {
+                "light" -> com.fairuniversal.offlineotp.ui.theme.ForestAppearance.Light
+                "black" -> com.fairuniversal.offlineotp.ui.theme.ForestAppearance.Black
+                else -> com.fairuniversal.offlineotp.ui.theme.ForestAppearance.Dark
+            }
+        )
         ComposeVaultApp(controller, DesktopStorageLocation(directory))
     }
 }
@@ -231,9 +243,10 @@ private fun ApplicationScope.ComposeVaultApp(controller: VaultController, locati
         ForestTheme {
             com.fairuniversal.offlineotp.ui.vault.AboutNavigation(onAbout = { showAbout = true }) {
                 if (showAbout) com.fairuniversal.offlineotp.ui.vault.AboutDialog(
-                    version = buildVersion, onDismiss = { showAbout = false }, onOpenLink = { url ->
-                        // Only the catalog's fixed links are passed here. Nothing opens on load.
-                        runCatching {
+                    version = buildVersion, onDismiss = { showAbout = false },
+                    libraries = com.fairuniversal.offlineotp.ui.vault.AboutLibraries.desktop, onOpenLink = { url ->
+                        // Only a link the catalog itself declares may leave the app. Nothing opens on load.
+                        com.fairuniversal.offlineotp.ui.vault.AboutLinkTrust.isKnownLink(url) && runCatching {
                             check(java.awt.Desktop.isDesktopSupported())
                             val desktop = java.awt.Desktop.getDesktop()
                             check(desktop.isSupported(java.awt.Desktop.Action.BROWSE))
@@ -1520,6 +1533,15 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
                         controller.savedTapToRevealTimeoutSeconds(),
                         controller.savedThumbnailSizeDp(),
                         controller.savedFocusSearchOnStart()
+                    )
+                }
+                if (plan.contains(PreferencesExport.UI_THEME)) {
+                    com.fairuniversal.offlineotp.ui.theme.ForestThemeState.select(
+                        when (controller.savedTheme().trim().lowercase()) {
+                            "light" -> com.fairuniversal.offlineotp.ui.theme.ForestAppearance.Light
+                            "black" -> com.fairuniversal.offlineotp.ui.theme.ForestAppearance.Black
+                            else -> com.fairuniversal.offlineotp.ui.theme.ForestAppearance.Dark
+                        }
                     )
                 }
                 if (plan.contains(PreferencesExport.UI_TAG_FUNCTIONALITY)) presenter.applyFilter(presenter.filter.copy(tagFunctionality = controller.savedTagFunctionality()))

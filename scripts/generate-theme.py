@@ -32,6 +32,24 @@ def outputs():
     }
 }
 '''
+    # One palette for light Compose screens, generated from the same catalogue so the light
+    # scheme is written once and read by every host that draws Compose.
+    light_tokens = data.get('lightTokens')
+    assert light_tokens and set(light_tokens) == set(tokens), 'lightTokens must mirror tokens exactly'
+    assert all(re.fullmatch(r'[0-9A-F]{8}', value) for value in light_tokens.values())
+    kotlin_light = header + 'package com.fairuniversal.offlineotp.ui.theme\n\nimport androidx.compose.ui.graphics.Color\n\nobject ForestLightPalette {\n'
+    for name, argb in light_tokens.items():
+        kotlin_light += f'    val {name} = Color(0x{argb})\n'
+    kotlin_light += '}\n'
+    # True-black surfaces for the black (AMOLED) scheme; every role not listed here inherits
+    # the dark scheme. Only the surface roles differ — black is dark with the lights off.
+    black_tokens = data.get('blackTokens')
+    assert black_tokens and set(black_tokens) <= set(tokens), 'blackTokens must name dark-token roles'
+    assert all(re.fullmatch(r'[0-9A-F]{8}', value) for value in black_tokens.values())
+    kotlin_black = header + 'package com.fairuniversal.offlineotp.ui.theme\n\nimport androidx.compose.ui.graphics.Color\n\nobject ForestBlackPalette {\n'
+    for name, argb in black_tokens.items():
+        kotlin_black += f'    val {name} = Color(0x{argb})\n'
+    kotlin_black += '}\n'
     # UIKit adapters receive native colors from Kotlin, generated from the same tokens.
     native = header + '@file:OptIn(kotlinx.cinterop.ExperimentalForeignApi::class)\n\n'
     native += 'package com.fairuniversal.offlineotp.ui.platform\n\nimport platform.UIKit.UIColor\n\nobject IosHostPalette {\n'
@@ -87,6 +105,8 @@ def outputs():
             'ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/theme/ForestShape.kt': shape,
             'app/src/main/res/values/forest_dimens.xml': dimens,
             'ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/theme/ForestPalette.kt': kotlin,
+            'ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/theme/ForestLightPalette.kt': kotlin_light,
+            'ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/theme/ForestBlackPalette.kt': kotlin_black,
             'ui-foundation/src/iosMain/kotlin/com/fairuniversal/offlineotp/ui/platform/IosHostPalette.kt': native,
             'app/src/main/res/values/colors.xml': xml}
 

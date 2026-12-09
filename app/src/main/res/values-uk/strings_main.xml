@@ -2,7 +2,6 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <!-- Buttons -->
     <string name="button_cancel">Скасувати</string>
-    <string name="button_enter_details">Ввести дані</string>
     <string name="button_scan_qr">Зісканувати QR-код</string>
     <string name="button_save">Зберегти</string>
     <string name="button_new_tag">Нова мітка</string>
@@ -13,8 +12,6 @@
     <!-- Custom formatting -->
     <string name="format_custom_period">%d с</string>
     <!-- Hints -->
-    <string name="hint_label">Позначка</string>
-    <string name="hint_secret">Секрет</string>
     <!-- Labels -->
     <string name="label_hidden">Прихований</string>
     <string name="label_type">Тип</string>
@@ -37,8 +34,6 @@
     <string name="menu_main_settings">Налаштування</string>
     <string name="menu_main_sort">Сортування</string>
     <string name="menu_sort_none">Невідсортовані</string>
-    <string name="menu_sort_issuer">Issuer</string>
-    <string name="menu_sort_label">Позначка</string>
     <string name="menu_sort_last_used">Востаннє використано</string>
     <string name="menu_sort_most_used">Most used</string>
     <string name="menu_popup_edit">Edit</string>
@@ -70,7 +65,6 @@
     <string name="error_invalid_secret">Invalid secret</string>
     <!-- Dialogs -->
     <string name="dialog_title_auth">Автентифікація</string>
-    <string name="dialog_title_manual_entry">Введіть дані</string>
     <string name="dialog_title_remove">Видалити</string>
     <string name="dialog_title_counter">Лічильник</string>
     <string name="dialog_title_used_tokens">Tokens usage</string>

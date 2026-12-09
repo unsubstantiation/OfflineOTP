@@ -79,7 +79,6 @@ DORMANT = {
     # labels, so these are translated but unread. Removing them means editing every locale family
     # at once; that is a separate slice, and reviving one is a per-name decision.
     "button_close_menu",
-    "button_enter_details",
     "button_no_tags",
     "empty_list_view_text",
     "drawer_close",
@@ -136,15 +135,12 @@ DEVICE_SUITE_ONLY = set()
 # is its own slice.
 ENTRY_DIALOG_WORDS = {
     "button_import_otp_uri",
-    "dialog_title_manual_entry",
     "error_invalid_entry",
     "error_invalid_otp_uri",
     "error_invalid_secret",
     "error_invalid_ssh_port",
     "hint_hidden_label",
-    "hint_label",
     "hint_otp_uri",
-    "hint_secret",
     "hint_secure_note",
     "hint_ssh_host",
     "hint_ssh_password",

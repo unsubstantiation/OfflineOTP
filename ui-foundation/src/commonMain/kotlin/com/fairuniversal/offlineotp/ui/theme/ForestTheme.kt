@@ -1,5 +1,6 @@
 package com.fairuniversal.offlineotp.ui.theme
 
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.text.selection.LocalTextSelectionColors
 import androidx.compose.foundation.text.selection.TextSelectionColors
 import androidx.compose.material3.LocalContentColor
@@ -8,8 +9,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -81,7 +86,8 @@ object ForestType {
  * A role left out of [darkColorScheme] keeps Material's own baseline value, which is a purple-grey
  * that belongs to no part of this app: a dialog, a dropdown, a text field's outline and a checkbox
  * would each paint themselves in it while the screen around them stayed green. Naming all of them
- * is what makes a Material component look like it was made here.
+ * is what makes a Material component look like it was made here. The same is true of the light and
+ * black schemes, so all three fill every role.
  */
 internal val forestColorScheme = darkColorScheme(
     primary = ForestPalette.primary,
@@ -122,6 +128,130 @@ internal val forestColorScheme = darkColorScheme(
     surfaceContainerLowest = ForestPalette.backgroundDeep
 )
 
+/** The black scheme: the dark palette with every surface role taken to true black. */
+internal val forestBlackColorScheme = forestColorScheme.copy(
+    background = ForestBlackPalette.background,
+    surface = ForestBlackPalette.surface,
+    surfaceVariant = ForestBlackPalette.surfaceVariant,
+    surfaceContainer = ForestBlackPalette.surface,
+    surfaceContainerHigh = ForestBlackPalette.surfaceElevated,
+    surfaceContainerHighest = ForestBlackPalette.surfaceVariant,
+    surfaceContainerLow = ForestBlackPalette.background,
+    surfaceContainerLowest = ForestBlackPalette.background,
+    surfaceBright = ForestBlackPalette.surfaceVariant,
+    surfaceDim = ForestBlackPalette.background,
+    scrim = ForestBlackPalette.background
+)
+
+/**
+ * The light scheme, mirroring every role the dark scheme fills so no Material baseline leaks
+ * through in light mode either. The scrim keeps the dark treatment scaled for a light background.
+ */
+internal val forestLightColorScheme = lightColorScheme(
+    primary = ForestLightPalette.primary,
+    onPrimary = ForestLightPalette.onPrimary,
+    primaryContainer = ForestLightPalette.surfaceVariant,
+    onPrimaryContainer = ForestLightPalette.textPrimary,
+    inversePrimary = ForestLightPalette.accent,
+    secondary = ForestLightPalette.accent,
+    onSecondary = ForestLightPalette.onPrimary,
+    secondaryContainer = ForestLightPalette.surfaceElevated,
+    onSecondaryContainer = ForestLightPalette.textPrimary,
+    tertiary = ForestLightPalette.forest_earth_muted,
+    onTertiary = ForestLightPalette.onPrimary,
+    tertiaryContainer = ForestLightPalette.surfaceVariant,
+    onTertiaryContainer = ForestLightPalette.textPrimary,
+    background = ForestLightPalette.background,
+    onBackground = ForestLightPalette.textPrimary,
+    surface = ForestLightPalette.surface,
+    onSurface = ForestLightPalette.textPrimary,
+    surfaceVariant = ForestLightPalette.surfaceVariant,
+    onSurfaceVariant = ForestLightPalette.textSecondary,
+    surfaceTint = ForestLightPalette.primary,
+    inverseSurface = ForestLightPalette.textPrimary,
+    inverseOnSurface = ForestLightPalette.surface,
+    error = ForestLightPalette.warning,
+    onError = ForestLightPalette.onPrimary,
+    errorContainer = ForestLightPalette.thumbnailBackground,
+    onErrorContainer = ForestLightPalette.textPrimary,
+    outline = ForestLightPalette.divider,
+    outlineVariant = ForestLightPalette.thumbnailBackground,
+    scrim = ForestLightPalette.scrim,
+    surfaceBright = ForestLightPalette.surface,
+    surfaceDim = ForestLightPalette.backgroundDeep,
+    surfaceContainer = ForestLightPalette.surface,
+    surfaceContainerHigh = ForestLightPalette.surfaceElevated,
+    surfaceContainerHighest = ForestLightPalette.surfaceVariant,
+    surfaceContainerLow = ForestLightPalette.background,
+    surfaceContainerLowest = ForestLightPalette.backgroundDeep
+)
+
+/**
+ * How the shared surfaces should paint themselves. Hosts that know the user's setting set this
+ * before mounting content; entries left at [System] follow the system, matching the stored
+ * `pref_theme_mode = auto` default.
+ */
+enum class ForestAppearance { System, Light, Dark, Black }
+
+/**
+ * The whole-app appearance, held as snapshot state so changing it recomposes every mounted
+ * [ForestTheme] without the caller threading the value through sixty call sites. Hosts write
+ * [ForestThemeState.appearance] once when their settings are read (and again when the setting
+ * changes); leaving it at [ForestAppearance.System] follows the OS.
+ */
+object ForestThemeState {
+    var appearance by mutableStateOf(ForestAppearance.System)
+        private set
+
+    fun select(appearance: ForestAppearance) {
+        this.appearance = appearance
+    }
+}
+
+/**
+ * Mirrors the stored appearance values (`system`/`light`/`dark`/`black`), case-insensitively, with
+ * the Android preference screen's `auto` as an alias for `system`. Anything unknown keeps the
+ * safe default: follow the OS.
+ */
+fun forestAppearanceFrom(mode: String?): ForestAppearance = when (mode?.trim()?.lowercase()) {
+    "light" -> ForestAppearance.Light
+    "dark" -> ForestAppearance.Dark
+    "black" -> ForestAppearance.Black
+    else -> ForestAppearance.System
+}
+
+/**
+ * The stored Android combination — `pref_theme_mode` (`auto`/`manual`), `pref_theme`
+ * (`light`/`dark`/`black`) and `pref_theme_black_auto` — resolved through the OS appearance. Kept
+ * here so the mapping the phone applies to its window theme and the mapping its Compose surfaces
+ * apply cannot drift apart.
+ */
+fun forestAppearanceFor(mode: String?, theme: String?, blackAuto: Boolean, systemDark: Boolean): ForestAppearance =
+    if (mode?.trim()?.lowercase() == "manual") {
+        forestAppearanceFrom(theme)
+    } else if (systemDark && blackAuto) {
+        ForestAppearance.Black
+    } else if (systemDark) {
+        ForestAppearance.Dark
+    } else {
+        ForestAppearance.Light
+    }
+
+/**
+ * The appearance the current selection resolves to, shared so a host can drive non-Compose chrome
+ * (a window background, a title bar) from the same value the Compose surfaces use.
+ */
+val LocalForestAppearance = androidx.compose.runtime.compositionLocalOf { ForestAppearance.System }
+
+/** The colour scheme an appearance selects. Public for hosts that theme non-Compose chrome. */
+fun forestColorSchemeFor(appearance: ForestAppearance, systemDark: Boolean): androidx.compose.material3.ColorScheme =
+    when (appearance) {
+        ForestAppearance.Light -> forestLightColorScheme
+        ForestAppearance.Dark -> forestColorScheme
+        ForestAppearance.Black -> forestBlackColorScheme
+        ForestAppearance.System -> if (systemDark) forestColorScheme else forestLightColorScheme
+    }
+
 /**
  * Material's type roles, each mapped onto a style in [ForestType].
  *
@@ -156,10 +286,10 @@ internal val forestShapes = Shapes(
     extraLarge = ForestShape.dialog
 )
 
-/** The selection colour a text field paints a dragged-over range with. */
-private val forestSelectionColors = TextSelectionColors(
-    handleColor = ForestPalette.accent,
-    backgroundColor = ForestPalette.selection
+/** The selection colour a text field paints a dragged-over range with; [light] swaps palette. */
+private fun forestSelectionColorsFor(light: Boolean) = TextSelectionColors(
+    handleColor = if (light) ForestLightPalette.accent else ForestPalette.accent,
+    backgroundColor = if (light) ForestLightPalette.selection else ForestPalette.selection
 )
 
 /**
@@ -168,18 +298,24 @@ private val forestSelectionColors = TextSelectionColors(
  * Three defaults are provided here, not just the colour scheme:
  * - `LocalTextStyle` is [ForestType.body], so a `Text` that names no style is the app's body copy
  *   (14sp) rather than Material's 16sp `bodyLarge`.
- * - `LocalContentColor` is [ForestPalette.textPrimary], so a screen that paints no surface of its
- *   own — the first-run wizard draws straight on the window's dark background — is not black on
- *   dark green.
+ * - `LocalContentColor` is the scheme's `onBackground`, so a screen that paints no surface of its
+ *   own — the first-run wizard draws straight on the window's background — is not black on dark
+ *   green.
  * - `LocalTextSelectionColors` uses the palette, so a selected range matches the accent.
+ *
+ * [appearance] picks the scheme; [ForestAppearance.System] follows the OS setting via
+ * `isSystemInDarkTheme`. Callers that can read the stored `pref_theme_mode` should pass
+ * `forestAppearanceFrom(mode)`.
  */
 @Composable
-fun ForestTheme(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = forestColorScheme, typography = forestTypography, shapes = forestShapes) {
+fun ForestTheme(appearance: ForestAppearance = ForestThemeState.appearance, content: @Composable () -> Unit) {
+    val scheme = forestColorSchemeFor(appearance, isSystemInDarkTheme())
+    MaterialTheme(colorScheme = scheme, typography = forestTypography, shapes = forestShapes) {
         CompositionLocalProvider(
-            LocalContentColor provides ForestPalette.textPrimary,
+            LocalContentColor provides scheme.onBackground,
             LocalTextStyle provides ForestType.body,
-            LocalTextSelectionColors provides forestSelectionColors,
+            LocalTextSelectionColors provides forestSelectionColorsFor(scheme === forestLightColorScheme),
+            LocalForestAppearance provides appearance,
             content = content
         )
     }

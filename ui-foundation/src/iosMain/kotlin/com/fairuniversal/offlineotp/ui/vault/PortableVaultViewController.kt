@@ -264,6 +264,7 @@ private fun RenderSharedSurface(
         "about" -> AboutDialog(
             version = rowValue("build").ifEmpty { rowValue("info") },
             onDismiss = onDismiss,
+            libraries = AboutLibraries.ios,
             onOpenLink = { url -> onAction("link:$url") == null }
         )
         "autoLock" -> AutoLockDialog(

@@ -109,8 +109,8 @@ object AndroidVaultStrings {
             categoryPasswords = res.getString(R.string.tab_passwords),
             categoryEmail = res.getString(R.string.tab_email),
             sortUnsorted = res.getString(R.string.menu_sort_none),
-            sortIssuer = res.getString(R.string.menu_sort_issuer),
-            sortLabel = res.getString(R.string.menu_sort_label),
+            sortIssuer = res.getString(R.string.label_issuer),
+            sortLabel = res.getString(R.string.label_label),
             sortLastUsed = res.getString(R.string.menu_sort_last_used),
             sortMostUsed = res.getString(R.string.menu_sort_most_used),
             customPeriod = { seconds -> res.getString(R.string.format_custom_period, seconds) }

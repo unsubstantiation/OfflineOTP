@@ -38,9 +38,12 @@ class NoGithubAutomationTest(unittest.TestCase):
                 uploads,
                 text.count("actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2"))
             self.assertIn("if-no-files-found: error", text)
-            # Only Debian retains a checksum manifest.
-            if name == "debian.yml":
+            # Windows, Debian and macOS publish a SHA256SUMS.txt beside the desktop archive; the
+            # Android APKs are store-bound and the iOS .ipa is unsigned, so neither publishes one.
+            if name in ("windows.yml", "debian.yml", "macos.yml"):
                 self.assertIn("SHA256SUMS.txt", text)
+            else:
+                self.assertNotIn("SHA256SUMS.txt", text)
             self.assertNotIn("contents: write", text)
             self.assertNotIn("gh release", text)
             reviewed_tags = {
@@ -58,24 +61,28 @@ class NoGithubAutomationTest(unittest.TestCase):
     def test_release_downloads_have_no_outer_archive_or_checksum(self):
         expected = {
             "android": ["OfflineOTP-fdroid-release.apk", "OfflineOTP-play-release.apk"],
-            "windows": ["OfflineOTP-windows-x64.zip"],
-            "macos": ["OfflineOTP-macos-arm64.zip"],
+            "windows": ["OfflineOTP-windows-x64.zip", "SHA256SUMS.txt"],
+            "macos": ["OfflineOTP-macos-arm64.zip", "SHA256SUMS.txt"],
             "ios": ["OfflineOTP-ios-unsigned.ipa"],
         }
         for platform, files in expected.items():
             text = (ROOT / f".github/workflows/{platform}.yml").read_text()
-            self.assertNotIn("SHA256SUMS.txt", text)
+            if platform in ("android", "ios"):
+                self.assertNotIn("SHA256SUMS.txt", text)
             workflow = yaml.safe_load(text)
             uploads = [step["with"] for job in workflow["jobs"].values()
                        for step in job.get("steps", [])
                        if step.get("uses", "").startswith("actions/upload-artifact@")
-                       and step.get("with", {}).get("path", "").startswith("artifacts/")]
-            self.assertEqual([f"artifacts/{file}" for file in files], [u["path"] for u in uploads])
-            for file, upload in zip(files, uploads):
+                       and str(step.get("with", {}).get("path", "")).startswith("artifacts/")]
+            paths = []
+            for upload in uploads:
+                paths.extend(line.strip() for line in str(upload["path"]).splitlines() if line.strip())
                 self.assertIs(upload["archive"], False)
+                self.assertEqual("error", upload["if-no-files-found"])
+            self.assertEqual(sorted(f"artifacts/{file}" for file in files), sorted(paths))
+            for upload, file in zip(uploads, files):
                 if "name" in upload:
                     self.assertEqual(Path(file).stem, upload["name"])
-                self.assertEqual("error", upload["if-no-files-found"])
 
     def test_workflow_outputs_are_platform_specific(self):
         workflows = ROOT / ".github/workflows"
@@ -113,7 +120,8 @@ class NoGithubAutomationTest(unittest.TestCase):
         self.assertIn("ditto -c -k --sequesterRsrc --keepParent", macos)
         self.assertNotIn("zip -r", macos)
         self.assertIn("codesign --verify --strict", macos)
-        self.assertNotIn("SHA256SUMS.txt", macos)
+        # The macOS archive ships a checksum the way the Windows and Debian ones do.
+        self.assertIn("SHA256SUMS.txt", macos)
 
     def test_the_macos_icon_is_generated_rather_than_committed(self):
         self.assertFalse((ROOT / "desktop/packaging/offlineotp.icns").exists(),

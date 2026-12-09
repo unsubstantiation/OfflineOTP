@@ -2,7 +2,6 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <!-- Buttons -->
     <string name="button_cancel">Anuluj</string>
-    <string name="button_enter_details">Wprowadź szczegóły</string>
     <string name="button_scan_qr">Skanuj kod QR</string>
     <string name="button_save">Zapisz</string>
     <string name="button_new_tag">Nowy znacznik</string>
@@ -13,8 +12,6 @@
     <!-- Custom formatting -->
     <string name="format_custom_period">%d s</string>
     <!-- Hints -->
-    <string name="hint_label">Etykieta</string>
-    <string name="hint_secret">Sekret</string>
     <!-- Labels -->
     <string name="label_hidden">Ukryte</string>
     <string name="label_type">Typ</string>
@@ -37,8 +34,6 @@
     <string name="menu_main_settings">Ustawienia</string>
     <string name="menu_main_sort">Sortuj</string>
     <string name="menu_sort_none">Nieposortowane</string>
-    <string name="menu_sort_issuer">Wystawca</string>
-    <string name="menu_sort_label">Etykieta</string>
     <string name="menu_sort_last_used">Ostatnio używane</string>
     <string name="menu_sort_most_used">Najczęściej używane</string>
     <string name="menu_popup_edit">Edycja</string>
@@ -70,7 +65,6 @@
     <string name="error_invalid_secret">Nieprawidłowy sekret</string>
     <!-- Dialogs -->
     <string name="dialog_title_auth">Uwierzytelnianie</string>
-    <string name="dialog_title_manual_entry">Wprowadź szczegóły</string>
     <string name="dialog_title_remove">Usuń</string>
     <string name="dialog_title_counter">Licznik</string>
     <string name="dialog_title_used_tokens">Użycie tokenów</string>

@@ -2,7 +2,6 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <!-- Buttons -->
     <string name="button_cancel">Отказ</string>
-    <string name="button_enter_details">Въведете детайли</string>
     <string name="button_scan_qr">Сканиране на QR кода</string>
     <string name="button_save">Запази</string>
     <string name="button_new_tag">Нов маркер</string>
@@ -13,8 +12,6 @@
     <!-- Custom formatting -->
     <string name="format_custom_period">%d сек</string>
     <!-- Hints -->
-    <string name="hint_label">Етикет</string>
-    <string name="hint_secret">Секретен</string>
     <!-- Labels -->
     <string name="label_hidden">Скрит</string>
     <string name="label_type">Тип</string>
@@ -37,8 +34,6 @@
     <string name="menu_main_settings">Настройки</string>
     <string name="menu_main_sort">Сортиране</string>
     <string name="menu_sort_none">Несортирани</string>
-    <string name="menu_sort_issuer">Издател</string>
-    <string name="menu_sort_label">Етикет</string>
     <string name="menu_sort_last_used">Последно използвани</string>
     <string name="menu_sort_most_used">Най-използвани</string>
     <string name="menu_popup_edit">Редактиране</string>
@@ -70,7 +65,6 @@
     <string name="error_invalid_secret">Невалидна тайна</string>
     <!-- Dialogs -->
     <string name="dialog_title_auth">Удостоверяване</string>
-    <string name="dialog_title_manual_entry">Въведете детайли</string>
     <string name="dialog_title_remove">Премахване</string>
     <string name="dialog_title_counter">Брояч</string>
     <string name="dialog_title_used_tokens">Използване на токените</string>

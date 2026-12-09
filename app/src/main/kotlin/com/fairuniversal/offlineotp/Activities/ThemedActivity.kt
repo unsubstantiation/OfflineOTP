@@ -47,6 +47,9 @@ abstract class ThemedActivity : AppCompatActivity() {
         settings = current
 
         setTheme(current.getTheme())
+        // The shared Compose surfaces paint the same scheme the window theme does; they read it
+        // from the shared snapshot state, so select it before any Compose host mounts.
+        com.fairuniversal.offlineotp.ui.theme.ForestThemeState.select(current.getComposeAppearance())
 
         // System bars are owned by the theme and the edge-to-edge inset host below.
         // Do not call deprecated Window color setters (ignored on newer Android releases).

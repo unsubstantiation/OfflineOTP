@@ -85,7 +85,7 @@ def counts():
 def argument_counts():
     found = {}
     for path in sorted(SHARED.rglob("*.kt")):
-        if path.name.endswith("Strings.kt") or path.name == "AboutInfo.kt":
+        if path.name.endswith("Strings.kt") or path.name in ("AboutInfo.kt", "AboutLibraries.kt"):
             continue
         text = NARROW_CALL.sub("", path.read_text(encoding="utf-8"))
         hits = [m.group(1) for m in STRING.finditer(text) if is_prose(m.group(1))]

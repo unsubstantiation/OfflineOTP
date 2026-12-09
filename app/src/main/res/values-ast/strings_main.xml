@@ -2,7 +2,6 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <!-- Buttons -->
     <string name="button_cancel">Encaboxar</string>
-    <string name="button_enter_details">Amestar a mano</string>
     <string name="button_scan_qr">Escaniar códigu QR</string>
     <string name="button_save">Guardar</string>
     <string name="button_new_tag">Etiqueta nueva</string>
@@ -13,8 +12,6 @@
     <!-- Custom formatting -->
     <string name="format_custom_period">%d s</string>
     <!-- Hints -->
-    <string name="hint_label">Etiqueta</string>
-    <string name="hint_secret">Secretu</string>
     <!-- Labels -->
     <string name="label_hidden">Anubrióse</string>
     <string name="label_type">Triba</string>
@@ -37,8 +34,6 @@
     <string name="menu_main_settings">Axustes</string>
     <string name="menu_main_sort">Ordenar</string>
     <string name="menu_sort_none">Ensin ordenar</string>
-    <string name="menu_sort_issuer">Emisor</string>
-    <string name="menu_sort_label">Etiqueta</string>
     <string name="menu_sort_last_used">Últimu usu</string>
     <string name="menu_sort_most_used">Lo más usao</string>
     <string name="menu_popup_edit">Editar</string>
@@ -70,7 +65,6 @@
     <string name="error_invalid_secret">El secretu nun ye válidu</string>
     <!-- Dialogs -->
     <string name="dialog_title_auth">Autenticación</string>
-    <string name="dialog_title_manual_entry">Amestar a mano</string>
     <string name="dialog_title_remove">Desaniciar</string>
     <string name="dialog_title_counter">Contador</string>
     <string name="dialog_title_used_tokens">Usu de pases</string>
