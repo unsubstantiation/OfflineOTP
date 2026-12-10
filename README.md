@@ -162,8 +162,8 @@ This does not change vault or interchange format versions.
 
 Report reproducible issues through the [issue tracker](https://github.com/unsubstantiation/OfflineOTP/issues).
 Include platform/OS, artifact or commit, steps and redacted logs. Never include vaults,
-passwords, recovery material or secret-bearing QR codes. Inherited Fastlane screenshots
-are not reliable depictions of the current UI.
+passwords, recovery material or secret-bearing QR codes. Store screenshots are not in
+this repository yet — they must come from a current build.
 
 ## Credits and license
 
