@@ -198,6 +198,7 @@ object PreferencesExport {
      */
     val desktopCatalog: List<Setting> = listOf(
         Setting(UI_THEME, Kind.STRING),
+        Setting(UI_THEME_BLACK_AUTO, Kind.BOOLEAN),
         Setting(UI_SORT_MODE, Kind.STRING),
         Setting(UI_INACTIVITY_LOCK_SECONDS, Kind.INTEGER),
         Setting(UI_CARD_LAYOUT, Kind.STRING),
@@ -272,6 +273,8 @@ object PreferencesExport {
     const val UI_UNTAGGED_SELECTED = "ui_untagged_selected"
     /** Desktop & iOS key for the shared Compose theme's appearance (`system`, `light`, `dark`, `black`). */
     const val UI_THEME = "ui_theme"
+    /** Desktop & iOS key for "black when the system is dark", paired with [UI_THEME] = `system`. */
+    const val UI_THEME_BLACK_AUTO = "ui_theme_black_auto"
     /** Desktop key for the saved list order. Mirrors `VaultController.SORT_MODE_KEY`. */
     const val UI_SORT_MODE = "ui_sort_mode"
     /** Desktop key for the inactivity lock delay. Mirrors `VaultSettingsKeys.UI_INACTIVITY_LOCK_SECONDS`. */

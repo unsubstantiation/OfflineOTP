@@ -11,9 +11,8 @@ is a flag of its own. The guard fails if that distinction is lost, because losin
 Android a warning it decided not to show.
 
 What this does not prove: no desktop window, no Android build, no key. The two status lines the desktop host
-computes after enrollment ("Enrollment saved…", "Enrollment did not report success…") live in
-`ComposeMain.kt`, outside this value, and remain English on the desktop — host-owned text this slice did not
-move.
+used to compute after enrollment live in `ComposeMain.kt` too, but they read the shared catalogue now
+(`VaultHardwareStrings.enrollDone` / `enrollUncertain`), like every other build.
 """
 import re
 import unittest

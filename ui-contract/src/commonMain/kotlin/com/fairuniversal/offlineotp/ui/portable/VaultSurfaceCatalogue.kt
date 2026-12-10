@@ -95,6 +95,10 @@ object VaultSurfaceCatalogue {
         row("hardwareRemove", SurfacePage.SETTINGS, HARDWARE, setOf(SurfaceHost.ANDROID, SurfaceHost.IOS)),
         row("prefsExport", SurfacePage.SETTINGS, PREFERENCES, MOBILE),
         row("prefsImport", SurfacePage.SETTINGS, PREFERENCES, MOBILE),
+        // The iPhone reaches the shared appearance switch from its preferences section — the same
+        // row the desktop draws as the tools-row APPEARANCE. The phone keeps its own rows, whose
+        // storage is its own; recorded in docs/settings-feature-parity-2026-11-20.md.
+        row("appearance", SurfacePage.SETTINGS, PREFERENCES, setOf(SurfaceHost.IOS)),
         row("about", SurfacePage.SETTINGS, ABOUT, setOf(SurfaceHost.IOS)),
 
         // ---- settings: the Android preference page. These are app preferences (OS surfaces,
@@ -182,6 +186,11 @@ object VaultSurfaceCatalogue {
         row("REMOVE_HARDWARE_UNLOCK", SurfacePage.TOOLS, HARDWARE, JVM),
         row("EXPORT_PREFERENCES", SurfacePage.TOOLS, PREFERENCES, JVM),
         row("IMPORT_PREFERENCES", SurfacePage.TOOLS, PREFERENCES, JVM),
+        // Desktop draws the one appearance switch as a settings row. Android's appearance lives in its
+        // settings page (themeMode/blackAuto/theme), which the shared AppearanceDialog cannot write, so
+        // the row is not offered to it until its storage is the portable pair. The iPhone draws the
+        // same switch as the shared settings `appearance` row (SETTINGS, PREFERENCES).
+        row("APPEARANCE", SurfacePage.TOOLS, PREFERENCES, setOf(SurfaceHost.DESKTOP)),
         row("SETTINGS", SurfacePage.TOOLS, ABOUT, JVM),
         row("ABOUT", SurfacePage.TOOLS, ABOUT, JVM)
     )
@@ -212,6 +221,7 @@ object VaultSurfaceCatalogue {
         "REMOVE_HARDWARE_UNLOCK" to "hardwareRemove",
         "EXPORT_PREFERENCES" to "prefsExport",
         "IMPORT_PREFERENCES" to "prefsImport",
+        "APPEARANCE" to "appearance",
         "EXPORT_ENCRYPTED" to "backupExport",
         "RESTORE_ENCRYPTED" to "backupImport",
         "AUTOMATIC_BACKUP" to "automaticBackup",

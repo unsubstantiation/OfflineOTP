@@ -33,12 +33,6 @@ import com.fairuniversal.offlineotp.desktop.control.DesktopArchiveExport
 import com.fairuniversal.offlineotp.ui.vault.ArchiveExportDialog
 import com.fairuniversal.offlineotp.desktop.control.DesktopPasswordExport
 import com.fairuniversal.offlineotp.ui.vault.PasswordExportDialog
-import com.fairuniversal.offlineotp.ui.vault.PasswordExportStrings
-import com.fairuniversal.offlineotp.ui.vault.SharedEmailDetailsStrings
-import com.fairuniversal.offlineotp.ui.vault.AutoLockStrings
-import com.fairuniversal.offlineotp.ui.vault.HardwareCopyStrings
-import com.fairuniversal.offlineotp.ui.vault.StorageLocationStrings
-import com.fairuniversal.offlineotp.ui.unlock.HardwareUnlockStrings
 import com.fairuniversal.offlineotp.desktop.control.DesktopEmailExport
 import com.fairuniversal.offlineotp.desktop.control.DesktopPreferencesExport
 import com.fairuniversal.offlineotp.desktop.control.DesktopLinScpImport
@@ -89,6 +83,7 @@ import com.fairuniversal.offlineotp.ui.vault.EntryCopyDialog
 import com.fairuniversal.offlineotp.ui.vault.EntryConfirmationDialog
 import com.fairuniversal.offlineotp.ui.vault.HideableDialog
 import com.fairuniversal.offlineotp.ui.vault.VaultEntryKind
+import com.fairuniversal.offlineotp.ui.vault.AppearanceDialog
 import com.fairuniversal.offlineotp.ui.vault.EmailSettingsDialog
 import com.fairuniversal.offlineotp.ui.vault.EmailPasswordDialog
 import com.fairuniversal.offlineotp.ui.vault.PasswordEntryDialog
@@ -130,7 +125,6 @@ import com.fairuniversal.offlineotp.ui.vault.VaultProjection
 import com.fairuniversal.offlineotp.ui.vault.VaultScreen
 import com.fairuniversal.offlineotp.ui.vault.VaultSecondaryPage
 import com.fairuniversal.offlineotp.ui.vault.VaultSecondaryScreen
-import com.fairuniversal.offlineotp.ui.vault.VaultStrings
 import com.fairuniversal.offlineotp.ui.vault.rememberNowMillis
 
 import java.util.concurrent.Executors
@@ -175,22 +169,25 @@ fun main() {
         com.fairuniversal.offlineotp.ui.theme.ForestThemeState.select(
             com.fairuniversal.offlineotp.ui.theme.forestAppearanceFrom(controller.savedTheme())
         )
+        com.fairuniversal.offlineotp.ui.theme.ForestThemeState.selectBlackInAuto(controller.savedThemeBlackAuto())
         ComposeVaultApp(controller, DesktopStorageLocation(directory))
     }
 }
 
 /**
- * The desktop host renders the shared choosers in English for now. The group rows are labelled from this value
- * rather than from `request.groups`, so the wording has one home even before the desktop is translated.
+ * The desktop's wording: the shared Compose roster in the OS language, falling back to the English
+ * defaults exactly as a locale without a resource falls back on the phone. [DesktopStrings] is the one
+ * place the wording resolves, so the wording has one home and the OS locale is read once.
  */
-private val passwordExportStrings = PasswordExportStrings()
+private val passwordExportStrings = DesktopStrings.passwordExport
+private val backupStrings = DesktopStrings.backup
 
-/** English defaults for the shared dialogs the desktop host renders without its own translations. */
-private val emailDetailsStrings = SharedEmailDetailsStrings()
-private val autoLockStrings = AutoLockStrings()
-private val hardwareCopyStrings = HardwareCopyStrings()
-private val storageLocationStrings = StorageLocationStrings()
-private val hardwareUnlockStrings = HardwareUnlockStrings()
+/** The rest of the shared dialogue wording; none of it is translated anywhere in the app today. */
+private val emailDetailsStrings = DesktopStrings.emailDetails
+private val autoLockStrings = DesktopStrings.autoLock
+private val hardwareCopyStrings = DesktopStrings.hardwareCopy
+private val storageLocationStrings = DesktopStrings.storageLocation
+private val hardwareUnlockStrings = DesktopStrings.hardwareUnlock
 
 @Composable
 private fun ApplicationScope.ComposeVaultApp(controller: VaultController, location: DesktopStorageLocation) {
@@ -285,8 +282,8 @@ private fun ApplicationScope.ComposeVaultApp(controller: VaultController, locati
                 enrollment?.let { owner ->
                     HardwareEnrollmentDialog(inputKey = owner, busy = owner.busy,
                         result = when (owner.status) {
-                            DesktopHardwareEnrollment.Status.ENROLLED -> "Enrollment saved. Try hardware unlock; keep password access as a fallback."
-                            DesktopHardwareEnrollment.Status.FAILED -> "Enrollment did not report success. Use password unlock and inspect hardware unlock before retrying. An authenticator credential or local record may already have been created."
+                            DesktopHardwareEnrollment.Status.ENROLLED -> VaultSentences.hardware.enrollDone
+                            DesktopHardwareEnrollment.Status.FAILED -> VaultSentences.hardware.enrollUncertain
                             else -> null
                         }, onSubmit = { pin ->
                             if (enrollment === owner && !closing && storageAvailable()) owner.submit(pin) { enrollmentActive?.invoke() == true }
@@ -391,7 +388,7 @@ private fun DesktopUnlockContent(controller: VaultController, location: DesktopS
         },
         onFinish = {})
     else UnlockScreen(
-        strings = VaultStrings.English,
+        strings = DesktopStrings.vault,
         error = if (hardwareDialog) null else failure,
         busy = busy || hardwareDialog,
         onHardwareUnlock = if (hardwareEnrolled) ({ if (!busy && storageAvailable()) { failure = null; hardwareDialog = true } }) else null,
@@ -471,7 +468,7 @@ private fun DesktopUnlockContent(controller: VaultController, location: DesktopS
 
 @Composable
 private fun VaultContent(controller: VaultController, vault: DesktopVaultState, window: java.awt.Window, location: DesktopStorageLocation, onEnrollHardware: (() -> Boolean, () -> Unit, java.util.concurrent.Executor) -> Unit, onChangePassword: (() -> Boolean, () -> Unit) -> Unit, onLock: () -> Unit, onOpenAbout: () -> Unit = {}) {
-    val strings = VaultStrings.English
+    val strings = DesktopStrings.vault
     fun reconciledSelectedTags(rule: Constants.TagFunctionality = controller.savedTagFunctionality()): List<String> {
         val available = vault.entries().flatMapTo(LinkedHashSet()) { it.getTags() }
         val stored = controller.savedSelectedTags().filter { it in available }
@@ -597,6 +594,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
         }
     }
     var secondaryPage by remember(vault) { mutableStateOf<VaultSecondaryPage?>(null) }
+    var appearanceOpen by remember(vault) { mutableStateOf(false) }
     val creation = remember(vault) { DesktopEntryCreation(vault) }
     val emailDetails = remember(vault) { DesktopEmailDetails(vault) }
     val editing = remember(vault) { DesktopEntryEditing(vault, EntryEditor(controller, vault)::replace) }
@@ -863,7 +861,9 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
     fun reportCopyOutcome(result: DesktopEntryCopy.Result) {
         if (!lifetime.checkActive() || vault.isLocked) return
         copyNotice = when (result) {
-            DesktopEntryCopy.Result.COPIED -> null
+            // The phone toasts "Copied to clipboard" on a successful copy; the desktop notice is transient
+            // on the same shared lifetime, so the words are the same sentence from the shared catalogue.
+            DesktopEntryCopy.Result.COPIED -> DesktopStrings.controller.copiedToClipboard
             DesktopEntryCopy.Result.UNAVAILABLE -> "No copyable value is available for this entry."
             DesktopEntryCopy.Result.SAVE_FAILED -> VaultSentences.controller.copyNotSaved
             DesktopEntryCopy.Result.CLIPBOARD_FAILED -> "The system clipboard is unavailable."
@@ -1072,6 +1072,19 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
             revision++
         }
 
+    }, configureAppearance = {
+        if (lifetime.checkActive() && !vault.isLocked) {
+            creation.pending?.let { creation.dismiss(it) }
+            editing.pending?.let { editing.dismiss(it) }
+            emailDetails.pending?.let { emailDetails.dismiss(it) }
+            entryActions.pending?.let { entryActions.dismiss(it) }
+            layoutSettings.pending?.let { layoutSettings.dismiss(it) }
+            copier.pending?.let { copier.dismiss(it) }
+            dialogs.pending?.let { dialogs.dismiss(it) }
+            autoLock.pending?.let { autoLock.dismiss(it) }
+            copyNotice = null; moveFailed = false
+            appearanceOpen = true; revision++
+        }
     }, configureLayout = {
         if (lifetime.checkActive()) {
             creation.pending?.let { creation.dismiss(it) }
@@ -1241,10 +1254,10 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
     hardwareRemoval.pending?.let { request ->
         EntryConfirmationDialog(title = "Remove local hardware unlock",
             message = when (request.status) {
-                DesktopHardwareRemoval.Status.CONFIRM -> "Remove the hardware-unlock record from this data directory? Make sure you know the vault password before proceeding. This does not delete the vault, change its password, reset the security key, delete OATH accounts, or revoke copies of this record elsewhere. The current session stays open."
+                DesktopHardwareRemoval.Status.CONFIRM -> VaultSentences.hardware.removeConfirm
                 DesktopHardwareRemoval.Status.REMOVING -> "Removing the local record… Closing cannot undo a deletion already started."
-                DesktopHardwareRemoval.Status.REMOVED -> "Local hardware-unlock record is absent. Use the vault password next time; hardware unlock requires enrollment again."
-                DesktopHardwareRemoval.Status.FAILED -> "Could not remove the local record. Check storage permissions; do not assume hardware unlock was disabled."
+                DesktopHardwareRemoval.Status.REMOVED -> VaultSentences.hardware.removeDone
+                DesktopHardwareRemoval.Status.FAILED -> VaultSentences.hardware.removeRecordFailed
             }, confirmLabel = if (request.status == DesktopHardwareRemoval.Status.CONFIRM) VaultSentences.hardware.removeAction else "Close",
             dismissLabel = "Cancel", onConfirm = {
                 if (request.status == DesktopHardwareRemoval.Status.CONFIRM) hardwareRemoval.confirm(request, lifetime::checkActive)
@@ -1257,7 +1270,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
             message = when (request.status) {
                 DesktopHardwareCopy.Status.WRITING -> "Writing to security key… Touch it if prompted."
                 DesktopHardwareCopy.Status.COPIED -> VaultSentences.hardware.seedDone
-                DesktopHardwareCopy.Status.NO_KEY -> "No PC/SC security key found."
+                DesktopHardwareCopy.Status.NO_KEY -> VaultSentences.hardware.noKeyFound
                 DesktopHardwareCopy.Status.FAILED -> VaultSentences.hardware.seedUncertain
                 else -> null
             }, onSelect = { index -> hardwareCopy.select(request, index, lifetime::checkActive) },
@@ -1285,7 +1298,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
                     val liveCode = hardwareOath.rows(request, System.currentTimeMillis()).getOrNull(index)?.code
                     if (liveCode != null) {
                         copyNotice = if (clipboard.copy(liveCode)) {
-                            "Security-key code copied — clears in 30s."
+                            VaultSentences.hardware.codeCopied
                         } else {
                             "The system clipboard is unavailable."
                         }
@@ -1484,7 +1497,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
                 presenter.syncRevealedIds(vault.entries().filter { it.areDetailsVisible() }.map { it.getListId() }.toSet())
                 revision++
             }
-        }, onDismiss = { restorer.dismiss(restoreRequest) })
+        }, onDismiss = { restorer.dismiss(restoreRequest) }, strings = backupStrings)
     restorer.restoredCount?.let { count -> EntryConfirmationDialog(title = "Restore complete",
         message = "$count entries restored or added. Existing accounts are kept unchanged when merging.",
         confirmLabel = "OK", dismissLabel = "Close", onConfirm = { restorer.dismissNotice() }, onDismiss = { restorer.dismissNotice() }) }
@@ -1530,10 +1543,11 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
                         controller.savedFocusSearchOnStart()
                     )
                 }
-                if (plan.contains(PreferencesExport.UI_THEME)) {
+                if (plan.contains(PreferencesExport.UI_THEME) || plan.contains(PreferencesExport.UI_THEME_BLACK_AUTO)) {
                     com.fairuniversal.offlineotp.ui.theme.ForestThemeState.select(
                         com.fairuniversal.offlineotp.ui.theme.forestAppearanceFrom(controller.savedTheme())
                     )
+                    com.fairuniversal.offlineotp.ui.theme.ForestThemeState.selectBlackInAuto(controller.savedThemeBlackAuto())
                 }
                 if (plan.contains(PreferencesExport.UI_TAG_FUNCTIONALITY)) presenter.applyFilter(presenter.filter.copy(tagFunctionality = controller.savedTagFunctionality()))
                 if (plan.contains(PreferencesExport.UI_SELECTED_TAGS) || plan.contains(PreferencesExport.UI_UNTAGGED_SELECTED) || plan.contains(PreferencesExport.UI_TAG_FUNCTIONALITY)) {
@@ -1695,7 +1709,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
         onSubmit = { password, confirmation ->
             if (lifetime.checkActive()) exporter.submit(exportRequest, password, confirmation)
         },
-        onDismiss = { exporter.dismiss(exportRequest) })
+        onDismiss = { exporter.dismiss(exportRequest) }, strings = backupStrings)
     if (exporter.saved) EntryConfirmationDialog(title = "Encrypted backup", message = "Encrypted backup saved.",
         confirmLabel = "OK", dismissLabel = "Close", onConfirm = { exporter.dismissNotice() }, onDismiss = { exporter.dismissNotice() })
     if (showSearchFields) {
@@ -1730,6 +1744,21 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
             onDismiss = { showSearchFields = false; revision++ }
         )
     }
+    if (appearanceOpen) AppearanceDialog(
+        inputKey = "appearance",
+        current = controller.savedTheme(),
+        blackInAuto = controller.savedThemeBlackAuto(),
+        onSave = { theme, blackAuto ->
+            if (controller.trySaveAppearance(theme, blackAuto)) {
+                com.fairuniversal.offlineotp.ui.theme.ForestThemeState.select(
+                    com.fairuniversal.offlineotp.ui.theme.forestAppearanceFrom(theme)
+                )
+                com.fairuniversal.offlineotp.ui.theme.ForestThemeState.selectBlackInAuto(blackAuto)
+            }
+            appearanceOpen = false; revision++
+        },
+        onDismiss = { appearanceOpen = false; revision++ },
+        strings = DesktopStrings.appearance)
     val layoutRequest = layoutSettings.pending
     if (layoutRequest != null) CardLayoutDialog(inputKey = layoutRequest, current = layoutRequest.current,
         failed = layoutRequest.failed,

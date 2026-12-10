@@ -93,6 +93,12 @@ DORMANT = {
     "menu_main_about",
     "menu_main_backup",
     "menu_main_search",
+    # The retired native per-entry popup menu was the only reader of these two (the 2026-12-09
+    # audit pass deleted it: nothing called `onMenuButtonClicked` once the Compose cards took
+    # over). The actions live on as AndroidCardCommand arms now; like the other unread
+    # translation sets, the locale families stay until a screen points at them again.
+    "menu_popup_remove",
+    "menu_send_keystrokes",
 }
 
 # Only in the base catalogue, read by nothing.

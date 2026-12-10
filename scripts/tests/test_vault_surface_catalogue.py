@@ -164,10 +164,16 @@ class HostsMatchTheInventoryTest(unittest.TestCase):
         self.assertGreaterEqual(len(names), 25)
         declared = set(self.keys_for("TOOLS", "DESKTOP"))
         self.assertEqual(set(), names - declared, "a tool exists outside the inventory")
-        # Android's tools bar draws the same enumeration; the three hardware rows have no Android
-        # path yet, which the reachability guard pins as a known gap.
+        # Android's tools bar draws the same enumeration, filtered by the callbacks it supplies, so
+        # every tool must be in the Android inventory too — except the rows recorded DESKTOP-only.
         android = set(self.keys_for("TOOLS", "ANDROID"))
-        self.assertEqual(set(), names - android)
+        self.assertEqual(set(), names - android - DESKTOP_ONLY_TOOLS,
+                         "a tool exists outside the Android inventory and is not a recorded desktop-only row")
+        # A desktop-only row that exists in the enum is still declared for the host that draws it.
+        self.assertLessEqual(DESKTOP_ONLY_TOOLS, declared)
+        for key in DESKTOP_ONLY_TOOLS:
+            self.assertNotIn(key, android,
+                             "%s is recorded desktop-only but the Android inventory declares it" % key)
 
 
 
@@ -176,6 +182,15 @@ class HostsMatchTheInventoryTest(unittest.TestCase):
 # adopting the vault and preferences sections. What is left is a row per reason, not a row per accident —
 # a new one fails `test_the_phone_draws_every_shared_settings_row_or_states_the_gap` until it is either
 # drawn or written down here.
+# The JVM tools rows deliberately declared for the desktop alone. Android's tools bar draws the same
+# enumeration but never offers these: the callback is null, `VaultTool.available` filters them out, and
+# the shared catalogue keeps the row DESKTOP-only until the recorded product decision (the phone
+# migrating `pref_theme_mode`/`pref_theme`/`pref_theme_black_auto` onto the portable `ui_theme` pair)
+# resolves. Removing the entry here means either the phone draws the row or the row stops being
+# declared — both are decisions to record, not test fixes.
+DESKTOP_ONLY_TOOLS = {"APPEARANCE"}
+
+
 SETTINGS_GAPS = {
     "CHANGE_PASSWORD":
         "the phone changes the vault password from its Authentication dialog, which is one row "
@@ -186,6 +201,17 @@ SETTINGS_GAPS = {
     "ABOUT":
         "the phone draws About as a page over the vault, from the vault screen's top bar; "
         "SettingsActivity is a separate activity with no route into that frame.",
+    # The desktop gained the appearance switch as a settings row (this pass). The phone never had a
+    # gap for it because there was no shared row; there is one now, and the phone cannot open it:
+    # the shared dialog writes the portable `ui_theme`/`ui_theme_black_auto` pair, which the phone
+    # does not read — its own rows (themeMode/blackAuto/theme) are its storage. Drawing a second
+    # switch that wrote values nothing consumed would be worse than absent. Recorded in
+    # docs/settings-feature-parity-2026-11-20.md, revision 2026-11-20; resolving it is the open
+    # product decision about migrating the phone's three keys onto the portable pair.
+    "APPEARANCE":
+        "the phone's appearance rows write its own theme keys, which the shared dialog cannot; "
+        "the shared switch would write portable values nothing on the phone reads, so the row "
+        "stays desktop-only until the phone migrates to the portable pair — the recorded open product decision.",
 }
 
 

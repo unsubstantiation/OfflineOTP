@@ -2,6 +2,7 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <!-- Buttons -->
     <string name="button_cancel">Отказ</string>
+    <string name="button_ok">OK</string>
     <string name="button_scan_qr">Сканиране на QR кода</string>
     <string name="button_save">Запази</string>
     <string name="button_new_tag">Нов маркер</string>

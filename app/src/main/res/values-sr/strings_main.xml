@@ -2,6 +2,7 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <!-- Buttons -->
     <string name="button_cancel">Одустани</string>
+    <string name="button_ok">OK</string>
     <string name="button_scan_qr">Скенирај QR код</string>
     <string name="button_save">Сачувај</string>
     <string name="button_new_tag">Нова ознака</string>

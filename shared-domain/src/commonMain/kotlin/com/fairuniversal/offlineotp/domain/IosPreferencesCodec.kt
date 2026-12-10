@@ -13,6 +13,7 @@ class IosPreferencesPlan(val error: String?, val source: String, val values: Lis
 class IosPreferencesCodec {
     val catalog: List<PreferenceRule> get() = listOf(
         PreferenceRule("ui_theme", "STRING"),
+        PreferenceRule("ui_theme_black_auto", "BOOLEAN"),
         PreferenceRule("ui_sort_mode", "STRING"),
         PreferenceRule("ui_inactivity_lock_seconds", "INTEGER"),
         PreferenceRule("ui_card_layout", "STRING"),

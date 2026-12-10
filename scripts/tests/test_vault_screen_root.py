@@ -4,7 +4,8 @@ F8 left two composition roots over one component set, and the difference between
 (the frame is `SharedVaultPage`) but *policy*: which header regions exist for a given state. The
 desktop hid its top bar, progress, tools, search, tabs and sort strip behind "show controls"; the
 iPhone drew them regardless. Each build answered the question in its own file, so a change to one
-answer could not be seen in the other.
+answer could not be seen in the other. One rule answers for every build now: controls off hides the
+whole header, on every host.
 """
 
 import unittest
@@ -39,8 +40,13 @@ class VaultScreenRootTest(unittest.TestCase):
                 self.assertNotIn("> 0f", path.read_text(encoding="utf-8"))
 
     def test_each_host_states_only_its_inputs(self):
-        self.assertIn("progressFollowsControls = false", IOS.read_text(encoding="utf-8"))
-        self.assertIn("topBarFollowsControls = false", IOS.read_text(encoding="utf-8"))
+        for name, path in (("iOS", IOS), ("root", ROOT_FILE)):
+            with self.subTest(host=name):
+                text = path.read_text(encoding="utf-8")
+                self.assertNotIn("progressFollowsControls", text,
+                                 "the controls-hidden rule is written once in the root, not per host")
+                self.assertNotIn("topBarFollowsControls", text,
+                                 "the controls-hidden rule is written once in the root, not per host")
         desktop = DESKTOP.read_text(encoding="utf-8")
         self.assertIn("showControls = showControls", desktop)
         self.assertIn("hasTags = state.tags.isNotEmpty()", desktop)

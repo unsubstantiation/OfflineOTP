@@ -259,7 +259,7 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
             activity = this,
             title = getString(R.string.security_vault_error_title),
             body = getString(R.string.security_vault_error),
-            confirmLabel = getString(android.R.string.ok),
+            confirmLabel = getString(R.string.button_ok),
             onDismiss = closeAndFinish
         )
         vaultUnavailablePrompt = host
@@ -460,7 +460,7 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
                 title = getString(R.string.dialog_title_auto_time),
                 message = getString(R.string.dialog_msg_auto_time),
                 dontShowAgainLabel = getString(R.string.dialog_hint_dont_show_again),
-                confirmLabel = getString(android.R.string.ok),
+                confirmLabel = getString(R.string.button_ok),
                 initialHidden = false,
                 onHiddenChanged = { checked ->
                     settings!!.setBoolean(R.string.settings_key_dialog_hide_auto_time, checked)
@@ -538,7 +538,7 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
             afterAuthentication()
         }
 
-        val drawerAdapter = TagsAdapter(this, HashMap<String, Boolean?>())
+        val drawerAdapter = TagsAdapter(HashMap<String, Boolean?>())
         tagsDrawerAdapter = drawerAdapter
         val cardAdapter = AndroidVaultController(this, drawerAdapter, object : AndroidVaultController.Changes {
             override fun changed() { publishComposeVault() }
@@ -601,7 +601,7 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
                         val entry = Entry(intentData)
                         parsedEntry = entry
                         showImportConfirmation(entry, epoch, R.string.security_import_title,
-                            importPreviewText(entry), android.R.string.ok, R.string.toast_intent_creation_failed)
+                            importPreviewText(entry), R.string.button_ok, R.string.toast_intent_creation_failed)
                         parsedEntry = null // The confirmation owns the entry until it is consumed or dismissed.
                     } catch (_: Exception) {
                         parsedEntry?.destroy()
@@ -1183,8 +1183,8 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
             title = getString(R.string.menu_main_search_fields),
             message = getString(R.string.settings_desc_search_includes),
             items = labels,
-            confirmLabel = getString(android.R.string.ok),
-            dismissLabel = getString(android.R.string.cancel),
+            confirmLabel = getString(R.string.button_ok),
+            dismissLabel = getString(R.string.button_cancel),
             initialSelected = initialSelected,
             onConfirm = { indices ->
                 if (!VaultSession.isCurrent(generation) || VaultSession.getKey() == null || isFinishing()) {
@@ -1417,7 +1417,7 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
             activity = this,
             title = getString(R.string.dialog_title_used_tokens),
             body = getString(R.string.dialog_msg_used_tokens),
-            confirmLabel = getString(android.R.string.ok),
+            confirmLabel = getString(R.string.button_ok),
             onDismiss = closeHost
         )
         usedTokensPrompt = host
@@ -1647,7 +1647,7 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
             message = getString(R.string.email_export_warning),
             items = labels,
             confirmLabel = getString(R.string.email_export),
-            dismissLabel = getString(android.R.string.cancel),
+            dismissLabel = getString(R.string.button_cancel),
             onConfirm = { selectedIndices ->
                 val owned = emailExportSelectionDialog === host && host?.dismissals == 0
                 closeHost()
@@ -1979,8 +1979,8 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
             activity = this,
             title = getString(R.string.thunderbird_import),
             message = "${incoming.size} email credentials ready. Import merges them into the current vault; identical entries are skipped.",
-            confirmLabel = getString(android.R.string.ok),
-            dismissLabel = getString(android.R.string.cancel),
+            confirmLabel = getString(R.string.button_ok),
+            dismissLabel = getString(R.string.button_cancel),
             onConfirm = {
                 if (thunderbirdImportPrompt !== pending.host || thunderbirdImportPreview !== incoming)
                     return@DeleteConfirmationComposeView
@@ -2031,7 +2031,7 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
             message = getString(R.string.thunderbird_export_warning),
             items = labels,
             confirmLabel = getString(R.string.thunderbird_export),
-            dismissLabel = getString(android.R.string.cancel),
+            dismissLabel = getString(R.string.button_cancel),
             onConfirm = { selectedIndices ->
                 val owned = thunderbirdExportSelectionDialog === host && host?.dismissals == 0
                 closeHost()
@@ -2327,8 +2327,8 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
                 activity = this,
                 title = title,
                 message = getString(R.string.password_export_csv_warning, browser),
-                confirmLabel = getString(android.R.string.ok),
-                dismissLabel = getString(android.R.string.cancel),
+                confirmLabel = getString(R.string.button_ok),
+                dismissLabel = getString(R.string.button_cancel),
                 onConfirm = {
                     closeHost()
                     if (!VaultSession.isCurrent(generation) || VaultSession.getKey() == null) return@DeleteConfirmationComposeView
@@ -2748,7 +2748,7 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
             message = getString(R.string.google_import_progress, collector.received, collector.expected) +
                 (feedbackId?.let { "\n\n" + getString(it) } ?: ""),
             items = listOf(getString(R.string.button_scan_qr), getString(R.string.button_qr_from_image)),
-            initialSelected = 0, confirmLabel = getString(android.R.string.ok), dismissLabel = getString(android.R.string.cancel),
+            initialSelected = 0, confirmLabel = getString(R.string.button_ok), dismissLabel = getString(R.string.button_cancel),
             onConfirm = { index ->
                 if (activeMigrationDialog === dialog && migrationCollector === collector && !isFinishing() &&
                     VaultSession.isCurrent(epoch) && VaultSession.getKey() != null && adapter?.encryptionKey === VaultSession.getKey()) {
@@ -2801,7 +2801,7 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
                 lateinit var dialog: DeleteConfirmationComposeView
                 dialog = DeleteConfirmationComposeView(this,
                     title = getString(R.string.google_import_title), message = migrationPreview(entries),
-                    confirmLabel = getString(R.string.google_import_button), dismissLabel = getString(android.R.string.cancel),
+                    confirmLabel = getString(R.string.google_import_button), dismissLabel = getString(R.string.button_cancel),
                     onConfirm = {
                         if (activeMigrationDialog !== dialog || pendingMigrationImport !== pending) return@DeleteConfirmationComposeView
                         synchronized(VaultSession.MutationLock) {
@@ -2888,7 +2888,7 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
                     title = getString(title),
                     message = message,
                     confirmLabel = getString(positiveButton),
-                    dismissLabel = getString(android.R.string.cancel),
+                    dismissLabel = getString(R.string.button_cancel),
                     onConfirm = {
                         synchronized(VaultSession.MutationLock) {
                             val currentKey = VaultSession.getKey()

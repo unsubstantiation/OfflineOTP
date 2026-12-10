@@ -23,58 +23,37 @@
 
 package com.fairuniversal.offlineotp.View
 
-import android.content.Context
-import android.view.LayoutInflater
-import android.view.View
-import android.view.ViewGroup
-import android.widget.ArrayAdapter
-import android.widget.CheckedTextView
 import com.fairuniversal.offlineotp.Database.Entry
 import com.fairuniversal.offlineotp.Database.EntryTagFilter
 import com.fairuniversal.offlineotp.Utilities.Settings
 import java.util.ArrayList
 import java.util.HashMap
 
-/**
- * The adapter's own list (which `getItem(position)` reads) must use the same order as `getView`,
- * which binds `tagsOrder`. Sorting here keeps both views of position [p] on the same tag from
- * construction on, not only after the first [TagsAdapter.setTags] call.
- */
+/** Names of a tag map in the one sorted order every client draws. */
 private fun sortedTagNames(tags: Map<String, Boolean?>): ArrayList<String> =
     EntryTagFilter.sortedNames(tags.keys)
 
-/** Adapter for the tag lists (drawer and entry dialog); keeps tags sorted by name. */
-open class TagsAdapter(context: Context, tags: HashMap<String, Boolean?>) :
-    ArrayAdapter<String>(context, LAYOUT_RESOURCE_ID, sortedTagNames(tags)) {
+/**
+ * The tag state for the shared surfaces: an ordered, duplicate-free holder that the Compose
+ * chips and the shared tags dialog read. It renders nothing — the native list it used to back
+ * is retired, and the other builds hold the same state as plain values.
+ */
+open class TagsAdapter(tags: HashMap<String, Boolean?>) {
 
     private var tagsState = tags
     private var tagsOrder: MutableList<String> = sortedTagNames(tags)
     private var tagCounts: Map<String, Int> = emptyMap()
 
-    override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
-        val checkedTextView = if (convertView == null) {
-            LayoutInflater.from(context).inflate(LAYOUT_RESOURCE_ID, parent, false) as CheckedTextView
-        } else {
-            convertView as CheckedTextView
-        }
-        val tag = tagsOrder[position]
-        val count = tagCounts[tag]
-        checkedTextView.setText(if (count != null) "$tag ($count)" else tag)
-        checkedTextView.isChecked = tagsState[tag]!!
-        return checkedTextView
-    }
-
     open fun getTags(): MutableList<String> = tagsOrder
 
     open fun getTagState(tag: String?): Boolean? = if (tagsState.containsKey(tag)) tagsState[tag] else false
 
-    /** Updates the checked state for [tag] if present and notifies observers. */
+    /** Updates the checked state for [tag] if present. */
     open fun setTagState(tag: String?, state: Boolean?) {
         if (tagsState.containsKey(tag)) {
             @Suppress("UNCHECKED_CAST")
             (tagsState as HashMap<String?, Boolean?>)[tag] = state
         }
-        notifyDataSetChanged()
     }
 
     open fun getActiveTags(): MutableList<String> {
@@ -99,22 +78,16 @@ open class TagsAdapter(context: Context, tags: HashMap<String, Boolean?>) :
     open fun setTags(tags: HashMap<String, Boolean?>) {
         tagsState = tags
         tagsOrder = sortedTagNames(tags)
-        clear()
-        addAll(getTags())
-        notifyDataSetChanged()
     }
 
     /** Updates per-tag entry counts shown alongside the tag name (see #994). */
     open fun setTagCounts(counts: Map<String, Int>) {
         tagCounts = counts
-        notifyDataSetChanged()
     }
 
     open fun getTagCounts(): Map<String, Int> = tagCounts
 
     companion object {
-        private const val LAYOUT_RESOURCE_ID = android.R.layout.simple_list_item_multiple_choice
-
         /** Restores remembered states and de-duplicates tags across entries. */
         @JvmStatic
         fun createTagsMap(entries: ArrayList<Entry>, settings: Settings): HashMap<String, Boolean?> {

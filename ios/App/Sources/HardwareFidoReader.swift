@@ -1,6 +1,7 @@
 import Foundation
 import YubiKit
 import OfflineOTPKit
+import OfflineOTPPresentation
 
 /// Offline WebAuthn PRF through the vetted SDK; RP is a fixed local identifier, never contacted.
 final class HardwareFidoReader {
@@ -44,7 +45,7 @@ final class HardwareFidoReader {
     func enroll(transport: HardwareTransport, pin: String, vaultKey: Data, completion: @escaping (Data?, String?) -> Void) {
         cancel()
         guard pin.utf16.count <= InputPolicy.maxTextChars, [16, 24, 32].contains(vaultKey.count) else {
-            completion(nil, "Invalid PIN or vault key."); return
+            completion(nil, VaultSentences.shared.hardwareStrings().invalidPin); return
         }
         let material = HardwareEnrollmentKey(vaultKey)
         pendingKey = material
@@ -71,14 +72,14 @@ final class HardwareFidoReader {
             if self?.pendingKey === material { self?.pendingKey = nil }
             switch result {
             case .success(let envelope): completion(envelope, nil)
-            case .failure: completion(nil, "Enrollment failed, timed out or was cancelled. Check PRF/UV support and PIN. No PIN retry was made. A credential may already have been created on the key; cancellation cannot undo that.")
+            case .failure: completion(nil, VaultSentences.shared.hardwareStrings().enrollUncertain)
             }
         })
     }
     func unlock(transport: HardwareTransport, pin: String, envelope: Data, completion: @escaping (Data?, String?) -> Void) {
         cancel()
         guard pin.utf16.count <= InputPolicy.maxTextChars, let request = HardwareUnlockEnvelope.request(envelope) else {
-            completion(nil, "The local hardware-unlock record is invalid. Use the vault password."); return
+            completion(nil, VaultSentences.shared.hardwareStrings().unlockRecordInvalid); return
         }
         native.start(transport, operation: { connection in
             let client = try await Self.client(connection)
@@ -89,7 +90,7 @@ final class HardwareFidoReader {
         }, dispose: { data in data.resetBytes(in: 0..<data.count) }, completion: { result in
             switch result {
             case .success(let key): completion(key, nil)
-            case .failure: completion(nil, "Hardware unlock failed, timed out or was cancelled. Check the enrolled PRF key, PIN and touch. No automatic retry was made. Password unlock remains available.")
+            case .failure: completion(nil, VaultSentences.shared.hardwareStrings().unlockUncertain)
             }
         })
     }

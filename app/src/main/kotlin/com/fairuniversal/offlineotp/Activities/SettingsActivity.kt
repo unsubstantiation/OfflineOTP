@@ -161,7 +161,7 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
             activity = this,
             title = getString(titleId),
             body = getString(messageId),
-            confirmLabel = getString(android.R.string.ok),
+            confirmLabel = getString(R.string.button_ok),
             onDismiss = closeHost
         )
         showSettingsPrompt(host)
@@ -467,7 +467,7 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
         }
         host = SingleChoiceSelectionComposeView(this, title = getString(R.string.settings_title_auth),
             items = labels, initialSelected = modes.indexOf(settings!!.getAuthMethod()),
-            confirmLabel = getString(android.R.string.ok), dismissLabel = getString(android.R.string.cancel),
+            confirmLabel = getString(R.string.button_ok), dismissLabel = getString(R.string.button_cancel),
             onConfirm = { index ->
                 val owned = settingsConfirmationPrompt === host
                 closeHost()
@@ -535,7 +535,7 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
             items = labels, initialSelected = values.indexOf(original),
             enabledIndices = values.indices.filter { !portable || values[it] == EncryptionType.PASSWORD }.toSet(),
             message = if (portable) "Portable vaults require password recovery. Use biometrics or a security key for local quick unlock; the vault cannot be changed to device-only encryption." else "",
-            confirmLabel = getString(android.R.string.ok), dismissLabel = getString(android.R.string.cancel),
+            confirmLabel = getString(R.string.button_ok), dismissLabel = getString(R.string.button_cancel),
             onConfirm = { index ->
                 val owned = settingsConfirmationPrompt === host
                 closeHost()
@@ -565,8 +565,8 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
             Unit
         }
         host = DeleteConfirmationComposeView(this, getString(R.string.settings_dialog_title_warning),
-            getString(R.string.settings_dialog_msg_encryption_change), getString(android.R.string.ok),
-            getString(android.R.string.cancel), onConfirm = {
+            getString(R.string.settings_dialog_msg_encryption_change), getString(R.string.button_ok),
+            getString(R.string.button_cancel), onConfirm = {
                 val owned = settingsConfirmationPrompt === host
                 closeHost()
                 if (owned && overviewSessionReady() && canGoBack && VaultSession.isCurrent(generation) &&
@@ -596,7 +596,7 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
             title = getString(R.string.settings_title_biometric), message = getString(R.string.settings_desc_biometric),
             items = listOf(getString(R.string.settings_choice_disabled), getString(R.string.settings_choice_enabled)),
             initialSelected = if (BiometricKeyStore.isEnabled(this) && BiometricKeyStore.hasStoredKey(this)) 1 else 0,
-            confirmLabel = getString(android.R.string.ok), dismissLabel = getString(android.R.string.cancel),
+            confirmLabel = getString(R.string.button_ok), dismissLabel = getString(R.string.button_cancel),
             onConfirm = { index ->
                 val owned = settingsConfirmationPrompt === host
                 closeHost()
@@ -640,8 +640,8 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
             title = getString(R.string.settings_title_biometric),
             detail = getString(R.string.settings_dialog_biometric_enable),
             passwordLabel = getString(R.string.settings_hint_password),
-            confirmLabel = getString(android.R.string.ok),
-            cancelLabel = getString(android.R.string.cancel),
+            confirmLabel = getString(R.string.button_ok),
+            cancelLabel = getString(R.string.button_cancel),
             onConfirm = { typed ->
                 if (!owned() || pending) {
                     saveFailed
@@ -742,7 +742,7 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
             title = getString(R.string.about_title_special_features), message = getString(R.string.about_dialog_special_features),
             items = listOf(getString(R.string.settings_choice_disabled), getString(R.string.settings_choice_enabled)),
             initialSelected = if (settings!!.getSpecialFeatures()) 1 else 0,
-            confirmLabel = getString(android.R.string.ok), dismissLabel = getString(android.R.string.cancel),
+            confirmLabel = getString(R.string.button_ok), dismissLabel = getString(R.string.button_cancel),
             onConfirm = { index ->
                 val owned = settingsConfirmationPrompt === host
                 closeHost()
@@ -773,7 +773,7 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
         }
         host = DeleteConfirmationComposeView(this,
             title = getString(R.string.settings_dialog_title_clear_keystore), message = getString(messageId),
-            confirmLabel = getString(android.R.string.ok), dismissLabel = getString(android.R.string.cancel),
+            confirmLabel = getString(R.string.button_ok), dismissLabel = getString(R.string.button_cancel),
             onConfirm = {
                 val owned = settingsConfirmationPrompt === host
                 closeHost()
@@ -841,7 +841,7 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
         }
         host = ConfirmedSecretPreferenceComposeView(this, input,
             title = title, description = description,
-            confirmLabel = getString(android.R.string.ok), dismissLabel = getString(android.R.string.cancel),
+            confirmLabel = getString(R.string.button_ok), dismissLabel = getString(R.string.button_cancel),
             onSave = {
                 val owned = settingsConfirmationPrompt === host
                 val value = typed()
@@ -912,7 +912,7 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
             message = "Full vault copies use the vault recovery password and run after successful saves while unlocked, using the configured destination and retention. Migrate a legacy vault in Backups first. Separate password modes remain exports. No new locked-vault or periodic background job is enabled.",
             items = listOf(getString(R.string.settings_backup_password_source_app), getString(R.string.settings_backup_password_source_separate), "Full saved vault file copies"),
             initialSelected = if (LoginBackupPolicy.usesVaultCopy(this)) 2 else if (LoginBackupPolicy.usesLoginPassword(this)) 0 else 1,
-            confirmLabel = getString(android.R.string.ok), dismissLabel = getString(android.R.string.cancel),
+            confirmLabel = getString(R.string.button_ok), dismissLabel = getString(R.string.button_cancel),
             onConfirm = { index ->
                 val owned = settingsConfirmationPrompt === host
                 closeHost()
@@ -947,7 +947,7 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
         host = DeleteConfirmationComposeView(this,
             title = getString(R.string.settings_dialog_title_remove_old_backup_password),
             message = getString(R.string.settings_dialog_msg_remove_old_backup_password),
-            confirmLabel = getString(android.R.string.ok), dismissLabel = getString(android.R.string.cancel),
+            confirmLabel = getString(R.string.button_ok), dismissLabel = getString(R.string.button_cancel),
             onConfirm = {
                 val owned = settingsConfirmationPrompt === host
                 closeHost()
@@ -980,7 +980,7 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
             title = getString(if (panic) R.string.settings_title_panic else R.string.settings_title_backup_broadcasts),
             message = getString(if (panic) R.string.settings_desc_shared_panic else R.string.settings_desc_backup_broadcasts),
             items = labels, initialSelected = values.indices.filter { values[it] in current }.toSet(), allowEmpty = true,
-            confirmLabel = getString(android.R.string.ok), dismissLabel = getString(android.R.string.cancel),
+            confirmLabel = getString(R.string.button_ok), dismissLabel = getString(R.string.button_cancel),
             onConfirm = { indices ->
                 if (indices.all { it in values.indices }) {
                     val owned = settingsConfirmationPrompt === host
@@ -1025,7 +1025,7 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
             message = getString(if (ready) R.string.settings_desc_auto_backup_password_enc else R.string.settings_desc_auto_backup_requirements),
             initialSelected = values.indexOf(settings!!.currentAutoBackupMode()),
             enabledIndices = values.indices.filter { ready || values[it] == Constants.AutoBackup.OFF }.toSet(),
-            confirmLabel = getString(android.R.string.ok), dismissLabel = getString(android.R.string.cancel),
+            confirmLabel = getString(R.string.button_ok), dismissLabel = getString(R.string.button_cancel),
             onConfirm = { index ->
                 val owned = settingsConfirmationPrompt === host
                 closeHost()
@@ -1061,7 +1061,7 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
                 R.string.settings_desc_hide_global_timeout).joinToString("\n\n") { getString(it) },
             items = listOf(R.string.settings_title_minimize_on_copy, R.string.settings_title_focus_search_on_start,
                 R.string.settings_title_hide_global_timeout).map { getString(it) },
-            confirmLabel = getString(android.R.string.ok), dismissLabel = getString(android.R.string.cancel),
+            confirmLabel = getString(R.string.button_ok), dismissLabel = getString(R.string.button_cancel),
             initialSelected = selected, allowEmpty = true,
             onConfirm = { indices ->
                 if (indices.all { it in 0..2 }) {
@@ -1098,7 +1098,7 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
         host = SingleChoiceSelectionComposeView(this,
             title = getString(R.string.settings_title_tag_functionality), items = labels,
             initialSelected = values.indexOf(settings!!.getTagFunctionality()),
-            confirmLabel = getString(android.R.string.ok), dismissLabel = getString(android.R.string.cancel),
+            confirmLabel = getString(R.string.button_ok), dismissLabel = getString(R.string.button_cancel),
             onConfirm = { index ->
                 val owned = settingsConfirmationPrompt === host
                 closeHost()
@@ -1132,7 +1132,7 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
             message = listOf(R.string.settings_desc_backup_append_date, R.string.settings_desc_backup_ask)
                 .joinToString("\n\n") { getString(it) },
             items = listOf(getString(R.string.settings_title_backup_append_date), getString(R.string.settings_title_backup_ask)),
-            confirmLabel = getString(android.R.string.ok), dismissLabel = getString(android.R.string.cancel),
+            confirmLabel = getString(R.string.button_ok), dismissLabel = getString(R.string.button_cancel),
             initialSelected = selected, allowEmpty = true,
             onConfirm = { indices ->
                 if (indices.all { it in 0..1 }) {
@@ -1169,7 +1169,7 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
             title = getString(R.string.settings_title_auto_backup_keep),
             message = getString(R.string.settings_desc_auto_backup_keep), items = labels,
             initialSelected = values.indexOf(settings!!.getAutoBackupKeepCount()),
-            confirmLabel = getString(android.R.string.ok), dismissLabel = getString(android.R.string.cancel),
+            confirmLabel = getString(R.string.button_ok), dismissLabel = getString(R.string.button_cancel),
             onConfirm = { index ->
                 val owned = settingsConfirmationPrompt === host
                 closeHost()
@@ -1198,7 +1198,7 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
             maximum = resources.getInteger(R.integer.settings_max_tap_to_reveal_timeout),
             title = getString(R.string.settings_title_tap_to_reveal_timeout),
             inputLabel = getString(R.string.settings_desc_tap_to_reveal_timeout),
-            confirmLabel = getString(android.R.string.ok), dismissLabel = getString(android.R.string.cancel),
+            confirmLabel = getString(R.string.button_ok), dismissLabel = getString(R.string.button_cancel),
             onSave = { seconds ->
                 val owned = settingsConfirmationPrompt === host
                 closeHost()
@@ -1234,7 +1234,7 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
                 R.string.settings_desc_auto_unlock_after_autofill).joinToString("\n\n") { getString(it) },
             items = listOf(R.string.settings_title_block_accessibility, R.string.settings_title_block_autofill,
                 R.string.settings_title_auto_unlock_after_autofill).map { getString(it) },
-            confirmLabel = getString(android.R.string.ok), dismissLabel = getString(android.R.string.cancel),
+            confirmLabel = getString(R.string.button_ok), dismissLabel = getString(R.string.button_cancel),
             initialSelected = selected, allowEmpty = true,
             onConfirm = { indices ->
                 if (indices.all { it in 0..2 }) {
@@ -1274,7 +1274,7 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
         }
         host = SingleChoiceSelectionComposeView(this, title = getString(titleId), items = labels,
             initialSelected = values.indexOf(settings!!.currentAppearanceValue(this, preference)),
-            confirmLabel = getString(android.R.string.ok), dismissLabel = getString(android.R.string.cancel),
+            confirmLabel = getString(R.string.button_ok), dismissLabel = getString(R.string.button_cancel),
             onConfirm = { index ->
                 val owned = settingsConfirmationPrompt === host
                 closeHost()
@@ -1311,7 +1311,7 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
             message = getString(R.string.settings_desc_screen_privacy),
             items = listOf(getString(R.string.settings_title_enable_screenshot),
                 getString(R.string.settings_title_hide_in_app_switcher), getString(R.string.settings_title_relock_screen_off)),
-            confirmLabel = getString(android.R.string.ok), dismissLabel = getString(android.R.string.cancel),
+            confirmLabel = getString(R.string.button_ok), dismissLabel = getString(R.string.button_cancel),
             initialSelected = selected, allowEmpty = true,
             onConfirm = { indices ->
                 if (indices.all { it in 0..2 }) {
@@ -1350,7 +1350,7 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
         host = SingleChoiceSelectionComposeView(this,
             title = getString(if (doubleTap) R.string.settings_title_tap_double else R.string.settings_title_tap_single),
             items = labels, initialSelected = modes.indexOf(current),
-            confirmLabel = getString(android.R.string.ok), dismissLabel = getString(android.R.string.cancel),
+            confirmLabel = getString(R.string.button_ok), dismissLabel = getString(R.string.button_cancel),
             onConfirm = { index ->
                 val owned = settingsConfirmationPrompt === host
                 closeHost()
@@ -1382,7 +1382,7 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
         host = MultiChoiceSelectionComposeView(this,
             title = getString(R.string.settings_title_search_includes),
             message = getString(R.string.settings_desc_search_includes), items = labels,
-            confirmLabel = getString(android.R.string.ok), dismissLabel = getString(android.R.string.cancel),
+            confirmLabel = getString(R.string.button_ok), dismissLabel = getString(R.string.button_cancel),
             initialSelected = options.indices.filter { options[it] in current }.toSet().ifEmpty { setOf(0) },
             onConfirm = { indices ->
                 if (settingsConfirmationPrompt === host && canGoBack && overviewSessionReady() && VaultSession.isCurrent(generation)) {

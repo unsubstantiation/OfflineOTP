@@ -72,9 +72,12 @@ class CrossBuildAuditTest(unittest.TestCase):
         # iPhone (fifteen). The twelfth pass moved more shared wordings out the same way — the
         # copy-not-saved sentence, the used-tokens notice, the hardware copy/HOTP/operation and
         # cancel-path wordings, and the idle-hardware, copy-refusal and copy-completion sentences:
-        # 87 -> 85 on the phone, 208 -> 194 on the desktop, 150 -> 129 on the iPhone. The table in
-        # the audit page keeps the snapshot it was measured at; the status section records these.
-        quoted = {"android": 85, "desktop": 194, "ios": 129}
+        # 87 -> 85 on the phone, 208 -> 194 on the desktop, 150 -> 129 on the iPhone. The
+        # thirteenth pass moved the FIDO enroll/unlock family, the OATH-reader refusals and the
+        # hardware code-copied sentence: 85 stays on the phone, 194 -> 188 on the desktop,
+        # 129 -> 113 on the iPhone. The table in the audit page keeps the snapshot it was
+        # measured at; the status section records these.
+        quoted = {"android": 85, "desktop": 188, "ios": 113}
         for build, expected in quoted.items():
             measured = len(english_literals(host_sources(BUILDS[build])))
             self.assertAlmostEqual(

@@ -2,6 +2,7 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <!-- Buttons -->
     <string name="button_cancel">Ακύρωση</string>
+    <string name="button_ok">OK</string>
     <string name="button_scan_qr">Σάρωση QR κωδικού</string>
     <string name="button_save">Αποθήκευση</string>
     <string name="button_new_tag">Νέα ετικέτα</string>

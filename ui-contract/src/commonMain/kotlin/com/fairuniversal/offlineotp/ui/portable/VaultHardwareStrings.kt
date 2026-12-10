@@ -102,6 +102,54 @@ class VaultHardwareStrings {
     // shared with the Android `hardware_no_candidates` face (`strings_hardware.xml`).
     /** Shown by the iPhone after a hardware list comes back with accounts: time-based codes are never persisted on the key. */
     val oathReady: String = "Ready. Codes are cleared on expiry or close."
+    // ---- key-unlock enrollment, removal and unlock: the FIDO family, shared with the Android
+    // `hardware_enroll_*`/`hardware_remove_*` faces (`strings_hardware.xml`). The enroll-uncertain
+    // sentence is cancel-class like the copy/HOTP ones above: a command that did not report success
+    // may already have left a credential on the key; cancellation cannot undo that.
+    /** Shown after the key record is installed; Android resolves the same sentence as `hardware_enroll_done`. */
+    val enrollDone: String = "Key unlock was set up. Keep your app password and a verified backup."
+    /** Shown when enrollment did not report success; Android resolves the same sentence as `hardware_enroll_uncertain`. */
+    val enrollUncertain: String =
+        "Enrollment did not report success. Check PRF/UV support and PIN. No PIN retry was made. A credential may already have been created on the key; cancellation cannot undo that."
+    /** Shown when the key enrolled but the local record could not be saved. */
+    val enrollRecordUnsaved: String =
+        "Key enrollment completed, but the local record could not be saved. Do not assume hardware unlock is enabled."
+    /** Shown when enrollment reports no outcome at all and no specific error was carried. */
+    val enrollFailed: String = "Enrollment failed."
+    /** Shown after the local record is gone; Android resolves the same sentence as `hardware_remove_done`. */
+    val removeDone: String =
+        "Key unlock shortcut removed. Use the vault password next time; hardware unlock requires enrollment again."
+    /** Shown before the local record is removed; Android resolves the same sentence as `hardware_remove_confirm`. */
+    val removeConfirm: String =
+        "Remove the key unlock shortcut? The app password, the vault and the accounts on the hardware key are unchanged. This does not reset the key, change the vault password, or revoke copies of this record elsewhere."
+    /** Shown when the record removal was attempted and not confirmed. */
+    val removeRecordFailed: String =
+        "Could not remove the local record. Do not assume hardware unlock was disabled."
+    /** Shown when the stored local record fails to open. */
+    val unlockRecordInvalid: String = "The local hardware-unlock record is invalid. Use the vault password."
+    /** Shown when a hardware unlock attempt did not open the vault. */
+    val unlockUncertain: String =
+        "Hardware unlock failed, timed out or was cancelled. Check the enrolled PRF key, PIN and touch. No automatic retry was made. Password unlock remains available."
+    /** Shown when a hardware operation finds no usable key at all. */
+    val noKeyFound: String = "No PC/SC security key found."
+    /** The refusal shown when a counter-based operation needs the user's explicit consent first. */
+    val oathConsentRequired: String = "Allow counter advancement before calculating HOTP."
+    /** The refusal for an out-of-policy FIDO PIN or vault key. */
+    val invalidPin: String = "Invalid PIN or vault key."
+    // ---- the reader's refusals before any key command is sent, and the hardware code-copied line.
+    // The other builds refuse inside the shared surfaces, so these have no Android/desktop twin;
+    // they live here so no host spells them itself.
+    /** Shown when the OATH password exceeds the text bound. */
+    val oathPasswordTooLong: String = "OATH password is too long."
+    /** Shown when a delete-confirmed run has no account selected. */
+    val deleteRequiresAccount: String = "Select an account before deletion."
+    /** Shown when more than one operation is requested at once. */
+    val selectOneOperation: String = "Select one account and one operation."
+    /** Shown when the rename target is outside the portable OATH policy. */
+    val renameRefused: String =
+        "Unsupported account name or noncanonical old hardware ID. Read the key again. No command was sent."
+    /** Shown after a hardware code is copied to the clipboard, which the platform clears itself. */
+    val codeCopied: String = "Code copied. Clipboard clears automatically."
     /** Shown after the seed reaches the key; Android resolves the same sentence as `hardware_copy_done` (its HOTP counters stay independent). */
     val seedDone: String = "Account copied to key. Check that the codes work before removing the app copy."
     /** Shown when no vault account the OATH policy can copy exists; Android resolves the same sentence as `hardware_no_candidates`. */

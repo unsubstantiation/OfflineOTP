@@ -149,7 +149,7 @@ class DesktopHardwareOath(private val state: DesktopVaultState, private val work
                             else -> {
                                 request.accounts = null
                                 request.message = when (delivered) {
-                                    HardwareKeyManager.Result.NoKey -> "No PC/SC security key found."
+                                    HardwareKeyManager.Result.NoKey -> VaultSentences.hardware.noKeyFound
                                     HardwareKeyManager.Result.Canceled -> if (mutation)
                                         if (renameTo != null) VaultSentences.hardware.renameUncertain else VaultSentences.hardware.deleteUncertain
                                         else "Hardware operation canceled."

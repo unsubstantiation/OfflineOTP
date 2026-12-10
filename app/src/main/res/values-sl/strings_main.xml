@@ -2,6 +2,7 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <!-- Buttons -->
     <string name="button_cancel">Prekliči</string>
+    <string name="button_ok">OK</string>
     <string name="button_scan_qr">Skeniraj QR kodo</string>
     <string name="button_save">Shrani</string>
     <string name="button_new_tag">Nova oznaka</string>

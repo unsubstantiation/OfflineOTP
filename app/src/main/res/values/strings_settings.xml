@@ -59,6 +59,9 @@
     <string name="settings_title_theme_mode">Theme mode</string>
     <string name="settings_title_theme_black_auto">Black theme</string>
     <string name="settings_title_theme">Theme</string>
+    <!-- The shared settings row label (`VaultStrings.appearance`, drawn by the shared page model on
+         builds that host it). English by decision — not machine-translated; see docs/translation-coverage.md. -->
+    <string name="settings_title_appearance">Appearance</string>
     <string name="settings_title_card_layout">Card layout</string>
     <!-- The shared card-layout dialog's own words (`SharedCardLayoutStrings` in `ui-foundation`).
          The headings and toggles that already have a translated settings name reuse it; these are the

@@ -161,8 +161,8 @@ class AboutPageHost(
         prompt = DeleteConfirmationComposeView(activity,
             activity.getString(R.string.about_title_special_features),
             activity.getString(R.string.about_dialog_special_features),
-            activity.getString(android.R.string.ok),
-            activity.getString(android.R.string.cancel), onConfirm = {
+            activity.getString(R.string.button_ok),
+            activity.getString(R.string.button_cancel), onConfirm = {
                 if (confirmation === prompt) {
                     confirmation = null
                     prompt.dismiss()

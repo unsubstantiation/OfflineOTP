@@ -15,6 +15,9 @@ fun Modifier.background(color: Color, shape: Shape = RectangleShape): Modifier =
 
 fun Modifier.border(width: Dp, color: Color, shape: Shape = RectangleShape): Modifier = this
 
+/** Compile-only keyboard-focus opt-in for a surface; the sandbox has no focus system. */
+fun Modifier.focusable(): Modifier = this
+
 fun Modifier.clickable(
     enabled: Boolean = true,
     onClickLabel: String? = null,

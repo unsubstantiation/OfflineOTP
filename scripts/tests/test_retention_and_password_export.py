@@ -133,14 +133,15 @@ class BrowserPasswordExportTest(unittest.TestCase):
         self.assertNotIn("func create(", swift)
         self.assertIn("PasswordEntryCodec().edit(", read(ROOT / "ios/App/Sources/SharedPasswordEntryAdapter.swift"))
 
-    def test_android_reaches_the_policy_from_the_entry_menu(self):
-        menu = read(RES / "menu/menu_popup.xml")
-        self.assertIn('android:id="@+id/menu_popup_edit_password"', menu)
-        self.assertNotIn('menu_popup_export_password_csv', menu)
-        self.assertNotIn('menu_popup_export_password_file', menu)
+    def test_android_reaches_the_policy_from_the_editor_action(self):
+        # The retired native popup menu used to carry the password-edit row. The edit action now
+        # rides the Compose frame: AndroidCardCommand.EDIT -> openPasswordEditor via supportsAny.
         adapter = read(APP / "View/AndroidVaultController.kt")
-        self.assertIn("openPasswordEditor(popupTarget, actual)", adapter)
-        self.assertNotIn("requestPasswordCsvExport(actual)", adapter)
+        edit_arm = adapter.split("AndroidCardCommand.EDIT -> {", 1)[1].split("AndroidCardCommand.COPY", 1)[0]
+        self.assertIn("PasswordEntryInput.supportsAny(entry)", edit_arm)
+        self.assertIn("openPasswordEditor(target, entry)", edit_arm)
+        self.assertNotIn("requestPasswordCsvExport(", adapter)
+        self.assertFalse((RES / "menu/menu_popup.xml").exists())
         adapter_dialog = read(ROOT / "ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/PasswordEntryDialog.kt")
         dialog = read(ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedPasswordEntryDialog.kt")
         model = read(ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/PasswordEntryInput.kt")

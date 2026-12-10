@@ -7,13 +7,10 @@ import androidx.compose.ui.Modifier
  * What the unlocked vault's header shows, decided once for every build.
  *
  * `VaultScreen` (Android and desktop) and `PortableVaultScreen` (iOS) each decided this themselves,
- * and they decided differently: the desktop hid the whole header, the tools, the search field, the
- * tabs and the sort strip behind its "show controls" preference, while the iPhone always drew them;
- * the desktop's progress bar obeyed the same preference and the iPhone's did not; the top bar was
- * hidden with the controls on one build and never on the other. None of those is a platform
- * difference — they are the same question answered in two files.
- *
- * The answer is a value now, so a guard can state it and a host can only supply the inputs.
+ * and the answers differed in ways no platform asked for. One rule for every build now: hiding the
+ * controls hides the whole header — top bar, countdown, tools, search, categories, tags and sort
+ * strip — and the data rules (a band with nothing in it is not drawn, progress needs entries and a
+ * running total and no hidden timeout) live here and nowhere else. A host can only supply the inputs.
  */
 data class SharedVaultHeaderPolicy(
     val showTopBar: Boolean = true,
@@ -26,15 +23,13 @@ data class SharedVaultHeaderPolicy(
 ) {
     companion object {
         /**
-         * @param showControls the host's "show controls" preference (the desktop has one)
+         * @param showControls the host's "show controls" preference; controls hiding hides the whole header
          * @param hasTools whether this host has a tools bar to draw at all
          * @param hasTags whether the frame carries any tag chip
          * @param hasSort whether this host has any sort option to offer
          * @param hideGlobalTimeout the host's preference to hide the global countdown
          * @param hasEntries whether the vault holds anything to count down for
          * @param globalProgress the countdown's fraction, 0 when it must not be drawn
-         * @param progressFollowsControls iPhone keeps its progress bar while its controls are hidden
-         * @param topBarFollowsControls the desktop hides its top bar with the controls
          */
         fun of(
             showControls: Boolean = true,
@@ -43,12 +38,10 @@ data class SharedVaultHeaderPolicy(
             hasSort: Boolean = true,
             hideGlobalTimeout: Boolean = false,
             hasEntries: Boolean = true,
-            globalProgress: Float = 0f,
-            progressFollowsControls: Boolean = true,
-            topBarFollowsControls: Boolean = true
+            globalProgress: Float = 0f
         ): SharedVaultHeaderPolicy = SharedVaultHeaderPolicy(
-            showTopBar = showControls || !topBarFollowsControls,
-            showProgress = (showControls || !progressFollowsControls) &&
+            showTopBar = showControls,
+            showProgress = showControls &&
                 !hideGlobalTimeout && hasEntries && globalProgress > 0f,
             showTools = showControls && hasTools,
             showSearch = showControls,

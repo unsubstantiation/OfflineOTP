@@ -220,7 +220,9 @@ class NativeComposeFoundationTest(unittest.TestCase):
                       (ROOT / 'ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/UriImportStrings.kt').read_text())
         self.assertIn('onChooseImage?.let', dialog)
         host = (ROOT / 'desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt').read_text()
-        self.assertIn('VaultStrings', host)
+        # The host no longer names `VaultStrings` at all: every word it draws comes through
+        # `DesktopStrings`, which reads the same shared catalogue in the OS language.
+        self.assertIn('DesktopStrings', host)
         self.assertIn('openQrImage(window)', host)
 
     def test_first_run_restore_is_full_replace_with_a_new_device_password(self):

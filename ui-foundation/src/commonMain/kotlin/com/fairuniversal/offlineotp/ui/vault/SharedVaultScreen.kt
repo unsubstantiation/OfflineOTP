@@ -2,6 +2,7 @@ package com.fairuniversal.offlineotp.ui.vault
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -9,11 +10,20 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -105,7 +115,24 @@ fun SharedPageNavigation(onBack: (() -> Unit)?, enabled: Boolean = true,
                          content: @Composable () -> Unit) {
     // A page is a whole screen, so the frame paints it: the iPhone composes its pages over the vault
     // and the navigation row has to cover it just as the body below already does.
-    Column(Modifier.fillMaxSize().background(ForestPalette.backgroundDeep)) {
+    //
+    // The page also owns its frame's keyboard: on a desktop, Escape is the back gesture every other
+    // frame in the app answers to. The root takes focus so the key reaches it even when nothing
+    // inside the page holds focus — a page has no text fields of its own — and consumes it, so the
+    // host's back path runs instead of anything behind the page. On a build without an Escape key
+    // the new modifiers change nothing.
+    val focusRequester = remember { FocusRequester() }
+    LaunchedEffect(onBack) {
+        if (onBack != null) focusRequester.requestFocus()
+    }
+    Column(Modifier.fillMaxSize().background(ForestPalette.backgroundDeep)
+        .then(if (onBack != null) Modifier.focusRequester(focusRequester).focusable() else Modifier)
+        .then(if (onBack != null) Modifier.onPreviewKeyEvent { event ->
+            if (event.key == Key.Escape) {
+                if (event.type == KeyEventType.KeyUp && enabled) onBack.invoke()
+                true
+            } else false
+        } else Modifier)) {
         onBack?.let { ForestTextAction(text = strings.back, onClick = it, enabled = enabled) }
         Box(Modifier.weight(1f)) { content() }
     }

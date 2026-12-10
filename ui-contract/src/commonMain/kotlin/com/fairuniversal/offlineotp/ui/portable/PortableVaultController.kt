@@ -291,7 +291,7 @@ class PortableVaultController {
     /** Rendering snapshots are decorated by the same submit owner, not platform-local flags. */
     fun withSubmissionState(state: PortableSurfaceState): PortableSurfaceState {
         if (state.key !in PREFERENCE_OPERATIONS && state.key !in FILE_IMPORT_OPERATIONS && state.key !in EMAIL_EXPORT_OPERATIONS &&
-            state.key != "automaticBackup" && state.key != "linScpImport" && state.key != "linScpExport" && state.key != "restore" && state.key != "passwordChange" && state.key != "editor" && state.key != "emailEditor" && state.key != "emailSettingsEdit" && state.key != "emailEdit" && state.key != "emailPasswordEdit" && state.key != "passwordCreate" && !state.key.startsWith("passwordEdit:")) return state
+            state.key != "automaticBackup" && state.key != "linScpImport" && state.key != "linScpExport" && state.key != "restore" && state.key != "passwordChange" && state.key != "editor" && state.key != "appearance" && state.key != "emailEditor" && state.key != "emailSettingsEdit" && state.key != "emailEdit" && state.key != "emailPasswordEdit" && state.key != "passwordCreate" && !state.key.startsWith("passwordEdit:")) return state
         return state.copy(busy = submitting && navigation.key == state.key,
             message = if (navigation.key == state.key && submitError.isNotEmpty()) submitError else state.message)
     }
@@ -310,9 +310,13 @@ class PortableVaultController {
             return null
         }
         val surfaces = preferences()
-        val values = if (operation == "cardLayout") surfaces.cardChanges(draft) else emptyMap()
+        val values = when (operation) {
+            "cardLayout" -> surfaces.cardChanges(draft)
+            "appearance" -> surfaces.appearanceChanges(draft)
+            else -> emptyMap()
+        }
         if (values == null) {
-            submitError = strings.cardDisplayInvalid
+            submitError = if (operation == "appearance") strings.appearanceInvalid else strings.cardDisplayInvalid
             return null
         }
         val selection = if (operation == "searchIncludes") surfaces.searchSelection(draft["selectedIndices"].orEmpty()) else emptyList()
@@ -337,6 +341,8 @@ class PortableVaultController {
             submitError = when (operation) {
                 "cardLayout" -> if (outcome == "invalid") strings.cardDisplayInvalid
                     else strings.cardDisplaySaveFailed
+                "appearance" -> if (outcome == "invalid") strings.appearanceInvalid
+                    else strings.appearanceSaveFailed
                 "prefsExportConfirm" -> strings.preferencesExportFailed
                 "prefsConfirm" -> if (outcome == "invalid") strings.preferencesUnreadable
                     else strings.preferencesImportFailed
@@ -1295,9 +1301,9 @@ class PortableVaultController {
             "outHost", "outPort", "outEnc", "outAuth", "outUser", "outPass")
         val EMAIL_EXPORT_OPERATIONS = setOf("fairEmailExportSelect", "thunderbirdExportSelect")
         val FILE_IMPORT_OPERATIONS = setOf("fairEmailImport", "thunderbirdConfirm", "passwordImportChoice")
-        val PREFERENCE_OPERATIONS = setOf("cardLayout", "searchIncludes", "prefsExportConfirm", "prefsConfirm", "usedTokensNotice")
+        val PREFERENCE_OPERATIONS = setOf("cardLayout", "appearance", "searchIncludes", "prefsExportConfirm", "prefsConfirm", "usedTokensNotice")
         val EDITABLE = setOf(
-            "editor", "emailEditor", "emailEdit", "passwordCreate", "emailPasswordEdit", "emailSettingsEdit",
+            "editor", "appearance", "emailEditor", "emailEdit", "passwordCreate", "emailPasswordEdit", "emailSettingsEdit",
             "backups", "backupExportDialog", "biometricEnable", "restore", "hardwareOath", "hardwareSeedCopy",
             "hardwareEnroll", "automaticBackup", "autoLock", "passwordChange", "tagEdit", "pinEdit", "counterEdit",
             "uriImport", "linScpImport", "linScpExport", "fairEmailImport", "fairEmailExportSelect",

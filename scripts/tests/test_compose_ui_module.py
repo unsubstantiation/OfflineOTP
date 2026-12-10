@@ -367,9 +367,10 @@ class FrameLayerBoundaryTest(unittest.TestCase):
         host = (ROOT / "desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt").read_text()
         self.assertIn("hardwareRemoval.confirm(request, lifetime::checkActive)", host)
         self.assertGreaterEqual(host.count("hardwareRemoval.close()"), 2)
-        self.assertIn("Make sure you know the vault password", host)
-        self.assertIn("revoke copies of this record elsewhere", host)
-        self.assertIn("do not assume hardware unlock was disabled", host)
+        # The consent copy and the local-record failure notice come from the shared catalogue
+        # (VaultHardwareStrings), the same words every other build shows.
+        self.assertIn("VaultSentences.hardware.removeConfirm", host)
+        self.assertIn("VaultSentences.hardware.removeRecordFailed", host)
 
     def test_hardware_enrollment_blocks_unlock_exit_and_serializes_old_hardware_work(self):
         host = (ROOT / "desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt").read_text()
@@ -698,7 +699,7 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertIn("input.build(actual)", controller)
         self.assertIn("replaceEntry(actual, replacement, preserveMissingPin = false)", controller)
         self.assertIn("composeEditTarget !== target", controller)
-        self.assertIn("openSharedEditor(popupTarget, actual)", controller)
+        self.assertIn("openSharedEditor(target, entry)", controller)
         host = (ROOT / "ios/App/Sources/ComposeVaultHost.swift").read_text()
         # The form's rows are the contract's now: the host used to spell every field title here.
         self.assertIn("controller.manualEntrySurface(editing:", host)

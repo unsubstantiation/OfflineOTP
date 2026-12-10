@@ -2,6 +2,7 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <!-- Buttons -->
     <string name="button_cancel">キャンセル</string>
+    <string name="button_ok">OK</string>
     <string name="button_scan_qr">QR コードをスキャン</string>
     <string name="button_save">保存</string>
     <string name="button_new_tag">新しいタグ</string>

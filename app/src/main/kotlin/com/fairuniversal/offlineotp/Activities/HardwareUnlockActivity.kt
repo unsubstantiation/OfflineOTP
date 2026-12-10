@@ -112,7 +112,7 @@ class HardwareUnlockActivity : BaseActivity() {
             activity = this,
             title = getString(R.string.hardware_title),
             message = getString(R.string.hardware_connect),
-            cancelLabel = getString(android.R.string.cancel),
+            cancelLabel = getString(R.string.button_cancel),
             onCancel = { cancelUnlockAttempt(prompt) }
         )
         progress?.dismiss()

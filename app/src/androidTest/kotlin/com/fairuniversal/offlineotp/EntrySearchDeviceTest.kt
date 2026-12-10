@@ -41,7 +41,7 @@ class EntrySearchDeviceTest {
             instrumentation.runOnMainSync {
                 val unlock = VaultSession.beginUnlock()
                 assertTrue(VaultSession.activate(key, unlock.generation) is SessionCommandResult.Applied)
-                val tags = TagsAdapter(context, hashMapOf("work" to true, "home" to false))
+                val tags = TagsAdapter(hashMapOf("work" to true, "home" to false))
                 val created = AndroidVaultController(context, tags, object : AndroidVaultController.Changes {
                     override fun changed() { notifications++ }
                     override fun itemChanged(position: Int) { notifications++ }

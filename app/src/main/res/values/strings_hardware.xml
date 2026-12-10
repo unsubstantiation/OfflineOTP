@@ -20,8 +20,9 @@
     <string name="hardware_enroll_warning">A FIDO2 key with user verification and PRF can unlock this password vault instead of the app password. This replaces any previously registered key. The password still works, so the key is not a required second factor. App-password automatic backups resume after password unlock. Changing the app password removes key unlock.</string>
     <string name="hardware_enroll_password_only">Key unlock requires a password-encrypted vault with password authentication. Existing Keystore vaults remain supported but cannot use this shortcut.</string>
     <string name="hardware_enroll_done">Key unlock was set up. Keep your app password and a verified backup.</string>
-    <string name="hardware_remove_confirm">Remove the key unlock shortcut? The app password and accounts on the hardware key are unchanged.</string>
-    <string name="hardware_remove_done">Key unlock shortcut removed.</string>
+    <string name="hardware_remove_confirm">Remove the key unlock shortcut? The app password, the vault and the accounts on the hardware key are unchanged. This does not reset the key, change the vault password, or revoke copies of this record elsewhere.</string>
+    <string name="hardware_enroll_uncertain">Enrollment did not report success. Check PRF/UV support and PIN. No PIN retry was made. A credential may already have been created on the key; cancellation cannot undo that.</string>
+    <string name="hardware_remove_done">Key unlock shortcut removed. Use the vault password next time; hardware unlock requires enrollment again.</string>
     <string name="hardware_calculate">Calculate on key</string>
     <string name="hardware_calculate_hotp">Calculating this HOTP code advances the counter on the hardware key. Continue?</string>
     <string name="hardware_hotp_uncertain">The key counter may have advanced before the connection ended. Check the account before retrying.</string>

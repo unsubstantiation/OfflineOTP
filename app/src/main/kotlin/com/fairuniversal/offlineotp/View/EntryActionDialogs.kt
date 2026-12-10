@@ -55,7 +55,7 @@ class EntryActionDialogs(private val context: Context, @Suppress("UNUSED_PARAMET
             title = context.getString(R.string.dialog_title_counter),
             inputLabel = context.getString(R.string.dialog_title_counter),
             confirmLabel = context.getString(R.string.button_save),
-            dismissLabel = context.getString(android.R.string.cancel),
+            dismissLabel = context.getString(R.string.button_cancel),
             isValid = CounterAdvance::isValidText,
             onSubmit = { text ->
                 if (CounterAdvance.isValidText(text)) {
@@ -78,7 +78,7 @@ class EntryActionDialogs(private val context: Context, @Suppress("UNUSED_PARAMET
             title = context.getString(R.string.dialog_title_pin),
             inputLabel = context.getString(R.string.dialog_title_pin),
             confirmLabel = context.getString(R.string.button_accept),
-            dismissLabel = context.getString(android.R.string.cancel),
+            dismissLabel = context.getString(R.string.button_cancel),
             initialPin = current,
             onSubmit = { value ->
                 save.accept(value)

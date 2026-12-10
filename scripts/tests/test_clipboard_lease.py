@@ -38,10 +38,16 @@ class ClipboardLeaseTest(unittest.TestCase):
         lease = read(CORE / "ExpiringClipboard.kt")
         self.assertIn("const val DEFAULT_TIMEOUT_MILLIS = 30_000L", lease)
         self.assertIn("timeoutMillis: Long = DEFAULT_TIMEOUT_MILLIS", lease)
-        # The desktop's user-visible promise must agree with the constant it does not restate.
+        # The desktop no longer states a duration of its own: its copy notice is the phone's sentence
+        # from the shared catalogue ("Copied to clipboard") and the security-key notice is the shared
+        # hardware sentence, and the shared lease enforces the thirty seconds underneath both. Pin
+        # that the desktop borrows the shared words rather than restating a lifetime (or a new
+        # number) of its own.
         compose = read(COMPOSE / "ComposeMain.kt")
-        seconds = int(re.search(r"clears in (\d+)s", compose).group(1))
-        self.assertEqual(30, seconds, "the copy notice disagrees with the shared lifetime")
+        self.assertNotRegex(compose, r"clears in \d+s",
+                            "the desktop restated a clipboard lifetime it does not own")
+        self.assertIn("DesktopStrings.controller.copiedToClipboard", compose)
+        self.assertIn("VaultSentences.hardware.codeCopied", compose)
         for path in list(APP.rglob("*.kt")) + list(DESKTOP.rglob("*.kt")):
             text = read(path)
             self.assertNotRegex(text, r"delayMillis\s*=\s*[0-9_]+L?\b",

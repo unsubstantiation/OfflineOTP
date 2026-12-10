@@ -1,14 +1,11 @@
 package com.fairuniversal.offlineotp.View
 
-import android.view.View
-
-/** Android card commands; popup anchoring is the only View dependency. */
+/** Android card commands; every surface positions itself, nothing here anchors to a View. */
 interface EntryCardEvents {
     fun onMoveEventStart()
     fun onMoveEventStop()
 
     fun onPrivacyClicked(position: Int)
-    fun onMenuButtonClicked(parentView: View, position: Int)
     fun onCopyButtonClicked(text: String, position: Int)
 
     fun onCardSingleClicked(position: Int, text: String)
@@ -17,4 +14,3 @@ interface EntryCardEvents {
     fun onCounterClicked(position: Int)
     fun onCounterLongPressed(position: Int)
 }
-

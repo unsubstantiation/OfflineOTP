@@ -27,6 +27,7 @@ object AndroidVaultStrings {
             addEntry = res.getString(R.string.button_add),
             addEmailEntry = res.getString(R.string.email_add_title),
             addPasswordEntry = res.getString(R.string.compose_add_password_entry),
+            appearance = res.getString(R.string.settings_title_appearance),
             cardLayout = res.getString(R.string.settings_title_card_layout),
             searchFields = res.getString(R.string.menu_main_search_fields),
             hideIssuer = res.getString(R.string.settings_title_hide_issuer),

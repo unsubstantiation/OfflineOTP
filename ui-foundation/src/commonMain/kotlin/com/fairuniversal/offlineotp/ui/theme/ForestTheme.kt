@@ -219,8 +219,20 @@ object ForestThemeState {
     var appearance by mutableStateOf(ForestAppearance.System)
         private set
 
+    /**
+     * The black-in-auto sibling flag: the stored `ui_theme = system` is paired with it.
+     * Honoured only while [appearance] is [ForestAppearance.System]; a fixed choice ignores it.
+     * Default false, so a host that never sets it behaves exactly as before.
+     */
+    var blackInAuto by mutableStateOf(false)
+        private set
+
     fun select(appearance: ForestAppearance) {
         this.appearance = appearance
+    }
+
+    fun selectBlackInAuto(enabled: Boolean) {
+        this.blackInAuto = enabled
     }
 }
 
@@ -325,13 +337,21 @@ private fun forestSelectionColorsFor(light: Boolean) = TextSelectionColors(
  */
 @Composable
 fun ForestTheme(appearance: ForestAppearance = ForestThemeState.appearance, content: @Composable () -> Unit) {
-    val scheme = forestColorSchemeFor(appearance, isSystemInDarkTheme())
+    val systemDark = isSystemInDarkTheme()
+    // The black-in-auto stored combination (`ui_theme = system` + the sibling flag): what the
+    // Android quick settings expose as black-in-auto. Independent of any fixed choice.
+    val effective = if (appearance == ForestAppearance.System && ForestThemeState.blackInAuto && systemDark) {
+        ForestAppearance.Black
+    } else {
+        appearance
+    }
+    val scheme = forestColorSchemeFor(effective, systemDark)
     MaterialTheme(colorScheme = scheme, typography = forestTypography, shapes = forestShapes) {
         CompositionLocalProvider(
             LocalContentColor provides scheme.onBackground,
             LocalTextStyle provides ForestType.body,
             LocalTextSelectionColors provides forestSelectionColorsFor(scheme === forestLightColorScheme),
-            LocalForestAppearance provides appearance,
+            LocalForestAppearance provides effective,
             content = content
         )
     }

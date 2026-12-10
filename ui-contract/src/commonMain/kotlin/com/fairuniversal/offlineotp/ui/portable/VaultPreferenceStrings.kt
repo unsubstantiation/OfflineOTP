@@ -36,6 +36,8 @@ data class VaultPreferenceStrings(
     val inactivityDelay: String = "Inactivity delay",
     val relock: String = "Lock immediately when backgrounded",
 
+    val appearanceTitle: String = "Appearance",
+
     val aboutTitle: String = "About OfflineOTP",
     val aboutIntro: String = "Offline authenticator and encrypted credential vault",
     val version: String = "Version",

@@ -2,6 +2,7 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <!-- Buttons -->
     <string name="button_cancel">取消</string>
+    <string name="button_ok">OK</string>
     <string name="button_scan_qr">掃描 QR-Code</string>
     <string name="button_save">儲存</string>
     <string name="button_new_tag">新標籤</string>

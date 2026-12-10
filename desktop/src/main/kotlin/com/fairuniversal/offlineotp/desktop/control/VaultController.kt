@@ -176,11 +176,33 @@ class VaultController(private val vault: PasswordVault) {
 
     /**
      * The stored appearance (`system`, `light`, `dark`, `black`); unset keeps `system`.
-     * The desktop has no row of its own for it — the value arrives with a preferences import —
-     * and resolves it through the shared `forestAppearanceFrom`, exactly as the iPhone does.
+     * The desktop draws a switch for it (the shared appearance dialog) and resolves the value through
+     * the shared `forestAppearanceFrom`, exactly as the iPhone does.
      */
     fun savedTheme(): String =
         vault.preferences.getString(com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_THEME, "system")
+
+    /** "Black when the system is dark", paired with [savedTheme] = `system`; unset keeps false. */
+    fun savedThemeBlackAuto(): Boolean = try {
+        vault.preferences.getString(
+            com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_THEME_BLACK_AUTO,
+            "false"
+        ).toBooleanStrictOrNull() ?: false
+    } catch (_: RuntimeException) { false }
+
+    /**
+     * Persist the appearance pair. [theme] must be one of the portable values; anything else is refused
+     * so a corrupt caller cannot write a third vocabulary into a shared preference.
+     */
+    fun trySaveAppearance(theme: String, blackAuto: Boolean): Boolean {
+        val normalized = theme.trim().lowercase()
+        if (normalized !in setOf("system", "light", "dark", "black")) return false
+        return try {
+            vault.preferences.putString(com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_THEME, normalized)
+            vault.preferences.putString(com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_THEME_BLACK_AUTO, blackAuto.toString())
+            true
+        } catch (_: Exception) { false }
+    }
 
     fun savedTagFunctionality(): Constants.TagFunctionality =
         com.fairuniversal.offlineotp.Utilities.PreferenceTokens.parse(
