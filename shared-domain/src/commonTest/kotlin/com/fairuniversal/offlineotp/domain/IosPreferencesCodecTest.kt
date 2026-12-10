@@ -7,7 +7,11 @@ class IosPreferencesCodecTest {
     private fun wire(settings: String, platform: String = "ios", version: String = "1", suffix: String = "") =
         """{"format":"offlineotp.preferences","version":$version,"platform":"$platform","settings":$settings$suffix}"""
     @Test fun allPortableKeysAndTypesRoundTripWhileDeviceSecretsAreNeverNamed() {
-        assertEquals(24, codec.catalog.size)
+        // Pinned exactly like the 23 -> 24 bump: the catalog gains a key only by an explicit,
+        // reviewed edit. The 14th pass added `ui_theme_black_auto` (BOOLEAN) with the appearance
+        // switch and must be visible here.
+        assertEquals(25, codec.catalog.size)
+        assertEquals("BOOLEAN", codec.kind("ui_theme_black_auto"))
         val values = codec.catalog.map { rule -> when (rule.kind) {
             "BOOLEAN" -> PreferenceItem(rule.key, rule.kind, booleanValue = true)
             "INTEGER" -> PreferenceItem(rule.key, rule.kind, integerValue = Int.MIN_VALUE)
@@ -21,7 +25,7 @@ class IosPreferencesCodecTest {
         val json = result.json!!
         codec.deviceBound.forEach { assertFalse(json.contains(it)) }
         val planned = codec.plan(json)
-        assertNull(planned.error); assertEquals(24, planned.values.size)
+        assertNull(planned.error); assertEquals(25, planned.values.size)
         for (item in values) {
             val actual = planned.values.single { it.key == item.key }
             assertEquals(item.kind, actual.kind); assertEquals(item.booleanValue, actual.booleanValue)
