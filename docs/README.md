@@ -82,9 +82,10 @@ history for removed batch journals rather than treating them as active instructi
 - [One portable UI renderer — chunk 9](portable-ui-presentation.md)
 - [Portable encrypted vault container (version 1)](portable-vault-container.md)
 - [Portable vault and backup wire policy — chunk 3](portable-vault-protocol.md)
+- [No-logs convention](no-logs-convention.md) (production code never writes to a log, console or stack-trace sink — the guard enforces it; this states what to do instead, and what reviewers reject)
 - [Signed release APKs](release-signing.md)
 - [Vault security hardening](vault-security-hardening.md)
-- [Supply-chain integrity](supply-chain-integrity.md) (what pins the release inputs — wrapper checksum, plugin pins, action SHAs, the repository allowlist, the dependency inventory — and the one open gap that needs a networked host: `gradle/verification-metadata.xml`)
+- [Supply-chain integrity](supply-chain-integrity.md) (what pins the release inputs — wrapper checksum, plugin pins, action SHAs, the repository allowlist, the dependency inventory, and the one documented one-command path to artifact sha256 verification, `./gradlew --write-verification-metadata sha256 writeDependencyInventory`; `gradle/verification-metadata.xml` does not exist yet — generating it needs a networked host)
 
 ## Historical reports
 
