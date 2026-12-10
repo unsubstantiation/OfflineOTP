@@ -24,7 +24,7 @@ history for removed batch journals rather than treating them as active instructi
 
 - [Current migration and verification status](shared-ui-migration-status.md)
 - [Active shared UI completion plan](shared-ui-completion-plan.md)
-- [Incomplete features and their chunks — 2026-11-20](incomplete-feature-chunks-2026-11-20.md) (current; what the app does not do yet, priority order)
+- [Incomplete features and their chunks — 2026-11-20](incomplete-feature-chunks-2026-11-20.md) (first pass, measured at #203; re-measured by the second pass below)
 - [Translation coverage](translation-coverage.md) (what each language covers, and the decisions that keep the still-English names English)
 - [Android's secondary pages in the one vault frame](android-page-overlay-plan.md) (two pages moved, two planned; the page stack and the device checklist)
 - [The phone's settings rows, measured on the other builds — 2026-11-20](settings-feature-parity-2026-11-20.md) (which Android-only settings rows another build already draws, and which are platform surfaces)
@@ -46,7 +46,7 @@ history for removed batch journals rather than treating them as active instructi
 - [Historical shared UI completion checklist](shared-ui-completion-checklist.md)
 - [Historical shared UI completion baseline](shared-ui-completion-baseline.md)
 - [Incomplete-feature audit — 2026-11-20](incomplete-feature-audit-2026-11-20.md)
-- [Incomplete-feature audit, second pass — 2026-11-20](incomplete-feature-audit-2026-11-20-second-pass.md) (current; what the app still cannot do, after PR #205)
+- [Incomplete-feature audit, second pass — 2026-11-20](incomplete-feature-audit-2026-11-20-second-pass.md) (second pass, re-measured at #205; the gap list the passes work through)
 - [Shared UI ownership](shared-ui-ownership.md)
 - [Shared-code consolidation plan](shared-code-migration.md)
 - [iOS Kotlin cutover — in progress](ios-kotlin-cutover.md)

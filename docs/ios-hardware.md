@@ -131,7 +131,7 @@ retry; rename requires the key's OATH rename feature (YubiKey 5.3 or later).
 
 `HardwareOathRenamePolicy` (JVM/Swift) preserves the 64-byte UTF-8 ID limit and period-prefix
 encoding, including literal numeric-slash names. Both test suites consume
-`golden/hardware-oath-rename.json`. The Swift SDK reconstructs the **old** ID from parsed names:
+`desktop/src/test/resources/golden/hardware-oath-rename.json`. The Swift SDK reconstructs the **old** ID from parsed names:
 this adapter requires its reconstructed bytes to equal the selected raw ID before exposing rename.
 Noncanonical old IDs are therefore deliberately unavailable for rename on iOS, rather than risk
 mutating another account. Deletion/calculation still match raw IDs. Native Swift tests and real

@@ -133,8 +133,8 @@ every API level the `minSdk 28` allows.
 ## Verifying a downloaded APK
 
 ```sh
-"$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs OfflineOTP-fdroid-release.apk
-"$ANDROID_HOME/build-tools/36.0.0/aapt2" dump badging OfflineOTP-fdroid-release.apk | grep -E "package:|application:"
+"$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --verbose --print-certs OfflineOTP-fdroid-release.apk
+"$ANDROID_HOME/build-tools/37.0.0/aapt2" dump badging OfflineOTP-fdroid-release.apk | grep -E "package:|application:"
 ```
 
 The printed certificate DN (`CN=OfflineOTP` above) must match the key in the keystore. Installing a
