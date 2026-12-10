@@ -49,8 +49,8 @@ class DesktopEmailSupportTest(unittest.TestCase):
         # enum order, so the Android mapper is where the two lists have to agree.
         activity = (APP / "Activities/MainActivity.kt").read_text(encoding="utf-8")
         self.assertNotIn("R.string.tab_otp", activity)
-        mapper = (APP / "ui/AndroidVaultStrings.kt").read_text(encoding="utf-8")
-        mapped = re.findall(r"category\w+ = res\.getString\(R\.string\.(tab_\w+)\)", mapper)
+        mapper = (ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedVaultStrings.kt").read_text(encoding="utf-8")
+        mapped = re.findall(r"category\w+ = t\(locale, \"(tab_\w+)\"\)", mapper)
         self.assertEqual(["tab_otp", "tab_notes", "tab_ssh_keys", "tab_passwords", "tab_email"], mapped)
 
 

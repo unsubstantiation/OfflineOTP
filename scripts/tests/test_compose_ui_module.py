@@ -794,8 +794,8 @@ class ComposeUiWiringTest(unittest.TestCase):
 
     def test_shared_custom_period_uses_android_localization_and_privacy_gating(self):
         # The period unit is formatted by the catalogue's Android face, not by the Activity.
-        mapper = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/ui/AndroidVaultStrings.kt").read_text()
-        self.assertIn("getString(R.string.format_custom_period, seconds)", mapper)
+        mapper = (ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedVaultStrings.kt").read_text()
+        self.assertIn('format(locale, "format_custom_period", seconds)', mapper)
         widgets = (UI_MAIN / "vault/VaultComponents.kt").read_text() + card_render_chain()
         shared_widgets = (UI_FOUNDATION / "vault/SharedVaultComponents.kt").read_text() + card_render_chain()
         self.assertIn("card.customPeriodSeconds?.takeIf { card.detailsVisible }", widgets)

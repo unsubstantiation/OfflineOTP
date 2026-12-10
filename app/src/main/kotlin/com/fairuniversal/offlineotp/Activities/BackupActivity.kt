@@ -29,9 +29,8 @@ import com.fairuniversal.offlineotp.Utilities.VaultRestoreOperation
 import com.fairuniversal.offlineotp.Utilities.VaultSession
 import com.fairuniversal.offlineotp.ui.host.BiometricEnableComposeView
 import com.fairuniversal.offlineotp.ui.host.VaultPageComposeView
-import com.fairuniversal.offlineotp.ui.AndroidSectionTitles
-import com.fairuniversal.offlineotp.ui.AndroidSharedNavigationStrings
 import com.fairuniversal.offlineotp.ui.AndroidVaultStrings
+import com.fairuniversal.offlineotp.ui.portable.PortablePageChrome
 import com.fairuniversal.offlineotp.ui.portable.PortableToolGroup
 import com.fairuniversal.offlineotp.ui.portable.PortableToolItem
 import com.fairuniversal.offlineotp.ui.portable.VaultPageBody
@@ -60,7 +59,6 @@ open class BackupActivity : BackgroundTaskActivity<BackupTaskResult>() {
     private var backupOverview: VaultPageComposeView? = null
     private var backupEnabled = false
     private var restoreEnabled = false
-    private var backupDescription = ""
     private var backupWarning: String? = null
     private var replaceExisting = false
     private var activePasswordDialog: ComposeDialogHost? = null
@@ -143,9 +141,9 @@ open class BackupActivity : BackgroundTaskActivity<BackupTaskResult>() {
         }
 
         val overviewGeneration = VaultSession.generation()
-        val overview = VaultPageComposeView(this, { key ->
+        val overview = VaultPageComposeView(this, VaultPageBody.BACKUPS_ANDROID, { key ->
             if (VaultSession.isCurrent(overviewGeneration)) dispatchBackupOverviewAction(key)
-        }, navigation = AndroidSharedNavigationStrings.of(this))
+        })
         overview.onBack = { onSupportNavigateUp() }
         backupOverview = overview
         // The shared page is this activity's whole content: no stub layout, no toolbar to hide.
@@ -171,19 +169,19 @@ open class BackupActivity : BackgroundTaskActivity<BackupTaskResult>() {
         // rows; this page only supplies the words and the state.
         val body = VaultPageBody.BACKUPS_ANDROID
         val words = AndroidVaultStrings.of(this)
+        val locale = com.fairuniversal.offlineotp.ui.AndroidLocale.of(this)
         val groups = body.sections.map { section ->
             PortableToolGroup(
-                AndroidSectionTitles.of(this, section),
+                PortablePageChrome.sectionTitle(section, locale),
                 body.rows().filter { it.section == section }
                     .mapNotNull { row -> pageRow(row.key, words, ready) }
             )
         }.filter { it.items.isNotEmpty() }
         view.render(
-            title = getString(R.string.backup_activity_title),
-            description = backupDescription,
             groups = groups,
             warning = backupWarning.orEmpty(),
-            busy = !allowExit
+            busy = !allowExit,
+            locale = locale
         )
     }
 
@@ -253,7 +251,6 @@ open class BackupActivity : BackgroundTaskActivity<BackupTaskResult>() {
     /** Password-encrypted backups are the sole manual backup format. */
     private fun setupBackupType(type: Constants.BackupType) {
         backupType = type
-        backupDescription = getString(R.string.backup_label_crypt)
         backupWarning = null
         backupEnabled = type == Constants.BackupType.ENCRYPTED
         restoreEnabled = backupEnabled

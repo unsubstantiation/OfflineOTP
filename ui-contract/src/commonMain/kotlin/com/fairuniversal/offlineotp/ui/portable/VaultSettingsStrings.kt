@@ -17,7 +17,7 @@ data class VaultSettingsStrings(
     val quickUnlockSection: String = "Quick unlock",
     val securitySection: String = "Security",
     val vaultSection: String = "Vault",
-    val hardwareSection: String = "Hardware",
+    val hardwareSection: String = "Hardware keys",
     val preferencesSection: String = "Preferences",
     val backupPolicySection: String = "Backup",
     val aboutSection: String = "About",
@@ -73,7 +73,7 @@ data class VaultSettingsStrings(
         }
     },
 
-    val backupsTitle: String = "Backups and links",
+    val backupsTitle: String = "Backups",
     val backupsDescription: String = "Export, restore and transfer the accounts in this vault.",
     val importExportSection: String = "Import and export",
     val encryptedBackupSection: String = "Encrypted backup",

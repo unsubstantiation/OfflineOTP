@@ -1,17 +1,21 @@
-"""The shared wording catalogue is actually translated on the platform that has translations.
+"""The shared wording resolves the same code on every JVM host, against the app's translations.
 
 `VaultStrings` (`:ui-model`) carries English defaults so previews, tests and hosts without resources
 render complete sentences — its own documentation said *"hosts therefore pass this value in (Android
 from its string resources…)"*. That was never true: `MainActivity` hand-copied sixteen fields with
 `.copy(...)` and the other seventy fell back to the English defaults, so every string the shared vault
 screen shows was English while the app shipped thirty-two `values-*` translations that nothing read.
-`VaultComposeView`'s usage comment named an `AndroidVaultStrings.of(context)` that did not exist.
+`AndroidVaultStrings.of(context)` exists now and maps every field onto the resources.
 
-`AndroidVaultStrings.of(context)` exists now and maps every field, including the tab labels and the
-sort menu that used to be hard-coded inside the data class, onto the resources. These guards keep it
-that way: a catalogue field added without a resource fails here instead of silently reverting to
-English, a mapped resource whose English text drifts from the default fails (that is how a translation
-starts meaning something else), and no Android source may build the catalogue by hand again.
+Since the settings/backups wording pass, the mapping lives in one place — `SharedVaultStrings`
+(`:ui-model`, jvmHostMain) — which every JVM host reads: Android through
+`AndroidVaultStrings.of(context)` (a delegate that folds the activity's locale in) and the desktop
+through the same resolver with the stored per-app override. The translated faces travel in
+`ui-contract`'s `ComposeLocales.kt`, generated from the Android resources, so the words each host
+renders are byte-for-byte the app's own translations. These guards keep it that way: a catalogue
+field added without a resource fails here instead of silently reverting to English, a mapped
+resource whose English text drifts from the default fails (that is how a translation starts meaning
+something else), and no Android source may build the catalogue by hand again.
 
 What this does not prove: the mapping is Kotlin for the Android host, which no gate in this sandbox
 compiles, and nothing here renders a translated screen. The resource names, their English text and the
@@ -27,6 +31,7 @@ CARD_TEXT = ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineo
 CARD_STRINGS = ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableCardStrings.kt"
 VAULT_WORDING = ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableVaultWording.kt"
 MAPPER = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/ui/AndroidVaultStrings.kt"
+RESOLVER = ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedVaultStrings.kt"
 COMPOSE_STRINGS = ROOT / "app/src/main/res/values/strings_compose.xml"
 VALUES = ROOT / "app/src/main/res/values"
 ANDROID_MAIN = ROOT / "app/src/main/kotlin"
@@ -69,8 +74,8 @@ def resources():
 
 
 def mapped_fields():
-    text = MAPPER.read_text(encoding="utf-8")
-    return dict(re.findall(r'(\w+) = res\.getString\(R\.string\.(\w+)\)', text))
+    text = RESOLVER.read_text(encoding="utf-8")
+    return dict(re.findall(r'(\w+) = t\(locale, "([a-z0-9_]+)"\)', text))
 
 
 class AndroidCatalogueIsCompleteTest(unittest.TestCase):
@@ -96,9 +101,21 @@ class AndroidCatalogueIsCompleteTest(unittest.TestCase):
             self.assertEqual(self.defaults[field], self.res[name][0], field)
 
     def test_the_period_format_is_translatable(self):
-        self.assertIn("customPeriod = { seconds -> res.getString(R.string.format_custom_period, seconds) }",
-                      MAPPER.read_text(encoding="utf-8"))
+        self.assertIn('customPeriod = { seconds -> format(locale, "format_custom_period", seconds) ?: "$seconds s" }',
+                      RESOLVER.read_text(encoding="utf-8"))
         self.assertEqual("%d s", self.res["format_custom_period"][0])
+
+    def test_the_resolver_maps_every_format_sentence(self):
+        resolver = RESOLVER.read_text(encoding="utf-8")
+        for key in ("compose_code_description", "compose_code_previous_description", "compose_code_seconds"):
+            self.assertIn(key, resolver)
+
+    def test_the_android_face_delegates_to_the_shared_resolver(self):
+        mapper = MAPPER.read_text(encoding="utf-8")
+        self.assertIn("SharedVaultStrings.of(AndroidLocale.of(context))", mapper)
+        self.assertNotIn("R.string.", mapper)
+        locale = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/ui/AndroidLocale.kt"
+        self.assertIn("configuration.locales?.get(0)?.toLanguageTag()", locale.read_text(encoding="utf-8"))
 
     def test_the_tab_and_sort_labels_come_from_resources_too(self):
         for field, name in sorted(TAB_SORT.items()):
@@ -129,9 +146,11 @@ class TheHostsUseTheMapperTest(unittest.TestCase):
 
     def test_the_backup_timestamp_label_is_a_resource(self):
         mapper = MAPPER.read_text(encoding="utf-8")
-        self.assertIn("fun backupTimestamp(context: Context, enabled: Boolean): String", mapper)
-        self.assertIn("R.string.compose_backup_timestamp_on", mapper)
-        self.assertIn("R.string.compose_backup_timestamp_off", mapper)
+        self.assertIn("SharedVaultStrings.backupTimestamp(AndroidLocale.of(context), enabled)", mapper)
+        resolver = RESOLVER.read_text(encoding="utf-8")
+        self.assertIn("fun backupTimestamp(locale: String?, enabled: Boolean): String", resolver)
+        self.assertIn("compose_backup_timestamp_on", resolver)
+        self.assertIn("compose_backup_timestamp_off", resolver)
         compose = COMPOSE_STRINGS.read_text(encoding="utf-8")
         self.assertIn('<string name="compose_backup_timestamp_on">Timestamp backup filenames: On</string>',
                       compose)
@@ -160,7 +179,7 @@ class TheSharedStringsFileTest(unittest.TestCase):
 
 
 class HostsWithoutResourcesSaySoTest(unittest.TestCase):
-    """Desktop and the iPhone still render the English catalogue; that is a decision, not a bug."""
+    """The iPhone renders portable state; the JVM hosts read the shared catalogue."""
 
     def test_the_catalogue_keeps_english_defaults(self):
         catalogue = CATALOGUE.read_text(encoding="utf-8")

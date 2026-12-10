@@ -37,7 +37,8 @@ import com.fairuniversal.offlineotp.Utilities.AboutFlavorLinks
 import com.fairuniversal.offlineotp.Utilities.Settings
 import com.fairuniversal.offlineotp.Utilities.applySpecialFeatures
 import com.fairuniversal.offlineotp.ui.AndroidAboutStrings
-import com.fairuniversal.offlineotp.ui.AndroidSharedNavigationStrings
+import com.fairuniversal.offlineotp.ui.portable.PortablePageChrome
+import com.fairuniversal.offlineotp.ui.vault.SharedNavigationStrings
 import com.fairuniversal.offlineotp.ui.host.AboutScreenComposeView
 import com.fairuniversal.offlineotp.ui.host.DeleteConfirmationComposeView
 import com.fairuniversal.offlineotp.ui.portable.PortableLibraryNotice
@@ -88,7 +89,8 @@ class AboutPageHost(
         val view = AboutScreenComposeView(activity, version, libraries, AboutFlavorLinks.extras(),
             onOpenLink = ::openLink, onVersionTap = ::versionTap, onClose = { close() },
             strings = AndroidAboutStrings.of(activity),
-            navigation = AndroidSharedNavigationStrings.of(activity))
+            navigation = SharedNavigationStrings(
+                back = PortablePageChrome.navigationBack(com.fairuniversal.offlineotp.ui.AndroidLocale.of(activity))))
         container.addView(view, ViewGroup.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         page = view

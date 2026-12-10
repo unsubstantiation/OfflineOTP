@@ -155,8 +155,13 @@ class HostsMatchTheInventoryTest(unittest.TestCase):
         # both pages read, so no host can draw a way into itself by writing its own filter.
         page = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultPageBody.kt").read_text()
         self.assertIn("it.key !in VaultSurfaceCatalogue.NAVIGATION", page)
+        # Both Compose pages group through the shared rule, which iterates body.rows() — the filter
+        # with the exclusion — rather than writing their own.
+        grouping = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultPageGrouping.kt").read_text()
+        self.assertIn("body.rows()", grouping)
         host_page = (ROOT / "ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultSecondaryScreen.kt").read_text()
-        self.assertIn("page.body.rows()", host_page)
+        self.assertIn("sharedPageGroups(", host_page)
+        self.assertNotIn("it.key !in VaultSurfaceCatalogue.NAVIGATION", host_page)
 
     def test_the_tools_vocabulary_is_inside_the_inventory(self):
         enum = TOOLS.read_text(encoding="utf-8").split("enum class VaultTool", 1)[1].split("enum class Group", 1)[0]
@@ -178,40 +183,32 @@ class HostsMatchTheInventoryTest(unittest.TestCase):
 
 
 # The shared settings rows Android still does not draw, and the reason it does not. The desktop's
-# settings page draws thirteen rows; the phone draws ten of the same features under the same keys after
+# settings page draws fifteen rows; the phone draws eleven of the same features under the same keys after
 # adopting the vault and preferences sections. What is left is a row per reason, not a row per accident —
 # a new one fails `test_the_phone_draws_every_shared_settings_row_or_states_the_gap` until it is either
 # drawn or written down here.
-# The JVM tools rows deliberately declared for the desktop alone. Android's tools bar draws the same
-# enumeration but never offers these: the callback is null, `VaultTool.available` filters them out, and
-# the shared catalogue keeps the row DESKTOP-only until the recorded product decision (the phone
-# migrating `pref_theme_mode`/`pref_theme`/`pref_theme_black_auto` onto the portable `ui_theme` pair)
-# resolves. Removing the entry here means either the phone draws the row or the row stops being
-# declared — both are decisions to record, not test fixes.
-DESKTOP_ONLY_TOOLS = {"APPEARANCE"}
+# The tools-vocabulary rows declared for the desktop alone. The Android tools bar draws the same
+# enumeration but never offers these rows: the phone draws both features from its settings page
+# instead (`appearance` and `language`, under the same keys every other build uses, backed by the
+# portable `ui_theme` pair and the shared `pref_lang` override), which is exactly why they are
+# DESKTOP-only here rather than JVM rows.
+DESKTOP_ONLY_TOOLS = {"APPEARANCE", "LANGUAGE"}
 
 
 SETTINGS_GAPS = {
     "CHANGE_PASSWORD":
         "the phone changes the vault password from its Authentication dialog, which is one row "
         "(`authentication`) that also carries the biometric and encryption choices.",
+    "APPEARANCE":
+        "the phone keeps its own theme rows; the shared appearance switch writes the portable "
+        "`ui_theme` pair, which cannot stand for `pref_theme_mode`/`pref_theme`/`pref_theme_black_auto` "
+        "— the phone's storage stays its own by recorded decision (docs/settings-feature-parity-2026-11-20.md, `theme`).",
     "HIDE_ISSUER":
         "the phone has no hide-issuer dialog of its own: the switch is in the card-layout dialog it "
         "opens from the vault section, so a row for it would open the same window twice.",
     "ABOUT":
         "the phone draws About as a page over the vault, from the vault screen's top bar; "
         "SettingsActivity is a separate activity with no route into that frame.",
-    # The desktop gained the appearance switch as a settings row (this pass). The phone never had a
-    # gap for it because there was no shared row; there is one now, and the phone cannot open it:
-    # the shared dialog writes the portable `ui_theme`/`ui_theme_black_auto` pair, which the phone
-    # does not read — its own rows (themeMode/blackAuto/theme) are its storage. Drawing a second
-    # switch that wrote values nothing consumed would be worse than absent. Recorded in
-    # docs/settings-feature-parity-2026-11-20.md, revision 2026-11-20; resolving it is the open
-    # product decision about migrating the phone's three keys onto the portable pair.
-    "APPEARANCE":
-        "the phone's appearance rows write its own theme keys, which the shared dialog cannot; "
-        "the shared switch would write portable values nothing on the phone reads, so the row "
-        "stays desktop-only until the phone migrates to the portable pair — the recorded open product decision.",
 }
 
 
@@ -277,13 +274,15 @@ class ThePhoneDrawsTheSharedSettingsRowsTest(unittest.TestCase):
         for name in ("SETTINGS_ANDROID", "SETTINGS_DESKTOP"):
             drawn = set(page_body_sections(name))
             self.assertTrue(shared <= drawn, "%s does not draw the shared sections" % name)
-        # And the phone's copies of those rows are the shared keys, not keys of its own.
+        # And the phone's copies of those rows are the shared keys, not keys of its own. The phone's
+        # own theme rows (`themeMode`/`blackAuto`/`theme`) stay beside them by recorded decision —
+        # the shared appearance switch cannot write the phone's storage.
         vault = {key for key, page, section, hosts in self.rows
                  if page == "SETTINGS" and section == "VAULT" and "ANDROID" in hosts_of(hosts)}
         self.assertEqual({"cardLayout", "searchIncludes", "storageLocation"}, vault)
         preferences = {key for key, page, section, hosts in self.rows
                        if page == "SETTINGS" and section == "PREFERENCES" and "ANDROID" in hosts_of(hosts)}
-        self.assertEqual({"prefsExport", "prefsImport"}, preferences)
+        self.assertEqual({"prefsExport", "prefsImport", "language", "themeMode", "blackAuto", "theme"}, preferences)
 
     def test_no_row_is_one_feature_under_two_keys(self):
         # The five keys the phone used to draw beside the shared ones are gone from the inventory.
@@ -331,13 +330,18 @@ class SameOrderOnEveryBuildTest(unittest.TestCase):
                     if k == key and row_page == page)
 
     def page_of(self, key):
-        return "SETTINGS" if key in self.order("SETTINGS", "IOS") else "BACKUPS"
+        for page in ("SETTINGS", "BACKUPS"):
+            if key in self.order(page, "IOS") or key in self.order(page, "ANDROID"):
+                return page
+        raise AssertionError("%s is not drawn by any page" % key)
 
     def test_every_pair_names_two_rows(self):
         self.assertGreaterEqual(len(self.features), 20, "the feature map lost entries")
+        drawn_by_any_page = (self.order("SETTINGS", "IOS") + self.order("BACKUPS", "IOS")
+                             + self.order("SETTINGS", "ANDROID") + self.order("BACKUPS", "ANDROID"))
         for tool, shared in self.features.items():
             self.assertIn(tool, self.order("TOOLS", "DESKTOP"), tool)
-            self.assertIn(shared, self.order("SETTINGS", "IOS") + self.order("BACKUPS", "IOS"), shared)
+            self.assertIn(shared, drawn_by_any_page, shared)
 
     def test_the_desktop_rows_keep_the_shared_heading(self):
         for tool, shared in self.features.items():

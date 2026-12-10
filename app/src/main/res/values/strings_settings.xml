@@ -20,7 +20,6 @@
     <string name="settings_choice_disabled">Disabled</string>
     <string name="settings_choice_enabled">Enabled</string>
     <string name="settings_activity_title">Settings</string>
-    <string name="settings_shared_overview_description">Configure vault display, search, security and portable settings. Android-specific controls remain available below.</string>
     <string name="settings_save_failed">Could not save settings. Please try again.</string>
 
     <!-- Categories -->

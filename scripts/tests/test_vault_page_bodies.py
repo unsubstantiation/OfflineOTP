@@ -204,8 +204,10 @@ class VaultPageBodyTest(unittest.TestCase):
         text = SHARED_PAGE.read_text(encoding="utf-8")
         self.assertIn("SETTINGS(VaultPageBody.SETTINGS_DESKTOP)", text)
         self.assertIn("BACKUPS(VaultPageBody.BACKUPS_DESKTOP)", text)
+        grouping = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultPageGrouping.kt").read_text(encoding="utf-8")
+        self.assertIn("body.rows().filter { it.section == section }", grouping)
         self.assertIn("val sections: List<String> get() = body.sections", text)
-        self.assertIn("page.body.rows()", text)
+        self.assertIn("sharedPageGroups(body, items)", text)
         self.assertNotIn("VaultSurfaceCatalogue.rows(SurfacePage", text)
 
     def test_the_body_documents_that_the_phone_is_not_part_of_it(self):

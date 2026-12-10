@@ -49,7 +49,8 @@ class OnePageTest(unittest.TestCase):
 
         views = read(ANDROID_VIEWS)
         self.assertIn("class VaultPageComposeView(", views)
-        self.assertIn("com.fairuniversal.offlineotp.ui.vault.SharedVaultToolsScreen(", views)
+        # The one view settings and backups mount draws the shared page content both pages use.
+        self.assertIn("VaultSecondaryPageContent(", views)
         # One adapter, not one per activity.
         self.assertNotIn("class SettingsOverviewComposeView(", views)
         self.assertNotIn("class BackupOverviewComposeView(", views)

@@ -40,8 +40,6 @@ import com.fairuniversal.offlineotp.Utilities.VaultCommitDecision
 import com.fairuniversal.offlineotp.Utilities.VaultSession
 import com.fairuniversal.offlineotp.Utilities.VaultWriteResult
 import com.fairuniversal.offlineotp.ui.host.VaultPageComposeView
-import com.fairuniversal.offlineotp.ui.AndroidSectionTitles
-import com.fairuniversal.offlineotp.ui.AndroidSharedNavigationStrings
 import com.fairuniversal.offlineotp.ui.AndroidSharedProgressStrings
 import com.fairuniversal.offlineotp.ui.host.CardDisplayComposeView
 import com.fairuniversal.offlineotp.ui.host.AutoLockComposeView
@@ -247,8 +245,7 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
         prefs = sharedPreferences
         sharedPreferences.registerOnSharedPreferenceChangeListener(this)
         overviewGeneration = VaultSession.generation()
-        val overview = VaultPageComposeView(this, ::dispatchSettingsOverviewAction,
-            navigation = AndroidSharedNavigationStrings.of(this))
+        val overview = VaultPageComposeView(this, VaultPageBody.SETTINGS_ANDROID, ::dispatchSettingsOverviewAction)
         overview.onBack = { onSupportNavigateUp() }
         settingsOverview = overview
         // The shared page is this activity's whole content: no stub layout, no toolbar to hide.
@@ -341,23 +338,20 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
         // Order and grouping come from the page body the contract states for this build, so a row cannot
         // sit in a different place (or a different section) here than the catalogue says it does.
         val body = VaultPageBody.SETTINGS_ANDROID
+        val locale = com.fairuniversal.offlineotp.ui.AndroidLocale.of(this)
         val groups = body.sections.mapNotNull { section ->
             val members = body.rows().filter { it.section == section }.mapNotNull { items[it.key] }
-            if (members.isEmpty()) null else PortableToolGroup(settingsSectionTitle(section), members)
+            if (members.isEmpty()) null else PortableToolGroup(
+                com.fairuniversal.offlineotp.ui.portable.PortablePageChrome.sectionTitle(section, locale),
+                members
+            )
         }
         overview.render(
-            title = getString(R.string.settings_activity_title),
-            description = getString(R.string.settings_shared_overview_description),
             groups = groups,
-            busy = !canGoBack || overviewPickerPending
+            busy = !canGoBack || overviewPickerPending,
+            locale = locale
         )
     }
-
-    /**
-     * The Android words for one section of the settings page; the sections themselves are the body's,
-     * and the words are the ones the backups page reads from the same place.
-     */
-    private fun settingsSectionTitle(section: String): String = AndroidSectionTitles.of(this, section)
 
     private fun dispatchSettingsOverviewAction(key: String) {
         if (!overviewSessionReady() || !canGoBack || overviewPickerPending || settingsConfirmationPrompt != null || biometricPrompt != null) return
@@ -1386,7 +1380,10 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
             initialSelected = options.indices.filter { options[it] in current }.toSet().ifEmpty { setOf(0) },
             onConfirm = { indices ->
                 if (settingsConfirmationPrompt === host && canGoBack && overviewSessionReady() && VaultSession.isCurrent(generation)) {
-                    val chosen = indices.sorted().mapNotNull { options.getOrNull(it) }
+                    // Reject an out-of-range selection wholesale, like the privacy form, rather than silently dropping
+                    // entries and persisting a selection other than the one that was confirmed.
+                    if (!indices.all { it in options.indices }) return@MultiChoiceSelectionComposeView
+                    val chosen = indices.sorted().map { options[it] }
                     if (settings!!.setSearchValues(this, chosen)) {
                         closeHost()
                         publishSettingsOverview()

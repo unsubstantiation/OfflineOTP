@@ -114,8 +114,9 @@ class AboutStringsTest(unittest.TestCase):
         self.assertNotIn('text = "Back"', text)
         host = HOST_VIEWS.read_text(encoding="utf-8")
         self.assertIn("private val navigation: SharedNavigationStrings", host)
-        self.assertIn("navigation = AndroidSharedNavigationStrings.of(activity)",
-                      ACTIVITY.read_text(encoding="utf-8"))
+        activity = ACTIVITY.read_text(encoding="utf-8")
+        self.assertIn("SharedNavigationStrings(", activity)
+        self.assertIn("PortablePageChrome.navigationBack(", activity)
 
     def test_the_android_host_view_forwards_it(self):
         hosts = HOST_VIEWS.read_text(encoding="utf-8")

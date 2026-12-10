@@ -95,15 +95,28 @@ object VaultSurfaceCatalogue {
         row("hardwareRemove", SurfacePage.SETTINGS, HARDWARE, setOf(SurfaceHost.ANDROID, SurfaceHost.IOS)),
         row("prefsExport", SurfacePage.SETTINGS, PREFERENCES, MOBILE),
         row("prefsImport", SurfacePage.SETTINGS, PREFERENCES, MOBILE),
-        // The iPhone reaches the shared appearance switch from its preferences section — the same
-        // row the desktop draws as the tools-row APPEARANCE. The phone keeps its own rows, whose
-        // storage is its own; recorded in docs/settings-feature-parity-2026-11-20.md.
+        // The one appearance switch, drawn by the iPhone; the desktop draws the same switch as the
+        // tools-row APPEARANCE. The phone keeps its own theme rows (`themeMode`, `blackAuto`,
+        // `theme`, under PREFERENCES) by recorded decision — its storage stays
+        // `pref_theme_mode`/`pref_theme`/`pref_theme_black_auto` and the shared switch cannot write
+        // it (docs/settings-feature-parity-2026-11-20.md, `theme`).
         row("appearance", SurfacePage.SETTINGS, PREFERENCES, setOf(SurfaceHost.IOS)),
+        // The per-app language override (`pref_lang`), the same key and value list on every build
+        // that draws the row. Windows draws the same feature as the tools-row LANGUAGE; the row
+        // itself is phone-only because the desktop reaches these rows through the tools inventory.
+        row("language", SurfacePage.SETTINGS, PREFERENCES, setOf(SurfaceHost.ANDROID)),
+        // The phone's own theme controls, drawn beside the shared `appearance` switch rather than
+        // inside it: their storage is `pref_theme_mode`/`pref_theme`/`pref_theme_black_auto`, which
+        // stays its own by recorded decision (docs/settings-feature-parity-2026-11-20.md, `theme`).
+        // The desktop and the iPhone draw the shared switch instead, which is why these are not ALL.
+        row("themeMode", SurfacePage.SETTINGS, PREFERENCES, setOf(SurfaceHost.ANDROID)),
+        row("blackAuto", SurfacePage.SETTINGS, PREFERENCES, setOf(SurfaceHost.ANDROID)),
+        row("theme", SurfacePage.SETTINGS, PREFERENCES, setOf(SurfaceHost.ANDROID)),
         row("about", SurfacePage.SETTINGS, ABOUT, setOf(SurfaceHost.IOS)),
 
         // ---- settings: the Android preference page. These are app preferences (OS surfaces,
-        // appearance, backup policy); no other build has an equivalent row yet, so they are
-        // Android-only by fact, not by preference.
+        // backup policy); no other build has an equivalent row yet, so they are Android-only by
+        // fact, not by preference.
         row("authentication", SurfacePage.SETTINGS, SECURITY, setOf(SurfaceHost.ANDROID)),
         row("encryption", SurfacePage.SETTINGS, SECURITY, setOf(SurfaceHost.ANDROID)),
         row("biometricUnlock", SurfacePage.SETTINGS, SECURITY, setOf(SurfaceHost.ANDROID)),
@@ -111,10 +124,6 @@ object VaultSurfaceCatalogue {
         row("screenPrivacy", SurfacePage.SETTINGS, SECURITY, setOf(SurfaceHost.ANDROID)),
         row("inputProtection", SurfacePage.SETTINGS, SECURITY, setOf(SurfaceHost.ANDROID)),
         row("revealTimeout", SurfacePage.SETTINGS, SECURITY, setOf(SurfaceHost.ANDROID)),
-        row("language", SurfacePage.SETTINGS, APPEARANCE, setOf(SurfaceHost.ANDROID)),
-        row("themeMode", SurfacePage.SETTINGS, APPEARANCE, setOf(SurfaceHost.ANDROID)),
-        row("blackAuto", SurfacePage.SETTINGS, APPEARANCE, setOf(SurfaceHost.ANDROID)),
-        row("theme", SurfacePage.SETTINGS, APPEARANCE, setOf(SurfaceHost.ANDROID)),
         row("vaultBehavior", SurfacePage.SETTINGS, APPEARANCE, setOf(SurfaceHost.ANDROID)),
         row("tagBehavior", SurfacePage.SETTINGS, APPEARANCE, setOf(SurfaceHost.ANDROID)),
         row("singleTap", SurfacePage.SETTINGS, APPEARANCE, setOf(SurfaceHost.ANDROID)),
@@ -186,11 +195,11 @@ object VaultSurfaceCatalogue {
         row("REMOVE_HARDWARE_UNLOCK", SurfacePage.TOOLS, HARDWARE, JVM),
         row("EXPORT_PREFERENCES", SurfacePage.TOOLS, PREFERENCES, JVM),
         row("IMPORT_PREFERENCES", SurfacePage.TOOLS, PREFERENCES, JVM),
-        // Desktop draws the one appearance switch as a settings row. Android's appearance lives in its
-        // settings page (themeMode/blackAuto/theme), which the shared AppearanceDialog cannot write, so
-        // the row is not offered to it until its storage is the portable pair. The iPhone draws the
-        // same switch as the shared settings `appearance` row (SETTINGS, PREFERENCES).
+        // The desktop draws the appearance switch and the language override as settings rows; the
+        // phone draws the same two features from the settings inventory (`appearance`, `language`),
+        // which is why these two rows are desktop-only here and paired in FEATURES.
         row("APPEARANCE", SurfacePage.TOOLS, PREFERENCES, setOf(SurfaceHost.DESKTOP)),
+        row("LANGUAGE", SurfacePage.TOOLS, PREFERENCES, setOf(SurfaceHost.DESKTOP)),
         row("SETTINGS", SurfacePage.TOOLS, ABOUT, JVM),
         row("ABOUT", SurfacePage.TOOLS, ABOUT, JVM)
     )
@@ -222,6 +231,7 @@ object VaultSurfaceCatalogue {
         "EXPORT_PREFERENCES" to "prefsExport",
         "IMPORT_PREFERENCES" to "prefsImport",
         "APPEARANCE" to "appearance",
+        "LANGUAGE" to "language",
         "EXPORT_ENCRYPTED" to "backupExport",
         "RESTORE_ENCRYPTED" to "backupImport",
         "AUTOMATIC_BACKUP" to "automaticBackup",

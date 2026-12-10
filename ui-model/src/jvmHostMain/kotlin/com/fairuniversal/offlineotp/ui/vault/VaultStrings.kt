@@ -24,6 +24,8 @@ data class VaultStrings(
     val addEntry: String = "Add entry",
     val addEmailEntry: String = "Add email account",
     val addPasswordEntry: String = "Add password",
+    /** The language row / picker title: the one setting every build shares with the store. */
+    val language: String = "Language",
     val cardLayout: String = "Card layout",
     val searchFields: String = "Search fields",
     val hideIssuer: String = "Hide issuer",

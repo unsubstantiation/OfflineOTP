@@ -29,7 +29,9 @@ GENERATOR = ROOT / "scripts/generate-shared-compose-locales.py"
 OUT = ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/ComposeLocales.kt"
 
 # The base keys the faces reuse, copied under their own names by the generator.
-EXTRA_KEYS = {"button_cancel", "button_save", "toast_copied_to_clipboard"}
+# The base keys the faces reuse, parsed from the generator so this pin cannot drift from it.
+_generator = GENERATOR.read_text(encoding="utf-8")
+EXTRA_KEYS = set(re.findall(r'"([a-z0-9_]+)",?', re.search(r"EXTRA_KEYS = \((.*?)\n\)", _generator, re.S).group(1)))
 
 BLOCK = re.compile(r'^        "([a-z][a-zA-Z0-9-]*)" to mapOf\(\n(.*?)^        \),$', re.M | re.S)
 ENTRY = re.compile(r'^            "([a-z0-9_]+)" to "(.*)",$', re.M)
@@ -94,9 +96,7 @@ class ComposeLocalesGenerationTest(unittest.TestCase):
         # separators/legacy tags, and try the bare language last, or every hosted word degrades.
         for fragment in (
             "fun of(locale: String?, key: String): String? {",
-            "private fun normalize(locale: String?): String? {",
-            "raw.replace('_', '-')",
-            "LEGACY_LANGUAGE = mapOf(\"iw\" to \"he\", \"in\" to \"id\", \"ji\" to \"yi\")",
+            "PortableLocale.normalize(locale)",
             "TRANSLATIONS[language]?.get(key)",
         ):
             self.assertIn(fragment, self.generated)

@@ -8,7 +8,8 @@ the screen still works, it just never changes language.
 Translation itself is not this guard's business; the infrastructure around it is. So it checks the three
 things a scan can decide today:
 
-* every key in the catalogue is read by Kotlin (a key nothing reads is a sentence nobody can reach);
+* every key in the catalogue is read by Kotlin (a key nothing reads is a sentence nobody can reach —
+  the shared resolver and the page chrome name the same keys, so they count as readers);
 * every `R.string.compose_*` the code reads exists exactly once across the base catalogues (Compose's
   words are split between `strings_compose.xml` and `strings_main.xml`, and a name in neither would be a
   compile error the sandbox cannot see because it has no resources);
@@ -27,7 +28,8 @@ ROOT = Path(__file__).resolve().parents[2]
 RES = ROOT / "app/src/main/res"
 VALUES = RES / "values"
 COMPOSE = VALUES / "strings_compose.xml"
-KOTLIN_ROOTS = (ROOT / "app/src/main", ROOT / "ui", ROOT / "ui-foundation", ROOT / "desktop-compose")
+KOTLIN_ROOTS = (ROOT / "app/src/main", ROOT / "ui", ROOT / "ui-foundation", ROOT / "desktop-compose",
+                 ROOT / "ui-model/src", ROOT / "ui-contract/src")
 
 # A locale that translates the Compose catalogue translates at least this share of it. A locale below the
 # floor is only accepted as the reuse file: the handful of words this tree already says in that language.
@@ -66,9 +68,31 @@ def kotlin_references():
     return names
 
 
+# The generated ComposeLocales catalogue names every key it carries, so it must not count as a
+# reader of its own keys.
+GENERATED = ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/ComposeLocales.kt"
+
+
+def kotlin_key_mentions():
+    """Every `R.string.x` read, plus every lowercase token quoted in the shared sources.
+
+    The shared resolver and the page chrome read the same keys by name (`t(locale, "key")`,
+    `format(locale, "key", …)`), so a key moved from an `R.string.x` call site into the shared
+    layer still counts as read. The heuristic is the same word-boundary match the census uses;
+    the generated catalogue is excluded so it cannot vouch for its own keys.
+    """
+    names = set(kotlin_references())
+    for root in KOTLIN_ROOTS:
+        for path in root.rglob("*.kt"):
+            if path == GENERATED:
+                continue
+            names |= set(re.findall(r'"([a-z][a-z0-9_]{2,})"', path.read_text(encoding="utf-8", errors="replace")))
+    return names
+
+
 class ComposeCatalogueTest(unittest.TestCase):
     def test_every_key_is_read_by_kotlin(self):
-        referenced = kotlin_references()
+        referenced = kotlin_key_mentions()
         dead = [name for name in string_names(COMPOSE) if name not in referenced]
         self.assertEqual([], dead, "a catalogue entry nothing reads is a sentence no one can reach")
 
