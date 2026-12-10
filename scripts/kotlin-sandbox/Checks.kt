@@ -8329,19 +8329,20 @@ fun main() {
     check("Shared backup overview honors disabled, busy and closed frames and Android picker state") {
         val fixture = SettingsFixture()
         val selected = arrayListOf<String>()
-        val view = com.fairuniversal.offlineotp.ui.host.VaultPageComposeView(fixture.context, { selected.add(it) }, com.fairuniversal.offlineotp.ui.vault.SharedNavigationStrings())
+        val view = com.fairuniversal.offlineotp.ui.host.VaultPageComposeView(fixture.context,
+            com.fairuniversal.offlineotp.ui.portable.VaultPageBody.BACKUPS_ANDROID, { selected.add(it) })
         val groups = listOf(com.fairuniversal.offlineotp.ui.portable.PortableToolGroup("Backup", listOf(
             com.fairuniversal.offlineotp.ui.portable.PortableToolItem(key = "backup", label = "Backup"),
             com.fairuniversal.offlineotp.ui.portable.PortableToolItem(key = "restore", label = "Restore", enabled = false),
             com.fairuniversal.offlineotp.ui.portable.PortableToolItem(key = "info", label = "Info", interactive = false)
         )))
-        view.render("Backup", "Encrypted", groups, "", false)
+        view.render(groups, "", busy = false)
         view.selectTool("restore"); view.selectTool("unknown"); view.selectTool("info"); view.selectTool("backup")
         expect(selected == listOf("backup"), { "only enabled interactive actions" })
-        view.render("Backup", "Encrypted", groups, "", true)
+        view.render(groups, "", busy = true)
         view.selectTool("backup")
         view.clear("Vault locked")
-        view.render("Backup", "Encrypted", groups, "", false)
+        view.render(groups, "", busy = false)
         view.selectTool("backup")
         expect(selected == listOf("backup"), { "busy and cleared frames must not dispatch" })
 
@@ -8352,7 +8353,8 @@ fun main() {
         activity.settings = fixture.settings
         val type = com.fairuniversal.offlineotp.Activities.BackupActivity::class.java
         fun field(name: String) = type.getDeclaredField(name).apply { isAccessible = true }
-        val frameView = com.fairuniversal.offlineotp.ui.host.VaultPageComposeView(fixture.context, {}, com.fairuniversal.offlineotp.ui.vault.SharedNavigationStrings())
+        val frameView = com.fairuniversal.offlineotp.ui.host.VaultPageComposeView(fixture.context,
+            com.fairuniversal.offlineotp.ui.portable.VaultPageBody.BACKUPS_ANDROID, {})
         field("backupOverview").set(activity, frameView)
         val publish = type.getDeclaredMethod("publishBackupOverview").apply { isAccessible = true }
         val dispatch = type.getDeclaredMethod("dispatchBackupOverviewAction", String::class.java).apply { isAccessible = true }
@@ -8587,7 +8589,8 @@ fun main() {
         fun field(name: String) = type.getDeclaredField(name).apply { isAccessible = true }
         val dispatch = type.getDeclaredMethod("dispatchSettingsOverviewAction", String::class.java).apply { isAccessible = true }
         val publish = type.getDeclaredMethod("publishSettingsOverview").apply { isAccessible = true }
-        val overview = com.fairuniversal.offlineotp.ui.host.VaultPageComposeView(activity, { dispatch.invoke(activity, it) }, com.fairuniversal.offlineotp.ui.vault.SharedNavigationStrings())
+        val overview = com.fairuniversal.offlineotp.ui.host.VaultPageComposeView(activity,
+            com.fairuniversal.offlineotp.ui.portable.VaultPageBody.SETTINGS_ANDROID, { dispatch.invoke(activity, it) })
         field("settingsOverview").set(activity, overview)
         val key = SecretKeySpec(ByteArray(32) { 12 }, "AES")
         val unlock = VaultSession.beginUnlock()
@@ -9515,7 +9518,8 @@ fun main() {
     }
 
     check("Backup feedback rejects stale dismissals and closed-host publication") {
-        val page = com.fairuniversal.offlineotp.ui.host.VaultPageComposeView(Context(), {}, com.fairuniversal.offlineotp.ui.vault.SharedNavigationStrings())
+        val page = com.fairuniversal.offlineotp.ui.host.VaultPageComposeView(Context(),
+            com.fairuniversal.offlineotp.ui.portable.VaultPageBody.BACKUPS_ANDROID, {})
         val field = page.javaClass.getDeclaredField("notice\$delegate").apply { isAccessible = true }
         fun message() = (field.get(page) as androidx.compose.runtime.MutableState<String>).value
         val first = page.showNotice("Picker failed")
@@ -9531,8 +9535,8 @@ fun main() {
     }
 
     check("Shared Settings feedback rejects stale expiry, repeated-message dismissals and closed updates") {
-        val page = com.fairuniversal.offlineotp.ui.host.VaultPageComposeView(Context(), { },
-            com.fairuniversal.offlineotp.ui.vault.SharedNavigationStrings())
+        val page = com.fairuniversal.offlineotp.ui.host.VaultPageComposeView(Context(),
+            com.fairuniversal.offlineotp.ui.portable.VaultPageBody.SETTINGS_ANDROID, { })
         val field = page.javaClass.getDeclaredField("notice\$delegate").apply { isAccessible = true }
         fun message(): String = (field.get(page) as androidx.compose.runtime.MutableState<String>).value
         val old = page.showNotice("Save failed")

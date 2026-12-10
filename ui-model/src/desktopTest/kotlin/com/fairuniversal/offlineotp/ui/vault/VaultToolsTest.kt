@@ -23,7 +23,7 @@ class VaultToolsTest {
         onConfigureLayout = { calls.add("layout") }, onConfigureSearchFields = { calls.add("search-fields") },
         onToggleHideIssuer = { calls.add("hide-issuer") }, onConfigureAutoLock = { calls.add("lock") },
         onAutomaticBackup = { calls.add("automatic-backup") },
-        onToggleBackupTimestamp = { calls.add("backup-timestamp") }, onConfigureAppearance = { calls.add("appearance") }, onOpenSettings = { calls.add("settings") },
+        onToggleBackupTimestamp = { calls.add("backup-timestamp") }, onConfigureAppearance = { calls.add("appearance") }, onConfigureLanguage = { calls.add("language") }, onOpenSettings = { calls.add("settings") },
             onOpenBackups = { calls.add("backups") },
             onOpenAbout = { calls.add("about") })
 
@@ -40,7 +40,7 @@ class VaultToolsTest {
         val tools = VaultTool.available(actions)
         assertEquals(VaultTool.values().toList(), tools)
         tools.forEach { it.invoke(actions) }
-        assertEquals(listOf("backups", "uri", "passwords", "email", "thunderbird", "linscp", "automatic-backup", "archive-export", "password-export", "email-export", "thunderbird-export", "export", "restore", "linscp-export", "hardware-enroll", "hardware-remove", "hardware-copy", "hardware", "storage", "rekey", "layout", "search-fields", "hide-issuer", "lock", "backup-timestamp", "preferences", "preferences-import", "appearance", "settings", "about"), calls)
+        assertEquals(listOf("backups", "uri", "passwords", "email", "thunderbird", "linscp", "automatic-backup", "archive-export", "password-export", "email-export", "thunderbird-export", "export", "restore", "linscp-export", "hardware-enroll", "hardware-remove", "hardware-copy", "hardware", "storage", "rekey", "layout", "search-fields", "hide-issuer", "lock", "backup-timestamp", "preferences", "preferences-import", "appearance", "language", "settings", "about"), calls)
         assertTrue(tools.all { it.label(VaultStrings.English).isNotBlank() })
     }
     @Test fun storedToolIdsDoNotRetainCallbacksAndRespectTerminalGuards() {
@@ -48,10 +48,10 @@ class VaultToolsTest {
         val ids = VaultTool.available(actions(old))
         val guarded = actions(current).guarded { active }
         ids.forEach { it.invoke(guarded) }
-        assertEquals(30, current.size); assertTrue(old.isEmpty())
+        assertEquals(31, current.size); assertTrue(old.isEmpty())
         active = false
         ids.forEach { it.invoke(guarded) }
-        assertEquals(30, current.size)
+        assertEquals(31, current.size)
         ids.forEach { it.invoke(VaultActions()) }
     }
     @Test fun labelsUseHostSuppliedStrings() {

@@ -1,22 +1,17 @@
 package com.fairuniversal.offlineotp.ui.vault
 
 import androidx.compose.runtime.Composable
+import com.fairuniversal.offlineotp.ui.portable.PortablePageChrome
 import com.fairuniversal.offlineotp.ui.portable.PortableToolGroup
 import com.fairuniversal.offlineotp.ui.portable.PortableToolItem
+import com.fairuniversal.offlineotp.ui.portable.SurfacePage
 import com.fairuniversal.offlineotp.ui.portable.VaultPageBody
 import com.fairuniversal.offlineotp.ui.portable.VaultSettingsStrings
 import com.fairuniversal.offlineotp.ui.portable.VaultSurfaceCatalogue
+import com.fairuniversal.offlineotp.ui.portable.sharedPageGroups
 
 /**
- * A secondary page a Compose vault host shows over its main screen.
- *
- * The rows, their sections and their order come from `VaultSurfaceCatalogue`, the words from
- * [VaultSettingsStrings], and the dispatch from [VaultActions]. Nothing here lists a row: a row the
- * inventory gives this host appears once the host supplies its callback, and a row it cannot
- * dispatch is dropped by `VaultTool.available` rather than drawn disabled.
- *
- * Which sections the page draws is [VaultPageBody]'s answer, in the contract, so this enum holds no
- * second list of them: the desktop, Android and the guards read the same statement.
+ * Which page the desktop's frame shows; the rows it draws are the contract body's, not this enum's.
  */
 enum class VaultSecondaryPage(val body: VaultPageBody) {
     SETTINGS(VaultPageBody.SETTINGS_DESKTOP),
@@ -26,65 +21,75 @@ enum class VaultSecondaryPage(val body: VaultPageBody) {
     val sections: List<String> get() = body.sections
 }
 
-/** The page heading. */
-fun vaultSecondaryTitle(page: VaultSecondaryPage, words: VaultSettingsStrings): String = when (page) {
-    VaultSecondaryPage.SETTINGS -> words.title
-    VaultSecondaryPage.BACKUPS -> words.backupsTitle
-}
+/** The heading a page draws. */
+fun vaultSecondaryTitle(body: VaultPageBody, words: VaultSettingsStrings): String =
+    if (body.page == SurfacePage.SETTINGS) words.title else words.backupsTitle
 
 /** The sentence under the heading. */
-fun vaultSecondaryDescription(page: VaultSecondaryPage, words: VaultSettingsStrings): String = when (page) {
-    VaultSecondaryPage.SETTINGS -> words.description
-    VaultSecondaryPage.BACKUPS -> words.backupsDescription
-}
+fun vaultSecondaryDescription(body: VaultPageBody, words: VaultSettingsStrings): String =
+    if (body.page == SurfacePage.SETTINGS) words.description else words.backupsDescription
 
-/** The heading a page draws above a section. */
-fun vaultSecondarySectionTitle(section: String, words: VaultSettingsStrings): String = when (section) {
-    VaultSurfaceCatalogue.SECURITY -> words.securitySection
-    VaultSurfaceCatalogue.VAULT -> words.vaultSection
-    VaultSurfaceCatalogue.HARDWARE -> words.hardwareSection
-    VaultSurfaceCatalogue.BACKUP_POLICY -> words.backupPolicySection
-    VaultSurfaceCatalogue.PREFERENCES -> words.preferencesSection
-    VaultSurfaceCatalogue.BACKUP -> words.encryptedBackupSection
-    VaultSurfaceCatalogue.TRANSFER -> words.otherFormatsSection
-    VaultSurfaceCatalogue.IMPORT_EXPORT -> words.importExportSection
-    VaultSurfaceCatalogue.EMAIL_CLIENTS -> words.emailClientsSection
-    VaultSurfaceCatalogue.LINKS -> words.linksSection
-    else -> ""
-}
-
-/** [page]'s rows for this host, grouped by inventory section and in inventory order. */
+/**
+ * [body]'s rows for the desktop, keyed by the tools vocabulary, grouped by the inventory's sections.
+ *
+ * A row the host cannot dispatch is dropped by `VaultTool.available` rather than drawn disabled, and
+ * the grouping/order rule is the shared one every page uses.
+ */
 fun vaultSecondaryGroups(
-    page: VaultSecondaryPage,
+    body: VaultPageBody,
     actions: VaultActions,
     strings: VaultStrings,
-    words: VaultSettingsStrings = VaultSettingsStrings()
+    words: VaultSettingsStrings = VaultSettingsStrings(),
+    locale: String? = null
 ): List<PortableToolGroup> {
     val available = VaultTool.available(actions)
-    return page.sections.mapNotNull { section ->
-        val items = page.body.rows().filter { it.section == section }
-            .mapNotNull { row -> available.firstOrNull { tool -> tool.name == row.key } }
-            .map { tool -> PortableToolItem(key = tool.name, label = tool.label(strings)) }
-        if (items.isEmpty()) null else PortableToolGroup(vaultSecondarySectionTitle(section, words), items)
+    val items = available.associate { tool ->
+        PortableToolItem(key = tool.name, label = tool.label(strings)).let { it.key to it }
     }
+    return sharedPageGroups(body, items) { section -> PortablePageChrome.sectionTitle(section, locale) }
 }
 
-/** The shared page body for [page], with the shared navigation back to the vault. */
+/** The shared page body for [body], with the shared navigation back to the vault. */
 @Composable
 fun VaultSecondaryScreen(
-    page: VaultSecondaryPage,
+    body: VaultPageBody,
     actions: VaultActions,
     strings: VaultStrings,
     onBack: () -> Unit,
-    words: VaultSettingsStrings = VaultSettingsStrings()
+    words: VaultSettingsStrings = VaultSettingsStrings(),
+    locale: String? = null
 ) {
-    SharedVaultToolsScreen(
-        title = vaultSecondaryTitle(page, words),
-        description = vaultSecondaryDescription(page, words),
-        groups = vaultSecondaryGroups(page, actions, strings, words),
-        warning = "",
-        busy = false,
+    VaultSecondaryPageContent(
+        body = body,
+        groups = vaultSecondaryGroups(body, actions, strings, words, locale),
         onSelectTool = { key -> VaultTool.values().firstOrNull { it.name == key }?.invoke(actions) },
-        onBack = onBack
+        onBack = onBack,
+        words = words,
+        locale = locale
+    )
+}
+
+/** The shared page itself, for a host that builds its own rows map instead of the tools vocabulary. */
+@Composable
+fun VaultSecondaryPageContent(
+    body: VaultPageBody,
+    groups: List<PortableToolGroup>,
+    onSelectTool: (String) -> Unit,
+    onBack: () -> Unit,
+    words: VaultSettingsStrings,
+    busy: Boolean = false,
+    locale: String? = null
+) {
+    com.fairuniversal.offlineotp.ui.vault.SharedVaultToolsScreen(
+        title = vaultSecondaryTitle(body, words),
+        description = vaultSecondaryDescription(body, words),
+        groups = groups,
+        warning = "",
+        busy = busy,
+        onSelectTool = onSelectTool,
+        onBack = onBack,
+        navigation = com.fairuniversal.offlineotp.ui.vault.SharedNavigationStrings(
+            back = PortablePageChrome.navigationBack(locale)
+        )
     )
 }

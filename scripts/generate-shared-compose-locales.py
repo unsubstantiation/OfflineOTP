@@ -30,10 +30,58 @@ OUT = ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/
 
 # Resource-directory tags that do not name a BCP-47 language subtag.
 LEGACY_LANGUAGE = {"iw": "he", "in": "id", "ji": "yi"}
-# Base resources outside the compose_* face the shared Compose screens reuse: the dialogs' buttons
-# and the copy-success toast. Each is copied under its own name so a host can resolve it without
-# also copying the unrelated base roster.
-EXTRA_KEYS = ("button_cancel", "button_save", "toast_copied_to_clipboard")
+# The words the shared Compose screens render that live outside the compose_* face: the shared
+# roster's mapped resources (`AndroidVaultStrings` carried the same mapping), the page chrome and
+# the section headings the shared secondary pages draw, the navigation frame's back action and the
+# language picker's system row. Each is copied under its own name, first `strings_*.xml` file in
+# sorted order wins, exactly like the compose face — a locale without the key falls back to the
+# English default on the *Strings value, which is what the phone does for an untranslated key.
+# Nothing outside this list is copied, and the base `values/` files are deliberately not: their
+# English text is already the default on the *Strings values.
+EXTRA_KEYS = (
+    # vault screen roster (the mapping AndroidVaultStrings uses; the compose face carries its own)
+    "app_name", "menu_main_tools", "google_import_button",
+    "compose_backup_tools", "compose_settings_tools", "compose_close_tools",
+    "button_add", "email_add_title", "compose_add_password_entry",
+    "settings_title_card_layout", "menu_main_search_fields", "settings_title_hide_issuer",
+    "menu_main_auto_lock", "compose_automatic_backup", "compose_backup_timestamp",
+    "menu_main_settings", "backup_activity_title", "compose_about_app", "compose_email_details",
+    "compose_import_preferences", "compose_enroll_hardware_unlock", "compose_remove_hardware_unlock",
+    "compose_hardware_copy", "compose_hardware_oath", "compose_storage_location",
+    "menu_main_change_password", "compose_export_archives", "compose_export_passwords",
+    "compose_export_email", "compose_export_thunderbird", "compose_export_preferences",
+    "linscp_export", "linscp_import", "email_import", "compose_import_thunderbird",
+    "compose_import_passwords", "compose_import_uri", "compose_restore_encrypted",
+    "compose_export_encrypted", "menu_popup_edit", "compose_search_hint", "compose_lock_action",
+    "menu_main_sort", "compose_clear_filters", "button_all_tags",
+    "compose_tag_rule_any", "compose_tag_rule_all", "compose_tag_rule_single",
+    "compose_tag_rule_description", "compose_clear_filters_description",
+    "privacy_reveal", "privacy_hide", "compose_move_up", "compose_move_down",
+    "compose_copy_content", "button_card_copy", "compose_copy_account", "compose_copy_password",
+    "compose_reveal_token", "compose_hide_token", "compose_account_actions",
+    "compose_delete_action", "menu_popup_establish_pin", "compose_pin_required",
+    "compose_code_description", "compose_code_previous_description", "compose_code_seconds",
+    "compose_expiring_label", "compose_counter_label", "compose_next_code", "compose_no_code",
+    "compose_unlock_title", "compose_password_label", "auth_button_unlock", "compose_unlocking",
+    "compose_empty_title", "compose_empty_description", "compose_no_matches_title",
+    "compose_no_matches_description", "compose_empty_tab_title", "compose_empty_tab_description",
+    "compose_tag_chip_untagged", "compose_entries_suffix",
+    "tab_otp", "tab_notes", "tab_ssh_keys", "tab_passwords", "tab_email",
+    "menu_sort_none", "label_issuer", "label_label", "menu_sort_last_used", "menu_sort_most_used",
+    "format_custom_period", "settings_title_lang", "settings_title_appearance",
+    # non-roster keys the compose face reuses
+    "button_cancel", "button_save", "toast_copied_to_clipboard",
+    # the shared pages' chrome: titles, section headings and the back action
+    "settings_activity_title", "compose_navigation_back",
+    "settings_category_title_security", "settings_category_title_vault", "hardware_title",
+    "settings_category_title_preferences", "settings_category_title_ui",
+    "settings_category_title_backup", "about_title_special_features",
+    "backups_section_other_formats", "backups_section_email_clients", "backups_section_links",
+    # the language picker's system row
+    "settings_lang_sys_default",
+    # the settings page's about-section heading
+    "about_tab_about",
+)
 
 STRING = re.compile(r'<string name="([a-z0-9_]+)">(.*?)</string>', re.S)
 DIRECTORY = re.compile(r"values-([a-z]+)(?:-r([A-Za-z0-9]+))?")
@@ -126,30 +174,16 @@ def render() -> str:
     lines.append("     * The translated value for [key] in [locale], or null when this catalogue carries none —")
     lines.append("     * the caller falls back to the English default on the *Strings value. [locale] may be")
     lines.append("     * `de`, `de-DE`, `de_DE`, `pt-rBR` or a legacy resource tag; the language subtag alone")
-    lines.append("     * is tried last, so `de-AT` still finds `de`.")
+    lines.append("     * is tried last, so `de-AT` still finds `de`. `SYSTEM` resolves to null (the caller")
+    lines.append("     * passes the OS tag to resolve a system-following store).")
     lines.append("     */")
     lines.append("    fun of(locale: String?, key: String): String? {")
-    lines.append("        val normalized = normalize(locale) ?: return null")
+    lines.append("        val normalized = PortableLocale.normalize(locale) ?: return null")
+    lines.append("        if (normalized == PortableLocale.SYSTEM) return null")
     lines.append("        TRANSLATIONS[normalized]?.get(key)?.let { return it }")
     lines.append("        val language = normalized.substringBefore('-')")
     lines.append("        return TRANSLATIONS[language]?.get(key)")
     lines.append("    }")
-    lines.append("")
-    lines.append("    private fun normalize(locale: String?): String? {")
-    lines.append("        val raw = locale?.trim()?.takeIf { it.isNotEmpty() } ?: return null")
-    lines.append("        val parts = raw.replace('_', '-').split('-').map { it.trim() }.filter { it.isNotEmpty() }")
-    lines.append("        if (parts.isEmpty()) return null")
-    lines.append("        val language = LEGACY_LANGUAGE[parts[0].lowercase()] ?: parts[0].lowercase()")
-    lines.append("        val script = parts.getOrNull(1)?.takeIf { it.length == 4 }?.replaceFirstChar { it.uppercaseChar() }")
-    lines.append("        val rest = parts.drop(if (script != null) 2 else 1)")
-    lines.append("        val region = rest.firstOrNull()?.let { token ->")
-    lines.append("            token.removePrefix(\"r\").uppercase().takeIf { it.isNotEmpty() }")
-    lines.append("        }")
-    lines.append("        return listOfNotNull(language, script, region).joinToString(\"-\")")
-    lines.append("    }")
-    lines.append("")
-    lines.append("    /** Resource-directory tags that do not name a BCP-47 language subtag. */")
-    lines.append("    private val LEGACY_LANGUAGE = mapOf(\"iw\" to \"he\", \"in\" to \"id\", \"ji\" to \"yi\")")
     lines.append("}")
     lines.append("")
     return "\n".join(lines)

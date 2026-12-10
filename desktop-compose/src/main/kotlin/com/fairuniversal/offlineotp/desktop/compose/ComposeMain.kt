@@ -1204,7 +1204,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
     })
     val page = secondaryPage
     if (page != null) {
-        VaultSecondaryScreen(page = page, actions = vaultActions, strings = effectiveStrings,
+        VaultSecondaryScreen(body = page.body, actions = vaultActions, strings = effectiveStrings,
             onBack = { secondaryPage = null })
     } else {
         VaultScreen(

@@ -13,6 +13,9 @@ Every value now states its Android face here, in one of four kinds:
   come out of the hardware-unlock value), so the members are resolved one value away;
 * `CONCRETE LABELS` — the dialog is drawn on Android, but through an adapter that passes its own labels
   and never reaches the value's defaults (the value's busy words are unreachable, not mistranslated);
+* `SHARED RESOLUTION` — every host, Android included, resolves the value through the shared chrome in
+  the locale it renders; there is no Android-only mapper (the phone and the desktop read the same
+  `ComposeLocales` face), and the note names the chrome entry that resolves it;
 * `NOT RENDERED` — no Android screen opens it, with the reason.
 
 Checked against the source in both directions: a value that gains an Android screen has to say so, and a
@@ -34,7 +37,10 @@ ANDROID = ROOT / "ui/src/androidMain"
 MAPPED = "mapped"
 CONVERTED = "converted"
 CONCRETE = "concrete labels"
+SHARED = "shared resolution"
 NOT_RENDERED = "not rendered"
+
+CHROME = ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortablePageChrome.kt"
 
 ANDROID_FACE = {
     "SharedCardLayoutStrings": (
@@ -79,6 +85,10 @@ ANDROID_FACE = {
         NOT_RENDERED,
         "the hardware unlock dialog on Android draws its own transport rows; the shared transport "
         "dialog is composed only by the iPhone and the desktop"),
+    "SharedNavigationStrings": (
+        SHARED, "compose_navigation_back",
+        "every host resolves the Back word through the shared chrome "
+        "(`PortablePageChrome.navigationBack`) in the locale it renders; the per-host mapper is gone"),
     "PortableVaultScreenStrings": (
         NOT_RENDERED,
         "the iPhone's vault page; Android draws the shared vault screen through `VaultComposeView` "
@@ -166,9 +176,16 @@ class SharedStringsAndroidFaceTest(unittest.TestCase):
             self.assertEqual([], android_mentions(value),
                              "%s is claimed unrendered but Android mentions it" % value)
 
+    def test_a_shared_resolution_names_the_chrome_entry_that_resolves_it(self):
+        chrome = CHROME.read_text(encoding="utf-8")
+        for value, (kind, *rest) in sorted(ANDROID_FACE.items()):
+            if kind != SHARED:
+                continue
+            self.assertIn(rest[0], chrome, "%s names a chrome entry the chrome does not read" % value)
+
     def test_every_note_records_something(self):
         for value, (kind, *rest) in sorted(ANDROID_FACE.items()):
-            self.assertIn(kind, (MAPPED, CONVERTED, CONCRETE, NOT_RENDERED), value)
+            self.assertIn(kind, (MAPPED, CONVERTED, CONCRETE, SHARED, NOT_RENDERED), value)
             self.assertGreater(len(rest[-1].split()), 6, "%s: the note records nothing" % value)
 
 

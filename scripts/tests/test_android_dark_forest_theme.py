@@ -186,9 +186,9 @@ class AndroidDarkForestThemeTest(unittest.TestCase):
         theme = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/theme/"
                          "ForestTheme.kt").read_text()
         # Sizes are generated from the catalogue, so native and Compose text cannot drift apart.
-        self.assertIn("val title = TextStyle(fontFamily = Inter, fontSize = ForestTypeScale.title.sp", theme)
-        self.assertIn("val body = TextStyle(fontFamily = Inter, fontSize = ForestTypeScale.body.sp)", theme)
-        self.assertIn("val navAction = TextStyle(fontFamily = Inter, fontSize = ForestTypeScale.navAction.sp", theme)
+        self.assertIn("val title by lazy { TextStyle(fontFamily = Inter, fontSize = ForestTypeScale.title.sp", theme)
+        self.assertIn("val body by lazy { TextStyle(fontFamily = Inter, fontSize = ForestTypeScale.body.sp)", theme)
+        self.assertIn("val navAction by lazy { TextStyle(fontFamily = Inter, fontSize = ForestTypeScale.navAction.sp", theme)
         self.assertNotIn("wizardTitle", theme)
         self.assertNotIn("wizardBody", theme)
         # The theme now provides three locals, so they are written one per line.

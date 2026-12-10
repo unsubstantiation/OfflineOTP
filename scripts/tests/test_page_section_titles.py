@@ -1,13 +1,18 @@
-"""Guards for the words a shared page's sections are headed with on Android.
+"""Guards for the words a shared page's sections are headed with, on every JVM host.
 
 The sections a page draws are the contract's decision (`VaultPageBody`); the heading over each one is
-the host's. Android used to keep that `when` inside `SettingsActivity` and had none at all for the
-backups page, which drew one hard-coded group with no heading. `AndroidSectionTitles` is the single
-`when` both pages read now, so this guard holds it to the sections the bodies actually draw:
+the shared chrome's (`PortablePageChrome.sectionTitle`), which every host reads: the Android pages
+pass the activity's locale, the desktop its stored override, and an untranslated key falls back to
+the English default exactly as an Android locale without the resource does on the phone. Android
+used to keep that `when` inside `SettingsActivity` and had none at all for the backups page, which
+drew one hard-coded group with no heading; then both read an Android-only `AndroidSectionTitles`
+helper. This guard holds the shared chrome to the sections the bodies actually draw:
 
-* every section any Android body draws has a branch there, and reads a string resource;
-* every resource it names exists in the base catalogue (a typo is a build error, not a blank row);
-* no section heading is invented as a literal in Java/Kotlin source — the words come from resources;
+* every section any Android body draws has a branch there, and reads a resource or a shared default;
+* every key it reads exists in the base catalogue or in the shared English defaults (a typo renders
+  the English default, never a blank heading);
+* no section heading is invented as a literal in Java/Kotlin source — the words come from the roster;
+* the two Android activities read the shared `when`, not their own copy;
 * the backups page's own three headings are the ones the shared page uses in English.
 
 Reading text; it does not compile Android.
@@ -18,7 +23,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-TITLES = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/ui/AndroidSectionTitles.kt"
+TITLES = ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortablePageChrome.kt"
 SETTINGS_ACTIVITY = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/SettingsActivity.kt"
 BACKUP_ACTIVITY = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/BackupActivity.kt"
 CONTRACT = ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultPageBody.kt"
@@ -69,30 +74,30 @@ class SectionTitlesTest(unittest.TestCase):
         for section in sorted(drawn):
             self.assertIn(
                 "VaultSurfaceCatalogue.%s ->" % section, text,
-                "no Android heading for the %s section" % section,
+                "no shared heading for the %s section" % section,
             )
 
-    def test_every_heading_reads_a_declared_string(self):
+    def test_every_heading_reads_a_declared_key(self):
         text = titles_text()
         names = base_strings()
-        referenced = re.findall(r"R\.string\.(\w+)", text)
-        self.assertGreaterEqual(len(referenced), 8, "the headings name no strings")
-        for name in referenced:
-            self.assertIn(name, names, "the heading reads an undeclared string %s" % name)
+        referenced = set(re.findall(r't\(locale, "([a-z0-9_]+)"\)', text))
+        self.assertGreaterEqual(len(referenced), 8, "the headings name no keys")
+        for name in sorted(referenced):
+            self.assertIn(name, names, "the heading reads an undeclared key %s" % name)
 
     def test_no_section_heading_is_invented_in_source(self):
         # A literal here would be a heading no other language can translate and no guard can find.
         text = titles_text()
         self.assertNotRegex(
             text, r'VaultSurfaceCatalogue\.\w+\s*->\s*"',
-            "a section heading is a literal instead of a resource",
+            "a section heading is a literal instead of the shared roster",
         )
 
     def test_both_pages_read_the_one_when(self):
         for path in (SETTINGS_ACTIVITY, BACKUP_ACTIVITY):
             text = path.read_text(encoding="utf-8")
             self.assertIn(
-                "AndroidSectionTitles.of(this, section)", text,
+                "PortablePageChrome.sectionTitle(section, locale)", text,
                 "%s keeps its own section headings" % path.name,
             )
             self.assertNotIn("settings_category_title_security", text)
@@ -106,7 +111,7 @@ class SectionTitlesTest(unittest.TestCase):
                           "the shared page no longer states %s" % shared_field)
             self.assertIn('name="%s"' % resource, base,
                           "Android declares no word for the %s heading" % section)
-            self.assertIn("R.string.%s" % resource, titles,
+            self.assertIn('"%s"' % resource, titles,
                           "the %s heading does not read %s" % (section, resource))
             english = re.search(r'<string name="%s">(.*?)</string>' % resource, base).group(1)
             shared = re.search(r'val %s: String = "(.*?)"' % shared_field, strings).group(1)

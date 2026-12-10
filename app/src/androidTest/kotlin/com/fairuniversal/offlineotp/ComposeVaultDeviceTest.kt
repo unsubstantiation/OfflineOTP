@@ -144,18 +144,20 @@ class ComposeVaultDeviceTest {
         val groups = listOf(com.fairuniversal.offlineotp.ui.portable.PortableToolGroup("Security", listOf(
             com.fairuniversal.offlineotp.ui.portable.PortableToolItem("example", "Security option"))))
         compose.runOnIdle {
-            view = com.fairuniversal.offlineotp.ui.host.VaultPageComposeView(compose.activity) { selections++ }
+            view = com.fairuniversal.offlineotp.ui.host.VaultPageComposeView(
+                compose.activity,
+                com.fairuniversal.offlineotp.ui.portable.VaultPageBody.SETTINGS_ANDROID) { selections++ }
             view.onBack = { backs++ }
-            view.render("Settings fixture", "No vault data", groups, false)
+            view.render(groups, "", busy = false)
             compose.activity.setContentView(view)
         }
-        compose.onNodeWithText("Settings fixture").assertExists()
+        compose.onNodeWithText("Settings").assertExists()
         compose.onNodeWithText("Security option").performClick()
         compose.onNodeWithText("Back").performClick()
         compose.runOnIdle {
             assertEquals(1, selections)
             assertEquals(1, backs)
-            view.render("Settings fixture", "No vault data", groups, true)
+            view.render(groups, "", busy = true)
             view.selectTool("example")
             view.navigateBack()
             assertEquals(1, selections)
@@ -165,7 +167,7 @@ class ComposeVaultDeviceTest {
         compose.onNodeWithText("Security option").assertIsNotEnabled()
         compose.runOnIdle {
             view.close()
-            view.render("Settings fixture", "No vault data", groups, false)
+            view.render(groups, "", busy = false)
             view.selectTool("example")
             view.navigateBack()
             assertEquals(1, selections)
@@ -230,7 +232,9 @@ class ComposeVaultDeviceTest {
             compose.activity.setContentView(com.fairuniversal.offlineotp.ui.host.AboutScreenComposeView(
                 compose.activity, "fixture-build", notices, emptyList(), { true }, { taps++ }, {},
                 com.fairuniversal.offlineotp.ui.AndroidAboutStrings.of(compose.activity),
-                com.fairuniversal.offlineotp.ui.AndroidSharedNavigationStrings.of(compose.activity)))
+                com.fairuniversal.offlineotp.ui.vault.SharedNavigationStrings(
+                    back = com.fairuniversal.offlineotp.ui.portable.PortablePageChrome.navigationBack(
+                        com.fairuniversal.offlineotp.ui.AndroidLocale.of(compose.activity)))))
         }
         compose.onNodeWithText("Version: fixture-build").performClick()
         compose.runOnIdle { assertEquals(1, taps) }
@@ -277,8 +281,10 @@ class ComposeVaultDeviceTest {
         lateinit var page: com.fairuniversal.offlineotp.ui.host.VaultPageComposeView
         var first = 0L
         compose.runOnIdle {
-            page = com.fairuniversal.offlineotp.ui.host.VaultPageComposeView(compose.activity) { }
-            page.render("Settings fixture", "No vault data", emptyList(), false)
+            page = com.fairuniversal.offlineotp.ui.host.VaultPageComposeView(
+                compose.activity,
+                com.fairuniversal.offlineotp.ui.portable.VaultPageBody.SETTINGS_ANDROID) { }
+            page.render(emptyList(), "", busy = false)
             compose.activity.setContentView(page)
             first = page.showNotice("Fixture save failed")
         }

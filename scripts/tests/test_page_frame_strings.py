@@ -9,10 +9,11 @@ Two literals, both shapes this migration has met before:
   a `%1$d` / `%2$d` formatter and receives the step already one-based, because counting from zero is a property of
   the wizard, not of the language.
 
-Both values are wired on Android, where both screens actually render: `VaultPageComposeView` — the one view
-settings and backups mount — takes a `navigation` value, `SetupShellComposeView` takes `setup`, and the activities
-resolve them from resources. The constructor parameter sits *before* the trailing lambda, because a trailing
-lambda can only bind to the last parameter — the first attempt put it after and the sandbox refused to compile.
+Both values are wired on the builds that render them: `VaultPageComposeView` — the one view settings and backups
+mount — takes the page body and resolves its Back word through the shared chrome (`PortablePageChrome`) in the
+activity's locale, `SetupShellComposeView` takes `setup`, and the activities resolve them from resources. The
+constructor parameter sits *before* the trailing lambda, because a trailing lambda can only bind to the last
+parameter — the first attempt put it after and the sandbox refused to compile.
 
 What this does not prove: no Android build, no device, no desktop window. Nothing here presses Back on a
 localized device or walks the wizard through its two steps in a longer language.
@@ -27,7 +28,7 @@ NAV_STRINGS = SHARED / "vault/SharedNavigationStrings.kt"
 NAV_VIEW = SHARED / "vault/SharedVaultScreen.kt"
 SETUP_STRINGS = SHARED / "unlock/SharedSetupStrings.kt"
 SETUP_VIEW = SHARED / "unlock/SharedSetupShell.kt"
-NAV_MAPPER = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/ui/AndroidSharedNavigationStrings.kt"
+CHROME = ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortablePageChrome.kt"
 SETUP_MAPPER = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/ui/AndroidSharedSetupStrings.kt"
 HOST_VIEWS = ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt"
 VALUES = ROOT / "app/src/main/res/values"
@@ -48,24 +49,25 @@ class NavigationStringsTest(unittest.TestCase):
         self.assertNotIn('text = "Back"', text)
         self.assertIn("ForestTextAction(text = strings.back", text)
 
-    def test_the_android_face_agrees_with_the_default(self):
+    def test_the_shared_chrome_agrees_with_the_default(self):
         res = resources()
         self.assertEqual('val back: String = "Back"'.split(" = ")[1].strip('"'), res["compose_navigation_back"])
-        self.assertIn("compose_navigation_back", NAV_MAPPER.read_text(encoding="utf-8"))
+        chrome = CHROME.read_text(encoding="utf-8")
+        self.assertIn('t(locale, "compose_navigation_back")', chrome)
 
-    def test_the_android_page_takes_a_navigation_value(self):
+    def test_the_android_page_takes_a_body_value(self):
         hosts = HOST_VIEWS.read_text(encoding="utf-8")
-        # One view for both pages, so one place to wire the host's words.
+        # One view for both pages, so one place to wire the host's words: the page body the
+        # contract states decides the frame, and the locale the activity renders decides the words.
         block = hosts[hosts.index("class VaultPageComposeView("):]
         block = block[:block.index(") : AbstractComposeView(context)")]
-        self.assertIn("private val navigation: SharedNavigationStrings", block)
+        self.assertIn("body: com.fairuniversal.offlineotp.ui.portable.VaultPageBody", block)
+        self.assertNotIn("navigation", block)
         self.assertNotIn("class SettingsOverviewComposeView(", hosts)
         self.assertNotIn("class BackupOverviewComposeView(", hosts)
-        # The body owns the frame now, so each page hands it the host's words instead of drawing
-        # the navigation itself.
-        self.assertEqual(2, hosts.count("navigation = navigation"))
-        # No host draws the frame itself, and none spells the Back word: the shared page composables
-        # own both, so a translated page cannot end up under an English button.
+        # The body owns the frame now; the shared page content hands it the chrome's words and
+        # the Back row, so no host spells the Back word itself.
+        self.assertIn("VaultSecondaryPageContent(", hosts)
         self.assertNotIn("SharedPageNavigation(", hosts)
         self.assertNotIn('text = "Back"', hosts)
 

@@ -1303,19 +1303,20 @@ class PreferencesExportComposeView(
  *
  * Both activities mount this one view. They differ in the rows the contract's page body gives them
  * and in the actions those rows dispatch, not in how a page is built: the frame, the Back row, the
- * rows, the warning line and the notice are `SharedVaultToolsScreen`'s, the same composable the
- * desktop draws in its frame and the iPhone in its composition. The activity publishes only
+ * rows and the section headings are the shared page content the desktop draws in its window, in the
+ * same composable — the words come from the same catalogue every Compose host reads, in the
+ * activity's own locale (the per-app override included, because the activity builds its context
+ * from [android.content.res.Configuration] the host already wraps). The activity publishes only
  * non-secret presentation values.
  */
 class VaultPageComposeView(
     context: android.content.Context,
-    private val onSelectTool: (String) -> Unit,
-    private val navigation: SharedNavigationStrings = SharedNavigationStrings()
+    private val body: com.fairuniversal.offlineotp.ui.portable.VaultPageBody,
+    private val onSelectTool: (String) -> Unit
 ) : AbstractComposeView(context) {
     var onBack: (() -> Unit)? = null
     fun navigateBack() { if (!closed && !busy) onBack?.invoke() }
-    private var title by mutableStateOf("")
-    private var description by mutableStateOf("")
+    private var locale by mutableStateOf<String?>(null)
     private var groups by mutableStateOf(emptyList<com.fairuniversal.offlineotp.ui.portable.PortableToolGroup>())
     private var warning by mutableStateOf("")
     private var busy by mutableStateOf(false)
@@ -1337,12 +1338,11 @@ class VaultPageComposeView(
         if (!closed && revision == noticeRevision) { notice = ""; noticeRevision++ }
     }
 
-    fun render(title: String, description: String,
-               groups: List<com.fairuniversal.offlineotp.ui.portable.PortableToolGroup>,
-               warning: String = "", busy: Boolean) {
+    /** Publish the rows, the warning and the busy state, in the activity's own locale. */
+    fun render(groups: List<com.fairuniversal.offlineotp.ui.portable.PortableToolGroup>,
+               warning: String = "", busy: Boolean, locale: String? = null) {
         if (closed) return
-        this.title = title
-        this.description = description
+        this.locale = locale
         this.groups = groups
         this.warning = warning
         this.busy = busy
@@ -1359,8 +1359,6 @@ class VaultPageComposeView(
         notice = ""
         noticeRevision++
         groups = emptyList()
-        title = ""
-        description = ""
         warning = message
         busy = false
     }
@@ -1370,10 +1368,15 @@ class VaultPageComposeView(
         ForestTheme {
             val revision = noticeRevision
             com.fairuniversal.offlineotp.ui.vault.SharedFeedbackPage(notice, { dismissNotice(revision) }) {
-                // The shared page owns its frame, including Back, so the host only supplies it.
-                com.fairuniversal.offlineotp.ui.vault.SharedVaultToolsScreen(
-                    title, description, groups, warning, busy, ::selectTool,
-                    onBack = onBack?.let { { navigateBack() } }, navigation = navigation
+                // The shared page owns its frame, including Back; the host only supplies the on-back.
+                com.fairuniversal.offlineotp.ui.vault.VaultSecondaryPageContent(
+                    body = body,
+                    groups = groups,
+                    onSelectTool = ::selectTool,
+                    onBack = { navigateBack() },
+                    words = com.fairuniversal.offlineotp.ui.portable.PortablePageChrome.of(locale),
+                    busy = busy,
+                    locale = locale
                 )
             }
         }
