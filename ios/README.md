@@ -58,7 +58,7 @@ The runner input selects a supported macOS image; the workflow:
 6. Runs the `OfflineOTP` scheme's complete app XCTest target in Debug against the real framework.
 7. Packages and inspects `OfflineOTP-ios-unsigned.ipa` before uploading it.
 
-The job limit is 120 minutes; individual long steps are also bounded. This is a
+The job limit is 210 minutes; individual long steps are also bounded. This is a
 ceiling, not expected runtime. Gradle and Xcode output shares `ios/build-log.txt`.
 The always-attempted `OfflineOTP-apple-validation` artifact retains that log,
 simulator inventory, Kotlin/Native test results and the XCTest `.xcresult` bundle

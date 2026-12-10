@@ -63,7 +63,7 @@ builds with separate Gradle homes and requires jpackage when the flag is set.
 Without the flag, a missing jpackage toolchain skips the native smoke check.
 This script does not launch the GUI or certify Windows/macOS package behavior.
 
-`compile-desktop.sh` and Python packaging guards provide headless/stub and source
+`scripts/kotlin-sandbox/compile-desktop.sh` and Python packaging guards provide headless/stub and source
 coverage, not native package execution. `scripts/ci/desktop-ci.sh` combines broader
 local gates with a real Gradle distribution build. See the
 [release checklist](../../docs/shared-migration-release.md) for candidate evidence.
