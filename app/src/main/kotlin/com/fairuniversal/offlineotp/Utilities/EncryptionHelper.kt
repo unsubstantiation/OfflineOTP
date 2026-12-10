@@ -137,11 +137,9 @@ object EncryptionHelper {
                     * Constants.PBKDF2_TARGET_AUTH_TIME).toInt()
 
             Math.min(2000000, Math.max(scaledIterationTarget, Constants.PBKDF2_MIN_AUTH_ITERATIONS))
-        } catch (error: NoSuchAlgorithmException) {
-            error.printStackTrace()
+        } catch (_: NoSuchAlgorithmException) {
             Constants.PBKDF2_MIN_AUTH_ITERATIONS
-        } catch (error: InvalidKeySpecException) {
-            error.printStackTrace()
+        } catch (_: InvalidKeySpecException) {
             Constants.PBKDF2_MIN_AUTH_ITERATIONS
         }
     }

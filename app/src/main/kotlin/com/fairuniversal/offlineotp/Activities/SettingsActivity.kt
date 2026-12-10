@@ -7,7 +7,6 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.DocumentsContract
-import android.util.Log
 import android.view.View
 
 
@@ -1473,10 +1472,6 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
                 settings!!.setAndroidBackupServiceEnabled(false)
             }
         } else if (key == getString(R.string.settings_key_enable_android_backup_service)) {
-            Log.d(SettingsActivity::class.java.simpleName,
-                "onSharedPreferenceChanged called modifying settings_key_enable_android_backup_service service is now: " +
-                        (if (settings!!.getAndroidBackupServiceEnabled()) "enabled" else "disabled"))
-
             val message = if (settings!!.getAndroidBackupServiceEnabled())
                 R.string.settings_toast_android_sync_enabled else R.string.settings_toast_android_sync_disabled
             showSettingsFeedback(message)

@@ -444,10 +444,10 @@ class IosAppTest(unittest.TestCase):
         store = (SOURCES / "VaultStore.swift").read_text(encoding="utf-8")
         self.assertIn("InputPolicy.minVaultPasswordChars", store)
         policy = (IOS / "Sources/OfflineOTPKit/InputPolicy.swift").read_text(encoding="utf-8")
-        self.assertIn("minVaultPasswordChars = 6", policy)
+        self.assertIn("minVaultPasswordChars = 8", policy)
         constants = (ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/Constants.kt"
                      ).read_text(encoding="utf-8")
-        self.assertIn("const val AUTH_MIN_PASSWORD_LENGTH = 6", constants)
+        self.assertIn("const val AUTH_MIN_PASSWORD_LENGTH = 8", constants)
         # The PIN login was removed from the phone; no client may reintroduce a shorter minimum.
         self.assertNotIn("AUTH_MIN_PIN_LENGTH", constants)
         # A wrong password must not be explained in terms a reader could act on.

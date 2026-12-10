@@ -155,9 +155,9 @@ fun main() {
     val controller = try {
         VaultController(DesktopStorage.open(directory))
     } catch (error: Exception) {
-        System.err.println(
-            "OfflineOTP could not open its vault directory: ${error.message ?: error.javaClass.simpleName}"
-        )
+        // No log line, and no Swing (the desktop-compose module is Swing-free by guard): a plain
+        // AWT dialog when a graphics environment exists, non-zero exit either way.
+        showStartupFailure("OfflineOTP could not open its vault directory: ${error.message ?: error.javaClass.simpleName}")
         System.exit(1)
         return
     }
@@ -2236,6 +2236,23 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
             }
 
         )
+    }
+}
+
+/** Shows a fatal-startup message without a log sink: a plain AWT dialog, or silence when headless. */
+private fun showStartupFailure(message: String) {
+    if (java.awt.GraphicsEnvironment.isHeadless()) return
+    runCatching {
+        val dialog = java.awt.Dialog(null as java.awt.Frame?, "OfflineOTP", java.awt.Dialog.ModalityType.APPLICATION_MODAL)
+        val label = java.awt.Label(message)
+        val ok = java.awt.Button("OK")
+        ok.addActionListener { dialog.dispose() }
+        dialog.layout = java.awt.FlowLayout(java.awt.FlowLayout.CENTER, 16, 16)
+        dialog.add(label)
+        dialog.add(ok)
+        dialog.pack()
+        dialog.setLocationRelativeTo(null)
+        dialog.isVisible = true
     }
 }
 

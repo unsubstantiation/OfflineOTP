@@ -2,7 +2,6 @@ package com.fairuniversal.offlineotp.Tasks
 
 import android.content.Context
 import android.util.Base64
-import android.util.Log
 
 import org.apache.commons.codec.binary.Hex
 import org.apache.commons.codec.digest.DigestUtils
@@ -109,17 +108,13 @@ open class AuthenticationTask(context: Context, private val isAuthUpgrade: Boole
                 return AuthenticationOutcome.verified(derived.key, taskGeneration())
             }
             return AuthenticationOutcome.Rejected(AuthenticationError.DENIED)
-        } catch (error: NoSuchAlgorithmException) {
-            Log.e("AuthenticationTask", "Problem decoding password")
+        } catch (_: NoSuchAlgorithmException) {
             return AuthenticationOutcome.Rejected(AuthenticationError.INVALID_CONFIGURATION)
-        } catch (error: InvalidKeySpecException) {
-            Log.e("AuthenticationTask", "Problem decoding password")
+        } catch (_: InvalidKeySpecException) {
             return AuthenticationOutcome.Rejected(AuthenticationError.INVALID_CONFIGURATION)
-        } catch (error: IllegalArgumentException) {
-            Log.e("AuthenticationTask", "Problem decoding password")
+        } catch (_: IllegalArgumentException) {
             return AuthenticationOutcome.Rejected(AuthenticationError.INVALID_CONFIGURATION)
-        } catch (error: IllegalStateException) {
-            Log.e("AuthenticationTask", "Problem decoding password")
+        } catch (_: IllegalStateException) {
             return AuthenticationOutcome.Rejected(AuthenticationError.INVALID_CONFIGURATION)
         } finally {
             credentials?.let {

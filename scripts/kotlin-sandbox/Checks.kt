@@ -5683,10 +5683,10 @@ fun main() {
                 Constants.AUTH_MIN_PASSWORD_LENGTH, "abc", "abc"),
                 { "a too-short password was accepted" })
         expect(com.fairuniversal.offlineotp.Utilities.CredentialPolicy.canSaveCredentials(Constants.AuthMethod.PASSWORD,
-                Constants.AUTH_MIN_PASSWORD_LENGTH, "abcdef", "abcdef"),
+                Constants.AUTH_MIN_PASSWORD_LENGTH, "abcdefgh", "abcdefgh"),
                 { "a valid password was rejected" })
         expect(!com.fairuniversal.offlineotp.Utilities.CredentialPolicy.canSaveCredentials(Constants.AuthMethod.PASSWORD,
-                Constants.AUTH_MIN_PASSWORD_LENGTH, "abcdef", "abcdeg"),
+                Constants.AUTH_MIN_PASSWORD_LENGTH, "abcdefgh", "abcdefg"),
                 { "a mismatched confirmation was accepted" })
         expect(!com.fairuniversal.offlineotp.Utilities.CredentialPolicy.canSaveCredentials(Constants.AuthMethod.PASSWORD,
                 Constants.AUTH_MIN_PASSWORD_LENGTH, "", ""),

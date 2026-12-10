@@ -77,8 +77,8 @@ open class EntryThumbnail {
                     } else {
                         return BitmapFactory.decodeResource(context.resources, thumbnail.resource)
                     }
-                } catch (e: Exception) {
-                    e.printStackTrace()
+                } catch (_: Exception) {
+                    // Fall through to the default icon below.
                 }
             }
             return BitmapFactory.decodeResource(context.resources, R.mipmap.ic_launcher_round)

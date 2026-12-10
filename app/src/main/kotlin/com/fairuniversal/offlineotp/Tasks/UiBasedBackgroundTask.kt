@@ -2,7 +2,6 @@ package com.fairuniversal.offlineotp.Tasks
 
 import android.os.Handler
 import android.os.Looper
-import android.util.Log
 
 import com.fairuniversal.offlineotp.Utilities.VaultSession
 
@@ -128,7 +127,6 @@ abstract class UiBasedBackgroundTask<Result>(private val failedResult: Result) {
         } catch (error: Exception) {
             if (isCanceled()) cancellation()
             else {
-                Log.e("UiBasedBackgroundTask", "Background operation failed")
                 TaskOutcome.Failure(TaskFailure.UNEXPECTED_EXCEPTION)
             }
         } finally {

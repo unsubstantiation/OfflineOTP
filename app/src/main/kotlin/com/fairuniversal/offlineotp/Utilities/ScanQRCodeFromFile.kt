@@ -127,7 +127,6 @@ object ScanQRCodeFromFile {
 
         if (contents == null) {
             val failure: ReaderException = savedException ?: NotFoundException.getNotFoundInstance()
-            failure.printStackTrace()
             val message = when (failure) {
                 is ChecksumException -> R.string.toast_qr_checksum_exception
                 is FormatException -> R.string.toast_qr_format_error

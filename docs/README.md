@@ -84,6 +84,7 @@ history for removed batch journals rather than treating them as active instructi
 - [Portable vault and backup wire policy — chunk 3](portable-vault-protocol.md)
 - [Signed release APKs](release-signing.md)
 - [Vault security hardening](vault-security-hardening.md)
+- [Supply-chain integrity](supply-chain-integrity.md) (what pins the release inputs — wrapper checksum, plugin pins, action SHAs, the repository allowlist, the dependency inventory — and the one open gap that needs a networked host: `gradle/verification-metadata.xml`)
 
 ## Historical reports
 
