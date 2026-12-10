@@ -83,7 +83,6 @@ class BackupDocumentOpen(engine: VaultCryptoEngine) {
                             BackupPasswordOpenFailure.VERSION -> BackupDocumentFailure.FRAMING
                             BackupPasswordOpenFailure.ITERATIONS -> BackupDocumentFailure.FRAMING
                             BackupPasswordOpenFailure.PARAMETERS -> BackupDocumentFailure.FRAMING
-                            null -> BackupDocumentFailure.FRAMING
                         })
                         plain = opened.bytes() ?: return failed(BackupDocumentFailure.FRAMING)
                     } finally { opened.destroy() }
