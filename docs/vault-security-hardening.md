@@ -278,3 +278,29 @@ replacement. Exact readback precedes publication, and merges retain unmentioned 
 Batch imports propagate storage failure; nonthrowing legacy single-setting APIs remain a host error-
 reporting limitation. This is not an atomic vault/settings transaction or cross-process conflict lock.
 Apple type-fidelity, generated bridge, native filesystem/durability evidence remains outstanding.
+
+## Release invariants (2026-12-10)
+
+Three rules are pinned as absolute rather than conventional:
+
+1. **No production source prints to a log, a console or a stack-trace sink.** `android.util.Log`,
+   `System.out`/`System.err`, `println`, `print`, `printStackTrace`, `NSLog`, `os_log` and friends
+   are all banned from production code — `scripts/tests/test_no_production_logs.py` fails the build
+   on any occurrence in app, core, ui, ui-model, ui-foundation, desktop, desktop-compose,
+   shared-domain and the iPhone sources. A fat-fingered future log line is a build failure, not a
+   leak. The desktop's fatal-startup path reports through a plain AWT dialog instead of stderr, and
+   the app carries no logging dependency to remove.
+2. **The vault password floor is 8 characters** (`Constants.AUTH_MIN_PASSWORD_LENGTH`, mirrored in
+   the iPhone's `InputPolicy.minVaultPasswordChars`). The bound is enforced at setup/change only;
+   existing vaults keep their passwords. The error string is parameterized, so the message, the
+   check and the iPhone all moved together.
+3. **Runtime invariants cannot drift quietly.** `scripts/tests/test_app_security_invariants.py`
+   pins: platform backup off with explicit transfer exclusions; no `<service>` or `<provider>`
+   declared anywhere; the only receiver carries the signature `CONTROL_VAULT` permission; the only
+   exported activity is the launcher/import surface; no cleartext-traffic or network-security-config
+   opt-in; no `debuggable` anywhere; release signing stays v1 + v4. Rooting remains the user's
+   choice and is not blocked — but nothing in the release grants root, or anything else, an extra
+   foothold. The exported launcher and the signature-permission boundary are unchanged by all of
+   this.
+
+Supply-chain integrity for the release inputs is its own page: [supply-chain integrity](supply-chain-integrity.md).

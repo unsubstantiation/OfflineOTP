@@ -31,7 +31,7 @@ The verdicts are four:
 | --- | --- | --- |
 | `authentication` | `platform-surface` | The vault's authentication method is Android's own flow (`AuthMethod` appears in no desktop, iOS or shared file): `SettingsActivity.showSharedAuthentication`. |
 | `encryption` | `platform-surface` | `EncryptionType` and `ChangeEncryptionTask` live in `app`; no desktop, iOS or shared file names either. |
-| `biometricUnlock` | `same-feature-two-keys` | The iPhone states the same feature as `biometric` (`ios/App/Sources/ComposeVaultHost.swift:1006#biometricSurface`) with its own flow; the phone's row is `app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/SettingsActivity.kt:578#showSharedBiometricSelection`. |
+| `biometricUnlock` | `same-feature-two-keys` | The iPhone states the same feature as `biometric` (`ios/App/Sources/ComposeVaultHost.swift:1006#biometricSurface`) with its own flow; the phone's row is `app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/SettingsActivity.kt:577#showSharedBiometricSelection`. |
 | `panicActions` | `platform-surface` | `panic` appears in no desktop or iOS file; the phone answers it with `PanicResponderActivity`. |
 | `screenPrivacy` | `platform-surface` | Screen-capture and app-switcher policy: `SettingsActivity.applyScreenshotPolicyForForeground`. |
 | `inputProtection` | `platform-surface` | `Settings.getBlockAccessibility` never reaches a desktop or iOS file. |

@@ -19,7 +19,7 @@ public enum InputPolicy {
     public static let maxVaultPasswordChars = 1024
     /// The shortest password either client accepts when a vault is created (`Constants.AUTH_MIN_PASSWORD_LENGTH`).
     /// Enforced by the UIs, not by the vault engine.
-    public static let minVaultPasswordChars = 6
+    public static let minVaultPasswordChars = 8
 
     public static func validateText(_ value: String?, limit: Int) throws {
         guard let value else { return }

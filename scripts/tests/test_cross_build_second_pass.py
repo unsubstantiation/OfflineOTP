@@ -148,9 +148,9 @@ class InputPolicyMirrorTest(unittest.TestCase):
         # in two modules. The floor is the pair that would bite: a shorter password accepted on one
         # build and refused on another.
         swift = swift_policy()
-        self.assertEqual(6, swift["minVaultPasswordChars"])
+        self.assertEqual(8, swift["minVaultPasswordChars"])
         self.assertEqual(1024, swift["maxVaultPasswordChars"])
-        self.assertIn("const val AUTH_MIN_PASSWORD_LENGTH = 6",
+        self.assertIn("const val AUTH_MIN_PASSWORD_LENGTH = 8",
                       read(ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/Constants.kt"))
         self.assertIn("const val MIN_PASSWORD_CHARS = 6",
                       read(ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableRekeyInput.kt"))

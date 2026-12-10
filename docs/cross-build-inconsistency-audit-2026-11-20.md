@@ -46,7 +46,7 @@ Guard: no host file may contain a sentence literal that the catalogue does not a
 
 `SharedFeedbackBanner` (`ui-foundation/…/ui/vault/SharedVaultScreen.kt:116`) is one component with no
 timer, and its KDoc said so: hosts own expiry. They answered with three numbers — `5000L` in four Android
-hosts (`MainActivity.kt:314`, `BackupActivity.kt:494`, `SettingsActivity.kt:181`, `AboutPageHost.kt:119`),
+hosts (`MainActivity.kt:314`, `BackupActivity.kt:494`, `SettingsActivity.kt:179`, `AboutPageHost.kt:119`),
 `Date().addingTimeInterval(2.5)` on the iPhone (`ios/App/Sources/ComposeVaultHost.swift`), and on the
 desktop no timer at all, where `copyNotice` survived until the next user action.
 

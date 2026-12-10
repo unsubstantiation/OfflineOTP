@@ -110,8 +110,8 @@ open class Settings(private val context: Context) {
 
                     remove(R.string.settings_key_backup_password)
                 }
-            } catch (e: Exception) {
-                e.printStackTrace()
+            } catch (_: Exception) {
+                // The legacy plaintext backup password is left in place; the app keeps working.
             }
         }
     }
@@ -751,8 +751,7 @@ open class Settings(private val context: Context) {
         return try {
             val dimen = getString(R.string.settings_key_thumbnail_size, context.resources.getString(R.string.settings_default_thumbnail_size))
             DimensionConverter.stringToDimensionPixelSize(dimen, context.resources.displayMetrics)
-        } catch (e: Exception) {
-            e.printStackTrace()
+        } catch (_: Exception) {
             context.resources.getDimensionPixelSize(R.dimen.card_thumbnail_size)
         }
     }

@@ -9,7 +9,6 @@ import com.fairuniversal.offlineotp.domain.PendingBackupMode
 import com.fairuniversal.offlineotp.domain.PendingBackupTask
 import com.fairuniversal.offlineotp.domain.PendingBackupLaunchFailure
 import java.util.concurrent.locks.ReentrantLock
-import android.util.Log
 
 import androidx.work.ListenableWorker.Result
 import androidx.work.Worker
@@ -36,7 +35,6 @@ open class EncryptedBackupWorker(context: Context, params: WorkerParameters) :
         Worker(context, params) {
 
     companion object {
-        private val TAG = EncryptedBackupWorker::class.java.simpleName
     }
 
     /** Subclass of [EncryptedBackupTask] that exposes its protected [doInBackground] for synchronous execution. */
@@ -145,8 +143,7 @@ open class EncryptedBackupWorker(context: Context, params: WorkerParameters) :
             }
             if (isStopped()) return Result.failure()
             return fail(context, completed.messageId)
-        } catch (e: RuntimeException) {
-            Log.e(TAG, "Encrypted backup failed")
+        } catch (_: RuntimeException) {
             return fail(context, R.string.backup_receiver_unexpected_error)
         }
     }

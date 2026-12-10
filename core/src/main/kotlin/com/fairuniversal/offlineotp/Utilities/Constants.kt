@@ -161,7 +161,7 @@ object Constants {
     const val PBKDF2_MAX_BACKUP_ITERATIONS = 160000
 
     // Authentication
-    const val AUTH_MIN_PASSWORD_LENGTH = 6
+    const val AUTH_MIN_PASSWORD_LENGTH = 8
 
     // KeyStore
     const val KEYSTORE_ALIAS_PASSWORD = "password"

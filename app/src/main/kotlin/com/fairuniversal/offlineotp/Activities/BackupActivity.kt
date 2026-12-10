@@ -4,7 +4,6 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
-import android.util.Log
 import android.view.View
 import android.widget.Toast
 
@@ -627,10 +626,10 @@ open class BackupActivity : BackgroundTaskActivity<BackupTaskResult>() {
             try {
                 startActivityForResult(openDocument, intentId)
                 return
-            } catch (e: ActivityNotFoundException) {
-                Log.d(TAG, "Failed to use ACTION_OPEN_DOCUMENT, no matching activity found!")
-            } catch (e: SecurityException) {
-                Log.d(TAG, "ACTION_OPEN_DOCUMENT is not available in this profile")
+            } catch (_: ActivityNotFoundException) {
+                // No matching picker; fall through to ACTION_GET_CONTENT.
+            } catch (_: SecurityException) {
+                // The profile may block the picker; fall through to ACTION_GET_CONTENT.
             }
 
             val getContent = Intent(Intent.ACTION_GET_CONTENT)
@@ -639,13 +638,11 @@ open class BackupActivity : BackgroundTaskActivity<BackupTaskResult>() {
             getContent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             try {
                 startActivityForResult(getContent, intentId)
-            } catch (e: ActivityNotFoundException) {
+            } catch (_: ActivityNotFoundException) {
                 pendingPickerRequestCode = null
-                Log.d(TAG, "Failed to use ACTION_GET_CONTENT, no matching activity found!")
                 showBackupFeedback(R.string.backup_toast_file_selection_failed)
-            } catch (e: SecurityException) {
+            } catch (_: SecurityException) {
                 pendingPickerRequestCode = null
-                Log.d(TAG, "ACTION_GET_CONTENT is not available in this profile")
                 showBackupFeedback(R.string.backup_toast_file_selection_failed)
             }
         } finally { publishBackupOverview() }
@@ -890,7 +887,6 @@ open class BackupActivity : BackgroundTaskActivity<BackupTaskResult>() {
     }
 
     companion object {
-        private val TAG: String = BackupActivity::class.java.simpleName
         private const val STATE_PENDING_PICKER_REQUEST = "pending_picker_request"
         private const val STATE_LOCKED_WHILE_PICKER = "locked_while_picker"
         private const val STATE_PENDING_RESUME_REQUEST = "pending_resume_request"
