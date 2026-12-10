@@ -673,4 +673,3 @@ class VaultController(private val vault: PasswordVault) {
         VaultWriteError.CANCELED -> Failure.INVALID_INPUT
     }
 }
-}
