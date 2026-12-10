@@ -826,6 +826,7 @@ open class BackupActivity : BackgroundTaskActivity<BackupTaskResult>() {
                     R.string.settings_label_short_password,
                     Constants.AUTH_MIN_PASSWORD_LENGTH
                 ),
+                invalidCharacterMessage = getString(R.string.intro_password_invalid_characters),
                 onConfirm = { newPassword ->
                     passwordSubmitted = true
                     waitingForPassword = false

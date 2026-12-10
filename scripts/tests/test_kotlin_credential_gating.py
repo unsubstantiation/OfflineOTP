@@ -19,7 +19,10 @@ class CredentialGatingGuardTest(unittest.TestCase):
 
     def test_a_too_short_credential_does_not_leave_save_enabled(self):
         self.assertIn("typed.length >= minLength", self.text)
-        self.assertIn("typed == confirmation?.toString().orEmpty()", self.text)
+        # A lone surrogate collapses at the KDF to U+FFFD, so the form rejects it outright.
+        self.assertIn("typed == confirmed", self.text)
+        self.assertIn("hasUnpairedSurrogates(typed)", self.text)
+        self.assertIn("hasUnpairedSurrogates(confirmed)", self.text)
         self.assertIn("typed.length <= InputPolicy.MAX_TEXT_CHARS", self.text)
 
     def test_none_and_device_stay_saveable_without_a_credential(self):

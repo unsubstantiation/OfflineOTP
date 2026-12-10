@@ -1281,7 +1281,9 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
                     currentSettings.getAuthMethod() != AuthMethod.PASSWORD) {
                     closeHost()
                 } else if (current.isEmpty() || next.isEmpty() || next == current || next != confirmation ||
-                    current.length > InputPolicy.MAX_TEXT_CHARS || next.length > InputPolicy.MAX_TEXT_CHARS) {
+                    current.length > InputPolicy.MAX_TEXT_CHARS || next.length > InputPolicy.MAX_TEXT_CHARS ||
+                    com.fairuniversal.offlineotp.domain.UnicodeSurrogates.hasUnpairedSurrogates(current) ||
+                    com.fairuniversal.offlineotp.domain.UnicodeSurrogates.hasUnpairedSurrogates(next)) {
                     dialog.updateState(busy = false, invalid = true, errorText = null, resetFields = true)
                 } else {
                     var existingAuth = currentSettings.getAuthCredentials()

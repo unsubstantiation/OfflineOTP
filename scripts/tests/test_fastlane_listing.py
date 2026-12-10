@@ -1,16 +1,18 @@
-"""The fastlane store listing is pinned in the state `fastlane/README.md` records
-(eleventh-pass audit, finding 6).
+"""The fastlane store listing pinned to its refreshed state (2026-12-10).
 
-The listing is openly stale (legacy screenshots, no text metadata, `en-US` only) and is recorded
-as such in `fastlane/README.md`. Until a real refresh replaces the screenshots and adds copy from a
-running build, this guard holds the listing at exactly its inventoried state so that:
+The legacy andOTP-era seven-inch screenshots were removed and the listing gained review-ready text:
+`title.txt`, `short_description.txt`, `full_description.txt`. There are deliberately no screenshots in
+this tree — capture them from a current build, then pin them here in the same commit.
 
-* no file appears in the listing unreviewed (a screenshot with new branding is a deliberate
-  release action, and it moves this guard in the same commit);
-* no file disappears silently (the store ships its only imagery from this tree);
-* the five screenshots keep the exact bytes the README's "known-stale" section describes.
+This guard holds the listing at exactly that state so that:
+
+* no file appears in the listing unreviewed (a screenshot or a locale is a deliberate release action);
+* the text obeys Play's metadata limits (title 30, short description 80, full description 4,000) and
+  never carries the retired branding;
+* the two current artworks keep the exact bytes the README records.
 """
 import hashlib
+import re
 import unittest
 from pathlib import Path
 
@@ -20,47 +22,60 @@ README = FASTLANE / "README.md"
 
 FEATURE_GRAPHIC = "fastlane/metadata/android/en-US/images/featureGraphic.png"
 ICON = "fastlane/metadata/android/en-US/images/icon.png"
-
-SCREENSHOT_SHA256 = {
-    "fastlane/metadata/android/en-US/images/sevenInchScreenshots/00_main_activity.png":
-        "4fbf41dd006f8a3a234bccf363a3251d8eff55f6d978c1d6e1adaee369bf6481",
-    "fastlane/metadata/android/en-US/images/sevenInchScreenshots/01_settings_activity.png":
-        "f001e060153ad686a2f1f51744e0bc814b9fcf5815b9821a717d99094b354c2c",
-    "fastlane/metadata/android/en-US/images/sevenInchScreenshots/02_backup_activity.png":
-        "960c5230dbc1cfea97df91ce1908b62991059b6576be34f7d3b1da8463eb34d8",
-    "fastlane/metadata/android/en-US/images/sevenInchScreenshots/03_main_activity_dark.png":
-        "a0dd42d284aedc664d974ee7f971ac004dbfc3a110b60e228cf1f9e6b9a53e81",
-    "fastlane/metadata/android/en-US/images/sevenInchScreenshots/04_main_activity_black.png":
-        "cf8130ba4a0cc5d025d272abfcd6ce6863d05b4c6967c7ae26ac257551e074c6",
-}
+TITLE = "fastlane/metadata/android/en-US/title.txt"
+SHORT = "fastlane/metadata/android/en-US/short_description.txt"
+FULL = "fastlane/metadata/android/en-US/full_description.txt"
 
 FEATURE_GRAPHIC_SHA256 = "d6e9485ac2bc3e451a20019c1ad90a05b305521e5d8a5f1ae386b3ff2b47db81"
 ICON_SHA256 = "ead225516f6d17d6169c9a546b912520fdce2338bcd85cca591a5b318062b032"
 
-EXPECTED_FILES = tuple(sorted([README.relative_to(ROOT).as_posix()]
-                              + [FEATURE_GRAPHIC, ICON]
-                              + list(SCREENSHOT_SHA256)))
+EXPECTED_FILES = tuple(sorted([README.relative_to(ROOT).as_posix(), FEATURE_GRAPHIC, ICON, TITLE, SHORT, FULL]))
 
 
 class FastlaneListingTest(unittest.TestCase):
-    def test_the_listing_contains_exactly_the_inventoried_files(self):
+    def test_the_listing_contains_exactly_the_refreshed_files(self):
         actual = tuple(sorted(p.relative_to(ROOT).as_posix() for p in FASTLANE.rglob("*") if p.is_file()))
         self.assertEqual(EXPECTED_FILES, actual,
                          "the store listing changed; refresh fastlane/README.md and this guard deliberately")
 
-    def test_the_known_stale_screenshots_are_pinned(self):
-        for relative, digest in SCREENSHOT_SHA256.items():
-            self.assertEqual(digest, hashlib.sha256((ROOT / relative).read_bytes()).hexdigest(),
-                             f"{relative} changed; refresh the listing and this pin deliberately")
+    def test_no_screenshot_is_invented(self):
+        screenshots = [p for p in FASTLANE.rglob("*.png") if "sevenInchScreenshots" in p.parts or "phoneScreenshots" in p.parts]
+        self.assertEqual([], screenshots,
+                         "screenshots must come from a current build and be pinned here, not dropped in silently")
 
     def test_the_current_artwork_is_pinned(self):
         self.assertEqual(FEATURE_GRAPHIC_SHA256,
                          hashlib.sha256((ROOT / FEATURE_GRAPHIC).read_bytes()).hexdigest())
         self.assertEqual(ICON_SHA256, hashlib.sha256((ROOT / ICON).read_bytes()).hexdigest())
 
-    def test_the_record_names_the_stale_pieces(self):
+    def test_the_text_obeys_the_store_limits(self):
+        title = (ROOT / TITLE).read_text(encoding="utf-8").strip()
+        short = (ROOT / SHORT).read_text(encoding="utf-8").strip()
+        full = (ROOT / FULL).read_text(encoding="utf-8").strip()
+        self.assertLessEqual(len(title), 30, "title exceeds Play's 30-character limit")
+        self.assertLessEqual(len(short), 80, "short description exceeds Play's 80-character limit")
+        self.assertLessEqual(len(full), 4000, "full description exceeds Play's 4,000-character limit")
+        self.assertNotIn("\n", title)
+        self.assertNotIn("\n", short)
+        self.assertTrue(title, "title is empty")
+        self.assertTrue(short, "short description is empty")
+        self.assertTrue(full, "full description is empty")
+
+    def test_the_copy_states_what_the_readme_reviews(self):
+        full = (ROOT / FULL).read_text(encoding="utf-8").lower()
+        for phrase in ("offline", "android", "debian", "windows", "macos",
+                       "argon2id", "aes-256-gcm", "backup", "ssh", "note", "password", "email"):
+            self.assertIn(phrase, full, f"the full description no longer names {phrase}")
+
+    def test_retired_branding_is_absent(self):
+        for path in FASTLANE.rglob("*"):
+            if path.is_file() and path.suffix in (".txt", ".md"):
+                self.assertIsNone(re.search(r"and\s*otp", path.read_text(encoding="utf-8"), re.I),
+                                  f"{path.relative_to(ROOT)} carries the retired branding")
+
+    def test_the_record_matches_the_refresh(self):
         text = README.read_text(encoding="utf-8")
-        for expected in ("Known-stale", "Known-missing: all text metadata", "en-US"):
+        for expected in ("refreshed", "No screenshots", "en-US"):
             self.assertIn(expected, text)
 
 

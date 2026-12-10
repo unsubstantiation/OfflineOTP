@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.fairuniversal.offlineotp.ui.portable.UnicodeWellFormed
 import com.fairuniversal.offlineotp.ui.portable.PortableInputBounds
 import com.fairuniversal.offlineotp.ui.theme.ForestTheme
 
@@ -39,7 +40,7 @@ enum class SetupAdvance { BLOCKED, MOVED, FINISH }
  * when setup takes ownership, and [close] calls it on teardown.
  */
 class SetupWizardState(
-    private val validate: (password: String, confirmation: String) -> String? = { _, _ -> null }
+    private val validate: (password: String, confirmation: String) -> String? = DEFAULT_VALIDATE
 ) {
     var step by mutableStateOf(SharedSetupSteps.CREDENTIALS)
         private set
@@ -166,6 +167,26 @@ class SetupWizardState(
         completed -> strings.doneMessage
         else -> strings.completionMessage
     }
+
+    companion object {
+        /**
+         * The full credential baseline, applied when a host supplies no validator of its own. A
+         * host that adds one (the Android translation) still cannot create a shorter or broken
+         * vault password than this floor through the wizard.
+         */
+        val DEFAULT_VALIDATE: (password: String, confirmation: String) -> String? = { password, confirmation ->
+            val strings = SharedSetupWizardStrings()
+            when {
+                password.isEmpty() -> strings.validationEmpty
+                UnicodeWellFormed.hasUnpairedSurrogates(password) || UnicodeWellFormed.hasUnpairedSurrogates(confirmation) ->
+                    strings.validationBrokenCharacter
+                password.length < PortableInputBounds.MIN_PASSWORD_CHARS -> strings.validationTooShort
+                password.length > PortableInputBounds.MAX_TEXT_CHARS -> strings.validationTooLong
+                confirmation != password -> strings.validationMismatch
+                else -> null
+            }
+        }
+    }
 }
 
 /**
@@ -208,7 +229,8 @@ fun SharedSetupWizardScreen(
                     {}, state::changePassword, state::changeConfirmation, {
                         if (state.goNext() == SetupAdvance.FINISH) onFinish()
                     },
-                    sectionTitle = strings.passwordTitle, sectionDescription = strings.passwordDescription)
+                    sectionTitle = strings.passwordTitle, sectionDescription = strings.passwordDescription,
+                    passwordHint = strings.passwordHint, rootWarning = strings.rootWarning)
             }
         }
     }

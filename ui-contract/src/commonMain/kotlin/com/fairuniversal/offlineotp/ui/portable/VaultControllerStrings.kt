@@ -167,6 +167,8 @@ data class VaultControllerStrings(
     val rekeyCurrentPassword: String = "Enter the current vault password.",
     val rekeyPasswordsDiffer: String = "The two passwords do not match.",
     val rekeyPasswordReused: String = "Choose a different new password.",
+    /** Shown when a credential contains half of a UTF-16 character (an unpaired surrogate). */
+    val passwordBrokenCharacter: String = "That password contains a broken character. Please re-type it.",
     val rekeyRecovery: String = "Password change did not report success. Try your current password, " +
         "then the new password if necessary. Preserve the vault and backup files if neither works; " +
         "do not create a replacement vault.",

@@ -187,25 +187,24 @@ class ComposeVaultDeviceTest {
             createLabel = "Create fixture", restoreLabel = "Restore fixture",
             completionTitle = "Completion fixture", completionMessage = "",
             progressTitle = "Working fixture", progressMessage = "",
-            failedTitle = "Failed fixture", doneTitle = "Done fixture", doneMessage = "")
+            failedTitle = "Failed fixture", doneTitle = "Done fixture", doneMessage = "",
+            backLabel = "Previous fixture", nextLabel = "Continue fixture")
         compose.runOnIdle {
             view = com.fairuniversal.offlineotp.ui.host.SetupWizardComposeView(compose.activity, strings,
-                com.fairuniversal.offlineotp.ui.unlock.SharedSetupStrings(), "Previous fixture", "Continue fixture",
+                com.fairuniversal.offlineotp.ui.unlock.SharedSetupStrings(),
                 { _, _ -> null }, {}, { _ -> creates++ }, {})
             compose.activity.setContentView(view)
         }
-        compose.onNodeWithText("1 / 3").assertExists()
+        // Two steps: the password page and the create-or-restore page. No encryption-type step and
+        // no Android-backup step.
+        compose.onNodeWithText("1 / 2").assertExists()
         compose.onNodeWithText("Welcome fixture").assertExists()
         compose.onNodeWithText("Continue fixture").performClick()
-        compose.onNodeWithText("2 / 3").assertExists()
-        compose.onNodeWithText("Credentials fixture").assertExists()
-        // No encryption-type step and no Android-backup step: the next step after the password is
-        // the create-or-restore screen.
-        compose.onNodeWithText("Continue fixture").performClick()
-        compose.onNodeWithText("3 / 3").assertExists()
+        compose.onNodeWithText("2 / 2").assertExists()
         compose.onNodeWithText("Completion fixture").assertExists()
         compose.onNodeWithText("Previous fixture").performClick()
-        compose.onNodeWithText("2 / 3").assertExists()
+        compose.onNodeWithText("1 / 2").assertExists()
+        compose.onNodeWithText("Continue fixture").performClick()
         compose.runOnIdle {
             view.render(busy = true, completed = false)
             view.goNext()

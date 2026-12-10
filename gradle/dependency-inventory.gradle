@@ -55,6 +55,15 @@ tasks.register('writeDependencyInventory') {
                 // Missing variant configurations are errors, not a reason to drop inputs.
                 record(name, app.configurations.getByName(name))
             }
+            // The instrumented-test classpaths are build inputs for the compose-validation lane;
+            // record their bytes too so the inventory (and the verification bootstrap that reuses it)
+            // is not silent about them.
+            ['AndroidTestCompileClasspath', 'AndroidTestRuntimeClasspath'].each { suffix ->
+                def name = "${variant}${suffix}"
+                record(name, app.configurations.findByName(name) ?: {
+                    throw new GradleException("Missing Android test configuration ${name} for ${app.name}; review inventory coverage")
+                }.call())
+            }
         }
         // Kotlin's compiler/build-tools/plugin artifacts are build inputs too, not
         // just the stdlib on variant classpaths. Include all resolvable such configs

@@ -132,7 +132,7 @@ import, custom images). Open items needing a device run are listed under ⚠️.
   ⚠️ **VERIFY** — Single/double-tap actions are configurable (`pref_tap_single` / `pref_tap_double`); both default to `nothing` — confirm the expected copy behavior.
 - **#930** — Default backup password can be less than len(6)  
   _bug, help wanted, good first issue_  
-  ✅ **FIXED** — Backup-password entry uses `PasswordEntryDialog`, which enforces `AUTH_MIN_PASSWORD_LENGTH = 6` with a too-short warning.
+  ✅ **FIXED** — Backup-password entry uses `PasswordEntryDialog`, which enforces `AUTH_MIN_PASSWORD_LENGTH = 8` with a too-short warning (raised from 6 to 8 in #259).
 - **#932** — Touch Setting will be crash App!  
   _bug_  
   ⚠️ **VERIFY** — Settings launch/recreation passes on emulators, but the original crash-on-touch path needs reproduction by interacting with the affected preference on-device.

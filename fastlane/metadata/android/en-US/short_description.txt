@@ -1,0 +1,1 @@
+Offline authenticator & vault: OTP codes, notes, SSH keys and passwords.

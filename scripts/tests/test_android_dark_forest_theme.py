@@ -212,7 +212,7 @@ class AndroidDarkForestThemeTest(unittest.TestCase):
         # The merged first page carries the welcome prose and the password section's own note; the
         # warning keeps its own colour.
         credentials = (unlock / "SharedSetupCredentialsScreen.kt").read_text()
-        self.assertEqual(2, credentials.count("style = ForestType.body, color = ForestPalette.textSecondary"))
+        self.assertEqual(3, credentials.count("style = ForestType.body, color = ForestPalette.textSecondary"))
         self.assertIn("sectionTitle.isNotEmpty()", credentials)
         shell = (unlock / "SharedSetupShell.kt").read_text()
         self.assertEqual(2, shell.count("style = ForestType.navAction"), "Back and Next")

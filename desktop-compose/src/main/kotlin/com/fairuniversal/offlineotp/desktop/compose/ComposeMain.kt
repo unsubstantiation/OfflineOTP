@@ -363,11 +363,9 @@ private fun DesktopUnlockContent(controller: VaultController, location: DesktopS
     // First run is the shared wizard — the same steps, gate and wording Android and the iPhone
     // mount. Until now this build drew its own one-screen "create a vault" form, which is how the
     // Android flow and the desktop flow came to disagree about what first run even is.
-    val setup = remember(controller) {
-        SetupWizardState(validate = { password, confirmation ->
-            if (password == confirmation) null else VaultSentences.controller.newVaultPasswordsDiffer
-        })
-    }
+    // No host-supplied validator: the shared default enforces the full credential baseline
+    // (minimum 8, UTF-16 well-formed, confirmation match) on every build, not just Android.
+    val setup = remember(controller) { SetupWizardState() }
     LaunchedEffect(busy, restoreBusy, hardwareDialog, failure, restoreError) {
         setup.render(busy = busy || restoreBusy || hardwareDialog, completed = false)
         setup.renderRestore(restoring = busy || restoreBusy || hardwareDialog,

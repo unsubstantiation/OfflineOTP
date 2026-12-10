@@ -30,6 +30,10 @@ fun SharedSetupCredentialsScreen(
     passwordRequired: Boolean, password: String, confirmation: String, passwordLabel: String, confirmationLabel: String,
     warning: String, onSelect: (Int) -> Unit, onPassword: (String) -> Unit, onConfirmation: (String) -> Unit,
     onNext: () -> Unit,
+    /** A hint under the credential section (e.g. the UTF-16 counting rule); blank when none. */
+    passwordHint: String = "",
+    /** A rooted-device warning shown above the fields; the hosts supply it, blank when clean. */
+    rootWarning: String = "",
     /** A heading for the credential section when the page has already introduced itself. */
     sectionTitle: String = "", sectionDescription: String = ""
 ) {
@@ -47,6 +51,7 @@ fun SharedSetupCredentialsScreen(
                 text = if (index == selected) "Selected: $label" else label, enabled = index in enabledChoices,
                 onClick = { onSelect(index) })
         }
+        if (rootWarning.isNotEmpty()) Text(rootWarning, style = ForestType.body, color = ForestPalette.warning)
         if (passwordRequired) {
             OutlinedTextField(value = password, onValueChange = { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) onPassword(it) },
                 label = { Text(passwordLabel) }, singleLine = true, visualTransformation = PasswordVisualTransformation(),
@@ -54,6 +59,7 @@ fun SharedSetupCredentialsScreen(
             OutlinedTextField(value = confirmation, onValueChange = { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) onConfirmation(it) },
                 label = { Text(confirmationLabel) }, singleLine = true, visualTransformation = PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { onNext() }))
+            if (passwordHint.isNotEmpty()) Text(passwordHint, style = ForestType.body, color = ForestPalette.textSecondary)
         }
         // The wizard's validation warning replaces the native warning row: it carries its own
         // colour so a blocked step is not mistaken for body copy.

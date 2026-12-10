@@ -72,9 +72,12 @@ open class IntroScreenActivity : ThemedActivity() {
         // The wizard does not extend BaseActivity, so the screenshot policy has to be applied here.
         Tools.applyScreenshotPolicy(getWindow(), Settings(this).getScreenshotsEnabled())
 
+        val wizardStrings = AndroidSetupWizardStrings.of(this).let { strings ->
+            if (isDeviceRooted()) strings else strings.copy(rootWarning = "")
+        }
         val wizard = SetupWizardComposeView(
             this,
-            AndroidSetupWizardStrings.of(this),
+            wizardStrings,
             AndroidSharedSetupStrings.of(this),
             validate = { password, confirmation -> validateCredentials(password, confirmation) },
             onFinish = { finishSetup() },
@@ -108,6 +111,9 @@ open class IntroScreenActivity : ThemedActivity() {
      */
     private fun validateCredentials(password: String, confirmation: String): String? {
         if (password.isEmpty()) return getString(R.string.intro_slide3_warn_no_password)
+        if (com.fairuniversal.offlineotp.domain.UnicodeSurrogates.hasUnpairedSurrogates(password) ||
+            com.fairuniversal.offlineotp.domain.UnicodeSurrogates.hasUnpairedSurrogates(confirmation))
+            return getString(R.string.intro_password_invalid_characters)
         if (password.length < Constants.AUTH_MIN_PASSWORD_LENGTH)
             return getString(R.string.settings_label_short_password, Constants.AUTH_MIN_PASSWORD_LENGTH)
         if (password.length > InputPolicy.MAX_TEXT_CHARS)
@@ -115,6 +121,21 @@ open class IntroScreenActivity : ThemedActivity() {
         if (confirmation.isEmpty()) return getString(R.string.intro_slide3_warn_confirm_password)
         if (confirmation != password) return getString(R.string.intro_slide3_warn_password_mismatch)
         return null
+    }
+
+    /**
+     * A heuristic for the rooted-device notice in initial setup. Advisory only: it never blocks
+     * setup and is not a security boundary. It never runs another program (no `su`), only reads
+     * build tags and checks well-known file paths; an app that can see them is, by definition,
+     * already inside the environment it is warning about.
+     */
+    private fun isDeviceRooted(): Boolean {
+        if (android.os.Build.TAGS?.contains("test-keys") == true) return true
+        val markers = listOf(
+            "/system/bin/su", "/system/xbin/su", "/sbin/su", "/system/xbin/daemonsu",
+            "/su/bin/su", "/system/app/Superuser.apk"
+        )
+        return markers.any { java.io.File(it).exists() }
     }
 
     /** Creates the first vault from the wizard's selection, optionally seeded from a restore. */

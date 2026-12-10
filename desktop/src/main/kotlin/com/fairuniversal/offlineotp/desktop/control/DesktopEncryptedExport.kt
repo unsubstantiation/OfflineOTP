@@ -78,7 +78,8 @@ class DesktopEncryptedExport(
 
     fun submitMigration(request: Request, recoveryPassword: String): Boolean {
         if (closed || state.isLocked || pending !== request || request.busy || migrateSnapshot == null) return false
-        if (recoveryPassword.isEmpty() || recoveryPassword.length > InputPolicy.MAX_TEXT_CHARS) {
+        if (recoveryPassword.isEmpty() || recoveryPassword.length > InputPolicy.MAX_TEXT_CHARS ||
+            com.fairuniversal.offlineotp.domain.UnicodeSurrogates.hasUnpairedSurrogates(recoveryPassword)) {
             request.failure = Failure.PASSWORD; changed(); return false
         }
         val key = try { state.key.encoded?.copyOf() } catch (_: Exception) { null }
@@ -88,7 +89,9 @@ class DesktopEncryptedExport(
 
     fun submit(request: Request, password: String, confirmation: String, plainText: Boolean = false): Boolean {
         if (closed || state.isLocked || pending !== request || request.busy) return false
-        if ((plainText && plainSeal == null) || (!plainText && (password.isEmpty() || password.length > InputPolicy.MAX_TEXT_CHARS || password != confirmation))) {
+        if ((plainText && plainSeal == null) || (!plainText && (password.isEmpty() || password.length > InputPolicy.MAX_TEXT_CHARS || password != confirmation ||
+                com.fairuniversal.offlineotp.domain.UnicodeSurrogates.hasUnpairedSurrogates(password) ||
+                com.fairuniversal.offlineotp.domain.UnicodeSurrogates.hasUnpairedSurrogates(confirmation)))) {
             request.failure = Failure.PASSWORD; changed(); return false
         }
         // Serialization is on the UI thread so the worker never borrows mutable live entries/keys.

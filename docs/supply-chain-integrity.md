@@ -28,37 +28,62 @@ or a compromised CI runner image — those are noted where they apply.
 The guard also forbids the historically tempting "fixes": widening a version range back, adding a
 mirror without recording it here, or letting an unpinned action back in.
 
-## What still needs a networked host (the one open gap)
+## The simple hash path (sha256 only), and the one remaining gap
 
-**Gradle does not verify artifact bytes at build time in this checkout.** There is no
-`gradle/verification-metadata.xml`. The version pins above freeze *which* artifacts resolve; only
-dependency-verification metadata freezes *their bytes* and (with PGP) *their provenance*. Generating
-it is a one-time, networked operation that cannot be run from this workspace, because the sandbox
-cannot reach `dl.google.com` or `repo.maven.apache.org`:
+**Decision (2026-12-10): simple sha256 checking is the chosen mechanism for artifact bytes.** No PGP
+ceremony, no keyserver fetches, no new CI machinery, no per-build flags. Gradle applies
+`gradle/verification-metadata.xml` to every build automatically once the file is committed — there is
+nothing to wire into the workflows and nothing to remember to enable. The gap below is only that the
+file does not exist yet; it needs one networked run to generate, and this workspace cannot reach
+`dl.google.com`, `repo.maven.apache.org` or `services.gradle.org` (verified 2026-12-10 — the wrapper
+itself cannot download the distribution from here, SSL reset).
+
+How to close it, on any networked host, from the repository root:
 
 ```bash
-# on a networked host, from the repository root:
-./gradlew --write-verification-metadata sha256,pgp help
-# → gradle/verification-metadata.xml is written (hundreds of entries, mostly transitive)
+# One command. `writeDependencyInventory` (already in the root build) resolves the complete set of
+# classpaths — every variant's compile/runtime, the instrumented-test classpaths, all JVM-shaped
+# modules (including their test classpaths and Kotlin tooling), and the root buildscript classpath —
+# so passing it to --write-verification-metadata records every artifact a build can fetch.
+./gradlew --write-verification-metadata sha256 writeDependencyInventory
+# -> gradle/verification-metadata.xml is written (hundreds of <sha256> entries, mostly transitive)
 git add gradle/verification-metadata.xml && git commit
-# every build from then on fails closed if any resolved artifact's SHA-256/PGP differs
 ```
 
-Notes, in the order they will bite:
+That is the whole mechanism. Points to keep in view, in the order they will bite:
 
-* `sha256` pins bytes; `pgp` additionally pins provenance but needs keyservers reachable
-  (`keyserver.ubuntu.com` or `keys.openpgp.org`) and will print entries it cannot verify — for a
-  first generation, use `--write-verification-metadata sha256,pgp` and expect a review pass. A
-  sha256-only file still defeats artifact swapping and is a legitimate fallback if keyservers are
-  unreachable; record that it was the fallback in the commit message.
-* If verification fails on the first build after committing the metadata, **do not** "fix" it by
-  deleting lines. A line that fails is either a corrupted cache (clear it) or an artifact that
-  changed underneath you (stop, investigate, and if it is upstream republishing, decide with it
-  visible rather than trust it silently).
-* `--refresh-dependencies` after enabling verification is the cheap smoke test.
+* **Coverage.** The file is complete for the futures a build can have. The inventory covers:
+  `:app` fdroid/play × debug/release compile+runtime; the same variants' AndroidTest
+  compile/runtime (added 2026-12-10 to cover the compose-validation lane); the eight JVM-shaped
+  modules' `*CompileClasspath`/`*RuntimeClasspath` including tests, their Kotlin compiler and
+  build-tools classpaths, and the root buildscript classpath. If a future module or variant is
+  added, it must be added to `gradle/dependency-inventory.gradle` in the same change, or the
+  inventory guard and the verification bootstrap both miss it.
+* **What it proves.** The bytes Gradle resolves from then on are the bytes this file pins. A
+  swapped/poisoned artifact served by a repository, a mirror (the CI Central mirror included) or a
+  cache detour changes bytes and fails the build — including for `ci-maven-mirror.init.gradle`,
+  which stops mattering for artifact integrity the moment this file lands (trusting Google's mirror
+  becomes trusting TLS + a hash, not trusting content).
+* **What it does not prove.** A hash of a malicious artifact is still that artifact's hash. If the
+  publisher's build was already compromised before the pin was taken, every build faithfully
+  reproduces it. Compromise of signing keys, publishers and runners is out of scope for sha256; the
+  threat-model section above is the honest boundary. Advisory review (a dependency refresh checklist)
+  is the human half and stays manual.
+* **PGP is deliberately not the default.** It pins provenance, needs reachable keyservers and a
+  review pass over entries that cannot verify, and buys protection only against republishing by
+  someone without the publisher's key. If a future decision adds it, it is an addition to — never a
+  replacement for — the sha256 entries, and the generation command gains `,pgp`.
+* **Failure playbook.** If verification fails on the first build after committing the metadata,
+  **do not** "fix" it by deleting lines. A failing line is either a corrupted cache (clear it) or an
+  artifact that changed underneath you (stop, investigate; if upstream republished, take that
+  decision with the change visible, deliberately, in a reviewed commit that rewrites those exact
+  entries — never silently).
+* **Smoke test.** `./gradlew --refresh-dependencies help` on the host after committing confirms the
+  file is applied and consistent.
 
-Nothing in this gap was papered over by hand: checksums are not fabricated in this repository, and
-no verification file exists that was not produced by Gradle itself.
+Nothing in this gap was papered over by hand: no checksums in this repository are hand-written, and
+no `verification-metadata.xml` exists at the time of writing. The guard `test_supply_chain.py` fails
+if a placeholder ever appears (empty file, or a file without `<sha256>` entries).
 
 ## Provenance beyond pins
 

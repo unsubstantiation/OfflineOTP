@@ -125,5 +125,31 @@ class SupplyChainTest(unittest.TestCase):
                 self.fail("%s:%d uses npm install; use npm ci with a lockfile" % (path, number))
 
 
+class VerificationMetadataGuardTest(unittest.TestCase):
+    """The simple sha256 path must stay ready to use — and never appear half-written."""
+
+    def test_the_inventory_covers_the_instrumented_test_classpaths(self):
+        # The documented one-command generation reuses writeDependencyInventory's resolved set; if
+        # the inventory stops covering the AndroidTest classpaths, the metadata silently misses them.
+        text = (ROOT / "gradle/dependency-inventory.gradle").read_text(encoding="utf-8")
+        for suffix in ("AndroidTestCompileClasspath", "AndroidTestRuntimeClasspath"):
+            self.assertIn(suffix, text,
+                          "dependency inventory no longer records %s; the verification bootstrap and the provenance record both depend on it" % suffix)
+
+    def test_no_placeholder_verification_metadata_is_committed(self):
+        # The file may only appear produced by Gradle itself: complete, sha256-shaped, non-trivial.
+        path = ROOT / "gradle/verification-metadata.xml"
+        if not path.is_file():
+            return  # the documented open gap; generating it needs a networked host
+        text = path.read_text(encoding="utf-8")
+        self.assertGreater(len(text), 1024,
+                           "gradle/verification-metadata.xml is too small to be complete; regenerate it, do not hand-write it")
+        self.assertIn("<sha256>", text,
+                      "gradle/verification-metadata.xml carries no <sha256> entries; the simple hash path requires them")
+        for forbidden in ("TODO", "PLACEHOLDER", "GENERIC"):
+            self.assertNotIn(forbidden, text.upper(),
+                             "gradle/verification-metadata.xml looks hand-stubbed; regenerate it with --write-verification-metadata")
+
+
 if __name__ == "__main__":
     unittest.main()

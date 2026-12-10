@@ -7,6 +7,8 @@ package com.fairuniversal.offlineotp.ui.portable
  * so `:ui-foundation` forms enforce the exact same length caps without importing JVM `:core`.
  */
 object PortableInputBounds {
+    /** The floor `:core` enforces via `AUTH_MIN_PASSWORD_LENGTH` and the iPhone restates; all three must move together. */
+    const val MIN_PASSWORD_CHARS: Int = 8
     const val MAX_TEXT_CHARS: Int = 1024
     const val MAX_URI_CHARS: Int = 16384
     const val MAX_TAG_CHARS: Int = 128

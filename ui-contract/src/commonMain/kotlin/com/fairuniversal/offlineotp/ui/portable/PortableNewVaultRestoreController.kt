@@ -21,6 +21,8 @@ object PortableNewVaultRestoreInput {
         format !in setOf("auto", "vault-copy", "andotp") -> strings.backupFormatUnsupported
         backupPassword.length > PortableInputBounds.MAX_TEXT_CHARS || backupPassword.isEmpty() ->
             strings.backupPasswordInvalid
+        com.fairuniversal.offlineotp.domain.UnicodeSurrogates.hasUnpairedSurrogates(newPassword) ->
+            strings.passwordBrokenCharacter
         newPassword.length !in PortableRekeyInput.MIN_PASSWORD_CHARS..PortableRekeyInput.MAX_PASSWORD_CHARS ->
             strings.newVaultPasswordRange(PortableRekeyInput.MIN_PASSWORD_CHARS.toLong(),
                 PortableRekeyInput.MAX_PASSWORD_CHARS.toLong())

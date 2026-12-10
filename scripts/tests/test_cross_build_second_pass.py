@@ -152,7 +152,7 @@ class InputPolicyMirrorTest(unittest.TestCase):
         self.assertEqual(1024, swift["maxVaultPasswordChars"])
         self.assertIn("const val AUTH_MIN_PASSWORD_LENGTH = 8",
                       read(ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/Constants.kt"))
-        self.assertIn("const val MIN_PASSWORD_CHARS = 6",
+        self.assertIn("const val MIN_PASSWORD_CHARS = 8",
                       read(ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableRekeyInput.kt"))
 
     def test_the_per_kind_secret_limits_match_kotlin(self):
