@@ -217,7 +217,11 @@ class SharedUiFeedbackTest(unittest.TestCase):
         self.assertIn("fun SharedVaultToolsScreen(", screen)
         host = (ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt").read_text()
         page_host = host.split("class VaultPageComposeView(", 1)[1]
-        self.assertIn("SharedVaultToolsScreen(", page_host)
+        # The host mounts the shared page content — the same composable the desktop draws in its
+        # window — and the shared layer owns the frame and its Back row; the host supplies only the
+        # on-back handler and the locale.
+        self.assertIn("VaultSecondaryPageContent(", page_host)
+        self.assertIn("onBack = { navigateBack() },", page_host)
         self.assertIn("if (closed || busy", page_host)
         # One adapter serves both pages: the two near-identical Android views are one class, which
         # is also what keeps the shared page the only thing either activity mounts.
