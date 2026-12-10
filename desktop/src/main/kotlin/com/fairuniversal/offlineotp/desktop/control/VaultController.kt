@@ -337,12 +337,12 @@ class VaultController(private val vault: PasswordVault) {
                 vault.preferences.getString(com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_TAP_DOUBLE, "")
             )
             settings.putAll(mapOf(
-                com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_CARD_LAYOUT to (selection.layout.name).toString(),
+                com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_CARD_LAYOUT to selection.layout.name,
                 com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_HIDE_ISSUER to (selection.hideIssuer).toString(),
                 com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_SHOW_PREV_TOKEN to (selection.showPreviousToken).toString(),
                 com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_SPLIT_GROUP_SIZE to (selection.tokenGroupSize?.toString() ?: "").toString(),
                 com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_SHOW_INDIVIDUAL_TIMEOUTS to (selection.showIndividualCountdowns).toString(),
-                com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_LABEL_DISPLAY to (selection.labelDisplay.name).toString(),
+                com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_LABEL_DISPLAY to selection.labelDisplay.name,
                 com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_SHOW_THUMBNAILS to (selection.showThumbnails).toString(),
                 com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_LABEL_SIZE_SP to (selection.labelSizeSp).toString(),
                 com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_HIGHLIGHT_TOKEN to (selection.highlightExpiringTokens).toString(),
@@ -672,4 +672,5 @@ class VaultController(private val vault: PasswordVault) {
         VaultWriteError.INVALID_INPUT -> Failure.INVALID_INPUT
         VaultWriteError.CANCELED -> Failure.INVALID_INPUT
     }
+}
 }
