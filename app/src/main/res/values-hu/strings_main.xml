@@ -2,6 +2,7 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <!-- Buttons -->
     <string name="button_cancel">Mégse</string>
+    <string name="button_ok">OK</string>
     <string name="button_scan_qr">QR-kód beolvasása</string>
     <string name="button_save">Mentés</string>
     <string name="button_new_tag">Új címke</string>

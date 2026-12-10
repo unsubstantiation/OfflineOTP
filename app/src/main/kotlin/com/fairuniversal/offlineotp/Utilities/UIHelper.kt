@@ -22,29 +22,12 @@
 
 package com.fairuniversal.offlineotp.Utilities
 
-import android.app.AlertDialog
 import android.content.Context
 import android.view.View
 import android.view.inputmethod.InputMethodManager
 
 /** Small helpers for generic dialogs and the soft keyboard. */
 object UIHelper {
-    @JvmStatic
-    fun showGenericDialog(context: Context, titleId: Int, messageId: Int) {
-        showGenericDialog(context, titleId, messageId, null)
-    }
-
-    /** Shows a message dialog, running [onOk] when it is confirmed. */
-    @JvmStatic
-    fun showGenericDialog(context: Context, titleId: Int, messageId: Int, onOk: Runnable?) {
-        AlertDialog.Builder(context)
-                .setTitle(titleId)
-                .setMessage(messageId)
-                .setPositiveButton(android.R.string.ok) { _, _ -> onOk?.run() }
-                .create()
-                .show()
-    }
-
     @JvmStatic
     fun showKeyboard(context: Context, view: View?) {
         showKeyboard(context, view, false)

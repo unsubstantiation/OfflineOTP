@@ -63,6 +63,15 @@ data class VaultSettingsStrings(
     val prefsExport: String = "Export preferences…",
     val prefsImport: String = "Import preferences…",
     val about: String = "About OfflineOTP",
+    val appearance: String = "Appearance",
+    val appearanceDetail: (String) -> String = { raw ->
+        when (raw.trim().lowercase()) {
+            "light" -> "Currently Light"
+            "dark" -> "Currently Dark"
+            "black" -> "Currently Black"
+            else -> "Currently Follow system"
+        }
+    },
 
     val backupsTitle: String = "Backups and links",
     val backupsDescription: String = "Export, restore and transfer the accounts in this vault.",

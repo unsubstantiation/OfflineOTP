@@ -154,9 +154,11 @@ class IosTagChipsShowCountsTest(unittest.TestCase):
         self.assertIn("counts[key] = (counts[key] ?: 0) + 1", policy)
 
     def test_the_decoration_matches_the_other_clients(self):
-        adapter = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/View/TagsAdapter.kt")\
+        # The native CheckedTextView row is retired; the counts decoration lives in the shared
+        # tags dialog now, which draws it for every Compose client.
+        dialog = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/TagsDialog.kt")\
             .read_text(encoding="utf-8")
-        self.assertIn('checkedTextView.setText(if (count != null) "$tag ($count)" else tag)', adapter)
+        self.assertIn('val label = if (count != null) "$tag ($count)" else tag', dialog)
 
 
 class AndroidBiometricWordingIsTranslatableTest(unittest.TestCase):

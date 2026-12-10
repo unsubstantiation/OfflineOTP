@@ -71,7 +71,11 @@ class UnlockStringsTest(unittest.TestCase):
         adapter = ADAPTER.read_text(encoding="utf-8")
         self.assertIn("UnlockStrings(strings.appTitle, strings.passwordLabel, strings.unlockAction, "
                       "strings.unlocking)", adapter)
-        self.assertIn("strings = VaultStrings.English", DESKTOP.read_text(encoding="utf-8"))
+        # The desktop no longer passes `VaultStrings.English` literally: the unlock frame gets
+        # `DesktopStrings.vault`, which is `VaultStrings.English.copy(...)` — same field order,
+        # one field reworded from the OS-language catalogue. The adapter's positional
+        # construction above is what catches a renumber, and it is unchanged.
+        self.assertIn("strings = DesktopStrings.vault", DESKTOP.read_text(encoding="utf-8"))
 
     def test_the_ios_host_still_supplies_its_own_label(self):
         self.assertIn('quickUnlockLabel = quickUnlockLabel ?: ""', IOS.read_text(encoding="utf-8"))

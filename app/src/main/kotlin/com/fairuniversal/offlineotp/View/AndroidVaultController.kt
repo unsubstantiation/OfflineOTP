@@ -8,13 +8,10 @@ import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
-import android.view.MenuInflater
-import android.view.View
 import android.widget.Filter
 import android.widget.Filterable
 import android.widget.Toast
 
-import androidx.appcompat.widget.PopupMenu
 
 import com.google.zxing.BarcodeFormat
 import com.journeyapps.barcodescanner.BarcodeEncoder
@@ -225,7 +222,6 @@ class AndroidVaultController(
     private var activePasswordDialog: ComposeDialogHost? = null
     private var activeEmailDialog: ComposeDialogHost? = null
     private var activeTagsDialog: ComposeDialogHost? = null
-    private var activePopupMenu: PopupMenu? = null
 
     private var composeEditorView: com.fairuniversal.offlineotp.ui.vault.VaultComposeView? = null
     private var composeEditTarget: EntryActionTarget? = null
@@ -431,7 +427,7 @@ class AndroidVaultController(
             activity = activity,
             title = title,
             body = text,
-            confirmLabel = context.getString(android.R.string.ok),
+            confirmLabel = context.getString(R.string.button_ok),
             onDismiss = {
                 pending.host?.dismiss()
                 if (activePasswordDialog === pending.host) activePasswordDialog = null
@@ -455,7 +451,7 @@ class AndroidVaultController(
             activity = activity,
             title = context.getString(R.string.password_details),
             body = text,
-            confirmLabel = context.getString(android.R.string.ok),
+            confirmLabel = context.getString(R.string.button_ok),
             onDismiss = {
                 pending.host?.dismiss()
                 if (activePasswordDialog === pending.host) activePasswordDialog = null
@@ -472,7 +468,7 @@ class AndroidVaultController(
         val tagState = HashMap<String, Boolean?>()
         for (tag in getTags()) tagState[tag] = false
         for (tag in entry.getTags()) tagState[tag] = true
-        val tagsAdapter = TagsAdapter(context, tagState)
+        val tagsAdapter = TagsAdapter(tagState)
         val liveCounts = getTagCounts()
         tagsAdapter.setTagCounts(liveCounts)
         val saveTags = Callable<Any?> {
@@ -503,8 +499,8 @@ class AndroidVaultController(
                 title = context.getString(R.string.label_tags),
                 newTagLabel = context.getString(R.string.button_new_tag),
                 addTagLabel = context.getString(R.string.button_new_tag),
-                confirmLabel = context.getString(android.R.string.ok),
-                dismissLabel = context.getString(android.R.string.cancel),
+                confirmLabel = context.getString(R.string.button_ok),
+                dismissLabel = context.getString(R.string.button_cancel),
                 initialStates = initialStates,
                 tagCounts = liveCounts,
                 onTagCreated = { created ->
@@ -866,15 +862,15 @@ class AndroidVaultController(
                 detailLabel = VaultCards::detailLabel
             )
             val targets = shown.associate { it.getListId() to EntryActionTarget(it, generation) }
-            return AndroidVaultFrame(state) { id, command, anchor ->
+            return AndroidVaultFrame(state) { id, command ->
                 val target = targets[id]
-                if (target == null) false else dispatchFrameCommand(target, generation, command, anchor)
+                if (target == null) false else dispatchFrameCommand(target, generation, command)
             }
         }
     }
 
     private fun dispatchFrameCommand(
-        target: EntryActionTarget, generation: Long, command: AndroidCardCommand, anchor: View?
+        target: EntryActionTarget, generation: Long, command: AndroidCardCommand
     ): Boolean {
         synchronized(VaultSession.MutationLock) {
             if (!VaultSession.isCurrent(generation) || encryptionKey == null || VaultSession.getKey() !== encryptionKey)
@@ -929,10 +925,6 @@ class AndroidVaultController(
                 AndroidCardCommand.DELETE -> {
                     if (!composeRevealed(entry)) return false
                     removeItem(position, requireRevealed = true)
-                }
-                AndroidCardCommand.MENU -> {
-                    if (anchor == null) return false
-                    showPopupMenu(anchor, position)
                 }
                 AndroidCardCommand.EMAIL_DETAILS -> {
                     if (!openEmailDetailsDialog(target, entry)) return false
@@ -1206,8 +1198,6 @@ class AndroidVaultController(
         activeEmailDialog = null
         activeTagsDialog?.dismiss()
         activeTagsDialog = null
-        activePopupMenu?.dismiss()
-        activePopupMenu = null
     }
 
     /** Clears secrets held by adapters/views and invalidates outstanding filters/timers. */
@@ -1388,10 +1378,6 @@ class AndroidVaultController(
             }
         }
 
-        override fun onMenuButtonClicked(parentView: View, position: Int) {
-            showPopupMenu(parentView, position)
-        }
-
         override fun onCopyButtonClicked(text: String, position: Int) {
             if (!establishPinIfNeeded(position)) {
                 copyHandler(position, text, settings.isMinimizeAppOnCopyEnabled())
@@ -1569,7 +1555,7 @@ class AndroidVaultController(
             val view = EntryCopyComposeView(
                 activity = activity,
                 title = context.getString(R.string.choose_ssh_key_to_copy),
-                cancelLabel = context.getString(android.R.string.cancel),
+                cancelLabel = context.getString(R.string.button_cancel),
                 fields = labels,
                 onSelect = { index ->
                     pending.host?.dismiss()
@@ -1636,7 +1622,7 @@ class AndroidVaultController(
             val view = EntryCopyComposeView(
                 activity = activity,
                 title = operations.choosePasswordToCopy,
-                cancelLabel = context.getString(android.R.string.cancel),
+                cancelLabel = context.getString(R.string.button_cancel),
                 fields = currentChoices.map { it.first },
                 onSelect = { index ->
                     pending.host?.dismiss()
@@ -1687,7 +1673,7 @@ class AndroidVaultController(
             val view = EntryCopyComposeView(
                 activity = activity,
                 title = operations.chooseFieldToCopy,
-                cancelLabel = context.getString(android.R.string.cancel),
+                cancelLabel = context.getString(R.string.button_cancel),
                 fields = labels,
                 onSelect = { index ->
                     pending.host?.dismiss()
@@ -1742,7 +1728,7 @@ class AndroidVaultController(
             val view = EntryCopyComposeView(
                 activity = activity,
                 title = operations.chooseFieldToCopy,
-                cancelLabel = context.getString(android.R.string.cancel),
+                cancelLabel = context.getString(R.string.button_cancel),
                 fields = labels,
                 onSelect = { index ->
                     pending.host?.dismiss()
@@ -2018,7 +2004,7 @@ class AndroidVaultController(
                 activity = activity,
                 title = context.getString(R.string.dialog_title_qr_code),
                 bitmap = bitmap,
-                confirmLabel = context.getString(android.R.string.ok),
+                confirmLabel = context.getString(R.string.button_ok),
                 onDismiss = closeHost
             )
             activeQrDialog = host
@@ -2026,114 +2012,6 @@ class AndroidVaultController(
         } else {
             Toast.makeText(context, R.string.toast_qr_unsupported, Toast.LENGTH_LONG).show()
         }
-    }
-
-    /** Shows the per-entry context menu. */
-    private fun showPopupMenu(view: View, pos: Int) {
-        if (!validDisplayedPosition(pos)) return
-        val popupEntry = presentation.get(pos)
-        val popupGeneration = VaultSession.generation()
-        val popupTarget = EntryActionTarget(popupEntry, popupGeneration)
-        // The card layouts that defined `menuButton` are retired, so the anchor is always the view the
-        // caller hands in; keeping the lookup would leave a dangling resource id behind.
-        val popup = PopupMenu(view.context, view)
-        val inflate: MenuInflater = popup.getMenuInflater()
-        inflate.inflate(R.menu.menu_popup, popup.getMenu())
-
-        if (!popupEntry.hasOtpUri()) {
-            popup.getMenu().findItem(R.id.menu_popup_show_qr_code)?.setVisible(false)
-            popup.getMenu().findItem(R.id.menu_send_keystrokes)?.setVisible(false)
-        }
-        if (popupEntry.isPassword() || popupEntry.isPasswordArchive())
-            popup.getMenu().findItem(R.id.menu_popup_edit)?.setVisible(false)
-        if (popupEntry.isPassword())
-            popup.getMenu().findItem(R.id.menu_popup_password_details)?.setVisible(true)
-        if (com.fairuniversal.offlineotp.ui.vault.PasswordEntryInput.supportsAny(popupEntry)) {
-            popup.getMenu().findItem(R.id.menu_popup_edit_password)?.setVisible(true)
-        }
-        if (popupEntry.isEmail())
-            popup.getMenu().findItem(R.id.menu_popup_email_details)?.setVisible(true)
-        if (!composeRevealed(popupEntry)) {
-            popup.getMenu().findItem(R.id.menu_popup_edit)?.setVisible(false)
-            popup.getMenu().findItem(R.id.menu_popup_edit_password)?.setVisible(false)
-            popup.getMenu().findItem(R.id.menu_popup_show_qr_code)?.setVisible(false)
-            popup.getMenu().findItem(R.id.menu_popup_password_details)?.setVisible(false)
-            popup.getMenu().findItem(R.id.menu_popup_email_details)?.setVisible(false)
-        }
-        if (popupEntry.getType() == Entry.OTPType.MOTP) {
-            // Look up the mOTP PIN item by ID rather than menu position.
-            popup.getMenu().findItem(R.id.menu_popup_establishPin)?.setVisible(true)
-        }
-
-        popup.setOnMenuItemClickListener(PopupMenu.OnMenuItemClickListener { item ->
-            if (!VaultSession.isCurrent(popupGeneration) ||
-                    encryptionKey == null || !popupEntry.areDetailsVisible() ||
-                    VaultSession.getKey() !== encryptionKey) {
-                return@OnMenuItemClickListener false
-            }
-            val id = item.getItemId()
-
-            if (id == R.id.menu_popup_email_details) {
-                withTarget(popupTarget, Consumer { actual ->
-                    openEmailDetailsDialog(popupTarget, actual)
-                })
-                true
-            } else if (id == R.id.menu_popup_password_details) {
-                withTarget(popupTarget, Consumer { actual ->
-                    openPasswordDetailsDialog(actual)
-                })
-                true
-            } else if (id == R.id.menu_popup_edit_password) {
-                withTarget(popupTarget, Consumer { actual ->
-                    openPasswordEditor(popupTarget, actual)
-                })
-                true
-            } else if (id == R.id.menu_popup_edit) {
-                withTarget(popupTarget, Consumer { actual ->
-                    if (actual.isEmail()) { openEmailEditor(popupTarget, actual); return@Consumer }
-                    if (com.fairuniversal.offlineotp.ui.vault.PasswordEntryInput.supportsAny(actual)) {
-                        openPasswordEditor(popupTarget, actual)
-                        return@Consumer
-                    }
-                    if (actual.isNote() || actual.isSshKey() || actual.getType() in com.fairuniversal.offlineotp.ui.vault.ManualEntryInput.otpTypes) {
-                        openSharedEditor(popupTarget, actual)
-                    }
-                })
-                true
-            } else if (id == R.id.menu_popup_tags) {
-                withTarget(popupTarget, Consumer { actual ->
-                    openTagsDialog(popupTarget, actual)
-                })
-                true
-            } else if (id == R.id.menu_popup_changeImage) {
-                changeThumbnail(presentation.indexOf(popupEntry))
-                true
-            } else if (id == R.id.menu_popup_establishPin) {
-                // pos is the row at menu-open time. A hide timeout can resort the list before the
-                // click, so resolve the entry again instead of opening the PIN dialog for whoever
-                // now occupies that row.
-                val currentPos = presentation.indexOf(popupEntry)
-                if (currentPos >= 0) establishPIN(currentPos)
-                true
-            } else if (id == R.id.menu_popup_remove) {
-                removeItem(presentation.indexOf(popupEntry))
-                true
-            } else if (id == R.id.menu_popup_show_qr_code) {
-                if (composeRevealed(popupEntry)) showQRCode(presentation.indexOf(popupEntry))
-                true
-            } else if (id == R.id.menu_send_keystrokes) {
-                val currentPos = presentation.indexOf(popupEntry)
-                if (!establishPinIfNeeded(currentPos)) {
-                    sendKeystrokes(currentPos)
-                }
-                true
-            } else {
-                false
-            }
-        })
-        activePopupMenu?.dismiss()
-        activePopupMenu = popup
-        popup.show()
     }
 
     /** Changes the sort order of the displayed entries. */

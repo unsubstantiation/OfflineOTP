@@ -7,6 +7,7 @@
 
     <!-- Buttons -->
     <string name="button_cancel">Cancel</string>
+    <string name="button_ok">OK</string>
     <string name="hint_secure_note">Secure note (1–200 characters); use Label as the title</string>
     <string name="label_ssh_public">Public key</string>
     <string name="hint_ssh_public">Public key (optional)</string>
@@ -169,7 +170,6 @@
     <string name="tab_passwords">Passwords</string>
     <string name="tab_email">Email</string>
     <string name="email_add_title">Add email account</string>
-    <string name="email_show_details">View connection details</string>
     <string name="email_export_warning">This FairEmail-compatible backup is not password protected and contains account passwords. Store it somewhere secure.</string>
     <string name="email_import">Import FairEmail backup</string>
     <string name="email_export">Export FairEmail backup</string>
@@ -182,7 +182,6 @@
     <string name="password_import_failed">Import failed. Check the CSV format, vault capacity and 4 MiB file limit. Nothing was imported.</string>
     <string name="password_import_success">Password import complete. Identical entries were skipped.</string>
     <string name="password_details">View password details…</string>
-    <string name="password_edit">Edit password…</string>
     <string name="password_export_csv">Export as %1$s CSV…</string>
     <string name="password_export_csv_warning">This writes the stored passwords as a plaintext CSV in %1$s\'s format. Anyone with access to the file can read the passwords. Continue?</string>
     <string name="password_export_csv_success">Passwords exported. Protect or delete the plaintext copy securely.</string>

@@ -61,6 +61,8 @@ class VaultActions(
     val onViewEmailDetails: ((VaultCardState) -> Unit)? = null,
     val onConfigureLayout: (() -> Unit)? = null,
     val onConfigureSearchFields: (() -> Unit)? = null,
+    /** Open the appearance switch. Null hides the row: the phone draws its own appearance rows. */
+    val onConfigureAppearance: (() -> Unit)? = null,
     /** Flip the stored "hide issuer" preference. Null hides the row on a host that cannot persist it. */
     val onToggleHideIssuer: (() -> Unit)? = null,
     val onImportLinScp: (() -> Unit)? = null,
@@ -110,6 +112,7 @@ class VaultActions(
         onImportLinScp = onImportLinScp?.let { action -> { if (isActive()) action() } },
         onConfigureLayout = onConfigureLayout?.let { action -> { if (isActive()) action() } },
         onConfigureSearchFields = onConfigureSearchFields?.let { action -> { if (isActive()) action() } },
+        onConfigureAppearance = onConfigureAppearance?.let { action -> { if (isActive()) action() } },
         onToggleHideIssuer = onToggleHideIssuer?.let { action -> { if (isActive()) action() } },
         onViewEmailDetails = onViewEmailDetails?.let { action -> { if (isActive()) action(it) } },
         onImportEmail = onImportEmail?.let { action -> { if (isActive()) action() } },

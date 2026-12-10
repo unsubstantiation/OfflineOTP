@@ -28,6 +28,15 @@ class VaultPreferenceSurfaces {
         })))
     }
 
+    /** The appearance pair is validated whole; anything outside the vocabulary is refused. */
+    fun appearanceChanges(draft: Map<String, String>): Map<String, String>? {
+        val theme = (draft["theme"] ?: "system").trim().lowercase()
+        if (theme !in setOf("system", "light", "dark", "black")) return null
+        val blackAuto = draft["blackInAuto"] ?: "false"
+        if (blackAuto !in setOf("true", "false")) return null
+        return mapOf("theme" to theme, "blackInAuto" to blackAuto)
+    }
+
     /** Partial updates are allowed; unknown fields cannot cross the settings capability boundary. */
     fun cardChanges(draft: Map<String, String>): Map<String, String>? {
         val changes = draft.filterKeys { field -> CARD_FIELDS.any { it == field } }
@@ -58,6 +67,27 @@ class VaultPreferenceSurfaces {
                 PortableRow("relockOnBackground", text.relock, value = relock,
                     kind = PortableRow.KIND_TOGGLE, checked = relock == "true")
             ))))
+    }
+
+    /**
+     * The shared appearance switch: the portable `ui_theme` vocabulary (`system`, `light`, `dark`,
+     * `black`) and the sibling black-in-auto flag, carried on two info rows the dialog reads. The
+     * dialog itself draws the options; the rows exist so the values round-trip through the same
+     * draft every other dialog edits. [current] anything unrecognized keeps the safe default,
+     * follow the OS.
+     */
+    fun appearance(current: String, blackAuto: Boolean): PortableSurfaceState {
+        val text = strings
+        val theme = when (current.trim().lowercase()) {
+            "light", "dark", "black" -> current.trim().lowercase()
+            else -> "system"
+        }
+        return PortableSurfaceState("appearance", text.appearanceTitle, listOf(
+            PortableSection("", listOf(
+                PortableRow("theme", text.appearanceTitle, value = theme, kind = PortableRow.KIND_INFO),
+                PortableRow("blackInAuto", text.appearanceTitle, value = if (blackAuto) "true" else "false",
+                    kind = PortableRow.KIND_INFO)))),
+            confirmLabel = text.done, dismissLabel = text.close, showConfirm = false)
     }
 
     fun about(version: String, build: String?): PortableSurfaceState {

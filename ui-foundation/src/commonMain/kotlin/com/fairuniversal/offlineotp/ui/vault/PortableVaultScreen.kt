@@ -50,10 +50,7 @@ fun PortableVaultScreen(
             hasSort = state.sortOptions.isNotEmpty(),
             hideGlobalTimeout = state.hideGlobalTimeout,
             hasEntries = state.cards.isNotEmpty(),
-            globalProgress = state.globalProgress,
-            // The iPhone keeps its countdown and its app bar while its controls are hidden.
-            progressFollowsControls = false,
-            topBarFollowsControls = false
+            globalProgress = state.globalProgress
         ),
         toast = state.toast,
         onDismissToast = onDismissToast,

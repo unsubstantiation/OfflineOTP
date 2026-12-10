@@ -90,9 +90,13 @@ class ScreenshotAndCardRefreshTest(unittest.TestCase):
 
     def test_pin_menu_uses_the_entry_not_the_stale_row(self):
         text = read("View/AndroidVaultController.kt")
-        menu = text.split("menu_popup_establishPin", 1)[1].split("menu_popup_remove", 1)[0]
-        self.assertIn("presentation.indexOf(popupEntry)", menu)
-        self.assertNotIn("establishPIN(pos)", menu)
+        # The retired popup menu was replaced by AndroidCardCommand.ENTER_PIN riding the frame's
+        # generation-checked target; the PIN arm must resolve the live row, never a stale index.
+        pin_arm = text.split("AndroidCardCommand.ENTER_PIN -> {", 1)[1].split("AndroidCardCommand.DELETE", 1)[0]
+        self.assertIn("establishPIN(position)", pin_arm)
+        self.assertNotIn("establishPIN(pos)", pin_arm)
+        dispatch = text.split("private fun dispatchFrameCommand(", 1)[1]
+        self.assertIn("presentation.indexOf(entry)", dispatch)
         strokes = text.split("private fun sendKeystrokes", 1)[1].split("private fun showQRCode", 1)[0]
         self.assertIn("toast_no_keystroke_receiver", strokes)
         self.assertIn("updateLastUsedAndFrequency(pos, getRealIndex(pos))", strokes)

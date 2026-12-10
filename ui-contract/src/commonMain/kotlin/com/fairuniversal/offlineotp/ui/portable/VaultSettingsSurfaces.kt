@@ -12,7 +12,9 @@ class VaultSettingsSnapshot(
     val entryCount: Int,
     val folderPath: String,
     val hardwareUnlockAvailable: Boolean,
-    val message: String
+    val message: String,
+    /** The stored portable `ui_theme` (`system`, `light`, `dark`, `black`), for the appearance row's detail. */
+    val themeMode: String = "system"
 )
 
 /** Shared menu definitions and capability projection, not a platform menu adapter. */
@@ -51,7 +53,8 @@ class VaultSettingsSurfaces {
                 PortableRow("hardwareEnroll", text.hardwareEnroll),
                 PortableRow("hardwareRemove", text.hardwareRemove, enabled = state.hardwareUnlockAvailable))),
             PortableSection(text.preferencesSection, listOf(
-                PortableRow("prefsExport", text.prefsExport), PortableRow("prefsImport", text.prefsImport))),
+                PortableRow("prefsExport", text.prefsExport), PortableRow("prefsImport", text.prefsImport),
+                PortableRow("appearance", text.appearance, detail = text.appearanceDetail(state.themeMode)))),
             PortableSection(text.aboutSection, listOf(PortableRow("about", text.about)))
         ), confirmLabel = text.done, dismissLabel = text.close, showConfirm = false, message = state.message)
     }

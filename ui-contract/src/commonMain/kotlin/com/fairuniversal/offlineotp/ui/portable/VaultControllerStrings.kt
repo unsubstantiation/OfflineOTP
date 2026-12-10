@@ -65,6 +65,8 @@ data class VaultControllerStrings(
     // Card display and preferences
     val cardDisplayInvalid: String = "Choose valid card display settings.",
     val cardDisplaySaveFailed: String = "The card display settings could not be saved. No changes were applied.",
+    val appearanceInvalid: String = "Choose one of the appearance options.",
+    val appearanceSaveFailed: String = "The appearance could not be saved.",
     val preferencesUnreadable: String = "That file is not an OfflineOTP preferences file this version can read.",
     val preferencesExportFailed: String = "The preferences could not be exported.",
     val preferencesImportFailed: String = "The preferences could not be saved. No settings were imported. Check available storage and try again.",
@@ -177,6 +179,8 @@ data class VaultControllerStrings(
     val entrySaveFailed: String = "The entry could not be saved.",
     val entrySaved: String = "Entry saved.",
     val copyNotSaved: String = "Nothing was copied: the vault could not be saved.",
+    /** Shown after a successful copy; the phone renders the same sentence as its `toast_copied_to_clipboard`. */
+    val copiedToClipboard: String = "Copied to clipboard",
 
     // Email editor
     val emailEditorStale: String = "The email entry or session changed. Close and reopen the editor.",

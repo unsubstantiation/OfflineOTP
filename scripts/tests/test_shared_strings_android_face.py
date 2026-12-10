@@ -83,6 +83,11 @@ ANDROID_FACE = {
         NOT_RENDERED,
         "the iPhone's vault page; Android draws the shared vault screen through `VaultComposeView` "
         "with `VaultStrings`"),
+    "AppearanceStrings": (
+        NOT_RENDERED,
+        "the phone's appearance rows write its own theme keys (themeMode/blackAuto/theme) and it "
+        "opens no shared appearance dialog — the desktop renders it through `DesktopStrings`; "
+        "migrating the phone onto the portable pair is the recorded open product decision"),
 }
 
 

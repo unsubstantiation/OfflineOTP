@@ -2,6 +2,7 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <!-- Buttons -->
     <string name="button_cancel">إلغاء</string>
+    <string name="button_ok">OK</string>
     <string name="button_scan_qr">مسح رمز الكيو آر</string>
     <string name="button_save">حفظ</string>
     <string name="button_new_tag">علامة جديدة</string>

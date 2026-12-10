@@ -2,7 +2,7 @@
 
 * every ``R.<type>.<name>`` referenced from Kotlin resolves in the app resources (framework
   ``android.R`` and library-provided resources are excluded),
-* every menu id used from code is declared,
+* no menu ids remain after the retired native popup menu,
 * every style's ``parent`` resolves — AAPT reports a missing parent as
   ``resource style/Theme.Intro not found`` and fails resource linking before Kotlin is compiled,
   and a parent is not an ``@style/`` reference, so nothing else here looked at it,
@@ -200,13 +200,15 @@ class ResourceReferenceTest(unittest.TestCase):
                          "a style inherits from a parent that neither this project nor a "
                          "dependency declares")
 
-    def test_menu_ids_used_from_code_exist(self):
+    def test_no_menu_ids_remain(self):
+        # res/menu/ is gone with the retired native popup menu: no R.id.menu_* may linger either.
         declared = collect_resources().get("id", set())
+        self.assertFalse(any(name.startswith("menu_") for name in declared),
+                         "a dead menu id survived in ids.xml or a layout")
         used = set()
         for source in kotlin_files():
             used.update(re.findall(r"R\.id\.(menu_[A-Za-z0-9_]+)", source.read_text(encoding="utf-8")))
-        self.assertTrue(used)
-        self.assertEqual(set(), used - declared, "menu ids used from code are not declared")
+        self.assertEqual(set(), used, "a menu id is still referenced from Kotlin")
 
 
 class TranslationIntegrityTest(unittest.TestCase):

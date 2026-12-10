@@ -184,6 +184,9 @@ public final class VaultStore: ObservableObject {
     public static let untaggedSelectedSettingKey = "ui_untagged_selected"
     public static let usedTokensShownSettingKey = "ui_used_tokens_shown"
     public static let themeSettingKey = "ui_theme"
+    /// "Black when the system is dark", paired with `ui_theme = system` — the sibling the desktop and
+    /// the preferences interchange carry. The iPhone honors it (it draws no control of its own).
+    public static let themeBlackAutoSettingKey = "ui_theme_black_auto"
     static let biometricEnabled = "enabled"
     static let biometricDisabled = "disabled"
 
@@ -209,6 +212,7 @@ public final class VaultStore: ObservableObject {
     @Published public private(set) var tokenGroupSize = 3
     @Published public private(set) var usedTokensDialogShown = false
     @Published public private(set) var theme = "system"
+    @Published public private(set) var themeBlackAuto = false
 
     private let vault: PasswordVault
     private let settings: PropertyListSettings
@@ -321,7 +325,8 @@ public final class VaultStore: ObservableObject {
             settings.string(VaultStore.biometricSettingKey) == VaultStore.biometricEnabled
         self.biometry = biometrics.availability()
         self.theme = VaultStore.storedTheme(settings.string(VaultStore.themeSettingKey))
-        VaultStore.applySharedAppearance(self.theme)
+        self.themeBlackAuto = VaultStore.storedThemeBlackAuto(settings.string(VaultStore.themeBlackAutoSettingKey))
+        VaultStore.applySharedAppearance(self.theme, blackAuto: self.themeBlackAuto)
     }
 
     // MARK: - Unlocking
@@ -666,7 +671,8 @@ public final class VaultStore: ObservableObject {
         usedTokensDialogShown = settings.string(VaultStore.usedTokensShownSettingKey) == "true"
         // A preferences import may have replaced `ui_theme` underneath us; re-apply it.
         theme = VaultStore.storedTheme(settings.string(VaultStore.themeSettingKey))
-        VaultStore.applySharedAppearance(theme)
+        themeBlackAuto = VaultStore.storedThemeBlackAuto(settings.string(VaultStore.themeBlackAutoSettingKey))
+        VaultStore.applySharedAppearance(theme, blackAuto: themeBlackAuto)
         armInactivity()
     }
 
@@ -679,10 +685,16 @@ public final class VaultStore: ObservableObject {
         return candidate
     }
 
+    /// The sibling `ui_theme_black_auto` as a strict boolean; anything else is false.
+    private static func storedThemeBlackAuto(_ raw: String?) -> Bool {
+        raw?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == "true"
+    }
+
     /// Maps the stored value onto the shared Compose theme. Compose for iOS implements
     /// `isSystemInDarkTheme`, so `system` is meaningful here; the holder is common snapshot state,
-    /// so every mounted ForestTheme follows the selection.
-    private static func applySharedAppearance(_ theme: String) {
+    /// so every mounted ForestTheme follows the selection. `blackAuto` is the stored sibling flag
+    /// the shared theme honors for `system` + OS-dark.
+    private static func applySharedAppearance(_ theme: String, blackAuto: Bool) {
         let appearance: ForestAppearance
         switch theme {
         case "light": appearance = .light
@@ -691,6 +703,7 @@ public final class VaultStore: ObservableObject {
         default: appearance = .system
         }
         ForestThemeState.shared.select(appearance: appearance)
+        ForestThemeState.shared.selectBlackInAuto(enabled: blackAuto)
     }
 
     private static func storedCardLayout(_ raw: String?) -> String {
@@ -868,6 +881,23 @@ public final class VaultStore: ObservableObject {
         }
         try PreferencesPort(settings: settings).writeBatch(changes)
         reloadInactivityLock()
+    }
+
+    /// Persists the pair the appearance dialog edited (validated shared-side before this is
+    /// called) through the portable preferences port — one atomic plist merge, the same two keys
+    /// the desktop writes from its appearance dialog — then applies them to the shared Compose
+    /// theme. The flag is stored only for the system-following option, matching the wire meaning.
+    public func saveAppearance(values: [String: String]) throws {
+        guard isUnlocked else { throw VaultCryptoError.invalidParameters }
+        let resolved = VaultStore.storedTheme(values["theme"])
+        let resolvedAuto = resolved == "system" && values["blackInAuto"] == "true"
+        try PreferencesPort(settings: settings).writeBatch([
+            VaultStore.themeSettingKey: .text(resolved),
+            VaultStore.themeBlackAutoSettingKey: .boolean(resolvedAuto)
+        ])
+        self.theme = resolved
+        self.themeBlackAuto = resolvedAuto
+        VaultStore.applySharedAppearance(resolved, blackAuto: resolvedAuto)
     }
 
     /// Persists the Compose vault card density (`DEFAULT`, `COMPACT`, or `FULL`).

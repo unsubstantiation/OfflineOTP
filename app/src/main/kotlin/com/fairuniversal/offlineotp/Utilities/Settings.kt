@@ -551,6 +551,26 @@ open class Settings(private val context: Context) {
         return com.fairuniversal.offlineotp.ui.theme.forestAppearanceFrom(themeName)
     }
 
+    /**
+     * Publishes this configuration onto the shared Compose theme state, before any Compose host
+     * mounts. The follow-the-OS case publishes `System` plus the black-in-auto flag — the same
+     * pair the desktop and the iPhone publish — so the shared `ForestTheme` resolves black-when-
+     * dark and the surfaces repaint when the OS flips; the fixed cases publish the pre-resolved
+     * appearance. [getComposeAppearance] stays the pre-resolved peer for callers that need the
+     * scheme the window is painted with.
+     */
+    open fun selectComposeAppearance() {
+        val themeMode = getString(R.string.settings_key_theme_mode, R.string.settings_default_theme_mode)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && themeMode == "auto") {
+            com.fairuniversal.offlineotp.ui.theme.ForestThemeState.select(com.fairuniversal.offlineotp.ui.theme.ForestAppearance.System)
+            com.fairuniversal.offlineotp.ui.theme.ForestThemeState.selectBlackInAuto(getBoolean(R.string.settings_key_theme_black_auto, false))
+            return
+        }
+        com.fairuniversal.offlineotp.ui.theme.ForestThemeState.selectBlackInAuto(false)
+        val themeName = getString(R.string.settings_key_theme, R.string.settings_default_theme)
+        com.fairuniversal.offlineotp.ui.theme.ForestThemeState.select(com.fairuniversal.offlineotp.ui.theme.forestAppearanceFrom(themeName))
+    }
+
     open fun getLabelSize(): Int {
         return getInt(R.string.settings_key_label_size, R.integer.settings_default_label_size)
     }

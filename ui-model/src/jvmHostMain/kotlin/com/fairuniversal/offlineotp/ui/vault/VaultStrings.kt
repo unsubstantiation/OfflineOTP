@@ -31,6 +31,7 @@ data class VaultStrings(
     val automaticBackup: String = "Automatic encrypted backups…",
     val backupTimestamp: String = "Timestamp backup filenames",
     val settingsAction: String = "Settings",
+    val appearance: String = "Appearance",
     val backupsPage: String = "Backups",
     val aboutApp: String = "About OfflineOTP",
     val emailDetails: String = "Connection details",

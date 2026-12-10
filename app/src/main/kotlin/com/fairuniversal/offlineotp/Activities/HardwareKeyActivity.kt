@@ -269,7 +269,7 @@ class HardwarePageController(
             activity = activity,
             title = activity.getString(R.string.hardware_title),
             message = activity.getString(R.string.hardware_connect),
-            cancelLabel = activity.getString(android.R.string.cancel),
+            cancelLabel = activity.getString(R.string.button_cancel),
             onCancel = { discovery.cancel() }
         )
         dialog?.dismiss()
@@ -395,7 +395,7 @@ class HardwarePageController(
         lateinit var view: DeleteConfirmationComposeView
         view = DeleteConfirmationComposeView(
             activity = activity, title = activity.getString(R.string.hardware_title), message = activity.getString(R.string.hardware_calculate_hotp),
-            confirmLabel = activity.getString(android.R.string.ok), dismissLabel = activity.getString(android.R.string.cancel),
+            confirmLabel = activity.getString(R.string.button_ok), dismissLabel = activity.getString(R.string.button_cancel),
             onConfirm = {
                 val password = owned; owned = null
                 dismissComposeDialog(view)
@@ -463,8 +463,8 @@ class HardwarePageController(
             labels = names,
             transportNotice = activity.getString(R.string.hardware_copy_warning),
             requireTouchLabel = activity.getString(R.string.hardware_require_touch),
-            confirmLabel = activity.getString(android.R.string.ok),
-            dismissLabel = activity.getString(android.R.string.cancel),
+            confirmLabel = activity.getString(R.string.button_ok),
+            dismissLabel = activity.getString(R.string.button_cancel),
             strings = AndroidHardwareCopyStrings.of(activity),
             onConfirm = { index, typedPin, requireTouch ->
                 val selected = candidates.getOrNull(index)
@@ -507,8 +507,8 @@ class HardwarePageController(
             title = activity.getString(R.string.hardware_enroll),
             warningMessage = activity.getString(R.string.hardware_enroll_warning),
             pinLabel = activity.getString(R.string.hardware_password_hint),
-            confirmLabel = activity.getString(android.R.string.ok),
-            dismissLabel = activity.getString(android.R.string.cancel),
+            confirmLabel = activity.getString(R.string.button_ok),
+            dismissLabel = activity.getString(R.string.button_cancel),
             onConfirm = { typedPin ->
                 dismissComposeDialog(view)
                 enroll(typedPin)
@@ -549,8 +549,8 @@ class HardwarePageController(
             activity = activity,
             title = activity.getString(R.string.hardware_remove),
             message = activity.getString(R.string.hardware_remove_confirm),
-            confirmLabel = activity.getString(android.R.string.ok),
-            dismissLabel = activity.getString(android.R.string.cancel),
+            confirmLabel = activity.getString(R.string.button_ok),
+            dismissLabel = activity.getString(R.string.button_cancel),
             onConfirm = {
                 dismissComposeDialog(view)
                 val key = VaultSession.getKey()

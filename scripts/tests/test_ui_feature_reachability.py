@@ -42,9 +42,13 @@ class UiFeatureReachabilityTest(unittest.TestCase):
         provided = set(re.findall(r'\b(on\w+)\s*=', frame)) & secondary
         # The three hardware rows are wired: the bar opens the hardware page on the command it
         # names. `onAutomaticBackup` configures itself in the settings page instead of the bar,
-        # which is a layout decision rather than a missing capability. Pinned as a set, so either
-        # change is noticed.
-        known_android_gaps = {'onAutomaticBackup'}
+        # which is a layout decision rather than a missing capability. `onConfigureAppearance` is
+        # the desktop's row: the shared dialog writes the portable `ui_theme` pair, the phone's
+        # storage is its own (themeMode/blackAuto/theme), so the phone never offers the callback —
+        # the row stays DESKTOP-only in the shared catalogue by recorded decision (see
+        # docs/settings-feature-parity-2026-11-20.md, revision 2026-11-20). Pinned as a set, so
+        # either change is noticed.
+        known_android_gaps = {'onAutomaticBackup', 'onConfigureAppearance'}
         self.assertEqual(known_android_gaps, secondary - provided)
         for row, action in (('onEnrollHardwareUnlock', 'ENROLL'), ('onRemoveHardwareUnlock', 'REMOVE'),
                             ('onHardwareCopy', 'COPY')):

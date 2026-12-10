@@ -110,8 +110,8 @@ class HardwareCopyDialogTest(unittest.TestCase):
     def test_android_still_keeps_its_own_button_words(self):
         """The shared default says "Export seed to connected key"; Android's platform buttons say OK/Cancel."""
         activity = ACTIVITY.read_text(encoding="utf-8")
-        self.assertIn("confirmLabel = activity.getString(android.R.string.ok),", activity)
-        self.assertIn("dismissLabel = activity.getString(android.R.string.cancel),", activity)
+        self.assertIn("confirmLabel = activity.getString(R.string.button_ok),", activity)
+        self.assertIn("dismissLabel = activity.getString(R.string.button_cancel),", activity)
 
 
 if __name__ == "__main__":

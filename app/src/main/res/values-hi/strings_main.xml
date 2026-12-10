@@ -2,6 +2,7 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <!-- Buttons -->
     <string name="button_cancel">रद्द करें</string>
+    <string name="button_ok">OK</string>
     <string name="button_scan_qr">क्यूआर कोड स्कैन करें</string>
     <string name="button_save">सहेजें</string>
     <string name="button_new_tag">नया टैग</string>

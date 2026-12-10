@@ -2,6 +2,7 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <!-- Buttons -->
     <string name="button_cancel">Batal</string>
+    <string name="button_ok">OK</string>
     <string name="button_scan_qr">Pindai Kode QR</string>
     <string name="button_save">Simpan</string>
     <string name="button_new_tag">Tanda baru</string>

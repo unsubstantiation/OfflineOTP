@@ -261,6 +261,18 @@ private fun RenderSharedSurface(
     fun confirm() { onAction("confirm") }
 
     when (dialog.key) {
+        "appearance" -> AppearanceDialog(
+            inputKey = dialogKey,
+            current = rowValue("theme"),
+            blackInAuto = rowValue("blackInAuto") == "true",
+            onSave = { theme, blackAuto ->
+                surfaceActions.change("theme", theme)
+                surfaceActions.change("blackInAuto", if (blackAuto) "true" else "false")
+                confirm()
+            },
+            onDismiss = onDismiss,
+            error = dialog.message.ifEmpty { null }
+        )
         "about" -> AboutDialog(
             version = rowValue("build").ifEmpty { rowValue("info") },
             onDismiss = onDismiss,

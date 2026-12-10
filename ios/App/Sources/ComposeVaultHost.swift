@@ -934,6 +934,9 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             return preferenceSurfaces.passwordImportChoice(previewCount: draft["previewCount"])
         }
         switch key {
+        case "appearance":
+            return preferenceSurfaces.appearance(current: draft["theme"] ?? store.theme,
+                blackInAuto: (draft["blackInAuto"] ?? (store.themeBlackAuto ? "true" : "false")) == "true")
         case "cardLayout":
             return preferenceSurfaces.cardDisplay(current: [
                 "layout": store.cardLayout, "labelDisplay": store.labelDisplay,
@@ -1194,7 +1197,8 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             inactivitySeconds: Int64(store.inactivityLockSeconds), cardLayout: store.cardLayout,
             searchFields: store.searchIncludes.map { $0.rawValue }, hideIssuer: store.hideIssuer,
             entryCount: Int32(store.entries.count), folderPath: store.folderPath,
-            hardwareUnlockAvailable: store.hasHardwareUnlockRecord, message: store.message ?? "")
+            hardwareUnlockAvailable: store.hasHardwareUnlockRecord, message: store.message ?? "",
+            themeMode: store.theme)
     }
 
     /// The entry form is the contract's surface: it owns the rows, their order and the edit/create mode, so
@@ -1303,7 +1307,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
                 "delete", "tagEdit", "pinEdit", "counterEdit",
                 "biometricEnable", "uriImport", "fairEmailImport",
                 "fairEmailExportSelect", "thunderbirdExportSelect", "thunderbirdConfirm",
-                "cardLayout", "searchIncludes", "passwordImportChoice", "thumbnailEdit"].contains(surfaceKey),
+                "cardLayout", "searchIncludes", "passwordImportChoice", "thumbnailEdit", "appearance"].contains(surfaceKey),
                store.generation != epoch {
                 closeSurface()
                 return "The vault session changed. Close and reopen this dialog."
@@ -1473,7 +1477,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             return publishPayloadCompletion(payloadImport.submit(port: self, text: raw, allowAdditional: allowAdditional))
         case "restore":
             return submitRestore()
-        case "cardLayout", "searchIncludes", "usedTokensNotice":
+        case "appearance", "cardLayout", "searchIncludes", "usedTokensNotice":
             return submitPreferences()
         case "passwordImportChoice":
             return submitFileImport()
@@ -1585,6 +1589,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         return completion.message
     }
 
+
     private func submitPreferences() -> String? {
         guard let request = controller.beginPreferences(sessionGeneration: Int64(store.generation),
                 authorized: active && foreground && store.isUnlocked, hasImportData: !pendingImport.isEmpty) else {
@@ -1596,6 +1601,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         let outcome: String
         do {
             switch request.operation {
+            case "appearance": try store.saveAppearance(values: request.values)
             case "cardLayout": try store.saveCardDisplaySettings(request.values)
             case "searchIncludes":
                 store.setSearchIncludes(Set(request.selection.compactMap { SearchInclude(rawValue: $0) }))
@@ -1625,7 +1631,12 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         if completion.clearImport { pendingImport = Data() }
         if completion.offerExport, let exported { onExport(exported, request.exportFilename) }
         if !completion.message.isEmpty, completion.closeSurface { message(completion.message) }
-        if completion.closeSurface { closeSurface(); return nil }
+        if completion.closeSurface {
+            closeSurface()
+            // The dialog was drawn over the settings page; re-emit it so the appearance row reads the new value.
+            if request.operation == "appearance" { openSurface("settings") }
+            return nil
+        }
         return completion.message
     }
 
@@ -2155,7 +2166,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             return nil
         }
         switch command {
-        case "about", "autoLock", "passwordChange", "settings", "backups", "uriImport", "storageLocation", "cardLayout", "searchIncludes":
+        case "about", "autoLock", "passwordChange", "settings", "backups", "uriImport", "storageLocation", "cardLayout", "searchIncludes", "appearance":
             openSurface(command)
             return nil
         case "automaticBackup":
@@ -2225,17 +2236,17 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
                           self.surfaceKey == "hardwareEnroll" else { return }
                     self.hardwareBusy = false
                     if let envelope = envelope {
-                        do { try self.store.installHardwareUnlockEnvelope(envelope); self.hardwareMessage = "Hardware unlock enrolled. Keep your vault password. Lock and test the enrolled key." }
-                        catch { self.hardwareMessage = "Key enrollment completed, but the local record could not be saved. Do not assume hardware unlock is enabled." }
-                    } else { self.hardwareMessage = error ?? "Enrollment failed." }
+                        do { try self.store.installHardwareUnlockEnvelope(envelope); self.hardwareMessage = VaultSentences.shared.hardwareStrings().enrollDone }
+                        catch { self.hardwareMessage = VaultSentences.shared.hardwareStrings().enrollRecordUnsaved }
+                    } else { self.hardwareMessage = error ?? VaultSentences.shared.hardwareStrings().enrollFailed }
                     self.refresh()
                 }
             } catch { return "The vault key is unavailable. Unlock with its password and try again." }
             return nil
         case "hardwareRemoveConfirm":
             guard surfaceKey == "hardwareRemove", surfaceEpoch == store.generation else { return "Reopen this operation." }
-            do { try store.removeHardwareUnlockEnvelope(); hardwareMessage = "Local unlock record removed. Use the vault password." }
-            catch { return "Could not remove the local record. Do not assume hardware unlock was disabled." }
+            do { try store.removeHardwareUnlockEnvelope(); hardwareMessage = VaultSentences.shared.hardwareStrings().removeDone }
+            catch { return VaultSentences.shared.hardwareStrings().removeRecordFailed }
             return nil
         case "hardwareOath":
             hardwareWriter.cancel(); hardwareCopyIndex = nil; hardwareCopyFields = nil; hardwareFido.cancel(); hardwareReader.cancel(); hardwareBusy = false; hardwareAccounts = []; hardwareCode = nil; hardwareCodeExpiry = nil; hardwareMessage = ""
@@ -2286,7 +2297,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             guard surfaceKey == "hardwareOath", !hardwareBusy,
                   let code = hardwareCode, let expires = hardwareCodeExpiry, expires > Date() else { return "Code expired." }
             guard IosClipboard.shared.writeCodeUntil(code: code, expiresAtEpochSeconds: expires.timeIntervalSince1970) else { return "Code expired." }
-            hardwareMessage = "Code copied. Clipboard clears automatically."
+            hardwareMessage = VaultSentences.shared.hardwareStrings().codeCopied
             return nil
         case "hideIssuer":
             let issuerHidden = store.setHideIssuer(!store.hideIssuer)
@@ -2842,7 +2853,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
     private func runHardware(_ transport: HardwareOathReader.Transport, account: HardwareOathReader.Account? = nil, deleteConfirmed: Bool = false, rename: HardwareOathReader.Rename? = nil) -> String? {
         guard active, store.isUnlocked, surfaceKey == "hardwareOath", !hardwareBusy else { return nil }
         let consent = draft["hardwareCounterConsent"] == "true"
-        guard rename != nil || deleteConfirmed || account?.counterBased != true || consent else { return "Allow counter advancement before calculating HOTP." }
+        guard rename != nil || deleteConfirmed || account?.counterBased != true || consent else { return VaultSentences.shared.hardwareStrings().oathConsentRequired }
         let password = draft.removeValue(forKey: "hardwarePassword") ?? ""
         draft.removeValue(forKey: "hardwareDeleteIndex")
         draft.removeValue(forKey: "hardwareDeleteConfirmation")

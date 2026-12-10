@@ -44,14 +44,14 @@ final class HardwareOathReader {
     func cancel() { native.cancel() }
     func start(_ transport: Transport, password: String = "", account: Account? = nil,
                allowCounterAdvance: Bool = false, deleteConfirmed: Bool = false, rename: Rename? = nil, completion: @escaping (Result?, String?) -> Void) {
-        guard password.utf16.count <= InputPolicy.maxTextChars else { completion(nil, "OATH password is too long."); return }
-        guard !deleteConfirmed || account != nil else { completion(nil, "Select an account before deletion."); return }
-        guard rename == nil || (!deleteConfirmed && account != nil) else { completion(nil, "Select one account and one operation."); return }
+        guard password.utf16.count <= InputPolicy.maxTextChars else { completion(nil, VaultSentences.shared.hardwareStrings().oathPasswordTooLong); return }
+        guard !deleteConfirmed || account != nil else { completion(nil, VaultSentences.shared.hardwareStrings().deleteRequiresAccount); return }
+        guard rename == nil || (!deleteConfirmed && account != nil) else { completion(nil, VaultSentences.shared.hardwareStrings().selectOneOperation); return }
         if let rename, account?.permitsRename(issuer: rename.issuer, account: rename.account) != true {
-            completion(nil, "Unsupported account name or noncanonical old hardware ID. Read the key again. No command was sent."); return
+            completion(nil, VaultSentences.shared.hardwareStrings().renameRefused); return
         }
         guard rename != nil || deleteConfirmed || (account.map({ OathOperationPolicy().permitsCalculation(period: Int64($0.period), counterConsent: allowCounterAdvance) }) ?? true) else {
-            completion(nil, "Calculating HOTP advances the key counter. Explicit consent is required."); return
+            completion(nil, VaultSentences.shared.hardwareStrings().oathConsentRequired); return
         }
         native.start(transport, operation: { connection in
             let session = try await OATHSession.makeSession(connection: connection)

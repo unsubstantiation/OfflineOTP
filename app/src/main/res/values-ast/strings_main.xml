@@ -2,6 +2,7 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <!-- Buttons -->
     <string name="button_cancel">Encaboxar</string>
+    <string name="button_ok">OK</string>
     <string name="button_scan_qr">Escaniar códigu QR</string>
     <string name="button_save">Guardar</string>
     <string name="button_new_tag">Etiqueta nueva</string>

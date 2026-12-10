@@ -64,7 +64,7 @@ class GoogleMigrationDeviceTest {
             instrumentation.runOnMainSync {
                 // The retired test-only renderer used to be the handle on this controller. The controller
                 // is the subject here, so the test drives it directly with an inert change callback.
-                val created = AndroidVaultController(context, TagsAdapter(context, hashMapOf()), inertChanges)
+                val created = AndroidVaultController(context, TagsAdapter(hashMapOf()), inertChanges)
                 vault = created
                 created.encryptionKey = key
                 assertTrue(created.loadEntries())

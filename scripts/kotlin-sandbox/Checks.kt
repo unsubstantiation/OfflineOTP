@@ -112,7 +112,6 @@ import com.fairuniversal.offlineotp.Utilities.UIHelper
 import com.fairuniversal.offlineotp.View.TagsAdapter
 import com.fairuniversal.offlineotp.View.ThumbnailSelectionAdapter
 import com.fairuniversal.offlineotp.View.AutoFillable.AutoFillableTextInputEditText
-import com.fairuniversal.offlineotp.Dialogs.TagsDialog
 import com.fairuniversal.offlineotp.Activities.BaseActivity
 import com.fairuniversal.offlineotp.Activities.PanicResponderActivity
 import com.fairuniversal.offlineotp.Activities.SecureCaptureActivity
@@ -131,10 +130,8 @@ import com.fairuniversal.offlineotp.View.EntryCardEvents
 import com.fairuniversal.offlineotp.View.EntryActionDialogs
 import com.fairuniversal.offlineotp.R
 
-import android.app.AlertDialog
 import android.app.NotificationManager
 import android.content.Context
-import android.content.DialogInterface
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -1801,33 +1798,32 @@ fun main() {
 
     check("tag lists preserve sorted names, borrowed state and copied snapshots") {
         val states = hashMapOf<String, Boolean?>("zeta" to false, "Alpha" to true, "alpha" to false)
-        val adapter = TagsAdapter(Context(), states)
+        val adapter = TagsAdapter(states)
         expect(adapter.getTags() == listOf("Alpha", "alpha", "zeta"), { "natural sort" })
         expect(adapter.getActiveTags() == listOf("Alpha"), { "active sort" })
         expect(adapter.getTagState("missing") == false && adapter.getTagState(null) == false, { "unknown tag" })
-        val before = adapter.changeNotifications
         adapter.setTagState("missing", true)
-        expect(!states.containsKey("missing") && adapter.changeNotifications > before, { "unknown toggle" })
+        expect(!states.containsKey("missing"), { "unknown toggle" })
         adapter.setTagState("zeta", true)
         expect(states["zeta"] == true, { "constructor must borrow state map" })
         states["alpha"] = true
         expect(adapter.allTagsActive(), { "external state changes are still visible" })
         adapter.getTagsWithState()["alpha"] = false
         expect(adapter.getTagState("alpha") == true, { "snapshot must be independent" })
-        val row = adapter.getView(0, null, android.view.ViewGroup()) as android.widget.CheckedTextView
-        expect(row.text == "Alpha" && row.isChecked, { "row bind" })
-        val reused = adapter.getView(2, row, android.view.ViewGroup())
-        expect(reused === row && row.text == "zeta" && row.isChecked, { "row reuse" })
+        // The native list is retired: the holder renders nothing, so there is no view binding to check;
+        // the Compose chips and the shared tags dialog read this state directly.
         val replacement = hashMapOf<String, Boolean?>("two" to false, "one" to true)
         adapter.setTags(replacement)
-        expect(adapter.getTags() == listOf("one", "two") && adapter.getCount() == 2, { "replace, not merge" })
-        expect(adapter.getItem(0) == "one" && adapter.getActiveTags() == listOf("one"), { "replacement data" })
+        expect(adapter.getTags() == listOf("one", "two") && adapter.getTags().size == 2, { "replace, not merge" })
+        expect(adapter.getTags()[0] == "one" && adapter.getActiveTags() == listOf("one"), { "replacement data" })
         adapter.setTagState("two", true)
         expect(replacement["two"] == true && adapter.allTagsActive(), { "replacement map must be borrowed" })
+        adapter.setTagCounts(mapOf("one" to 7, "two" to 3))
+        expect(adapter.getTagCounts() == mapOf("one" to 7, "two" to 3), { "per-tag counts round trip" })
     }
 
     check("empty tags remain all-active and boxed null states are not silently unchecked") {
-        val adapter = TagsAdapter(Context(), hashMapOf())
+        val adapter = TagsAdapter(hashMapOf())
         expect(adapter.allTagsActive() && adapter.getActiveTags().isEmpty(), { "empty tags" })
         adapter.setTags(hashMapOf("tag" to true))
         adapter.setTagState("tag", null)
@@ -1907,71 +1903,6 @@ fun main() {
         com.fairuniversal.offlineotp.ui.host.NumericPreferenceComposeView(
             android.app.Activity(), 5, 3, 9, "Number", "Value", "Save", "Cancel", { writes++ }, {})
         expect(writes == 0, { "opening numeric preferences changed saved value" })
-    }
-
-    check("tag dialog wires the picker and the new-tag flow to the adapter") {
-        val context = Context()
-        val states = HashMap<String, Boolean?>()
-        states["Alpha"] = true
-        states["beta"] = false
-        val tagsAdapter = TagsAdapter(context, states)
-        var newTagCalls = 0
-        var selectedCalls = 0
-        val newTagCallable = object : java.util.concurrent.Callable<Any?> {
-            override fun call(): Any? {
-                newTagCalls++
-                return null
-            }
-        }
-        val selectedTagsCallable = object : java.util.concurrent.Callable<Any?> {
-            override fun call(): Any? {
-                selectedCalls++
-                return null
-            }
-        }
-
-        AlertDialog.Builder.created.clear()
-        TagsDialog.show(context, tagsAdapter, newTagCallable, selectedTagsCallable)
-
-        expect(AlertDialog.Builder.created.size == 1, { "the picker must create exactly one dialog" })
-        val selector = AlertDialog.Builder.created[0]
-        expect(selector.shown, { "the picker was not shown" })
-        expect(selector.titleId == R.string.label_tags, { "picker title changed" })
-        val list = (selector.contentView as android.widget.FrameLayout).getChildAt(0) as android.widget.ListView
-        expect(list.adapter === tagsAdapter, { "the picker must show the given adapter" })
-
-        val row = android.widget.CheckedTextView()
-        row.setText("Alpha")
-        row.isChecked = true
-        list.onItemClickListener!!.onItemClick(null, row, 0, 0L)
-        expect(!row.isChecked && tagsAdapter.getTagState("Alpha") == false,
-                { "tapping a row must toggle the tag state" })
-
-        selector.neutralButtonListener!!.onClick(selector, DialogInterface.BUTTON_NEUTRAL)
-        expect(AlertDialog.Builder.created.size == 2, { "the new-tag button must open the second dialog" })
-        val newTagDialog = AlertDialog.Builder.created[1]
-        expect(newTagDialog.shown && newTagDialog.titleId == R.string.button_new_tag, { "new-tag dialog changed" })
-        val tagInput = (newTagDialog.contentView as android.widget.FrameLayout).getChildAt(0) as android.widget.EditText
-        tagInput.setText("fresh")
-        newTagDialog.positiveButtonListener!!.onClick(newTagDialog, DialogInterface.BUTTON_POSITIVE)
-        expect(tagsAdapter.getTagState("fresh") == true, { "a created tag must start active" })
-        expect(newTagCalls == 1, { "the new-tag callable did not run" })
-
-        selector.positiveButtonListener!!.onClick(selector, DialogInterface.BUTTON_POSITIVE)
-        expect(selectedCalls == 1, { "the selection callable did not run" })
-        selector.negativeButtonListener!!.onClick(selector, DialogInterface.BUTTON_NEGATIVE)
-        expect(selector.dismissals == 1, { "cancel must dismiss the picker" })
-
-        // The Java null checks kept both callables optional.
-        TagsDialog.show(context, tagsAdapter, null, null)
-        val bare = AlertDialog.Builder.created[2]
-        bare.neutralButtonListener!!.onClick(bare, DialogInterface.BUTTON_NEUTRAL)
-        val bareInput = (AlertDialog.Builder.created[3].contentView as android.widget.FrameLayout).getChildAt(0) as android.widget.EditText
-        bareInput.setText("more")
-        AlertDialog.Builder.created[3].positiveButtonListener!!
-                .onClick(AlertDialog.Builder.created[3], DialogInterface.BUTTON_POSITIVE)
-        expect(tagsAdapter.getTagState("more") == true, { "the new-tag flow must survive missing callables" })
-        bare.positiveButtonListener!!.onClick(bare, DialogInterface.BUTTON_POSITIVE)
     }
 
     check("the converted vault repository keeps its Java-visible surface and fails closed") {
@@ -3189,21 +3120,11 @@ fun main() {
     }
 
 
-    check("generic dialogs and keyboard helpers keep their wiring") {
+    check("keyboard helpers keep their wiring") {
+        // The generic confirm dialog moved to the shared Compose surfaces; `UIHelper` is the
+        // keyboard only now, and this pins its request/toggle/hide contract.
         val context = FakeUiContext()
         val view = FakeView()
-
-        var okRuns = 0
-        UIHelper.showGenericDialog(context, 11, 13)
-        val plain = AlertDialog.Builder.lastCreated ?: throw AssertionError("no dialog was created")
-        expect(plain.shown, { "dialog was not shown" })
-        plain.positiveButtonListener!!.onClick(plain, DialogInterface.BUTTON_POSITIVE)
-        expect(okRuns == 0, { "a missing handler was invoked" })
-
-        UIHelper.showGenericDialog(context, 11, 13) { okRuns++ }
-        val withOk = AlertDialog.Builder.lastCreated ?: throw AssertionError("no second dialog")
-        withOk.positiveButtonListener!!.onClick(withOk, DialogInterface.BUTTON_POSITIVE)
-        expect(okRuns == 1, { "confirmed action did not run" })
 
         UIHelper.showKeyboard(context, view)
         expect(context.imm.shownViews == listOf<View>(view) && context.imm.toggles == 0,
@@ -3731,6 +3652,7 @@ fun main() {
             "getAllTagsToggle()Z",
             "getAndroidBackupServiceEnabled()Z",
             "getComposeAppearance()Lcom/fairuniversal/offlineotp/ui/theme/ForestAppearance;",
+            "selectComposeAppearance()V",
             "getAuthCredentials()Ljava/lang/String;",
             "getAuthInactivity()Z",
             "getAuthInactivityDelay()I",
@@ -4836,7 +4758,7 @@ fun main() {
     check("import confirmations are dismissed on lock and reject a reopened session") {
         val fixture = SettingsFixture()
         val activity = MainActivity()
-        val adapter = SandboxHarness(fixture.context, TagsAdapter(fixture.context, hashMapOf()))
+        val adapter = SandboxHarness(fixture.context, TagsAdapter(hashMapOf()))
         MainActivity::class.java.getDeclaredField("adapter").apply { isAccessible = true }.set(activity, adapter.controller)
         val activeDialogField = MainActivity::class.java.getDeclaredField("activeImportDialog").apply { isAccessible = true }
         val show = MainActivity::class.java.getDeclaredMethod("showDuplicateIssuerConfirmation",
@@ -4881,7 +4803,7 @@ fun main() {
     check("Google export QR batches reject mixing and wipe confirmations on lock or cancel") {
         val fixture = SettingsFixture()
         val activity = MainActivity()
-        val adapter = SandboxHarness(fixture.context, TagsAdapter(fixture.context, hashMapOf()))
+        val adapter = SandboxHarness(fixture.context, TagsAdapter(hashMapOf()))
         MainActivity::class.java.getDeclaredField("adapter").apply { isAccessible = true }.set(activity, adapter.controller)
         val add = MainActivity::class.java.getDeclaredMethod("addQRCode", String::class.java).apply { isAccessible = true }
         val lockUi = MainActivity::class.java.getDeclaredMethod("onVaultLocked").apply { isAccessible = true }
@@ -4950,7 +4872,7 @@ fun main() {
         val fixture = SettingsFixture(object : SettingsContext() {
             override fun getFilesDir(): File = emptyFiles
         })
-        val adapter = SandboxHarness(fixture.context, TagsAdapter(fixture.context, hashMapOf()))
+        val adapter = SandboxHarness(fixture.context, TagsAdapter(hashMapOf()))
         val list = AndroidVaultController::class.java.getDeclaredField("entries").apply { isAccessible = true }
             .get(adapter.controller) as EntryList
         val existing = Entry("otpauth://totp/alice?secret=JBSWY3DPEHPK3PXP&issuer=Example")
@@ -4987,7 +4909,7 @@ fun main() {
 
     check("the adapter keeps a live search across tag and sort refreshes") {
         val fixture = SettingsFixture()
-        val tags = TagsAdapter(fixture.context, hashMapOf("work" to true, "home" to false))
+        val tags = TagsAdapter(hashMapOf("work" to true, "home" to false))
         val adapter = SandboxHarness(fixture.context, tags)
         val field = AndroidVaultController::class.java.getDeclaredField("entries").apply { isAccessible = true }
         val entries = field.get(adapter.controller) as EntryList
@@ -5105,7 +5027,7 @@ fun main() {
     check("Android LinSCP import shares selection and releases staged secrets on dismissal and lock") {
         val fixture = SettingsFixture()
         val activity = MainActivity()
-        val controller = SandboxHarness(fixture.context, TagsAdapter(fixture.context, hashMapOf())).controller
+        val controller = SandboxHarness(fixture.context, TagsAdapter(hashMapOf())).controller
         val view = com.fairuniversal.offlineotp.ui.vault.VaultComposeView(fixture.context,
             com.fairuniversal.offlineotp.ui.vault.VaultStrings.English, com.fairuniversal.offlineotp.ui.vault.VaultActions())
         MainActivity::class.java.getDeclaredField("adapter").apply { isAccessible = true }.set(activity, controller)
@@ -5152,7 +5074,7 @@ fun main() {
     check("Android LinSCP export uses the shared form and rejects stale or invalid submissions") {
         val fixture = SettingsFixture()
         val activity = MainActivity()
-        val controller = SandboxHarness(fixture.context, TagsAdapter(fixture.context, hashMapOf())).controller
+        val controller = SandboxHarness(fixture.context, TagsAdapter(hashMapOf())).controller
         val source = AndroidVaultController::class.java.getDeclaredField("entries").apply { isAccessible = true }
             .get(controller) as EntryList
         source.addEntry(Entry.passwordFields("alice", "site", listOf("url" to "site", "username" to "alice", "password" to "secret")))
@@ -5212,7 +5134,7 @@ fun main() {
                 if (id == R.id.cardList) container as T else null
         }
         activity.settings = fixture.settings
-        val renderer = SandboxHarness(fixture.context, TagsAdapter(fixture.context, hashMapOf()))
+        val renderer = SandboxHarness(fixture.context, TagsAdapter(hashMapOf()))
         val controller = renderer.controller
         MainActivity::class.java.getDeclaredField("adapter").apply { isAccessible = true }.set(activity, controller)
         val publish = MainActivity::class.java.getDeclaredMethod("publishComposeVault").apply { isAccessible = true }
@@ -5247,7 +5169,7 @@ fun main() {
         val fixture = SettingsFixture()
         fixture.seed(R.string.settings_key_tap_single, "nothing")
         fixture.seed(R.string.settings_key_tap_double, "nothing")
-        val controller = SandboxHarness(fixture.context, TagsAdapter(fixture.context, hashMapOf())).controller
+        val controller = SandboxHarness(fixture.context, TagsAdapter(hashMapOf())).controller
         val source = AndroidVaultController::class.java.getDeclaredField("entries").apply { isAccessible = true }
             .get(controller) as EntryList
         val note = Entry(Entry.OTPType.NOTE, "full note body", "", "note", arrayListOf()).apply { setDetailsVisible(true) }
@@ -5382,7 +5304,7 @@ fun main() {
 
     check("Android Keys and Password Edit share desktop forms and stale callbacks cannot save") {
         val fixture = SettingsFixture()
-        val controller = SandboxHarness(fixture.context, TagsAdapter(fixture.context, hashMapOf())).controller
+        val controller = SandboxHarness(fixture.context, TagsAdapter(hashMapOf())).controller
         val source = AndroidVaultController::class.java.getDeclaredField("entries").apply { isAccessible = true }
             .get(controller) as EntryList
         val password = Entry.passwordFields("alice", "site", listOf("url" to "site", "username" to "alice", "password" to "keep", "notes" to "preserve"))
@@ -5434,7 +5356,7 @@ fun main() {
         })
         fixture.seed(R.string.settings_key_tap_single, "nothing")
         fixture.seed(R.string.settings_key_tap_double, "nothing")
-        val controller = SandboxHarness(fixture.context, TagsAdapter(fixture.context, hashMapOf())).controller
+        val controller = SandboxHarness(fixture.context, TagsAdapter(hashMapOf())).controller
         val source = AndroidVaultController::class.java.getDeclaredField("entries").apply { isAccessible = true }
             .get(controller) as EntryList
         val entry = Entry(Entry.OTPType.TOTP, ENTRY_SEED, 30, 6, "", "test",
@@ -5464,7 +5386,7 @@ fun main() {
             val fixture = SettingsFixture()
             fixture.seed(R.string.settings_key_tap_single, tap)
             fixture.seed(R.string.settings_key_tap_double, "nothing")
-            val adapter = SandboxHarness(fixture.context, TagsAdapter(fixture.context, hashMapOf()))
+            val adapter = SandboxHarness(fixture.context, TagsAdapter(hashMapOf()))
             val controller = adapter.controller
             val source = AndroidVaultController::class.java.getDeclaredField("entries").apply { isAccessible = true }
                 .get(controller) as EntryList
@@ -5503,7 +5425,7 @@ fun main() {
 
     check("Android shared frames preserve projection and reject stale card commands") {
         val fixture = SettingsFixture()
-        val adapter = SandboxHarness(fixture.context, TagsAdapter(fixture.context, hashMapOf()))
+        val adapter = SandboxHarness(fixture.context, TagsAdapter(hashMapOf()))
         val controller = adapter.controller
         val field = AndroidVaultController::class.java.getDeclaredField("entries").apply { isAccessible = true }
         val source = field.get(controller) as EntryList
@@ -5735,53 +5657,25 @@ fun main() {
             { "the mOTP at 95s is wrong: ${motp.getCurrentOTP()}" })
     }
 
-    check("tag rows keep their identity when the display text carries the entry counts") {
-        val context = Context()
-        // Deliberately unsorted input: getItem() must agree with getView() from construction on.
-        val states = hashMapOf<String, Boolean?>("zeta" to true, "Alpha" to false)
-        val adapter = TagsAdapter(context, states)
-        val firstRow = adapter.getView(0, null, android.view.ViewGroup()) as android.widget.CheckedTextView
-        expect(firstRow.text.toString() == "Alpha", { "getView(0) bound ${firstRow.text}" })
-        expect(adapter.getItem(0) == "Alpha" && adapter.getItem(1) == "zeta",
-                { "getItem() does not follow the sorted display order: ${adapter.getItem(0)}, ${adapter.getItem(1)}" })
+    check("the tag state holder keeps one sorted order and toggles only known tags (#994)") {
+        // Deliberately unsorted input: the displayed order is the shared sorted order from construction on.
+        val adapter = TagsAdapter(hashMapOf("zeta" to true, "Alpha" to false))
+        expect(adapter.getTags() == arrayListOf("Alpha", "zeta"),
+                { "getTags() does not follow the sorted display order: ${adapter.getTags()}" })
 
-        // #994 decorates the row text; a click must still toggle the tag itself.
+        // The Compose tags dialog renders the counts decoration itself; the holder carries the raw map.
         adapter.setTagCounts(hashMapOf("Alpha" to 3, "zeta" to 1))
-        AlertDialog.Builder.created.clear()
-        TagsDialog.show(context, adapter, null, null)
-        val selector = AlertDialog.Builder.created[0]
-        val list = (selector.contentView as android.widget.FrameLayout).getChildAt(0) as android.widget.ListView
-        val row = requireNotNull(list.adapter).getView(0, null, android.view.ViewGroup()) as android.widget.CheckedTextView
-        expect(row.text.toString() == "Alpha (3)", { "the decorated row text changed: ${row.text}" })
+        expect(adapter.getTagCounts() == hashMapOf("Alpha" to 3, "zeta" to 1),
+                { "the counts did not round-trip: ${adapter.getTagCounts()}" })
 
-        list.onItemClickListener!!.onItemClick(list, row, 0, 0L)
-        expect(adapter.getTagState("Alpha") == true,
-                { "the counted row did not toggle its tag: ${adapter.getTagState("Alpha")}" })
-        expect(row.isChecked, { "the counted row did not follow the tag state" })
-    }
-
-    check("the new-tag dialog caps the tag length and ignores blank names") {
-        val context = Context()
-        val adapter = TagsAdapter(context, hashMapOf())
-        AlertDialog.Builder.created.clear()
-        TagsDialog.show(context, adapter, null, null)
-        val selector = AlertDialog.Builder.created[0]
-        selector.neutralButtonListener!!.onClick(selector, DialogInterface.BUTTON_NEUTRAL)
-        val newTagDialog = AlertDialog.Builder.created[1]
-        val input = (newTagDialog.contentView as android.widget.FrameLayout).getChildAt(0) as android.widget.EditText
-
-        // The entry model rejects longer tags on the next write, so the dialog must never offer them.
-        val lengthFilter = input.filters.single() as android.text.InputFilter.LengthFilter
-        expect(lengthFilter.getMax() == InputPolicy.MAX_TAG_CHARS,
-                { "the tag input cap is ${lengthFilter.getMax()}" })
-
-        input.setText("   ")
-        newTagDialog.positiveButtonListener!!.onClick(newTagDialog, DialogInterface.BUTTON_POSITIVE)
-        expect(adapter.getTags().isEmpty(), { "a blank tag was added: ${adapter.getTags()}" })
-
-        input.setText("  trimmed  ")
-        newTagDialog.positiveButtonListener!!.onClick(newTagDialog, DialogInterface.BUTTON_POSITIVE)
-        expect(adapter.getTags() == mutableListOf("trimmed"), { "the trimmed tag was not added: ${adapter.getTags()}" })
+        adapter.setTagState("Alpha", true)
+        expect(adapter.getTagState("Alpha") == true, { "a known tag did not toggle" })
+        // A tag the holder never knew stays out of the map: the new-tag flow adds it via setTags.
+        adapter.setTagState("ghost", true)
+        expect(adapter.getTags() == arrayListOf("Alpha", "zeta") && adapter.getTagState("ghost") == false,
+                { "an unknown tag entered the holder: ${adapter.getTags()}" })
+        expect(adapter.setTags(hashMapOf("b" to true, "A" to false)).let { adapter.getTags() } == arrayListOf("A", "b"),
+                { "setTags() did not replace and re-sort: ${adapter.getTags()}" })
     }
 
     check("credential changes reject a too-short or unconfirmed password") {
@@ -5993,42 +5887,6 @@ fun main() {
         expect(posted.bigText?.toString() == "detailed failure body",
                 { "expanded notification lost its body text: ${posted.bigText}" })
     }
-
-    check("cancelling the tag picker rolls back in-place tag edits while OK commits them") {
-        val context = Context()
-        val tagsAdapter = TagsAdapter(context, hashMapOf("Personal" to true, "Work" to false))
-
-        AlertDialog.Builder.created.clear()
-        TagsDialog.show(context, tagsAdapter, null, null)
-        val cancelSelector = AlertDialog.Builder.created[0]
-        val cancelList = (cancelSelector.contentView as FrameLayout).getChildAt(0) as android.widget.ListView
-        val personalRow = android.widget.CheckedTextView().apply {
-            setText("Personal")
-            isChecked = true
-        }
-        cancelList.onItemClickListener!!.onItemClick(cancelList, personalRow, 0, 0L)
-        expect(tagsAdapter.getTagState("Personal") == false, { "row toggle did not stage false" })
-
-        cancelSelector.negativeButtonListener!!.onClick(cancelSelector, DialogInterface.BUTTON_NEGATIVE)
-        expect(tagsAdapter.getTagState("Personal") == true && tagsAdapter.getTagState("Work") == false,
-                { "Cancel left mutated tag states behind: ${tagsAdapter.getTagsWithState()}" })
-
-        // Back/outside cancellation also rolls back uncommitted tag changes.
-        AlertDialog.Builder.created.clear()
-        TagsDialog.show(context, tagsAdapter, null, null)
-        val dismissedSelector = AlertDialog.Builder.created[0]
-        val dismissedList = (dismissedSelector.contentView as FrameLayout).getChildAt(0) as android.widget.ListView
-        val workRow = android.widget.CheckedTextView().apply {
-            setText("Work")
-            isChecked = false
-        }
-        dismissedList.onItemClickListener!!.onItemClick(dismissedList, workRow, 1, 0L)
-        expect(tagsAdapter.getTagState("Work") == true, { "row toggle did not stage true" })
-        dismissedSelector.onCancelListener!!.onCancel(dismissedSelector)
-        expect(tagsAdapter.getTagState("Personal") == true && tagsAdapter.getTagState("Work") == false,
-                { "system cancel left mutated tag states behind: ${tagsAdapter.getTagsWithState()}" })
-    }
-
 
     check("a phone copy is armed to expire and never erases another app's clip") {
         // The rule itself is :core ExpiringClipboard; this proves the phone is wired to it, which a
@@ -7257,9 +7115,6 @@ fun main() {
                 mixedParsed.rows[1].valueAt(0) == "https://site.test",
                 { "a mixed export lost an entry's URL" })
 
-            // The edit and remove menu items use distinct ids.
-            expect(R.id.menu_popup_edit_password != R.id.menu_popup_remove,
-                { "the edit and remove menu items share an id" })
         } finally {
             chromeEntry.destroy(); firefoxEntry.destroy(); safariEntry.destroy(); session.destroy()
         }
@@ -7363,7 +7218,7 @@ fun main() {
             override fun getString(resId: Int): String = fixture.context.getString(resId)
         }
         val controller = withPoisonedTransaction {
-            SandboxHarness(activity, TagsAdapter(activity, hashMapOf())).controller
+            SandboxHarness(activity, TagsAdapter(hashMapOf())).controller
         }
         val source = AndroidVaultController::class.java.getDeclaredField("entries").apply { isAccessible = true }
             .get(controller) as EntryList
@@ -7439,7 +7294,7 @@ fun main() {
         val fixture = SettingsFixture()
         fixture.seed(R.string.settings_key_tap_single, "reveal")
         fixture.seed(R.string.settings_key_tap_double, "nothing")
-        val adapter = SandboxHarness(fixture.context, TagsAdapter(fixture.context, hashMapOf()))
+        val adapter = SandboxHarness(fixture.context, TagsAdapter(hashMapOf()))
         val controller = adapter.controller
         val entriesField = AndroidVaultController::class.java.getDeclaredField("entries").apply { isAccessible = true }
         val overridesField = AndroidVaultController::class.java.getDeclaredField("composeRevealOverrides").apply { isAccessible = true }
@@ -7500,7 +7355,7 @@ fun main() {
                 { "Hidden Note reverted to revealed after reload" })
 
             // Fresh controller instance (app restart / activity recreate) also preserves hidden and revealed states.
-            val restarted = SandboxHarness(fixture.context, TagsAdapter(fixture.context, hashMapOf())).controller
+            val restarted = SandboxHarness(fixture.context, TagsAdapter(hashMapOf())).controller
             restarted.encryptionKey = key
             val restartedList = entriesField.get(restarted) as EntryList
             restartedList.updateEntries(ArrayList(source.getEntries().map { Entry(it.toJSON()) }), true)
@@ -7596,7 +7451,7 @@ fun main() {
             }
         }
         val controller = withPoisonedTransaction {
-            SandboxHarness(activity, TagsAdapter(activity, hashMapOf())).controller
+            SandboxHarness(activity, TagsAdapter(hashMapOf())).controller
         }
         MainActivity::class.java.getDeclaredField("adapter").apply { isAccessible = true }.set(activity, controller)
         val source = AndroidVaultController::class.java.getDeclaredField("entries").apply { isAccessible = true }
@@ -7689,7 +7544,7 @@ fun main() {
     check("Android shared URI import dialog enforces duplicate-issuer opt-in and wipes migration batches on lock") {
         val fixture = SettingsFixture()
         val activity = MainActivity()
-        val adapter = SandboxHarness(fixture.context, TagsAdapter(fixture.context, hashMapOf()))
+        val adapter = SandboxHarness(fixture.context, TagsAdapter(hashMapOf()))
         val entries = AndroidVaultController::class.java.getDeclaredField("entries").apply { isAccessible = true }
             .get(adapter.controller) as EntryList
         entries.addEntry(Entry("otpauth://totp/alice?secret=JBSWY3DPEHPK3PXP&issuer=Example"))
@@ -7730,7 +7585,7 @@ fun main() {
     check("Android shared password export and archive export dialogs group dialects and dismiss on lock") {
         val fixture = SettingsFixture()
         val activity = MainActivity()
-        val adapter = SandboxHarness(fixture.context, TagsAdapter(fixture.context, hashMapOf()))
+        val adapter = SandboxHarness(fixture.context, TagsAdapter(hashMapOf()))
         val entries = AndroidVaultController::class.java.getDeclaredField("entries").apply { isAccessible = true }
             .get(adapter.controller) as EntryList
         val chromeCsv = "name,url,username,password,note\nExample,https://example.com,alice,s3cr3t,\n".toByteArray(Charsets.UTF_8)
@@ -7899,7 +7754,7 @@ fun main() {
             override fun getString(resId: Int): String = fixture.context.getString(resId)
         }
         val adapter = withPoisonedTransaction {
-            SandboxHarness(activity, TagsAdapter(activity, hashMapOf("work" to false)))
+            SandboxHarness(activity, TagsAdapter(hashMapOf("work" to false)))
         }
         val controller = adapter.controller
         val strings = com.fairuniversal.offlineotp.ui.vault.VaultStrings.English
@@ -7972,7 +7827,7 @@ fun main() {
     check("Shared URI import camera action preserves staged migration batch until scan returns or vault locks") {
         val fixture = SettingsFixture()
         val activity = MainActivity()
-        val adapter = SandboxHarness(fixture.context, TagsAdapter(fixture.context, hashMapOf()))
+        val adapter = SandboxHarness(fixture.context, TagsAdapter(hashMapOf()))
         MainActivity::class.java.getDeclaredField("adapter").apply { isAccessible = true }.set(activity, adapter.controller)
         val openUri = MainActivity::class.java.getDeclaredMethod("openUriImportDialog").apply { isAccessible = true }
         val lockUi = MainActivity::class.java.getDeclaredMethod("onVaultLocked").apply { isAccessible = true }
@@ -8004,9 +7859,12 @@ fun main() {
             expect(collectorField.get(activity) == null && !awaitingField.getBoolean(activity),
                 { "onVaultLocked did not clear migrationCollector and awaitingMigrationQr" })
 
-            // Verify PortableTapMode, reveal-timeout normalization, and 24-key desktop preferences catalog parity.
-            expect(PreferencesExport.desktopCatalog.size == 25,
-                { "expected 25 desktop preferences keys (24 + ui_theme for the shared appearance), got ${PreferencesExport.desktopCatalog.size}" })
+            // Verify PortableTapMode, reveal-timeout normalization, and the desktop preferences catalog parity
+            // (24 base + ui_theme + the ui_theme_black_auto sibling the appearance switch added).
+            expect(PreferencesExport.desktopCatalog.size == 26,
+                { "expected 26 desktop preferences keys (24 + ui_theme + ui_theme_black_auto), got ${PreferencesExport.desktopCatalog.size}" })
+            expect(PreferencesExport.setting(PreferencesExport.UI_THEME_BLACK_AUTO, PreferencesExport.PLATFORM_DESKTOP) != null,
+                { "expected the ui_theme_black_auto sibling in desktopCatalog" })
             expect(PreferencesExport.setting(PreferencesExport.UI_MINIMIZE_ON_COPY, PreferencesExport.PLATFORM_DESKTOP) != null &&
                 PreferencesExport.setting(PreferencesExport.UI_SELECTED_TAGS, PreferencesExport.PLATFORM_DESKTOP) != null &&
                 PreferencesExport.setting(PreferencesExport.UI_UNTAGGED_SELECTED, PreferencesExport.PLATFORM_DESKTOP) != null,
@@ -8084,7 +7942,7 @@ fun main() {
             override val resources: Resources get() = fixture.context.resources
         }
         activity.settings = fixture.settings
-        val adapter = SandboxHarness(fixture.context, TagsAdapter(fixture.context, hashMapOf()))
+        val adapter = SandboxHarness(fixture.context, TagsAdapter(hashMapOf()))
         MainActivity::class.java.getDeclaredField("adapter").apply { isAccessible = true }.set(activity, adapter.controller)
         val openCardDisplay = MainActivity::class.java.getDeclaredMethod("openCardDisplayDialog", Boolean::class.javaPrimitiveType)
             .apply { isAccessible = true }
@@ -8223,7 +8081,7 @@ fun main() {
             override fun getApplicationContext(): Context = fixture.context
         }
         activity.settings = fixture.settings
-        val adapter = SandboxHarness(fixture.context, TagsAdapter(fixture.context, hashMapOf()))
+        val adapter = SandboxHarness(fixture.context, TagsAdapter(hashMapOf()))
         val controller = adapter.controller
         MainActivity::class.java.getDeclaredField("adapter").apply { isAccessible = true }.set(activity, controller)
 
@@ -9195,7 +9053,7 @@ fun main() {
         fun field(name: String) = type.getDeclaredField(name).apply { isAccessible = true }
         val accept = type.getDeclaredMethod("acceptBackupFeedback", android.content.Intent::class.java).apply { isAccessible = true }
         val deliver = type.getDeclaredMethod("deliverBackupFeedback").apply { isAccessible = true }
-        val adapter = SandboxHarness(fixture.context, TagsAdapter(fixture.context, hashMapOf()))
+        val adapter = SandboxHarness(fixture.context, TagsAdapter(hashMapOf()))
         field("adapter").set(activity, adapter.controller)
         val page = com.fairuniversal.offlineotp.ui.vault.VaultComposeView(fixture.context,
             com.fairuniversal.offlineotp.ui.vault.VaultStrings.English,
@@ -9250,7 +9108,7 @@ fun main() {
             override fun getString(resId: Int): String = fixture.context.getString(resId)
         }
         val type = MainActivity::class.java
-        val adapter = SandboxHarness(fixture.context, TagsAdapter(fixture.context, hashMapOf()))
+        val adapter = SandboxHarness(fixture.context, TagsAdapter(hashMapOf()))
         type.getDeclaredField("adapter").apply { isAccessible = true }.set(activity, adapter.controller)
         val key = SecretKeySpec(ByteArray(32) { 52 }, "AES")
         val unlock = VaultSession.beginUnlock()
@@ -9883,13 +9741,14 @@ fun main() {
     check("one header policy answers for every host's vault screen") {
         // The two composition roots each decided which header regions existed. The differences were
         // real - the desktop hides the whole control band with "show controls", the iPhone keeps its
-        // countdown and app bar - but they were policy, not layout, so they now live in one table.
+        // countdown and app bar - and they lived in one table. Neither build ever shipped a state
+        // that hid the controls, so the two per-host exceptions collapsed into the one rule: controls
+        // off hides everything, on every build.
         fun p(showControls: Boolean = true, hasTools: Boolean = true, hasTags: Boolean = true,
               hasSort: Boolean = true, hideGlobalTimeout: Boolean = false, hasEntries: Boolean = true,
-              globalProgress: Float = 0.5f, progressFollowsControls: Boolean = true,
-              topBarFollowsControls: Boolean = true) =
+              globalProgress: Float = 0.5f) =
             com.fairuniversal.offlineotp.ui.vault.SharedVaultHeaderPolicy.of(showControls, hasTools, hasTags, hasSort,
-                hideGlobalTimeout, hasEntries, globalProgress, progressFollowsControls, topBarFollowsControls)
+                hideGlobalTimeout, hasEntries, globalProgress)
 
         val everything = p()
         expect(everything.showTopBar && everything.showTools && everything.showSearch && everything.showCategories &&
@@ -9901,16 +9760,11 @@ fun main() {
         // Absent data never draws its band, even with controls on.
         expect(!p(hasTools = false).showTools && !p(hasTags = false).showTags && !p(hasSort = false).showSort,
             { "a band with nothing in it was drawn" })
-        // Desktop: controls off hides the whole band, app bar and countdown included.
-        val desktopClosed = p(showControls = false)
-        expect(!desktopClosed.showTopBar && !desktopClosed.showProgress && !desktopClosed.showTools &&
-            !desktopClosed.showSearch && !desktopClosed.showCategories && !desktopClosed.showTags &&
-            !desktopClosed.showSort, { "the desktop closed vault kept a region" })
-        // iPhone: controls off hides only the bands it can turn off; its countdown and app bar stay.
-        val iphoneClosed = p(showControls = false, progressFollowsControls = false, topBarFollowsControls = false)
-        expect(iphoneClosed.showTopBar && iphoneClosed.showProgress && !iphoneClosed.showTools &&
-            !iphoneClosed.showSearch && !iphoneClosed.showCategories && !iphoneClosed.showTags &&
-            !iphoneClosed.showSort, { "the iPhone closed vault lost its countdown or app bar" })
+        // Controls off hides the whole band, app bar and countdown included, on every build.
+        val closed = p(showControls = false)
+        expect(!closed.showTopBar && !closed.showProgress && !closed.showTools &&
+            !closed.showSearch && !closed.showCategories && !closed.showTags &&
+            !closed.showSort, { "the controls-hidden vault kept a region" })
     }
 
     if (failures == 0) {

@@ -1,6 +1,6 @@
 """The hardware failure/completion sentences have exactly one home: the shared catalogue
 (eleventh-pass audit, finding 2; twelfth pass extends it to the copy-to-key, HOTP and generic
-operation-failure wordings).
+operation-failure wordings; thirteenth pass extends it to the FIDO enroll/unlock family).
 
 Before this guard, one sentence existed byte-identically in three trees
 (Android `strings_hardware.xml`, desktop `DesktopHardwareOath.kt`, iOS `HardwareOathReader.swift`),
@@ -32,6 +32,7 @@ WRITER = ROOT / "ios/App/Sources/HardwareOathWriter.swift"
 HOST = ROOT / "ios/App/Sources/ComposeVaultHost.swift"
 COPY = ROOT / "desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/control/DesktopHardwareCopy.kt"
 COMPOSE = ROOT / "desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt"
+FIDO = ROOT / "ios/App/Sources/HardwareFidoReader.swift"
 
 EXPECTED = {
     "seedUncertain": "The copy did not report success. It may already have completed; check the key before retrying; no automatic retry was made. Vault unchanged.",
@@ -46,6 +47,23 @@ EXPECTED = {
     "seedDone": "Account copied to key. Check that the codes work before removing the app copy.",
     "seedNoCandidates": "No compatible TOTP or HOTP accounts are available to copy.",
     "seedUnsupported": "Unsupported OATH account parameters or name.",
+    "enrollDone": "Key unlock was set up. Keep your app password and a verified backup.",
+    "enrollUncertain": "Enrollment did not report success. Check PRF/UV support and PIN. No PIN retry was made. A credential may already have been created on the key; cancellation cannot undo that.",
+    "enrollRecordUnsaved": "Key enrollment completed, but the local record could not be saved. Do not assume hardware unlock is enabled.",
+    "enrollFailed": "Enrollment failed.",
+    "removeDone": "Key unlock shortcut removed. Use the vault password next time; hardware unlock requires enrollment again.",
+    "removeConfirm": "Remove the key unlock shortcut? The app password, the vault and the accounts on the hardware key are unchanged. This does not reset the key, change the vault password, or revoke copies of this record elsewhere.",
+    "removeRecordFailed": "Could not remove the local record. Do not assume hardware unlock was disabled.",
+    "unlockRecordInvalid": "The local hardware-unlock record is invalid. Use the vault password.",
+    "unlockUncertain": "Hardware unlock failed, timed out or was cancelled. Check the enrolled PRF key, PIN and touch. No automatic retry was made. Password unlock remains available.",
+    "noKeyFound": "No PC/SC security key found.",
+    "oathConsentRequired": "Allow counter advancement before calculating HOTP.",
+    "invalidPin": "Invalid PIN or vault key.",
+    "oathPasswordTooLong": "OATH password is too long.",
+    "deleteRequiresAccount": "Select an account before deletion.",
+    "selectOneOperation": "Select one account and one operation.",
+    "renameRefused": "Unsupported account name or noncanonical old hardware ID. Read the key again. No command was sent.",
+    "codeCopied": "Code copied. Clipboard clears automatically.",
 }
 
 ANDROID_FACES = {
@@ -59,6 +77,10 @@ ANDROID_FACES = {
     "oathEmpty": "hardware_empty",
     "seedNoCandidates": "hardware_no_candidates",
     "seedDone": "hardware_copy_done",
+    "enrollDone": "hardware_enroll_done",
+    "enrollUncertain": "hardware_enroll_uncertain",
+    "removeDone": "hardware_remove_done",
+    "removeConfirm": "hardware_remove_confirm",
 }
 
 
@@ -146,6 +168,59 @@ class HardwareOathWordingTest(unittest.TestCase):
         # The copy-completion notice is the Android `hardware_copy_done` sentence, likewise one wording.
         self.assertIn("DesktopHardwareCopy.Status.COPIED -> VaultSentences.hardware.seedDone", source)
         self.assertNotIn('"Copied to key with touch required.', source)
+
+    def test_the_fido_enrollment_unlock_family_lives_in_one_place(self):
+        """The enroll/unlock family moved from three typed copies onto the catalogue."""
+        expected_desktop = ("enrollDone", "enrollUncertain", "removeConfirm", "removeDone",
+                            "removeRecordFailed", "noKeyFound")
+        source = COMPOSE.read_text(encoding="utf-8")
+        for member in expected_desktop:
+            self.assertIn(f"VaultSentences.hardware.{member}", source,
+                          f"ComposeMain.kt does not read VaultHardwareStrings.{member}")
+        source = HOST.read_text(encoding="utf-8")
+        for member in ("enrollDone", "enrollRecordUnsaved", "enrollFailed", "removeDone",
+                       "removeRecordFailed", "oathConsentRequired"):
+            self.assertIn(f"VaultSentences.shared.hardwareStrings().{member}", source,
+                          f"ComposeVaultHost.swift does not read VaultHardwareStrings.{member}")
+        source = FIDO.read_text(encoding="utf-8")
+        for member in ("enrollUncertain", "unlockRecordInvalid", "unlockUncertain", "invalidPin"):
+            self.assertIn(f"VaultSentences.shared.hardwareStrings().{member}", source,
+                          f"HardwareFidoReader.swift does not read VaultHardwareStrings.{member}")
+        source = READER.read_text(encoding="utf-8")
+        for member in ("oathPasswordTooLong", "deleteRequiresAccount", "selectOneOperation",
+                       "renameRefused", "oathConsentRequired"):
+            self.assertIn(f"VaultSentences.shared.hardwareStrings().{member}", source,
+                          f"HardwareOathReader.swift does not read VaultHardwareStrings.{member}")
+        self.assertIn("VaultSentences.shared.hardwareStrings().codeCopied", HOST.read_text(encoding="utf-8"),
+                      "ComposeVaultHost.swift does not read VaultHardwareStrings.codeCopied")
+
+    def test_the_old_fido_wordings_are_gone_from_the_hosts(self):
+        stale_by_file = {
+            COMPOSE: ('"Enrollment saved. Try hardware unlock',
+                      '"Enrollment did not report success.',
+                      '"No PC/SC security key found."',
+                      '"Local hardware-unlock record is absent.',
+                      '"Could not remove the local record. Check storage permissions',
+                      '"Remove the hardware-unlock record from this data directory?'),
+            HOST: ('"Hardware unlock enrolled. Keep your vault password.',
+                   '"Key enrollment completed, but the local record could not be saved.',
+                   '"Local unlock record removed. Use the vault password."',
+                   '"Allow counter advancement before calculating HOTP."',
+                   '"Code copied. Clipboard clears automatically."'),
+            FIDO: ('"Invalid PIN or vault key."',
+                   '"Enrollment failed, timed out or was cancelled.',
+                   '"Hardware unlock failed, timed out or was cancelled.',
+                   '"The local hardware-unlock record is invalid.'),
+            READER: ('"OATH password is too long."',
+                     '"Select an account before deletion."',
+                     '"Select one account and one operation."',
+                     '"Unsupported account name or noncanonical old hardware ID.',
+                     '"Calculating HOTP advances the key counter.'),
+        }
+        for path, stale_list in stale_by_file.items():
+            source = path.read_text(encoding="utf-8")
+            for stale in stale_list:
+                self.assertNotIn(stale, source, f"{path.name} writes its own copy again: {stale}")
 
 
 if __name__ == "__main__":

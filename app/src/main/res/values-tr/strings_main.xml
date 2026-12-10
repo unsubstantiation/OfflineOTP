@@ -2,6 +2,7 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <!-- Buttons -->
     <string name="button_cancel">İptal</string>
+    <string name="button_ok">OK</string>
     <string name="button_scan_qr">QR Kodu Tara</string>
     <string name="button_save">Kaydet</string>
     <string name="button_new_tag">Yeni etiket</string>
