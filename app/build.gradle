@@ -115,6 +115,10 @@ dependencies {
 
     implementation 'androidx.appcompat:appcompat:1.8.0'
     implementation 'androidx.cardview:cardview:1.0.0'
+    // Backup and storage-access code uses DocumentFile (GenericBackupTask, AutomaticBackupPruner,
+    // BackupHelper, StorageAccessHelper). It used to arrive as a transitive dependency; the AGP 9
+    // dependency graph no longer pulls it in, so it is declared directly now.
+    implementation 'androidx.documentfile:documentfile:1.1.0'
     implementation "androidx.lifecycle:lifecycle-process:${lifecycle_version}"
     implementation "androidx.lifecycle:lifecycle-common-java8:${lifecycle_version}"
     implementation "androidx.work:work-runtime:2.12.0"
