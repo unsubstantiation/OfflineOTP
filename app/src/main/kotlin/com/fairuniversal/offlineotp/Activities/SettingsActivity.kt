@@ -880,7 +880,9 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
             description = getString(R.string.settings_desc_shared_backup_password),
             initiallyValid = true, // Both fields blank intentionally clear the separate credential.
             canConfirm = { value, repeated ->
-                value.length <= com.fairuniversal.offlineotp.Utilities.InputPolicy.MAX_TEXT_CHARS && value == repeated
+                value.length <= com.fairuniversal.offlineotp.Utilities.InputPolicy.MAX_TEXT_CHARS &&
+                    value == repeated &&
+                    !com.fairuniversal.offlineotp.domain.UnicodeSurrogates.hasUnpairedSurrogates(value)
             },
             onSave = { value ->
                 if (!settings!!.applySeparateBackupPassword(this, value))

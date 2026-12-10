@@ -21,7 +21,7 @@ class VaultRekeySubmissionTest {
             assertTrue(controller.submitError.isNotEmpty())
             assertTrue(controller.draftSnapshot().isEmpty())
         }
-        assertEquals(null, PortableRekeyInput.validationError("old-secret", "123456", "123456"))
+        assertEquals(null, PortableRekeyInput.validationError("old-secret", "12345678", "12345678"))
         assertEquals(null, PortableRekeyInput.validationError("old-secret", "x".repeat(1024), "x".repeat(1024)))
         assertTrue(PortableRekeyInput.validationError("", "new-secret", "new-secret") != null)
         assertTrue(PortableRekeyInput.validationError("x".repeat(1025), "new-secret", "new-secret") != null)

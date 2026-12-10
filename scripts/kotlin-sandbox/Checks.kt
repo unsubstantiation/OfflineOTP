@@ -9608,6 +9608,7 @@ fun main() {
 
     check("a failed first-run restore leaves the completion step usable") {
         val state = com.fairuniversal.offlineotp.ui.unlock.SetupWizardState()
+        state.changePassword("a secret passphrase"); state.changeConfirmation("a secret passphrase")
         state.goNext()
         expect(state.currentStep() == 1, { "the wizard did not reach the completion step" })
         expect(state.pressRestore(), { "the completion step refused a restore press" })
@@ -9627,6 +9628,16 @@ fun main() {
         expect(state.pressRestore(), { "a failed restore could not be retried" })
         expect(!state.pressRestore(), { "a second restore press dispatched again" })
         state.close()
+    }
+
+    check("the shared wizard refuses an unpaired surrogate by default") {
+        val state = com.fairuniversal.offlineotp.ui.unlock.SetupWizardState()
+        state.changePassword("secret\uD800"); state.changeConfirmation("secret\uD800")
+        state.goNext()
+        expect(state.currentStep() == 0, { "the wizard accepted a broken character" })
+        state.changeConfirmation("secret")
+        state.goNext()
+        expect(state.currentStep() == 0, { "the wizard advanced on mismatch after a broken character" })
     }
 
     check("the shared wizard bounds credential input and drops it once setup owns it") {

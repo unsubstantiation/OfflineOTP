@@ -310,7 +310,9 @@ open class Settings(private val context: Context) {
     /** Derive Argon2id credentials without changing the currently usable credentials. */
     @Throws(NoSuchAlgorithmException::class, InvalidKeySpecException::class)
     open fun prepareAuthCredentials(password: String?): PreparedCredentials {
-        if (password == null || password.isEmpty() || password.length > InputPolicy.MAX_TEXT_CHARS) throw IllegalArgumentException("Invalid password length")
+        if (password == null || password.isEmpty() || password.length > InputPolicy.MAX_TEXT_CHARS ||
+            com.fairuniversal.offlineotp.domain.UnicodeSurrogates.hasUnpairedSurrogates(password))
+            throw IllegalArgumentException("Invalid password length")
         val salt = EncryptionHelper.generateRandom(Constants.ARGON2_SALT_LENGTH)
         val memoryKiB = Constants.ARGON2_MEMORY_KIB
         val iterations = Constants.ARGON2_ITERATIONS

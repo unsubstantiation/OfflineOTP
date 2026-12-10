@@ -2,7 +2,7 @@ package com.fairuniversal.offlineotp.ui.portable
 
 /** Same admission for presentation and direct capability callers. No submitted values enter errors. */
 object PortableRekeyInput {
-    const val MIN_PASSWORD_CHARS = 6
+    const val MIN_PASSWORD_CHARS = 8
     const val MAX_PASSWORD_CHARS = 1024
 
     /** English defaults, for a caller that has no host value to hand in (the Swift bridge among them). */
@@ -17,6 +17,9 @@ object PortableRekeyInput {
                         strings: VaultControllerStrings): String? = when {
         current.isEmpty() -> strings.rekeyCurrentPassword
         current.length > MAX_PASSWORD_CHARS -> strings.passwordTooLong(MAX_PASSWORD_CHARS.toLong())
+        com.fairuniversal.offlineotp.domain.UnicodeSurrogates.hasUnpairedSurrogates(current) ||
+            com.fairuniversal.offlineotp.domain.UnicodeSurrogates.hasUnpairedSurrogates(next) ->
+            strings.passwordBrokenCharacter
         next.length < MIN_PASSWORD_CHARS -> strings.passwordTooShort(MIN_PASSWORD_CHARS.toLong())
         next.length > MAX_PASSWORD_CHARS -> strings.passwordTooLong(MAX_PASSWORD_CHARS.toLong())
         next != confirmation -> strings.rekeyPasswordsDiffer

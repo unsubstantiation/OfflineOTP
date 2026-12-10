@@ -23,6 +23,15 @@ object AndroidSetupWizardStrings {
             passwordDescription = res.getString(R.string.intro_slide2_desc_password),
             passwordLabel = res.getString(R.string.settings_hint_password),
             confirmationLabel = res.getString(R.string.settings_hint_password_confirm),
+            passwordHint = res.getString(R.string.intro_password_utf16_hint),
+            // The activity blanks this again on a device the heuristic does not flag, so the warning
+            // is shown only where it applies; this mapper is the resource, not the judgement.
+            rootWarning = res.getString(R.string.intro_rooted_warning),
+            validationEmpty = res.getString(R.string.intro_validation_empty),
+            validationTooShort = res.getString(R.string.intro_validation_too_short),
+            validationTooLong = res.getString(R.string.intro_validation_too_long),
+            validationMismatch = res.getString(R.string.intro_validation_mismatch),
+            validationBrokenCharacter = res.getString(R.string.intro_password_invalid_characters),
             createLabel = res.getString(R.string.intro_slide4_create_vault),
             restoreLabel = res.getString(R.string.intro_slide4_restore_backup),
             completionTitle = res.getString(R.string.intro_slide4_title_choose),

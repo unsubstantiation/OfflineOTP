@@ -778,7 +778,8 @@ class EncryptedExportComposeView(
     private val onDismiss: () -> Unit,
     private val onSnapshot: (() -> Unit)? = null,
     private val onMigrateAndSnapshot: ((String) -> Unit)? = null,
-    private val strings: BackupDialogStrings = BackupDialogStrings()
+    private val strings: BackupDialogStrings = BackupDialogStrings(),
+    private val invalidCharacterMessage: String = tooShortMessage
 ) : ComposeDialogHost(activity) {
 
     private var errorMessage by mutableStateOf<String?>(null)
@@ -798,6 +799,8 @@ class EncryptedExportComposeView(
                     errorMessage = when {
                         first.length < minPasswordLength -> tooShortMessage
                         first != second -> tooShortMessage
+                        com.fairuniversal.offlineotp.domain.UnicodeSurrogates.hasUnpairedSurrogates(first) ||
+                            com.fairuniversal.offlineotp.domain.UnicodeSurrogates.hasUnpairedSurrogates(second) -> invalidCharacterMessage
                         else -> onConfirm(first)
                     }
                 },
