@@ -45,13 +45,15 @@ TRANSLATED_COMPOSE = {
 # `button_enter_details` were the same word as an existing key in every locale, so the duplicates were
 # merged into `label_issuer`, `label_label` and `shortcut_name_enter_details` and the copies deleted.
 # The eighth pass deleted the backup-type string-array pair (base + 30 locales); every floor dropped by exactly one.
+# The floors rose by one on 2026-12-10 (measured against the working tree): `button_ok` joined base and
+# every locale in the thirteenth pass, so every language now names one more base key.
 FLOORS = {
-    "values-ar": 241, "values-ast": 241, "values-bg": 249, "values-ca": 241, "values-cs": 241,
-    "values-de": 241, "values-el": 241, "values-es": 241, "values-eu": 241, "values-fa": 249,
-    "values-fr": 241, "values-gl": 241, "values-hi": 249, "values-hu": 238, "values-in": 241,
-    "values-it": 241, "values-iw": 241, "values-ja": 241, "values-nl": 241, "values-pl": 241,
-    "values-pt-rBR": 241, "values-ru": 241, "values-sk": 241, "values-sl": 241, "values-sr": 249,
-    "values-sv": 241, "values-tr": 241, "values-uk": 241, "values-zh-rCN": 241, "values-zh-rTW": 241,
+    "values-ar": 242, "values-ast": 242, "values-bg": 250, "values-ca": 242, "values-cs": 242,
+    "values-de": 242, "values-el": 242, "values-es": 242, "values-eu": 242, "values-fa": 250,
+    "values-fr": 242, "values-gl": 242, "values-hi": 250, "values-hu": 239, "values-in": 242,
+    "values-it": 242, "values-iw": 242, "values-ja": 242, "values-nl": 242, "values-pl": 242,
+    "values-pt-rBR": 242, "values-ru": 242, "values-sk": 242, "values-sl": 242, "values-sr": 250,
+    "values-sv": 242, "values-tr": 242, "values-uk": 242, "values-zh-rCN": 242, "values-zh-rTW": 242,
 }
 
 
