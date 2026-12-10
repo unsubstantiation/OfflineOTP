@@ -82,6 +82,7 @@ history for removed batch journals rather than treating them as active instructi
 - [One portable UI renderer — chunk 9](portable-ui-presentation.md)
 - [Portable encrypted vault container (version 1)](portable-vault-container.md)
 - [Portable vault and backup wire policy — chunk 3](portable-vault-protocol.md)
+- [Self-audit — 2026-12-10](self-audit-2026-12-10.md) (a labeled self-review of this checkout by the AI coding agent that maintains it — **not** an independent or external audit; verification boundary stated; findings register F1–F10)
 - [No-logs convention](no-logs-convention.md) (production code never writes to a log, console or stack-trace sink — the guard enforces it; this states what to do instead, and what reviewers reject)
 - [Signed release APKs](release-signing.md)
 - [Vault security hardening](vault-security-hardening.md)
