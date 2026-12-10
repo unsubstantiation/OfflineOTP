@@ -21,6 +21,12 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.fairuniversal.offlineotp.ui.theme.generated.Res
+// The generated font accessors are extension properties on `Res.font` in the generated package;
+// they are not in scope just because `Res` is imported, so each one is imported by name.
+import com.fairuniversal.offlineotp.ui.theme.generated.inter_bold
+import com.fairuniversal.offlineotp.ui.theme.generated.inter_medium
+import com.fairuniversal.offlineotp.ui.theme.generated.inter_regular
+import com.fairuniversal.offlineotp.ui.theme.generated.inter_semibold
 import org.jetbrains.compose.resources.Font
 
 /**

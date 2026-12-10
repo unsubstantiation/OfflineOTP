@@ -11,6 +11,11 @@ kotlin {
         namespace = 'com.fairuniversal.offlineotp.ui.foundation'
         compileSdk = 37
         minSdk = 28
+        // Enables the Android-library resource pipeline for the Android KMP library target, the
+        // same setting the compose-multiplatform commonResources fixture carries for this plugin —
+        // without it the android variant has no Android resources path and the module's compose
+        // resources are not packaged for the phone build.
+        androidResources.enable = true
         withJava()
         compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_11) }
     }

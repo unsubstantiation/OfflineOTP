@@ -1,13 +1,9 @@
-// Stub of the compose-resources generated accessors for the bundled Inter static instances.
+// Stub of the compose-resources generated Res class, mirroring the plugin's commonResClass
+// output: `Res` is an empty object per resource type; the accessors are extension properties
+// (see FontAccessors.kt), not members.
 package com.fairuniversal.offlineotp.ui.theme.generated
 
-import org.jetbrains.compose.resources.FontResource
-
-object Res {
-    object font {
-        val inter_regular: FontResource = FontResource()
-        val inter_medium: FontResource = FontResource()
-        val inter_semibold: FontResource = FontResource()
-        val inter_bold: FontResource = FontResource()
-    }
+internal object Res {
+    object font
+    object files
 }
