@@ -46,9 +46,12 @@ class UiFeatureReachabilityTest(unittest.TestCase):
         # the desktop's row: the shared dialog writes the portable `ui_theme` pair, the phone's
         # storage is its own (themeMode/blackAuto/theme), so the phone never offers the callback —
         # the row stays DESKTOP-only in the shared catalogue by recorded decision (see
-        # docs/settings-feature-parity-2026-11-20.md, revision 2026-11-20). Pinned as a set, so
-        # either change is noticed.
-        known_android_gaps = {'onAutomaticBackup', 'onConfigureAppearance'}
+        # docs/settings-feature-parity-2026-11-20.md, revision 2026-11-20). `onConfigureLanguage` is
+        # the same shape: the phone draws the language override from its settings inventory (the
+        # `language` row -> `showSharedAppearance(AppearancePreference.LANGUAGE)`), so the shared
+        # tools-row LANGUAGE is DESKTOP-only in the catalogue too (VaultSurfaceCatalogue.kt).
+        # Pinned as a set, so either change is noticed.
+        known_android_gaps = {'onAutomaticBackup', 'onConfigureAppearance', 'onConfigureLanguage'}
         self.assertEqual(known_android_gaps, secondary - provided)
         for row, action in (('onEnrollHardwareUnlock', 'ENROLL'), ('onRemoveHardwareUnlock', 'REMOVE'),
                             ('onHardwareCopy', 'COPY')):
@@ -83,7 +86,7 @@ class UiFeatureReachabilityTest(unittest.TestCase):
         desktop = (ROOT / 'desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt').read_text()
         self.assertIn('openSettings = {', desktop)
         self.assertIn('secondaryPage = VaultSecondaryPage.SETTINGS', desktop)
-        self.assertIn('VaultSecondaryScreen(page = page, actions = vaultActions, strings = effectiveStrings', desktop)
+        self.assertIn('VaultSecondaryScreen(body = page.body, actions = vaultActions, strings = effectiveStrings', desktop)
         self.assertIn('onBack = { secondaryPage = null }', desktop)
         for row, page in (('openBackups = {', 'VaultSecondaryPage.BACKUPS'),
                           ('openSettings = {', 'VaultSecondaryPage.SETTINGS')):
@@ -93,11 +96,12 @@ class UiFeatureReachabilityTest(unittest.TestCase):
         main = (ANDROID / 'MainActivity.kt').read_text()
         self.assertRegex(main, r'onOpenBackups = \{ startActivityForResult\(Intent\(this, BackupActivity::class\.java\), Constants\.INTENT_MAIN_BACKUP\) \}')
         page = (ROOT / 'ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultSecondaryScreen.kt').read_text()
-        # Rows, sections and their order come from the inventory, never from a list written here: the
-        # sections are `VaultPageBody`'s statement in the contract, not this file's.
-        self.assertIn('page.body.rows()', page)
+        # Rows, sections and their order come from the inventory and the shared grouping rule, never
+        # from a list written here: the sections are `VaultPageBody`'s statement in the contract, not
+        # this file's, and the grouping/order rule is `sharedPageGroups` — the one every page uses.
+        self.assertIn('sharedPageGroups(body, items)', page)
         self.assertIn('VaultTool.available(actions)', page)
-        self.assertIn('VaultSecondaryPage.BACKUPS', page)
+        self.assertIn('BACKUPS(VaultPageBody.BACKUPS_DESKTOP)', page)
         self.assertIn('val sections: List<String> get() = body.sections', page)
         body = (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultPageBody.kt').read_text()
         self.assertIn('VaultSurfaceCatalogue.BACKUP,', body)
@@ -108,8 +112,11 @@ class UiFeatureReachabilityTest(unittest.TestCase):
         # One body, one frame: the shared composable draws the page and its Back on every host.
         views = (ROOT / 'ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt').read_text()
         self.assertNotIn('SharedPageNavigation(', views)
-        # One view mounts the page for both activities, so the shared Back is wired once.
-        self.assertEqual(1, views.count('onBack = onBack?.let { { navigateBack() } }, navigation = navigation'))
+        # One view mounts the page for both activities, so the shared Back is wired once: the host
+        # passes `{ navigateBack() }` down to the shared page content, which owns the Back row.
+        self.assertEqual(1, views.count('onBack = { navigateBack() },'))
+        self.assertEqual(1, views.count('VaultSecondaryPageContent('))
+        self.assertEqual(1, views.count('class VaultPageComposeView('))
         self.assertNotIn('class SettingsOverviewComposeView(', views)
         self.assertNotIn('class BackupOverviewComposeView(', views)
         body = (ROOT / 'ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedVaultToolsScreen.kt').read_text()
