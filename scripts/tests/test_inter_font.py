@@ -112,6 +112,15 @@ class InterFontTest(unittest.TestCase):
             with self.subTest(style=name):
                 self.assertIn('@font/inter_family', body)
 
+    def test_compose_theme_imports_generated_font_accessors(self):
+        # The generated font accessors are extension properties on `Res.font` in the generated
+        # package; importing `Res` alone does not bring them into scope. CI fails with
+        # "Unresolved reference 'inter_regular'" (and friends) when these imports are missing.
+        theme = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/theme/ForestTheme.kt").read_text(encoding="utf-8")
+        for face in ("inter_regular", "inter_medium", "inter_semibold", "inter_bold"):
+            with self.subTest(face=face):
+                self.assertIn(f"import com.fairuniversal.offlineotp.ui.theme.generated.{face}", theme)
+
     def test_compose_theme_sets_inter_on_every_type_style(self):
         theme = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/theme/ForestTheme.kt").read_text(encoding="utf-8")
         self.assertIn("Font(Res.font.inter_regular, weight = FontWeight.Normal)", theme)

@@ -528,6 +528,7 @@ STUBS=("$SANDBOX"/stubs/android/*.kt
     "$SANDBOX/stubs-compose/androidx/compose/ui/text/font/Font.kt"
     "$SANDBOX/stubs-compose/org/jetbrains/compose/resources/Resources.kt"
     "$SANDBOX/stubs-compose/com/fairuniversal/offlineotp/ui/theme/generated/Res.kt"
+    "$SANDBOX/stubs-compose/com/fairuniversal/offlineotp/ui/theme/generated/FontAccessors.kt"
     "$SANDBOX/stubs-compose/androidx/compose/ui/text/input/VisualTransformation.kt"
     "$SANDBOX/stubs-compose/androidx/compose/ui/text/style/TextStyle.kt"
     "$SANDBOX/stubs-compose/androidx/compose/ui/unit/Unit.kt"

@@ -58,3 +58,6 @@ class Agp9MigrationTest(unittest.TestCase):
         self.assertIn('compose.resources {', text)
         self.assertNotIn('\ncomposeResources {', text)
         self.assertIn("packageOfResClass = 'com.fairuniversal.offlineotp.ui.theme.generated'", text)
+        # The Android KMP library target needs its resource pipeline switched on, or the android
+        # variant is built without the compose-resources wiring (mirrors the commonResources fixture).
+        self.assertIn('androidResources.enable = true', text)
