@@ -242,9 +242,13 @@ class FrameLayerBoundaryTest(unittest.TestCase):
         self.assertIn("partial plaintext file may remain", host)
         self.assertIn("emailExporter.confirm(request, lifetime::checkActive)", host)
         self.assertGreaterEqual(host.count("emailExporter.close()"), 2)
-        self.assertIn("request.status != Status.CONFIRM", owner)
+        self.assertIn("request.status != PlaintextExportStatus.CONFIRM", owner)
         self.assertIn("ExclusiveExportFile::writeNew", owner)
-        self.assertIn("finally { data.fill(0) }", owner)
+        # The wipe rule lives in the shared control base that owns the write spine.
+        shared = (ROOT / "desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/control/PlaintextExport.kt").read_text()
+        self.assertIn("wipe = { it.fill(0) }", shared)
+        spine = (ROOT / "desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/control/ExportWriteSession.kt").read_text()
+        self.assertIn("finally { wipe(payload) }", spine)
 
     def test_email_credential_editor_is_optional_masked_and_live_guarded(self):
         dialog = (UI_MAIN / "vault/EmailPasswordDialog.kt").read_text()
@@ -1295,7 +1299,8 @@ class ComposeUiWiringTest(unittest.TestCase):
 
         email_exp = (ROOT / "desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/control/DesktopEmailExport.kt").read_text(encoding="utf-8")
         self.assertIn("fun openSelective(", email_exp)
-        self.assertIn("fun choose(", email_exp)
+        shared_ctrl = (ROOT / "desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/control/PlaintextExport.kt").read_text(encoding="utf-8")
+        self.assertIn("fun choose(", shared_ctrl)
 
         entry_actions = (ROOT / "desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/control/DesktopEntryActions.kt").read_text(encoding="utf-8")
         self.assertIn("fun openQr(", entry_actions)
@@ -1493,8 +1498,11 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertIn("onSaveFullDisplay:", shared_layout)
 
         desktop_host = (COMPOSE_HOST / "ComposeMain.kt").read_text(encoding="utf-8")
-        self.assertIn("controller::savedLabelDisplay", desktop_host)
-        self.assertIn("controller::savedShowThumbnails", desktop_host)
+        # The controller bindings live in the shared layout-settings factory the host calls.
+        desktop_settings = (ROOT / "desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/control/DesktopLayoutSettings.kt").read_text(encoding="utf-8")
+        self.assertIn("DesktopLayoutSettings.from(vault, controller)", desktop_host)
+        self.assertIn("controller::savedLabelDisplay", desktop_settings)
+        self.assertIn("controller::savedShowThumbnails", desktop_settings)
         self.assertIn("plan.contains(PreferencesExport.UI_LABEL_DISPLAY)", desktop_host)
         self.assertIn("plan.contains(PreferencesExport.UI_SHOW_THUMBNAILS)", desktop_host)
 
@@ -1528,10 +1536,12 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertIn('const val UI_TAP_DOUBLE = "ui_tap_double"', prefs)
 
         desktop_host = (COMPOSE_HOST / "ComposeMain.kt").read_text(encoding="utf-8")
-        self.assertIn("controller::savedLabelSizeSp", desktop_host)
-        self.assertIn("controller::savedHighlightToken", desktop_host)
-        self.assertIn("controller::savedTapSingle", desktop_host)
-        self.assertIn("controller::savedTapDouble", desktop_host)
+        desktop_settings = (ROOT / "desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/control/DesktopLayoutSettings.kt").read_text(encoding="utf-8")
+        self.assertIn("DesktopLayoutSettings.from(vault, controller)", desktop_host)
+        self.assertIn("controller::savedLabelSizeSp", desktop_settings)
+        self.assertIn("controller::savedHighlightToken", desktop_settings)
+        self.assertIn("controller::savedTapSingle", desktop_settings)
+        self.assertIn("controller::savedTapDouble", desktop_settings)
         self.assertIn("onSaveCompleteDisplay =", desktop_host)
 
     def test_shared_artwork_global_progress_reveal_timeout_and_entry_details_parity(self):
@@ -1565,8 +1575,9 @@ class ComposeUiWiringTest(unittest.TestCase):
 
         desktop_host = (COMPOSE_HOST / "ComposeMain.kt").read_text(encoding="utf-8")
         self.assertIn("entryActions.openEntryDetails(", desktop_host)
-        self.assertIn("controller::savedHideGlobalTimeout", desktop_host)
-        self.assertIn("controller::savedTapToRevealTimeoutSeconds", desktop_host)
+        desktop_settings = (ROOT / "desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/control/DesktopLayoutSettings.kt").read_text(encoding="utf-8")
+        self.assertIn("controller::savedHideGlobalTimeout", desktop_settings)
+        self.assertIn("controller::savedTapToRevealTimeoutSeconds", desktop_settings)
         self.assertIn("showUsedTokensNotice", desktop_host)
 
     def test_unified_entry_creation_supports_website_passwords_artwork_and_empty_state_cta(self):

@@ -116,31 +116,7 @@ class DesktopLayoutSettingsTest {
                     )
                 )
             )
-            val settings = DesktopLayoutSettings(
-                state,
-                controller::savedCardLayout,
-                controller::trySaveCardLayout,
-                controller::savedHideIssuer,
-                controller::trySaveHideIssuer,
-                controller::savedShowPreviousToken,
-                controller::trySaveShowPreviousToken,
-                controller::savedTokenGroupSize,
-                controller::trySaveTokenGroupSize,
-                controller::savedShowIndividualTimeouts,
-                controller::trySaveShowIndividualTimeouts,
-                controller::savedLabelDisplay,
-                controller::trySaveLabelDisplay,
-                controller::savedShowThumbnails,
-                controller::trySaveShowThumbnails,
-                controller::savedLabelSizeSp,
-                controller::trySaveLabelSizeSp,
-                controller::savedHighlightToken,
-                controller::trySaveHighlightToken,
-                controller::savedTapSingle,
-                controller::trySaveTapSingle,
-                controller::savedTapDouble,
-                controller::trySaveTapDouble
-            )
+            val settings = DesktopLayoutSettings.from(state, controller)
             assertTrue(controller.savedShowIndividualTimeouts())
             assertEquals(com.fairuniversal.offlineotp.Utilities.Constants.LabelDisplay.TRUNCATE, controller.savedLabelDisplay())
             assertTrue(controller.savedShowThumbnails())

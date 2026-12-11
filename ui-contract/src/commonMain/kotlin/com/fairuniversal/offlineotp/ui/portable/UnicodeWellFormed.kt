@@ -11,4 +11,8 @@ package com.fairuniversal.offlineotp.ui.portable
 object UnicodeWellFormed {
     fun hasUnpairedSurrogates(value: CharSequence): Boolean =
         com.fairuniversal.offlineotp.domain.UnicodeSurrogates.hasUnpairedSurrogates(value)
+
+    /** Swift-facing entry: a Kotlin `CharSequence` parameter does not surface as a Swift `String`, so the iPhone bridge calls this. */
+    fun hasUnpairedSurrogates(value: String): Boolean =
+        com.fairuniversal.offlineotp.domain.UnicodeSurrogates.hasUnpairedSurrogates(value)
 }

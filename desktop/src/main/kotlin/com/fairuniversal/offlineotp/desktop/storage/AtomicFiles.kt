@@ -17,7 +17,17 @@ import java.util.UUID
 internal object AtomicFiles {
 
     @Throws(IOException::class)
-    fun writeAtomic(target: File, data: ByteArray) {
+    fun writeAtomic(target: File, data: ByteArray) = write(target, data, preserveStagingOnFailure = false)
+
+    /**
+     * The vault-document form of [writeAtomic]: failures preserve the staged bytes — a crash can
+     * only leave unique `.new-<uuid>` files — so an interrupted vault write stays recoverable. Used
+     * by [NioAtomicFileStore], which verifies the promoted bytes afterwards.
+     */
+    @Throws(IOException::class)
+    fun writePreservingStaging(target: File, data: ByteArray) = write(target, data, preserveStagingOnFailure = true)
+
+    private fun write(target: File, data: ByteArray, preserveStagingOnFailure: Boolean) {
         target.parentFile?.let { PrivateFiles.ensureDirectory(it) }
         val staging = File(target.parentFile, target.name + STAGING_SUFFIX + UUID.randomUUID())
         try {
@@ -32,15 +42,17 @@ internal object AtomicFiles {
                 Files.move(staging.toPath(), target.toPath(),
                     StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
             } catch (error: AtomicMoveNotSupportedException) {
+                // Some file systems (e.g. certain network mounts) cannot promise atomicity.
                 Files.move(staging.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING)
             }
             // A non-atomic promotion can leave the destination's older, looser mode in place.
             PrivateFiles.restrict(target)
         } catch (error: Exception) {
-            staging.delete()
+            if (!preserveStagingOnFailure) staging.delete()
             throw error
         }
     }
 
-    private const val STAGING_SUFFIX = ".new-"
+    /** Sibling staging prefix; unique files may survive a crash and are swept on store deletion. */
+    internal const val STAGING_SUFFIX = ".new-"
 }

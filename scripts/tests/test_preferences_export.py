@@ -118,7 +118,7 @@ class PreferencesWiringTest(unittest.TestCase):
         self.assertIn("preferences_import_wrong_platform", activity)
         self.assertIn("preferences_import_skipped", activity)
         # Dismissing the confirm dialog (Back, or a tap outside) must still wipe the read bytes.
-        self.assertIn("dialog.setOnDismissListener { bytes.fill(0) }", activity)
+        self.assertIn("showTrackedSettingsPrompt(onDismiss = { bytes.fill(0) })", activity)
         # The biometric password prompt now uses the shared Compose form. Its ephemeral state dies
         # with the composition, and the form clears the field before handing a password to the host.
         self.assertIn("BiometricEnableComposeView(", activity)

@@ -2605,9 +2605,8 @@ fun main() {
                 expect(scan() == (null to listOf(message)), { "failure message for $outcomes" })
             }
             expect(R.string.toast_qr_error != R.string.toast_qr_format_error, { "resource stand-ins are not distinct" })
-            // The Java printed each reported failure's stack trace; that is kept.
-            expect(printed.toString().contains("com.google.zxing.FormatException") &&
-                    printed.toString().contains("com.google.zxing.NotFoundException"), { "stack traces no longer printed" })
+            // The no-logs convention: decode failures report through the callback/toast, never stderr.
+            expect(printed.toString().isEmpty(), { "decode failures wrote to stderr" })
         } finally {
             System.setErr(stderr)
             BitmapFactory.decoder = null

@@ -1,6 +1,5 @@
 package com.fairuniversal.offlineotp.desktop.control
 
-import java.util.concurrent.Executor
 import javax.crypto.spec.SecretKeySpec
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -8,14 +7,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DesktopPasswordChangeFlowTest {
-    private class Queue : Executor {
-        val tasks = arrayListOf<Runnable>()
-        override fun execute(command: Runnable) { tasks.add(command) }
-        fun run() = tasks.removeAt(0).run()
-    }
     private fun state() = DesktopVaultState(SecretKeySpec(ByteArray(32), "AES"))
     @Test fun unlockDismissalAndWindowExitStayBlockedThroughBackendAndQueuedDelivery() {
-        val state = state(); val worker = Queue(); val ui = Queue(); var calls = 0
+        val state = state(); val worker = ManualExecutor(); val ui = ManualExecutor(); var calls = 0
         val flow = DesktopPasswordChangeFlow(worker, ui::execute, { _, _ ->
             calls++; VaultController.Session.Error(VaultController.Failure.IO_FAILURE)
         }, {})
@@ -36,7 +30,7 @@ class DesktopPasswordChangeFlowTest {
         } finally { flow.close(); state.lock() }
     }
     @Test fun idleLockCancelsUnsubmittedFormAndStaleFormCannotSubmit() {
-        val state = state(); val worker = Queue(); val ui = Queue()
+        val state = state(); val worker = ManualExecutor(); val ui = ManualExecutor()
         val flow = DesktopPasswordChangeFlow(worker, ui::execute, { _, _ -> error("unexpected") }, {})
         try {
             flow.open(state, { true }, state::lock); val owner = flow.operation!!
@@ -47,7 +41,7 @@ class DesktopPasswordChangeFlowTest {
         } finally { flow.close(); state.lock() }
     }
     @Test fun rejectedDeliveryFailsClosedAndQueuedCancellationCannotRunBackend() {
-        val state = state(); val worker = Queue()
+        val state = state(); val worker = ManualExecutor()
         val flow = DesktopPasswordChangeFlow(worker, { error("dispatcher rejected") }, { _, _ ->
             VaultController.Session.Error(VaultController.Failure.IO_FAILURE)
         }, {})

@@ -5,7 +5,6 @@ import com.fairuniversal.offlineotp.desktop.storage.DesktopStorage
 import java.io.File
 import java.nio.file.Files
 import java.util.Base64
-import java.util.concurrent.Executor
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -13,11 +12,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DesktopLinScpImportTest {
-    private class Queue : Executor {
-        val tasks = ArrayList<Runnable>()
-        override fun execute(command: Runnable) { tasks.add(command) }
-        fun run() = tasks.removeAt(0).run()
-    }
     private val ciphertext = "lscp1\$EBESExQVFhcYGRobHB0eH2O4ezzmYH370G39JNEWV3UKmNy5iaxBwNro1exoTvVdvdwtDnFxSYetybMyM3aAIA=="
     private fun ini(password: String) = "[Staging]\nprotocol=sftp\nhost=staging.example.org\nport=2200\nusername=ubuntu\npassword=$password\n"
     private fun harness(test: (File, VaultController, DesktopVaultState) -> Unit) {
@@ -31,7 +25,7 @@ class DesktopLinScpImportTest {
         val source = File(dir, "plain.json")
         val incoming = LinScpCredentials.importBytes((ini("first") + "\n[Other]\nprotocol=sftp\nhost=other.example\nusername=second\npassword=second-secret\n").toByteArray())
         source.writeBytes(LinScpCredentials.exportPlain(incoming)); incoming.forEach { it.destroy() }
-        val worker = Queue(); val ui = Queue()
+        val worker = ManualExecutor(); val ui = ManualExecutor()
         val importer = DesktopLinScpImport(state, worker, ui::execute, {}, EntryEditor(controller, state)::importEntries)
         try {
             importer.open(source); val request = importer.pending!!
@@ -63,7 +57,7 @@ class DesktopLinScpImportTest {
                 }
             }
             source.writeBytes(bytes)
-            val worker = Queue(); val ui = Queue()
+            val worker = ManualExecutor(); val ui = ManualExecutor()
             val importer = DesktopLinScpImport(state, worker, ui::execute, {}, EntryEditor(controller, state)::importEntries)
             try {
                 importer.open(source); val request = importer.pending!!
@@ -87,7 +81,7 @@ class DesktopLinScpImportTest {
         val source = File(dir, "sessions.ini").apply { writeText(ini(ciphertext)) }
         val wrong = File(dir, "wrong.key").apply { writeBytes(ByteArray(32) { 99 }) }
         val oversized = File(dir, "large.key").apply { writeBytes(ByteArray(4097)) }
-        val worker = Queue(); val ui = Queue()
+        val worker = ManualExecutor(); val ui = ManualExecutor()
         val importer = DesktopLinScpImport(state, worker, ui::execute, {}, EntryEditor(controller, state)::importEntries)
         try {
             importer.open(source); val request = importer.pending!!
@@ -101,7 +95,7 @@ class DesktopLinScpImportTest {
         val entries = LinScpCredentials.importBytes(ini("private").toByteArray())
         val bytes = try { LinScpCredentials.exportVault(entries, "correct") } finally { entries.forEach { it.destroy() } }
         val source = File(dir, "vault.aes").apply { writeBytes(bytes) }; bytes.fill(0)
-        val worker = Queue(); val ui = Queue()
+        val worker = ManualExecutor(); val ui = ManualExecutor()
         val importer = DesktopLinScpImport(state, worker, ui::execute, {}, EntryEditor(controller, state)::importEntries)
         try {
             importer.open(source); val request = importer.pending!!
@@ -113,7 +107,7 @@ class DesktopLinScpImportTest {
         } finally { importer.close() }
     }
     @Test fun cancelledQueuedInputsAndLateResultsAreDiscarded() = harness { _, controller, state ->
-        val worker = Queue(); val ui = Queue(); var decodes = 0
+        val worker = ManualExecutor(); val ui = ManualExecutor(); var decodes = 0
         val entries = LinScpCredentials.importBytes(ini("private").toByteArray())
         val entry = entries.single()
         val importer = DesktopLinScpImport(state, worker, ui::execute, {}, EntryEditor(controller, state)::importEntries,

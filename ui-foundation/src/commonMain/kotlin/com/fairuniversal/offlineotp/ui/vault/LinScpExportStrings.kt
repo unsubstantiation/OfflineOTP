@@ -30,6 +30,8 @@ data class LinScpExportStrings(
     val encryptedWriteNote: String = "Encrypted with Argon2id and AES-256-GCM (.json.aes).",
     val exportPasswordField: String = "Export password",
     val confirmPasswordField: String = "Confirm password",
+    /** An unpaired UTF-16 surrogate in the export password; the Argon2id KDF would collapse it, so the prompt refuses it. */
+    val passwordBrokenCharacter: String = "That password contains a broken character. Please re-type it.",
     val working: String = "Writing… Cancel stops pending work; a write already started may finish.",
     val exportAction: String = "Export",
     val cancel: String = "Cancel"

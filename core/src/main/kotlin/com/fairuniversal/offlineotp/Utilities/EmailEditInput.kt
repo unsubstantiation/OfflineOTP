@@ -39,13 +39,7 @@ data class EmailFieldInput(val name: String, val value: String, val kind: Kind) 
         fun updated(fields: List<EmailFieldInput>, index: Int, value: String): List<EmailFieldInput> {
             val name = fields[index].name
             return fields.mapIndexed { i, old ->
-                val linked = when {
-                    name == "protocol" && old.name == "pop" -> (value == "1").toString()
-                    name == "pop" && old.name == "protocol" -> if (value == "true") "1" else "0"
-                    name == "encryption" && old.name == "starttls" -> (value == "1").toString()
-                    name == "starttls" && old.name == "encryption" -> if (value == "true") "1" else "0"
-                    else -> old.value
-                }
+                val linked = com.fairuniversal.offlineotp.domain.EmailFieldSync.linked(name, old.name, value) ?: old.value
                 old.copy(value = if (i == index) value else linked)
             }
         }

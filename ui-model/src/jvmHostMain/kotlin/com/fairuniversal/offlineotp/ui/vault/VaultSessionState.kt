@@ -3,7 +3,6 @@ package com.fairuniversal.offlineotp.ui.vault
 import com.fairuniversal.offlineotp.Database.Entry
 import com.fairuniversal.offlineotp.Database.EntryList
 import com.fairuniversal.offlineotp.Utilities.InputPolicy
-import com.fairuniversal.offlineotp.Utilities.EntryUsage
 import com.fairuniversal.offlineotp.View.EntryListPresentation
 
 /**
@@ -163,7 +162,7 @@ open class VaultSessionState<K : Any>(
 
     /** Explicit edits stage common documents; callbacks persist detached entries, never live ones. */
     fun setCounter(id: Long, counter: Long, persist: (ArrayList<Entry>) -> Boolean): Boolean =
-        if (counter >= EntryUsage.MAX_COUNTER) false else editEntry(id, persist, { document, index, port -> entryCommits.setCounter(document, index, counter, port) }) { live, proposed ->
+        if (!com.fairuniversal.offlineotp.domain.CounterAdvance.isValidValue(counter)) false else editEntry(id, persist, { document, index, port -> entryCommits.setCounter(document, index, counter, port) }) { live, proposed ->
             live.setCounter(proposed.getCounter()); live.updateOTP(true)
         }
 

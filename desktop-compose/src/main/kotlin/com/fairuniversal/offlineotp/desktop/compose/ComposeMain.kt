@@ -1,5 +1,7 @@
 package com.fairuniversal.offlineotp.desktop.compose
 
+import com.fairuniversal.offlineotp.desktop.control.PlaintextExportStatus
+
 import com.fairuniversal.offlineotp.desktop.control.DesktopPasswordChange
 import com.fairuniversal.offlineotp.desktop.control.DesktopPasswordChangeFlow
 import com.fairuniversal.offlineotp.ui.vault.PasswordChangeDialog
@@ -597,44 +599,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
     val emailDetails = remember(vault) { DesktopEmailDetails(vault) }
     val editing = remember(vault) { DesktopEntryEditing(vault, EntryEditor(controller, vault)::replace) }
     val entryActions = remember(vault) { DesktopEntryActions(vault, { proposed -> controller.save(vault.key, proposed) }, { revision++ }) }
-    val layoutSettings = remember(vault) {
-        DesktopLayoutSettings(
-            vault,
-            controller::savedCardLayout,
-            controller::trySaveCardLayout,
-            controller::savedHideIssuer,
-            controller::trySaveHideIssuer,
-            controller::savedShowPreviousToken,
-            controller::trySaveShowPreviousToken,
-            controller::savedTokenGroupSize,
-            controller::trySaveTokenGroupSize,
-            controller::savedShowIndividualTimeouts,
-            controller::trySaveShowIndividualTimeouts,
-            controller::savedLabelDisplay,
-            controller::trySaveLabelDisplay,
-            controller::savedShowThumbnails,
-            controller::trySaveShowThumbnails,
-            controller::savedLabelSizeSp,
-            controller::trySaveLabelSizeSp,
-            controller::savedHighlightToken,
-            controller::trySaveHighlightToken,
-            controller::savedTapSingle,
-            controller::trySaveTapSingle,
-            controller::savedTapDouble,
-            controller::trySaveTapDouble,
-            controller::savedHideGlobalTimeout,
-            controller::trySaveHideGlobalTimeout,
-            controller::savedTapToRevealTimeoutSeconds,
-            controller::trySaveTapToRevealTimeoutSeconds,
-            controller::savedThumbnailSizeDp,
-            controller::trySaveThumbnailSizeDp,
-            controller::savedFocusSearchOnStart,
-            controller::trySaveFocusSearchOnStart,
-            controller::savedMinimizeOnCopy,
-            controller::trySaveMinimizeOnCopy,
-            writeSelection = controller::trySaveCardDisplaySelection
-        )
-    }
+    val layoutSettings = remember(vault) { DesktopLayoutSettings.from(vault, controller) }
     val autoLock = remember(vault) {
         DesktopAutoLockSettings(
             vault,
@@ -1171,7 +1136,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
             }
         }
     }, exportPreferences = {
-        if (lifetime.checkActive() && preferencesExporter.status != DesktopPreferencesExport.Status.WRITING) {
+        if (lifetime.checkActive() && preferencesExporter.status != PlaintextExportStatus.WRITING) {
             showPreferencesExport = true
         }
     }, importPreferences = {
@@ -1392,7 +1357,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
         message = "Imported $count email accounts. Identical entries were skipped. Protect or remove the original plaintext CSV separately.",
         confirmLabel = "OK", dismissLabel = "Close", onConfirm = { thunderbirdImporter.dismissNotice() }, onDismiss = { thunderbirdImporter.dismissNotice() }) }
     thunderbirdExporter.pending?.let { request ->
-        if (request.status == DesktopThunderbirdExport.Status.SELECT) {
+        if (request.status == PlaintextExportStatus.SELECT) {
             MultiChoiceSelectionDialog(
                 inputKey = request,
                 title = VaultSentences.operations.exportThunderbirdCsv,
@@ -1419,16 +1384,16 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
             EntryConfirmationDialog(
                 title = "Export Thunderbird CSV (plaintext)",
                 message = when (request.status) {
-                    DesktopThunderbirdExport.Status.CONFIRM -> "Export ${request.count} selected credential(s)? This unencrypted CSV contains plaintext passwords. Anyone with the file can read them. Store it securely and remove it when no longer needed. Existing files will not be overwritten."
-                    DesktopThunderbirdExport.Status.WRITING -> "Writing plaintext Thunderbird CSV. Closing cannot stop an already-started write."
-                    DesktopThunderbirdExport.Status.SAVED -> "Exported ${request.count} credential(s) to Thunderbird CSV. Protect this plaintext file."
-                    DesktopThunderbirdExport.Status.EXISTS -> "The destination already exists and was not overwritten. Choose a new filename."
+                    PlaintextExportStatus.CONFIRM -> "Export ${request.count} selected credential(s)? This unencrypted CSV contains plaintext passwords. Anyone with the file can read them. Store it securely and remove it when no longer needed. Existing files will not be overwritten."
+                    PlaintextExportStatus.WRITING -> "Writing plaintext Thunderbird CSV. Closing cannot stop an already-started write."
+                    PlaintextExportStatus.SAVED -> "Exported ${request.count} credential(s) to Thunderbird CSV. Protect this plaintext file."
+                    PlaintextExportStatus.EXISTS -> "The destination already exists and was not overwritten. Choose a new filename."
                     else -> "Could not export Thunderbird CSV. A partial plaintext file may remain; inspect and remove it securely."
                 },
-                confirmLabel = if (request.status == DesktopThunderbirdExport.Status.CONFIRM) "Export plaintext secrets" else "Close",
+                confirmLabel = if (request.status == PlaintextExportStatus.CONFIRM) "Export plaintext secrets" else "Close",
                 dismissLabel = "Cancel",
                 onConfirm = {
-                    if (request.status == DesktopThunderbirdExport.Status.CONFIRM) thunderbirdExporter.confirm(request, lifetime::checkActive)
+                    if (request.status == PlaintextExportStatus.CONFIRM) thunderbirdExporter.confirm(request, lifetime::checkActive)
                     else thunderbirdExporter.dismiss(request)
                 },
                 onDismiss = { thunderbirdExporter.dismiss(request) }
@@ -1565,7 +1530,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
         message = "Applied $count settings. Vault entries and authentication material were not changed.",
         confirmLabel = "OK", dismissLabel = "Close", onConfirm = { preferencesImporter.dismissNotice() }, onDismiss = { preferencesImporter.dismissNotice() }) }
     archiveExporter.pending?.let { request ->
-        if (request.status == DesktopArchiveExport.Status.SELECT) ArchiveExportDialog(
+        if (request.status == PlaintextExportStatus.SELECT) ArchiveExportDialog(
             labels = request.labels,
             onSelect = { index ->
                 if (lifetime.checkActive() && archiveExporter.pending === request) {
@@ -1577,19 +1542,19 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
             }, onDismiss = { archiveExporter.dismiss(request) })
         else EntryConfirmationDialog(title = "Export password archive (plaintext)",
             message = when (request.status) {
-                DesktopArchiveExport.Status.CONFIRM -> "Export archive ${request.selected + 1}? This file restores the exact stored bytes and may contain passwords, notes, OTP seeds and other secrets. No encryption is added. Anyone with the file can read them. Store it securely and remove it when no longer needed. Existing files will not be overwritten."
-                DesktopArchiveExport.Status.WRITING -> "Writing the archive. Closing cannot stop an already-started write."
-                DesktopArchiveExport.Status.SAVED -> "Selected archive exported. Protect this plaintext file. Reopen Export for another archive."
-                DesktopArchiveExport.Status.EXISTS -> "Destination already exists and was not overwritten. Reopen Export and choose a new filename."
+                PlaintextExportStatus.CONFIRM -> "Export archive ${request.selected + 1}? This file restores the exact stored bytes and may contain passwords, notes, OTP seeds and other secrets. No encryption is added. Anyone with the file can read them. Store it securely and remove it when no longer needed. Existing files will not be overwritten."
+                PlaintextExportStatus.WRITING -> "Writing the archive. Closing cannot stop an already-started write."
+                PlaintextExportStatus.SAVED -> "Selected archive exported. Protect this plaintext file. Reopen Export for another archive."
+                PlaintextExportStatus.EXISTS -> "Destination already exists and was not overwritten. Reopen Export and choose a new filename."
                 else -> "Export failed. A partial plaintext file may remain; inspect and remove it securely."
-            }, confirmLabel = if (request.status == DesktopArchiveExport.Status.CONFIRM) "Export plaintext secrets" else "Close",
+            }, confirmLabel = if (request.status == PlaintextExportStatus.CONFIRM) "Export plaintext secrets" else "Close",
             dismissLabel = "Cancel", onConfirm = {
-                if (request.status == DesktopArchiveExport.Status.CONFIRM) archiveExporter.confirm(request, lifetime::checkActive)
+                if (request.status == PlaintextExportStatus.CONFIRM) archiveExporter.confirm(request, lifetime::checkActive)
                 else archiveExporter.dismiss(request)
             }, onDismiss = { archiveExporter.dismiss(request) })
     }
     passwordExporter.pending?.let { request ->
-        if (request.status == DesktopPasswordExport.Status.SELECT) PasswordExportDialog(
+        if (request.status == PlaintextExportStatus.SELECT) PasswordExportDialog(
             groups = passwordExportStrings.run {
                 request.groups.mapIndexed { index, group -> groupLabel(index + 1, PasswordCsvExport.browserName(group.dialect), group.count) }
             },
@@ -1605,19 +1570,19 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
             }, onDismiss = { passwordExporter.dismiss(request) })
         else EntryConfirmationDialog(title = VaultSentences.export.passwordsTitle,
             message = when (request.status) {
-                DesktopPasswordExport.Status.CONFIRM -> "Export group ${request.selected + 1} (${request.groups[request.selected].count} records) from the snapshot? This unencrypted CSV contains passwords and may contain notes, OTP seeds and provider-specific secrets. Anyone with the file can read them. Store it securely and remove it when no longer needed. Existing files will not be overwritten."
-                DesktopPasswordExport.Status.WRITING -> "Writing plaintext CSV. Closing cannot stop an already-started write."
-                DesktopPasswordExport.Status.SAVED -> "Selected group exported. Protect this plaintext file. Reopen Export for another group."
-                DesktopPasswordExport.Status.EXISTS -> "Destination already exists and was not overwritten. Reopen Export and choose a new filename."
+                PlaintextExportStatus.CONFIRM -> "Export group ${request.selected + 1} (${request.groups[request.selected].count} records) from the snapshot? This unencrypted CSV contains passwords and may contain notes, OTP seeds and provider-specific secrets. Anyone with the file can read them. Store it securely and remove it when no longer needed. Existing files will not be overwritten."
+                PlaintextExportStatus.WRITING -> "Writing plaintext CSV. Closing cannot stop an already-started write."
+                PlaintextExportStatus.SAVED -> "Selected group exported. Protect this plaintext file. Reopen Export for another group."
+                PlaintextExportStatus.EXISTS -> "Destination already exists and was not overwritten. Reopen Export and choose a new filename."
                 else -> "Export failed. A partial plaintext file may remain; inspect and remove it securely."
-            }, confirmLabel = if (request.status == DesktopPasswordExport.Status.CONFIRM) "Export plaintext secrets" else "Close",
+            }, confirmLabel = if (request.status == PlaintextExportStatus.CONFIRM) "Export plaintext secrets" else "Close",
             dismissLabel = "Cancel", onConfirm = {
-                if (request.status == DesktopPasswordExport.Status.CONFIRM) passwordExporter.confirm(request, lifetime::checkActive)
+                if (request.status == PlaintextExportStatus.CONFIRM) passwordExporter.confirm(request, lifetime::checkActive)
                 else passwordExporter.dismiss(request)
             }, onDismiss = { passwordExporter.dismiss(request) })
     }
     emailExporter.pending?.let { request ->
-        if (request.status == DesktopEmailExport.Status.SELECT) {
+        if (request.status == PlaintextExportStatus.SELECT) {
             MultiChoiceSelectionDialog(
                 inputKey = request,
                 title = "Export FairEmail accounts",
@@ -1643,14 +1608,14 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
         } else {
             EntryConfirmationDialog(title = "Export FairEmail accounts (plaintext)",
                 message = when (request.status) {
-                    DesktopEmailExport.Status.CONFIRM -> "Export ${if (request.selectedIds != null) "${request.count} selected" else "ALL"} email accounts, including hidden or filtered-out accounts? This unencrypted JSON file contains incoming and outgoing passwords or tokens and every stored identity. Anyone with the file can read them. Store it securely and remove it when no longer needed. Existing files will not be overwritten."
-                    DesktopEmailExport.Status.WRITING -> "Writing plaintext accounts. Closing this dialog cannot stop a write that has already started."
-                    DesktopEmailExport.Status.SAVED -> "Exported ${request.count} email accounts. The file contains plaintext secrets; protect it."
-                    DesktopEmailExport.Status.EXISTS -> "The destination already exists and was not overwritten. Choose a new filename."
-                    DesktopEmailExport.Status.FAILED, DesktopEmailExport.Status.SELECT -> "Could not export email accounts (none available, invalid account or write failure). A partial plaintext file may remain; inspect and remove it securely."
-                }, confirmLabel = if (request.status == DesktopEmailExport.Status.CONFIRM) "Export plaintext secrets" else "Close",
+                    PlaintextExportStatus.CONFIRM -> "Export ${if (request.selectedIds != null) "${request.count} selected" else "ALL"} email accounts, including hidden or filtered-out accounts? This unencrypted JSON file contains incoming and outgoing passwords or tokens and every stored identity. Anyone with the file can read them. Store it securely and remove it when no longer needed. Existing files will not be overwritten."
+                    PlaintextExportStatus.WRITING -> "Writing plaintext accounts. Closing this dialog cannot stop a write that has already started."
+                    PlaintextExportStatus.SAVED -> "Exported ${request.count} email accounts. The file contains plaintext secrets; protect it."
+                    PlaintextExportStatus.EXISTS -> "The destination already exists and was not overwritten. Choose a new filename."
+                    PlaintextExportStatus.FAILED, PlaintextExportStatus.SELECT -> "Could not export email accounts (none available, invalid account or write failure). A partial plaintext file may remain; inspect and remove it securely."
+                }, confirmLabel = if (request.status == PlaintextExportStatus.CONFIRM) "Export plaintext secrets" else "Close",
                 dismissLabel = "Cancel", onConfirm = {
-                    if (request.status == DesktopEmailExport.Status.CONFIRM) emailExporter.confirm(request, lifetime::checkActive)
+                    if (request.status == PlaintextExportStatus.CONFIRM) emailExporter.confirm(request, lifetime::checkActive)
                     else emailExporter.dismiss(request)
                 }, onDismiss = { emailExporter.dismiss(request) })
         }
@@ -1673,11 +1638,13 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
     }
     preferencesExporter.status?.let { status -> EntryConfirmationDialog(title = "Export preferences",
         message = when (status) {
-            DesktopPreferencesExport.Status.WRITING -> "Writing portable settings only—no vault entries, passwords or authentication material. Cancel stops queued work; a write already started may finish."
-            DesktopPreferencesExport.Status.SAVED -> "Exported ${preferencesExporter.count} portable settings. No vault entries, passwords or authentication material were included."
-            DesktopPreferencesExport.Status.EXISTS -> "That filename already exists. Choose a new filename; nothing was overwritten."
-            DesktopPreferencesExport.Status.FAILED -> "Could not export preferences. A partial settings file may remain; choose a new filename before retrying."
-        }, confirmLabel = if (status == DesktopPreferencesExport.Status.WRITING) "Cancel" else "OK",
+            PlaintextExportStatus.WRITING -> "Writing portable settings only—no vault entries, passwords or authentication material. Cancel stops queued work; a write already started may finish."
+            PlaintextExportStatus.SAVED -> "Exported ${preferencesExporter.count} portable settings. No vault entries, passwords or authentication material were included."
+            PlaintextExportStatus.EXISTS -> "That filename already exists. Choose a new filename; nothing was overwritten."
+            PlaintextExportStatus.FAILED -> "Could not export preferences. A partial settings file may remain; choose a new filename before retrying."
+            // The preferences export has no selection step; it starts at WRITING.
+            PlaintextExportStatus.SELECT, PlaintextExportStatus.CONFIRM -> "Preparing the portable settings export…"
+        }, confirmLabel = if (status == PlaintextExportStatus.WRITING) "Cancel" else "OK",
         dismissLabel = "Close", onConfirm = { preferencesExporter.dismiss() }, onDismiss = { preferencesExporter.dismiss() }) }
     val linScpExportRequest = linScpExporter.pending
     if (linScpExportRequest != null) {

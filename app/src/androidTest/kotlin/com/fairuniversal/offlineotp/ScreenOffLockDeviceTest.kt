@@ -28,14 +28,8 @@ import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import com.fairuniversal.offlineotp.Activities.MainActivity
-import com.fairuniversal.offlineotp.Utilities.Constants
 import com.fairuniversal.offlineotp.Utilities.DatabaseHelper
-import com.fairuniversal.offlineotp.Utilities.EncryptionHelper
-import com.fairuniversal.offlineotp.Utilities.SessionCommandResult
-import com.fairuniversal.offlineotp.Utilities.Settings
-import com.fairuniversal.offlineotp.Utilities.VaultCommitDecision
 import com.fairuniversal.offlineotp.Utilities.VaultSession
-import com.fairuniversal.offlineotp.Utilities.VaultWriteResult
 
 @RunWith(AndroidJUnit4::class)
 class ScreenOffLockDeviceTest {
@@ -47,20 +41,8 @@ class ScreenOffLockDeviceTest {
         // Fresh defaults: relock-on-screen-off defaults to true, which is the reported setting.
         DeviceTestSupport.freshPreferences(context)
 
-        val settings = Settings(context)
-        val generation = VaultSession.beginUnlock().generation
-        val key = EncryptionHelper.generateSymmetricKey(ByteArray(32) { 0x33 })
         try {
-            // The vault and the session must exist before MainActivity starts: launching it
-            // without a vault makes it report an unavailable vault and revoke the generation.
-            val initialized = DatabaseHelper.changeVaultEncryption(context, null, key, true) { transactionId ->
-                VaultCommitDecision.fromCommit(settings.commitVaultSettings(
-                    transactionId, Constants.EncryptionType.PASSWORD, Constants.AuthMethod.NONE,
-                    null, true))
-            }
-            assertTrue("could not create an empty test vault", initialized is VaultWriteResult.Saved)
-            assertTrue("could not activate the test vault",
-                VaultSession.activate(key, generation) is SessionCommandResult.Applied)
+            DeviceTestSupport.createEmptyPasswordVault(context, 0x33)
 
             DeviceTestSupport.startActivity(context, MainActivity::class.java)
             val resumed = DeviceTestSupport.awaitResumed<MainActivity>()

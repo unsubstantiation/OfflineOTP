@@ -5,12 +5,7 @@ import com.fairuniversal.offlineotp.Utilities.BoundedInputReader
 
 import java.io.File
 import java.io.FileInputStream
-import java.io.FileOutputStream
 import java.io.IOException
-import java.nio.file.AtomicMoveNotSupportedException
-import java.nio.file.Files
-import java.nio.file.StandardCopyOption
-import java.util.UUID
 
 /**
  * Desktop [AtomicByteStore]: the `java.nio` equivalent of Android's `android.util.AtomicFile`
@@ -32,7 +27,7 @@ class NioAtomicFileStore(private val target: File) : AtomicByteStore {
         val parent = target.absoluteFile.parentFile ?: throw IOException("Missing vault directory")
         if (!parent.exists()) return false
         val children = parent.listFiles() ?: throw IOException("Cannot inspect vault directory")
-        return children.any { it.name.startsWith(target.name + STAGING_SUFFIX) }
+        return children.any { it.name.startsWith(target.name + AtomicFiles.STAGING_SUFFIX) }
     }
 
     @Throws(IOException::class)
@@ -45,31 +40,10 @@ class NioAtomicFileStore(private val target: File) : AtomicByteStore {
 
     @Throws(IOException::class)
     override fun writeAtomic(data: ByteArray) {
-        target.parentFile?.let { PrivateFiles.ensureDirectory(it) }
-        val staging = File(target.parentFile, target.name + STAGING_SUFFIX + UUID.randomUUID())
-        try {
-            // Owner-only before the first byte, matching Android's app-private storage.
-            PrivateFiles.createPrivate(staging)
-            FileOutputStream(staging).use { output ->
-                output.write(data)
-                output.flush()
-                output.fd.sync()
-            }
-            try {
-                Files.move(staging.toPath(), target.toPath(),
-                    StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
-            } catch (error: AtomicMoveNotSupportedException) {
-                // Some file systems (e.g. certain network mounts) cannot promise atomicity.
-                Files.move(staging.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING)
-            }
-            // A non-atomic promotion can leave the destination's older, looser mode in place.
-            PrivateFiles.restrict(target)
-            if (!read().contentEquals(data)) {
-                throw IOException("Atomic write verification failed for ${target.name}")
-            }
-        } catch (error: Exception) {
-            // Preserve recoverable staged bytes; common admission blocks ordinary overwrites.
-            throw error
+        // Shared staging/promote logic; vault documents additionally keep staged bytes on failure.
+        AtomicFiles.writePreservingStaging(target, data)
+        if (!read().contentEquals(data)) {
+            throw IOException("Atomic write verification failed for ${target.name}")
         }
     }
 
@@ -80,11 +54,7 @@ class NioAtomicFileStore(private val target: File) : AtomicByteStore {
 
     /** Removes staging files left by a process that crashed before promoting its write. */
     private fun sweepStagingFiles() {
-        target.parentFile?.listFiles { file -> file.name.startsWith(target.name + STAGING_SUFFIX) }
+        target.parentFile?.listFiles { file -> file.name.startsWith(target.name + AtomicFiles.STAGING_SUFFIX) }
             ?.forEach { it.delete() }
-    }
-
-    private companion object {
-        const val STAGING_SUFFIX = ".new-"
     }
 }

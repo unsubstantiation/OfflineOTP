@@ -12,16 +12,11 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DesktopHardwareRemovalTest {
-    private class Queue : Executor {
-        val tasks = arrayListOf<Runnable>()
-        override fun execute(command: Runnable) { tasks.add(command) }
-        fun run() = tasks.removeAt(0).run()
-    }
     private fun state() = DesktopVaultState(SecretKeySpec(ByteArray(32), "AES"))
     @Test fun explicitConfirmationDeletesEvenCorruptRecordAndMissingRecordIsIdempotent() {
         val dir = Files.createTempDirectory("hardware-removal-").toFile()
         val file = File(dir, DesktopHardwareUnlockStore.RECORD_FILE).apply { writeText("corrupt") }
-        val store = DesktopHardwareUnlockStore(dir); val state = state(); val worker = Queue(); val ui = Queue()
+        val store = DesktopHardwareUnlockStore(dir); val state = state(); val worker = ManualExecutor(); val ui = ManualExecutor()
         val owner = DesktopHardwareRemoval(state, worker, ui::execute, store::removeEnvelope, {})
         try {
             owner.open(); val request = owner.pending!!
@@ -37,7 +32,7 @@ class DesktopHardwareRemovalTest {
         val dir = Files.createTempDirectory("hardware-remove-failure-").toFile()
         val record = File(dir, DesktopHardwareUnlockStore.RECORD_FILE).apply { mkdir() }
         File(record, "keep").writeText("keep")
-        val state = state(); val worker = Queue(); val ui = Queue()
+        val state = state(); val worker = ManualExecutor(); val ui = ManualExecutor()
         val owner = DesktopHardwareRemoval(state, worker, ui::execute, DesktopHardwareUnlockStore(dir)::removeEnvelope, {})
         try {
             owner.open(); val request = owner.pending!!; owner.confirm(request) { true }; worker.run(); ui.run()
@@ -45,7 +40,7 @@ class DesktopHardwareRemovalTest {
         } finally { owner.close(); state.lock(); dir.deleteRecursively() }
     }
     @Test fun canceledStaleLockedAndExpiredRequestsDoNotDelete() {
-        val state = state(); val worker = Queue(); val ui = Queue(); var removals = 0
+        val state = state(); val worker = ManualExecutor(); val ui = ManualExecutor(); var removals = 0
         val owner = DesktopHardwareRemoval(state, worker, ui::execute, { removals++ }, {})
         try {
             owner.open(); val old = owner.pending!!; owner.dismiss(old); owner.open(); val request = owner.pending!!
@@ -56,7 +51,7 @@ class DesktopHardwareRemovalTest {
         } finally { owner.close(); state.lock() }
     }
     @Test fun lateCompletionDoesNotClearNewRequestAndRejectionReportsFailure() {
-        val state = state(); val worker = Queue(); val ui = Queue()
+        val state = state(); val worker = ManualExecutor(); val ui = ManualExecutor()
         val owner = DesktopHardwareRemoval(state, worker, ui::execute, {}, {})
         try {
             owner.open(); val old = owner.pending!!; owner.confirm(old) { true }; worker.run()

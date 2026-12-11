@@ -68,14 +68,18 @@ class DesktopModuleBoundaryTest(unittest.TestCase):
         self.assertIn("rw-------", private)
         # A staging file is restricted before the first byte is written, not after.
         self.assertIn("fun createPrivate(", private)
-        for name in ("AtomicFiles.kt", "NioAtomicFileStore.kt"):
-            text = (storage / name).read_text(encoding="utf-8")
-            self.assertIn("PrivateFiles.ensureDirectory", text, name)
-            self.assertIn("PrivateFiles.createPrivate(staging)", text, name)
-            self.assertIn("PrivateFiles.restrict(target)", text, name)
-            self.assertLess(text.index("PrivateFiles.createPrivate(staging)"),
-                            text.index("FileOutputStream(staging)"),
-                            f"{name} must restrict the staging file before writing to it")
+        atomic = (storage / "AtomicFiles.kt").read_text(encoding="utf-8")
+        self.assertIn("PrivateFiles.ensureDirectory", atomic)
+        self.assertIn("PrivateFiles.createPrivate(staging)", atomic)
+        self.assertIn("PrivateFiles.restrict(target)", atomic)
+        self.assertLess(atomic.index("PrivateFiles.createPrivate(staging)"),
+                        atomic.index("FileOutputStream(staging)"),
+                        "AtomicFiles must restrict the staging file before writing to it")
+        # The vault store delegates the whole stage/sync/promote dance to the shared object, so the
+        # owner-only invariant above covers it; it must not grow its own private copy.
+        nio = (storage / "NioAtomicFileStore.kt").read_text(encoding="utf-8")
+        self.assertIn("AtomicFiles.writePreservingStaging(", nio)
+        self.assertNotIn("FileOutputStream", nio)
         desktop_storage = (storage / "DesktopStorage.kt").read_text(encoding="utf-8")
         self.assertIn("PrivateFiles.ensureDirectory(directory)", desktop_storage)
         self.assertIn("PrivateFiles.restrict(File(directory, name))", desktop_storage)
@@ -171,9 +175,12 @@ class DesktopModuleBoundaryTest(unittest.TestCase):
                "NioAtomicFileStore.kt").read_text(encoding="utf-8")
         self.assertIn("class NioAtomicFileStore", nio)
         self.assertIn(": AtomicByteStore", nio)
+        self.assertIn("AtomicFiles.writePreservingStaging(", nio)
+        atomic = (DESKTOP_MAIN / "com/fairuniversal/offlineotp/desktop/storage/"
+                  "AtomicFiles.kt").read_text(encoding="utf-8")
         # The desktop adapter must reproduce the Android AtomicFile durability steps.
-        self.assertIn("ATOMIC_MOVE", nio)
-        self.assertIn("fd.sync()", nio)
+        self.assertIn("ATOMIC_MOVE", atomic)
+        self.assertIn("fd.sync()", atomic)
 
         settings = (DESKTOP_MAIN / "com/fairuniversal/offlineotp/desktop/storage/"
                     "DesktopSettings.kt").read_text(encoding="utf-8")

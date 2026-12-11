@@ -11,11 +11,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DesktopDetachedSaveTest {
-    private class Queue : Executor {
-        val tasks = ArrayList<Runnable>()
-        override fun execute(command: Runnable) { tasks.add(command) }
-        fun run() { tasks.removeAt(0).run() }
-    }
     private fun state() = DesktopVaultState(SecretKeySpec(ByteArray(32) { 7 }, "AES")).also {
         it.add(ManualEntryInput(label = "before", secret = "JBSWY3DPEHPK3PXP").build())
     }
@@ -25,7 +20,7 @@ class DesktopDetachedSaveTest {
         val loaded = controller.createVault("password") as VaultController.Session.Loaded
         val state = DesktopVaultState(loaded.key)
         state.add(ManualEntryInput(label = "saved snapshot", secret = "JBSWY3DPEHPK3PXP").build())
-        val worker = Queue(); val ui = Queue(); var result: Boolean? = null
+        val worker = ManualExecutor(); val ui = ManualExecutor(); var result: Boolean? = null
         val owner = DesktopDetachedSave(worker, { ui.execute(it) }, persist = controller::save)
         try {
             assertTrue(owner.submit(state, { true }) { result = it })
@@ -38,7 +33,7 @@ class DesktopDetachedSaveTest {
     }
 
     @Test fun snapshotsDoNotShareLiveEntriesAndInputsAreDestroyedBeforeDelivery() {
-        val state = state(); val worker = Queue(); val ui = Queue()
+        val state = state(); val worker = ManualExecutor(); val ui = ManualExecutor()
         var heldKey: SecretKey? = null; var heldEntries: ArrayList<Entry>? = null; var result: Boolean? = null
         val owner = DesktopDetachedSave(worker, { ui.execute(it) }) { key, entries ->
             heldKey = key; heldEntries = entries
@@ -58,7 +53,7 @@ class DesktopDetachedSaveTest {
     }
     @Test fun closeBeforeWorkerPreventsWriteAndCloseDuringWriteSuppressesDelivery() {
         for (before in listOf(true, false)) {
-            val state = state(); val worker = Queue(); val ui = Queue(); var calls = 0
+            val state = state(); val worker = ManualExecutor(); val ui = ManualExecutor(); var calls = 0
             lateinit var owner: DesktopDetachedSave
             owner = DesktopDetachedSave(worker, { ui.execute(it) }) { _, _ -> calls++; owner.close(); state.lock(); true }
             try {
@@ -70,7 +65,7 @@ class DesktopDetachedSaveTest {
         }
     }
     @Test fun failedSaveDestroysInputsAndExpiredResultDoesNotPublish() {
-        val state = state(); val worker = Queue(); val ui = Queue(); var live = true
+        val state = state(); val worker = ManualExecutor(); val ui = ManualExecutor(); var live = true
         var key: SecretKey? = null; var entries: ArrayList<Entry>? = null
         val owner = DesktopDetachedSave(worker, { ui.execute(it) }) { k, e -> key = k; entries = e; error("storage") }
         try {
@@ -86,7 +81,7 @@ class DesktopDetachedSaveTest {
         val rejected = DesktopDetachedSave(Executor { error("rejected") }, { it.run() }) { _, _ -> error("not run") }
         try { assertFalse(rejected.submit(state, { true }) {}); assertFalse(rejected.busy) }
         finally { rejected.close() }
-        val worker = Queue(); var key: SecretKey? = null
+        val worker = ManualExecutor(); var key: SecretKey? = null
         val owner = DesktopDetachedSave(worker, { error("UI rejected") }) { k, _ -> key = k; true }
         try {
             assertTrue(owner.submit(state, { true }) {}); worker.run()
@@ -95,7 +90,7 @@ class DesktopDetachedSaveTest {
         } finally { owner.close(); state.lock() }
     }
     @Test fun postSnapshotGuardFailureNeverQueuesAndCanCloseReentrantly() {
-        val state = state(); val worker = Queue()
+        val state = state(); val worker = ManualExecutor()
         val owner = DesktopDetachedSave(worker, { it.run() }) { _, _ -> error("not run") }
         try {
             var checks = 0

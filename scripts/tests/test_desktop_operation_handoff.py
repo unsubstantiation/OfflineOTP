@@ -3,8 +3,11 @@
 Every desktop operation that hands something to a worker had grown its own private `Work`/`Attempt`
 class with the same four rules: the input is taken once, the result is offered once, a cancellation
 wipes what the host still holds, and the result is taken once. Chunk 5b moved the hardware ones onto
-`domain/OperationHandoff`; this covers the rest of the control package — file import, encrypted
-restore, the three exporters, the detached save and the rekey.
+`domain/OperationHandoff`; the byte/preferences exporters share one write spine,
+`ExportWriteSession`, which carries the same handoff for them. The four selection exporters go one
+step further and share a control base in `PlaintextExport.kt` (shared lifecycle enum, pending request,
+open/close rules, currency re-check and the outcome→status mapping). The guard covers the rest of the
+control package — file import, encrypted restore, the exporters, the detached save and the rekey.
 
 Two of those also carry a *different* rule that stays where it is: `InterchangeWorkflow` is the
 session-generation authority for an export (may this generation still write at all?), which is not a
@@ -21,8 +24,6 @@ SHARED = ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineot
 HANDOFF_OWNERS = (
     "DesktopFileImport.kt",
     "DesktopEncryptedRestore.kt",
-    "DesktopArchiveExport.kt",
-    "DesktopEmailExport.kt",
     "DesktopEncryptedExport.kt",
     "DesktopDetachedSave.kt",
     "DesktopPasswordChange.kt",
@@ -32,6 +33,24 @@ HANDOFF_OWNERS = (
     "DesktopHardwareUnlock.kt",
     "DesktopUnlockOperation.kt",
 )
+
+# The five plaintext exporters all delegate to the shared control base in PlaintextExport.kt,
+# which carries the write spine; the four selection exporters reach it through the Single/Multi
+# SelectExportControl layers and the preferences exporter straight onto PlaintextExportControl.
+SESSION_BACKED = (
+    "DesktopArchiveExport.kt",
+    "DesktopPasswordExport.kt",
+    "DesktopEmailExport.kt",
+    "DesktopThunderbirdExport.kt",
+    "DesktopPreferencesExport.kt",
+)
+SESSION_BACKED_MARKERS = {
+    "DesktopArchiveExport.kt": "SingleSelectExportControl",
+    "DesktopPasswordExport.kt": "SingleSelectExportControl",
+    "DesktopEmailExport.kt": "MultiSelectExportControl",
+    "DesktopThunderbirdExport.kt": "MultiSelectExportControl",
+    "DesktopPreferencesExport.kt": "PlaintextExportControl",
+}
 
 # `@Synchronized` methods here would be a private copy of the shared rules again.
 PRIVATE_HANDOFF = (
@@ -55,6 +74,19 @@ class DesktopOperationHandoffTest(unittest.TestCase):
             self.assertIn("JvmOperationLock", source, name)
             for legacy in PRIVATE_HANDOFF:
                 self.assertNotIn(legacy, source, f"{name} still keeps a private handoff ({legacy})")
+        for name in SESSION_BACKED:
+            source = read(CONTROL / name)
+            self.assertIn(SESSION_BACKED_MARKERS[name], source, name)
+            self.assertNotIn("OperationHandoff", source, name)
+            self.assertNotIn("JvmOperationLock", source, name)
+            for legacy in PRIVATE_HANDOFF:
+                self.assertNotIn(legacy, source, f"{name} still keeps a private handoff ({legacy})")
+        # The shared control base carries the spine for the four byte exporters.
+        base = read(CONTROL / "PlaintextExport.kt")
+        self.assertIn("ExportWriteSession<ByteArray>", base)
+        self.assertIn("enum class PlaintextExportStatus", base)
+        self.assertNotIn("OperationHandoff", base)
+        self.assertNotIn("JvmOperationLock", base)
 
     def test_the_shared_owner_keeps_the_four_rules(self):
         shared = read(SHARED)
@@ -68,7 +100,7 @@ class DesktopOperationHandoffTest(unittest.TestCase):
         self.assertGreater(shared.index("input?.let(wipe)"), shared.index("lock.unlock()"))
 
     def test_generation_authority_stays_separate_from_the_handoff(self):
-        for name in ("DesktopArchiveExport.kt", "DesktopEmailExport.kt", "DesktopEncryptedExport.kt"):
+        for name in ("ExportWriteSession.kt", "DesktopEncryptedExport.kt"):
             source = read(CONTROL / name)
             # The workflow decides whether this session may still write; the handoff owns the bytes.
             self.assertIn("InterchangeWorkflow(generation)", source, name)

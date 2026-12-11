@@ -146,22 +146,45 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
         host.show()
     }
 
-    internal fun showSettingsNotice(titleId: Int, messageId: Int) {
-        var host: EntryDetailsComposeView? = null
+    /**
+     * Tracked-prompt scaffold: dismisses the previously tracked prompt, installs the created host
+     * in the slot and clears the slot on every dismiss path. The created prompt receives
+     * [closeHost] — an identity-checked dismiss that also clears the slot — and [isOwned] — true
+     * while this host is the tracked one — so a stale confirm cannot act on a session it no
+     * longer belongs to. A listener clears the slot on every dismiss path. [onDismiss] runs after
+     * the slot is cleared — for callers whose dialog owns bytes that must not outlive dismissal.
+     */
+    private fun <T : ComposeDialogHost> showTrackedSettingsPrompt(
+        onDismiss: (() -> Unit)? = null,
+        onCreate: (closeHost: () -> Unit, isOwned: () -> Boolean) -> T
+    ) {
+        var host: T? = null
         val closeHost = {
             val h = host
             if (settingsConfirmationPrompt === h) settingsConfirmationPrompt = null
             h?.dismiss()
             Unit
         }
-        host = EntryDetailsComposeView(
-            activity = this,
-            title = getString(titleId),
-            body = getString(messageId),
-            confirmLabel = getString(R.string.button_ok),
-            onDismiss = closeHost
-        )
-        showSettingsPrompt(host)
+        val isOwned = { settingsConfirmationPrompt === host }
+        val created = onCreate(closeHost, isOwned)
+        host = created
+        showSettingsPrompt(created)
+        created.setOnDismissListener {
+            if (settingsConfirmationPrompt === created) settingsConfirmationPrompt = null
+            onDismiss?.invoke()
+        }
+    }
+
+    internal fun showSettingsNotice(titleId: Int, messageId: Int) {
+        showTrackedSettingsPrompt { closeHost, isOwned ->
+            EntryDetailsComposeView(
+                activity = this,
+                title = getString(titleId),
+                body = getString(messageId),
+                confirmLabel = getString(R.string.button_ok),
+                onDismiss = closeHost
+            )
+        }
     }
 
     private val feedbackHandler = android.os.Handler(android.os.Looper.getMainLooper())
@@ -400,46 +423,34 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
     private fun showSharedCardDisplay(failed: Boolean = false) {
         if (!overviewSessionReady() || !canGoBack) return
         val generation = overviewGeneration
-        var host: CardDisplayComposeView? = null
-        val closeHost = {
-            val h = host
-            if (settingsConfirmationPrompt === h) settingsConfirmationPrompt = null
-            h?.dismiss()
-            Unit
+        showTrackedSettingsPrompt { closeHost, isOwned ->
+            CardDisplayComposeView(this, settings!!.currentCardDisplaySelection(this), failed,
+                onSave = { selection ->
+                    val owned = isOwned()
+                    closeHost()
+                    if (owned && canGoBack && overviewSessionReady() && VaultSession.isCurrent(generation)) {
+                        if (!settings!!.applyCardDisplaySelection(this, selection)) showSharedCardDisplay(failed = true)
+                        publishSettingsOverview()
+                    }
+                }, onDismiss = closeHost, strings = AndroidSharedCardLayoutStrings.of(this))
         }
-        host = CardDisplayComposeView(this, settings!!.currentCardDisplaySelection(this), failed,
-            onSave = { selection ->
-                val owned = settingsConfirmationPrompt === host
-                closeHost()
-                if (owned && canGoBack && overviewSessionReady() && VaultSession.isCurrent(generation)) {
-                    if (!settings!!.applyCardDisplaySelection(this, selection)) showSharedCardDisplay(failed = true)
-                    publishSettingsOverview()
-                }
-            }, onDismiss = closeHost, strings = AndroidSharedCardLayoutStrings.of(this))
-        showSettingsPrompt(host)
     }
 
     private fun showSharedAutoLock(failed: Boolean = false) {
         if (!overviewSessionReady() || !canGoBack || settings!!.getAuthMethod() == AuthMethod.NONE) return
         val generation = overviewGeneration
-        var host: AutoLockComposeView? = null
-        val closeHost = {
-            val h = host
-            if (settingsConfirmationPrompt === h) settingsConfirmationPrompt = null
-            h?.dismiss()
-            Unit
+        showTrackedSettingsPrompt { closeHost, isOwned ->
+            AutoLockComposeView(this, settings!!.currentAutoLockSeconds(), settings!!.getRelockOnBackground(), failed,
+                strings = AndroidAutoLockStrings.of(this),
+                onSave = { seconds, background ->
+                    val owned = isOwned()
+                    closeHost()
+                    if (owned && canGoBack && overviewSessionReady() && VaultSession.isCurrent(generation)) {
+                        if (!settings!!.applyAutoLockSettings(this, seconds, background)) showSharedAutoLock(failed = true)
+                        publishSettingsOverview()
+                    }
+                }, onDismiss = closeHost)
         }
-        host = AutoLockComposeView(this, settings!!.currentAutoLockSeconds(), settings!!.getRelockOnBackground(), failed,
-            strings = AndroidAutoLockStrings.of(this),
-            onSave = { seconds, background ->
-                val owned = settingsConfirmationPrompt === host
-                closeHost()
-                if (owned && canGoBack && overviewSessionReady() && VaultSession.isCurrent(generation)) {
-                    if (!settings!!.applyAutoLockSettings(this, seconds, background)) showSharedAutoLock(failed = true)
-                    publishSettingsOverview()
-                }
-            }, onDismiss = closeHost)
-        showSettingsPrompt(host)
     }
 
     private var credentialsTask: com.fairuniversal.offlineotp.Tasks.ChangeCredentialsTask? = null
@@ -451,33 +462,26 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
         val modes = listOf(AuthMethod.NONE, AuthMethod.PASSWORD, AuthMethod.DEVICE)
         val labels = resources.getStringArray(R.array.settings_entries_auth).toList()
         if (labels.size != modes.size) return
-        var host: SingleChoiceSelectionComposeView? = null
-        val closeHost = {
-            val h = host
-            if (settingsConfirmationPrompt === h) settingsConfirmationPrompt = null
-            h?.dismiss()
-            Unit
+        showTrackedSettingsPrompt { closeHost, isOwned ->
+            SingleChoiceSelectionComposeView(this, title = getString(R.string.settings_title_auth),
+                items = labels, initialSelected = modes.indexOf(settings!!.getAuthMethod()),
+                confirmLabel = getString(R.string.button_ok), dismissLabel = getString(R.string.button_cancel),
+                onConfirm = { index ->
+                    val owned = isOwned()
+                    closeHost()
+                    if (owned && overviewSessionReady() && canGoBack && VaultSession.isCurrent(generation) &&
+                        settings!!.getEncryption() == encryption) {
+                        val method = modes[index]
+                        if (encryption == EncryptionType.PASSWORD && method != AuthMethod.PASSWORD)
+                            showSettingsNotice(R.string.settings_dialog_title_error, R.string.settings_dialog_msg_auth_invalid_with_encryption)
+                        else if (method == AuthMethod.PASSWORD) showSharedAuthenticationPassword()
+                        else if (method == AuthMethod.DEVICE &&
+                            (getSystemService(android.content.Context.KEYGUARD_SERVICE) as? android.app.KeyguardManager)?.isKeyguardSecure() != true)
+                            showSettingsFeedback(R.string.settings_toast_auth_device_not_secure)
+                        else startSharedCredentialsChange(method, "")
+                    }
+                }, onDismiss = closeHost)
         }
-        host = SingleChoiceSelectionComposeView(this, title = getString(R.string.settings_title_auth),
-            items = labels, initialSelected = modes.indexOf(settings!!.getAuthMethod()),
-            confirmLabel = getString(R.string.button_ok), dismissLabel = getString(R.string.button_cancel),
-            onConfirm = { index ->
-                val owned = settingsConfirmationPrompt === host
-                closeHost()
-                if (owned && overviewSessionReady() && canGoBack && VaultSession.isCurrent(generation) &&
-                    settings!!.getEncryption() == encryption) {
-                    val method = modes[index]
-                    if (encryption == EncryptionType.PASSWORD && method != AuthMethod.PASSWORD)
-                        showSettingsNotice(R.string.settings_dialog_title_error, R.string.settings_dialog_msg_auth_invalid_with_encryption)
-                    else if (method == AuthMethod.PASSWORD) showSharedAuthenticationPassword()
-                    else if (method == AuthMethod.DEVICE &&
-                        (getSystemService(android.content.Context.KEYGUARD_SERVICE) as? android.app.KeyguardManager)?.isKeyguardSecure() != true)
-                        showSettingsFeedback(R.string.settings_toast_auth_device_not_secure)
-                    else startSharedCredentialsChange(method, "")
-                }
-            }, onDismiss = closeHost)
-        showSettingsPrompt(host)
-        host.setOnDismissListener { if (settingsConfirmationPrompt === host) settingsConfirmationPrompt = null }
     }
 
     private fun startSharedCredentialsChange(method: AuthMethod, password: String) {
@@ -517,98 +521,77 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
         val labels = resources.getStringArray(R.array.settings_entries_encryption).toList()
         if (labels.size != values.size) return
         val portable = DatabaseHelper.isPortableVault(this)
-        var host: SingleChoiceSelectionComposeView? = null
-        val closeHost = {
-            val h = host
-            if (settingsConfirmationPrompt === h) settingsConfirmationPrompt = null
-            h?.dismiss()
-            Unit
+        showTrackedSettingsPrompt { closeHost, isOwned ->
+            SingleChoiceSelectionComposeView(this, title = getString(R.string.settings_title_encryption),
+                items = labels, initialSelected = values.indexOf(original),
+                enabledIndices = values.indices.filter { !portable || values[it] == EncryptionType.PASSWORD }.toSet(),
+                message = if (portable) "Portable vaults require password recovery. Use biometrics or a security key for local quick unlock; the vault cannot be changed to device-only encryption." else "",
+                confirmLabel = getString(R.string.button_ok), dismissLabel = getString(R.string.button_cancel),
+                onConfirm = { index ->
+                    val owned = isOwned()
+                    closeHost()
+                    if (owned && overviewSessionReady() && canGoBack && VaultSession.isCurrent(generation) &&
+                        settings!!.getEncryption() == original && values[index] != original) {
+                        val selected = values[index]
+                        if (selected == EncryptionType.PASSWORD && settings!!.getAuthMethod() != AuthMethod.PASSWORD)
+                            showSettingsNotice(R.string.settings_dialog_title_error, R.string.settings_dialog_msg_encryption_invalid_with_auth)
+                        else if (selected == EncryptionType.PASSWORD && settings!!.getAuthCredentials().isEmpty())
+                            showSettingsNotice(R.string.settings_dialog_title_error, R.string.settings_dialog_msg_encryption_invalid_without_credentials)
+                        else confirmSharedEncryptionChange(selected)
+                    }
+                }, onDismiss = closeHost)
         }
-        host = SingleChoiceSelectionComposeView(this, title = getString(R.string.settings_title_encryption),
-            items = labels, initialSelected = values.indexOf(original),
-            enabledIndices = values.indices.filter { !portable || values[it] == EncryptionType.PASSWORD }.toSet(),
-            message = if (portable) "Portable vaults require password recovery. Use biometrics or a security key for local quick unlock; the vault cannot be changed to device-only encryption." else "",
-            confirmLabel = getString(R.string.button_ok), dismissLabel = getString(R.string.button_cancel),
-            onConfirm = { index ->
-                val owned = settingsConfirmationPrompt === host
-                closeHost()
-                if (owned && overviewSessionReady() && canGoBack && VaultSession.isCurrent(generation) &&
-                    settings!!.getEncryption() == original && values[index] != original) {
-                    val selected = values[index]
-                    if (selected == EncryptionType.PASSWORD && settings!!.getAuthMethod() != AuthMethod.PASSWORD)
-                        showSettingsNotice(R.string.settings_dialog_title_error, R.string.settings_dialog_msg_encryption_invalid_with_auth)
-                    else if (selected == EncryptionType.PASSWORD && settings!!.getAuthCredentials().isEmpty())
-                        showSettingsNotice(R.string.settings_dialog_title_error, R.string.settings_dialog_msg_encryption_invalid_without_credentials)
-                    else confirmSharedEncryptionChange(selected)
-                }
-            }, onDismiss = closeHost)
-        showSettingsPrompt(host)
-        host.setOnDismissListener { if (settingsConfirmationPrompt === host) settingsConfirmationPrompt = null }
     }
 
     private fun confirmSharedEncryptionChange(selected: EncryptionType) {
         if (!overviewSessionReady() || !canGoBack) return
         val generation = overviewGeneration
         val original = settings!!.getEncryption()
-        var host: DeleteConfirmationComposeView? = null
-        val closeHost = {
-            val h = host
-            if (settingsConfirmationPrompt === h) settingsConfirmationPrompt = null
-            h?.dismiss()
-            Unit
+        showTrackedSettingsPrompt { closeHost, isOwned ->
+            DeleteConfirmationComposeView(this, getString(R.string.settings_dialog_title_warning),
+                getString(R.string.settings_dialog_msg_encryption_change), getString(R.string.button_ok),
+                getString(R.string.button_cancel), onConfirm = {
+                    val owned = isOwned()
+                    closeHost()
+                    if (owned && overviewSessionReady() && canGoBack && VaultSession.isCurrent(generation) &&
+                        settings!!.getEncryption() == original && selected != original) {
+                        if (selected == EncryptionType.PASSWORD) {
+                            if (settings!!.getAuthMethod() == AuthMethod.PASSWORD && settings!!.getAuthCredentials().isNotEmpty())
+                                tryEncryptionChangeWithAuth(selected)
+                        } else if (selected == EncryptionType.KEYSTORE) startEncryptionChangeTask(selected, null)
+                    }
+                }, onDismiss = closeHost)
         }
-        host = DeleteConfirmationComposeView(this, getString(R.string.settings_dialog_title_warning),
-            getString(R.string.settings_dialog_msg_encryption_change), getString(R.string.button_ok),
-            getString(R.string.button_cancel), onConfirm = {
-                val owned = settingsConfirmationPrompt === host
-                closeHost()
-                if (owned && overviewSessionReady() && canGoBack && VaultSession.isCurrent(generation) &&
-                    settings!!.getEncryption() == original && selected != original) {
-                    if (selected == EncryptionType.PASSWORD) {
-                        if (settings!!.getAuthMethod() == AuthMethod.PASSWORD && settings!!.getAuthCredentials().isNotEmpty())
-                            tryEncryptionChangeWithAuth(selected)
-                    } else if (selected == EncryptionType.KEYSTORE) startEncryptionChangeTask(selected, null)
-                }
-            }, onDismiss = closeHost)
-        showSettingsPrompt(host)
-        host.setOnDismissListener { if (settingsConfirmationPrompt === host) settingsConfirmationPrompt = null }
     }
 
     private fun showSharedBiometricSelection() {
         if (!overviewSessionReady() || !canGoBack || settings!!.getEncryption() != EncryptionType.PASSWORD ||
             settings!!.getAuthMethod() != AuthMethod.PASSWORD || biometricPrompt != null) return
         val generation = overviewGeneration
-        var host: SingleChoiceSelectionComposeView? = null
-        val closeHost = {
-            val h = host
-            if (settingsConfirmationPrompt === h) settingsConfirmationPrompt = null
-            h?.dismiss()
-            Unit
-        }
-        host = SingleChoiceSelectionComposeView(this,
-            title = getString(R.string.settings_title_biometric), message = getString(R.string.settings_desc_biometric),
-            items = listOf(getString(R.string.settings_choice_disabled), getString(R.string.settings_choice_enabled)),
-            initialSelected = if (BiometricKeyStore.isEnabled(this) && BiometricKeyStore.hasStoredKey(this)) 1 else 0,
-            confirmLabel = getString(R.string.button_ok), dismissLabel = getString(R.string.button_cancel),
-            onConfirm = { index ->
-                val owned = settingsConfirmationPrompt === host
-                closeHost()
-                if (owned && canGoBack && overviewSessionReady() && VaultSession.isCurrent(generation) &&
-                    settings!!.getEncryption() == EncryptionType.PASSWORD && settings!!.getAuthMethod() == AuthMethod.PASSWORD) {
-                    if (index == 0) {
-                        dismissBiometricPrompt()
-                        try { BiometricKeyStore.clear(this) } catch (_: Exception) { }
-                        publishSettingsOverview()
-                    } else {
-                        val availability = BiometricKeyStore.availability(this)
-                        if (availability.isAvailable) promptBiometricEnrollment(this)
-                        else showSettingsFeedback(if (availability == BiometricKeyStore.Availability.NOT_ENROLLED)
-                            R.string.settings_toast_biometric_not_enrolled else R.string.settings_toast_biometric_unavailable)
+        showTrackedSettingsPrompt { closeHost, isOwned ->
+            SingleChoiceSelectionComposeView(this,
+                title = getString(R.string.settings_title_biometric), message = getString(R.string.settings_desc_biometric),
+                items = listOf(getString(R.string.settings_choice_disabled), getString(R.string.settings_choice_enabled)),
+                initialSelected = if (BiometricKeyStore.isEnabled(this) && BiometricKeyStore.hasStoredKey(this)) 1 else 0,
+                confirmLabel = getString(R.string.button_ok), dismissLabel = getString(R.string.button_cancel),
+                onConfirm = { index ->
+                    val owned = isOwned()
+                    closeHost()
+                    if (owned && canGoBack && overviewSessionReady() && VaultSession.isCurrent(generation) &&
+                        settings!!.getEncryption() == EncryptionType.PASSWORD && settings!!.getAuthMethod() == AuthMethod.PASSWORD) {
+                        if (index == 0) {
+                            dismissBiometricPrompt()
+                            try { BiometricKeyStore.clear(this) } catch (_: Exception) { }
+                            publishSettingsOverview()
+                        } else {
+                            val availability = BiometricKeyStore.availability(this)
+                            if (availability.isAvailable) promptBiometricEnrollment(this)
+                            else showSettingsFeedback(if (availability == BiometricKeyStore.Availability.NOT_ENROLLED)
+                                R.string.settings_toast_biometric_not_enrolled else R.string.settings_toast_biometric_unavailable)
+                        }
                     }
-                }
-            }, onDismiss = closeHost)
-        showSettingsPrompt(host)
-        host.setOnDismissListener { if (settingsConfirmationPrompt === host) settingsConfirmationPrompt = null }
+                }, onDismiss = closeHost)
+        }
     }
 
     private fun promptBiometricEnrollment(host: SettingsActivity) {
@@ -724,29 +707,22 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
     private fun showSharedSpecialFeatures() {
         if (!overviewSessionReady() || !canGoBack) return
         val generation = overviewGeneration
-        var host: SingleChoiceSelectionComposeView? = null
-        val closeHost = {
-            val h = host
-            if (settingsConfirmationPrompt === h) settingsConfirmationPrompt = null
-            h?.dismiss()
-            Unit
+        showTrackedSettingsPrompt { closeHost, isOwned ->
+            SingleChoiceSelectionComposeView(this,
+                title = getString(R.string.about_title_special_features), message = getString(R.string.about_dialog_special_features),
+                items = listOf(getString(R.string.settings_choice_disabled), getString(R.string.settings_choice_enabled)),
+                initialSelected = if (settings!!.getSpecialFeatures()) 1 else 0,
+                confirmLabel = getString(R.string.button_ok), dismissLabel = getString(R.string.button_cancel),
+                onConfirm = { index ->
+                    val owned = isOwned()
+                    closeHost()
+                    if (owned && canGoBack && overviewSessionReady() && VaultSession.isCurrent(generation)) {
+                        if (!settings!!.applySpecialFeatures(this, index == 1))
+                            showSettingsFeedback(R.string.settings_save_failed)
+                        publishSettingsOverview()
+                    }
+                }, onDismiss = closeHost)
         }
-        host = SingleChoiceSelectionComposeView(this,
-            title = getString(R.string.about_title_special_features), message = getString(R.string.about_dialog_special_features),
-            items = listOf(getString(R.string.settings_choice_disabled), getString(R.string.settings_choice_enabled)),
-            initialSelected = if (settings!!.getSpecialFeatures()) 1 else 0,
-            confirmLabel = getString(R.string.button_ok), dismissLabel = getString(R.string.button_cancel),
-            onConfirm = { index ->
-                val owned = settingsConfirmationPrompt === host
-                closeHost()
-                if (owned && canGoBack && overviewSessionReady() && VaultSession.isCurrent(generation)) {
-                    if (!settings!!.applySpecialFeatures(this, index == 1))
-                        showSettingsFeedback(R.string.settings_save_failed)
-                    publishSettingsOverview()
-                }
-            }, onDismiss = closeHost)
-        showSettingsPrompt(host)
-        host.setOnDismissListener { if (settingsConfirmationPrompt === host) settingsConfirmationPrompt = null }
     }
 
     private fun showSharedKeyStoreReset() {
@@ -757,27 +733,20 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
             EncryptionType.PASSWORD -> R.string.settings_dialog_msg_clear_keystore_password
             EncryptionType.KEYSTORE -> R.string.settings_dialog_msg_clear_keystore_keystore
         }
-        var host: DeleteConfirmationComposeView? = null
-        val closeHost = {
-            val h = host
-            if (settingsConfirmationPrompt === h) settingsConfirmationPrompt = null
-            h?.dismiss()
-            Unit
+        showTrackedSettingsPrompt { closeHost, isOwned ->
+            DeleteConfirmationComposeView(this,
+                title = getString(R.string.settings_dialog_title_clear_keystore), message = getString(messageId),
+                confirmLabel = getString(R.string.button_ok), dismissLabel = getString(R.string.button_cancel),
+                onConfirm = {
+                    val owned = isOwned()
+                    closeHost()
+                    if (owned && canGoBack && overviewSessionReady() && VaultSession.isCurrent(generation) &&
+                        settings!!.getSpecialFeatures() && settings!!.getEncryption() == encryption) {
+                        clearKeyStore()
+                        publishSettingsOverview()
+                    }
+                }, onDismiss = closeHost)
         }
-        host = DeleteConfirmationComposeView(this,
-            title = getString(R.string.settings_dialog_title_clear_keystore), message = getString(messageId),
-            confirmLabel = getString(R.string.button_ok), dismissLabel = getString(R.string.button_cancel),
-            onConfirm = {
-                val owned = settingsConfirmationPrompt === host
-                closeHost()
-                if (owned && canGoBack && overviewSessionReady() && VaultSession.isCurrent(generation) &&
-                    settings!!.getSpecialFeatures() && settings!!.getEncryption() == encryption) {
-                    clearKeyStore()
-                    publishSettingsOverview()
-                }
-            }, onDismiss = closeHost)
-        showSettingsPrompt(host)
-        host.setOnDismissListener { if (settingsConfirmationPrompt === host) settingsConfirmationPrompt = null }
     }
 
     /**
@@ -825,39 +794,35 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
         fun typed() = password.text?.toString().orEmpty()
         fun repeated() = confirmation.text?.toString().orEmpty()
         var host: ConfirmedSecretPreferenceComposeView? = null
-        val closeHost = {
-            val h = host
-            if (settingsConfirmationPrompt === h) settingsConfirmationPrompt = null
+        // Back or a tap outside is a cancel too, and the fields must not outlive the dialog.
+        showTrackedSettingsPrompt(onDismiss = {
             password.setText(""); confirmation.setText("")
-            h?.releaseInput(); h?.dismiss()
-            Unit
-        }
-        host = ConfirmedSecretPreferenceComposeView(this, input,
-            title = title, description = description,
-            confirmLabel = getString(R.string.button_ok), dismissLabel = getString(R.string.button_cancel),
-            onSave = {
-                val owned = settingsConfirmationPrompt === host
-                val value = typed()
-                val matches = value == repeated()
-                closeHost()
-                if (owned && matches && canGoBack && overviewSessionReady() && VaultSession.isCurrent(generation)) {
-                    onSave(value)
-                }
-            }, onDismiss = closeHost)
-        val watcher = object : android.text.TextWatcher {
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-                host?.updateValidity(canConfirm(typed(), repeated()))
-            }
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) { }
-            override fun afterTextChanged(s: android.text.Editable?) { }
-        }
-        password.addTextChangedListener(watcher); confirmation.addTextChangedListener(watcher)
-        host.updateValidity(initiallyValid)
-        showSettingsPrompt(host)
-        host.setOnDismissListener {
-            if (settingsConfirmationPrompt === host) settingsConfirmationPrompt = null
             host?.releaseInput()
-            password.setText(""); confirmation.setText("")
+            Unit
+        }) { closeHost, isOwned ->
+            val created = ConfirmedSecretPreferenceComposeView(this, input,
+                title = title, description = description,
+                confirmLabel = getString(R.string.button_ok), dismissLabel = getString(R.string.button_cancel),
+                onSave = {
+                    val owned = isOwned()
+                    val value = typed()
+                    val matches = value == repeated()
+                    closeHost()
+                    if (owned && matches && canGoBack && overviewSessionReady() && VaultSession.isCurrent(generation)) {
+                        onSave(value)
+                    }
+                }, onDismiss = closeHost)
+            host = created
+            val watcher = object : android.text.TextWatcher {
+                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                    host?.updateValidity(canConfirm(typed(), repeated()))
+                }
+                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) { }
+                override fun afterTextChanged(s: android.text.Editable?) { }
+            }
+            password.addTextChangedListener(watcher); confirmation.addTextChangedListener(watcher)
+            created.updateValidity(initiallyValid)
+            created
         }
     }
 
@@ -895,65 +860,51 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
     private fun showSharedBackupPasswordSource() {
         if (!overviewSessionReady() || !canGoBack) return
         val generation = overviewGeneration
-        var host: SingleChoiceSelectionComposeView? = null
-        val closeHost = {
-            val h = host
-            if (settingsConfirmationPrompt === h) settingsConfirmationPrompt = null
-            h?.dismiss()
-            Unit
-        }
-        host = SingleChoiceSelectionComposeView(this,
-            title = getString(R.string.settings_title_backup_password_source),
-            message = "Full vault copies use the vault recovery password and run after successful saves while unlocked, using the configured destination and retention. Migrate a legacy vault in Backups first. Separate password modes remain exports. No new locked-vault or periodic background job is enabled.",
-            items = listOf(getString(R.string.settings_backup_password_source_app), getString(R.string.settings_backup_password_source_separate), "Full saved vault file copies"),
-            initialSelected = if (LoginBackupPolicy.usesVaultCopy(this)) 2 else if (LoginBackupPolicy.usesLoginPassword(this)) 0 else 1,
-            confirmLabel = getString(R.string.button_ok), dismissLabel = getString(R.string.button_cancel),
-            onConfirm = { index ->
-                val owned = settingsConfirmationPrompt === host
-                closeHost()
-                if (owned && canGoBack && overviewSessionReady() && VaultSession.isCurrent(generation)) {
-                    val login = index == 0
-                    if (index == 2) {
-                        if (!settings!!.applyVaultCopyBackupSource(this))
-                            showSettingsNotice(R.string.settings_dialog_title_error, R.string.settings_backup_vault_copy_requires_migration)
-                        publishSettingsOverview()
-                    } else if (login && settings!!.hasLegacyBackupPassword(this)) confirmLegacyBackupPasswordRemoval()
-                    else {
-                        if (!settings!!.applyBackupPasswordSource(this, login))
-                            showSettingsFeedback(R.string.settings_save_failed)
-                        publishSettingsOverview()
+        showTrackedSettingsPrompt { closeHost, isOwned ->
+            SingleChoiceSelectionComposeView(this,
+                title = getString(R.string.settings_title_backup_password_source),
+                message = "Full vault copies use the vault recovery password and run after successful saves while unlocked, using the configured destination and retention. Migrate a legacy vault in Backups first. Separate password modes remain exports. No new locked-vault or periodic background job is enabled.",
+                items = listOf(getString(R.string.settings_backup_password_source_app), getString(R.string.settings_backup_password_source_separate), "Full saved vault file copies"),
+                initialSelected = if (LoginBackupPolicy.usesVaultCopy(this)) 2 else if (LoginBackupPolicy.usesLoginPassword(this)) 0 else 1,
+                confirmLabel = getString(R.string.button_ok), dismissLabel = getString(R.string.button_cancel),
+                onConfirm = { index ->
+                    val owned = isOwned()
+                    closeHost()
+                    if (owned && canGoBack && overviewSessionReady() && VaultSession.isCurrent(generation)) {
+                        val login = index == 0
+                        if (index == 2) {
+                            if (!settings!!.applyVaultCopyBackupSource(this))
+                                showSettingsNotice(R.string.settings_dialog_title_error, R.string.settings_backup_vault_copy_requires_migration)
+                            publishSettingsOverview()
+                        } else if (login && settings!!.hasLegacyBackupPassword(this)) confirmLegacyBackupPasswordRemoval()
+                        else {
+                            if (!settings!!.applyBackupPasswordSource(this, login))
+                                showSettingsFeedback(R.string.settings_save_failed)
+                            publishSettingsOverview()
+                        }
                     }
-                }
-            }, onDismiss = closeHost)
-        showSettingsPrompt(host)
-        host.setOnDismissListener { if (settingsConfirmationPrompt === host) settingsConfirmationPrompt = null }
+                }, onDismiss = closeHost)
+        }
     }
 
     private fun confirmLegacyBackupPasswordRemoval() {
         if (!overviewSessionReady() || !canGoBack) return
         val generation = overviewGeneration
-        var host: DeleteConfirmationComposeView? = null
-        val closeHost = {
-            val h = host
-            if (settingsConfirmationPrompt === h) settingsConfirmationPrompt = null
-            h?.dismiss()
-            Unit
+        showTrackedSettingsPrompt { closeHost, isOwned ->
+            DeleteConfirmationComposeView(this,
+                title = getString(R.string.settings_dialog_title_remove_old_backup_password),
+                message = getString(R.string.settings_dialog_msg_remove_old_backup_password),
+                confirmLabel = getString(R.string.button_ok), dismissLabel = getString(R.string.button_cancel),
+                onConfirm = {
+                    val owned = isOwned()
+                    closeHost()
+                    if (owned && canGoBack && overviewSessionReady() && VaultSession.isCurrent(generation)) {
+                        if (!settings!!.applyBackupPasswordSource(this, useLogin = true, removeLegacy = true))
+                            showSettingsFeedback(R.string.settings_toast_remove_old_backup_password_failed)
+                        publishSettingsOverview()
+                    }
+                }, onDismiss = closeHost)
         }
-        host = DeleteConfirmationComposeView(this,
-            title = getString(R.string.settings_dialog_title_remove_old_backup_password),
-            message = getString(R.string.settings_dialog_msg_remove_old_backup_password),
-            confirmLabel = getString(R.string.button_ok), dismissLabel = getString(R.string.button_cancel),
-            onConfirm = {
-                val owned = settingsConfirmationPrompt === host
-                closeHost()
-                if (owned && canGoBack && overviewSessionReady() && VaultSession.isCurrent(generation)) {
-                    if (!settings!!.applyBackupPasswordSource(this, useLogin = true, removeLegacy = true))
-                        showSettingsFeedback(R.string.settings_toast_remove_old_backup_password_failed)
-                    publishSettingsOverview()
-                }
-            }, onDismiss = closeHost)
-        showSettingsPrompt(host)
-        host.setOnDismissListener { if (settingsConfirmationPrompt === host) settingsConfirmationPrompt = null }
     }
 
     private fun showSharedPolicyChecklist(policy: PolicyChecklist) {
@@ -964,39 +915,32 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
         val values = resources.getStringArray(if (panic) R.array.settings_values_panic else R.array.settings_values_backup_broadcasts).toList()
         if (labels.isEmpty() || labels.size != values.size || values.toSet() != policy.allowed || values.distinct().size != values.size) return
         val current = if (panic) settings!!.getPanicResponse() else settings!!.getBackupBroadcasts()
-        var host: MultiChoiceSelectionComposeView? = null
-        val closeHost = {
-            val h = host
-            if (settingsConfirmationPrompt === h) settingsConfirmationPrompt = null
-            h?.dismiss()
-            Unit
-        }
-        host = MultiChoiceSelectionComposeView(this,
-            title = getString(if (panic) R.string.settings_title_panic else R.string.settings_title_backup_broadcasts),
-            message = getString(if (panic) R.string.settings_desc_shared_panic else R.string.settings_desc_backup_broadcasts),
-            items = labels, initialSelected = values.indices.filter { values[it] in current }.toSet(), allowEmpty = true,
-            confirmLabel = getString(R.string.button_ok), dismissLabel = getString(R.string.button_cancel),
-            onConfirm = { indices ->
-                if (indices.all { it in values.indices }) {
-                    val owned = settingsConfirmationPrompt === host
-                    closeHost()
-                    if (owned && canGoBack && overviewSessionReady() && VaultSession.isCurrent(generation)) {
-                        val chosen = indices.map { values[it] }.toSet()
-                        if (!settings!!.applyPolicyChecklist(this, policy, chosen)) {
-                            showSettingsFeedback(R.string.settings_save_failed)
-                        } else if (!panic && chosen.isNotEmpty()) {
-                            // Same runtime-permission handoff as the native preference; no work is
-                            // scheduled and permission denial does not change the configured set.
-                            NotificationHelper.requestNotificationPermission(this)
+        showTrackedSettingsPrompt { closeHost, isOwned ->
+            MultiChoiceSelectionComposeView(this,
+                title = getString(if (panic) R.string.settings_title_panic else R.string.settings_title_backup_broadcasts),
+                message = getString(if (panic) R.string.settings_desc_shared_panic else R.string.settings_desc_backup_broadcasts),
+                items = labels, initialSelected = values.indices.filter { values[it] in current }.toSet(), allowEmpty = true,
+                confirmLabel = getString(R.string.button_ok), dismissLabel = getString(R.string.button_cancel),
+                onConfirm = { indices ->
+                    if (indices.all { it in values.indices }) {
+                        val owned = isOwned()
+                        closeHost()
+                        if (owned && canGoBack && overviewSessionReady() && VaultSession.isCurrent(generation)) {
+                            val chosen = indices.map { values[it] }.toSet()
+                            if (!settings!!.applyPolicyChecklist(this, policy, chosen)) {
+                                showSettingsFeedback(R.string.settings_save_failed)
+                            } else if (!panic && chosen.isNotEmpty()) {
+                                // Same runtime-permission handoff as the native preference; no work is
+                                // scheduled and permission denial does not change the configured set.
+                                NotificationHelper.requestNotificationPermission(this)
+                            }
+                            publishSettingsOverview()
                         }
-                        publishSettingsOverview()
                     }
-                }
-            }, onDismiss = closeHost,
-            strings = AndroidSharedProgressStrings.of(this)
-        )
-        showSettingsPrompt(host)
-        host.setOnDismissListener { if (settingsConfirmationPrompt === host) settingsConfirmationPrompt = null }
+                }, onDismiss = closeHost,
+                strings = AndroidSharedProgressStrings.of(this)
+            )
+        }
     }
 
     private fun showSharedAutoBackupMode() {
@@ -1008,30 +952,23 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
         }
         if (labels.isEmpty() || labels.size != values.size || values.any { it == null } || values.distinct().size != values.size) return
         val ready = BackupHelper.autoBackupType(this) == Constants.BackupType.ENCRYPTED
-        var host: SingleChoiceSelectionComposeView? = null
-        val closeHost = {
-            val h = host
-            if (settingsConfirmationPrompt === h) settingsConfirmationPrompt = null
-            h?.dismiss()
-            Unit
+        showTrackedSettingsPrompt { closeHost, isOwned ->
+            SingleChoiceSelectionComposeView(this,
+                title = getString(R.string.settings_title_auto_backup_password_enc), items = labels,
+                message = getString(if (ready) R.string.settings_desc_auto_backup_password_enc else R.string.settings_desc_auto_backup_requirements),
+                initialSelected = values.indexOf(settings!!.currentAutoBackupMode()),
+                enabledIndices = values.indices.filter { ready || values[it] == Constants.AutoBackup.OFF }.toSet(),
+                confirmLabel = getString(R.string.button_ok), dismissLabel = getString(R.string.button_cancel),
+                onConfirm = { index ->
+                    val owned = isOwned()
+                    closeHost()
+                    if (owned && canGoBack && overviewSessionReady() && VaultSession.isCurrent(generation)) {
+                        if (!settings!!.applyAutoBackupMode(this, requireNotNull(values[index])))
+                            showSettingsFeedback(R.string.settings_desc_auto_backup_requirements)
+                        publishSettingsOverview()
+                    }
+                }, onDismiss = closeHost)
         }
-        host = SingleChoiceSelectionComposeView(this,
-            title = getString(R.string.settings_title_auto_backup_password_enc), items = labels,
-            message = getString(if (ready) R.string.settings_desc_auto_backup_password_enc else R.string.settings_desc_auto_backup_requirements),
-            initialSelected = values.indexOf(settings!!.currentAutoBackupMode()),
-            enabledIndices = values.indices.filter { ready || values[it] == Constants.AutoBackup.OFF }.toSet(),
-            confirmLabel = getString(R.string.button_ok), dismissLabel = getString(R.string.button_cancel),
-            onConfirm = { index ->
-                val owned = settingsConfirmationPrompt === host
-                closeHost()
-                if (owned && canGoBack && overviewSessionReady() && VaultSession.isCurrent(generation)) {
-                    if (!settings!!.applyAutoBackupMode(this, requireNotNull(values[index])))
-                        showSettingsFeedback(R.string.settings_desc_auto_backup_requirements)
-                    publishSettingsOverview()
-                }
-            }, onDismiss = closeHost)
-        showSettingsPrompt(host)
-        host.setOnDismissListener { if (settingsConfirmationPrompt === host) settingsConfirmationPrompt = null }
     }
 
     private fun showSharedVaultBehavior() {
@@ -1043,36 +980,29 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
             if (current.focusSearchOnStart) add(1)
             if (current.hideGlobalTimeout) add(2)
         }
-        var host: MultiChoiceSelectionComposeView? = null
-        val closeHost = {
-            val h = host
-            if (settingsConfirmationPrompt === h) settingsConfirmationPrompt = null
-            h?.dismiss()
-            Unit
-        }
-        host = MultiChoiceSelectionComposeView(this,
-            title = getString(R.string.settings_title_vault_behavior),
-            message = listOf(R.string.settings_desc_minimize_on_copy, R.string.settings_desc_focus_search_on_start,
-                R.string.settings_desc_hide_global_timeout).joinToString("\n\n") { getString(it) },
-            items = listOf(R.string.settings_title_minimize_on_copy, R.string.settings_title_focus_search_on_start,
-                R.string.settings_title_hide_global_timeout).map { getString(it) },
-            confirmLabel = getString(R.string.button_ok), dismissLabel = getString(R.string.button_cancel),
-            initialSelected = selected, allowEmpty = true,
-            onConfirm = { indices ->
-                if (indices.all { it in 0..2 }) {
-                    val owned = settingsConfirmationPrompt === host
-                    closeHost()
-                    if (owned && canGoBack && overviewSessionReady() && VaultSession.isCurrent(generation)) {
-                        if (!settings!!.applyVaultBehavior(this, VaultBehaviorSelection(0 in indices, 1 in indices, 2 in indices)))
-                            showSettingsFeedback(R.string.settings_save_failed)
-                        publishSettingsOverview()
+        showTrackedSettingsPrompt { closeHost, isOwned ->
+            MultiChoiceSelectionComposeView(this,
+                title = getString(R.string.settings_title_vault_behavior),
+                message = listOf(R.string.settings_desc_minimize_on_copy, R.string.settings_desc_focus_search_on_start,
+                    R.string.settings_desc_hide_global_timeout).joinToString("\n\n") { getString(it) },
+                items = listOf(R.string.settings_title_minimize_on_copy, R.string.settings_title_focus_search_on_start,
+                    R.string.settings_title_hide_global_timeout).map { getString(it) },
+                confirmLabel = getString(R.string.button_ok), dismissLabel = getString(R.string.button_cancel),
+                initialSelected = selected, allowEmpty = true,
+                onConfirm = { indices ->
+                    if (indices.all { it in 0..2 }) {
+                        val owned = isOwned()
+                        closeHost()
+                        if (owned && canGoBack && overviewSessionReady() && VaultSession.isCurrent(generation)) {
+                            if (!settings!!.applyVaultBehavior(this, VaultBehaviorSelection(0 in indices, 1 in indices, 2 in indices)))
+                                showSettingsFeedback(R.string.settings_save_failed)
+                            publishSettingsOverview()
+                        }
                     }
-                }
-            }, onDismiss = closeHost,
-            strings = AndroidSharedProgressStrings.of(this)
-        )
-        showSettingsPrompt(host)
-        host.setOnDismissListener { if (settingsConfirmationPrompt === host) settingsConfirmationPrompt = null }
+                }, onDismiss = closeHost,
+                strings = AndroidSharedProgressStrings.of(this)
+            )
+        }
     }
 
     private fun showSharedTagBehavior() {
@@ -1083,28 +1013,21 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
             Constants.TagFunctionality.values().firstOrNull { it.name.lowercase(Locale.ROOT) == raw }
         }
         if (labels.isEmpty() || labels.size != values.size || values.any { it == null } || values.distinct().size != values.size) return
-        var host: SingleChoiceSelectionComposeView? = null
-        val closeHost = {
-            val h = host
-            if (settingsConfirmationPrompt === h) settingsConfirmationPrompt = null
-            h?.dismiss()
-            Unit
+        showTrackedSettingsPrompt { closeHost, isOwned ->
+            SingleChoiceSelectionComposeView(this,
+                title = getString(R.string.settings_title_tag_functionality), items = labels,
+                initialSelected = values.indexOf(settings!!.getTagFunctionality()),
+                confirmLabel = getString(R.string.button_ok), dismissLabel = getString(R.string.button_cancel),
+                onConfirm = { index ->
+                    val owned = isOwned()
+                    closeHost()
+                    if (owned && canGoBack && overviewSessionReady() && VaultSession.isCurrent(generation)) {
+                        if (!settings!!.applyTagBehavior(this, requireNotNull(values[index])))
+                            showSettingsFeedback(R.string.settings_save_failed)
+                        publishSettingsOverview()
+                    }
+                }, onDismiss = closeHost)
         }
-        host = SingleChoiceSelectionComposeView(this,
-            title = getString(R.string.settings_title_tag_functionality), items = labels,
-            initialSelected = values.indexOf(settings!!.getTagFunctionality()),
-            confirmLabel = getString(R.string.button_ok), dismissLabel = getString(R.string.button_cancel),
-            onConfirm = { index ->
-                val owned = settingsConfirmationPrompt === host
-                closeHost()
-                if (owned && canGoBack && overviewSessionReady() && VaultSession.isCurrent(generation)) {
-                    if (!settings!!.applyTagBehavior(this, requireNotNull(values[index])))
-                        showSettingsFeedback(R.string.settings_save_failed)
-                    publishSettingsOverview()
-                }
-            }, onDismiss = closeHost)
-        showSettingsPrompt(host)
-        host.setOnDismissListener { if (settingsConfirmationPrompt === host) settingsConfirmationPrompt = null }
     }
 
     private fun showSharedBackupFiles() {
@@ -1115,35 +1038,28 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
             if (current.appendDateTime) add(0)
             if (current.askForDestination) add(1)
         }
-        var host: MultiChoiceSelectionComposeView? = null
-        val closeHost = {
-            val h = host
-            if (settingsConfirmationPrompt === h) settingsConfirmationPrompt = null
-            h?.dismiss()
-            Unit
-        }
-        host = MultiChoiceSelectionComposeView(this,
-            title = getString(R.string.settings_title_backup_files),
-            message = listOf(R.string.settings_desc_backup_append_date, R.string.settings_desc_backup_ask)
-                .joinToString("\n\n") { getString(it) },
-            items = listOf(getString(R.string.settings_title_backup_append_date), getString(R.string.settings_title_backup_ask)),
-            confirmLabel = getString(R.string.button_ok), dismissLabel = getString(R.string.button_cancel),
-            initialSelected = selected, allowEmpty = true,
-            onConfirm = { indices ->
-                if (indices.all { it in 0..1 }) {
-                    val owned = settingsConfirmationPrompt === host
-                    closeHost()
-                    if (owned && canGoBack && overviewSessionReady() && VaultSession.isCurrent(generation)) {
-                        if (!settings!!.applyBackupFileSelection(this, BackupFileSelection(0 in indices, 1 in indices)))
-                            showSettingsFeedback(R.string.settings_save_failed)
-                        publishSettingsOverview()
+        showTrackedSettingsPrompt { closeHost, isOwned ->
+            MultiChoiceSelectionComposeView(this,
+                title = getString(R.string.settings_title_backup_files),
+                message = listOf(R.string.settings_desc_backup_append_date, R.string.settings_desc_backup_ask)
+                    .joinToString("\n\n") { getString(it) },
+                items = listOf(getString(R.string.settings_title_backup_append_date), getString(R.string.settings_title_backup_ask)),
+                confirmLabel = getString(R.string.button_ok), dismissLabel = getString(R.string.button_cancel),
+                initialSelected = selected, allowEmpty = true,
+                onConfirm = { indices ->
+                    if (indices.all { it in 0..1 }) {
+                        val owned = isOwned()
+                        closeHost()
+                        if (owned && canGoBack && overviewSessionReady() && VaultSession.isCurrent(generation)) {
+                            if (!settings!!.applyBackupFileSelection(this, BackupFileSelection(0 in indices, 1 in indices)))
+                                showSettingsFeedback(R.string.settings_save_failed)
+                            publishSettingsOverview()
+                        }
                     }
-                }
-            }, onDismiss = closeHost,
-            strings = AndroidSharedProgressStrings.of(this)
-        )
-        showSettingsPrompt(host)
-        host.setOnDismissListener { if (settingsConfirmationPrompt === host) settingsConfirmationPrompt = null }
+                }, onDismiss = closeHost,
+                strings = AndroidSharedProgressStrings.of(this)
+            )
+        }
     }
 
     private fun showSharedBackupRetention() {
@@ -1153,58 +1069,44 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
         val values = resources.getStringArray(R.array.settings_values_auto_backup_keep).map { it.toIntOrNull() }
         if (labels.isEmpty() || labels.size != values.size || values.any { it == null } ||
             values.distinct().size != values.size) return
-        var host: SingleChoiceSelectionComposeView? = null
-        val closeHost = {
-            val h = host
-            if (settingsConfirmationPrompt === h) settingsConfirmationPrompt = null
-            h?.dismiss()
-            Unit
+        showTrackedSettingsPrompt { closeHost, isOwned ->
+            SingleChoiceSelectionComposeView(this,
+                title = getString(R.string.settings_title_auto_backup_keep),
+                message = getString(R.string.settings_desc_auto_backup_keep), items = labels,
+                initialSelected = values.indexOf(settings!!.getAutoBackupKeepCount()),
+                confirmLabel = getString(R.string.button_ok), dismissLabel = getString(R.string.button_cancel),
+                onConfirm = { index ->
+                    val owned = isOwned()
+                    closeHost()
+                    if (owned && canGoBack && overviewSessionReady() && VaultSession.isCurrent(generation)) {
+                        if (!settings!!.applyBackupRetention(this, requireNotNull(values[index])))
+                            showSettingsFeedback(R.string.settings_save_failed)
+                        publishSettingsOverview()
+                    }
+                }, onDismiss = closeHost)
         }
-        host = SingleChoiceSelectionComposeView(this,
-            title = getString(R.string.settings_title_auto_backup_keep),
-            message = getString(R.string.settings_desc_auto_backup_keep), items = labels,
-            initialSelected = values.indexOf(settings!!.getAutoBackupKeepCount()),
-            confirmLabel = getString(R.string.button_ok), dismissLabel = getString(R.string.button_cancel),
-            onConfirm = { index ->
-                val owned = settingsConfirmationPrompt === host
-                closeHost()
-                if (owned && canGoBack && overviewSessionReady() && VaultSession.isCurrent(generation)) {
-                    if (!settings!!.applyBackupRetention(this, requireNotNull(values[index])))
-                        showSettingsFeedback(R.string.settings_save_failed)
-                    publishSettingsOverview()
-                }
-            }, onDismiss = closeHost)
-        showSettingsPrompt(host)
-        host.setOnDismissListener { if (settingsConfirmationPrompt === host) settingsConfirmationPrompt = null }
     }
 
     private fun showSharedRevealTimeout() {
         if (!overviewSessionReady() || !canGoBack) return
         val generation = overviewGeneration
-        var host: NumericPreferenceComposeView? = null
-        val closeHost = {
-            val h = host
-            if (settingsConfirmationPrompt === h) settingsConfirmationPrompt = null
-            h?.dismiss()
-            Unit
+        showTrackedSettingsPrompt { closeHost, isOwned ->
+            NumericPreferenceComposeView(this, initialValue = settings!!.getTapToRevealTimeout(),
+                minimum = resources.getInteger(R.integer.settings_min_tap_to_reveal_timeout),
+                maximum = resources.getInteger(R.integer.settings_max_tap_to_reveal_timeout),
+                title = getString(R.string.settings_title_tap_to_reveal_timeout),
+                inputLabel = getString(R.string.settings_desc_tap_to_reveal_timeout),
+                confirmLabel = getString(R.string.button_ok), dismissLabel = getString(R.string.button_cancel),
+                onSave = { seconds ->
+                    val owned = isOwned()
+                    closeHost()
+                    if (owned && canGoBack && overviewSessionReady() && VaultSession.isCurrent(generation)) {
+                        if (!settings!!.applyRevealTimeout(this, seconds))
+                            showSettingsFeedback(R.string.settings_save_failed)
+                        publishSettingsOverview()
+                    }
+                }, onDismiss = closeHost)
         }
-        host = NumericPreferenceComposeView(this, initialValue = settings!!.getTapToRevealTimeout(),
-            minimum = resources.getInteger(R.integer.settings_min_tap_to_reveal_timeout),
-            maximum = resources.getInteger(R.integer.settings_max_tap_to_reveal_timeout),
-            title = getString(R.string.settings_title_tap_to_reveal_timeout),
-            inputLabel = getString(R.string.settings_desc_tap_to_reveal_timeout),
-            confirmLabel = getString(R.string.button_ok), dismissLabel = getString(R.string.button_cancel),
-            onSave = { seconds ->
-                val owned = settingsConfirmationPrompt === host
-                closeHost()
-                if (owned && canGoBack && overviewSessionReady() && VaultSession.isCurrent(generation)) {
-                    if (!settings!!.applyRevealTimeout(this, seconds))
-                        showSettingsFeedback(R.string.settings_save_failed)
-                    publishSettingsOverview()
-                }
-            }, onDismiss = closeHost)
-        showSettingsPrompt(host)
-        host.setOnDismissListener { if (settingsConfirmationPrompt === host) settingsConfirmationPrompt = null }
     }
 
     private fun showSharedInputProtection() {
@@ -1216,36 +1118,29 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
             if (current.blockAutofill) add(1)
             if (current.autoUnlockAfterAutofill) add(2)
         }
-        var host: MultiChoiceSelectionComposeView? = null
-        val closeHost = {
-            val h = host
-            if (settingsConfirmationPrompt === h) settingsConfirmationPrompt = null
-            h?.dismiss()
-            Unit
-        }
-        host = MultiChoiceSelectionComposeView(this,
-            title = getString(R.string.settings_title_input_protection),
-            message = listOf(R.string.settings_desc_block_accessibility, R.string.settings_desc_block_autofill,
-                R.string.settings_desc_auto_unlock_after_autofill).joinToString("\n\n") { getString(it) },
-            items = listOf(R.string.settings_title_block_accessibility, R.string.settings_title_block_autofill,
-                R.string.settings_title_auto_unlock_after_autofill).map { getString(it) },
-            confirmLabel = getString(R.string.button_ok), dismissLabel = getString(R.string.button_cancel),
-            initialSelected = selected, allowEmpty = true,
-            onConfirm = { indices ->
-                if (indices.all { it in 0..2 }) {
-                    val owned = settingsConfirmationPrompt === host
-                    closeHost()
-                    if (owned && canGoBack && overviewSessionReady() && VaultSession.isCurrent(generation)) {
-                        if (!settings!!.applyInputProtection(this, InputProtectionSelection(0 in indices, 1 in indices, 2 in indices)))
-                            showSettingsFeedback(R.string.settings_save_failed)
-                        publishSettingsOverview()
+        showTrackedSettingsPrompt { closeHost, isOwned ->
+            MultiChoiceSelectionComposeView(this,
+                title = getString(R.string.settings_title_input_protection),
+                message = listOf(R.string.settings_desc_block_accessibility, R.string.settings_desc_block_autofill,
+                    R.string.settings_desc_auto_unlock_after_autofill).joinToString("\n\n") { getString(it) },
+                items = listOf(R.string.settings_title_block_accessibility, R.string.settings_title_block_autofill,
+                    R.string.settings_title_auto_unlock_after_autofill).map { getString(it) },
+                confirmLabel = getString(R.string.button_ok), dismissLabel = getString(R.string.button_cancel),
+                initialSelected = selected, allowEmpty = true,
+                onConfirm = { indices ->
+                    if (indices.all { it in 0..2 }) {
+                        val owned = isOwned()
+                        closeHost()
+                        if (owned && canGoBack && overviewSessionReady() && VaultSession.isCurrent(generation)) {
+                            if (!settings!!.applyInputProtection(this, InputProtectionSelection(0 in indices, 1 in indices, 2 in indices)))
+                                showSettingsFeedback(R.string.settings_save_failed)
+                            publishSettingsOverview()
+                        }
                     }
-                }
-            }, onDismiss = closeHost,
-            strings = AndroidSharedProgressStrings.of(this)
-        )
-        showSettingsPrompt(host)
-        host.setOnDismissListener { if (settingsConfirmationPrompt === host) settingsConfirmationPrompt = null }
+                }, onDismiss = closeHost,
+                strings = AndroidSharedProgressStrings.of(this)
+            )
+        }
     }
 
     private fun showSharedAppearance(preference: AppearancePreference) {
@@ -1260,29 +1155,22 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
             AppearancePreference.THEME -> R.string.settings_title_theme
             AppearancePreference.BLACK_AUTO -> R.string.settings_title_theme_black_auto
         }
-        var host: SingleChoiceSelectionComposeView? = null
-        val closeHost = {
-            val h = host
-            if (settingsConfirmationPrompt === h) settingsConfirmationPrompt = null
-            h?.dismiss()
-            Unit
+        showTrackedSettingsPrompt { closeHost, isOwned ->
+            SingleChoiceSelectionComposeView(this, title = getString(titleId), items = labels,
+                initialSelected = values.indexOf(settings!!.currentAppearanceValue(this, preference)),
+                confirmLabel = getString(R.string.button_ok), dismissLabel = getString(R.string.button_cancel),
+                onConfirm = { index ->
+                    val owned = isOwned()
+                    closeHost()
+                    if (owned && canGoBack && overviewSessionReady() && VaultSession.isCurrent(generation)) {
+                        // Existing preference listener owns locale/theme recreation. Close first so
+                        // a synchronous commit notification cannot leave a dialog on the old Activity.
+                        if (!settings!!.applyAppearanceValue(this, preference, values[index]))
+                            showSettingsFeedback(R.string.settings_save_failed)
+                        publishSettingsOverview()
+                    }
+                }, onDismiss = closeHost)
         }
-        host = SingleChoiceSelectionComposeView(this, title = getString(titleId), items = labels,
-            initialSelected = values.indexOf(settings!!.currentAppearanceValue(this, preference)),
-            confirmLabel = getString(R.string.button_ok), dismissLabel = getString(R.string.button_cancel),
-            onConfirm = { index ->
-                val owned = settingsConfirmationPrompt === host
-                closeHost()
-                if (owned && canGoBack && overviewSessionReady() && VaultSession.isCurrent(generation)) {
-                    // Existing preference listener owns locale/theme recreation. Close first so
-                    // a synchronous commit notification cannot leave a dialog on the old Activity.
-                    if (!settings!!.applyAppearanceValue(this, preference, values[index]))
-                        showSettingsFeedback(R.string.settings_save_failed)
-                    publishSettingsOverview()
-                }
-            }, onDismiss = closeHost)
-        showSettingsPrompt(host)
-        host.setOnDismissListener { if (settingsConfirmationPrompt === host) settingsConfirmationPrompt = null }
     }
 
     private fun showSharedScreenPrivacy() {
@@ -1294,37 +1182,30 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
             if (current.hideInAppSwitcher) add(1)
             if (current.relockOnScreenOff) add(2)
         }
-        var host: MultiChoiceSelectionComposeView? = null
-        val closeHost = {
-            val h = host
-            if (settingsConfirmationPrompt === h) settingsConfirmationPrompt = null
-            h?.dismiss()
-            Unit
-        }
-        host = MultiChoiceSelectionComposeView(this,
-            title = getString(R.string.settings_title_screen_privacy),
-            message = getString(R.string.settings_desc_screen_privacy),
-            items = listOf(getString(R.string.settings_title_enable_screenshot),
-                getString(R.string.settings_title_hide_in_app_switcher), getString(R.string.settings_title_relock_screen_off)),
-            confirmLabel = getString(R.string.button_ok), dismissLabel = getString(R.string.button_cancel),
-            initialSelected = selected, allowEmpty = true,
-            onConfirm = { indices ->
-                if (indices.all { it in 0..2 }) {
-                    val owned = settingsConfirmationPrompt === host
-                    closeHost()
-                    if (owned && canGoBack && overviewSessionReady() && VaultSession.isCurrent(generation)) {
-                        if (!settings!!.applyScreenPrivacy(this, ScreenPrivacySelection(0 in indices, 1 in indices, 2 in indices)))
-                            showSettingsFeedback(R.string.settings_save_failed)
-                        // Also reapply when no preference changed; policy is platform-owned.
-                        applyScreenshotPolicyForForeground()
-                        publishSettingsOverview()
+        showTrackedSettingsPrompt { closeHost, isOwned ->
+            MultiChoiceSelectionComposeView(this,
+                title = getString(R.string.settings_title_screen_privacy),
+                message = getString(R.string.settings_desc_screen_privacy),
+                items = listOf(getString(R.string.settings_title_enable_screenshot),
+                    getString(R.string.settings_title_hide_in_app_switcher), getString(R.string.settings_title_relock_screen_off)),
+                confirmLabel = getString(R.string.button_ok), dismissLabel = getString(R.string.button_cancel),
+                initialSelected = selected, allowEmpty = true,
+                onConfirm = { indices ->
+                    if (indices.all { it in 0..2 }) {
+                        val owned = isOwned()
+                        closeHost()
+                        if (owned && canGoBack && overviewSessionReady() && VaultSession.isCurrent(generation)) {
+                            if (!settings!!.applyScreenPrivacy(this, ScreenPrivacySelection(0 in indices, 1 in indices, 2 in indices)))
+                                showSettingsFeedback(R.string.settings_save_failed)
+                            // Also reapply when no preference changed; policy is platform-owned.
+                            applyScreenshotPolicyForForeground()
+                            publishSettingsOverview()
+                        }
                     }
-                }
-            }, onDismiss = closeHost,
-            strings = AndroidSharedProgressStrings.of(this)
-        )
-        showSettingsPrompt(host)
-        host.setOnDismissListener { if (settingsConfirmationPrompt === host) settingsConfirmationPrompt = null }
+                }, onDismiss = closeHost,
+                strings = AndroidSharedProgressStrings.of(this)
+            )
+        }
     }
 
     private fun showSharedTapAction(doubleTap: Boolean) {
@@ -1335,28 +1216,21 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
         // Refuse a malformed resource rather than mapping a label to the wrong action.
         if (labels.size != modes.size) return
         val current = if (doubleTap) settings!!.getTapDouble() else settings!!.getTapSingle()
-        var host: SingleChoiceSelectionComposeView? = null
-        val closeHost = {
-            val h = host
-            if (settingsConfirmationPrompt === h) settingsConfirmationPrompt = null
-            h?.dismiss()
-            Unit
+        showTrackedSettingsPrompt { closeHost, isOwned ->
+            SingleChoiceSelectionComposeView(this,
+                title = getString(if (doubleTap) R.string.settings_title_tap_double else R.string.settings_title_tap_single),
+                items = labels, initialSelected = modes.indexOf(current),
+                confirmLabel = getString(R.string.button_ok), dismissLabel = getString(R.string.button_cancel),
+                onConfirm = { index ->
+                    val owned = isOwned()
+                    closeHost()
+                    if (owned && canGoBack && overviewSessionReady() && VaultSession.isCurrent(generation)) {
+                        if (!settings!!.applyTapAction(this, doubleTap, modes[index]))
+                            showSettingsFeedback(R.string.settings_save_failed)
+                        publishSettingsOverview()
+                    }
+                }, onDismiss = closeHost)
         }
-        host = SingleChoiceSelectionComposeView(this,
-            title = getString(if (doubleTap) R.string.settings_title_tap_double else R.string.settings_title_tap_single),
-            items = labels, initialSelected = modes.indexOf(current),
-            confirmLabel = getString(R.string.button_ok), dismissLabel = getString(R.string.button_cancel),
-            onConfirm = { index ->
-                val owned = settingsConfirmationPrompt === host
-                closeHost()
-                if (owned && canGoBack && overviewSessionReady() && VaultSession.isCurrent(generation)) {
-                    if (!settings!!.applyTapAction(this, doubleTap, modes[index]))
-                        showSettingsFeedback(R.string.settings_save_failed)
-                    publishSettingsOverview()
-                }
-            }, onDismiss = closeHost)
-        showSettingsPrompt(host)
-        host.setOnDismissListener { if (settingsConfirmationPrompt === host) settingsConfirmationPrompt = null }
     }
 
     private fun showSharedSearchFields() {
@@ -1367,33 +1241,27 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
             .takeIf { it.size >= options.size }?.take(options.size)
             ?: listOf(getString(R.string.label_label), getString(R.string.label_issuer), getString(R.string.label_tags))
         val current = settings!!.getSearchValues().toSet()
-        var host: MultiChoiceSelectionComposeView? = null
-        val closeHost = {
-            val h = host
-            if (settingsConfirmationPrompt === h) settingsConfirmationPrompt = null
-            h?.dismiss()
-            Unit
+        showTrackedSettingsPrompt { closeHost, isOwned ->
+            MultiChoiceSelectionComposeView(this,
+                title = getString(R.string.settings_title_search_includes),
+                message = getString(R.string.settings_desc_search_includes), items = labels,
+                confirmLabel = getString(R.string.button_ok), dismissLabel = getString(R.string.button_cancel),
+                initialSelected = options.indices.filter { options[it] in current }.toSet().ifEmpty { setOf(0) },
+                onConfirm = { indices ->
+                    if (isOwned() && canGoBack && overviewSessionReady() && VaultSession.isCurrent(generation)) {
+                        // Reject an out-of-range selection wholesale, like the privacy form, rather than silently dropping
+                        // entries and persisting a selection other than the one that was confirmed.
+                        if (!indices.all { it in options.indices }) return@MultiChoiceSelectionComposeView
+                        val chosen = indices.sorted().map { options[it] }
+                        if (settings!!.setSearchValues(this, chosen)) {
+                            closeHost()
+                            publishSettingsOverview()
+                        } else showSettingsFeedback(R.string.settings_save_failed)
+                    } else closeHost()
+                }, onDismiss = closeHost,
+                strings = AndroidSharedProgressStrings.of(this)
+            )
         }
-        host = MultiChoiceSelectionComposeView(this,
-            title = getString(R.string.settings_title_search_includes),
-            message = getString(R.string.settings_desc_search_includes), items = labels,
-            confirmLabel = getString(R.string.button_ok), dismissLabel = getString(R.string.button_cancel),
-            initialSelected = options.indices.filter { options[it] in current }.toSet().ifEmpty { setOf(0) },
-            onConfirm = { indices ->
-                if (settingsConfirmationPrompt === host && canGoBack && overviewSessionReady() && VaultSession.isCurrent(generation)) {
-                    // Reject an out-of-range selection wholesale, like the privacy form, rather than silently dropping
-                    // entries and persisting a selection other than the one that was confirmed.
-                    if (!indices.all { it in options.indices }) return@MultiChoiceSelectionComposeView
-                    val chosen = indices.sorted().map { options[it] }
-                    if (settings!!.setSearchValues(this, chosen)) {
-                        closeHost()
-                        publishSettingsOverview()
-                    } else showSettingsFeedback(R.string.settings_save_failed)
-                } else closeHost()
-            }, onDismiss = closeHost,
-            strings = AndroidSharedProgressStrings.of(this)
-        )
-        showSettingsPrompt(host)
     }
 
     private fun launchRequestedVaultTool() {
@@ -1650,26 +1518,20 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
 
     /** Shows the read-only private vault directory and managed filenames through the shared Compose dialog. */
     fun showStorageLocation() {
-        var host: StorageLocationComposeView? = null
-        val closeHost = {
-            val h = host
-            if (settingsConfirmationPrompt === h) settingsConfirmationPrompt = null
-            h?.dismiss()
-            Unit
+        showTrackedSettingsPrompt { closeHost, isOwned ->
+            StorageLocationComposeView(
+                activity = this,
+                directory = getFilesDir().absolutePath,
+                filenames = listOf(
+                    Constants.FILENAME_ENCRYPTED_KEY,
+                    Constants.FILENAME_DATABASE,
+                    Constants.FILENAME_DATABASE_BACKUP
+                ),
+                title = getString(R.string.settings_title_storage_location),
+                onDismiss = closeHost,
+                strings = AndroidStorageLocationStrings.of(this)
+            )
         }
-        host = StorageLocationComposeView(
-            activity = this,
-            directory = getFilesDir().absolutePath,
-            filenames = listOf(
-                Constants.FILENAME_ENCRYPTED_KEY,
-                Constants.FILENAME_DATABASE,
-                Constants.FILENAME_DATABASE_BACKUP
-            ),
-            title = getString(R.string.settings_title_storage_location),
-            onDismiss = closeHost,
-            strings = AndroidStorageLocationStrings.of(this)
-        )
-        showSettingsPrompt(host)
     }
 
     /** Pending preferences export; serialised before the picker so a failure is reported first. */
@@ -1686,29 +1548,23 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
     fun confirmPreferencesExport() {
         val generation = VaultSession.generation()
         if (VaultSession.getKey() == null || isFinishing()) return
-        var host: PreferencesExportComposeView? = null
-        val closeHost = {
-            val h = host
-            if (settingsConfirmationPrompt === h) settingsConfirmationPrompt = null
-            h?.dismiss()
-            Unit
+        showTrackedSettingsPrompt { closeHost, isOwned ->
+            PreferencesExportComposeView(
+                activity = this,
+                detail = getString(R.string.preferences_export_question) + "\n\n" +
+                    getString(R.string.preferences_export_question_detail),
+                onConfirm = { includeSecrets ->
+                    val ownsPrompt = isOwned()
+                    closeHost()
+                    if (ownsPrompt && VaultSession.isCurrent(generation) && VaultSession.getKey() != null && !isFinishing()) {
+                        startPreferencesExport(includeSecrets = includeSecrets)
+                    }
+                },
+                onDismiss = closeHost,
+                exportStrings = AndroidPreferencesExportStrings.of(this),
+                strings = AndroidSharedProgressStrings.of(this)
+            )
         }
-        host = PreferencesExportComposeView(
-            activity = this,
-            detail = getString(R.string.preferences_export_question) + "\n\n" +
-                getString(R.string.preferences_export_question_detail),
-            onConfirm = { includeSecrets ->
-                val ownsPrompt = settingsConfirmationPrompt === host
-                closeHost()
-                if (ownsPrompt && VaultSession.isCurrent(generation) && VaultSession.getKey() != null && !isFinishing()) {
-                    startPreferencesExport(includeSecrets = includeSecrets)
-                }
-            },
-            onDismiss = closeHost,
-            exportStrings = AndroidPreferencesExportStrings.of(this),
-            strings = AndroidSharedProgressStrings.of(this)
-        )
-        showSettingsPrompt(host)
     }
 
     private fun startPreferencesExport(includeSecrets: Boolean) {
@@ -1782,33 +1638,24 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
             bytes.fill(0)
             return
         }
-        var dialogRef: PreferencesImportComposeView? = null
-        val closeDialog = {
-            val host = dialogRef
-            if (settingsConfirmationPrompt === host) settingsConfirmationPrompt = null
-            host?.dismiss()
-            Unit
-        }
-        val dialog = PreferencesImportComposeView(
-            activity = this,
-            count = preview.applied,
-            skipped = preview.unknownKeys.size + preview.refusedKeys.size,
-            applyDetail = getString(R.string.preferences_import_question_detail),
-            strings = AndroidPreferencesImportStrings.of(this),
-            onConfirm = {
-                val owned = settingsConfirmationPrompt === dialogRef
-                if (owned && overviewSessionReady() && canGoBack && VaultSession.isCurrent(generation)) {
-                    val payload = bytes.copyOf()
-                    closeDialog()
-                    applyPreferencesImport(payload)
-                } else closeDialog()
-            },
-            onDismiss = { closeDialog() }
-        )
-        dialogRef = dialog
         // Back or a tap outside is a cancel too, and the read bytes must not outlive the dialog.
-        dialog.setOnDismissListener { bytes.fill(0) }
-        showSettingsPrompt(dialog)
+        showTrackedSettingsPrompt(onDismiss = { bytes.fill(0) }) { closeHost, isOwned ->
+            PreferencesImportComposeView(
+                activity = this,
+                count = preview.applied,
+                skipped = preview.unknownKeys.size + preview.refusedKeys.size,
+                applyDetail = getString(R.string.preferences_import_question_detail),
+                strings = AndroidPreferencesImportStrings.of(this),
+                onConfirm = {
+                    if (isOwned() && overviewSessionReady() && canGoBack && VaultSession.isCurrent(generation)) {
+                        val payload = bytes.copyOf()
+                        closeHost()
+                        applyPreferencesImport(payload)
+                    } else closeHost()
+                },
+                onDismiss = closeHost
+            )
+        }
     }
 
     /**

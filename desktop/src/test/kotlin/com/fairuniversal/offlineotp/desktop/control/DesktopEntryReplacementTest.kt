@@ -3,7 +3,6 @@ package com.fairuniversal.offlineotp.desktop.control
 import com.fairuniversal.offlineotp.desktop.storage.DesktopStorage
 import com.fairuniversal.offlineotp.ui.vault.ManualEntryInput
 import java.nio.file.Files
-import java.util.concurrent.Executor
 import javax.crypto.spec.SecretKeySpec
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -11,11 +10,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DesktopEntryReplacementTest {
-    private class Queue : Executor {
-        val tasks = ArrayList<Runnable>()
-        override fun execute(command: Runnable) { tasks.add(command) }
-        fun run() { tasks.removeAt(0).run() }
-    }
     private fun entry(label: String) = ManualEntryInput(label = label, secret = "JBSWY3DPEHPK3PXP").build()
     @Test fun savePrecedesReplacementAndPreservesOrderAndIdentity() {
         val dir = Files.createTempDirectory("async-replace-").toFile()
@@ -24,7 +18,7 @@ class DesktopEntryReplacementTest {
         val state = DesktopVaultState(loaded.key); val first = entry("first"); val target = entry("old"); val last = entry("last")
         listOf(first, target, last).forEach { state.add(it) }; val id = target.getListId()
         val draft = ManualEntryInput.fromEntry(target).copy(label = "edited").build(target)
-        val worker = Queue(); val ui = Queue()
+        val worker = ManualExecutor(); val ui = ManualExecutor()
         val owner = DesktopEntryTransaction(state, controller.detachedSave(worker, { ui.execute(it) }), state::lock)
         try {
             var result: DesktopEntryTransaction.Result? = null
@@ -40,9 +34,9 @@ class DesktopEntryReplacementTest {
             finally { DesktopUnlockOperation.discard(reopened) }
         } finally { owner.close(); draft.destroy(); state.lock(); dir.deleteRecursively() }
     }
-    @Test fun failureRetainsOriginalAndCallerDraftWhileDuplicatesAndStaleTargetsNeverQueue() {
+    @Test fun failureRetainsOriginalAndCallerDraftWhileDuplicatesAndStaleTargetsNeverManualExecutor() {
         val state = DesktopVaultState(SecretKeySpec(ByteArray(32), "AES")); val target = entry("old"); val duplicate = entry("other")
-        state.add(target); state.add(duplicate); val draft = entry("edited"); val worker = Queue(); val ui = Queue()
+        state.add(target); state.add(duplicate); val draft = entry("edited"); val worker = ManualExecutor(); val ui = ManualExecutor()
         val owner = DesktopEntryTransaction(state, DesktopDetachedSave(worker, { ui.execute(it) }) { _, _ -> false }, state::lock)
         try {
             assertFalse(owner.submitReplacement(target, duplicate, { true }) {})
@@ -59,7 +53,7 @@ class DesktopEntryReplacementTest {
     }
     @Test fun interveningInPlaceEditLocksInsteadOfAdoptingReplacement() {
         val state = DesktopVaultState(SecretKeySpec(ByteArray(32), "AES")); val target = entry("old"); state.add(target)
-        val draft = entry("edited"); val worker = Queue(); val ui = Queue()
+        val draft = entry("edited"); val worker = ManualExecutor(); val ui = ManualExecutor()
         val owner = DesktopEntryTransaction(state, DesktopDetachedSave(worker, { ui.execute(it) }) { _, _ -> true }, state::lock)
         try {
             assertTrue(owner.submitReplacement(target, draft, { true }) { error("stale") })

@@ -15,7 +15,9 @@ this guard holds:
   appear;
 * both preferences still go through the helper, so neither can quietly go back to building its own;
 * the field is still non-remembering, still blocked from accessibility and autofill when the settings say
-  so, and still wiped on both close paths — the security behaviour, not the shape, is the point;
+  so, and still wiped on both close paths — the security behaviour, not the shape, is the point. The two
+  close paths are one now: the prompt rides the tracked-prompt scaffold and its `onDismiss` hook, so the
+  wipe and the field release happen on every dismissal — close, save, back, tap-outside — in one place;
 * the save is still gated on the same session the prompt opened with.
 """
 
@@ -74,13 +76,16 @@ class ConfirmedSecretPromptTest(unittest.TestCase):
         self.assertIn("View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS", self.helper)
 
     def test_the_helper_wipes_both_fields_on_both_ways_out(self):
-        # The setup wipe, the close wipe and the dismiss wipe.
+        # The setup wipe and the tracked-prompt `onDismiss` wipe — the scaffold fires the hook on every
+        # dismissal path (save, back, tap-outside, programmatic close), so one hook covers every way out.
         self.assertEqual(
-            3,
+            2,
             self.helper.count('password.setText(""); confirmation.setText("")'),
             "a close path stopped wiping the typed credential",
         )
-        self.assertEqual(2, self.helper.count("releaseInput()"), "a close path stopped releasing the native field")
+        self.assertEqual(1, self.helper.count("releaseInput()"), "a close path stopped releasing the native field")
+        self.assertIn("showTrackedSettingsPrompt(onDismiss = {", self.helper,
+                      "the prompt no longer rides the tracked-prompt scaffold's dismiss hook")
 
     def test_the_save_is_still_tied_to_the_session_that_opened_it(self):
         self.assertIn("val generation = overviewGeneration", self.helper)

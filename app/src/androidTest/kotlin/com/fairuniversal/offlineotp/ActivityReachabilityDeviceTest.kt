@@ -41,14 +41,14 @@ class ActivityReachabilityDeviceTest {
             ActivityScenario.launch(BackupActivity::class.java).use { scenario ->
                 scenario.onActivity { activity ->
                     assertTrue("the shared Compose page is the activity's whole content",
-                        activity.findViewById<android.view.ViewGroup>(android.R.id.content)
+                        requireNotNull(activity.findViewById<android.view.ViewGroup>(android.R.id.content))
                             .getChildAt(0) is androidx.compose.ui.platform.AbstractComposeView)
                     assertFalse(activity.isFinishing())
                 }
                 scenario.recreate()
                 scenario.onActivity { activity ->
                     assertTrue("the shared Compose page is the activity's whole content",
-                        activity.findViewById<android.view.ViewGroup>(android.R.id.content)
+                        requireNotNull(activity.findViewById<android.view.ViewGroup>(android.R.id.content))
                             .getChildAt(0) is androidx.compose.ui.platform.AbstractComposeView)
                     assertFalse(activity.isFinishing())
                 }
@@ -95,7 +95,7 @@ class ActivityReachabilityDeviceTest {
             ActivityScenario.launch(SettingsActivity::class.java).use { scenario ->
                 scenario.onActivity { activity ->
                     assertTrue("the shared Compose page is the activity's whole content",
-                        activity.findViewById<android.view.ViewGroup>(android.R.id.content)
+                        requireNotNull(activity.findViewById<android.view.ViewGroup>(android.R.id.content))
                             .getChildAt(0) is androidx.compose.ui.platform.AbstractComposeView)
                     assertFalse(activity.isFinishing())
                     val dispatch = SettingsActivity::class.java.getDeclaredMethod("dispatchSettingsOverviewAction", String::class.java)
@@ -113,7 +113,7 @@ class ActivityReachabilityDeviceTest {
                 scenario.recreate()
                 scenario.onActivity { activity ->
                     assertTrue("the shared Compose page is the activity's whole content",
-                        activity.findViewById<android.view.ViewGroup>(android.R.id.content)
+                        requireNotNull(activity.findViewById<android.view.ViewGroup>(android.R.id.content))
                             .getChildAt(0) is androidx.compose.ui.platform.AbstractComposeView)
                     assertFalse(activity.isFinishing())
                 }

@@ -227,8 +227,11 @@ class IosAppTest(unittest.TestCase):
         desktop = ROOT / "desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/control"
         self.assertIn("settings.putAll(mapOf(", (desktop / "VaultController.kt").read_text())
         self.assertIn("writeSelection.invoke(selection)", (desktop / "DesktopLayoutSettings.kt").read_text())
+        # The host binds the controller once through the shared factory; the factory owns the list.
+        self.assertIn("writeSelection = controller::trySaveCardDisplaySelection",
+                      (desktop / "DesktopLayoutSettings.kt").read_text())
         host = ROOT / "desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt"
-        self.assertIn("writeSelection = controller::trySaveCardDisplaySelection", host.read_text())
+        self.assertIn("DesktopLayoutSettings.from(vault, controller)", host.read_text())
 
     def test_preferences_import_uses_throwing_atomic_batch_and_publishes_cache_after_disk(self):
         codec = (KIT / "PreferencesSettings.swift").read_text()

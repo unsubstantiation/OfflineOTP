@@ -145,6 +145,7 @@ dependencies {
     testImplementation 'org.json:json:20260814'
 
     // Instrumentation tests (app/src/androidTest), for the on-device crypto/database vectors.
+    androidTestImplementation testFixtures(project(':core'))
     androidTestImplementation 'androidx.test.ext:junit:1.3.0'
     androidTestImplementation 'androidx.test:runner:1.7.0'
     androidTestImplementation 'androidx.test:core:1.7.0'

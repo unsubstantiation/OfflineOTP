@@ -76,10 +76,8 @@ class ComposeVaultDeviceTest {
         var requests = 0
         compose.runOnIdle {
             view = VaultComposeView(compose.activity, strings, VaultActions(),
-                VaultAppearance(showControls = false, showThumbnails = false)) {
-                requests++
-                null
-            }
+                VaultAppearance(showControls = false, showThumbnails = false),
+                artworkLoader = { requests++; null })
             compose.activity.setContentView(view)
             view.render(frame(card))
         }
@@ -98,10 +96,11 @@ class ComposeVaultDeviceTest {
         val concealed = card.copy(detailsVisible = false, revealed = false, copyable = false,
             token = null, previousToken = null, thumbnailName = "", customPeriodSeconds = null)
         compose.runOnIdle {
-            view = VaultComposeView(compose.activity, strings, VaultActions(), VaultAppearance(showControls = false)) { name ->
-                requests.add(name)
-                Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888)
-            }
+            view = VaultComposeView(compose.activity, strings, VaultActions(), VaultAppearance(showControls = false),
+                artworkLoader = { name ->
+                    requests.add(name)
+                    Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888)
+                })
             compose.activity.setContentView(view)
             view.render(frame(concealed))
         }
@@ -166,7 +165,7 @@ class ComposeVaultDeviceTest {
         compose.onNodeWithText("Back").assertIsNotEnabled()
         compose.onNodeWithText("Security option").assertIsNotEnabled()
         compose.runOnIdle {
-            view.close()
+            view.clear() // VaultPageComposeView detaches with clear(); there is no close()
             view.render(groups, "", busy = false)
             view.selectTool("example")
             view.navigateBack()
@@ -326,7 +325,7 @@ class ComposeVaultDeviceTest {
         compose.runOnIdle {
             page = com.fairuniversal.offlineotp.ui.host.AuthenticationComposeView(
                 compose.activity, android.view.View(compose.activity), "Auth fixture", "Fixture detail",
-                "Fixture unlock", "Fixture hardware", "Fixture biometric", {})
+                "Fixture unlock", "Fixture busy", "Fixture hardware", "Fixture biometric", onAction = {})
             page.render(false, false, true, true)
             compose.activity.setContentView(page)
             page.showFeedback("Fixture biometric failed")

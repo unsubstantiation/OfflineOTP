@@ -12,7 +12,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 DRAWABLE = ROOT / "app/src/main/res/drawable"
-GENERATED = ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/ThumbnailAssets.kt"
+GENERATED = ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableThumbnailAssets.kt"
 DESKTOP_BUILD = ROOT / "desktop/build.gradle"
 ANDROID = "{http://schemas.android.com/apk/res/android}"
 RES = ROOT / "app/src/main/res"
@@ -47,7 +47,7 @@ class DesktopIssuerIconsTest(unittest.TestCase):
             [sys.executable, str(ROOT / "scripts/branding/generate_thumbnail_assets.py"), "--check"],
             capture_output=True, text=True)
         self.assertEqual(0, result.returncode,
-                         result.stderr or "ThumbnailAssets.kt is stale; rerun the generator")
+                         result.stderr or "PortableThumbnailAssets.kt is stale; rerun the generator")
 
     def test_table_matches_the_android_thumbnail_enum(self):
         enum_source = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/EntryThumbnail.kt")\
@@ -80,7 +80,7 @@ class DesktopIssuerIconsTest(unittest.TestCase):
         self.assertIn("into 'thumbnails'", build)
         icons = (ROOT / "desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/ui/IssuerIcons.kt")\
             .read_text(encoding="utf-8")
-        self.assertIn("ThumbnailAssets", icons)
+        self.assertIn("PortableThumbnailAssets", icons)
         self.assertIn('"/thumbnails/"', icons)
         # The thumbnail name comes from the shared frame model, so the Swing card and the Compose
         # card cannot pick different artwork for the same entry.

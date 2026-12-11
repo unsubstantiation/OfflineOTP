@@ -3,6 +3,7 @@
 // kotlin-sandbox core compile (which puts no android.* stubs on the classpath) enforce the boundary.
 apply plugin: 'org.jetbrains.kotlin.jvm'
 apply plugin: 'java-library'
+apply plugin: 'java-test-fixtures'
 
 java {
     sourceCompatibility = JavaVersion.VERSION_11

@@ -37,8 +37,15 @@ open class View(suppliedContext: Context? = null) {
     var height: Int = 0
     var visibility: Int = VISIBLE
     var isEnabled: Boolean = true
-    /** Recorded by the setImportantFor* methods below; distinct names avoid the setter clash. */
+    /** Backing store for the get/setImportantForAccessibility pair below. */
     var importantForAccessibilityMode: Int = 0
+
+    /** The platform getter is a field read; hosts compare against the IMPORTANT_FOR_ACCESSIBILITY_* constants. */
+    fun getImportantForAccessibility(): Int = importantForAccessibilityMode
+
+    fun setImportantForAccessibility(mode: Int) {
+        importantForAccessibilityMode = mode
+    }
     var importantForAutofillMode: Int = 0
     val windowToken: IBinder? get() = null
     /** The background drawable; the converted code reads it back to copy it onto another view. */
@@ -118,12 +125,6 @@ open class View(suppliedContext: Context? = null) {
     }
 
     fun setPaddingRelative(start: Int, top: Int, end: Int, bottom: Int) {}
-    fun setImportantForAccessibility(mode: Int) {
-        importantForAccessibilityMode = mode
-    }
-
-    fun getImportantForAccessibility(): Int = importantForAccessibilityMode
-
     fun setImportantForAutofill(mode: Int) {
         importantForAutofillMode = mode
     }

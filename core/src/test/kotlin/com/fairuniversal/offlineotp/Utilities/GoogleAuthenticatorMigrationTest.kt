@@ -27,7 +27,6 @@ import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import com.fairuniversal.offlineotp.Database.Entry
-import java.io.ByteArrayOutputStream
 import java.util.Base64
 import java.util.Random
 
@@ -129,8 +128,8 @@ class GoogleAuthenticatorMigrationTest {
 
     @Test
     fun omittedProto3DefaultsAreHandled() {
-        val bareAccount = fieldBytes(1, byteArrayOf(1, 2, 3)) + fieldBytes(2, "only-name".toByteArray())
-        success(uri(fieldBytes(1, bareAccount))).use { payload ->
+        val bareAccount = MigrationProtobuf.fieldBytes(1, byteArrayOf(1, 2, 3)) + MigrationProtobuf.fieldBytes(2, "only-name".toByteArray())
+        success(uri(MigrationProtobuf.fieldBytes(1, bareAccount))).use { payload ->
             assertEquals(0, payload.version)
             assertEquals(1, payload.batchSize)
             assertEquals(0, payload.batchIndex)
@@ -157,22 +156,22 @@ class GoogleAuthenticatorMigrationTest {
             byteArrayOf(0),                                      // field number zero
             byteArrayOf(0x0a, 0x7f, 0x01),                      // truncated nested message
             ByteArray(11) { 0x80.toByte() },                    // overflowing varint
-            fieldBytes(1, fieldBytes(1, byteArrayOf())),         // empty secret
-            fieldBytes(1, fieldBytes(1, byteArrayOf(1)) + fieldBytes(1, byteArrayOf(2))), // duplicate seed
-            fieldBytes(1, fieldBytes(1, byteArrayOf(1)) + fieldBytes(2, byteArrayOf(0xc3.toByte()))), // bad UTF-8
-            fieldBytes(1, fieldBytes(1, byteArrayOf(1)) + fieldBytes(8, byteArrayOf(0xc3.toByte()))), // bad ID
-            fieldBytes(1, fieldBytes(1, byteArrayOf(1)) + fieldVarint(8, 1)), // wrong ID wire type
-            fieldBytes(1, fieldBytes(1, byteArrayOf(1)) + fieldBytes(8, byteArrayOf(1)) + fieldBytes(8, byteArrayOf(2))),
-            fieldVarint(1, 1),                                  // wrong wire type for account
-            fieldBytes(1, fieldBytes(1, ByteArray(InputPolicy.MAX_SECRET_BYTES + 1) { 1 })),
+            MigrationProtobuf.fieldBytes(1, MigrationProtobuf.fieldBytes(1, byteArrayOf())),         // empty secret
+            MigrationProtobuf.fieldBytes(1, MigrationProtobuf.fieldBytes(1, byteArrayOf(1)) + MigrationProtobuf.fieldBytes(1, byteArrayOf(2))), // duplicate seed
+            MigrationProtobuf.fieldBytes(1, MigrationProtobuf.fieldBytes(1, byteArrayOf(1)) + MigrationProtobuf.fieldBytes(2, byteArrayOf(0xc3.toByte()))), // bad UTF-8
+            MigrationProtobuf.fieldBytes(1, MigrationProtobuf.fieldBytes(1, byteArrayOf(1)) + MigrationProtobuf.fieldBytes(8, byteArrayOf(0xc3.toByte()))), // bad ID
+            MigrationProtobuf.fieldBytes(1, MigrationProtobuf.fieldBytes(1, byteArrayOf(1)) + MigrationProtobuf.fieldVarint(8, 1)), // wrong ID wire type
+            MigrationProtobuf.fieldBytes(1, MigrationProtobuf.fieldBytes(1, byteArrayOf(1)) + MigrationProtobuf.fieldBytes(8, byteArrayOf(1)) + MigrationProtobuf.fieldBytes(8, byteArrayOf(2))),
+            MigrationProtobuf.fieldVarint(1, 1),                                  // wrong wire type for account
+            MigrationProtobuf.fieldBytes(1, MigrationProtobuf.fieldBytes(1, ByteArray(InputPolicy.MAX_SECRET_BYTES + 1) { 1 })),
             payload(listOf(account(byteArrayOf(1), "a")), size = 2, index = 2),
             payload(listOf(account(byteArrayOf(1), "a")), size = InputPolicy.MAX_ENTRIES + 1),
             payload(listOf(account(byteArrayOf(1), "a", type = 1, counter = -1))),
             payload(listOf(account(byteArrayOf(1), "a", type = 1, counter = Long.MAX_VALUE)))
         )
         for (binary in invalid) assertEquals(MigrationError.INVALID_DATA, failure(uri(binary)))
-        val longName = fieldBytes(1, fieldBytes(1, byteArrayOf(1)) +
-            fieldBytes(2, ByteArray(InputPolicy.MAX_TEXT_CHARS + 1) { 65 }))
+        val longName = MigrationProtobuf.fieldBytes(1, MigrationProtobuf.fieldBytes(1, byteArrayOf(1)) +
+            MigrationProtobuf.fieldBytes(2, ByteArray(InputPolicy.MAX_TEXT_CHARS + 1) { 65 }))
         assertEquals(MigrationError.TOO_LARGE, failure(uri(longName)))
         val result = GoogleAuthenticatorMigration.parse("otpauth-migration://offline?data=private-secret")
         assertFalse(result.toString().contains("private-secret"))
@@ -186,16 +185,16 @@ class GoogleAuthenticatorMigrationTest {
             account(byteArrayOf(2), "bad", algorithm = 9),
             account(byteArrayOf(2), "bad", digits = 9),
             account(byteArrayOf(2), "bad", type = 9),
-            account(byteArrayOf(2), "bad") + fieldVarint(12, 123)
+            account(byteArrayOf(2), "bad") + MigrationProtobuf.fieldVarint(12, 123)
         )) assertEquals(MigrationError.UNSUPPORTED, failure(uri(payload(listOf(valid, unsupported)))))
         assertEquals(MigrationError.UNSUPPORTED, failure(uri(payload(listOf(valid), version = 3))))
-        assertEquals(MigrationError.UNSUPPORTED, failure(uri(payload(listOf(valid)) + fieldBytes(9, byteArrayOf(1)))))
+        assertEquals(MigrationError.UNSUPPORTED, failure(uri(payload(listOf(valid)) + MigrationProtobuf.fieldBytes(9, byteArrayOf(1)))))
     }
 
     @Test
     fun acceptsAccountIdentifiersSevenDigitsAndLargeHotpCounters() {
         val seed = byteArrayOf(0x01, 0x02, 0x03)
-        val identifier = fieldBytes(8, "some-id".toByteArray())
+        val identifier = MigrationProtobuf.fieldBytes(8, "some-id".toByteArray())
         val hotp = account(seed, "alice", type = 1, counter = 9_000_000_000L) + identifier
         val sevenDigits = account("12345678901234567890".toByteArray(), "bob", digits = 3) + identifier
         success(uri(payload(listOf(hotp, sevenDigits)))).use { result ->
@@ -299,32 +298,17 @@ class GoogleAuthenticatorMigrationTest {
 
     private fun account(secret: ByteArray, name: String, issuer: String = "", algorithm: Int = 0,
                         digits: Int = 0, type: Int = 0, counter: Long = 0): ByteArray =
-        fieldBytes(1, secret) + fieldBytes(2, name.toByteArray()) + fieldBytes(3, issuer.toByteArray()) +
-            fieldVarint(4, algorithm.toLong()) + fieldVarint(5, digits.toLong()) +
-            fieldVarint(6, type.toLong()) + fieldVarint(7, counter)
+        MigrationProtobuf.fieldBytes(1, secret) + MigrationProtobuf.fieldBytes(2, name.toByteArray()) + MigrationProtobuf.fieldBytes(3, issuer.toByteArray()) +
+            MigrationProtobuf.fieldVarint(4, algorithm.toLong()) + MigrationProtobuf.fieldVarint(5, digits.toLong()) +
+            MigrationProtobuf.fieldVarint(6, type.toLong()) + MigrationProtobuf.fieldVarint(7, counter)
 
     private fun payload(accounts: List<ByteArray>, version: Int = 2, size: Int = 1,
                         index: Int = 0, id: Int = 0): ByteArray =
-        accounts.fold(byteArrayOf()) { all, account -> all + fieldBytes(1, account) } +
-            fieldVarint(2, version.toLong()) + fieldVarint(3, size.toLong()) +
-            fieldVarint(4, index.toLong()) + fieldVarint(5, id.toLong())
+        accounts.fold(byteArrayOf()) { all, account -> all + MigrationProtobuf.fieldBytes(1, account) } +
+            MigrationProtobuf.fieldVarint(2, version.toLong()) + MigrationProtobuf.fieldVarint(3, size.toLong()) +
+            MigrationProtobuf.fieldVarint(4, index.toLong()) + MigrationProtobuf.fieldVarint(5, id.toLong())
 
     private fun uri(bytes: ByteArray): String = "otpauth-migration://offline?data=" +
         Base64.getEncoder().encodeToString(bytes)
 
-    private fun fieldBytes(field: Int, bytes: ByteArray): ByteArray =
-        varint((field * 8 + 2).toLong()) + varint(bytes.size.toLong()) + bytes
-
-    private fun fieldVarint(field: Int, value: Long): ByteArray = varint((field * 8).toLong()) + varint(value)
-
-    private fun varint(input: Long): ByteArray {
-        var value = input
-        val out = ByteArrayOutputStream()
-        do {
-            val next = (value and 0x7f).toInt()
-            value = value ushr 7
-            out.write(if (value == 0L) next else next or 0x80)
-        } while (value != 0L)
-        return out.toByteArray()
-    }
 }

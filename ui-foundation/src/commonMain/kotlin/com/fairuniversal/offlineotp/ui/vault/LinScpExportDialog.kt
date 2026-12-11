@@ -5,6 +5,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import com.fairuniversal.offlineotp.ui.portable.PortableInputBounds
+import com.fairuniversal.offlineotp.ui.portable.UnicodeWellFormed
 
 @Composable
 fun LinScpChoices(choices: List<String>, selected: Set<Int>, enabled: Boolean,
@@ -29,6 +30,10 @@ fun LinScpExportDialog(inputKey: Any, choices: List<String>, busy: Boolean, erro
     var password by remember(inputKey) { mutableStateOf("") }
     var confirmation by remember(inputKey) { mutableStateOf("") }
     fun dismiss() { password = ""; confirmation = ""; onDismiss() }
+    // An unpaired surrogate in the export password collapses to U+FFFD inside the Argon2id KDF, so
+    // two different typed passwords could derive the same LinSCP vault key: refuse it here rather
+    // than seal an export the person never meant to create.
+    val passwordBroken = !plainText && UnicodeWellFormed.hasUnpairedSurrogates(password)
     SharedDialogFrame(
         title = strings.title,
         onDismiss = { dismiss() },
@@ -37,9 +42,10 @@ fun LinScpExportDialog(inputKey: Any, choices: List<String>, busy: Boolean, erro
             val first = password; val second = confirmation; password = ""; confirmation = ""
             onSubmit(selected, plainText, first, second)
         },
-        confirmEnabled = !busy && selected.isNotEmpty() && (plainText || (password.isNotEmpty() && password == confirmation)),
+        confirmEnabled = !busy && selected.isNotEmpty() &&
+            (plainText || (!passwordBroken && password.isNotEmpty() && password == confirmation)),
         dismissLabel = strings.cancel,
-        message = error,
+        message = error ?: if (passwordBroken) strings.passwordBrokenCharacter else null,
         content = {
             if (choices.isEmpty()) Text(strings.nothingToExport)
             LinScpChoices(choices, selected, !busy, strings = strings) { selected = it }

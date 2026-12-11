@@ -7,7 +7,6 @@ import com.fairuniversal.offlineotp.Utilities.SshConnection
 import com.fairuniversal.offlineotp.ui.vault.ManualEntryInput
 import java.io.File
 import java.nio.file.Files
-import java.util.concurrent.Executor
 import javax.crypto.spec.SecretKeySpec
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -15,18 +14,13 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DesktopLinScpExportTest {
-    private class Queue : Executor {
-        val tasks = ArrayList<Runnable>()
-        override fun execute(command: Runnable) { tasks.add(command) }
-        fun run() = tasks.removeAt(0).run()
-    }
     private fun state() = DesktopVaultState(SecretKeySpec(ByteArray(32) { 1 }, "AES"))
     private fun password() = Entry.passwordFields("alice", "site", listOf("url" to "https://site", "username" to "alice", "password" to "private"))
     @Test fun plaintextRequiresDedicatedEncoderAndExplicitOptInAndExportsOnlySelectedIds() {
         val dir = Files.createTempDirectory("linscp-selected-").toFile()
         val state = state(); val first = password(); val second = Entry.passwordFields("other", "site", listOf("url" to "sftp://other", "username" to "b", "password" to "second"))
         state.add(first); state.add(second)
-        val worker = Queue(); val ui = Queue()
+        val worker = ManualExecutor(); val ui = ManualExecutor()
         val exporter = DesktopEncryptedExport(state, worker, ui::execute, {}, seal = DesktopLinScpExport::seal,
             snapshot = { DesktopLinScpExport.snapshot(state, setOf(second.getListId())) }, plainSeal = DesktopLinScpExport::plain)
         try {
@@ -54,7 +48,7 @@ class DesktopLinScpExportTest {
 
     @Test fun exportContainsOnlyDetachedCompatibleEntriesAndRoundTripsOnDisk() {
         val dir = Files.createTempDirectory("compose-linscp-export-").toFile()
-        val state = state(); val worker = Queue(); val ui = Queue()
+        val state = state(); val worker = ManualExecutor(); val ui = ManualExecutor()
         val credentials = password(); credentials.setDetailsVisible(false)
         state.add(credentials)
         state.add(Entry.sshKey("public", "private key", "server", "SSH", arrayListOf("work"), SshConnection.of("server", 2222, "alice", "ssh-password")))
@@ -84,7 +78,7 @@ class DesktopLinScpExportTest {
         } finally { exporter.close(); state.lock(); dir.deleteRecursively() }
     }
     @Test fun noCompatibleEntriesAndLockedStateCannotProduceSnapshot() {
-        val state = state(); val worker = Queue(); val ui = Queue()
+        val state = state(); val worker = ManualExecutor(); val ui = ManualExecutor()
         state.add(ManualEntryInput(secret = "JBSWY3DPEHPK3PXP").build())
         val exporter = DesktopEncryptedExport(state, worker, ui::execute, {}, seal = DesktopLinScpExport::seal,
             snapshot = { DesktopLinScpExport.snapshot(state) })
@@ -100,7 +94,7 @@ class DesktopLinScpExportTest {
     }
     @Test fun existingFilesAreNeverOverwrittenAndCanceledWorkDoesNotWrite() {
         val dir = Files.createTempDirectory("compose-linscp-existing-").toFile()
-        val state = state(); state.add(password()); val worker = Queue(); val ui = Queue()
+        val state = state(); state.add(password()); val worker = ManualExecutor(); val ui = ManualExecutor()
         val exporter = DesktopEncryptedExport(state, worker, ui::execute, {}, seal = DesktopLinScpExport::seal,
             snapshot = { DesktopLinScpExport.snapshot(state) })
         try {

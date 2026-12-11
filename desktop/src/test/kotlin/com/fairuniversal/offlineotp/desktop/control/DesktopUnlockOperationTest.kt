@@ -10,11 +10,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DesktopUnlockOperationTest {
-    private class Queue : Executor {
-        val tasks = ArrayList<Runnable>()
-        override fun execute(command: Runnable) { tasks.add(command) }
-        fun runNext() = tasks.removeAt(0).run()
-    }
     private class Key : SecretKey {
         var destroyed = false
         override fun getAlgorithm() = "AES"
@@ -51,7 +46,7 @@ class DesktopUnlockOperationTest {
 
     @Test
     fun closeDuringBusyCompletionDoesNotAdoptTheTakenResult() {
-        val worker = Queue(); val ui = Queue(); val key = Key(); val loaded = result(key)
+        val worker = ManualExecutor(); val ui = ManualExecutor(); val key = Key(); val loaded = result(key)
         var adopted = false
         lateinit var operation: DesktopUnlockOperation
         operation = DesktopUnlockOperation(worker, ui::execute, { loaded }, { busy ->
@@ -63,7 +58,7 @@ class DesktopUnlockOperationTest {
 
     @Test
     fun cancellationBetweenWorkerOfferAndDispatcherEnqueueWipesImmediately() {
-        val worker = Queue(); val ui = Queue(); val key = Key(); val loaded = result(key)
+        val worker = ManualExecutor(); val ui = ManualExecutor(); val key = Key(); val loaded = result(key)
         lateinit var operation: DesktopUnlockOperation
         operation = DesktopUnlockOperation(worker, { callback ->
             operation.close()
@@ -77,7 +72,7 @@ class DesktopUnlockOperationTest {
 
     @Test
     fun rejectedDispatchAfterEnqueueDropsResultEvenIfCallbackLaterRuns() {
-        val worker = Queue(); val ui = Queue(); val key = Key(); val loaded = result(key)
+        val worker = ManualExecutor(); val ui = ManualExecutor(); val key = Key(); val loaded = result(key)
         val operation = DesktopUnlockOperation(worker, { callback ->
             ui.execute(callback)
             throw RejectedExecutionException()
@@ -89,7 +84,7 @@ class DesktopUnlockOperationTest {
 
     @Test
     fun backendRunsOnWorkerAndOnlyOneAttemptCanBePending() {
-        val worker = Queue(); val ui = Queue(); val key = Key(); val loaded = result(key)
+        val worker = ManualExecutor(); val ui = ManualExecutor(); val key = Key(); val loaded = result(key)
         var backendCalls = 0
         val busy = ArrayList<Boolean>()
         val adopted = ArrayList<VaultController.Session>()
@@ -112,7 +107,7 @@ class DesktopUnlockOperationTest {
 
     @Test
     fun closingBeforeWorkerStartsDropsPasswordWithoutCallingBackend() {
-        val worker = Queue(); val ui = Queue()
+        val worker = ManualExecutor(); val ui = ManualExecutor()
         var backendCalls = 0
         val operation = DesktopUnlockOperation(worker, ui::execute, {
             backendCalls++; VaultController.Session.Error(VaultController.Failure.IO_FAILURE)
@@ -127,7 +122,7 @@ class DesktopUnlockOperationTest {
 
     @Test
     fun closingWithAQueuedResultDestroysItsEntriesAndKey() {
-        val worker = Queue(); val ui = Queue(); val key = Key(); val loaded = result(key)
+        val worker = ManualExecutor(); val ui = ManualExecutor(); val key = Key(); val loaded = result(key)
         val entry = loaded.entries.single()
         val operation = DesktopUnlockOperation(worker, ui::execute, { loaded }, {}, { error("late result") })
         operation.submit("password")
@@ -143,7 +138,7 @@ class DesktopUnlockOperationTest {
 
     @Test
     fun cancellationDuringBackendWorkDiscardsWithoutDispatch() {
-        val worker = Queue(); val ui = Queue(); val key = Key(); val loaded = result(key)
+        val worker = ManualExecutor(); val ui = ManualExecutor(); val key = Key(); val loaded = result(key)
         lateinit var operation: DesktopUnlockOperation
         operation = DesktopUnlockOperation(worker, ui::execute, { operation.close(); loaded }, {}, { error("late result") })
         operation.submit("password")
@@ -154,7 +149,7 @@ class DesktopUnlockOperationTest {
 
     @Test
     fun backendFailureCanRetryAndRejectedExecutorRestoresBusyState() {
-        val worker = Queue(); val ui = Queue()
+        val worker = ManualExecutor(); val ui = ManualExecutor()
         val outcomes = ArrayList<VaultController.Session>()
         val busy = ArrayList<Boolean>()
         val operation = DesktopUnlockOperation(worker, ui::execute, { error("must not leak the password") }, busy::add, outcomes::add)
@@ -172,7 +167,7 @@ class DesktopUnlockOperationTest {
 
     @Test
     fun dispatchFailureDiscardsUnadoptedResult() {
-        val worker = Queue(); val key = Key(); val loaded = result(key)
+        val worker = ManualExecutor(); val key = Key(); val loaded = result(key)
         val operation = DesktopUnlockOperation(worker, { throw RejectedExecutionException() }, { loaded }, {}, { error("not dispatched") })
         operation.submit("password"); worker.runNext()
         assertTrue(key.destroyed)

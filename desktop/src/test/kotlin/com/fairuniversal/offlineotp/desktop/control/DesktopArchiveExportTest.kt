@@ -3,7 +3,6 @@ package com.fairuniversal.offlineotp.desktop.control
 import com.fairuniversal.offlineotp.Database.Entry
 import java.io.File
 import java.nio.file.Files
-import java.util.concurrent.Executor
 import java.util.concurrent.RejectedExecutionException
 import javax.crypto.spec.SecretKeySpec
 import org.junit.Assert.assertEquals
@@ -12,11 +11,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DesktopArchiveExportTest {
-    private class Queue : Executor {
-        val tasks = arrayListOf<Runnable>()
-        override fun execute(command: Runnable) { tasks.add(command) }
-        fun run() = tasks.removeAt(0).run()
-    }
     private val content = byteArrayOf(0, -1, 13, 10, 34, 44, 61, 42)
     private fun state() = DesktopVaultState(SecretKeySpec(ByteArray(32), "AES")).also {
         it.add(Entry.passwordArchive("../untrusted.csv", content))
@@ -24,7 +18,7 @@ class DesktopArchiveExportTest {
         it.ui().search("no matches")
     }
     @Test fun exactBytesAreWrittenOnlyAfterConfirmationToExplicitDestination() {
-        val state = state(); val worker = Queue(); val ui = Queue()
+        val state = state(); val worker = ManualExecutor(); val ui = ManualExecutor()
         val dir = Files.createTempDirectory("archive-export-").toFile()
         val export = DesktopArchiveExport(state, worker, ui::execute, {})
         try {
@@ -39,12 +33,12 @@ class DesktopArchiveExportTest {
             assertTrue(export.confirm(request) { true }); assertFalse(export.confirm(request) { true })
             state.entries().first { it.isPasswordArchive() }.destroy()
             worker.run(); ui.run()
-            assertEquals(DesktopArchiveExport.Status.SAVED, request.status)
+            assertEquals(PlaintextExportStatus.SAVED, request.status)
             assertTrue(content.contentEquals(target.readBytes()))
         } finally { export.close(); state.lock(); dir.deleteRecursively() }
     }
     @Test fun replacedEntryDismissedAndExpiredRequestsCannotWrite() {
-        val state = state(); val worker = Queue(); val ui = Queue()
+        val state = state(); val worker = ManualExecutor(); val ui = ManualExecutor()
         val export = DesktopArchiveExport(state, worker, ui::execute, {})
         try {
             export.open { true }; val old = export.pending!!; export.dismiss(old)
@@ -61,7 +55,7 @@ class DesktopArchiveExportTest {
         } finally { export.close(); state.lock() }
     }
     @Test fun canceledQueuedWriteDoesNotRunAndLockedVaultCannotOpen() {
-        val state = state(); val worker = Queue(); val ui = Queue(); var writes = 0
+        val state = state(); val worker = ManualExecutor(); val ui = ManualExecutor(); var writes = 0
         val export = DesktopArchiveExport(state, worker, ui::execute, {}, write = { _, _ -> writes++ })
         try {
             export.open { true }; val request = export.pending!!
@@ -73,26 +67,26 @@ class DesktopArchiveExportTest {
         } finally { export.close(); state.lock() }
     }
     @Test fun existingDestinationIsNeverOverwritten() {
-        val state = state(); val worker = Queue(); val ui = Queue()
+        val state = state(); val worker = ManualExecutor(); val ui = ManualExecutor()
         val dir = Files.createTempDirectory("archive-existing-").toFile()
         val export = DesktopArchiveExport(state, worker, ui::execute, {})
         try {
             val target = File(dir, "existing").apply { writeText("keep") }
             export.open { true }; val request = export.pending!!
             export.choose(request, 0, target) { true }; export.confirm(request) { true }; worker.run(); ui.run()
-            assertEquals(DesktopArchiveExport.Status.EXISTS, request.status); assertEquals("keep", target.readText())
+            assertEquals(PlaintextExportStatus.EXISTS, request.status); assertEquals("keep", target.readText())
         } finally { export.close(); state.lock(); dir.deleteRecursively() }
     }
     @Test fun successFailureAndRejectedDispatchWipeBuffersAndSuppressLateResults() {
         for (fail in listOf(false, true)) {
-            val state = state(); val worker = Queue(); val ui = Queue(); var data: ByteArray? = null
+            val state = state(); val worker = ManualExecutor(); val ui = ManualExecutor(); var data: ByteArray? = null
             val export = DesktopArchiveExport(state, worker, ui::execute, {}, write = { _, bytes -> data = bytes; if (fail) error("write failed") })
             try {
                 export.open { true }; val request = export.pending!!
                 export.choose(request, 0, File("unused")) { true }; export.confirm(request) { true }; worker.run()
                 assertTrue(data!!.all { it == 0.toByte() })
                 export.dismiss(request); export.open { true }; val next = export.pending!!; ui.run()
-                assertTrue(export.pending === next); assertEquals(DesktopArchiveExport.Status.SELECT, next.status)
+                assertTrue(export.pending === next); assertEquals(PlaintextExportStatus.SELECT, next.status)
                 export.dismiss(next)
                 val rejected = DesktopArchiveExport(state, worker, { throw RejectedExecutionException() }, {}, write = { _, bytes -> data = bytes })
                 try {
@@ -104,7 +98,7 @@ class DesktopArchiveExportTest {
         }
     }
     @Test fun openForEntryTargetsExactArchiveAndEnforcesConfirmationAndSessionChecks() {
-        val state = state(); val worker = Queue(); val ui = Queue()
+        val state = state(); val worker = ManualExecutor(); val ui = ManualExecutor()
         val dir = Files.createTempDirectory("archive-single-").toFile()
         val export = DesktopArchiveExport(state, worker, ui::execute, {})
         try {
@@ -115,12 +109,12 @@ class DesktopArchiveExportTest {
             assertFalse(export.openForEntry(archive.getListId(), target) { false })
             assertTrue(export.openForEntry(archive.getListId(), target) { true })
             val request = export.pending!!
-            assertEquals(DesktopArchiveExport.Status.CONFIRM, request.status)
+            assertEquals(PlaintextExportStatus.CONFIRM, request.status)
             assertEquals(0, request.selected)
             assertFalse(target.exists())
             assertTrue(export.confirm(request) { true })
             worker.run(); ui.run()
-            assertEquals(DesktopArchiveExport.Status.SAVED, request.status)
+            assertEquals(PlaintextExportStatus.SAVED, request.status)
             assertTrue(content.contentEquals(target.readBytes()))
         } finally { export.close(); state.lock(); dir.deleteRecursively() }
     }

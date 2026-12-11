@@ -10,12 +10,6 @@ import com.fairuniversal.offlineotp.Database.Entry
 import com.fairuniversal.offlineotp.Database.EntryJson
 import java.io.ByteArrayOutputStream
 import java.util.zip.GZIPOutputStream
-import javax.crypto.Cipher
-import javax.crypto.SecretKeyFactory
-import javax.crypto.spec.GCMParameterSpec
-import javax.crypto.spec.IvParameterSpec
-import javax.crypto.spec.SecretKeySpec
-import javax.crypto.spec.PBEKeySpec
 
 class EmailMaterialTest {
     private fun sample() = EmailMaterial.create(
@@ -233,35 +227,6 @@ class EmailMaterialTest {
                 JSONObject(source.account.toString()).put("identities", JSONArray()))).toString().toByteArray())
             throw AssertionError("missing SMTP identity accepted")
         } catch (_: IllegalArgumentException) { }
-    }
-
-    /** Test-only writer for the two FairEmail password-protected wire formats. */
-    private fun encryptedFairEmailBackup(version: Int, plain: ByteArray, password: String): ByteArray {
-        val salt = ByteArray(16) { (it + 1).toByte() }
-        val iv = ByteArray(if (version == 0) 16 else 12) { (it + 20).toByte() }
-        val chars = password.toCharArray()
-        val spec = PBEKeySpec(chars, salt, if (version == 0) 65536 else 120000, 256)
-        chars.fill('\u0000')
-        var digest: ByteArray? = null
-        var encrypted: ByteArray? = null
-        try {
-            val keyBytes = SecretKeyFactory.getInstance(if (version == 0) "PBKDF2WithHmacSHA1" else "PBKDF2WithHmacSHA512")
-                .generateSecret(spec).encoded
-            digest = keyBytes
-            val cipher = Cipher.getInstance(if (version == 0) "AES/CBC/PKCS5Padding" else "AES/GCM/NoPadding")
-            val key = SecretKeySpec(keyBytes, "AES")
-            if (version == 0) cipher.init(Cipher.ENCRYPT_MODE, key, IvParameterSpec(iv))
-            else cipher.init(Cipher.ENCRYPT_MODE, key, GCMParameterSpec(128, iv))
-            val ciphertext = cipher.doFinal(plain)
-            encrypted = ciphertext
-            return ByteArrayOutputStream().apply {
-                if (version == 1) { write("___FairEmail___".toByteArray(Charsets.US_ASCII)); write(version) }
-                write(salt); write(iv); write(ciphertext)
-            }.toByteArray()
-        } finally {
-            spec.clearPassword()
-            digest?.fill(0); encrypted?.fill(0); salt.fill(0); iv.fill(0)
-        }
     }
 
     private fun hexBytes(hex: String): ByteArray {

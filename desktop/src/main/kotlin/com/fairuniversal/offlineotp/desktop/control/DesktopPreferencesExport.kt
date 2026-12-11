@@ -3,51 +3,42 @@ package com.fairuniversal.offlineotp.desktop.control
 import com.fairuniversal.offlineotp.Utilities.PreferencesExport
 import com.fairuniversal.offlineotp.desktop.storage.ExclusiveExportFile
 import java.io.File
-import java.nio.file.FileAlreadyExistsException
 import java.util.concurrent.Executor
 
-/** Capture allowlisted settings on the UI thread; write exclusively on a worker. */
-class DesktopPreferencesExport(private val state: DesktopVaultState, private val worker: Executor,
-    private val dispatch: (Runnable) -> Unit, private val snapshot: () -> PreferencesExport.Export,
-    private val changed: () -> Unit, private val write: (File, ByteArray) -> Unit = ExclusiveExportFile::writeNew) {
-    enum class Status { WRITING, SAVED, EXISTS, FAILED }
-    private class Work(private var data: PreferencesExport.Export?, generation: Long) {
-        private val delivery = com.fairuniversal.offlineotp.domain.InterchangeWorkflow(generation).also { check(it.preview(0)) }
-        @Synchronized fun take(generation: Long, ready: Boolean): PreferencesExport.Export? {
-            if (!delivery.consume(generation, ready)) { cancel(); return null }
-            return data.also { data = null }
-        }
-        @Synchronized fun cancel() { delivery.cancel(); data?.zero(); data = null }
-    }
-    var status: Status? = null
-        private set
+/**
+ * Desktop preferences export — the same plaintext-export lifecycle every other desktop exporter
+ * uses (exclusive write session on a worker, payload wiped by the spine, currency re-checked
+ * before the bytes are handed over, the outcome mapped onto [PlaintextExportStatus]). It differs
+ * only in having no selection or confirmation step: one settings file goes straight to the write.
+ *
+ * [PreferencesExport.Export.zero] is exactly the spine's `ByteArray.fill(0)` wipe, so the payload
+ * travels as bytes. `keysWritten` (a count, not secret) is captured before the hand-off; the
+ * non-secret `skipped` key names never reach the spine to begin with.
+ */
+class DesktopPreferencesExport(state: DesktopVaultState, worker: Executor,
+    dispatch: (Runnable) -> Unit, private val snapshot: () -> PreferencesExport.Export,
+    changed: () -> Unit, write: (File, ByteArray) -> Unit = ExclusiveExportFile::writeNew)
+    : PlaintextExportControl<DesktopPreferencesExport.PreferencesExportRequest>(state, worker, dispatch, changed, write) {
+
+    /** Request marker for the preferences write; the control tracks the byte count beside it. */
+    class PreferencesExportRequest : PlaintextExportMutableRequest(PlaintextExportStatus.SELECT)
+
     var count = 0
         private set
-    private var work: Work? = null
-    private var closed = false
-    fun dismiss() { work?.cancel(); work = null; status = null; count = 0; changed() }
-    fun close() { closed = true; dismiss() }
+
+    /** Null between exports — after close, dismiss or a declined hand-off; non-null while a write is live. */
+    val status: PlaintextExportStatus? get() = pending?.status
+
+    fun dismiss() { pending?.let(::dismiss); count = 0; changed() }
+
     fun submit(file: File, active: () -> Boolean): Boolean {
-        if (closed || state.isLocked || work != null || !active()) return false
-        val data = try { snapshot() } catch (_: Exception) { status = Status.FAILED; changed(); return false }
-        if (closed || state.isLocked || !active()) { data.zero(); return false }
-        val task = Work(data, state.generation); work = task; count = data.keysWritten; status = Status.WRITING; changed()
-        try {
-            worker.execute {
-                if (state.isLocked) { task.cancel(); return@execute }
-                // Once taken, a write may finish even if the UI cancels. No live settings are borrowed.
-                val export = task.take(state.generation, !state.isLocked) ?: return@execute
-                val result = try { write(file, export.bytes); Status.SAVED }
-                    catch (_: FileAlreadyExistsException) { Status.EXISTS }
-                    catch (_: Exception) { Status.FAILED }
-                    finally { export.zero() }
-                try { dispatch(Runnable {
-                    if (!closed && !state.isLocked && work === task && active()) {
-                        work = null; status = result; changed()
-                    }
-                }) } catch (_: Exception) { task.cancel() }
-            }
-        } catch (_: Exception) { task.cancel(); work = null; status = Status.FAILED; changed() }
-        return true
+        if (!canOpen() || !active()) return false
+        val request = PreferencesExportRequest()
+        openPending(request)
+        val data = try { snapshot() } catch (_: Exception) { return preparationFailed(request) }
+        count = data.keysWritten
+        val written = beginWrite(request, data.bytes, file, active)
+        if (!written) { dismiss(request); count = 0 } // The hand-off lost currency; the spine wiped the bytes, leave no FAILED dialog.
+        return written
     }
 }

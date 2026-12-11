@@ -59,6 +59,16 @@ object Assert {
     }
 
     @JvmStatic
+    fun assertSame(expected: Any?, actual: Any?) {
+        if (expected !== actual) failSame(expected, actual)
+    }
+
+    @JvmStatic
+    fun assertSame(message: String, expected: Any?, actual: Any?) {
+        if (expected !== actual) fail("$message expected same instance:<${describe(expected, actual)}>")
+    }
+
+    @JvmStatic
     fun assertNotNull(value: Any?) {
         if (value == null) fail("expected not null")
     }
@@ -145,6 +155,9 @@ object Assert {
 
     private fun describe(expected: Any?, actual: Any?): String =
         "expected:<$expected> but was:<$actual>"
+
+    private fun failSame(expected: Any?, actual: Any?): Nothing =
+        throw AssertionError("expected same instance: <${describe(expected, actual)}>")
 
     private fun failNotEquals(expected: Any?, actual: Any?): Nothing =
         throw AssertionError(describe(expected, actual))

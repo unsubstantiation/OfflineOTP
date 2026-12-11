@@ -1,28 +1,17 @@
 package com.fairuniversal.offlineotp.desktop.control
 
 import com.fairuniversal.offlineotp.desktop.storage.DesktopStorage
+import com.fairuniversal.offlineotp.Utilities.encryptedFairEmailBackup
 import java.io.File
 import java.io.ByteArrayOutputStream
 import java.nio.file.Files
-import java.util.concurrent.Executor
 import java.util.zip.GZIPOutputStream
-import javax.crypto.Cipher
-import javax.crypto.SecretKeyFactory
-import javax.crypto.spec.GCMParameterSpec
-import javax.crypto.spec.IvParameterSpec
-import javax.crypto.spec.SecretKeySpec
-import javax.crypto.spec.PBEKeySpec
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DesktopEmailImportTest {
-    private class Queue : Executor {
-        val tasks = ArrayList<Runnable>()
-        override fun execute(command: Runnable) { tasks.add(command) }
-        fun run() = tasks.removeAt(0).run()
-    }
     private fun sample() = EmailAccounts.create("Work", "person@example.org", 0,
         "imap.example.org", 993, 0, 1, "person@example.org", "incoming secret",
         "smtp.example.org", 465, 0, 1, "person@example.org", "outgoing secret")
@@ -44,7 +33,7 @@ class DesktopEmailImportTest {
             }
             plain.fill(0)
             val source = File(dir, "email.backup").apply { writeBytes(bytes) }
-            val worker = Queue(); val ui = Queue()
+            val worker = ManualExecutor(); val ui = ManualExecutor()
             val importer = DesktopEmailImport(state, worker, ui::execute, {}, EntryEditor(controller, state)::importEntries)
             try {
                 importer.open(source); val request = importer.pending!!
@@ -70,7 +59,7 @@ class DesktopEmailImportTest {
         val source = File(dir, "email.backup")
         val encrypted = encryptedFairEmailBackup(1, plain, "correct")
         source.writeBytes(encrypted); plain.fill(0); encrypted.fill(0)
-        val worker = Queue(); val ui = Queue()
+        val worker = ManualExecutor(); val ui = ManualExecutor()
         val importer = DesktopEmailImport(state, worker, ui::execute, {}, EntryEditor(controller, state)::importEntries)
         try {
             importer.open(source); val request = importer.pending!!
@@ -82,7 +71,7 @@ class DesktopEmailImportTest {
         } finally { importer.close() }
     }
     @Test fun queuedInputIsCancelledAndReadyResultsAreDestroyed() = harness { _, controller, state ->
-        val worker = Queue(); val ui = Queue(); var decodes = 0
+        val worker = ManualExecutor(); val ui = ManualExecutor(); var decodes = 0
         val owned = sample()
         val importer = DesktopEmailImport(state, worker, ui::execute, {}, EntryEditor(controller, state)::importEntries,
             decode = { _, password -> assertEquals("secret", password); decodes++; arrayListOf(owned) })
@@ -96,32 +85,4 @@ class DesktopEmailImportTest {
         assertEquals(0, owned.getSecretSize())
         assertFalse(importer.confirm(fresh) { true })
     }
-    private fun encryptedFairEmailBackup(version: Int, plain: ByteArray, password: String): ByteArray {
-        val salt = ByteArray(16) { (it + 1).toByte() }
-        val iv = ByteArray(if (version == 0) 16 else 12) { (it + 20).toByte() }
-        val chars = password.toCharArray()
-        val spec = PBEKeySpec(chars, salt, if (version == 0) 65536 else 120000, 256)
-        chars.fill('\u0000')
-        var digest: ByteArray? = null
-        var encrypted: ByteArray? = null
-        try {
-            val keyBytes = SecretKeyFactory.getInstance(if (version == 0) "PBKDF2WithHmacSHA1" else "PBKDF2WithHmacSHA512")
-                .generateSecret(spec).encoded
-            digest = keyBytes
-            val cipher = Cipher.getInstance(if (version == 0) "AES/CBC/PKCS5Padding" else "AES/GCM/NoPadding")
-            val key = SecretKeySpec(keyBytes, "AES")
-            if (version == 0) cipher.init(Cipher.ENCRYPT_MODE, key, IvParameterSpec(iv))
-            else cipher.init(Cipher.ENCRYPT_MODE, key, GCMParameterSpec(128, iv))
-            val ciphertext = cipher.doFinal(plain)
-            encrypted = ciphertext
-            return ByteArrayOutputStream().apply {
-                if (version == 1) { write("___FairEmail___".toByteArray(Charsets.US_ASCII)); write(version) }
-                write(salt); write(iv); write(ciphertext)
-            }.toByteArray()
-        } finally {
-            spec.clearPassword()
-            digest?.fill(0); encrypted?.fill(0); salt.fill(0); iv.fill(0)
-        }
-    }
-
 }

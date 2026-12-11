@@ -12,15 +12,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DesktopHardwareCopyTest {
-    private class Queue : Executor {
-        val tasks = arrayListOf<Runnable>()
-        override fun execute(command: Runnable) { tasks.add(command) }
-        fun run() = tasks.removeAt(0).run()
-    }
     private fun entry() = ManualEntryInput(label = "alice", secret = "JBSWY3DPEHPK3PXP").build()
     private fun state() = DesktopVaultState(SecretKeySpec(ByteArray(32), "AES")).also { it.add(entry()) }
     @Test fun dismissingACanceledCopyReportsThatTheKeyMayAlreadyHaveTheAccount() {
-        val state = state(); val worker = Queue(); val ui = Queue()
+        val state = state(); val worker = ManualExecutor(); val ui = ManualExecutor()
         val owner = DesktopHardwareCopy(state, worker, ui::execute, {}, { _, _, _ -> HardwareKeyManager.Result.Ok(Unit) })
         try {
             // Selecting or confirming writes nothing, so closing then warns about nothing.
@@ -36,7 +31,7 @@ class DesktopHardwareCopyTest {
             assertTrue(owner.submit(writing, pin) { true })
             val warning = requireNotNull(owner.dismiss(writing)) { "closing during a copy write said nothing" }
             assertTrue("the copy warning does not say the key may already have the account: $warning",
-                "may already be written" in warning && "read the key" in warning)
+                "may already have completed" in warning && "check the key" in warning)
             assertTrue("the canceled copy kept its password", pin.all { it == ' ' })
             assertNull(owner.pending)
             // The canceled task may still be queued; draining it must not publish a status.
@@ -49,7 +44,7 @@ class DesktopHardwareCopyTest {
         val state = DesktopVaultState(SecretKeySpec(ByteArray(32), "AES")).also {
             it.add(ManualEntryInput(type = Entry.OTPType.NOTE, label = "note", secret = "private").build())
         }
-        val owner = DesktopHardwareCopy(state, Queue(), { _ -> }, {}, { _, _, _ -> HardwareKeyManager.Result.Ok(Unit) })
+        val owner = DesktopHardwareCopy(state, ManualExecutor(), { _ -> }, {}, { _, _, _ -> HardwareKeyManager.Result.Ok(Unit) })
         try {
             // The phone says "no compatible TOTP or HOTP accounts" and shows no dialog; so does this.
             assertEquals(DesktopHardwareCopy.OpenResult.NOTHING_TO_COPY, owner.open())
@@ -68,7 +63,7 @@ class DesktopHardwareCopyTest {
     }
 
     @Test fun explicitConsentExportsDetachedEntryAndCleansWorkerMaterial() {
-        val state = state(); val worker = Queue(); val ui = Queue(); var calls = 0; var detached: Entry? = null
+        val state = state(); val worker = ManualExecutor(); val ui = ManualExecutor(); var calls = 0; var detached: Entry? = null
         val source = state.entries().single()
         state.add(ManualEntryInput(type = Entry.OTPType.NOTE, label = "note", secret = "private").build())
         state.ui().search("no matches")
@@ -89,7 +84,7 @@ class DesktopHardwareCopyTest {
         } finally { owner.close(); state.lock() }
     }
     @Test fun replacedDismissedAndExpiredRequestsCannotExportSeeds() {
-        val state = state(); val worker = Queue(); val ui = Queue(); var calls = 0
+        val state = state(); val worker = ManualExecutor(); val ui = ManualExecutor(); var calls = 0
         val owner = DesktopHardwareCopy(state, worker, ui::execute, {}, { _, _, _ -> calls++; HardwareKeyManager.Result.Ok(Unit) })
         try {
             owner.open(); val old = owner.pending!!; owner.dismiss(old); owner.open(); val next = owner.pending!!
@@ -102,7 +97,7 @@ class DesktopHardwareCopyTest {
     }
     @Test fun queuedCancellationAndLockDoNotCallProvider() {
         for (lock in listOf(false, true)) {
-            val state = state(); val worker = Queue(); val ui = Queue(); var calls = 0
+            val state = state(); val worker = ManualExecutor(); val ui = ManualExecutor(); var calls = 0
             val owner = DesktopHardwareCopy(state, worker, ui::execute, {}, { _, _, _ -> calls++; HardwareKeyManager.Result.Ok(Unit) })
             try {
                 owner.open(); val request = owner.pending!!; owner.select(request, 0) { true }
@@ -113,7 +108,7 @@ class DesktopHardwareCopyTest {
         }
     }
     @Test fun inFlightCancellationSignalsTokenAndDropsLateCompletion() {
-        val state = state(); val worker = Queue(); val ui = Queue(); var copied: Entry? = null
+        val state = state(); val worker = ManualExecutor(); val ui = ManualExecutor(); var copied: Entry? = null
         lateinit var owner: DesktopHardwareCopy
         owner = DesktopHardwareCopy(state, worker, ui::execute, {}, { _, entry, token ->
             copied = entry; owner.close(); assertTrue(token.isCanceled()); HardwareKeyManager.Result.Ok(Unit)
@@ -127,7 +122,7 @@ class DesktopHardwareCopyTest {
     }
     @Test fun exceptionsAndRejectedExecutionWipePinsWithoutLeakingMessages() {
         for (reject in listOf(false, true)) {
-            val state = state(); val worker = Queue(); val ui = Queue(); var copied: Entry? = null
+            val state = state(); val worker = ManualExecutor(); val ui = ManualExecutor(); var copied: Entry? = null
             val owner = DesktopHardwareCopy(state, if (reject) Executor { throw RejectedExecutionException() } else worker,
                 ui::execute, {}, { _, entry, _ -> copied = entry; error("private provider details") })
             try {

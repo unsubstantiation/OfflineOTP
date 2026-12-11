@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Regenerate the sandbox-only R stand-in from the sources the sandbox compiles.
 
-`scripts/kotlin-sandbox/run.sh` type-checks Kotlin sources against platform stubs. Several of those
+`scripts/kotlin-sandbox/run.sh` type-checks Kotlin sources against platform stubs;
+`compile-android-tests.sh` adds the instrumentation and debug sources. Several of those
 sources reference generated resource ids (`R.string.*`, `R.drawable.*`, ...). The stub exists so those references resolve. Scalar ids are distinct and
 deterministic (an aapt-like 0x7fTTEEEE layout: type byte from the sorted type names, entry index
 from the sorted names), so checks can tell one resource from another, e.g. which toast was shown.
@@ -63,8 +64,20 @@ def expand(path):
             .replace("$ROOT", str(ROOT)))
 
 
+def extra_sources():
+    # compile-android-tests.sh compiles more sources than run.sh does: the instrumentation suite and
+    # the debug source set (androidTest runs against the debug build). Their resource references must
+    # resolve in the same checked-in stub, or the stand-in fails on names only they use.
+    for pattern in ("app/src/androidTest/kotlin", "app/src/debug/kotlin"):
+        for path in sorted((ROOT / pattern).rglob("*.kt")):
+            yield path
+
+
 def collect():
     groups = defaultdict(set)
+    for extra in extra_sources():
+        for found in re.finditer(r"(?<![\w.])R\.(\w+)\.(\w+)", extra.read_text()):
+            groups[found.group(1)].add(found.group(2))
     # Core sources are R-free, but scanning them too keeps this in lockstep with every list run.sh
     # compiles and fails loudly if a listed file disappears.
     for variable in ("CORE_SOURCES", "APP_SOURCES"):
