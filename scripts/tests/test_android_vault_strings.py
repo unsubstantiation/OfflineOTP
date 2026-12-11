@@ -24,6 +24,7 @@ call sites are checked; the layout is not.
 import re
 import unittest
 from pathlib import Path
+from host_sources import read_main_activity
 
 ROOT = Path(__file__).resolve().parents[2]
 CATALOGUE = ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultStrings.kt"
@@ -134,7 +135,7 @@ class TheHostsUseTheMapperTest(unittest.TestCase):
             self.assertNotIn("VaultStrings(\n", text, path)
 
     def test_the_vault_screen_and_the_tools_menu_ask_the_mapper(self):
-        activity = (ANDROID_MAIN / "com/fairuniversal/offlineotp/Activities/MainActivity.kt").read_text(encoding="utf-8")
+        activity = read_main_activity()
         self.assertIn("val strings = AndroidVaultStrings.of(this)", activity)
         # One mapper call feeds the frame and the tools bar it draws; the old tools dialog that
         # copied the bundle is gone, so there is no second, hand-edited copy to drift.

@@ -1,0 +1,1372 @@
+package com.fairuniversal.offlineotp.Activities
+
+import com.fairuniversal.offlineotp.ui.host.SingleChoiceSelectionComposeView
+import com.fairuniversal.offlineotp.ui.AndroidSharedProgressStrings
+import com.fairuniversal.offlineotp.ui.AndroidEmailImportStrings
+import com.fairuniversal.offlineotp.ui.AndroidUriImportStrings
+import com.fairuniversal.offlineotp.ui.AndroidArchiveExportStrings
+import com.fairuniversal.offlineotp.ui.AndroidPasswordExportStrings
+import com.fairuniversal.offlineotp.ui.AndroidSharedPasswordImportStrings
+import com.fairuniversal.offlineotp.ui.host.ArchiveExportComposeView
+import com.fairuniversal.offlineotp.ui.host.ComposeDialogHost
+import com.fairuniversal.offlineotp.ui.host.DeleteConfirmationComposeView
+import com.fairuniversal.offlineotp.ui.host.EmailImportPasswordComposeView
+import com.fairuniversal.offlineotp.ui.host.MultiChoiceSelectionComposeView
+import com.fairuniversal.offlineotp.ui.host.PasswordExportComposeView
+import com.fairuniversal.offlineotp.ui.host.PasswordImportComposeView
+import com.fairuniversal.offlineotp.ui.host.UriImportComposeView
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.net.Uri
+import android.text.TextUtils
+import com.fairuniversal.offlineotp.Database.Entry
+import com.fairuniversal.offlineotp.R
+import com.fairuniversal.offlineotp.Utilities.Constants
+import com.fairuniversal.offlineotp.Utilities.EntryUsage
+import com.fairuniversal.offlineotp.Utilities.BrowserPasswordCsv
+import com.fairuniversal.offlineotp.Utilities.EmailMaterial
+import com.fairuniversal.offlineotp.Utilities.LinScpCredentials
+import com.fairuniversal.offlineotp.Utilities.PasswordCsvExport
+import com.fairuniversal.offlineotp.Utilities.PasswordImport
+import com.fairuniversal.offlineotp.Utilities.ThunderbirdCsv
+import com.fairuniversal.offlineotp.Utilities.ThunderbirdImport
+import com.fairuniversal.offlineotp.Utilities.BoundedInputReader
+import com.fairuniversal.offlineotp.View.EntryListPresentation
+import com.fairuniversal.offlineotp.Utilities.GoogleAuthenticatorMigration
+import com.fairuniversal.offlineotp.Utilities.MigrationBatchCollector
+import com.fairuniversal.offlineotp.Utilities.MigrationBatchStatus
+import com.fairuniversal.offlineotp.Utilities.MigrationError
+import com.fairuniversal.offlineotp.Utilities.MigrationParseResult
+import com.fairuniversal.offlineotp.Utilities.PendingMigrationImport
+import com.fairuniversal.offlineotp.Utilities.PendingEntryImport
+import com.fairuniversal.offlineotp.Utilities.StorageAccessHelper
+import com.fairuniversal.offlineotp.Utilities.VaultSession
+import java.util.Locale
+import com.fairuniversal.offlineotp.domain.AccountName
+import com.fairuniversal.offlineotp.domain.ExportFileNames
+
+    /**
+     * The confirmation text for an externally supplied entry: the account plus the parameters that
+     * change its codes, so the user can see what is about to be added before it is committed.
+     */
+    internal fun MainActivity.importPreviewText(entry: Entry): String {
+        val details = if (entry.getType() == Entry.OTPType.MOTP)
+            getString(R.string.security_import_motp_details)
+        else
+            getString(R.string.security_import_details, entry.getType().name,
+                entry.getDigits(), entry.getAlgorithm().name)
+        val lines = arrayListOf(entry.getIssuer() ?: "", entry.getLabel() ?: "", details)
+        if (entry.hasNonDefaultTokenStep())
+            lines.add(getString(R.string.security_import_period, entry.getTokenStepSeconds()))
+        return lines.filter { it.isNotEmpty() }.joinToString("\n")
+    }
+
+    // Controls for the updater background task
+
+    internal fun MainActivity.chooseEmailImport() {
+        if (VaultSession.getKey() == null) return
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
+        try { startActivityForResult(intent, Constants.INTENT_MAIN_EMAIL_IMPORT) }
+        catch (_: Exception) { showVaultFeedback(R.string.email_import_failed) }
+    }
+
+
+    internal fun MainActivity.chooseEmailExport() {
+        val emailEntries = adapter?.getEntries()?.filter { it.isEmail() } ?: emptyList()
+        if (emailEntries.isEmpty()) {
+            showVaultFeedback(R.string.email_export_empty)
+            return
+        }
+        val selectionGeneration = VaultSession.generation()
+        val labels = emailEntries.map { "${it.getLabel()} (${it.getIssuer()})" }
+        showTrackedPrompt({ emailExportSelectionDialog }, { emailExportSelectionDialog = it }) { closeHost, isOwned ->
+            MultiChoiceSelectionComposeView(
+            activity = this,
+            title = getString(R.string.email_export_select),
+            message = getString(R.string.email_export_warning),
+            items = labels,
+            confirmLabel = getString(R.string.email_export),
+            dismissLabel = getString(R.string.button_cancel),
+            onConfirm = { selectedIndices ->
+                val owned = isOwned()
+                closeHost()
+                if (!owned) return@MultiChoiceSelectionComposeView
+                if (!VaultSession.isCurrent(selectionGeneration) || VaultSession.getKey() == null) return@MultiChoiceSelectionComposeView
+                val chosen = emailEntries.filterIndexed { index, _ -> index in selectedIndices }
+                if (chosen.isEmpty()) return@MultiChoiceSelectionComposeView
+                val accounts = try { chosen.map { it.getEmailAccount() } }
+                    catch (_: Exception) { showVaultFeedback(R.string.email_export_failed, selectionGeneration); return@MultiChoiceSelectionComposeView }
+                val file = try { EmailMaterial.exportBackup(accounts) }
+                    catch (_: Exception) { showVaultFeedback(R.string.email_export_failed, selectionGeneration); return@MultiChoiceSelectionComposeView }
+                val uriIntent = Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                    .setType("application/json").putExtra(Intent.EXTRA_TITLE, ExportFileNames.FAIR_EMAIL_ACCOUNTS)
+                try {
+                    emailExportPending = file
+                    emailExportGeneration = VaultSession.generation()
+                    startActivityForResult(uriIntent, Constants.INTENT_MAIN_EMAIL_EXPORT)
+                } catch (_: Exception) {
+                    file.fill(0); emailExportPending = null; emailExportGeneration = -1L
+                    showVaultFeedback(R.string.email_export_failed, selectionGeneration)
+                }
+            },
+            onDismiss = closeHost,
+            strings = AndroidSharedProgressStrings.of(this)
+            )
+        }
+    }
+
+
+    internal fun MainActivity.resumeEmailImport() {
+        val uri = emailImportPendingUri ?: return
+        if (!vaultResumeReady(adapter)) return
+        emailImportPendingUri = null
+        importEmailDocument(uri)
+    }
+
+
+    internal fun MainActivity.importEmailDocument(uri: Uri) {
+        val generation = VaultSession.generation()
+        val current = adapter ?: return
+        if (VaultSession.getKey() == null || current.encryptionKey !== VaultSession.getKey()) return
+        val bytes = try {
+            getContentResolver().openInputStream(uri).use { BoundedInputReader.read(it, 8 * 1024 * 1024) }
+        } catch (_: Exception) {
+            showVaultFeedback(R.string.email_import_failed, generation)
+            return
+        }
+        try {
+            importEmailBytes(bytes, null, generation)
+            bytes.fill(0)
+        } catch (_: Exception) {
+            // FairEmail's normal export can be password encrypted. Prompt only when a plain/gzip
+            // import did not parse; the shared Compose form never retains view state across lock.
+            clearEmailImportState()
+            emailImportBytes = bytes
+            val pending = object { var host: ComposeDialogHost? = null }
+            val cleanup = {
+                bytes.fill(0)
+                if (emailImportBytes === bytes) emailImportBytes = null
+                pending.host?.dismiss()
+                if (emailImportPrompt === pending.host) emailImportPrompt = null
+            }
+            val view = EmailImportPasswordComposeView(
+                activity = this,
+                onRead = { password ->
+                    if (emailImportPrompt !== pending.host || emailImportBytes !== bytes ||
+                        adapter !== current || !VaultSession.isCurrent(generation) ||
+                        VaultSession.getKey() == null || current.encryptionKey !== VaultSession.getKey()) false
+                    else try {
+                        importEmailBytes(bytes, password, generation)
+                        cleanup()
+                        true
+                    } catch (_: Exception) {
+                        false // The shared password form renders the retry failure.
+                    }
+                },
+                onDismiss = cleanup,
+                strings = AndroidEmailImportStrings.of(this)
+            ).apply {
+                isSaveEnabled = false
+            }
+            pending.host = view
+            emailImportPrompt = view
+            view.show()
+        }
+    }
+
+
+    internal fun MainActivity.importEmailBytes(bytes: ByteArray, password: String?, generation: Long) {
+        if (!VaultSession.isCurrent(generation) || VaultSession.getKey() == null ||
+            adapter?.encryptionKey !== VaultSession.getKey()) throw IllegalStateException("Session changed")
+        val incoming = ArrayList<Entry>()
+        try {
+            for (account in EmailMaterial.importBackup(bytes, password))
+                incoming.add(Entry.email(account.account, account.identity, account.identities))
+            val result = adapter?.importEntries(incoming)
+            if (result == null) throw IllegalStateException("Vault unavailable")
+            showVaultFeedback(R.string.email_import_success, generation)
+            adapter?.setCategory(EntryListPresentation.Category.EMAILS)
+        } catch (error: Exception) {
+            incoming.forEach { it.destroy() }
+            throw error
+        }
+    }
+
+
+    /**
+     * Shared tail of every pending plaintext export saved through the system picker: wipe the
+     * snapshot, delete a partial file on failure and report the outcome. The fields holding the
+     * snapshot are cleared by the specific save before this runs, so the helper only needs the
+     * bytes and the generation the snapshot was captured against.
+     */
+    internal fun MainActivity.completePendingExport(uri: Uri, bytes: ByteArray, generation: Long, successToast: Int, failureToast: Int) {
+        val authorized = VaultSession.isCurrent(generation) && VaultSession.getKey() != null
+        val saved = authorized && try {
+            StorageAccessHelper.saveFile(this, uri, bytes, java.util.function.BooleanSupplier {
+                VaultSession.isCurrent(generation) && VaultSession.getKey() != null
+            })
+        } catch (_: Exception) { false }
+        bytes.fill(0)
+        if (!saved) StorageAccessHelper.deleteContentFile(this, uri)
+        showVaultFeedback(if (saved) successToast else failureToast, generation)
+    }
+
+
+    internal fun MainActivity.saveEmailExport(uri: Uri) {
+        val bytes = emailExportPending ?: return
+        emailExportPending = null
+        val generation = emailExportGeneration
+        emailExportGeneration = -1L
+        completePendingExport(uri, bytes, generation, R.string.email_export_success, R.string.email_export_failed)
+    }
+
+
+    internal fun MainActivity.clearPasswordImportState() {
+        passwordImportPending = false
+        passwordImportBytes?.fill(0)
+        passwordImportBytes = null
+        passwordImportPreview?.forEach { it.destroy() }
+        passwordImportPreview = null
+        passwordImportPrompt?.dismiss()
+        passwordImportPrompt = null
+    }
+
+
+    internal fun MainActivity.clearThunderbirdImportState() {
+        thunderbirdImportPreview?.forEach { it.destroy() }
+        thunderbirdImportPreview = null
+        thunderbirdImportPrompt?.dismiss()
+        thunderbirdImportPrompt = null
+    }
+
+
+    internal fun MainActivity.clearEmailImportState() {
+        emailImportBytes?.fill(0)
+        emailImportBytes = null
+        emailImportPrompt?.dismiss()
+        emailImportPrompt = null
+    }
+
+
+    internal fun MainActivity.choosePasswordImport() {
+        if (VaultSession.getKey() == null) return
+        clearPasswordImportState()
+        passwordExportName = null
+        passwordExportDigest = null
+        passwordImportPending = true
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
+        try { startActivityForResult(intent, Constants.INTENT_MAIN_PASSWORD_IMPORT) }
+        catch (_: Exception) {
+            passwordImportPending = false
+            showVaultFeedback(R.string.password_import_failed)
+        }
+    }
+
+
+    /** Starts an explicit user-confirmed export of a revealed stored password archive. */
+    internal fun MainActivity.requestPasswordArchiveExport(entry: Entry) {
+        val current = adapter ?: return
+        val generation = VaultSession.generation()
+        if (!VaultSession.isCurrent(generation) || VaultSession.getKey() == null) return
+        val digest = current.passwordArchiveDigest(entry, generation)
+        if (digest == null) {
+            showVaultFeedback(R.string.password_export_failed, generation)
+            return
+        }
+        val title = entry.getLabel().ifBlank { "passwords.bin" }
+        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT)
+            .addCategory(Intent.CATEGORY_OPENABLE)
+            .setType("application/octet-stream")
+            .putExtra(Intent.EXTRA_TITLE, title)
+        try {
+            passwordImportPending = false
+            passwordExportName = entry.getLabel()
+            passwordExportDigest = digest
+            startActivityForResult(intent, Constants.INTENT_MAIN_PASSWORD_EXPORT)
+        } catch (_: Exception) {
+            passwordExportName = null
+            passwordExportDigest = null
+            showVaultFeedback(R.string.password_export_failed, generation)
+        }
+    }
+
+
+    /** A picker may outlive a lock/recreation. Only resume after a fresh vault unlock. */
+    internal fun MainActivity.resumePasswordOperation() {
+        val uri = passwordPendingUri ?: return
+        val current = adapter ?: return
+        if (!vaultResumeReady(current)) return
+        passwordPendingUri = null
+        if (passwordImportPending) {
+            passwordImportPending = false
+            openPasswordImportDialog(uri)
+            return
+        }
+        val name = passwordExportName
+        val digest = passwordExportDigest
+        passwordExportName = null
+        passwordExportDigest = null
+        val generation = VaultSession.generation()
+        val entry = if (name != null && digest != null) current.findPasswordArchive(name, digest) else null
+        val bytes = if (entry != null) current.passwordArchiveForExport(entry, generation) else null
+        val saved = if (bytes == null) false else try {
+            StorageAccessHelper.saveFile(this, uri, bytes, java.util.function.BooleanSupplier {
+                !inactivityRelockExpired() && current.canExportPasswordArchive(entry!!, generation)
+            })
+        } finally { bytes.fill(0) }
+        if (!saved) StorageAccessHelper.deleteContentFile(this, uri)
+        showVaultFeedback(if (saved) R.string.password_export_success else R.string.password_export_failed, generation)
+    }
+
+
+    internal fun MainActivity.openPasswordImportDialog(uri: Uri) {
+        val generation = VaultSession.generation()
+        if (!VaultSession.isCurrent(generation) || VaultSession.getKey() == null) return
+        val bytes = try {
+            getContentResolver().openInputStream(uri).use {
+                BoundedInputReader.read(it, BrowserPasswordCsv.MAX_FILE_BYTES)
+            }
+        } catch (_: Exception) {
+            showVaultFeedback(R.string.password_import_failed, generation)
+            return
+        }
+        val filename = StorageAccessHelper.getContentFileName(this, uri).ifBlank { "passwords.csv" }
+        clearPasswordImportState()
+        passwordImportBytes = bytes
+        val pending = object { var host: ComposeDialogHost? = null }
+        val cleanup = {
+            bytes.fill(0)
+            if (passwordImportBytes === bytes) passwordImportBytes = null
+            passwordImportPreview?.forEach { it.destroy() }
+            passwordImportPreview = null
+            pending.host?.dismiss()
+            if (passwordImportPrompt === pending.host) passwordImportPrompt = null
+        }
+        val view = PasswordImportComposeView(
+            activity = this,
+            onRead = { mode ->
+                passwordImportPreview?.forEach { it.destroy() }
+                passwordImportPreview = null
+                if (!VaultSession.isCurrent(generation) || VaultSession.getKey() == null) null
+                else try {
+                    val incoming = PasswordImport.prepare(bytes, filename, mode)
+                    passwordImportPreview = incoming
+                    incoming.size
+                } catch (_: Exception) {
+                    null
+                }
+            },
+            onConfirm = {
+                if (!VaultSession.isCurrent(generation) || VaultSession.getKey() == null) {
+                    cleanup()
+                    false
+                } else {
+                    val incoming = passwordImportPreview
+                    passwordImportPreview = null
+                    if (incoming == null) {
+                        false
+                    } else try {
+                        val outcome = adapter?.importEntries(ArrayList(incoming)) ?: run {
+                            incoming.forEach { it.destroy() }
+                            throw IllegalStateException()
+                        }
+                        cleanup()
+                        showVaultFeedback(R.string.password_import_success, generation)
+                        adapter?.setCategory(EntryListPresentation.Category.PASSWORDS)
+                        outcome != null
+                    } catch (_: Exception) {
+                        false // The shared import form renders the retry failure.
+                    }
+                }
+            },
+            onDismiss = cleanup,
+            strings = AndroidSharedPasswordImportStrings.of(this)
+        ).apply {
+            isSaveEnabled = false
+        }
+        pending.host = view
+        passwordImportPrompt = view
+        view.show()
+    }
+
+
+    internal fun MainActivity.chooseThunderbirdImport() {
+        if (VaultSession.getKey() == null) return
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
+        try { startActivityForResult(intent, Constants.INTENT_MAIN_THUNDERBIRD_IMPORT) }
+        catch (_: Exception) { showVaultFeedback(R.string.thunderbird_import_failed) }
+    }
+
+
+    internal fun MainActivity.resumeThunderbirdOperation() {
+        val uri = thunderbirdPendingUri ?: return
+        if (!vaultResumeReady(adapter)) return
+        thunderbirdPendingUri = null
+        importThunderbirdDocument(uri)
+    }
+
+
+    internal fun MainActivity.importThunderbirdDocument(uri: Uri) {
+        val generation = VaultSession.generation()
+        if (!VaultSession.isCurrent(generation) || VaultSession.getKey() == null) return
+        var bytes: ByteArray? = null
+        val incoming: List<Entry>
+        try {
+            bytes = getContentResolver().openInputStream(uri).use { BoundedInputReader.read(it, ThunderbirdCsv.MAX_FILE_BYTES) }
+            incoming = ThunderbirdImport.prepare(bytes)
+        } catch (_: Exception) {
+            showVaultFeedback(R.string.thunderbird_import_failed, generation)
+            return
+        } finally { bytes?.fill(0) }
+        clearThunderbirdImportState()
+        thunderbirdImportPreview = incoming
+        val pending = object { var host: ComposeDialogHost? = null }
+        val cleanup = {
+            if (thunderbirdImportPreview === incoming) {
+                incoming.forEach { it.destroy() }
+                thunderbirdImportPreview = null
+            }
+            pending.host?.dismiss()
+            if (thunderbirdImportPrompt === pending.host) thunderbirdImportPrompt = null
+        }
+        val view = DeleteConfirmationComposeView(
+            activity = this,
+            title = getString(R.string.thunderbird_import),
+            message = "${incoming.size} email credentials ready. Import merges them into the current vault; identical entries are skipped.",
+            confirmLabel = getString(R.string.button_ok),
+            dismissLabel = getString(R.string.button_cancel),
+            onConfirm = {
+                if (thunderbirdImportPrompt !== pending.host || thunderbirdImportPreview !== incoming)
+                    return@DeleteConfirmationComposeView
+                thunderbirdImportPreview = null
+                pending.host?.dismiss()
+                if (thunderbirdImportPrompt === pending.host) thunderbirdImportPrompt = null
+                if (!VaultSession.isCurrent(generation) || VaultSession.getKey() == null) {
+                    incoming.forEach { it.destroy() }
+                    return@DeleteConfirmationComposeView
+                }
+                try {
+                    adapter?.importEntries(ArrayList(incoming)) ?: run {
+                        incoming.forEach { it.destroy() }
+                        throw IllegalStateException()
+                    }
+                    showVaultFeedback(R.string.thunderbird_import_success, generation)
+                    adapter?.setCategory(EntryListPresentation.Category.EMAILS)
+                } catch (_: Exception) {
+                    showVaultFeedback(R.string.thunderbird_import_failed, generation)
+                }
+            },
+            onDismiss = cleanup
+        )
+        pending.host = view
+        thunderbirdImportPrompt = view
+        view.show()
+    }
+
+
+    internal fun MainActivity.chooseThunderbirdExport() {
+        val entries = adapter?.getEntries()?.filter { ThunderbirdImport.isExportable(it) } ?: emptyList()
+        if (entries.isEmpty()) {
+            showVaultFeedback(R.string.thunderbird_export_empty)
+            return
+        }
+        val selectionGeneration = VaultSession.generation()
+        val labels = entries.map { "${it.getLabel()} (${it.getIssuer()})" }
+        showTrackedPrompt({ thunderbirdExportSelectionDialog }, { thunderbirdExportSelectionDialog = it }) { closeHost, isOwned ->
+            MultiChoiceSelectionComposeView(
+            activity = this,
+            title = getString(R.string.thunderbird_export_select),
+            message = getString(R.string.thunderbird_export_warning),
+            items = labels,
+            confirmLabel = getString(R.string.thunderbird_export),
+            dismissLabel = getString(R.string.button_cancel),
+            onConfirm = { selectedIndices ->
+                val owned = isOwned()
+                closeHost()
+                if (!owned) return@MultiChoiceSelectionComposeView
+                if (!VaultSession.isCurrent(selectionGeneration) || VaultSession.getKey() == null) return@MultiChoiceSelectionComposeView
+                val chosen = entries.filterIndexed { index, _ -> index in selectedIndices }
+                if (chosen.isEmpty()) return@MultiChoiceSelectionComposeView
+                val file = try { ThunderbirdImport.exportCsv(chosen) }
+                    catch (_: Exception) { showVaultFeedback(R.string.thunderbird_export_failed, selectionGeneration); return@MultiChoiceSelectionComposeView }
+                val uriIntent = Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                    .setType("text/csv").putExtra(Intent.EXTRA_TITLE, ExportFileNames.THUNDERBIRD_CREDENTIALS)
+                try {
+                    thunderbirdExportPending = file
+                    thunderbirdExportGeneration = VaultSession.generation()
+                    startActivityForResult(uriIntent, Constants.INTENT_MAIN_THUNDERBIRD_EXPORT)
+                } catch (_: Exception) {
+                    file.fill(0); thunderbirdExportPending = null; thunderbirdExportGeneration = -1L
+                    showVaultFeedback(R.string.thunderbird_export_failed, selectionGeneration)
+                }
+            },
+            onDismiss = closeHost,
+            strings = AndroidSharedProgressStrings.of(this)
+            )
+        }
+    }
+
+
+    internal fun MainActivity.saveThunderbirdExport(uri: Uri) {
+        val bytes = thunderbirdExportPending ?: return
+        thunderbirdExportPending = null
+        val generation = thunderbirdExportGeneration
+        thunderbirdExportGeneration = -1L
+        completePendingExport(uri, bytes, generation, R.string.thunderbird_export_success, R.string.thunderbird_export_failed)
+    }
+
+
+    internal fun MainActivity.chooseLinScpImport() {
+        if (VaultSession.getKey() == null) return
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
+        try { startActivityForResult(intent, Constants.INTENT_MAIN_LINSCP_IMPORT) }
+        catch (_: Exception) { showVaultFeedback(R.string.linscp_import_failed) }
+    }
+
+
+    internal fun MainActivity.resumeLinScpOperation() {
+        val uri = linScpPendingUri ?: return
+        if (!vaultResumeReady(adapter)) return
+        linScpPendingUri = null
+        importLinScpDocument(uri)
+    }
+
+
+    internal fun MainActivity.importLinScpDocument(uri: Uri) {
+        val promptGeneration = VaultSession.generation()
+        val bytes = try {
+            getContentResolver().openInputStream(uri).use { BoundedInputReader.read(it, LinScpCredentials.MAX_FILE_BYTES) }
+        } catch (_: Exception) {
+            showVaultFeedback(R.string.linscp_import_failed, promptGeneration)
+            return
+        }
+        if (LinScpCredentials.isEncryptedVault(bytes)) {
+            promptLinScpSecret(bytes, R.string.linscp_backup_password) { secretText ->
+                if (!VaultSession.isCurrent(promptGeneration) || VaultSession.getKey() == null) return@promptLinScpSecret
+                finishLinScpImport(LinScpCredentials.importBytes(bytes, password = secretText))
+            }
+        } else if (LinScpCredentials.needsSessionMasterKey(bytes)) {
+            promptLinScpSecret(bytes, R.string.linscp_master_key_prompt) { keyText ->
+                if (!VaultSession.isCurrent(promptGeneration) || VaultSession.getKey() == null) return@promptLinScpSecret
+                val keyBytes = keyText.toByteArray(java.nio.charset.StandardCharsets.US_ASCII)
+                try {
+                    finishLinScpImport(LinScpCredentials.importBytes(bytes, masterKeyBytes = keyBytes))
+                } finally {
+                    keyBytes.fill(0)
+                }
+            }
+        } else {
+            try {
+                finishLinScpImport(LinScpCredentials.importBytes(bytes))
+            } catch (_: Exception) {
+                showVaultFeedback(R.string.linscp_import_failed, promptGeneration)
+            } finally {
+                bytes.fill(0)
+            }
+        }
+    }
+
+
+    internal fun MainActivity.promptLinScpSecret(bytes: ByteArray, titleRes: Int, onSubmitted: (String) -> Unit) {
+        val view = composeVaultView
+        val generation = VaultSession.generation()
+        if (view == null || VaultSession.getKey() == null) { bytes.fill(0); return }
+        val request = Any()
+        view.showLinScpRead(request, getString(titleRes), dispose = { bytes.fill(0) }) { secret ->
+            if (!view.ownsLinScpRead(request) || composeVaultView !== view ||
+                !VaultSession.isCurrent(generation) || VaultSession.getKey() == null) {
+                "The session changed. Close and reopen import."
+            } else try {
+                onSubmitted(secret)
+                null
+            } catch (_: Exception) {
+                // The shared form clears the submitted secret. Keep bytes for an explicit retry.
+                "Could not read the file. Check the password or master key and try again."
+            }
+        }
+    }
+
+
+    internal fun MainActivity.finishLinScpImport(incoming: ArrayList<Entry>) {
+        val view = composeVaultView
+        val current = adapter
+        val generation = VaultSession.generation()
+        val dispose = { incoming.forEach { it.destroy() }; incoming.clear() }
+        if (view == null || current == null || VaultSession.getKey() == null ||
+            current.encryptionKey !== VaultSession.getKey()) { dispose(); return }
+        if (incoming.isEmpty()) {
+            dispose()
+            // Secret-protected input reports through its common retry form; plain input through
+            // the caller's shared page feedback. Never emit behind a still-open secret form.
+            throw IllegalArgumentException("No importable entries")
+        }
+        val request = Any()
+        val labels = incoming.map { "[${if (it.isSshKey()) "Key" else "Session"}] ${it.getLabel()}" }
+        view.showLinScpImport(request, labels, dispose) { selected ->
+            if (!view.ownsLinScpImport(request) || composeVaultView !== view || adapter !== current ||
+                !VaultSession.isCurrent(generation) || VaultSession.getKey() == null ||
+                current.encryptionKey !== VaultSession.getKey()) {
+                "The session changed. Close and reopen import."
+            } else if (selected.isEmpty() || selected.any { it !in incoming.indices }) {
+                "Select at least one key or session."
+            } else {
+                // The installer consumes its input, even on failure. Keep staged originals for retry.
+                val chosen = ArrayList<Entry>()
+                try {
+                    incoming.forEachIndexed { index, entry -> if (index in selected) chosen.add(entry.detachedCopy()) }
+                } catch (_: Exception) {
+                    chosen.forEach { it.destroy() }; chosen.clear()
+                }
+                if (chosen.isEmpty()) "Could not prepare the selected entries. Reopen import."
+                else {
+                    val hasKeys = chosen.any { it.isSshKey() }
+                    val result = try { current.importEntries(chosen) } catch (_: Exception) { null }
+                    if (result != null) {
+                        showVaultFeedback(R.string.linscp_import_success, generation)
+                        val category = if (hasKeys) EntryListPresentation.Category.SSH_KEYS else EntryListPresentation.Category.PASSWORDS
+                        adapter?.setCategory(category)
+                        null
+                    } else "Could not save the selected entries. Check storage and try again."
+                }
+            }
+        }
+    }
+
+
+    internal fun MainActivity.chooseLinScpExport() {
+        val entries = adapter?.getEntries()?.filter { it.isSshKey() || it.isPassword() } ?: emptyList()
+        if (entries.isEmpty()) {
+            showVaultFeedback(R.string.linscp_export_empty)
+            return
+        }
+        val view = composeVaultView ?: return
+        if (VaultSession.getKey() == null) return
+        val selectionGeneration = VaultSession.generation()
+        val request = Any()
+        val labels = entries.map { entry ->
+            val kind = if (entry.isSshKey()) "Key" else "Session"
+            val host = entry.getIssuer()
+            if (host.isNotBlank()) "[$kind] ${entry.getLabel()} ($host)" else "[$kind] ${entry.getLabel()}"
+        }
+        view.showLinScpExport(request, labels) { selected, plainText, password, confirmation ->
+            if (!view.ownsLinScpExport(request) || composeVaultView !== view ||
+                !VaultSession.isCurrent(selectionGeneration) || VaultSession.getKey() == null) {
+                "The session changed. Close and reopen export."
+            } else if (selected.isEmpty() || selected.any { it !in entries.indices } ||
+                (!plainText && (password.isEmpty() || password != confirmation))) {
+                "Select entries and enter matching passwords, or explicitly choose plain text."
+            } else {
+                val chosen = entries.filterIndexed { index, _ -> index in selected }
+                if (prepareLinScpExport(chosen, selectionGeneration, if (plainText) null else password)) null
+                else "Could not prepare the export. Check the entries and try again."
+            }
+        }
+    }
+
+
+    internal fun MainActivity.prepareLinScpExport(chosen: List<Entry>, generation: Long, password: String?): Boolean {
+        if (!VaultSession.isCurrent(generation) || VaultSession.getKey() == null) return false
+        val current = adapter?.getEntries() ?: return false
+        if (chosen.isEmpty() || chosen.any { selected -> current.none { it === selected } }) return false
+        val plainText = password == null // Only explicit plain-text selection passes null; blank is not opt-in.
+        val bytes = try {
+            if (plainText) LinScpCredentials.exportPlain(chosen) else LinScpCredentials.exportVault(chosen, password!!)
+        } catch (_: Exception) {
+            return false // The shared export form renders the retry failure.
+        }
+        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+            .setType(if (plainText) "application/json" else "application/octet-stream")
+            .putExtra(Intent.EXTRA_TITLE, LinScpCredentials.exportFilename(plainText = plainText))
+        try {
+            linScpExportPending?.fill(0); linScpExportPending = bytes
+            linScpExportGeneration = generation
+            startActivityForResult(intent, Constants.INTENT_MAIN_LINSCP_EXPORT)
+            return true
+        } catch (_: Exception) {
+            bytes.fill(0); linScpExportPending = null; linScpExportGeneration = -1L
+            return false
+        }
+    }
+
+
+    internal fun MainActivity.saveLinScpExport(uri: Uri) {
+        val bytes = linScpExportPending ?: return
+        linScpExportPending = null
+        val generation = linScpExportGeneration
+        linScpExportGeneration = -1L
+        completePendingExport(uri, bytes, generation, R.string.linscp_export_success, R.string.linscp_export_failed)
+    }
+
+
+    /**
+     * Exports revealed browser-imported passwords by dialect/column snapshot group (or stored
+     * password archives when only archives are revealed). Single-entry exports are not offered;
+     * [entry] must be null.
+     */
+    internal fun MainActivity.requestPasswordCsvExport(entry: Entry?) {
+        if (entry != null) return
+        val current = adapter ?: return
+        val generation = VaultSession.generation()
+        if (!VaultSession.isCurrent(generation) || VaultSession.getKey() == null) return
+        val revealed = current.getEntries().filter { current.isEntryRevealed(it) }
+        val candidates = revealed.map { it to PasswordCsvExport.support(it) }
+        val exportable = candidates.filter { it.second is PasswordCsvExport.Support.Exportable }
+        val archives = revealed.filter { it.isPasswordArchive() }
+        val foreignCount = candidates.count { it.second === PasswordCsvExport.Support.Foreign }
+        if (exportable.isEmpty()) {
+            if (archives.isNotEmpty()) {
+                showTrackedPrompt({ passwordExportPrompt }, { passwordExportPrompt = it }) { closeArchiveHost, _ ->
+                    ArchiveExportComposeView(
+                    activity = this,
+                    labels = archives.map { it.getLabel().ifBlank { "passwords.bin" } },
+                    strings = AndroidArchiveExportStrings.of(this),
+                    onSelect = { index ->
+                        closeArchiveHost()
+                        if (!VaultSession.isCurrent(generation) || VaultSession.getKey() == null) return@ArchiveExportComposeView
+                        val chosenArchive = archives.getOrNull(index) ?: return@ArchiveExportComposeView
+                        if (current.isEntryRevealed(chosenArchive)) {
+                            requestPasswordArchiveExport(chosenArchive)
+                        }
+                    },
+                    onDismiss = closeArchiveHost
+                    )
+                }
+                return
+            }
+            showVaultFeedback(R.string.password_export_csv_foreign, generation)
+            return
+        }
+        val grouped = linkedMapOf<Pair<PasswordCsvExport.Dialect, List<String>>, MutableList<Entry>>()
+        for ((item, support) in exportable) {
+            val dialect = (support as PasswordCsvExport.Support.Exportable).dialect
+            val columns = item.getPasswordFields().columns().map { it.trim().lowercase(Locale.ROOT) }
+            grouped.getOrPut(dialect to columns) { ArrayList() }.add(item)
+        }
+        val groupList = grouped.entries.toList()
+        fun confirmGroupExport(groupEntries: List<Entry>, dialect: PasswordCsvExport.Dialect) {
+            val browser = PasswordCsvExport.browserName(dialect)
+            val title = getString(R.string.password_export_csv, browser)
+            showTrackedPrompt({ passwordExportPrompt }, { passwordExportPrompt = it }) { closeHost, _ ->
+                DeleteConfirmationComposeView(
+                activity = this,
+                title = title,
+                message = getString(R.string.password_export_csv_warning, browser),
+                confirmLabel = getString(R.string.button_ok),
+                dismissLabel = getString(R.string.button_cancel),
+                onConfirm = {
+                    closeHost()
+                    if (!VaultSession.isCurrent(generation) || VaultSession.getKey() == null) return@DeleteConfirmationComposeView
+                    val chosen = groupEntries.filter { current.isEntryRevealed(it) }
+                    if (chosen.isEmpty()) {
+                        showVaultFeedback(R.string.password_export_csv_foreign, generation)
+                        return@DeleteConfirmationComposeView
+                    }
+                    val bytes = try { PasswordCsvExport.exportCsv(chosen, dialect) }
+                        catch (_: Exception) {
+                            showVaultFeedback(R.string.password_export_csv_failed, generation)
+                            return@DeleteConfirmationComposeView
+                        }
+                    val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                        .setType("text/csv")
+                        .putExtra(Intent.EXTRA_TITLE, if (entry != null) "${entry.getLabel()}.csv" else ExportFileNames.BROWSER_PASSWORDS)
+                    try {
+                        passwordCsvExportPending = bytes
+                        passwordCsvExportGeneration = generation
+                        startActivityForResult(intent, Constants.INTENT_MAIN_PASSWORD_CSV_EXPORT)
+                    } catch (_: Exception) {
+                        bytes.fill(0)
+                        passwordCsvExportPending = null
+                        passwordCsvExportGeneration = -1L
+                        showVaultFeedback(R.string.password_export_csv_failed, generation)
+                    }
+                },
+                onDismiss = closeHost
+                )
+            }
+        }
+        if (groupList.size == 1 && foreignCount == 0 && archives.isEmpty()) {
+            val only = groupList[0]
+            confirmGroupExport(only.value, only.key.first)
+            return
+        }
+        val chooserStrings = AndroidPasswordExportStrings.of(this)
+        showTrackedPrompt({ passwordExportPrompt }, { passwordExportPrompt = it }) { closeChooser, _ ->
+            PasswordExportComposeView(
+            activity = this,
+            groups = groupList.mapIndexed { index, group ->
+                chooserStrings.groupLabel(
+                    index + 1, PasswordCsvExport.browserName(group.key.first), group.value.size
+                )
+            },
+            foreign = foreignCount,
+            archives = archives.size,
+            strings = chooserStrings,
+            onSelect = { index ->
+                closeChooser()
+                if (!VaultSession.isCurrent(generation) || VaultSession.getKey() == null) return@PasswordExportComposeView
+                val selected = groupList.getOrNull(index) ?: return@PasswordExportComposeView
+                confirmGroupExport(selected.value, selected.key.first)
+            },
+            onDismiss = closeChooser
+            )
+        }
+    }
+
+
+    internal fun MainActivity.savePasswordCsvExport(uri: Uri) {
+        val bytes = passwordCsvExportPending ?: return
+        passwordCsvExportPending = null
+        val generation = passwordCsvExportGeneration
+        passwordCsvExportGeneration = -1L
+        completePendingExport(uri, bytes, generation, R.string.password_export_csv_success, R.string.password_export_csv_failed)
+    }
+
+    @Suppress("SameParameterValue")
+
+    internal fun MainActivity.showOpenFileSelector(intentId: Int, reportFailure: Boolean = true): Boolean {
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT)
+        intent.addCategory(Intent.CATEGORY_OPENABLE)
+        intent.setType("image/*")
+        return try {
+            startActivityForResult(intent, intentId)
+            true
+        } catch (error: ActivityNotFoundException) {
+            if (reportFailure) showVaultFeedback(R.string.backup_toast_file_selection_failed)
+            false
+        } catch (error: SecurityException) {
+            if (reportFailure) showVaultFeedback(R.string.backup_toast_file_selection_failed)
+            false
+        }
+    }
+
+
+    /** Imports a standard provisioning QR or a Google Authenticator export QR. */
+    internal fun MainActivity.addQRCode(result: String?) {
+        if (TextUtils.isEmpty(result)) {
+            if (migrationCollector != null) showMigrationProgress()
+            return
+        }
+        if (GoogleAuthenticatorMigration.isMigration(result)) {
+            addMigrationQRCode(result)
+            return
+        }
+        if (migrationCollector != null) {
+            showMigrationProgress(R.string.google_import_expected_qr)
+            return
+        }
+        var parsedEntry: Entry? = null
+        val epoch = VaultSession.generation()
+        try {
+            val entry = Entry(result)
+            parsedEntry = entry
+            synchronized(VaultSession.MutationLock) {
+                val currentAdapter = adapter
+                val key = VaultSession.getKey()
+                if (!VaultSession.isCurrent(epoch) || key == null || currentAdapter == null ||
+                        currentAdapter.encryptionKey !== key) {
+                    entry.destroy()
+                } else {
+                    val issuer = entry.getIssuer().trim()
+                    if (currentAdapter.hasIssuer(issuer)) {
+                        showDuplicateIssuerConfirmation(entry, issuer)
+                    } else {
+                        saveImportedEntry(entry, epoch, R.string.toast_invalid_qr_code)
+                    }
+                }
+                parsedEntry = null // The dialog or save path has consumed the entry.
+            }
+        } catch (_: Exception) {
+            parsedEntry?.destroy()
+            showVaultFeedback(R.string.toast_invalid_qr_code, epoch)
+        }
+    }
+
+
+    /** Opens the shared Compose OTP/migration URI import dialog from the creation flow. */
+    internal fun MainActivity.openUriImportDialog() {
+        if (isFinishing() || VaultSession.getKey() == null || adapter?.encryptionKey !== VaultSession.getKey()) return
+        uriImportPrompt?.dismiss()
+        uriImportPrompt = null
+        var handingOffToMigrationConfirm = false
+        var host: UriImportComposeView? = null
+        val closeHost = {
+            val h = host
+            if (uriImportPrompt === h) uriImportPrompt = null
+            h?.dismiss()
+            Unit
+        }
+        val dialog = UriImportComposeView(
+            activity = this,
+            strings = AndroidUriImportStrings.of(this),
+            onChooseImage = {
+                if (migrationCollector != null) {
+                    handingOffToMigrationConfirm = true
+                    awaitingMigrationQr = true
+                }
+                closeHost()
+                val collecting = migrationCollector != null
+                if (!showOpenFileSelector(Constants.INTENT_MAIN_QR_OPEN_IMAGE, reportFailure = !collecting) && collecting) {
+                    awaitingMigrationQr = false
+                    showMigrationProgress(R.string.backup_toast_file_selection_failed)
+                }
+            },
+            onScanCamera = {
+                if (migrationCollector != null) {
+                    handingOffToMigrationConfirm = true
+                    awaitingMigrationQr = true
+                }
+                closeHost()
+                try {
+                    scanQRCode()
+                } catch (_: RuntimeException) {
+                    awaitingMigrationQr = false
+                    if (migrationCollector != null) showMigrationProgress(R.string.google_import_scan_failed)
+                    else showVaultFeedback(R.string.google_import_scan_failed)
+                }
+            },
+            onSubmit = { rawUri, allowAdditional ->
+                val trimmed = rawUri.trim()
+                if (trimmed.isEmpty()) {
+                    getString(R.string.toast_invalid_qr_code)
+                } else if (GoogleAuthenticatorMigration.isMigration(trimmed)) {
+                    submitMigrationUriFromDialog(trimmed, host, onCompleted = {
+                        handingOffToMigrationConfirm = true
+                        closeHost()
+                    })
+                } else if (migrationCollector != null) {
+                    getString(R.string.google_import_expected_qr)
+                } else {
+                    var parsedEntry: Entry? = null
+                    val epoch = VaultSession.generation()
+                    try {
+                        val entry = Entry(trimmed)
+                        parsedEntry = entry
+                        synchronized(VaultSession.MutationLock) {
+                            val currentAdapter = adapter
+                            val key = VaultSession.getKey()
+                            if (isFinishing() || !VaultSession.isCurrent(epoch) || key == null ||
+                                currentAdapter == null || currentAdapter.encryptionKey !== key) {
+                                entry.destroy()
+                                parsedEntry = null
+                                closeHost()
+                                null
+                            } else {
+                                val issuer = entry.getIssuer().trim()
+                                if (!allowAdditional && currentAdapter.hasIssuer(issuer)) {
+                                    entry.destroy()
+                                    parsedEntry = null
+                                    getString(R.string.dialog_msg_duplicate_issuer, issuer)
+                                } else {
+                                    saveImportedEntry(entry, epoch, R.string.toast_invalid_qr_code)
+                                    parsedEntry = null
+                                    showEntryCategory(entry)
+                                    closeHost()
+                                    null
+                                }
+                            }
+                        }
+                    } catch (_: Exception) {
+                        parsedEntry?.destroy()
+                        getString(R.string.toast_invalid_qr_code)
+                    }
+                }
+            },
+            onDismiss = closeHost
+        )
+        dialog.collectingBatch = migrationCollector != null
+        dialog.setOnDismissListener {
+            if (uriImportPrompt === dialog) uriImportPrompt = null
+            if (!handingOffToMigrationConfirm && dialog.collectingBatch) {
+                dismissMigrationImport()
+            }
+        }
+        host = dialog
+        uriImportPrompt = dialog
+        dialog.show()
+    }
+
+
+    internal fun MainActivity.submitMigrationUriFromDialog(
+        contents: String,
+        host: UriImportComposeView?,
+        onCompleted: () -> Unit
+    ): String? {
+        val epoch = VaultSession.generation()
+        val parsed = GoogleAuthenticatorMigration.parse(contents)
+        if (parsed is MigrationParseResult.Failure) {
+            val message = if (parsed.error == MigrationError.UNSUPPORTED)
+                R.string.google_import_unsupported else R.string.google_import_invalid
+            return getString(message)
+        }
+        val payload = (parsed as MigrationParseResult.Success).payload
+        synchronized(VaultSession.MutationLock) {
+            val key = VaultSession.getKey()
+            if (isFinishing() || !VaultSession.isCurrent(epoch) || key == null || adapter?.encryptionKey !== key) {
+                payload.close()
+                dismissMigrationImport()
+                onCompleted()
+                return null
+            }
+            var collector = migrationCollector
+            if (collector == null) {
+                dismissPendingImport()
+                dismissMigrationImport()
+                collector = MigrationBatchCollector(epoch)
+                migrationCollector = collector
+            }
+            return when (collector.add(payload, VaultSession.generation(), true)) {
+                MigrationBatchStatus.ADDED -> {
+                    host?.collectingBatch = true
+                    getString(R.string.google_import_progress, collector.received, collector.expected)
+                }
+                MigrationBatchStatus.DUPLICATE -> {
+                    host?.collectingBatch = true
+                    getString(R.string.google_import_already_scanned)
+                }
+                MigrationBatchStatus.DIFFERENT_EXPORT -> {
+                    host?.collectingBatch = true
+                    getString(R.string.google_import_wrong_batch)
+                }
+                MigrationBatchStatus.TOO_MANY -> {
+                    dismissMigrationImport()
+                    host?.collectingBatch = false
+                    getString(R.string.google_import_too_many)
+                }
+                MigrationBatchStatus.STALE -> {
+                    dismissMigrationImport()
+                    onCompleted()
+                    null
+                }
+                MigrationBatchStatus.COMPLETE -> {
+                    val accounts = try {
+                        collector.takeAccounts(VaultSession.generation(), true)
+                    } catch (_: RuntimeException) {
+                        dismissMigrationImport()
+                        host?.collectingBatch = false
+                        return getString(R.string.google_import_invalid)
+                    }
+                    migrationCollector = null
+                    host?.collectingBatch = false
+                    if (accounts == null) {
+                        dismissMigrationImport()
+                        onCompleted()
+                        return null
+                    }
+                    val entries = ArrayList<Entry>()
+                    try {
+                        accounts.forEach { entries.add(Entry(it)) }
+                        onCompleted()
+                        showMigrationConfirmation(entries, epoch)
+                        null
+                    } catch (_: RuntimeException) {
+                        entries.forEach { it.destroy() }
+                        getString(R.string.google_import_invalid)
+                    } finally {
+                        accounts.forEach { it.close() }
+                    }
+                }
+            }
+        }
+    }
+
+
+    /** Accumulates only matching export parts and never commits a partial batch. */
+    internal fun MainActivity.addMigrationQRCode(contents: String?) {
+        val epoch = VaultSession.generation()
+        val parsed = GoogleAuthenticatorMigration.parse(contents)
+        if (parsed is MigrationParseResult.Failure) {
+            val message = if (parsed.error == MigrationError.UNSUPPORTED)
+                R.string.google_import_unsupported else R.string.google_import_invalid
+            if (migrationCollector != null) showMigrationProgress(message)
+            else showVaultFeedback(message, epoch)
+            return
+        }
+        val payload = (parsed as MigrationParseResult.Success).payload
+        synchronized(VaultSession.MutationLock) {
+            val key = VaultSession.getKey()
+            if (isFinishing() || !VaultSession.isCurrent(epoch) || key == null || adapter?.encryptionKey !== key) {
+                payload.close()
+                dismissMigrationImport()
+                return
+            }
+            var collector = migrationCollector
+            if (collector == null) {
+                dismissPendingImport()
+                dismissMigrationImport()
+                collector = MigrationBatchCollector(epoch)
+                migrationCollector = collector
+            }
+            when (collector.add(payload, VaultSession.generation(), true)) {
+                MigrationBatchStatus.ADDED -> showMigrationProgress()
+                MigrationBatchStatus.DUPLICATE -> {
+                    showMigrationProgress(R.string.google_import_already_scanned)
+                }
+                MigrationBatchStatus.DIFFERENT_EXPORT -> {
+                    showMigrationProgress(R.string.google_import_wrong_batch)
+                }
+                MigrationBatchStatus.TOO_MANY -> {
+                    dismissMigrationImport()
+                    showVaultFeedback(R.string.google_import_too_many, epoch)
+                }
+                MigrationBatchStatus.STALE -> dismissMigrationImport()
+                MigrationBatchStatus.COMPLETE -> {
+                    val accounts = try {
+                        collector.takeAccounts(VaultSession.generation(), true)
+                    } catch (_: RuntimeException) {
+                        dismissMigrationImport()
+                        showVaultFeedback(R.string.google_import_invalid, epoch)
+                        return
+                    }
+                    migrationCollector = null
+                    if (accounts == null) {
+                        dismissMigrationImport()
+                        return
+                    }
+                    val entries = ArrayList<Entry>()
+                    try {
+                        accounts.forEach { entries.add(Entry(it)) }
+                        showMigrationConfirmation(entries, epoch)
+                    } catch (_: RuntimeException) {
+                        entries.forEach { it.destroy() }
+                        showVaultFeedback(R.string.google_import_invalid, epoch)
+                    } finally {
+                        accounts.forEach { it.close() }
+                    }
+                }
+            }
+        }
+    }
+
+
+    /** Offers either camera or image input for the next part; cancellation wipes the batch. */
+    internal fun MainActivity.showMigrationProgress(feedbackId: Int? = null) {
+        val collector = migrationCollector ?: return
+        if (isFinishing() || VaultSession.getKey() == null || adapter?.encryptionKey !== VaultSession.getKey()) {
+            dismissMigrationImport()
+            return
+        }
+        val previous = activeMigrationDialog
+        activeMigrationDialog = null
+        previous?.dismiss()
+        val epoch = VaultSession.generation()
+        lateinit var dialog: SingleChoiceSelectionComposeView
+        val cancel = {
+            if (activeMigrationDialog === dialog) {
+                activeMigrationDialog = null
+                dismissMigrationImport()
+            }
+            dialog.dismiss()
+        }
+        dialog = SingleChoiceSelectionComposeView(this,
+            title = getString(R.string.google_import_title),
+            message = getString(R.string.google_import_progress, collector.received, collector.expected) +
+                (feedbackId?.let { "\n\n" + getString(it) } ?: ""),
+            items = listOf(getString(R.string.button_scan_qr), getString(R.string.button_qr_from_image)),
+            initialSelected = 0, confirmLabel = getString(R.string.button_ok), dismissLabel = getString(R.string.button_cancel),
+            onConfirm = { index ->
+                if (activeMigrationDialog === dialog && migrationCollector === collector && !isFinishing() &&
+                    VaultSession.isCurrent(epoch) && VaultSession.getKey() != null && adapter?.encryptionKey === VaultSession.getKey()) {
+                    activeMigrationDialog = null
+                    dialog.dismiss()
+                    awaitingMigrationQr = true
+                    if (index == 0) {
+                        try { scanQRCode() } catch (_: RuntimeException) {
+                            awaitingMigrationQr = false
+                            showMigrationProgress(R.string.google_import_scan_failed)
+                        }
+                    } else if (!showOpenFileSelector(Constants.INTENT_MAIN_QR_OPEN_IMAGE, reportFailure = false)) {
+                        awaitingMigrationQr = false
+                        showMigrationProgress(R.string.backup_toast_file_selection_failed)
+                    }
+                } else cancel()
+            }, onDismiss = cancel)
+        activeMigrationDialog = dialog
+        dialog.setOnDismissListener { if (activeMigrationDialog === dialog) { activeMigrationDialog = null; dismissMigrationImport() } }
+        dialog.show()
+    }
+
+
+    /** Displays account names but never the exported secrets. */
+    internal fun MainActivity.migrationPreview(entries: List<Entry>): String {
+        // One line per imported account through the shared name rule: a name carrying a line or
+        // paragraph separator would otherwise forge an extra line in this list. The 100-character
+        // bound is this preview's own, because twelve rows share one message.
+        val names = entries.take(12).map { entry ->
+            AccountName.of(entry.getIssuer(), entry.getLabel(),
+                getString(R.string.google_import_unnamed), maxChars = 100)
+        }.toMutableList()
+        if (entries.size > names.size) names.add(getString(R.string.google_import_more, entries.size - names.size))
+        return getString(R.string.google_import_confirm, entries.size) + "\n\n" + names.joinToString("\n") +
+            "\n\n" + getString(R.string.google_import_duplicate_notice)
+    }
+
+
+    /** Owns the complete batch until confirmation, dismissal, activity destruction or lock. */
+    internal fun MainActivity.showMigrationConfirmation(entries: ArrayList<Entry>, epoch: Long) {
+        synchronized(VaultSession.MutationLock) {
+            val key = VaultSession.getKey()
+            if (isFinishing() || !VaultSession.isCurrent(epoch) || key == null || adapter?.encryptionKey !== key) {
+                entries.forEach { it.destroy() }
+                return
+            }
+            val previous = activeMigrationDialog
+            activeMigrationDialog = null
+            previous?.dismiss()
+            val pending = PendingMigrationImport(entries, epoch)
+            try {
+                lateinit var dialog: DeleteConfirmationComposeView
+                dialog = DeleteConfirmationComposeView(this,
+                    title = getString(R.string.google_import_title), message = migrationPreview(entries),
+                    confirmLabel = getString(R.string.google_import_button), dismissLabel = getString(R.string.button_cancel),
+                    onConfirm = {
+                        if (activeMigrationDialog !== dialog || pendingMigrationImport !== pending) return@DeleteConfirmationComposeView
+                        synchronized(VaultSession.MutationLock) {
+                            val currentKey = VaultSession.getKey()
+                            val currentAdapter = adapter
+                            val authorized = !isFinishing() && currentKey != null &&
+                                currentAdapter != null && currentAdapter.encryptionKey === currentKey
+                            val confirmed = pending.take(VaultSession.generation(), authorized)
+                            if (confirmed != null && currentAdapter != null) {
+                                try {
+                                    val outcome = currentAdapter.importEntries(confirmed)
+                                    if (outcome == null) {
+                                        showVaultFeedback(R.string.google_import_save_failed, epoch)
+                                    } else {
+                                        refreshTags()
+                                        showVaultFeedback(getString(R.string.google_import_finished,
+                                            outcome.added, outcome.skipped), epoch)
+                                    }
+                                } catch (_: RuntimeException) {
+                                    showVaultFeedback(R.string.google_import_save_failed, epoch)
+                                }
+                            }
+                        }
+                        pending.close()
+                        if (pendingMigrationImport === pending) pendingMigrationImport = null
+                        if (activeMigrationDialog === dialog) activeMigrationDialog = null
+                        dialog.dismiss()
+                    }
+                    , onDismiss = {
+                        pending.close()
+                        if (pendingMigrationImport === pending) pendingMigrationImport = null
+                        if (activeMigrationDialog === dialog) activeMigrationDialog = null
+                        dialog.dismiss()
+                    })
+                pendingMigrationImport = pending
+                activeMigrationDialog = dialog
+                dialog.setOnDismissListener {
+                    pending.close()
+                    if (pendingMigrationImport === pending) pendingMigrationImport = null
+                    if (activeMigrationDialog === dialog) activeMigrationDialog = null
+                }
+                dialog.show()
+            } catch (error: RuntimeException) {
+                if (pendingMigrationImport === pending) dismissMigrationImport() else pending.close()
+                throw error
+            }
+        }
+    }
+
+
+    /** Clears every owned account before a dialog can deliver a delayed callback. */
+    internal fun MainActivity.dismissMigrationImport() {
+        awaitingMigrationQr = false
+        migrationCollector?.close()
+        migrationCollector = null
+        pendingMigrationImport?.close()
+        pendingMigrationImport = null
+        val dialog = activeMigrationDialog
+        activeMigrationDialog = null
+        dialog?.dismiss()
+    }
+
+
+    internal fun MainActivity.showDuplicateIssuerConfirmation(entry: Entry, issuer: String) {
+        showImportConfirmation(entry, VaultSession.generation(), R.string.dialog_title_duplicate_issuer,
+            getString(R.string.dialog_msg_duplicate_issuer, issuer), R.string.button_add_anyway,
+            R.string.toast_invalid_qr_code)
+    }
+
+
+    /** Owns the parsed entry until it is confirmed, cancelled, dismissed, locked or destroyed. */
+    internal fun MainActivity.showImportConfirmation(entry: Entry, epoch: Long, title: Int, message: String,
+                                       positiveButton: Int, failureMessage: Int) {
+        synchronized(VaultSession.MutationLock) {
+            val key = VaultSession.getKey()
+            if (isFinishing() || !VaultSession.isCurrent(epoch) || key == null ||
+                    adapter?.encryptionKey !== key) {
+                entry.destroy()
+                return
+            }
+            dismissPendingImport()
+            val pending = PendingEntryImport(entry, epoch)
+            try {
+                var dialogRef: DeleteConfirmationComposeView? = null
+                val dialog = DeleteConfirmationComposeView(
+                    activity = this,
+                    title = getString(title),
+                    message = message,
+                    confirmLabel = getString(positiveButton),
+                    dismissLabel = getString(R.string.button_cancel),
+                    onConfirm = {
+                        synchronized(VaultSession.MutationLock) {
+                            val currentKey = VaultSession.getKey()
+                            val authorized = !isFinishing() && currentKey != null &&
+                                    adapter?.encryptionKey === currentKey
+                            val confirmed = pending.take(VaultSession.generation(), authorized)
+                            dialogRef?.dismiss()
+                            if (confirmed != null) saveImportedEntry(confirmed, epoch, failureMessage)
+                        }
+                    },
+                    onDismiss = { dialogRef?.dismiss() }
+                )
+                dialogRef = dialog
+                pendingImport = pending
+                activeImportDialog = dialog
+                dialog.setOnDismissListener {
+                    pending.close()
+                    if (pendingImport === pending) pendingImport = null
+                    if (activeImportDialog === dialog) activeImportDialog = null
+                }
+                dialog.show()
+            } catch (error: RuntimeException) {
+                if (pendingImport === pending) dismissPendingImport() else pending.close()
+                throw error
+            }
+        }
+    }
+
+
+    /** Clears the secret before dismissing; Android may deliver the dismiss callback later. */
+    internal fun MainActivity.dismissPendingImport() {
+        pendingImport?.close()
+        pendingImport = null
+        val dialog = activeImportDialog
+        activeImportDialog = null
+        dialog?.dismiss()
+    }
+
+
+    /** Takes ownership and rechecks the original session at the mutation boundary. */
+    internal fun MainActivity.saveImportedEntry(entry: Entry, epoch: Long, failureMessage: Int) {
+        var transferredToAdapter = false
+        try {
+            synchronized(VaultSession.MutationLock) {
+                val currentAdapter = adapter
+                val key = VaultSession.getKey()
+                if (isFinishing() || !VaultSession.isCurrent(epoch) || key == null ||
+                        currentAdapter == null || currentAdapter.encryptionKey !== key) {
+                    entry.destroy()
+                    return
+                }
+                EntryUsage.markImported(entry)
+                currentAdapter.addEntry(entry)
+                transferredToAdapter = true
+                refreshTags()
+            }
+        } catch (_: Exception) {
+            if (!transferredToAdapter) entry.destroy()
+            showVaultFeedback(failureMessage, epoch)
+        }
+    }
+

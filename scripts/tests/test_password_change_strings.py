@@ -17,6 +17,7 @@ face maps the locked branch too, but nothing exercises it from Android, and no t
 import re
 import unittest
 from pathlib import Path
+from host_sources import read_main_activity
 
 ROOT = Path(__file__).resolve().parents[2]
 VAULT = ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault"
@@ -24,7 +25,7 @@ STRINGS = VAULT / "PasswordChangeStrings.kt"
 DIALOG = VAULT / "PasswordChangeDialog.kt"
 MAPPER = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/ui/AndroidPasswordChangeStrings.kt"
 HOST_VIEWS = ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt"
-ACTIVITY = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/MainActivity.kt"
+ACTIVITY = read_main_activity()
 VALUES = ROOT / "app/src/main/res/values"
 
 LITERAL = re.compile(r'(?:Text|ForestTextAction)\(\s*(?:text\s*=\s*)?"', re.S)
@@ -98,7 +99,7 @@ class PasswordChangeDialogTest(unittest.TestCase):
         self.assertIn("private val strings: PasswordChangeStrings", hosts)
         self.assertIn("onDismiss = { if (!busy) onDismiss() },\n                strings = strings", hosts)
         self.assertIn("strings = AndroidPasswordChangeStrings.of(this)",
-                      ACTIVITY.read_text(encoding="utf-8"))
+                      ACTIVITY)
 
     def test_no_android_source_constructs_the_value_by_hand(self):
         for path in (ROOT / "app/src/main/kotlin").rglob("*.kt"):

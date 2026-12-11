@@ -8,6 +8,7 @@ import re
 import unittest
 import xml.etree.ElementTree as ET
 from pathlib import Path
+from host_sources import read_main_activity
 
 ROOT = Path(__file__).resolve().parents[2]
 RES = ROOT / "app/src/main/res"
@@ -242,7 +243,7 @@ class AndroidDarkForestThemeTest(unittest.TestCase):
         # ForestPalette, so a light unreadable add surface cannot come back through XML.
         # The frame is built in code and there is no layout left to grow a SpeedDial back into.
         self.assertFalse((RES / "layout/activity_main.xml").exists())
-        main = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/MainActivity.kt").read_text()
+        main = read_main_activity()
         self.assertNotIn("SpeedDial", main)
         bars = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/"
                         "SharedVaultComponents.kt").read_text()

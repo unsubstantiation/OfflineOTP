@@ -17,6 +17,8 @@ import com.google.zxing.BarcodeFormat
 import com.journeyapps.barcodescanner.BarcodeEncoder
 
 import com.fairuniversal.offlineotp.Activities.MainActivity
+import com.fairuniversal.offlineotp.Activities.requestPasswordArchiveExport
+import com.fairuniversal.offlineotp.Activities.showEntryCategory
 import com.fairuniversal.offlineotp.Database.Entry
 import com.fairuniversal.offlineotp.Database.EntryList
 import com.fairuniversal.offlineotp.R

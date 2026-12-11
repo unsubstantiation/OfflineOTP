@@ -9,10 +9,11 @@ reported in our own words rather than with the parser's.
 
 import unittest
 from pathlib import Path
+from host_sources import read_main_activity
 
 ROOT = Path(__file__).resolve().parents[2]
 DIALOG = ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/UriImportDialog.kt"
-MAIN = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/MainActivity.kt"
+MAIN = read_main_activity()
 STRINGS = ROOT / "app/src/main/res/values/strings_main.xml"
 
 
@@ -27,7 +28,7 @@ class SharedUriImportTest(unittest.TestCase):
                       "the URI copy must leave the field as soon as it is submitted")
 
     def test_the_parser_seeds_the_fields_the_import_writes(self):
-        main = MAIN.read_text(encoding="utf-8")
+        main = MAIN
         self.assertIn("val entry = Entry(trimmed)", main,
                       "the pasted URI is parsed by Entry, which is OtpUriParser")
         for getter in ("entry.getIssuer()", "entry.getType()", "entry.getLabel()"):
@@ -37,7 +38,7 @@ class SharedUriImportTest(unittest.TestCase):
                       "a migration URI is not an account URI and must be routed first")
 
     def test_import_errors_are_generic_and_never_render_parser_details(self):
-        main = MAIN.read_text(encoding="utf-8")
+        main = MAIN
         self.assertIn("getString(R.string.toast_invalid_qr_code)", main)
         block = main.split("val entry = Entry(trimmed)", 1)[0]
         self.assertNotIn("error.message", block)
@@ -46,7 +47,7 @@ class SharedUriImportTest(unittest.TestCase):
         self.assertIn('name="toast_invalid_qr_code"', strings)
 
     def test_the_tag_picker_counts_come_from_the_live_adapter(self):
-        main = MAIN.read_text(encoding="utf-8")
+        main = MAIN
         self.assertIn("setTagCounts(", main, "the drawer still shows live per-tag counts")
 
 

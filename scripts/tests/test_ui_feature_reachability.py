@@ -6,6 +6,7 @@ cover host wiring and catalog omissions that a model-only test cannot detect.
 from pathlib import Path
 import re
 import unittest
+from host_sources import read_main_activity
 
 ROOT = Path(__file__).resolve().parents[2]
 ANDROID = ROOT / 'app/src/main/kotlin/com/fairuniversal/offlineotp/Activities'
@@ -35,7 +36,7 @@ class UiFeatureReachabilityTest(unittest.TestCase):
     def test_the_single_android_frame_supplies_every_secondary_callback(self):
         # There is one tool surface on Android now (the shared tools bar), so the secondary
         # callbacks it draws and the frame the Activity publishes must be the same set.
-        main = (ANDROID / 'MainActivity.kt').read_text()
+        main = read_main_activity()
         self.assertNotIn('openVaultToolsDialog', main)
         frame = main.split('view.render(published.state, VaultActions(', 1)[1].split(').guarded', 1)[0]
         secondary = set(re.findall(r'-> actions\.(on\w+)', (MODEL / 'VaultTools.kt').read_text()))
@@ -56,14 +57,14 @@ class UiFeatureReachabilityTest(unittest.TestCase):
         for row, action in (('onEnrollHardwareUnlock', 'ENROLL'), ('onRemoveHardwareUnlock', 'REMOVE'),
                             ('onHardwareCopy', 'COPY')):
             self.assertIn(f'{row} = {{ openHardwarePage(HardwarePageAction.{action}) }}', main)
-        self.assertIn('private fun openHardwarePage(action: String)', main)
+        self.assertIn('internal fun openHardwarePage(action: String)', main)
         # The page is the frame's overlay now: the OATH row opens it in place instead of starting
         # the old window, so the frame never builds the intent extra that window reads.
         self.assertIn('onHardwareOath = { openHardwarePage(HardwarePageAction.LIST) }', main)
         self.assertIn('HardwarePageHost(this, container, { settings })', main)
         # Settings is still a page of its own, so the tools bar still starts it.
         self.assertRegex(frame, r'onOpenSettings\s*=\s*\{[^\n]*' + re.escape('SettingsActivity::class.java'))
-        publish = main.split('private fun publishComposeVault()', 1)[1].split('private fun toggleSharedTag', 1)[0]
+        publish = main.split('fun MainActivity.publishComposeVault()', 1)[1].split('fun MainActivity.toggleSharedTag', 1)[0]
         self.assertIn('.guarded { VaultSession.isCurrent(generation)', publish)
 
     def test_android_settings_catalog_entries_have_dispatch_handlers(self):
@@ -93,7 +94,7 @@ class UiFeatureReachabilityTest(unittest.TestCase):
             self.assertIn(row, desktop)
             self.assertIn('secondaryPage = ' + page, desktop)
         # Android answers the same row with the page it already has, from its overview.
-        main = (ANDROID / 'MainActivity.kt').read_text()
+        main = read_main_activity()
         self.assertRegex(main, r'onOpenBackups = \{ startActivityForResult\(Intent\(this, BackupActivity::class\.java\), Constants\.INTENT_MAIN_BACKUP\) \}')
         page = (ROOT / 'ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultSecondaryScreen.kt').read_text()
         # Rows, sections and their order come from the inventory and the shared grouping rule, never

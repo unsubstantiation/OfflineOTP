@@ -24,6 +24,7 @@ and as resource names, not on a device.
 import re
 import unittest
 from pathlib import Path
+from host_sources import read_main_activity
 
 ROOT = Path(__file__).resolve().parents[2]
 FOUNDATION = ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault"
@@ -34,7 +35,7 @@ UI_WRAPPERS = ROOT / "ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/
 VAULT_VIEW = ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultComposeView.kt"
 HOST_VIEWS = ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt"
 MAPPER = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/ui/AndroidEmailDialogStrings.kt"
-ACTIVITY = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/MainActivity.kt"
+ACTIVITY = read_main_activity()
 CONTROLLER = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/View/AndroidVaultController.kt"
 VALUES = ROOT / "app/src/main/res/values"
 
@@ -217,9 +218,9 @@ class TheHostsResolveTheStringsTest(unittest.TestCase):
         self.assertIn("strings = strings", wrapper)
 
     def test_the_app_builds_them_from_resources(self):
-        self.assertIn("AndroidEmailDialogStrings.of(", ACTIVITY.read_text(encoding="utf-8"))
+        self.assertIn("AndroidEmailDialogStrings.of(", ACTIVITY)
         self.assertIn("emailStrings = AndroidEmailDialogStrings.of(this)",
-                      ACTIVITY.read_text(encoding="utf-8"))
+                      ACTIVITY)
         controller = CONTROLLER.read_text(encoding="utf-8")
         self.assertEqual(2, controller.count("strings = AndroidEmailDialogStrings.of(activity)"))
 

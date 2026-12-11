@@ -4,6 +4,7 @@ import json
 import subprocess
 import sys
 from pathlib import Path
+from host_sources import read_main_activity
 
 ROOT = Path(__file__).resolve().parents[2]
 VALUES = ROOT / "app/src/main/res/values"
@@ -93,7 +94,7 @@ class AboutSectionTest(unittest.TestCase):
 
     def test_the_about_page_is_a_frame_overlay_not_a_window(self):
         """About was the second page to leave its own activity; the frame draws it now."""
-        main = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/MainActivity.kt").read_text()
+        main = read_main_activity()
         host = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/AboutPageHost.kt").read_text()
         self.assertFalse(LAYOUT.parent.parent.joinpath("kotlin/com/fairuniversal/offlineotp/Activities/AboutActivity.kt").exists(),
                          "the About activity must not come back beside the page the frame draws")

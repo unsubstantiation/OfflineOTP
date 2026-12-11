@@ -10,13 +10,14 @@ lock-time host dismissal.
 import re
 import unittest
 from pathlib import Path
+from host_sources import read_main_activity
 
 ROOT = Path(__file__).resolve().parents[2]
 HOST = ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt"
 SETTINGS = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/SettingsActivity.kt"
 ACTIONS = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/View/EntryActionDialogs.kt"
 CONTROLLER = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/View/AndroidVaultController.kt"
-MAIN = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/MainActivity.kt"
+MAIN = read_main_activity()
 UI_GRADLE = ROOT / "ui/build.gradle"
 
 
@@ -110,7 +111,7 @@ class AndroidSharedDialogTest(unittest.TestCase):
         self.assertNotIn("Dialogs.TagsDialog", controller)
         self.assertNotIn("TagsDialog.show(", controller)
 
-        main = MAIN.read_text(encoding="utf-8")
+        main = MAIN
         for view_cls in (
             "HideableNoticeComposeView(",
             "EmailImportPasswordComposeView(",
@@ -134,7 +135,7 @@ class AndroidSharedDialogTest(unittest.TestCase):
             "uriImportPrompt?.dismiss()",
         ):
             self.assertIn(dismiss, main)
-        self.assertIn("private var activeImportDialog: ComposeDialogHost? = null", main)
+        self.assertIn("internal var activeImportDialog: ComposeDialogHost? = null", main)
         self.assertNotIn("com.fairuniversal.offlineotp.Dialogs.", main)
 
         settings = SETTINGS.read_text(encoding="utf-8")
@@ -172,7 +173,7 @@ class AndroidSharedDialogTest(unittest.TestCase):
         self.assertIn("class AutoLockComposeView(", views)
         self.assertIn("fun setOnDismissListener(", views)
 
-        main_activity = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/MainActivity.kt").read_text(encoding="utf-8")
+        main_activity = read_main_activity()
         self.assertIn("CardDisplayComposeView(", main_activity)
         self.assertIn("AutoLockComposeView(", main_activity)
         self.assertIn("openSearchFieldsDialog()", main_activity)

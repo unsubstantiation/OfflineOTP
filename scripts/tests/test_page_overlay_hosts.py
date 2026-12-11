@@ -20,10 +20,12 @@ Reading text; it does not compile Android.
 import unittest
 from pathlib import Path
 
+from host_sources import read_main_activity
+
 ROOT = Path(__file__).resolve().parents[2]
 APP = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities"
 CONTRACT = APP / "VaultPageHost.kt"
-MAIN = APP / "MainActivity.kt"
+MAIN = read_main_activity()
 ABOUT = APP / "AboutPageHost.kt"
 HARDWARE = APP / "HardwarePageHost.kt"
 PLAN = ROOT / "docs/android-page-overlay-plan.md"
@@ -34,7 +36,7 @@ STACK = "private fun openPages(): List<VaultPageHost> = listOfNotNull(aboutPageH
 
 
 def text(path):
-    return path.read_text(encoding="utf-8")
+    return path if isinstance(path, str) else path.read_text(encoding="utf-8")
 
 
 class PageOverlayHostsTest(unittest.TestCase):

@@ -19,6 +19,7 @@ dialog height in any language.
 import re
 import unittest
 from pathlib import Path
+from host_sources import read_main_activity
 
 ROOT = Path(__file__).resolve().parents[2]
 VAULT = ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault"
@@ -26,7 +27,7 @@ STRINGS = VAULT / "StorageLocationStrings.kt"
 DIALOG = VAULT / "StorageLocationDialog.kt"
 MAPPER = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/ui/AndroidStorageLocationStrings.kt"
 HOST_VIEWS = ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt"
-MAIN = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/MainActivity.kt"
+MAIN = read_main_activity()
 SETTINGS = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/SettingsActivity.kt"
 DESKTOP = ROOT / "desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt"
 IOS = ROOT / "ui-foundation/src/iosMain/kotlin/com/fairuniversal/offlineotp/ui/vault/PortableVaultViewController.kt"
@@ -115,15 +116,15 @@ class StorageLocationDialogTest(unittest.TestCase):
         self.assertIn("private val strings: StorageLocationStrings",
                       HOST_VIEWS.read_text(encoding="utf-8"))
         for opener in (MAIN, SETTINGS):
-            self.assertIn("strings = AndroidStorageLocationStrings.of(this)",
-                          opener.read_text(encoding="utf-8"))
+            opener_text = opener if isinstance(opener, str) else opener.read_text(encoding="utf-8")
+            self.assertIn("strings = AndroidStorageLocationStrings.of(this)", opener_text)
         self.assertIn("strings = storageLocationStrings", DESKTOP.read_text(encoding="utf-8"))
         self.assertIn("strings = storageLocationStrings", IOS.read_text(encoding="utf-8"))
 
     def test_the_android_openers_stopped_repeating_the_guidance(self):
         """The face now supplies that exact pair from the same resources; two copies could drift."""
         for opener in (MAIN, SETTINGS):
-            text = opener.read_text(encoding="utf-8")
+            text = opener if isinstance(opener, str) else opener.read_text(encoding="utf-8")
             start = text.index("StorageLocationComposeView(")
             call = text[start:start + 700]
             self.assertNotIn("storage_location_guidance_private", call)

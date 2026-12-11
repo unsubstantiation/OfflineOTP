@@ -1,6 +1,7 @@
 """Source-level integration guards; cryptography and tasks also have executed host tests."""
 from pathlib import Path
 import unittest
+from host_sources import read_main_activity
 
 ROOT = Path(__file__).resolve().parents[2]
 K = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp"
@@ -40,7 +41,7 @@ class LoginBackupWiringTest(unittest.TestCase):
         self.assertIn("reportOutcome(backupCallback, TaskOutcome.Value(", persistence)
         self.assertIn("task.setOutcomeCallback { outcome -> reportOutcome(callback, outcome) }", persistence)
         self.assertIn("PendingAutomaticBackup.complete(context, marker.token)", persistence)
-        main = source("Activities/MainActivity.kt")
+        main = read_main_activity()
         self.assertIn("retryPendingAutomaticBackup()", main)
         resume = main[main.index("public override fun onResume()"):main.index("public override fun onPause()")]
         self.assertLess(resume.index("if (inactivityRelockExpired())"), resume.index("retryPendingAutomaticBackup()"))

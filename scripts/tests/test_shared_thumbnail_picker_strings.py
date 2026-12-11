@@ -21,6 +21,7 @@ search field are unmeasured in any locale, and the iOS host still takes the Engl
 import re
 import unittest
 from pathlib import Path
+from host_sources import read_main_activity
 
 ROOT = Path(__file__).resolve().parents[2]
 VAULT = ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault"
@@ -30,7 +31,7 @@ MAPPER = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/ui/AndroidShar
 ADAPTER = ROOT / "ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/ThumbnailPicker.kt"
 EMBEDDERS = ("EmailEditDialog", "EmailEntryDialog", "ManualEntryDialog", "PasswordEntryDialog")
 HOST_VIEW = ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultComposeView.kt"
-ACTIVITY = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/MainActivity.kt"
+ACTIVITY = read_main_activity()
 VALUES = ROOT / "app/src/main/res/values"
 
 LITERAL = re.compile(r'(?:Text|ForestTextAction)\(\s*(?:text\s*=\s*)?"', re.S)
@@ -108,7 +109,7 @@ class SharedThumbnailPickerWiringTest(unittest.TestCase):
         # defaults until `test_android_strings_handoff.py` named it.
         self.assertEqual(5, host.count("pickerStrings = pickerStrings"))
         self.assertIn("pickerStrings = AndroidSharedThumbnailPickerStrings.of(this)",
-                      ACTIVITY.read_text(encoding="utf-8"))
+                      ACTIVITY)
 
     def test_the_adapter_no_longer_hard_codes_cancel(self):
         text = ADAPTER.read_text(encoding="utf-8")

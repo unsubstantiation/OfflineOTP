@@ -1,6 +1,7 @@
 """Regression checks for issuer warnings when importing scanned OTP URIs."""
 import unittest
 from pathlib import Path
+from host_sources import read_main_activity
 
 ROOT = Path(__file__).resolve().parents[2]
 APP = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp"
@@ -10,7 +11,7 @@ STRINGS = ROOT / "app/src/main/res/values/strings_main.xml"
 
 class IssuerDuplicateDetectionTest(unittest.TestCase):
     def test_qr_import_warns_but_allows_another_account_from_same_issuer(self):
-        source = (APP / "Activities/MainActivity.kt").read_text(encoding="utf-8")
+        source = read_main_activity()
         self.assertIn("currentAdapter.hasIssuer(issuer)", source)
         self.assertIn("showDuplicateIssuerConfirmation(entry, issuer)", source)
         self.assertIn("R.string.button_add_anyway", source)

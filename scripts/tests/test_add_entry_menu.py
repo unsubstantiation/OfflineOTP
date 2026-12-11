@@ -10,11 +10,12 @@ from pathlib import Path
 import re
 import unittest
 import xml.etree.ElementTree as ET
+from host_sources import read_main_activity
 
 ROOT = Path(__file__).resolve().parents[2]
 RES = ROOT / "app/src/main/res"
 APP = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp"
-MAIN = APP / "Activities/MainActivity.kt"
+MAIN = read_main_activity()
 UI_MODEL = ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault"
 UI_FOUNDATION = ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault"
 ANDROID = "{http://schemas.android.com/apk/res/android}"
@@ -26,14 +27,14 @@ class AddEntrySurfaceTest(unittest.TestCase):
         # in the activity now, so a layout file cannot grow a second view tree back into it.
         self.assertFalse((RES / "layout/activity_main.xml").exists(),
                          "the vault frame is built in code; a layout would be a second tree")
-        main = MAIN.read_text(encoding="utf-8")
+        main = MAIN
         frame = main.split("val content = android.widget.FrameLayout(this)", 1)[1].split(
             "setContentView(content)", 1)[0]
         self.assertIn("content.id = R.id.cardList", frame)
         self.assertNotIn("addView(", frame, "the frame must not gain a second view")
         for removed in ("menu/menu_fab.xml", "menu/menu_main.xml", "layout/component_tags.xml"):
             self.assertFalse((RES / removed).exists(), removed)
-        main = MAIN.read_text(encoding="utf-8")
+        main = MAIN
         for native in ("SpeedDialView", "TabLayout", "DrawerLayout", "setSupportActionBar",
                        "R.menu.menu_fab", "R.menu.menu_main"):
             self.assertNotIn(native, main, native)
@@ -53,7 +54,7 @@ class AddEntrySurfaceTest(unittest.TestCase):
         self.assertIn("SharedVaultToolsBar(", adapter)
 
     def test_every_action_is_wired_once_and_stays_behind_the_session_guard(self):
-        main = MAIN.read_text(encoding="utf-8")
+        main = MAIN
         frame = main.split("view.render(published.state, VaultActions(", 1)[1].split("fun showEntryCategory", 1)[0]
         for callback in ("onAddEntry", "onImportUri", "onImportPasswords", "onImportEmail",
                          "onImportThunderbird", "onImportLinScp", "onExportEncrypted",
@@ -65,7 +66,7 @@ class AddEntrySurfaceTest(unittest.TestCase):
         for path in ("INTENT_SCAN_QR -> scanQRCode()",
                      "INTENT_IMPORT_QR -> showOpenFileSelector(Constants.INTENT_MAIN_QR_OPEN_IMAGE)"):
             self.assertIn(path, main, path)
-        dialog = main.split("private fun openUriImportDialog()", 1)[1].split("private fun ", 1)[0]
+        dialog = main.split("fun MainActivity.openUriImportDialog()", 1)[1].split("private fun ", 1)[0]
         self.assertIn("onChooseImage", dialog)
         self.assertIn("scanQRCode()", dialog)
 

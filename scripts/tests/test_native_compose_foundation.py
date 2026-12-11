@@ -2,6 +2,7 @@
 from pathlib import Path
 import re
 import unittest
+from host_sources import read_main_activity
 
 ROOT = Path(__file__).resolve().parents[2]
 MODULE = ROOT / 'ui-foundation'
@@ -518,7 +519,7 @@ class NativeComposeFoundationTest(unittest.TestCase):
         self.assertIn('VaultStore.settingsFilename', host)
         self.assertNotIn('"vault.enc"', host)
 
-        main_kt = (ROOT / 'app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/MainActivity.kt').read_text(encoding='utf-8')
+        main_kt = read_main_activity()
         self.assertIn('.filter { current.isEntryRevealed(it) }', main_kt)
 
         ios_clip = (ROOT / 'ui-foundation/src/iosMain/kotlin/com/fairuniversal/offlineotp/ui/platform/IosClipboard.kt').read_text(encoding='utf-8')
@@ -594,8 +595,8 @@ class NativeComposeFoundationTest(unittest.TestCase):
         self.assertIn('portableLayout.cardVerticalPaddingDp', appearance)
 
         screen = (COMMON / 'com/fairuniversal/offlineotp/ui/vault/PortableVaultScreen.kt').read_text(encoding='utf-8') + card_render_chain()
-        page = (COMMON / 'com/fairuniversal/offlineotp/ui/vault/SharedVaultPage.kt').read_text(encoding='utf-8')
         self.assertIn('SharedVaultScreenRoot(', screen)
+        page = (COMMON / 'com/fairuniversal/offlineotp/ui/vault/SharedVaultPage.kt').read_text(encoding='utf-8')
         self.assertNotIn('SharedVaultFilterHeader(', screen)
         self.assertEqual(1, page.count('SharedVaultFilterHeader('))
         self.assertIn('showThumbnail = state.showThumbnails', screen)

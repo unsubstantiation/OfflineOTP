@@ -4,6 +4,7 @@ import json
 import subprocess
 import sys
 import unittest
+from host_sources import read_main_activity
 
 ROOT = Path(__file__).resolve().parents[2]
 APP = ROOT / 'app/src/main/kotlin/com/fairuniversal/offlineotp'
@@ -89,8 +90,8 @@ class BuildUnificationTest(unittest.TestCase):
             self.assertIn('auto-lock-options.json', (ROOT / path).read_text())
 
     def test_android_linscp_read_does_not_reimplement_desktop_dialog(self):
-        main = (APP / 'Activities/MainActivity.kt').read_text()
-        read = main[main.index('    private fun promptLinScpSecret('):main.index('    private fun finishLinScpImport(')]
+        main = read_main_activity()
+        read = main[main.index('fun MainActivity.promptLinScpSecret('):main.index('fun MainActivity.finishLinScpImport(')]
         self.assertIn('view.showLinScpRead(', read)
         self.assertIn('view.ownsLinScpRead(request)', read)
         self.assertIn('dispose = { bytes.fill(0) }', read)

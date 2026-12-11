@@ -22,12 +22,11 @@ harness; the shape is pinned here instead. `EntryList.getTagCounts` (called by
 import re
 import unittest
 from pathlib import Path
+from host_sources import read_main_activity
 
 ROOT = Path(__file__).resolve().parents[2]
 ADAPTER = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/View/AndroidVaultController.kt"
-MAIN = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/MainActivity.kt"
-
-
+MAIN = read_main_activity()
 def function_body(text, signature):
     """The body of a member function, ending at the next member-level closing brace."""
     start = text.index(signature)
@@ -63,7 +62,7 @@ class DrawerCountsArePushedTest(unittest.TestCase):
     """`TagsAdapter.setTags` only replaces rows; the counts are a separate map (#994)."""
 
     def setUp(self):
-        self.text = MAIN.read_text(encoding="utf-8")
+        self.text = MAIN
 
     def test_the_initial_load_pushes_counts(self):
         body = function_body(self.text, "private fun populateAdapter()")

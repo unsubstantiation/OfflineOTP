@@ -1,6 +1,7 @@
 """Chunk-5 wiring guards. They supplement, not replace, native compilation/device checks."""
 from pathlib import Path
 import unittest
+from host_sources import read_main_activity
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -23,7 +24,7 @@ class SharedSessionAuthorityTest(unittest.TestCase):
         self.assertNotIn('state = next(state.generation + 1)', controller)
         policy = source('core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/AuthenticationResultPolicy.kt')
         self.assertIn('SessionResultPolicy.accepts', policy)
-        main = source('app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/MainActivity.kt')
+        main = read_main_activity()
         update = main.split('private fun updateEncryption(newKey: ByteArray?, expectedGeneration: Long)', 1)[1].split('private fun ', 1)[0]
         self.assertLess(update.index('DatabaseHelper.readVault(this, encryptionKey)'), update.index('VaultSession.activate(encryptionKey, expectedGeneration)'))
 

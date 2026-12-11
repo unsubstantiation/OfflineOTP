@@ -17,6 +17,7 @@ platform allows it:
 
 from pathlib import Path
 import unittest
+from host_sources import read_main_activity
 
 ROOT = Path(__file__).resolve().parents[2]
 CORE = ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp"
@@ -71,7 +72,7 @@ class CrossAppFeatureParityTest(unittest.TestCase):
         ios_store = (IOS_APP / "VaultStore.swift").read_text(encoding="utf-8")
         ios_settings = (IOS_APP / "ComposeVaultHost.swift").read_text(encoding="utf-8")
         ios_clip = (ROOT / "ui-foundation/src/iosMain/kotlin/com/fairuniversal/offlineotp/ui/platform/IosClipboard.kt").read_text(encoding="utf-8")
-        android_main = (ANDROID / "Activities/MainActivity.kt").read_text(encoding="utf-8")
+        android_main = read_main_activity()
 
         # Password change
         self.assertIn("fun changePassword(", core_vault)
@@ -115,7 +116,7 @@ class CrossAppFeatureParityTest(unittest.TestCase):
 
     def test_all_credential_import_and_export_workflows_are_exposed_across_clients(self):
         android_backup = (ANDROID / "Activities/BackupActivity.kt").read_text(encoding="utf-8")
-        android_main = (ANDROID / "Activities/MainActivity.kt").read_text(encoding="utf-8")
+        android_main = read_main_activity()
         android_surface = android_backup + "\n" + android_main
         ios_backup = (IOS_APP / "ComposeVaultHost.swift").read_text(encoding="utf-8")
         ios_list = ios_backup
