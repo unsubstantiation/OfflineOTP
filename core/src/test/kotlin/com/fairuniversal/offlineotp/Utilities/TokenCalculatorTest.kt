@@ -14,16 +14,11 @@ import java.nio.charset.StandardCharsets
 import java.security.MessageDigest
 
 class TokenCalculatorTest {
-    private val rfcSecret = "12345678901234567890".toByteArray(StandardCharsets.US_ASCII)
-
     @Test
     fun rfc6238Sha1Vectors() {
-        assertEquals(94287082, TokenCalculator.TOTP_RFC6238(rfcSecret, 30, 59L, 8, TokenCalculator.HashAlgorithm.SHA1))
-        assertEquals(7081804, TokenCalculator.TOTP_RFC6238(rfcSecret, 30, 1111111109L, 8, TokenCalculator.HashAlgorithm.SHA1))
-        assertEquals(14050471, TokenCalculator.TOTP_RFC6238(rfcSecret, 30, 1111111111L, 8, TokenCalculator.HashAlgorithm.SHA1))
-        assertEquals(89005924, TokenCalculator.TOTP_RFC6238(rfcSecret, 30, 1234567890L, 8, TokenCalculator.HashAlgorithm.SHA1))
-        assertEquals(69279037, TokenCalculator.TOTP_RFC6238(rfcSecret, 30, 2000000000L, 8, TokenCalculator.HashAlgorithm.SHA1))
-        assertEquals(65353130, TokenCalculator.TOTP_RFC6238(rfcSecret, 30, 20000000000L, 8, TokenCalculator.HashAlgorithm.SHA1))
+        for ((timestamp, expected) in RfcTestVectors.totpSha1) {
+            assertEquals(expected, TokenCalculator.TOTP_RFC6238(RfcTestVectors.secret, 30, timestamp, 8, TokenCalculator.HashAlgorithm.SHA1))
+        }
     }
 
     @Test
@@ -47,25 +42,21 @@ class TokenCalculatorTest {
 
     @Test
     fun rfc4226HotpVectors() {
-        val expected = listOf(
-            "755224", "287082", "359152", "969429", "338314",
-            "254676", "287922", "162583", "399871", "520489"
-        )
-        for ((counter, token) in expected.withIndex()) {
-            assertEquals(token, TokenCalculator.HOTP(rfcSecret, counter.toLong(), 6, TokenCalculator.HashAlgorithm.SHA1))
+        for ((counter, token) in RfcTestVectors.hotpSha1.withIndex()) {
+            assertEquals(token, TokenCalculator.HOTP(RfcTestVectors.secret, counter.toLong(), 6, TokenCalculator.HashAlgorithm.SHA1))
         }
     }
 
     @Test
     fun hotpIsZeroPadded() {
         // 2031459264 -> 59264 with five digits is zero-padded.
-        val full = TokenCalculator.HOTP(rfcSecret, 0L, 6, TokenCalculator.HashAlgorithm.SHA1)
+        val full = TokenCalculator.HOTP(RfcTestVectors.secret, 0L, 6, TokenCalculator.HashAlgorithm.SHA1)
         assertEquals(6, full.length)
     }
 
     @Test
     fun steamTokensUseTheSteamAlphabet() {
-        val token = TokenCalculator.TOTP_SteamAt(rfcSecret, 30, 59L, 5, TokenCalculator.HashAlgorithm.SHA1, 0)
+        val token = TokenCalculator.TOTP_SteamAt(RfcTestVectors.secret, 30, 59L, 5, TokenCalculator.HashAlgorithm.SHA1, 0)
         assertEquals(5, token.length)
         for (character in token) {
             assertEquals(true, "23456789BCDFGHJKMNPQRTVWXY".indexOf(character) >= 0)
@@ -74,7 +65,7 @@ class TokenCalculatorTest {
         // Independent re-derivation: RFC 4226 dynamic truncation of an HmacSHA1, then base-26
         // mapping onto Steam's alphabet, digit by digit.
         val mac = javax.crypto.Mac.getInstance("HmacSHA1")
-        mac.init(javax.crypto.spec.SecretKeySpec(rfcSecret, "HmacSHA1"))
+        mac.init(javax.crypto.spec.SecretKeySpec(RfcTestVectors.secret, "HmacSHA1"))
         val hash = mac.doFinal(java.nio.ByteBuffer.allocate(8).putLong(59L / 30).array())
         val offset = hash[hash.size - 1].toInt() and 0xF
         var binary = (hash[offset].toInt() and 0x7F) shl 24
@@ -106,10 +97,10 @@ class TokenCalculatorTest {
     @Test
     fun invalidParametersAreRejectedBeforeCalculation() {
         val assertions = listOf(
-            { TokenCalculator.TOTP_RFC6238(rfcSecret, 0, 59L, 6, TokenCalculator.HashAlgorithm.SHA1, 0) },
-            { TokenCalculator.TOTP_RFC6238(rfcSecret, 30, 59L, 10, TokenCalculator.HashAlgorithm.SHA1, 0) },
-            { TokenCalculator.TOTP_RFC6238(rfcSecret, 30, 59L, 0, TokenCalculator.HashAlgorithm.SHA1, 0) },
-            { TokenCalculator.HOTP(rfcSecret, -1L, 6, TokenCalculator.HashAlgorithm.SHA1) }
+            { TokenCalculator.TOTP_RFC6238(RfcTestVectors.secret, 0, 59L, 6, TokenCalculator.HashAlgorithm.SHA1, 0) },
+            { TokenCalculator.TOTP_RFC6238(RfcTestVectors.secret, 30, 59L, 10, TokenCalculator.HashAlgorithm.SHA1, 0) },
+            { TokenCalculator.TOTP_RFC6238(RfcTestVectors.secret, 30, 59L, 0, TokenCalculator.HashAlgorithm.SHA1, 0) },
+            { TokenCalculator.HOTP(RfcTestVectors.secret, -1L, 6, TokenCalculator.HashAlgorithm.SHA1) }
         )
         for (call in assertions) {
             try {

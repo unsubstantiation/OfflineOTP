@@ -13,6 +13,9 @@ SANDBOX="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "$SANDBOX/../.." && pwd)"
 CORE_MAIN="$ROOT/core/src/main/kotlin"
 CORE_TEST="$ROOT/core/src/test/kotlin"
+# The java-test-fixtures output (RFC vectors, backup protos): Gradle wires it into the core test
+# classpath automatically; this source list mirrors that.
+CORE_TEST_FIXTURES="$ROOT/core/src/testFixtures/kotlin"
 OUT="${KOTLIN_CORE_OUT:-$ROOT/reports/kotlin-sandbox/core}"
 
 KOTLINC="${KOTLINC:-$(command -v kotlinc-jvm || command -v kotlinc || true)}"
@@ -42,7 +45,7 @@ if [[ -z "$STDLIB" ]]; then
 fi
 [[ -f "$STDLIB" ]] || { echo "kotlin-stdlib.jar not found; set KOTLIN_STDLIB" >&2; exit 2; }
 
-mapfile -d '' CORE_SOURCES < <(find "$ROOT/shared-domain/src/commonMain/kotlin" "$CORE_MAIN" "$CORE_TEST" -name '*.kt' -print0 | sort -z)
+mapfile -d '' CORE_SOURCES < <(find "$ROOT/shared-domain/src/commonMain/kotlin" "$CORE_MAIN" "$CORE_TEST" "$CORE_TEST_FIXTURES" -name '*.kt' -print0 | sort -z)
 [[ ${#CORE_SOURCES[@]} -gt 0 ]] || { echo "no core sources found under $CORE_MAIN" >&2; exit 2; }
 
 # Deliberately NO stubs/android and NO stubs/androidx: this is the Android-free guarantee. Only the

@@ -6,7 +6,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Test
-import com.fairuniversal.offlineotp.Utilities.ThumbnailAssets
+import com.fairuniversal.offlineotp.ui.portable.PortableThumbnailAssets
 
 import java.io.File
 import java.io.InputStream
@@ -44,10 +44,10 @@ class IssuerIconsTest {
         val files = drawables().map { it.nameWithoutExtension }.toSet()
         assertTrue(files.size > 400)
         // A few persisted names intentionally share one mark (for example GovUK and HMRC).
-        assertEquals("the table and the drawables agree", files, ThumbnailAssets.files())
-        assertEquals(files.size, ThumbnailAssets.count())
+        assertEquals("the table and the drawables agree", files, PortableThumbnailAssets.files())
+        assertEquals(files.size, PortableThumbnailAssets.count())
         // The default has no artwork: cards draw a generated letter tile instead.
-        assertNull(ThumbnailAssets.drawableFile("Default"))
+        assertNull(PortableThumbnailAssets.drawableFile("Default"))
     }
 
     @Test

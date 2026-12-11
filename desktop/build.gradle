@@ -61,6 +61,8 @@ dependencies {
     implementation 'com.google.zxing:core:3.5.4'
 
     testImplementation 'junit:junit:4.13.2'
+    // The FairEmail backup writer the :core and :desktop suites share.
+    testImplementation testFixtures(project(':core'))
 }
 
 // Retain old command aliases without a second application or fallback distribution.

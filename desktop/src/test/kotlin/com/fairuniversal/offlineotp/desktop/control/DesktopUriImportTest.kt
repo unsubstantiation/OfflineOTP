@@ -3,8 +3,6 @@ package com.fairuniversal.offlineotp.desktop.control
 import com.fairuniversal.offlineotp.desktop.storage.DesktopStorage
 import com.fairuniversal.offlineotp.Utilities.InputPolicy
 import java.nio.file.Files
-import java.io.ByteArrayOutputStream
-import java.util.Base64
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -59,17 +57,17 @@ class DesktopUriImportTest {
     }
     @Test fun multipartImportBuffersRejectsOtherPayloadsAndCancelsWithoutSaving() = harness { _, state, importer, _ ->
         importer.open(); val request = importer.pending!!
-        assertFalse(importer.submit(request, migrationUri(0, "first"), true) { true })
+        assertFalse(importer.submit(request, MigrationFixture.migrationUri(0, "first"), true) { true })
         assertTrue(request.collecting)
         assertTrue(state.entries().isEmpty())
         assertFalse(importer.submit(request, uri("stray"), true) { true })
-        assertFalse(importer.submit(request, migrationUri(0, "first"), true) { true })
+        assertFalse(importer.submit(request, MigrationFixture.migrationUri(0, "first"), true) { true })
         importer.dismiss(request); importer.open(); val fresh = importer.pending!!
         assertFalse(fresh.collecting)
-        assertFalse(importer.submit(fresh, migrationUri(1, "second"), true) { true })
+        assertFalse(importer.submit(fresh, MigrationFixture.migrationUri(1, "second"), true) { true })
         assertTrue(state.entries().isEmpty()) // Canceled part zero was not reused.
         // Changing the caller flag midway must not change the batch's original allow policy.
-        assertTrue(importer.submit(fresh, migrationUri(0, "first"), false) { true })
+        assertTrue(importer.submit(fresh, MigrationFixture.migrationUri(0, "first"), false) { true })
         assertEquals(2, state.entries().size)
         assertFalse(fresh.collecting)
     }
@@ -92,10 +90,10 @@ class DesktopUriImportTest {
     }
     @Test fun expiredPartialBatchIsDiscardedEvenIfGuardDoesNotCloseOwner() = harness { _, state, importer, _ ->
         importer.open(); val request = importer.pending!!; var checks = 0
-        assertFalse(importer.submit(request, migrationUri(0, "first"), true) { ++checks == 1 })
+        assertFalse(importer.submit(request, MigrationFixture.migrationUri(0, "first"), true) { ++checks == 1 })
         assertTrue(importer.pending == null); assertTrue(request.message == null)
         importer.open(); val fresh = importer.pending!!
-        assertFalse(importer.submit(fresh, migrationUri(1, "second"), true) { true })
+        assertFalse(importer.submit(fresh, MigrationFixture.migrationUri(1, "second"), true) { true })
         assertTrue(state.entries().isEmpty()); assertTrue(fresh.collecting)
     }
     @Test fun reentrantGuardCannotAuthorizeOldRequestOrOverwriteNewMessage() = harness { _, state, importer, _ ->
@@ -120,32 +118,4 @@ class DesktopUriImportTest {
         assertTrue(request.message == null); assertTrue(state.entries().isEmpty())
     }
 
-    private fun migrationUri(partIndex: Int, label: String): String {
-        val secret = byteArrayOf(0x48, 0x65, 0x6c, 0x6c, 0x6f, 0x21, partIndex.toByte(), 1, 2, 3)
-        val account = fieldBytes(1, secret) +
-            fieldBytes(2, label.toByteArray()) +
-            fieldBytes(3, "Example".toByteArray()) +
-            // Wire enums: algorithm 0 = SHA1, digits 1 = six digits, type 2 = TOTP.
-            fieldVarint(4, 0) + fieldVarint(5, 1) + fieldVarint(6, 2)
-        val payload = fieldBytes(1, account) +
-            fieldVarint(2, 2) + fieldVarint(3, 2) + fieldVarint(4, partIndex.toLong()) + fieldVarint(5, 77)
-        return "otpauth-migration://offline?data=" + Base64.getEncoder().encodeToString(payload)
-    }
-
-    private fun fieldBytes(field: Int, bytes: ByteArray): ByteArray =
-        varint((field * 8 + 2).toLong()) + varint(bytes.size.toLong()) + bytes
-
-    private fun fieldVarint(field: Int, value: Long): ByteArray =
-        varint((field * 8).toLong()) + varint(value)
-
-    private fun varint(input: Long): ByteArray {
-        var value = input
-        val out = ByteArrayOutputStream()
-        do {
-            val next = (value and 0x7f).toInt()
-            value = value ushr 7
-            out.write(if (value == 0L) next else next or 0x80)
-        } while (value != 0L)
-        return out.toByteArray()
-    }
 }

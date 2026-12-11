@@ -8,6 +8,9 @@ SANDBOX="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "$SANDBOX/../.." && pwd)"
 CORE_MAIN="$ROOT/core/src/main/kotlin"
 CORE_TEST="$ROOT/core/src/test/kotlin"
+# Gradle wires :core's java-test-fixtures into both the core-test classpath and consumers
+# of testFixtures(project(':core')); mirror that here.
+CORE_TEST_FIXTURES="$ROOT/core/src/testFixtures/kotlin"
 DESKTOP_MAIN="$ROOT/desktop/src/main/kotlin"
 # Shared toolkit-free frame layer used by desktop controllers.
 UI_MODEL_MAIN="$ROOT/ui-model/src/jvmHostMain/kotlin"
@@ -57,7 +60,7 @@ CORE_STUBS=("$SANDBOX"/stubs/org/apache/commons/codec/binary/*.kt
     "$SANDBOX"/stubs/org/json/*.kt
     "${YUBIKIT_CORE_STUBS[@]}")
 mapfile -d '' JUNIT_SHIM < <(find "$ROOT/scripts/jvm-tests" -name '*.kt' -print0 | sort -z)
-mapfile -d '' CORE_SOURCES < <(find "$ROOT/shared-domain/src/commonMain/kotlin" "$CORE_MAIN" "$CORE_TEST" "$UI_MODEL_MAIN" "$ROOT/ui-contract/src/commonMain/kotlin" -name '*.kt' -print0 | sort -z)
+mapfile -d '' CORE_SOURCES < <(find "$ROOT/shared-domain/src/commonMain/kotlin" "$CORE_MAIN" "$CORE_TEST" "$CORE_TEST_FIXTURES" "$UI_MODEL_MAIN" "$ROOT/ui-contract/src/commonMain/kotlin" -name '*.kt' -print0 | sort -z)
 mapfile -d '' DESKTOP_SOURCES < <(find "$DESKTOP_MAIN" "$DESKTOP_TEST" "$SANDBOX/desktop-tests" -name '*.kt' -print0 | sort -z)
 # Desktop-only third-party compile stubs for the yubikit PC/SC module.
 # Phase 1 (core) never sees these: core speaks library-neutral ports and the portable yubikit

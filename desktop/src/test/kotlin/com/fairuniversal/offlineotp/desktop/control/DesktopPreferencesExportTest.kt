@@ -5,7 +5,6 @@ import com.fairuniversal.offlineotp.Utilities.PreferencesExport
 import com.fairuniversal.offlineotp.desktop.storage.DesktopStorage
 import java.io.File
 import java.nio.file.Files
-import java.util.concurrent.Executor
 import javax.crypto.spec.SecretKeySpec
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -13,17 +12,12 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DesktopPreferencesExportTest {
-    private class Queue : Executor {
-        val tasks = ArrayList<Runnable>()
-        override fun execute(command: Runnable) { tasks.add(command) }
-        fun run() = tasks.removeAt(0).run()
-    }
     private fun state() = DesktopVaultState(SecretKeySpec(ByteArray(32) { 1 }, "AES"))
     @Test fun exportedFileContainsOnlyPortableCataloguedPreferences() {
         val dir = Files.createTempDirectory("compose-preferences-").toFile()
         val storage = DesktopStorage.open(dir); val controller = VaultController(storage)
         val loaded = controller.createVault("vault-password") as VaultController.Session.Loaded
-        val state = DesktopVaultState(loaded.key); val worker = Queue(); val ui = Queue()
+        val state = DesktopVaultState(loaded.key); val worker = ManualExecutor(); val ui = ManualExecutor()
         val exporter = DesktopPreferencesExport(state, worker, ui::execute, controller::exportPreferences, {})
         try {
             controller.saveSortMode(Constants.SortMode.LABEL)
@@ -33,8 +27,8 @@ class DesktopPreferencesExportTest {
             val target = File(dir, "prefs.json")
             assertTrue(exporter.submit(target) { true }); assertFalse(target.exists())
             assertFalse(exporter.submit(target) { true })
-            worker.run(); assertEquals(DesktopPreferencesExport.Status.WRITING, exporter.status)
-            ui.run(); assertEquals(DesktopPreferencesExport.Status.SAVED, exporter.status)
+            worker.run(); assertEquals(PlaintextExportStatus.WRITING, exporter.status)
+            ui.run(); assertEquals(PlaintextExportStatus.SAVED, exporter.status)
             assertEquals(3, exporter.count)
             val text = target.readText()
             assertFalse(text.contains("auth_")); assertFalse(text.contains("must-not-export"))
@@ -49,11 +43,11 @@ class DesktopPreferencesExportTest {
             assertEquals(3, result.applied)
             assertEquals(setOf(PreferencesExport.UI_CARD_LAYOUT, PreferencesExport.UI_SORT_MODE, PreferencesExport.UI_INACTIVITY_LOCK_SECONDS), keys.toSet())
             exporter.dismiss(); exporter.submit(target) { true }; worker.run(); ui.run()
-            assertEquals(DesktopPreferencesExport.Status.EXISTS, exporter.status); assertEquals(text, target.readText())
+            assertEquals(PlaintextExportStatus.EXISTS, exporter.status); assertEquals(text, target.readText())
         } finally { exporter.close(); state.lock(); dir.deleteRecursively() }
     }
     @Test fun canceledQueuedAndLateWorkCannotPublishSuccessAndBuffersAreWiped() {
-        val state = state(); val worker = Queue(); val ui = Queue(); var writes = 0
+        val state = state(); val worker = ManualExecutor(); val ui = ManualExecutor(); var writes = 0
         var bytes = byteArrayOf(1, 2)
         val exporter = DesktopPreferencesExport(state, worker, ui::execute,
             { PreferencesExport.Export(bytes, 1, emptyList()) }, {}, { _, _ -> writes++ })
@@ -68,7 +62,7 @@ class DesktopPreferencesExportTest {
         } finally { exporter.close(); state.lock() }
     }
     @Test fun failedWritesAndExpiredSnapshotsAreCleanedWithoutSuccess() {
-        val state = state(); val worker = Queue(); val ui = Queue(); var active = true; var expire = false
+        val state = state(); val worker = ManualExecutor(); val ui = ManualExecutor(); var active = true; var expire = false
         var bytes = byteArrayOf(7)
         val exporter = DesktopPreferencesExport(state, worker, ui::execute, {
             if (expire) active = false
@@ -76,11 +70,13 @@ class DesktopPreferencesExportTest {
         }, {}, { _, _ -> throw java.io.IOException("private path") })
         try {
             exporter.submit(File("unused")) { active }; worker.run(); ui.run()
-            assertEquals(DesktopPreferencesExport.Status.FAILED, exporter.status)
+            assertEquals(PlaintextExportStatus.FAILED, exporter.status)
             assertTrue(bytes.all { it == 0.toByte() })
             bytes = byteArrayOf(8); expire = true
+            exporter.dismiss() // the user closes the FAILED dialog before retrying, as in the UI
             assertFalse(exporter.submit(File("unused")) { active })
             assertTrue(bytes.all { it == 0.toByte() }); assertTrue(worker.tasks.isEmpty())
+            assertTrue(exporter.status == null) // a lost-currency hand-off leaves no FAILED dialog
         } finally { exporter.close(); state.lock() }
     }
 }

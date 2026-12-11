@@ -105,7 +105,7 @@ open class AppCompatActivity : FragmentActivity() {
         uiThreadDeliveries.add(action)
     }
 
-    open fun dispatchTouchEvent(event: MotionEvent): Boolean {
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
         dispatchedTouches.add(event)
         return true
     }

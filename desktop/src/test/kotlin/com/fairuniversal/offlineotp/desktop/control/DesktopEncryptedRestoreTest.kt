@@ -7,7 +7,6 @@ import com.fairuniversal.offlineotp.desktop.storage.DesktopStorage
 import com.fairuniversal.offlineotp.ui.vault.ManualEntryInput
 import java.io.File
 import java.nio.file.Files
-import java.util.concurrent.Executor
 import javax.crypto.spec.SecretKeySpec
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -15,16 +14,11 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DesktopEncryptedRestoreTest {
-    private class Queue : Executor {
-        val tasks = ArrayList<Runnable>()
-        override fun execute(command: Runnable) { tasks.add(command) }
-        fun run() = tasks.removeAt(0).run()
-    }
     private fun entry(label: String) = ManualEntryInput(label = label, secret = "JBSWY3DPEHPK3PXP").build()
     private fun state() = DesktopVaultState(SecretKeySpec(ByteArray(32) { 1 }, "AES"))
 
     @Test fun noConfirmationBeforeDecodeAndNoReplayAfterConsumption() {
-        val state = state(); val worker = Queue(); val ui = Queue(); var writes = 0
+        val state = state(); val worker = ManualExecutor(); val ui = ManualExecutor(); var writes = 0
         val restore = DesktopEncryptedRestore(state, worker, ui::execute, {}, { entries, _ -> writes++; entries.forEach { it.destroy() }; entries.size },
             decode = { _, _ -> arrayListOf(entry("imported")) })
         try {
@@ -37,7 +31,7 @@ class DesktopEncryptedRestoreTest {
     }
 
     @Test fun keyReplacementInvalidatesAPreviewWithoutInstallingIt() {
-        val state = state(); val worker = Queue(); val ui = Queue(); var writes = 0
+        val state = state(); val worker = ManualExecutor(); val ui = ManualExecutor(); var writes = 0
         val restore = DesktopEncryptedRestore(state, worker, ui::execute, {}, { _, _ -> writes++; 0 },
             decode = { _, _ -> arrayListOf(entry("imported")) })
         try {
@@ -53,7 +47,7 @@ class DesktopEncryptedRestoreTest {
         val controller = VaultController(DesktopStorage.open(dir))
         val loaded = controller.createVault("vault-password") as VaultController.Session.Loaded
         val state = DesktopVaultState(loaded.key)
-        val worker = Queue(); val ui = Queue()
+        val worker = ManualExecutor(); val ui = ManualExecutor()
         val restore = DesktopEncryptedRestore(state, worker, ui::execute, {}, BackupCoordinator(controller, state)::restoreEntries)
         val backupEntries = arrayListOf(entry("imported"), entry("existing"))
         try {
@@ -84,7 +78,7 @@ class DesktopEncryptedRestoreTest {
         val controller = VaultController(DesktopStorage.open(dir))
         val loaded = controller.createVault("vault-password") as VaultController.Session.Loaded
         val state = DesktopVaultState(loaded.key)
-        val worker = Queue(); val ui = Queue()
+        val worker = ManualExecutor(); val ui = ManualExecutor()
         val restore = DesktopEncryptedRestore(state, worker, ui::execute, {}, BackupCoordinator(controller, state)::restoreEntries,
             decode = { _, _ -> arrayListOf(entry("replacement")) })
         try {
@@ -103,7 +97,7 @@ class DesktopEncryptedRestoreTest {
     }
 
     @Test fun cancelledQueuedResultsAreDestroyedBeforeUiDelivery() {
-        val state = state(); val worker = Queue(); val ui = Queue()
+        val state = state(); val worker = ManualExecutor(); val ui = ManualExecutor()
         val decoded = arrayListOf(entry("imported"))
         var installs = 0
         val restore = DesktopEncryptedRestore(state, worker, ui::execute, {}, { _, _ -> installs++; 0 }, { _, _ -> decoded })
@@ -120,7 +114,7 @@ class DesktopEncryptedRestoreTest {
 
     @Test fun cancellationDuringDecodeAndRejectedDispatchDestroyResults() {
         for (cancelDuringDecode in listOf(false, true)) {
-            val state = state(); val worker = Queue(); val decoded = arrayListOf(entry("imported"))
+            val state = state(); val worker = ManualExecutor(); val decoded = arrayListOf(entry("imported"))
             lateinit var restore: DesktopEncryptedRestore
             restore = DesktopEncryptedRestore(state, worker, { throw IllegalStateException() }, {}, { _, _ -> error("install") }, { _, _ ->
                 if (cancelDuringDecode) restore.close()
@@ -134,7 +128,7 @@ class DesktopEncryptedRestoreTest {
     }
 
     @Test fun expiredDeliveryAndCancelledQueuedWorkNeverInstall() {
-        val state = state(); val worker = Queue(); val ui = Queue()
+        val state = state(); val worker = ManualExecutor(); val ui = ManualExecutor()
         var decodes = 0; var active = true
         val decoded = arrayListOf(entry("imported"))
         val restore = DesktopEncryptedRestore(state, worker, ui::execute, {}, { _, _ -> error("install") }, { _, _ -> decodes++; decoded })
@@ -151,7 +145,7 @@ class DesktopEncryptedRestoreTest {
 
     @Test fun wrongPasswordMalformedEmptyAndDuplicateBackupsDoNotReachConfirmation() {
         val dir = Files.createTempDirectory("compose-invalid-restore-").toFile()
-        val state = state(); val worker = Queue(); val ui = Queue()
+        val state = state(); val worker = ManualExecutor(); val ui = ManualExecutor()
         val restore = DesktopEncryptedRestore(state, worker, ui::execute, {}, { _, _ -> error("install") })
         val entries = arrayListOf(entry("same"), entry("same"))
         try {
@@ -176,7 +170,7 @@ class DesktopEncryptedRestoreTest {
         val controller = VaultController(storage)
         val loaded = controller.createVault("vault-password") as VaultController.Session.Loaded
         val state = DesktopVaultState(loaded.key)
-        val worker = Queue(); val ui = Queue()
+        val worker = ManualExecutor(); val ui = ManualExecutor()
         val restore = DesktopEncryptedRestore(state, worker, ui::execute, {}, BackupCoordinator(controller, state)::restoreEntries,
             decode = { _, _ -> arrayListOf(entry("new")) })
         try {

@@ -417,6 +417,13 @@ public final class VaultStore: ObservableObject {
             message = VaultSentences.shared.controllerStrings().rekeyPasswordsDiffer
             return
         }
+        // The same broken-character refusal every other credential-typing prompt applies: the KDF
+        // encodes the password as UTF-8 and an unpaired surrogate collapses to U+FFFD. The check is the
+        // shared one, not a Swift re-implementation of it.
+        guard !UnicodeWellFormed.shared.hasUnpairedSurrogates(value: password) else {
+            message = VaultSentences.shared.controllerStrings().passwordBrokenCharacter
+            return
+        }
         do {
             try vault.create(password: password)
             let unlocked = try vault.open(password: password)
@@ -1420,6 +1427,10 @@ public final class VaultStore: ObservableObject {
             message = VaultSentences.shared.controllerStrings().backupPasswordInvalid
             return nil
         }
+        guard !UnicodeWellFormed.shared.hasUnpairedSurrogates(value: password) else {
+            message = VaultSentences.shared.controllerStrings().passwordBrokenCharacter
+            return nil
+        }
         do {
             let document = try entryDocuments.encode(entries)
             let data = try EncryptedBackup.sealWithFreshParameters(crypto: SharedVaultCrypto.make(), password: password,
@@ -1521,6 +1532,10 @@ public final class VaultStore: ObservableObject {
         guard isUnlocked else { return nil }
         guard plainText || (!password.isEmpty && password.count <= InputPolicy.maxVaultPasswordChars) else {
             message = VaultSentences.shared.controllerStrings().backupPasswordInvalid
+            return nil
+        }
+        guard plainText || !UnicodeWellFormed.shared.hasUnpairedSurrogates(value: password) else {
+            message = VaultSentences.shared.controllerStrings().passwordBrokenCharacter
             return nil
         }
         do {

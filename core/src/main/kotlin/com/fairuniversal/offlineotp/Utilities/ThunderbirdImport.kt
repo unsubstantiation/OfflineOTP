@@ -47,20 +47,7 @@ object ThunderbirdImport {
         } catch (e: Exception) {
             throw IllegalArgumentException("Unsupported or invalid Thunderbird CSV", e)
         }
-        val result = ArrayList<Entry>(accounts.size)
-        try {
-            var total = 0L
-            for (account in accounts) {
-                val entry = Entry.email(account.account, account.identity, account.identities)
-                result.add(entry)
-                total += entry.getSecretSize()
-                require(total <= MAX_BATCH_PAYLOAD_BYTES) { "Import is too large" }
-            }
-            return result
-        } catch (error: Exception) {
-            result.forEach { it.destroy() }
-            throw error
-        }
+        return ImportBatch.build(accounts) { account -> Entry.email(account.account, account.identity, account.identities) }
     }
 
     /**

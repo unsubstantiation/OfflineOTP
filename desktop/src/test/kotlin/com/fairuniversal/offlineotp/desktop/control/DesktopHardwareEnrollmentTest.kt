@@ -10,14 +10,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DesktopHardwareEnrollmentTest {
-    private class Queue : Executor {
-        val tasks = arrayListOf<Runnable>()
-        override fun execute(command: Runnable) { tasks.add(command) }
-        fun run() = tasks.removeAt(0).run()
-    }
     private fun state() = DesktopVaultState(SecretKeySpec(ByteArray(32) { 9 }, "AES"))
     @Test fun locksBeforeSchedulingUsesDetachedKeyAndDestroysItBeforeDelivery() {
-        val state = state(); val source = state.key; val worker = Queue(); val ui = Queue(); var key: SecretKey? = null
+        val state = state(); val source = state.key; val worker = ManualExecutor(); val ui = ManualExecutor(); var key: SecretKey? = null
         lateinit var owner: DesktopHardwareEnrollment
         owner = DesktopHardwareEnrollment(state, worker, ui::execute, {
             assertTrue(owner.busy); state.lock()
@@ -33,7 +28,7 @@ class DesktopHardwareEnrollmentTest {
         ui.run(); assertEquals(DesktopHardwareEnrollment.Status.ENROLLED, owner.status); owner.close()
     }
     @Test fun noLockOrExpiredAuthorityNeverCallsProvider() {
-        val state = state(); val worker = Queue(); val ui = Queue()
+        val state = state(); val worker = ManualExecutor(); val ui = ManualExecutor()
         val owner = DesktopHardwareEnrollment(state, worker, ui::execute, {}, { _, _, _ -> error("unexpected") }, {})
         try {
             val pin = charArrayOf('x'); assertFalse(owner.submit(pin) { false }); assertTrue(pin.all { it == ' ' })
@@ -43,7 +38,7 @@ class DesktopHardwareEnrollmentTest {
     }
     @Test fun queuedAndInFlightCancellationCleanKeyAndSuppressLateResult() {
         for (inFlight in listOf(false, true)) {
-            val state = state(); val worker = Queue(); val ui = Queue(); var calls = 0; var key: SecretKey? = null
+            val state = state(); val worker = ManualExecutor(); val ui = ManualExecutor(); var calls = 0; var key: SecretKey? = null
             lateinit var owner: DesktopHardwareEnrollment
             owner = DesktopHardwareEnrollment(state, worker, ui::execute, state::lock, { _, k, token ->
                 key = k; calls++; owner.close(); assertTrue(token.isCanceled()); HardwareKeyManager.Result.Ok(Unit)
@@ -58,7 +53,7 @@ class DesktopHardwareEnrollmentTest {
     }
     @Test fun failureAndExecutorRejectionLeaveLockedSessionAndCleanInputs() {
         for (reject in listOf(false, true)) {
-            val state = state(); val worker = Queue(); val ui = Queue(); var key: SecretKey? = null
+            val state = state(); val worker = ManualExecutor(); val ui = ManualExecutor(); var key: SecretKey? = null
             val owner = DesktopHardwareEnrollment(state, if (reject) Executor { throw RejectedExecutionException() } else worker,
                 ui::execute, state::lock, { _, k, _ -> key = k; error("private failure") }, {})
             val pin = charArrayOf('x'); owner.submit(pin) { true }

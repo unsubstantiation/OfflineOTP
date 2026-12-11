@@ -315,15 +315,15 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
         feedbackHandler.postDelayed(expiry, SharedFeedback.DURATION_MS)
     }
 
-    override fun onVaultLocked() {
-        hardwarePageHost?.locked()
-        pendingBackupNotice = null
-        clearVaultFeedbackTimer()
-        thunderbirdExportPending?.fill(0)
-        thunderbirdExportPending = null
-        thunderbirdExportGeneration = -1L
-        thunderbirdPendingUri = null
-        clearThunderbirdImportState()
+    /**
+     * Picker/dialog slots torn down when the vault locks or the activity dies. Both lifecycle paths
+     * run the same list; neither may grow a second copy of it.
+     */
+    private fun dismissTransientPrompts() {
+        autoTimePrompt?.dismiss()
+        autoTimePrompt = null
+        emailExportSelectionDialog?.dismiss()
+        emailExportSelectionDialog = null
         thunderbirdExportSelectionDialog?.dismiss()
         thunderbirdExportSelectionDialog = null
         passwordExportPrompt?.dismiss()
@@ -343,6 +343,18 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
         cancelActivePasswordChangeTask()
         passwordChangePrompt?.dismiss()
         passwordChangePrompt = null
+    }
+
+    override fun onVaultLocked() {
+        hardwarePageHost?.locked()
+        pendingBackupNotice = null
+        clearVaultFeedbackTimer()
+        thunderbirdExportPending?.fill(0)
+        thunderbirdExportPending = null
+        thunderbirdExportGeneration = -1L
+        thunderbirdPendingUri = null
+        clearThunderbirdImportState()
+        dismissTransientPrompts()
         passwordCsvExportPending?.fill(0)
         passwordCsvExportPending = null
         passwordCsvExportGeneration = -1L
@@ -354,17 +366,8 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
         emailExportPending?.fill(0)
         emailExportPending = null
         emailExportGeneration = -1L
-        emailImportBytes?.fill(0)
-        emailImportBytes = null
-        emailImportPrompt?.dismiss()
-        emailImportPrompt = null
+        clearEmailImportState()
         clearPasswordImportState()
-        passwordImportPrompt?.dismiss()
-        passwordImportPrompt = null
-        autoTimePrompt?.dismiss()
-        autoTimePrompt = null
-        emailExportSelectionDialog?.dismiss()
-        emailExportSelectionDialog = null
         authenticationPending = false
         introPending = false
         requireAuthentication = true
@@ -388,6 +391,11 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
             resumeLinScpOperation()
         }
     }
+
+    /** A picker may outlive a lock/recreation. Only resume against a fresh vault unlock with the same adapter. */
+    private fun vaultResumeReady(current: AndroidVaultController?): Boolean =
+        current != null && !authenticationPending && !introPending && VaultSession.getKey() != null &&
+            current.encryptionKey === VaultSession.getKey() && !inactivityRelockExpired()
 
     /** Reopens a picker-selected operation only after MainActivity has re-established the vault. */
     private fun launchPendingBackupActionIfReady() {
@@ -1050,17 +1058,43 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
             Constants.INTENT_MAIN_SETTINGS)
     }
 
-    private fun openStorageLocationDialog() {
-        if (VaultSession.getKey() == null || isFinishing()) return
-        storagePrompt?.dismiss()
-        var host: StorageLocationComposeView? = null
+    /**
+     * The tracked-prompt scaffold MainActivity repeats per slot: dismisses the slot's previous host,
+     * builds its replacement and installs it, handing it [closeHost] (identity-checked clear +
+     * dismiss) and [isOwned] (true while the slot still tracks the host). The installed dismiss
+     * listener clears the slot on every dismiss path — back, tap-outside or programmatic — so a
+     * host dismissed elsewhere is never mistaken for the live one, and [onClose] runs exactly once
+     * per dismissal, for dialogs that own something to release beyond the slot.
+     */
+    private fun <T : ComposeDialogHost> showTrackedPrompt(
+        slotGet: () -> T?,
+        slotSet: (T?) -> Unit,
+        onClose: (() -> Unit)? = null,
+        build: (closeHost: () -> Unit, isOwned: () -> Boolean) -> T
+    ) {
+        slotGet()?.dismiss()
+        var host: T? = null
         val closeHost = {
             val h = host
-            if (storagePrompt === h) storagePrompt = null
+            if (slotGet() === h) slotSet(null)
             h?.dismiss()
             Unit
         }
-        host = StorageLocationComposeView(
+        val isOwned = { slotGet() === host }
+        val created = build(closeHost, isOwned)
+        host = created
+        slotSet(created)
+        created.show()
+        created.setOnDismissListener {
+            if (slotGet() === created) slotSet(null)
+            onClose?.invoke()
+        }
+    }
+
+    private fun openStorageLocationDialog() {
+        if (VaultSession.getKey() == null || isFinishing()) return
+        showTrackedPrompt({ storagePrompt }, { storagePrompt = it }) { closeHost, _ ->
+            StorageLocationComposeView(
             activity = this,
             directory = getFilesDir().absolutePath,
             filenames = listOf(Constants.FILENAME_ENCRYPTED_KEY, Constants.FILENAME_DATABASE,
@@ -1068,9 +1102,8 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
             title = getString(R.string.settings_title_storage_location),
             onDismiss = closeHost,
             strings = AndroidStorageLocationStrings.of(this)
-        )
-        storagePrompt = host
-        host.show()
+            )
+        }
     }
 
     /** Independent of browser CSV availability: mixed revealed selections can export archives. */
@@ -1083,15 +1116,8 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
             showVaultFeedback(R.string.password_export_failed, generation)
             return
         }
-        passwordExportPrompt?.dismiss()
-        var host: ArchiveExportComposeView? = null
-        val closeHost = {
-            val h = host
-            if (passwordExportPrompt === h) passwordExportPrompt = null
-            h?.dismiss()
-            Unit
-        }
-        host = ArchiveExportComposeView(this,
+        showTrackedPrompt({ passwordExportPrompt }, { passwordExportPrompt = it }) { closeHost, _ ->
+            ArchiveExportComposeView(this,
             labels = archives.map { it.getLabel().ifBlank { "passwords.bin" } },
             strings = AndroidArchiveExportStrings.of(this),
             onSelect = { index ->
@@ -1102,22 +1128,14 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
                     }
                 }
             }, onDismiss = closeHost)
-        passwordExportPrompt = host
-        host.show()
+        }
     }
 
     private fun openCardDisplayDialog(failed: Boolean = false) {
         if (VaultSession.getKey() == null || isFinishing()) return
         val generation = VaultSession.generation()
-        cardDisplayPrompt?.dismiss()
-        var host: CardDisplayComposeView? = null
-        val closeHost = {
-            val h = host
-            if (cardDisplayPrompt === h) cardDisplayPrompt = null
-            h?.dismiss()
-            Unit
-        }
-        host = CardDisplayComposeView(
+        showTrackedPrompt({ cardDisplayPrompt }, { cardDisplayPrompt = it }) { closeHost, _ ->
+            CardDisplayComposeView(
             activity = this,
             current = settings!!.currentCardDisplaySelection(this),
             failed = failed,
@@ -1136,9 +1154,8 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
             },
             onDismiss = closeHost,
             strings = AndroidSharedCardLayoutStrings.of(this)
-        )
-        cardDisplayPrompt = host
-        host.show()
+            )
+        }
     }
 
     /**
@@ -1156,7 +1173,6 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
     private fun openSearchFieldsDialog() {
         if (VaultSession.getKey() == null || isFinishing()) return
         val generation = VaultSession.generation()
-        searchFieldsPrompt?.dismiss()
         val options = Constants.SearchIncludes.values().toList()
         val arrayLabels = resources.getStringArray(R.array.settings_entries_search_includes)
         val labels = if (arrayLabels.size >= options.size) {
@@ -1171,14 +1187,8 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
         val active = settings!!.getSearchValues().toSet()
         val initialSelected = options.indices.filter { options[it] in active }.toSet()
             .ifEmpty { setOf(0) }
-        var host: MultiChoiceSelectionComposeView? = null
-        val closeHost = {
-            val h = host
-            if (searchFieldsPrompt === h) searchFieldsPrompt = null
-            h?.dismiss()
-            Unit
-        }
-        host = MultiChoiceSelectionComposeView(
+        showTrackedPrompt({ searchFieldsPrompt }, { searchFieldsPrompt = it }) { closeHost, _ ->
+            MultiChoiceSelectionComposeView(
             activity = this,
             title = getString(R.string.menu_main_search_fields),
             message = getString(R.string.settings_desc_search_includes),
@@ -1200,24 +1210,16 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
             },
             onDismiss = closeHost,
             strings = AndroidSharedProgressStrings.of(this)
-        )
-        searchFieldsPrompt = host
-        host.show()
+            )
+        }
     }
 
     private fun openAutoLockDialog(failed: Boolean = false) {
         if (VaultSession.getKey() == null || isFinishing()) return
         if (settings!!.getAuthMethod() == AuthMethod.NONE) return
         val generation = VaultSession.generation()
-        autoLockPrompt?.dismiss()
-        var host: AutoLockComposeView? = null
-        val closeHost = {
-            val h = host
-            if (autoLockPrompt === h) autoLockPrompt = null
-            h?.dismiss()
-            Unit
-        }
-        host = AutoLockComposeView(
+        showTrackedPrompt({ autoLockPrompt }, { autoLockPrompt = it }) { closeHost, _ ->
+            AutoLockComposeView(
             activity = this,
             currentSeconds = settings!!.currentAutoLockSeconds(),
             relockOnBackground = settings!!.getRelockOnBackground(),
@@ -1235,9 +1237,8 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
                 }
             },
             onDismiss = closeHost
-        )
-        autoLockPrompt = host
-        host.show()
+            )
+        }
     }
 
     private fun cancelActivePasswordChangeTask() {
@@ -1407,23 +1408,16 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
     }
 
     private fun showUsedTokensDialog() {
-        usedTokensPrompt?.dismiss()
-        var host: EntryDetailsComposeView? = null
-        val closeHost = {
-            val h = host
-            if (usedTokensPrompt === h) usedTokensPrompt = null
-            h?.dismiss()
-            settings!!.setUsedTokensDialogShown(true)
-        }
-        host = EntryDetailsComposeView(
+        showTrackedPrompt({ usedTokensPrompt }, { usedTokensPrompt = it },
+            onClose = { settings!!.setUsedTokensDialogShown(true) }) { closeHost, _ ->
+            EntryDetailsComposeView(
             activity = this,
             title = getString(R.string.dialog_title_used_tokens),
             body = getString(R.string.dialog_msg_used_tokens),
             confirmLabel = getString(R.string.button_ok),
             onDismiss = closeHost
-        )
-        usedTokensPrompt = host
-        host.show()
+            )
+        }
     }
 
     /** Rebuilds the tag drawer after entries were added or removed. */
@@ -1635,15 +1629,8 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
         }
         val selectionGeneration = VaultSession.generation()
         val labels = emailEntries.map { "${it.getLabel()} (${it.getIssuer()})" }
-        emailExportSelectionDialog?.dismiss()
-        var host: MultiChoiceSelectionComposeView? = null
-        val closeHost = {
-            val h = host
-            if (emailExportSelectionDialog === h) emailExportSelectionDialog = null
-            h?.dismiss()
-            Unit
-        }
-        host = MultiChoiceSelectionComposeView(
+        showTrackedPrompt({ emailExportSelectionDialog }, { emailExportSelectionDialog = it }) { closeHost, isOwned ->
+            MultiChoiceSelectionComposeView(
             activity = this,
             title = getString(R.string.email_export_select),
             message = getString(R.string.email_export_warning),
@@ -1651,7 +1638,7 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
             confirmLabel = getString(R.string.email_export),
             dismissLabel = getString(R.string.button_cancel),
             onConfirm = { selectedIndices ->
-                val owned = emailExportSelectionDialog === host && host?.dismissals == 0
+                val owned = isOwned()
                 closeHost()
                 if (!owned) return@MultiChoiceSelectionComposeView
                 if (!VaultSession.isCurrent(selectionGeneration) || VaultSession.getKey() == null) return@MultiChoiceSelectionComposeView
@@ -1674,9 +1661,8 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
             },
             onDismiss = closeHost,
             strings = AndroidSharedProgressStrings.of(this)
-        )
-        emailExportSelectionDialog = host
-        host.show()
+            )
+        }
     }
 
     private var emailExportPending: ByteArray? = null
@@ -1690,9 +1676,7 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
 
     private fun resumeEmailImport() {
         val uri = emailImportPendingUri ?: return
-        val current = adapter ?: return
-        if (authenticationPending || introPending || VaultSession.getKey() == null ||
-            current.encryptionKey !== VaultSession.getKey() || inactivityRelockExpired()) return
+        if (!vaultResumeReady(adapter)) return
         emailImportPendingUri = null
         importEmailDocument(uri)
     }
@@ -1713,9 +1697,7 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
         } catch (_: Exception) {
             // FairEmail's normal export can be password encrypted. Prompt only when a plain/gzip
             // import did not parse; the shared Compose form never retains view state across lock.
-            emailImportPrompt?.dismiss()
-            emailImportPrompt = null
-            emailImportBytes?.fill(0)
+            clearEmailImportState()
             emailImportBytes = bytes
             val pending = object { var host: ComposeDialogHost? = null }
             val cleanup = {
@@ -1766,11 +1748,13 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
         }
     }
 
-    private fun saveEmailExport(uri: Uri) {
-        val bytes = emailExportPending ?: return
-        emailExportPending = null
-        val generation = emailExportGeneration
-        emailExportGeneration = -1L
+    /**
+     * Shared tail of every pending plaintext export saved through the system picker: wipe the
+     * snapshot, delete a partial file on failure and report the outcome. The fields holding the
+     * snapshot are cleared by the specific save before this runs, so the helper only needs the
+     * bytes and the generation the snapshot was captured against.
+     */
+    private fun completePendingExport(uri: Uri, bytes: ByteArray, generation: Long, successToast: Int, failureToast: Int) {
         val authorized = VaultSession.isCurrent(generation) && VaultSession.getKey() != null
         val saved = authorized && try {
             StorageAccessHelper.saveFile(this, uri, bytes, java.util.function.BooleanSupplier {
@@ -1779,7 +1763,15 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
         } catch (_: Exception) { false }
         bytes.fill(0)
         if (!saved) StorageAccessHelper.deleteContentFile(this, uri)
-        showVaultFeedback(if (saved) R.string.email_export_success else R.string.email_export_failed, generation)
+        showVaultFeedback(if (saved) successToast else failureToast, generation)
+    }
+
+    private fun saveEmailExport(uri: Uri) {
+        val bytes = emailExportPending ?: return
+        emailExportPending = null
+        val generation = emailExportGeneration
+        emailExportGeneration = -1L
+        completePendingExport(uri, bytes, generation, R.string.email_export_success, R.string.email_export_failed)
     }
 
     private fun clearPasswordImportState() {
@@ -1797,6 +1789,13 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
         thunderbirdImportPreview = null
         thunderbirdImportPrompt?.dismiss()
         thunderbirdImportPrompt = null
+    }
+
+    private fun clearEmailImportState() {
+        emailImportBytes?.fill(0)
+        emailImportBytes = null
+        emailImportPrompt?.dismiss()
+        emailImportPrompt = null
     }
 
     private fun choosePasswordImport() {
@@ -1844,8 +1843,7 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
     private fun resumePasswordOperation() {
         val uri = passwordPendingUri ?: return
         val current = adapter ?: return
-        if (authenticationPending || introPending || VaultSession.getKey() == null ||
-            current.encryptionKey !== VaultSession.getKey() || inactivityRelockExpired()) return
+        if (!vaultResumeReady(current)) return
         passwordPendingUri = null
         if (passwordImportPending) {
             passwordImportPending = false
@@ -1947,9 +1945,7 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
 
     private fun resumeThunderbirdOperation() {
         val uri = thunderbirdPendingUri ?: return
-        val current = adapter ?: return
-        if (authenticationPending || introPending || VaultSession.getKey() == null ||
-            current.encryptionKey !== VaultSession.getKey() || inactivityRelockExpired()) return
+        if (!vaultResumeReady(adapter)) return
         thunderbirdPendingUri = null
         importThunderbirdDocument(uri)
     }
@@ -2019,15 +2015,8 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
         }
         val selectionGeneration = VaultSession.generation()
         val labels = entries.map { "${it.getLabel()} (${it.getIssuer()})" }
-        thunderbirdExportSelectionDialog?.dismiss()
-        var host: MultiChoiceSelectionComposeView? = null
-        val closeHost = {
-            val h = host
-            if (thunderbirdExportSelectionDialog === h) thunderbirdExportSelectionDialog = null
-            h?.dismiss()
-            Unit
-        }
-        host = MultiChoiceSelectionComposeView(
+        showTrackedPrompt({ thunderbirdExportSelectionDialog }, { thunderbirdExportSelectionDialog = it }) { closeHost, isOwned ->
+            MultiChoiceSelectionComposeView(
             activity = this,
             title = getString(R.string.thunderbird_export_select),
             message = getString(R.string.thunderbird_export_warning),
@@ -2035,7 +2024,7 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
             confirmLabel = getString(R.string.thunderbird_export),
             dismissLabel = getString(R.string.button_cancel),
             onConfirm = { selectedIndices ->
-                val owned = thunderbirdExportSelectionDialog === host && host?.dismissals == 0
+                val owned = isOwned()
                 closeHost()
                 if (!owned) return@MultiChoiceSelectionComposeView
                 if (!VaultSession.isCurrent(selectionGeneration) || VaultSession.getKey() == null) return@MultiChoiceSelectionComposeView
@@ -2056,9 +2045,8 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
             },
             onDismiss = closeHost,
             strings = AndroidSharedProgressStrings.of(this)
-        )
-        thunderbirdExportSelectionDialog = host
-        host.show()
+            )
+        }
     }
 
     private fun saveThunderbirdExport(uri: Uri) {
@@ -2066,15 +2054,7 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
         thunderbirdExportPending = null
         val generation = thunderbirdExportGeneration
         thunderbirdExportGeneration = -1L
-        val authorized = VaultSession.isCurrent(generation) && VaultSession.getKey() != null
-        val saved = authorized && try {
-            StorageAccessHelper.saveFile(this, uri, bytes, java.util.function.BooleanSupplier {
-                VaultSession.isCurrent(generation) && VaultSession.getKey() != null
-            })
-        } catch (_: Exception) { false }
-        bytes.fill(0)
-        if (!saved) StorageAccessHelper.deleteContentFile(this, uri)
-        showVaultFeedback(if (saved) R.string.thunderbird_export_success else R.string.thunderbird_export_failed, generation)
+        completePendingExport(uri, bytes, generation, R.string.thunderbird_export_success, R.string.thunderbird_export_failed)
     }
 
     private fun chooseLinScpImport() {
@@ -2086,9 +2066,7 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
 
     private fun resumeLinScpOperation() {
         val uri = linScpPendingUri ?: return
-        val current = adapter ?: return
-        if (authenticationPending || introPending || VaultSession.getKey() == null ||
-            current.encryptionKey !== VaultSession.getKey() || inactivityRelockExpired()) return
+        if (!vaultResumeReady(adapter)) return
         linScpPendingUri = null
         importLinScpDocument(uri)
     }
@@ -2250,15 +2228,7 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
         linScpExportPending = null
         val generation = linScpExportGeneration
         linScpExportGeneration = -1L
-        val authorized = VaultSession.isCurrent(generation) && VaultSession.getKey() != null
-        val saved = authorized && try {
-            StorageAccessHelper.saveFile(this, uri, bytes, java.util.function.BooleanSupplier {
-                VaultSession.isCurrent(generation) && VaultSession.getKey() != null
-            })
-        } catch (_: Exception) { false }
-        bytes.fill(0)
-        if (!saved) StorageAccessHelper.deleteContentFile(this, uri)
-        showVaultFeedback(if (saved) R.string.linscp_export_success else R.string.linscp_export_failed, generation)
+        completePendingExport(uri, bytes, generation, R.string.linscp_export_success, R.string.linscp_export_failed)
     }
 
     /**
@@ -2278,15 +2248,8 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
         val foreignCount = candidates.count { it.second === PasswordCsvExport.Support.Foreign }
         if (exportable.isEmpty()) {
             if (archives.isNotEmpty()) {
-                passwordExportPrompt?.dismiss()
-                var archiveHost: ArchiveExportComposeView? = null
-                val closeArchiveHost = {
-                    val h = archiveHost
-                    if (passwordExportPrompt === h) passwordExportPrompt = null
-                    h?.dismiss()
-                    Unit
-                }
-                archiveHost = ArchiveExportComposeView(
+                showTrackedPrompt({ passwordExportPrompt }, { passwordExportPrompt = it }) { closeArchiveHost, _ ->
+                    ArchiveExportComposeView(
                     activity = this,
                     labels = archives.map { it.getLabel().ifBlank { "passwords.bin" } },
                     strings = AndroidArchiveExportStrings.of(this),
@@ -2299,9 +2262,8 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
                         }
                     },
                     onDismiss = closeArchiveHost
-                )
-                passwordExportPrompt = archiveHost
-                archiveHost.show()
+                    )
+                }
                 return
             }
             showVaultFeedback(R.string.password_export_csv_foreign, generation)
@@ -2317,15 +2279,8 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
         fun confirmGroupExport(groupEntries: List<Entry>, dialect: PasswordCsvExport.Dialect) {
             val browser = PasswordCsvExport.browserName(dialect)
             val title = getString(R.string.password_export_csv, browser)
-            passwordExportPrompt?.dismiss()
-            var host: DeleteConfirmationComposeView? = null
-            val closeHost = {
-                val h = host
-                if (passwordExportPrompt === h) passwordExportPrompt = null
-                h?.dismiss()
-                Unit
-            }
-            host = DeleteConfirmationComposeView(
+            showTrackedPrompt({ passwordExportPrompt }, { passwordExportPrompt = it }) { closeHost, _ ->
+                DeleteConfirmationComposeView(
                 activity = this,
                 title = title,
                 message = getString(R.string.password_export_csv_warning, browser),
@@ -2359,25 +2314,17 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
                     }
                 },
                 onDismiss = closeHost
-            )
-            passwordExportPrompt = host
-            host.show()
+                )
+            }
         }
         if (groupList.size == 1 && foreignCount == 0 && archives.isEmpty()) {
             val only = groupList[0]
             confirmGroupExport(only.value, only.key.first)
             return
         }
-        passwordExportPrompt?.dismiss()
-        var chooser: PasswordExportComposeView? = null
-        val closeChooser = {
-            val h = chooser
-            if (passwordExportPrompt === h) passwordExportPrompt = null
-            h?.dismiss()
-            Unit
-        }
         val chooserStrings = AndroidPasswordExportStrings.of(this)
-        chooser = PasswordExportComposeView(
+        showTrackedPrompt({ passwordExportPrompt }, { passwordExportPrompt = it }) { closeChooser, _ ->
+            PasswordExportComposeView(
             activity = this,
             groups = groupList.mapIndexed { index, group ->
                 chooserStrings.groupLabel(
@@ -2394,9 +2341,8 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
                 confirmGroupExport(selected.value, selected.key.first)
             },
             onDismiss = closeChooser
-        )
-        passwordExportPrompt = chooser
-        chooser.show()
+            )
+        }
     }
 
     private fun savePasswordCsvExport(uri: Uri) {
@@ -2404,15 +2350,7 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
         passwordCsvExportPending = null
         val generation = passwordCsvExportGeneration
         passwordCsvExportGeneration = -1L
-        val authorized = VaultSession.isCurrent(generation) && VaultSession.getKey() != null
-        val saved = authorized && try {
-            StorageAccessHelper.saveFile(this, uri, bytes, java.util.function.BooleanSupplier {
-                VaultSession.isCurrent(generation) && VaultSession.getKey() != null
-            })
-        } catch (_: Exception) { false }
-        bytes.fill(0)
-        if (!saved) StorageAccessHelper.deleteContentFile(this, uri)
-        showVaultFeedback(if (saved) R.string.password_export_csv_success else R.string.password_export_csv_failed, generation)
+        completePendingExport(uri, bytes, generation, R.string.password_export_csv_success, R.string.password_export_csv_failed)
     }
 
     @Suppress("SameParameterValue")
@@ -2994,35 +2932,8 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
         dismissMigrationImport()
         clearPasswordImportState()
         clearThunderbirdImportState()
-        emailImportBytes?.fill(0)
-        emailImportBytes = null
-        emailImportPrompt?.dismiss()
-        emailImportPrompt = null
-        passwordImportPrompt?.dismiss()
-        passwordImportPrompt = null
-        autoTimePrompt?.dismiss()
-        autoTimePrompt = null
-        emailExportSelectionDialog?.dismiss()
-        emailExportSelectionDialog = null
-        thunderbirdExportSelectionDialog?.dismiss()
-        thunderbirdExportSelectionDialog = null
-        passwordExportPrompt?.dismiss()
-        passwordExportPrompt = null
-        storagePrompt?.dismiss()
-        storagePrompt = null
-        usedTokensPrompt?.dismiss()
-        usedTokensPrompt = null
-        uriImportPrompt?.dismiss()
-        uriImportPrompt = null
-        cardDisplayPrompt?.dismiss()
-        cardDisplayPrompt = null
-        searchFieldsPrompt?.dismiss()
-        searchFieldsPrompt = null
-        autoLockPrompt?.dismiss()
-        autoLockPrompt = null
-        cancelActivePasswordChangeTask()
-        passwordChangePrompt?.dismiss()
-        passwordChangePrompt = null
+        clearEmailImportState()
+        dismissTransientPrompts()
         vaultUnavailablePrompt?.dismiss()
         vaultUnavailablePrompt = null
         settings!!.unregisterPreferenceChangeListener(this)

@@ -86,6 +86,9 @@ class LocaleList {
  * compile-time constant), so checks can drive a version branch and must restore it afterwards.
  */
 object Build {
+    /** Build tag, e.g. "release-keys" or "test-keys"; null when the platform does not report one. */
+    val TAGS: String? = "release-keys"
+
     object VERSION {
         @JvmField
         var SDK_INT: Int = 28

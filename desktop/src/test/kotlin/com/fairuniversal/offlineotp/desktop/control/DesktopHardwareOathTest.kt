@@ -14,15 +14,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DesktopHardwareOathTest {
-    private class Queue : Executor {
-        val tasks = arrayListOf<Runnable>()
-        override fun execute(command: Runnable) { tasks.add(command) }
-        fun run() = tasks.removeAt(0).run()
-    }
     private fun state() = DesktopVaultState(SecretKeySpec(ByteArray(32), "AES"))
     @Test fun deletionUsesSelectedIdentityClearsListAndNeverRetriesFailure() {
         for (succeeds in listOf(true, false)) {
-            val state = state(); val worker = Queue(); val ui = Queue(); var deletes = 0
+            val state = state(); val worker = ManualExecutor(); val ui = ManualExecutor(); var deletes = 0
             val account = HardwareOathClient.Account(credentialFixture("account"), null, 0)
             val owner = DesktopHardwareOath(state, worker, ui::execute, {}, { _, _ ->
                 HardwareKeyManager.Result.Ok(HardwareOathClient.Accounts("selected-device", listOf(account)))
@@ -46,7 +41,7 @@ class DesktopHardwareOathTest {
     }
 
     @Test fun inactiveDeliveryRetiresStateAndAllowsFreshRead() {
-        val state = state(); val worker = Queue(); val ui = Queue(); var active = true
+        val state = state(); val worker = ManualExecutor(); val ui = ManualExecutor(); var active = true
         val owner = DesktopHardwareOath(state, worker, ui::execute, {}, { _, _ ->
             HardwareKeyManager.Result.Ok(HardwareOathClient.Accounts("device", emptyList()))
         }, { _, _, _, _ -> error("unexpected") })
@@ -64,7 +59,7 @@ class DesktopHardwareOathTest {
     }
 
     @Test fun keyLabelsCannotSpoofDestructiveConfirmationWithDirectionalControls() {
-        val state = state(); val worker = Queue(); val ui = Queue()
+        val state = state(); val worker = ManualExecutor(); val ui = ManualExecutor()
         val credential = credentialFixture("issuer\u202e:account\u0000\u2028")
         val owner = DesktopHardwareOath(state, worker, ui::execute, {}, { _, _ ->
             HardwareKeyManager.Result.Ok(HardwareOathClient.Accounts("device", listOf(HardwareOathClient.Account(credential, null, 0))))
@@ -80,7 +75,7 @@ class DesktopHardwareOathTest {
 
     @Test fun renameClearsSelectionNeverCalculatesAndDoesNotRetryUncertainOutcomes() {
         for (outcome in listOf(HardwareKeyManager.Result.Ok(Unit), HardwareKeyManager.Result.Failed, HardwareKeyManager.Result.Canceled)) {
-            val state = state(); val worker = Queue(); val ui = Queue(); var renames = 0
+            val state = state(); val worker = ManualExecutor(); val ui = ManualExecutor(); var renames = 0
             val account = HardwareOathClient.Account(credentialFixture("old"), null, 0)
             val owner = DesktopHardwareOath(state, worker, ui::execute, {}, { _, _ ->
                 HardwareKeyManager.Result.Ok(HardwareOathClient.Accounts("chosen-key", listOf(account)))
@@ -106,7 +101,7 @@ class DesktopHardwareOathTest {
     }
 
     @Test fun queuedRenameIsRevocableAndLateResultsCannotReplaceANewRequest() {
-        val state = state(); val worker = Queue(); val ui = Queue(); var calls = 0
+        val state = state(); val worker = ManualExecutor(); val ui = ManualExecutor(); var calls = 0
         val account = HardwareOathClient.Account(credentialFixture("old"), null, 0)
         val owner = DesktopHardwareOath(state, worker, ui::execute, {}, { _, _ ->
             HardwareKeyManager.Result.Ok(HardwareOathClient.Accounts("key", listOf(account)))
@@ -127,7 +122,7 @@ class DesktopHardwareOathTest {
     }
 
     @Test fun dismissingACanceledCommandReportsThatTheKeyMayHaveChanged() {
-        val state = state(); val worker = Queue(); val ui = Queue()
+        val state = state(); val worker = ManualExecutor(); val ui = ManualExecutor()
         val totp = HardwareOathClient.Account(credentialFixture("open"), null, 0)
         val hotp = HardwareOathClient.Account(credentialFixture("counter", OathType.HOTP), null, 0)
         var accounts = listOf(totp)
@@ -184,7 +179,7 @@ class DesktopHardwareOathTest {
     }
 
     @Test fun operationsUseWorkerWipePinAndRequireCurrentRequest() {
-        val state = state(); val worker = Queue(); val ui = Queue(); var calls = 0
+        val state = state(); val worker = ManualExecutor(); val ui = ManualExecutor(); var calls = 0
         val owner = DesktopHardwareOath(state, worker, ui::execute, {}, { pin, _ ->
             calls++; assertEquals("password", String(pin!!)); HardwareKeyManager.Result.Ok(HardwareOathClient.Accounts("device", emptyList()))
         }, { _, _, _, _ -> error("unexpected calculation") })
@@ -202,7 +197,7 @@ class DesktopHardwareOathTest {
         } finally { owner.close(); state.lock() }
     }
     @Test fun cancellationBeforeWorkerAndDuringBackendDropsLateResult() {
-        val state = state(); val worker = Queue(); val ui = Queue(); var calls = 0
+        val state = state(); val worker = ManualExecutor(); val ui = ManualExecutor(); var calls = 0
         lateinit var owner: DesktopHardwareOath
         owner = DesktopHardwareOath(state, worker, ui::execute, {}, { _, token ->
             calls++; owner.close(); assertTrue(token.isCanceled())
@@ -216,7 +211,7 @@ class DesktopHardwareOathTest {
     }
     @Test fun rejectedAndFailedOperationsDoNotLeakPinOrProviderMessages() {
         for (reject in listOf(false, true)) {
-            val state = state(); val worker = Queue(); val ui = Queue()
+            val state = state(); val worker = ManualExecutor(); val ui = ManualExecutor()
             val owner = DesktopHardwareOath(state, if (reject) Executor { throw RejectedExecutionException() } else worker,
                 ui::execute, {}, { _, _ -> error("secret provider message") }, { _, _, _, _ -> error("unexpected") })
             try {
@@ -231,7 +226,7 @@ class DesktopHardwareOathTest {
     @Test fun listedAccountsShowTheirUsableCodeWithoutACalculateFirst() {
         // The list command already had the key calculate these codes, and the phone displays them,
         // so this form may not hide all but one row until that row is recalculated.
-        val state = state(); val worker = Queue(); val ui = Queue(); val now = 1_000L
+        val state = state(); val worker = ManualExecutor(); val ui = ManualExecutor(); val now = 1_000L
         val live = HardwareOathClient.Account(credentialFixture("issuer:live"), "111111", now + 5_000)
         val stale = HardwareOathClient.Account(credentialFixture("issuer:stale"), "222222", now - 1)
         val hotp = HardwareOathClient.Account(credentialFixture("issuer:hotp", OathType.HOTP), null, 0)
@@ -252,7 +247,7 @@ class DesktopHardwareOathTest {
         } finally { owner.close(); state.lock() }
     }
     @Test fun staleDeliveryAndExpiredSubmissionCannotPublish() {
-        val state = state(); val worker = Queue(); val ui = Queue()
+        val state = state(); val worker = ManualExecutor(); val ui = ManualExecutor()
         val owner = DesktopHardwareOath(state, worker, ui::execute, {}, { _, _ -> HardwareKeyManager.Result.NoKey },
             { _, _, _, _ -> error("unexpected") })
         try {

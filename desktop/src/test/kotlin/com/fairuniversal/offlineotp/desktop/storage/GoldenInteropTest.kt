@@ -22,6 +22,7 @@ import com.fairuniversal.offlineotp.domain.EntryDocumentCodec
 import com.fairuniversal.offlineotp.domain.EntryValue
 import com.fairuniversal.offlineotp.domain.EntryObject
 import com.fairuniversal.offlineotp.domain.EntryArray
+import com.fairuniversal.offlineotp.domain.EntryBoolean
 import com.fairuniversal.offlineotp.domain.EntryText
 import java.io.File
 import java.nio.ByteBuffer
@@ -152,12 +153,16 @@ class GoldenInteropTest {
             val state = DesktopVaultState(loaded.key)
             val coordinator = BackupCoordinator(controller, state)
             assertEquals(2, coordinator.restoreEncrypted(password, resource(name)))
-            assertDocumentEquals(expected, VaultJson.entriesToString(state.entries()))
+            // Decrypting the golden blob is byte-identical to the pinned document, but the restore
+            // adopts its entries visible (the shared rule for everything a restore installs), so a
+            // re-serialized vault or backup carries details_visible:true for both entries.
+            val adopted = adoptedVisible(expected)
+            assertDocumentEquals(adopted, VaultJson.entriesToString(state.entries()))
             val reopened = controller.openVault(password) as VaultController.Session.Loaded
-            assertDocumentEquals(expected, VaultJson.entriesToString(reopened.entries))
+            assertDocumentEquals(adopted, VaultJson.entriesToString(reopened.entries))
             // Android's backup task reads the same codec and VaultJson document.
             val desktopBackup = coordinator.encryptedBackup(password)
-            assertDocumentEquals(expected, EncryptedBackupCodec.open(password, desktopBackup))
+            assertDocumentEquals(adopted, EncryptedBackupCodec.open(password, desktopBackup))
         }
     }
 
@@ -212,6 +217,16 @@ class GoldenInteropTest {
                 assertDocumentEquals(expected, EntryArray(reversed.entries.reversed().map { EntryObject(it.fields()) }).json())
             }
         } finally { reversed.destroy() }
+    }
+
+    /** Same document with every entry adopted visible — what a restore persists and re-exports. */
+    private fun adoptedVisible(text: String): String {
+        val document = requireNotNull(EntryDocumentCodec().decode(text).document) { "Invalid entry document" }
+        return try {
+            EntryArray(document.entries.map { record ->
+                EntryObject(LinkedHashMap(record.fields()).apply { put("details_visible", EntryBoolean(true)) })
+            }).json()
+        } finally { document.destroy() }
     }
 
     // JSON objects are unordered (org.json uses HashMap on the JVM). Keep the golden byte hashes

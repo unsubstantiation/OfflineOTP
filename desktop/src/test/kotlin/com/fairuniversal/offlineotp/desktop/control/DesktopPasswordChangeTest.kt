@@ -13,11 +13,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DesktopPasswordChangeTest {
-    private class Queue : Executor {
-        val tasks = arrayListOf<Runnable>()
-        override fun execute(command: Runnable) { tasks.add(command) }
-        fun run() = tasks.removeAt(0).run()
-    }
     private class Key : SecretKey {
         var destroyed = false
         override fun getAlgorithm() = "AES"
@@ -32,7 +27,7 @@ class DesktopPasswordChangeTest {
         val dir = Files.createTempDirectory("compose-rekey-").toFile()
         val controller = VaultController(DesktopStorage.open(dir))
         val loaded = controller.createVault("old-password") as VaultController.Session.Loaded
-        val state = DesktopVaultState(loaded.key); val worker = Queue(); val ui = Queue()
+        val state = DesktopVaultState(loaded.key); val worker = ManualExecutor(); val ui = ManualExecutor()
         assertTrue(EntryEditor(controller, state).add(entry()))
         val owner = DesktopPasswordChange(state, worker, ui::execute, state::lock, controller::changePassword, {})
         try {
@@ -51,7 +46,7 @@ class DesktopPasswordChangeTest {
         val dir = Files.createTempDirectory("compose-rekey-wrong-").toFile()
         val controller = VaultController(DesktopStorage.open(dir))
         val loaded = controller.createVault("original") as VaultController.Session.Loaded
-        val state = DesktopVaultState(loaded.key); val worker = Queue(); val ui = Queue()
+        val state = DesktopVaultState(loaded.key); val worker = ManualExecutor(); val ui = ManualExecutor()
         val owner = DesktopPasswordChange(state, worker, ui::execute, state::lock, controller::changePassword, {})
         try {
             owner.submit("incorrect", "replacement", "replacement") { true }; worker.run(); ui.run()
@@ -63,7 +58,7 @@ class DesktopPasswordChangeTest {
     }
 
     @Test fun invalidOrExpiredInputDoesNotLockOrScheduleWork() {
-        val state = state(); val worker = Queue(); val ui = Queue(); var locks = 0
+        val state = state(); val worker = ManualExecutor(); val ui = ManualExecutor(); var locks = 0
         val owner = DesktopPasswordChange(state, worker, ui::execute, { locks++ }, { _, _ -> error("unexpected") }, {})
         try {
             assertFalse(owner.submit("old", "new", "different") { true })
@@ -76,7 +71,7 @@ class DesktopPasswordChangeTest {
     }
     @Test fun hostMustActuallyLockAndReentrantClosePreventsWorker() {
         for (closeDuringLock in listOf(false, true)) {
-            val state = state(); val worker = Queue(); val ui = Queue()
+            val state = state(); val worker = ManualExecutor(); val ui = ManualExecutor()
             lateinit var owner: DesktopPasswordChange
             owner = DesktopPasswordChange(state, worker, ui::execute, {
                 if (closeDuringLock) { state.lock(); owner.close() }
@@ -89,7 +84,7 @@ class DesktopPasswordChangeTest {
         }
     }
     @Test fun cancellationBeforeWorkSkipsRekeyAndDuringWorkDiscardsReturnedMaterialImmediately() {
-        val state = state(); val worker = Queue(); val ui = Queue(); var calls = 0
+        val state = state(); val worker = ManualExecutor(); val ui = ManualExecutor(); var calls = 0
         val owner = DesktopPasswordChange(state, worker, ui::execute, state::lock, { _, _ -> calls++; error("unexpected") }, {})
         owner.submit("old", "new", "new") { true }; owner.close(); worker.run(); assertEquals(0, calls)
         val nextState = state(); val key = Key(); val entry = entry()
@@ -103,7 +98,7 @@ class DesktopPasswordChangeTest {
         } finally { next.close(); nextState.lock() }
     }
     @Test fun failuresLeaveSessionLockedAndRejectedDispatchCannotRetainNewKeys() {
-        val state = state(); val worker = Queue(); val ui = Queue()
+        val state = state(); val worker = ManualExecutor(); val ui = ManualExecutor()
         val failed = DesktopPasswordChange(state, worker, ui::execute, state::lock, { _, _ -> error("backend") }, {})
         failed.submit("old", "new", "new") { true }; worker.run(); ui.run()
         assertTrue(state.isLocked); assertEquals(DesktopPasswordChange.Status.FAILED, failed.status); failed.close()

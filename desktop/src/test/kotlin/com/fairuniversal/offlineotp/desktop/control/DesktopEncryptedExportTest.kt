@@ -16,18 +16,13 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DesktopEncryptedExportTest {
-    private class Queue : Executor {
-        val tasks = ArrayList<Runnable>()
-        override fun execute(command: Runnable) { tasks.add(command) }
-        fun runNext() = tasks.removeAt(0).run()
-    }
     private fun state() = DesktopVaultState(SecretKeySpec(ByteArray(32) { 1 }, "AES")).apply {
         add(ManualEntryInput(label = "alice", secret = "JBSWY3DPEHPK3PXP").build())
     }
 
     @Test fun migrationIsExplicitRevocableAndDoesNotRunOnPlainSnapshot() {
         val directory = Files.createTempDirectory("snapshot-migration-").toFile()
-        val state = state(); val worker = Queue(); val ui = Queue(); var migrated = 0
+        val state = state(); val worker = ManualExecutor(); val ui = ManualExecutor(); var migrated = 0
         val exporter = DesktopEncryptedExport(state, worker, ui::execute, {}, rawSnapshot = { byteArrayOf(1) },
             migrateSnapshot = { password, _, active -> assertEquals("current-password", password); assertTrue(active()); migrated++; byteArrayOf(2) })
         try {
@@ -44,7 +39,7 @@ class DesktopEncryptedExportTest {
 
     @Test fun fullSnapshotWritesExactBytesWithoutSerializingOrReencryptingEntries() {
         val directory = Files.createTempDirectory("snapshot-export-").toFile()
-        val state = state(); val worker = Queue(); val ui = Queue(); var calls = 0
+        val state = state(); val worker = ManualExecutor(); val ui = ManualExecutor(); var calls = 0
         val original = byteArrayOf(1, 2, 3, 4)
         val exporter = DesktopEncryptedExport(state, worker, ui::execute, {},
             seal = { _, _ -> error("must not re-encrypt") }, snapshot = { error("must not serialize entries") },
@@ -61,7 +56,7 @@ class DesktopEncryptedExportTest {
     }
 
     @Test fun supersededGenerationRevokesQueuedFullSnapshotBeforeReadingOrWriting() {
-        val state = state(); val worker = Queue(); val ui = Queue(); var calls = 0; var writes = 0
+        val state = state(); val worker = ManualExecutor(); val ui = ManualExecutor(); var calls = 0; var writes = 0
         val exporter = DesktopEncryptedExport(state, worker, ui::execute, {},
             rawSnapshot = { calls++; byteArrayOf(1) }, write = { _, _ -> writes++ })
         try {
@@ -74,7 +69,7 @@ class DesktopEncryptedExportTest {
 
     @Test fun queuedFullSnapshotIsRevocableAndUnavailableSnapshotsNeverWrite() {
         val directory = Files.createTempDirectory("snapshot-cancel-").toFile()
-        val state = state(); val worker = Queue(); val ui = Queue(); var calls = 0
+        val state = state(); val worker = ManualExecutor(); val ui = ManualExecutor(); var calls = 0
         val exporter = DesktopEncryptedExport(state, worker, ui::execute, {}, rawSnapshot = { calls++; error("legacy") })
         val target = File(directory, "vault.offlineotp")
         try {
@@ -98,7 +93,7 @@ class DesktopEncryptedExportTest {
     @Test
     fun encryptedFileRoundTripsTheDetachedSnapshotAndRequiresUiDeliveryForSuccess() {
         val directory = Files.createTempDirectory("compose-export-").toFile()
-        val state = state(); val worker = Queue(); val ui = Queue()
+        val state = state(); val worker = ManualExecutor(); val ui = ManualExecutor()
         val exporter = DesktopEncryptedExport(state, worker, ui::execute, {})
         val target = File(directory, "backup.aes")
         try {
@@ -128,7 +123,7 @@ class DesktopEncryptedExportTest {
     fun existingDestinationIsNeverOverwrittenAndOutputBufferIsWiped() {
         val directory = Files.createTempDirectory("compose-export-existing-").toFile()
         val target = File(directory, "existing.aes").apply { writeText("keep this file") }
-        val state = state(); val worker = Queue(); val ui = Queue()
+        val state = state(); val worker = ManualExecutor(); val ui = ManualExecutor()
         val bytes = byteArrayOf(1, 2, 3)
         val exporter = DesktopEncryptedExport(state, worker, ui::execute, {}, seal = { _, _ -> bytes })
         try {
@@ -144,7 +139,7 @@ class DesktopEncryptedExportTest {
 
     @Test
     fun staleMismatchedDismissedAndLockedRequestsNeverStartWork() {
-        val state = state(); val worker = Queue(); val ui = Queue()
+        val state = state(); val worker = ManualExecutor(); val ui = ManualExecutor()
         val exporter = DesktopEncryptedExport(state, worker, ui::execute, {}, write = { _, _ -> error("unexpected write") })
         try {
             exporter.open(File("unused.aes")); val stale = exporter.pending!!
@@ -167,7 +162,7 @@ class DesktopEncryptedExportTest {
     @Test
     fun cancellationBeforeWorkerAndDuringEncryptionSuppressesWrites() {
         for (duringEncryption in listOf(false, true)) {
-            val state = state(); val worker = Queue(); val ui = Queue()
+            val state = state(); val worker = ManualExecutor(); val ui = ManualExecutor()
             var encryptions = 0; var writes = 0
             val bytes = byteArrayOf(1, 2, 3)
             lateinit var exporter: DesktopEncryptedExport
@@ -189,7 +184,7 @@ class DesktopEncryptedExportTest {
 
     @Test
     fun independentLockBeforeWorkerStartsPreventsEncryption() {
-        val state = state(); val worker = Queue(); val ui = Queue()
+        val state = state(); val worker = ManualExecutor(); val ui = ManualExecutor()
         val exporter = DesktopEncryptedExport(state, worker, ui::execute, {}, seal = { _, _ -> error("locked") })
         try {
             exporter.open(File("unused.aes")); exporter.submit(exporter.pending!!, "p", "p")
@@ -200,7 +195,7 @@ class DesktopEncryptedExportTest {
 
     @Test
     fun completedWriteAfterCancellationDoesNotPublishSuccess() {
-        val state = state(); val worker = Queue(); val ui = Queue(); var writes = 0
+        val state = state(); val worker = ManualExecutor(); val ui = ManualExecutor(); var writes = 0
         val bytes = byteArrayOf(1)
         val exporter = DesktopEncryptedExport(state, worker, ui::execute, {}, seal = { _, _ -> bytes }, write = { _, _ -> writes++ })
         try {
@@ -215,7 +210,7 @@ class DesktopEncryptedExportTest {
 
     @Test
     fun failedOrRejectedWorkReportsGenericFailureAndPermitsFreshInput() {
-        val state = state(); val worker = Queue(); val ui = Queue()
+        val state = state(); val worker = ManualExecutor(); val ui = ManualExecutor()
         val bytes = byteArrayOf(5)
         val exporter = DesktopEncryptedExport(state, worker, ui::execute, {}, seal = { _, _ -> bytes },
             write = { _, _ -> throw java.io.IOException("must not expose path or password") })

@@ -1353,6 +1353,37 @@ class AndroidVaultController(
         return entry
     }
 
+    /** Single and double tap share one dispatch; only the configured mode and the single-tap PIN fallback differ. */
+    private fun dispatchCardTap(position: Int, text: String, tap: Constants.TapMode, isSingle: Boolean) {
+        when (tap) {
+            Constants.TapMode.REVEAL -> {
+                if (!establishPinIfNeeded(position)) {
+                    cardTapToRevealHandler(position)
+                }
+            }
+            Constants.TapMode.COPY -> {
+                if (!establishPinIfNeeded(position)) {
+                    copyHandler(position, text, false)
+                }
+            }
+            Constants.TapMode.COPY_BACKGROUND -> {
+                if (!establishPinIfNeeded(position)) {
+                    copyHandler(position, text, true)
+                }
+            }
+            Constants.TapMode.SEND_KEYSTROKES -> {
+                if (!establishPinIfNeeded(position)) {
+                    sendKeystrokes(position)
+                }
+            }
+            else -> {
+                // If tap-to-reveal is disabled a single tap still needs to establish the PIN
+                if (isSingle && !settings.getTapToReveal())
+                    establishPinIfNeeded(position)
+            }
+        }
+    }
+
     val cardActions: EntryCardEvents = object : EntryCardEvents {
         override fun onMoveEventStart() {
             callback?.onMoveEventStart()
@@ -1384,61 +1415,11 @@ class AndroidVaultController(
             }
         }
 
-        override fun onCardSingleClicked(position: Int, text: String) {
-            when (settings.getTapSingle()) {
-                Constants.TapMode.REVEAL -> {
-                    if (!establishPinIfNeeded(position)) {
-                        cardTapToRevealHandler(position)
-                    }
-                }
-                Constants.TapMode.COPY -> {
-                    if (!establishPinIfNeeded(position)) {
-                        copyHandler(position, text, false)
-                    }
-                }
-                Constants.TapMode.COPY_BACKGROUND -> {
-                    if (!establishPinIfNeeded(position)) {
-                        copyHandler(position, text, true)
-                    }
-                }
-                Constants.TapMode.SEND_KEYSTROKES -> {
-                    if (!establishPinIfNeeded(position)) {
-                        sendKeystrokes(position)
-                    }
-                }
-                else -> {
-                    // If tap-to-reveal is disabled a single tap still needs to establish the PIN
-                    if (!settings.getTapToReveal())
-                        establishPinIfNeeded(position)
-                }
-            }
-        }
+        override fun onCardSingleClicked(position: Int, text: String) =
+            dispatchCardTap(position, text, settings.getTapSingle(), isSingle = true)
 
-        override fun onCardDoubleClicked(position: Int, text: String) {
-            when (settings.getTapDouble()) {
-                Constants.TapMode.REVEAL -> {
-                    if (!establishPinIfNeeded(position)) {
-                        cardTapToRevealHandler(position)
-                    }
-                }
-                Constants.TapMode.COPY -> {
-                    if (!establishPinIfNeeded(position)) {
-                        copyHandler(position, text, false)
-                    }
-                }
-                Constants.TapMode.COPY_BACKGROUND -> {
-                    if (!establishPinIfNeeded(position)) {
-                        copyHandler(position, text, true)
-                    }
-                }
-                Constants.TapMode.SEND_KEYSTROKES -> {
-                    if (!establishPinIfNeeded(position)) {
-                        sendKeystrokes(position)
-                    }
-                }
-                else -> Unit
-            }
-        }
+        override fun onCardDoubleClicked(position: Int, text: String) =
+            dispatchCardTap(position, text, settings.getTapDouble(), isSingle = false)
 
         override fun onCounterClicked(position: Int) {
             if (!validDisplayedPosition(position)) return
@@ -1548,44 +1529,55 @@ class AndroidVaultController(
                 choices.add(SshField.PASSWORD)
                 labels.add(context.getString(R.string.ssh_password))
             }
-            activeSshCopyDialog?.dismiss()
-            activeSshCopyDialog = null
-            val activity = context as? Activity ?: return@BiConsumer
-            val pending = object { var host: ComposeDialogHost? = null }
-            val view = EntryCopyComposeView(
-                activity = activity,
-                title = context.getString(R.string.choose_ssh_key_to_copy),
-                cancelLabel = context.getString(R.string.button_cancel),
-                fields = labels,
-                onSelect = { index ->
-                    pending.host?.dismiss()
-                    if (activeSshCopyDialog === pending.host) activeSshCopyDialog = null
-                    if (index in choices.indices) withTarget(target, Consumer { actual ->
-                        if (!actual.isSshKey()) return@Consumer
-                        val current = actual.getSshKeys()
-                        val value = when (choices[index]) {
-                            SshField.PUBLIC_KEY -> current.publicKey
-                            SshField.PRIVATE_KEY -> current.privateKey
-                            SshField.PASSWORD -> actual.getSshConnection()?.password.orEmpty()
-                        }
-                        if (value.isBlank()) return@Consumer
-                        val currentPos = presentation.indexOf(actual)
-                        val currentIndex = entries.indexOf(actual)
-                        if (!EntryIndexGuard.isValid(currentIndex, entries.getEntries().size)) return@Consumer
-                        Tools.copyToClipboard(context, value)
-                        updateLastUsedAndFrequency(currentPos, currentIndex)
-                        if (dropToBackground) (context as? MainActivity)?.moveTaskToBack(true)
-                    })
-                },
-                onDismiss = {
-                    pending.host?.dismiss()
-                    if (activeSshCopyDialog === pending.host) activeSshCopyDialog = null
-                }
-            )
-            pending.host = view
-            activeSshCopyDialog = view
-            view.show()
+            showFieldChooserDialog(context.getString(R.string.choose_ssh_key_to_copy), labels) { index ->
+                if (index in choices.indices) withTarget(target, Consumer { actual ->
+                    if (!actual.isSshKey()) return@Consumer
+                    val current = actual.getSshKeys()
+                    val value = when (choices[index]) {
+                        SshField.PUBLIC_KEY -> current.publicKey
+                        SshField.PRIVATE_KEY -> current.privateKey
+                        SshField.PASSWORD -> actual.getSshConnection()?.password.orEmpty()
+                    }
+                    if (value.isBlank()) return@Consumer
+                    val currentPos = presentation.indexOf(actual)
+                    val currentIndex = entries.indexOf(actual)
+                    if (!EntryIndexGuard.isValid(currentIndex, entries.getEntries().size)) return@Consumer
+                    Tools.copyToClipboard(context, value)
+                    updateLastUsedAndFrequency(currentPos, currentIndex)
+                    if (dropToBackground) (context as? MainActivity)?.moveTaskToBack(true)
+                })
+            }
         })
+    }
+
+    /**
+     * Shared body of the four "choose a field to copy" dialogs: an identity-tracked
+     * [activeSshCopyDialog] host, so only the newest prompt can dismiss or clear it and a
+     * stale selection cannot copy into a session it no longer owns.
+     */
+    private fun showFieldChooserDialog(title: String, fields: List<String>, onSelect: (Int) -> Unit) {
+        activeSshCopyDialog?.dismiss()
+        activeSshCopyDialog = null
+        val activity = context as? Activity ?: return
+        val pending = object { var host: ComposeDialogHost? = null }
+        val view = EntryCopyComposeView(
+            activity = activity,
+            title = title,
+            cancelLabel = context.getString(R.string.button_cancel),
+            fields = fields,
+            onSelect = { index ->
+                pending.host?.dismiss()
+                if (activeSshCopyDialog === pending.host) activeSshCopyDialog = null
+                onSelect(index)
+            },
+            onDismiss = {
+                pending.host?.dismiss()
+                if (activeSshCopyDialog === pending.host) activeSshCopyDialog = null
+            }
+        )
+        pending.host = view
+        activeSshCopyDialog = view
+        view.show()
     }
 
     private fun copyAccountValue(selected: Entry, dropToBackground: Boolean): Boolean {
@@ -1615,37 +1607,18 @@ class AndroidVaultController(
         showActionDialog(position, BiConsumer { target, entry ->
             val currentChoices = entry.passwordChoicesToCopy()
             if (currentChoices.isEmpty()) return@BiConsumer
-            activeSshCopyDialog?.dismiss()
-            activeSshCopyDialog = null
-            val activity = context as? Activity ?: return@BiConsumer
-            val pending = object { var host: ComposeDialogHost? = null }
-            val view = EntryCopyComposeView(
-                activity = activity,
-                title = operations.choosePasswordToCopy,
-                cancelLabel = context.getString(R.string.button_cancel),
-                fields = currentChoices.map { it.first },
-                onSelect = { index ->
-                    pending.host?.dismiss()
-                    if (activeSshCopyDialog === pending.host) activeSshCopyDialog = null
-                    withTarget(target, Consumer { actual ->
-                        val value = actual.passwordChoicesToCopy().getOrNull(index)?.second.orEmpty()
-                        if (value.isEmpty()) return@Consumer
-                        if (!recordCopyUse(actual)) {
-                            Toast.makeText(context, context.getString(R.string.toast_copy_not_saved), Toast.LENGTH_LONG).show()
-                            return@Consumer
-                        }
-                        Tools.copyToClipboard(context, value)
-                        if (dropToBackground) (context as? MainActivity)?.moveTaskToBack(true)
-                    })
-                },
-                onDismiss = {
-                    pending.host?.dismiss()
-                    if (activeSshCopyDialog === pending.host) activeSshCopyDialog = null
-                }
-            )
-            pending.host = view
-            activeSshCopyDialog = view
-            view.show()
+            showFieldChooserDialog(operations.choosePasswordToCopy, currentChoices.map { it.first }) { index ->
+                withTarget(target, Consumer { actual ->
+                    val value = actual.passwordChoicesToCopy().getOrNull(index)?.second.orEmpty()
+                    if (value.isEmpty()) return@Consumer
+                    if (!recordCopyUse(actual)) {
+                        Toast.makeText(context, context.getString(R.string.toast_copy_not_saved), Toast.LENGTH_LONG).show()
+                        return@Consumer
+                    }
+                    Tools.copyToClipboard(context, value)
+                    if (dropToBackground) (context as? MainActivity)?.moveTaskToBack(true)
+                })
+            }
         })
         return true
     }
@@ -1666,42 +1639,23 @@ class AndroidVaultController(
                 labels.add("Outgoing password")
             }
             if (choices.isEmpty()) return@BiConsumer
-            activeSshCopyDialog?.dismiss()
-            activeSshCopyDialog = null
-            val activity = context as? Activity ?: return@BiConsumer
-            val pending = object { var host: ComposeDialogHost? = null }
-            val view = EntryCopyComposeView(
-                activity = activity,
-                title = operations.chooseFieldToCopy,
-                cancelLabel = context.getString(R.string.button_cancel),
-                fields = labels,
-                onSelect = { index ->
-                    pending.host?.dismiss()
-                    if (activeSshCopyDialog === pending.host) activeSshCopyDialog = null
-                    if (index in choices.indices) withTarget(target, Consumer { actual ->
-                        if (!actual.isEmail()) return@Consumer
-                        val currentAccount = actual.getEmailAccount()
-                        val value = when (choices[index]) {
-                            EmailCopyField.INCOMING_PASSWORD -> currentAccount.account.optString("password").orEmpty()
-                            EmailCopyField.OUTGOING_PASSWORD -> currentAccount.identity.optString("password").orEmpty()
-                        }
-                        if (value.isEmpty()) return@Consumer
-                        if (!recordCopyUse(actual)) {
-                            Toast.makeText(context, context.getString(R.string.toast_copy_not_saved), Toast.LENGTH_LONG).show()
-                            return@Consumer
-                        }
-                        Tools.copyToClipboard(context, value)
-                        if (dropToBackground) (context as? MainActivity)?.moveTaskToBack(true)
-                    })
-                },
-                onDismiss = {
-                    pending.host?.dismiss()
-                    if (activeSshCopyDialog === pending.host) activeSshCopyDialog = null
-                }
-            )
-            pending.host = view
-            activeSshCopyDialog = view
-            view.show()
+            showFieldChooserDialog(operations.chooseFieldToCopy, labels) { index ->
+                if (index in choices.indices) withTarget(target, Consumer { actual ->
+                    if (!actual.isEmail()) return@Consumer
+                    val currentAccount = actual.getEmailAccount()
+                    val value = when (choices[index]) {
+                        EmailCopyField.INCOMING_PASSWORD -> currentAccount.account.optString("password").orEmpty()
+                        EmailCopyField.OUTGOING_PASSWORD -> currentAccount.identity.optString("password").orEmpty()
+                    }
+                    if (value.isEmpty()) return@Consumer
+                    if (!recordCopyUse(actual)) {
+                        Toast.makeText(context, context.getString(R.string.toast_copy_not_saved), Toast.LENGTH_LONG).show()
+                        return@Consumer
+                    }
+                    Tools.copyToClipboard(context, value)
+                    if (dropToBackground) (context as? MainActivity)?.moveTaskToBack(true)
+                })
+            }
         })
     }
 
@@ -1721,42 +1675,23 @@ class AndroidVaultController(
                 labels.add("Username")
             }
             if (choices.isEmpty()) return@BiConsumer
-            activeSshCopyDialog?.dismiss()
-            activeSshCopyDialog = null
-            val activity = context as? Activity ?: return@BiConsumer
-            val pending = object { var host: ComposeDialogHost? = null }
-            val view = EntryCopyComposeView(
-                activity = activity,
-                title = operations.chooseFieldToCopy,
-                cancelLabel = context.getString(R.string.button_cancel),
-                fields = labels,
-                onSelect = { index ->
-                    pending.host?.dismiss()
-                    if (activeSshCopyDialog === pending.host) activeSshCopyDialog = null
-                    if (index in choices.indices) withTarget(target, Consumer { actual ->
-                        if (!actual.isPassword()) return@Consumer
-                        val currentFields = actual.getPasswordFields()
-                        val value = when (choices[index]) {
-                            PasswordCopyField.PASSWORD -> currentFields.value("password")
-                            PasswordCopyField.USERNAME -> currentFields.value("username")
-                        }
-                        if (value.isEmpty()) return@Consumer
-                        if (!recordCopyUse(actual)) {
-                            Toast.makeText(context, context.getString(R.string.toast_copy_not_saved), Toast.LENGTH_LONG).show()
-                            return@Consumer
-                        }
-                        Tools.copyToClipboard(context, value)
-                        if (dropToBackground) (context as? MainActivity)?.moveTaskToBack(true)
-                    })
-                },
-                onDismiss = {
-                    pending.host?.dismiss()
-                    if (activeSshCopyDialog === pending.host) activeSshCopyDialog = null
-                }
-            )
-            pending.host = view
-            activeSshCopyDialog = view
-            view.show()
+            showFieldChooserDialog(operations.chooseFieldToCopy, labels) { index ->
+                if (index in choices.indices) withTarget(target, Consumer { actual ->
+                    if (!actual.isPassword()) return@Consumer
+                    val currentFields = actual.getPasswordFields()
+                    val value = when (choices[index]) {
+                        PasswordCopyField.PASSWORD -> currentFields.value("password")
+                        PasswordCopyField.USERNAME -> currentFields.value("username")
+                    }
+                    if (value.isEmpty()) return@Consumer
+                    if (!recordCopyUse(actual)) {
+                        Toast.makeText(context, context.getString(R.string.toast_copy_not_saved), Toast.LENGTH_LONG).show()
+                        return@Consumer
+                    }
+                    Tools.copyToClipboard(context, value)
+                    if (dropToBackground) (context as? MainActivity)?.moveTaskToBack(true)
+                })
+            }
         })
     }
 

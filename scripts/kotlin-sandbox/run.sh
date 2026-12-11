@@ -62,6 +62,7 @@ CORE_SOURCES=(
     "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/FileReadDelivery.kt"
     "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/FairEmailBackupCodec.kt"
     "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/EmailEntryCodec.kt"
+    "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/EmailFieldSync.kt"
     "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/PasswordEntryCodec.kt"
     "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/EntryListPolicy.kt"
     "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/EntryMutationCodec.kt"
@@ -98,6 +99,7 @@ CORE_SOURCES=(
     "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/VaultByteCopy.kt"
     "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/VaultSnapshotExecutor.kt"
     "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/CsvSyntax.kt"
+    "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/CsvPrelude.kt"
     "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/BrowserCsvPolicy.kt"
     "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/InterchangeWorkflow.kt"
     "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/AutomaticBackupPolicy.kt"
@@ -156,6 +158,7 @@ CORE_SOURCES=(
     "$KOTLIN_CORE/Utilities/EmailSettingsInput.kt"
     "$KOTLIN_CORE/Utilities/EmailEditInput.kt"
     "$KOTLIN_CORE/Utilities/EmailMaterial.kt"
+    "$KOTLIN_CORE/Utilities/ImportBatch.kt"
     "$KOTLIN_CORE/Utilities/PasswordImport.kt"
     "$KOTLIN_CORE/Utilities/ThunderbirdCsv.kt"
     "$KOTLIN_CORE/Utilities/ThunderbirdImport.kt"
@@ -190,7 +193,6 @@ CORE_SOURCES=(
     "$KOTLIN_CORE/Utilities/ScreenTimerController.kt"
     "$KOTLIN_CORE/Utilities/SecurityPorts.kt"
     "$KOTLIN_CORE/Utilities/SessionContracts.kt"
-    "$KOTLIN_CORE/Utilities/ThumbnailAssets.kt"
     "$KOTLIN_CORE/Utilities/ThumbnailCatalog.kt"
     "$KOTLIN_CORE/Utilities/TokenCalculator.kt"
     "$KOTLIN_CORE/Utilities/TextCollation.kt"
@@ -590,7 +592,9 @@ echo "output:  $OUT"
 # only reached by the Kotlin Native workflow, so `VaultPageBodyTest` failed there for a week while every
 # gate that runs here stayed green. The classes are listed from the directory, so a new test file needs
 # no edit here; the assertions are `contract-tests/kotlin/test/SandboxTest.kt`, a deliberate subset of
-# `kotlin.test`.
+# `kotlin.test`. The Gradle edge is `ui-contract -> shared-domain`, so the whole domain source set is
+# compiled here inline — the previous single-file classpath silently broke the moment the contract
+# referenced a second domain symbol.
 CONTRACT_COMMON_TEST="$ROOT/ui-contract/src/commonTest"
 CONTRACT_TEST_CLASSES=()
 while IFS= read -r file; do
@@ -601,7 +605,7 @@ done < <(find "$CONTRACT_COMMON_TEST" -name '*.kt' | sort)
 mkdir -p "$OUT/contract"
 "$KOTLINC" -jvm-target 11 -nowarn -Xallow-kotlin-package \
     $(find "$ROOT/ui-contract/src/commonMain" -name '*.kt' | sort) \
-    $(find "$ROOT/shared-domain/src/commonMain" -name 'OtpTiming.kt' | sort) \
+    $(find "$ROOT/shared-domain/src/commonMain" -name '*.kt' | sort) \
     $(find "$CONTRACT_COMMON_TEST" -name '*.kt' | sort) \
     "$SANDBOX/contract-tests/kotlin/test/SandboxTest.kt" \
     "$SANDBOX/contract-tests/Runner.kt" -d "$OUT/contract"

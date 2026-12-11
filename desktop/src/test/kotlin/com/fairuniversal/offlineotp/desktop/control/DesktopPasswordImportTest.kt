@@ -5,18 +5,12 @@ import com.fairuniversal.offlineotp.Utilities.PasswordImport
 import com.fairuniversal.offlineotp.desktop.storage.DesktopStorage
 import java.io.File
 import java.nio.file.Files
-import java.util.concurrent.Executor
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DesktopPasswordImportTest {
-    private class Queue : Executor {
-        val tasks = ArrayList<Runnable>()
-        override fun execute(command: Runnable) { tasks.add(command) }
-        fun run() = tasks.removeAt(0).run()
-    }
     private val csv = "name,url,username,password\nExample,https://example.com,alice,private-password\n"
     private fun harness(test: (File, VaultController, DesktopVaultState) -> Unit) {
         val dir = Files.createTempDirectory("compose-password-import-").toFile()
@@ -27,7 +21,7 @@ class DesktopPasswordImportTest {
     }
     @Test fun bothModesRequireConfirmationPersistAndLeaveSourceUnchanged() = harness { dir, controller, state ->
         val source = File(dir, "passwords.csv").apply { writeText(csv) }
-        val worker = Queue(); val ui = Queue()
+        val worker = ManualExecutor(); val ui = ManualExecutor()
         val importer = DesktopPasswordImport(state, worker, ui::execute, {}, EntryEditor(controller, state)::importEntries)
         try {
             for (mode in PasswordImport.Mode.values()) {
@@ -55,7 +49,7 @@ class DesktopPasswordImportTest {
     }
     @Test fun cancelQueuedAndReadyResultsDestroysOwnedEntries() = harness { _, controller, state ->
         for (ready in listOf(false, true)) {
-            val worker = Queue(); val ui = Queue()
+            val worker = ManualExecutor(); val ui = ManualExecutor()
             val entry = Entry.passwordFields("alice", "site", listOf("url" to "https://site", "username" to "alice", "password" to "secret"))
             val decoded = arrayListOf(entry)
             val importer = DesktopPasswordImport(state, worker, ui::execute, {}, EntryEditor(controller, state)::importEntries, { _, _ -> decoded })
@@ -70,7 +64,7 @@ class DesktopPasswordImportTest {
         }
     }
     @Test fun closedAndExpiredRequestsNeverInstallAndDropResults() = harness { _, controller, state ->
-        val worker = Queue(); val ui = Queue(); var active = true
+        val worker = ManualExecutor(); val ui = ManualExecutor(); var active = true
         val decoded = arrayListOf(Entry.passwordFields("alice", "site", listOf("url" to "https://site", "username" to "alice", "password" to "secret")))
         val importer = DesktopPasswordImport(state, worker, ui::execute, {}, EntryEditor(controller, state)::importEntries, { _, _ -> decoded })
         importer.open(File("unused")); val request = importer.pending!!
@@ -79,7 +73,7 @@ class DesktopPasswordImportTest {
         importer.close(); importer.open(File("unused")); assertTrue(importer.pending == null)
     }
     @Test fun malformedFilesAndFailedWritesLeaveVaultUnchanged() = harness { dir, controller, state ->
-        val worker = Queue(); val ui = Queue()
+        val worker = ManualExecutor(); val ui = ManualExecutor()
         val source = File(dir, "passwords.csv").apply { writeText("invalid csv") }
         val importer = DesktopPasswordImport(state, worker, ui::execute, {}, EntryEditor(controller, state)::importEntries)
         try {
@@ -95,7 +89,7 @@ class DesktopPasswordImportTest {
     }
     @Test fun rejectedDeliveryAndCancellationDuringDecodeDestroyResults() = harness { _, controller, state ->
         for (cancel in listOf(false, true)) {
-            val worker = Queue()
+            val worker = ManualExecutor()
             val decoded = arrayListOf(Entry.passwordFields("alice", "site", listOf("url" to "https://site", "username" to "alice", "password" to "secret")))
             lateinit var importer: DesktopPasswordImport
             importer = DesktopPasswordImport(state, worker, { throw IllegalStateException() }, {}, EntryEditor(controller, state)::importEntries, { _, _ ->

@@ -22,14 +22,8 @@ import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import com.fairuniversal.offlineotp.Activities.MainActivity
-import com.fairuniversal.offlineotp.Utilities.Constants
 import com.fairuniversal.offlineotp.Utilities.DatabaseHelper
-import com.fairuniversal.offlineotp.Utilities.EncryptionHelper
-import com.fairuniversal.offlineotp.Utilities.SessionCommandResult
-import com.fairuniversal.offlineotp.Utilities.Settings
-import com.fairuniversal.offlineotp.Utilities.VaultCommitDecision
 import com.fairuniversal.offlineotp.Utilities.VaultSession
-import com.fairuniversal.offlineotp.Utilities.VaultWriteResult
 import com.fairuniversal.offlineotp.ui.vault.VaultComposeView
 
 @RunWith(AndroidJUnit4::class)
@@ -43,19 +37,8 @@ class MainActivityAccessibilityDeviceTest {
         // Fresh defaults plus "the backup warning was shown": MainActivity otherwise starts the
         // first-run wizard, which keeps it out of RESUMED.
         DeviceTestSupport.freshPreferences(context)
-        val settings = Settings(context)
-        val generation = VaultSession.beginUnlock().generation
-        val key = EncryptionHelper.generateSymmetricKey(ByteArray(32) { 0x21 })
-
         try {
-            val initialized = DatabaseHelper.changeVaultEncryption(context, null, key, true) { transactionId ->
-                VaultCommitDecision.fromCommit(settings.commitVaultSettings(
-                    transactionId, Constants.EncryptionType.PASSWORD, Constants.AuthMethod.NONE,
-                    null, true))
-            }
-            assertTrue("could not create an empty test vault", initialized is VaultWriteResult.Saved)
-            assertTrue("could not activate the test vault",
-                VaultSession.activate(key, generation) is SessionCommandResult.Applied)
+            DeviceTestSupport.createEmptyPasswordVault(context, 0x21)
 
             DeviceTestSupport.startActivity(context, MainActivity::class.java)
             // Not ActivityScenario.launch: MainActivity leaves RESUMED when the first-run wizard
@@ -72,14 +55,14 @@ class MainActivityAccessibilityDeviceTest {
                 val host = container.getChildAt(0)
                 assertTrue("the vault frame is not hosting the shared screen", host is VaultComposeView)
                 assertTrue("the shared screen is not accessible",
-                    host.importantForAccessibility != View.IMPORTANT_FOR_ACCESSIBILITY_NO)
+                    host.getImportantForAccessibility() != View.IMPORTANT_FOR_ACCESSIBILITY_NO)
                 // The native shell that used to sit beside it is gone, not merely hidden: the
                 // frame is the content view's only child.
                 val content = requireNotNull(activity.findViewById<ViewGroup>(android.R.id.content))
                 assertEquals("the content view still holds a second screen", 1, content.childCount)
                 assertSame("the vault frame is not the whole screen", container, content.getChildAt(0))
                 assertEquals("the shared screen must fill the frame", ViewGroup.LayoutParams.MATCH_PARENT,
-                    host.layoutParams.height)
+                    requireNotNull(host.layoutParams).height)
             }
             idle()
         } finally {

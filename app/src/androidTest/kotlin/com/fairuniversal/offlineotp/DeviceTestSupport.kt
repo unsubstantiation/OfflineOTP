@@ -25,7 +25,15 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
 import androidx.test.runner.lifecycle.Stage
+import com.fairuniversal.offlineotp.Utilities.Constants
+import com.fairuniversal.offlineotp.Utilities.DatabaseHelper
+import com.fairuniversal.offlineotp.Utilities.EncryptionHelper
+import com.fairuniversal.offlineotp.Utilities.SessionCommandResult
+import com.fairuniversal.offlineotp.Utilities.Settings
+import com.fairuniversal.offlineotp.Utilities.VaultCommitDecision
 import com.fairuniversal.offlineotp.Utilities.VaultSession
+import com.fairuniversal.offlineotp.Utilities.VaultWriteResult
+import org.junit.Assert.assertTrue
 
 internal object DeviceTestSupport {
     private val instrumentation get() = InstrumentationRegistry.getInstrumentation()
@@ -42,6 +50,27 @@ internal object DeviceTestSupport {
             .putBoolean(context.getString(R.string.settings_key_security_backup_warning), true)
             .commit()
         return preferences
+    }
+
+    /**
+     * Creates an empty, unlocked PASSWORD vault for a device test and fails the test when either
+     * step does. [keyMaterial] seeds the throwaway symmetric key so concurrent tests never share
+     * one. Callers must `assumeTrue(DatabaseHelper.canInitialize(context))` first.
+     */
+    fun createEmptyPasswordVault(context: Context, keyMaterial: Byte) {
+        val settings = Settings(context)
+        val generation = VaultSession.beginUnlock().generation
+        val key = EncryptionHelper.generateSymmetricKey(ByteArray(32) { keyMaterial })
+        // The vault and the session must exist before MainActivity starts: launching it without a
+        // vault makes it report an unavailable vault and revoke the generation.
+        val initialized = DatabaseHelper.changeVaultEncryption(context, null, key, true) { transactionId ->
+            VaultCommitDecision.fromCommit(settings.commitVaultSettings(
+                transactionId, Constants.EncryptionType.PASSWORD, Constants.AuthMethod.NONE,
+                null, true))
+        }
+        assertTrue("could not create an empty test vault", initialized is VaultWriteResult.Saved)
+        assertTrue("could not activate the test vault",
+            VaultSession.activate(key, generation) is SessionCommandResult.Applied)
     }
 
     /** Removes the test's preferences and any session the test left behind. */

@@ -6,7 +6,8 @@
 # the real junit:junit:4.13.2 (and org.json:json) declared in app/build.gradle. This script is
 # the no-Gradle stand-in: it compiles the app sources plus the kotlin-sandbox stub set plus the
 # minimal JUnit 4 shim in scripts/jvm-tests (the verification environment cannot fetch the junit
-# jars), then drives them with the reflective JvmTestRunner.
+# jars), with :core's java-test-fixtures sources in the same module as they are wired for its
+# tests, then drives them with the reflective JvmTestRunner.
 #
 # The compiled source set is exactly scripts/kotlin-sandbox/run.sh's APP_SOURCES/STUBS arrays:
 # both arrays are read out of that file, so the sandbox check and this suite can never drift
@@ -65,6 +66,12 @@ eval "$(sed -n '/^CORE_SOURCES=(/,/^)$/p' "$SANDBOX/run.sh")"
 eval "$(sed -n '/^APP_SOURCES=(/,/^)$/p' "$SANDBOX/run.sh")"
 eval "$(sed -n '/^STUBS=(/,/^)$/p' "$SANDBOX/run.sh")"
 
+# `core` applies the `java-test-fixtures` plugin; its test fixtures (RfcTestVectors and friends) are the
+# shared copy of the RFC vectors every suite uses, so the stand-in compiles them exactly as Gradle does —
+# into the same module, ahead of the test sources.
+FIXTURES_ROOT="$ROOT/core/src/testFixtures/kotlin"
+mapfile -d '' FIXTURES_SOURCES < <(find "$FIXTURES_ROOT" -name '*.kt' -print0 | sort -z)
+
 mapfile -d '' TEST_SOURCES < <(find "$TEST_ROOT" "$CORE_TEST_ROOT" -name '*.kt' -print0 | sort -z)
 if [[ ${#TEST_SOURCES[@]} -eq 0 ]]; then
     echo "no test sources found under $TEST_ROOT or $CORE_TEST_ROOT" >&2
@@ -83,8 +90,9 @@ echo "stdlib:  $STDLIB"
 echo "tests:   ${#TEST_SOURCES[@]} files"
 echo "output:  $OUT"
 
-"$KOTLINC" -jvm-target 11 -nowarn \
-    "${CORE_SOURCES[@]}" "${APP_SOURCES[@]}" "${STUBS[@]}" "${TEST_SOURCES[@]}" \
+# One combined module is larger than any single sandbox phase, so give the compiler room for codegen.
+"$KOTLINC" -jvm-target 11 -nowarn -J-Xmx3g \
+    "${CORE_SOURCES[@]}" "${APP_SOURCES[@]}" "${STUBS[@]}" "${FIXTURES_SOURCES[@]}" "${TEST_SOURCES[@]}" \
     "$SCRIPTS/jvm-tests/org/junit/JUnit4.kt" \
     "$SCRIPTS/jvm-tests/org/junit/internal/AssumptionViolatedException.kt" \
     "$SCRIPTS/jvm-tests/JvmTestRunner.kt" \

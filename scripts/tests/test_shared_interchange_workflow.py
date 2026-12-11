@@ -13,7 +13,7 @@ def read(path):
 
 class SharedInterchangeWorkflowTest(unittest.TestCase):
     def test_common_codecs_have_no_native_parser_crypto_or_document_access(self):
-        for name in ['InterchangeCodec', 'InterchangeEncoding', 'CsvSyntax', 'BrowserCsvCodec', 'ThunderbirdCsvCodec',
+        for name in ['InterchangeCodec', 'InterchangeEncoding', 'CsvSyntax', 'CsvPrelude', 'BrowserCsvCodec', 'ThunderbirdCsvCodec',
                      'BrowserCsvPolicy', 'ProvisioningCodec', 'PortableOtp', 'MigrationInterchangeCodec',
                      'CredentialMaterialCodec', 'CredentialDocumentCodec', 'LinScpSessionCodec',
                      'PreferencesInterchangeCodec', 'InterchangeWorkflow']:
@@ -38,8 +38,10 @@ class SharedInterchangeWorkflowTest(unittest.TestCase):
             self.assertNotIn('ByteBuffer.allocate', source)
         self.assertIn('ProvisioningCodec.encode(', read('core/src/main/kotlin/com/fairuniversal/offlineotp/Database/Entry.kt'))
         self.assertIn('BrowserCsvPolicy()', read(CORE + 'PasswordCsvExport.kt'))
-        self.assertIn('CsvSyntax.readRecords', read(DOMAIN + 'BrowserCsvCodec.kt'))
-        self.assertIn('CsvSyntax.readRecords', read(DOMAIN + 'ThunderbirdCsvCodec.kt'))
+        # The codecs share one strict prelude; the bytes are never read by a private tokenizer.
+        self.assertIn('CsvPrelude.prepare(', read(DOMAIN + 'BrowserCsvCodec.kt'))
+        self.assertIn('CsvPrelude.prepare(', read(DOMAIN + 'ThunderbirdCsvCodec.kt'))
+        self.assertIn('CsvSyntax.readRecords', read(DOMAIN + 'CsvPrelude.kt'))
 
     def test_preferences_validate_all_known_types_before_native_mutation(self):
         native = read(CORE + 'PreferencesExport.kt')
@@ -108,11 +110,26 @@ class SharedInterchangeWorkflowTest(unittest.TestCase):
         self.assertIn('expectedModels != pendingModels', workflow)
         self.assertIn('confirmation?.consume(currentGeneration, sessionReady)', workflow)
         self.assertIn('finally { clearPreview() }', workflow)
-        for name in ['Password', 'Archive', 'Email', 'Thunderbird', 'Preferences', 'Encrypted']:
+        # The five byte/preferences exporters share one write spine, so the generation-bound rules
+        # are pinned there; all five reach it through the shared control base in PlaintextExport.kt
+        # — the four selection exporters via Single/MultiSelectExportControl, the preferences export
+        # straight onto PlaintextExportControl. The encrypted exporter keeps its own because its
+        # worker also seals.
+        base = read('desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/control/PlaintextExport.kt')
+        self.assertIn('ExportWriteSession', base)
+        for name in ['Password', 'Archive', 'Email', 'Thunderbird']:
             source = read('desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/control/Desktop' + name + 'Export.kt')
-            self.assertIn('InterchangeWorkflow(generation)', source)
-            self.assertIn('delivery.consume(generation, ready)', source)
-            self.assertIn('task.take(state.generation, !state.isLocked)', source)
+            self.assertIn('PlaintextExport', source, name)
+        preferences = read('desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/control/DesktopPreferencesExport.kt')
+        self.assertIn('PlaintextExportControl', preferences)
+        session = read('desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/control/ExportWriteSession.kt')
+        self.assertIn('InterchangeWorkflow(generation)', session)
+        self.assertIn('delivery.consume(generation, ready)', session)
+        self.assertIn('task.take(state.generation, !state.isLocked)', session)
+        encrypted = read('desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/control/DesktopEncryptedExport.kt')
+        self.assertIn('InterchangeWorkflow(generation)', encrypted)
+        self.assertIn('delivery.consume(generation, ready)', encrypted)
+        self.assertIn('task.take(state.generation, !state.isLocked)', encrypted)
 
     def test_native_regressions_are_retained_until_framework_and_device_validation(self):
         self.assertIn('testSharedProvisioningRoundTripsTheNativeEntryWithoutLosingTagsOrCounter', read('ios/App/Tests/SharedInterchangeAdapterTests.swift'))

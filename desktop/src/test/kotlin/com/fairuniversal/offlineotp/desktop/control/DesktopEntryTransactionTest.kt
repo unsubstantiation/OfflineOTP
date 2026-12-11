@@ -3,7 +3,6 @@ package com.fairuniversal.offlineotp.desktop.control
 import com.fairuniversal.offlineotp.desktop.storage.DesktopStorage
 import com.fairuniversal.offlineotp.ui.vault.ManualEntryInput
 import java.nio.file.Files
-import java.util.concurrent.Executor
 import javax.crypto.spec.SecretKeySpec
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -11,11 +10,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DesktopEntryTransactionTest {
-    private class Queue : Executor {
-        val tasks = ArrayList<Runnable>()
-        override fun execute(command: Runnable) { tasks.add(command) }
-        fun run() { tasks.removeAt(0).run() }
-    }
     private fun entry(label: String) = ManualEntryInput(label = label, secret = "JBSWY3DPEHPK3PXP").build()
 
     private fun motp() = ManualEntryInput(type = com.fairuniversal.offlineotp.Database.Entry.OTPType.MOTP,
@@ -26,7 +20,7 @@ class DesktopEntryTransactionTest {
         val controller = VaultController(DesktopStorage.open(dir))
         val loaded = controller.createVault("password") as VaultController.Session.Loaded
         val state = DesktopVaultState(loaded.key); val target = motp(); state.add(target)
-        val worker = Queue(); val ui = Queue(); val pin = "9876".toCharArray()
+        val worker = ManualExecutor(); val ui = ManualExecutor(); val pin = "9876".toCharArray()
         val owner = DesktopEntryTransaction(state, controller.detachedSave(worker, { ui.execute(it) }), state::lock)
         try {
             var result: DesktopEntryTransaction.Result? = null
@@ -44,7 +38,7 @@ class DesktopEntryTransactionTest {
     @Test fun pinFailureAndQueuedCancellationWipeInputWithoutChangingLivePin() {
         for (cancel in listOf(false, true)) {
             val state = DesktopVaultState(SecretKeySpec(ByteArray(32), "AES")); val target = motp(); state.add(target)
-            val worker = Queue(); val ui = Queue(); val pin = "9876".toCharArray()
+            val worker = ManualExecutor(); val ui = ManualExecutor(); val pin = "9876".toCharArray()
             val owner = DesktopEntryTransaction(state, DesktopDetachedSave(worker, { ui.execute(it) }) { _, candidate ->
                 assertEquals("9876", candidate.single().getPin()); false
             }, state::lock)
@@ -61,7 +55,7 @@ class DesktopEntryTransactionTest {
     }
     @Test fun invalidPinAndWrongEntryKindNeverQueueAndStillConsumeInput() {
         val state = DesktopVaultState(SecretKeySpec(ByteArray(32), "AES")); val target = motp(); val other = entry("totp")
-        state.add(target); state.add(other); val worker = Queue()
+        state.add(target); state.add(other); val worker = ManualExecutor()
         val owner = DesktopEntryTransaction(state, DesktopDetachedSave(worker, { it.run() }) { _, _ -> error("invalid") }, state::lock)
         try {
             for ((entry, pin) in listOf(target to charArrayOf(), target to CharArray(1025) { '1' }, other to "1234".toCharArray())) {
@@ -79,7 +73,7 @@ class DesktopEntryTransactionTest {
         val target = ManualEntryInput(type = com.fairuniversal.offlineotp.Database.Entry.OTPType.HOTP,
             label = "counter", secret = "JBSWY3DPEHPK3PXP", timing = "0").build()
         state.add(target); assertTrue(controller.save(state.key, ArrayList(state.entries())))
-        val worker = Queue(); val ui = Queue()
+        val worker = ManualExecutor(); val ui = ManualExecutor()
         val owner = DesktopEntryTransaction(state, controller.detachedSave(worker, { ui.execute(it) }), state::lock)
         try {
             var result: DesktopEntryTransaction.Result? = null
@@ -93,11 +87,11 @@ class DesktopEntryTransactionTest {
             finally { DesktopUnlockOperation.discard(reopened) }
         } finally { owner.close(); state.lock(); dir.deleteRecursively() }
     }
-    @Test fun counterFailureDoesNotAdvanceAndInvalidTargetsNeverQueue() {
+    @Test fun counterFailureDoesNotAdvanceAndInvalidTargetsNeverManualExecutor() {
         val state = DesktopVaultState(SecretKeySpec(ByteArray(32), "AES"))
         val target = ManualEntryInput(type = com.fairuniversal.offlineotp.Database.Entry.OTPType.HOTP,
             label = "counter", secret = "JBSWY3DPEHPK3PXP", timing = "0").build()
-        state.add(target); val worker = Queue(); val ui = Queue()
+        state.add(target); val worker = ManualExecutor(); val ui = ManualExecutor()
         val owner = DesktopEntryTransaction(state, DesktopDetachedSave(worker, { ui.execute(it) }) { _, candidate ->
             assertEquals(1L, candidate.single().getCounter()); false
         }, state::lock)
@@ -120,7 +114,7 @@ class DesktopEntryTransactionTest {
         val loaded = controller.createVault("password") as VaultController.Session.Loaded
         val state = DesktopVaultState(loaded.key); val target = entry("remove"); val kept = entry("keep")
         state.add(target); state.add(kept); assertTrue(controller.save(state.key, ArrayList(state.entries())))
-        val worker = Queue(); val ui = Queue()
+        val worker = ManualExecutor(); val ui = ManualExecutor()
         val owner = DesktopEntryTransaction(state, controller.detachedSave(worker, { ui.execute(it) }), state::lock)
         var result: DesktopEntryTransaction.Result? = null
         try {
@@ -137,7 +131,7 @@ class DesktopEntryTransactionTest {
     }
     @Test fun failedWriteKeepsOriginalAndCanRetry() {
         val state = DesktopVaultState(SecretKeySpec(ByteArray(32), "AES")); val target = entry("keep")
-        state.add(target); val worker = Queue(); val ui = Queue(); var succeeds = false
+        state.add(target); val worker = ManualExecutor(); val ui = ManualExecutor(); var succeeds = false
         val owner = DesktopEntryTransaction(state, DesktopDetachedSave(worker, { ui.execute(it) }) { _, entries ->
             assertTrue(entries.isEmpty()); succeeds
         }, state::lock)
@@ -153,7 +147,7 @@ class DesktopEntryTransactionTest {
     @Test fun expiredOrChangedSessionLocksInsteadOfAdoptingCandidate() {
         for (change in listOf(false, true)) {
             val state = DesktopVaultState(SecretKeySpec(ByteArray(32), "AES")); val target = entry("target")
-            state.add(target); val worker = Queue(); val ui = Queue(); var active = true
+            state.add(target); val worker = ManualExecutor(); val ui = ManualExecutor(); var active = true
             val owner = DesktopEntryTransaction(state, DesktopDetachedSave(worker, { ui.execute(it) }) { _, _ -> true }, state::lock)
             try {
                 owner.submit(target, { active }) { error("stale adoption") }; worker.run()
@@ -167,7 +161,7 @@ class DesktopEntryTransactionTest {
             val state = DesktopVaultState(SecretKeySpec(ByteArray(32), "AES"))
             val target = entry("target"); val kept = entry("kept")
             state.add(target); state.add(kept)
-            val worker = Queue(); val ui = Queue()
+            val worker = ManualExecutor(); val ui = ManualExecutor()
             val owner = DesktopEntryTransaction(state, DesktopDetachedSave(worker, { ui.execute(it) }) { _, _ -> true }, state::lock)
             try {
                 assertTrue(owner.submit(target, { true }) { error("stale result") })
@@ -181,7 +175,7 @@ class DesktopEntryTransactionTest {
         val state = DesktopVaultState(SecretKeySpec(ByteArray(32), "AES"))
         val target = entry("target"); val kept = entry("kept")
         state.add(target); state.add(kept)
-        val worker = Queue(); val ui = Queue()
+        val worker = ManualExecutor(); val ui = ManualExecutor()
         val owner = DesktopEntryTransaction(state, DesktopDetachedSave(worker, { ui.execute(it) }) { _, _ -> true }, state::lock)
         try {
             var deleted = false
@@ -197,7 +191,7 @@ class DesktopEntryTransactionTest {
         val loaded = controller.createVault("password") as VaultController.Session.Loaded
         val state = DesktopVaultState(loaded.key); val target = entry("target")
         state.add(target); assertTrue(controller.save(state.key, ArrayList(state.entries())))
-        val worker = Queue(); val ui = Queue()
+        val worker = ManualExecutor(); val ui = ManualExecutor()
         val owner = DesktopEntryTransaction(state, controller.detachedSave(worker, { ui.execute(it) }), state::lock)
         try {
             assertTrue(owner.submit(target, { true }) { error("UI failed") })
@@ -215,7 +209,7 @@ class DesktopEntryTransactionTest {
 
     @Test fun closingQueuedTransactionLocksAndCancelsWrite() {
         val state = DesktopVaultState(SecretKeySpec(ByteArray(32), "AES")); val target = entry("target")
-        state.add(target); val worker = Queue()
+        state.add(target); val worker = ManualExecutor()
         val owner = DesktopEntryTransaction(state, DesktopDetachedSave(worker, { it.run() }) { _, _ -> error("canceled write") }, state::lock)
         owner.submit(target, { true }) { error("late") }; owner.close(); worker.run()
         assertTrue(state.isLocked); assertFalse(owner.busy)

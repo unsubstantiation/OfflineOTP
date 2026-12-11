@@ -5,8 +5,10 @@
 # AGP compiles the flavor-specific androidTest APKs; tests run on an emulator or device.
 # This no-Android-SDK stand-in type-checks the instrumentation sources against run.sh's app
 # sources and stub set plus the
-# androidx.test stand-ins in ./stubs-android-test and the JUnit shim in ../jvm-tests. It says
-# nothing about Android runtime behaviour; a green run only means the suite compiles.
+# androidx.test stand-ins in ./stubs-android-test and the JUnit shim in ../jvm-tests, with :core's
+# java-test-fixtures sources in the same module (the Gradle edge is androidTestImplementation
+# testFixtures(project(':core'))). It says nothing about Android runtime behaviour; a green run only
+# means the suite compiles.
 set -euo pipefail
 
 SANDBOX="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -41,6 +43,16 @@ eval "$(sed -n '/^CORE_SOURCES=(/,/^)$/p' "$SANDBOX/run.sh")"
 eval "$(sed -n '/^APP_SOURCES=(/,/^)$/p' "$SANDBOX/run.sh")"
 eval "$(sed -n '/^STUBS=(/,/^)$/p' "$SANDBOX/run.sh")"
 
+# app/build.gradle wires `androidTestImplementation testFixtures(project(':core'))`; compile the shared
+# fixtures exactly as Gradle does, or ApplicationTest cannot resolve RfcTestVectors.
+FIXTURES_ROOT="$ROOT/core/src/testFixtures/kotlin"
+mapfile -d '' FIXTURES_SOURCES < <(find "$FIXTURES_ROOT" -name '*.kt' -print0 | sort -z)
+
+# androidTest runs against the debug build, so the debug source set is on the compile classpath too
+# (TestHostActivity is declared in app/src/debug and referenced by the frame-cover and tap tests).
+DEBUG_ROOT="$ROOT/app/src/debug/kotlin"
+mapfile -d '' DEBUG_SOURCES < <(find "$DEBUG_ROOT" -name '*.kt' -print0 | sort -z)
+
 mapfile -d '' ANDROID_TEST_SOURCES < <(find "$ANDROID_TEST_ROOT" -name '*.kt' -print0 | sort -z)
 if [[ ${#ANDROID_TEST_SOURCES[@]} -eq 0 ]]; then
     echo "no androidTest sources found under $ANDROID_TEST_ROOT" >&2
@@ -66,8 +78,9 @@ echo "kotlinc:     $KOTLINC"
 echo "androidTest: ${#ANDROID_TEST_SOURCES[@]} files"
 echo "output:      $OUT"
 
-"$KOTLINC" -jvm-target 11 -nowarn \
-    "${CORE_SOURCES[@]}" "${APP_SOURCES[@]}" "${STUBS[@]}" "${ANDROID_TEST_SOURCES[@]}" \
+# The combined module is larger than any single sandbox phase; give codegen room for it.
+"$KOTLINC" -jvm-target 11 -nowarn -J-Xmx3g \
+    "${CORE_SOURCES[@]}" "${APP_SOURCES[@]}" "${STUBS[@]}" "${FIXTURES_SOURCES[@]}" "${DEBUG_SOURCES[@]}" "${ANDROID_TEST_SOURCES[@]}" \
     "${TEST_STUBS[@]}" "${JUNIT_SHIM[@]}" \
     -d "$OUT"
 

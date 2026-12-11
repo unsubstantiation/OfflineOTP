@@ -3,7 +3,6 @@ package com.fairuniversal.offlineotp.desktop.control
 import com.fairuniversal.offlineotp.Utilities.ScreenTimerController
 import java.nio.file.Files
 import java.io.File
-import java.util.concurrent.Executor
 import javax.crypto.spec.SecretKeySpec
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -11,11 +10,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DesktopAutomaticBackupTest {
-    private class Queue : Executor {
-        val tasks = ArrayList<Runnable>()
-        override fun execute(command: Runnable) { tasks.add(command) }
-        fun run() { tasks.removeAt(0).run() }
-    }
     private class Timer : ScreenTimerController.Scheduler {
         var pending: Runnable? = null
         var delay = 0L
@@ -27,7 +21,7 @@ class DesktopAutomaticBackupTest {
         for (mode in 0..2) {
             val folder = Files.createTempDirectory("auto-snapshot-revoke-").toFile()
             val state = DesktopVaultState(SecretKeySpec(ByteArray(32), "AES"))
-            val worker = Queue(); val timer = Timer()
+            val worker = ManualExecutor(); val timer = Timer()
             lateinit var backup: DesktopAutomaticBackup
             backup = DesktopAutomaticBackup(state, timer, worker, { it.run() }, {}, snapshot = {
                 when (mode) {
@@ -47,7 +41,7 @@ class DesktopAutomaticBackupTest {
     @Test fun configureRechecksAdmissionAfterSynchronousDisableNotification() {
         val folder = Files.createTempDirectory("auto-config-notify-").toFile()
         val state = DesktopVaultState(SecretKeySpec(ByteArray(32), "AES"))
-        val worker = Queue()
+        val worker = ManualExecutor()
         val backup = DesktopAutomaticBackup(state, Timer(), worker, { it.run() }, { state.lock() })
         try {
             val secret = "secret".toCharArray(); val confirmation = secret.copyOf()
@@ -59,7 +53,7 @@ class DesktopAutomaticBackupTest {
     @Test fun fullVaultCopiesNeverSerializeOrReencryptAndKeepTheirOwnRetentionFamily() {
         val folder = Files.createTempDirectory("auto-copy-").toFile()
         val state = DesktopVaultState(SecretKeySpec(ByteArray(32) { 7 }, "AES"))
-        val worker = Queue(); val ui = Queue(); val timer = Timer()
+        val worker = ManualExecutor(); val ui = ManualExecutor(); val timer = Timer()
         var reads = 0
         val saved = byteArrayOf(4, 3, 2, 1)
         val backup = DesktopAutomaticBackup(state, timer, worker, ui::execute, {},
@@ -85,7 +79,7 @@ class DesktopAutomaticBackupTest {
     @Test fun fullCopyIsDetachedBeforeWorkerEntryAndEveryTransferredBufferIsCleared() {
         val folder = Files.createTempDirectory("auto-detached-copy-").toFile()
         val state = DesktopVaultState(SecretKeySpec(ByteArray(32), "AES"))
-        val worker = Queue(); val ui = Queue(); val transfers = arrayListOf<ByteArray>()
+        val worker = ManualExecutor(); val ui = ManualExecutor(); val transfers = arrayListOf<ByteArray>()
         var current = byteArrayOf(7, 6, 5)
         val backup = DesktopAutomaticBackup(state, Timer(), worker, ui::execute, {},
             snapshot = { error("Full copy serialized entries") },
@@ -105,7 +99,7 @@ class DesktopAutomaticBackupTest {
 
     @Test fun fullCopyInputsAreRevokedBeforeWorkersRunAndLegacyPreflightIsNotRemembered() {
         val folder = Files.createTempDirectory("auto-copy-cancel-").toFile()
-        val state = DesktopVaultState(SecretKeySpec(ByteArray(32), "AES")); val worker = Queue(); val timer = Timer()
+        val state = DesktopVaultState(SecretKeySpec(ByteArray(32), "AES")); val worker = ManualExecutor(); val timer = Timer()
         var reads = 0; var remembered = false; var legacy = true
         val backup = DesktopAutomaticBackup(state, timer, worker, { it.run() }, {}, rawSnapshot = {
             reads++; if (legacy) error("legacy") else byteArrayOf(1)
@@ -124,7 +118,7 @@ class DesktopAutomaticBackupTest {
     @Test fun sessionCredentialsAreConsumedAndSuccessRequiresDeliveryBeforeRescheduling() {
         val folder = Files.createTempDirectory("auto-backup-").toFile()
         val state = DesktopVaultState(SecretKeySpec(ByteArray(32), "AES"))
-        val worker = Queue(); val ui = Queue(); val timer = Timer()
+        val worker = ManualExecutor(); val ui = ManualExecutor(); val timer = Timer()
         var snapshots = 0
         val backup = DesktopAutomaticBackup(state, timer, worker, ui::execute, {},
             snapshot = { snapshots++; "detached-document" }, seal = { password, document ->
@@ -148,7 +142,7 @@ class DesktopAutomaticBackupTest {
     @Test fun cancelBeforeWorkerSuppressesWriteAndInvalidBoundsConsumePasswords() {
         val folder = Files.createTempDirectory("auto-cancel-").toFile()
         val state = DesktopVaultState(SecretKeySpec(ByteArray(32), "AES"))
-        val worker = Queue(); val timer = Timer()
+        val worker = ManualExecutor(); val timer = Timer()
         val backup = DesktopAutomaticBackup(state, timer, worker, { it.run() }, {}, snapshot = { "document" }, seal = { _, _ -> error("cancelled seal ran") })
         try {
             val invalid = "secret".toCharArray(); val confirm = invalid.copyOf()
@@ -176,7 +170,7 @@ class DesktopAutomaticBackupTest {
         for (cancelDuringEncryption in listOf(false, true)) {
             val folder = Files.createTempDirectory("auto-stale-").toFile()
             val state = DesktopVaultState(SecretKeySpec(ByteArray(32), "AES"))
-            val worker = Queue(); val ui = Queue(); val timer = Timer()
+            val worker = ManualExecutor(); val ui = ManualExecutor(); val timer = Timer()
             lateinit var backup: DesktopAutomaticBackup
             backup = DesktopAutomaticBackup(state, timer, worker, ui::execute, {}, snapshot = { "document" }, seal = { _, _ ->
                 if (cancelDuringEncryption) backup.disable()
@@ -195,7 +189,7 @@ class DesktopAutomaticBackupTest {
     @Test fun failedEncryptionDisablesInsteadOfRetryingOrPruning() {
         val folder = Files.createTempDirectory("auto-fail-").toFile()
         val state = DesktopVaultState(SecretKeySpec(ByteArray(32), "AES"))
-        val worker = Queue(); val ui = Queue(); val timer = Timer()
+        val worker = ManualExecutor(); val ui = ManualExecutor(); val timer = Timer()
         val backup = DesktopAutomaticBackup(state, timer, worker, ui::execute, {}, snapshot = { "document" }, seal = { _, _ -> error("failure") })
         try {
             assertTrue(backup.configure(folder, "secret".toCharArray(), "secret".toCharArray(), 1, 2))
@@ -209,7 +203,7 @@ class DesktopAutomaticBackupTest {
     @Test fun successfulChangesCoalesceAndCatchUpAfterInFlightBackupWithoutOverlapping() {
         val folder = Files.createTempDirectory("auto-change-").toFile()
         val state = DesktopVaultState(SecretKeySpec(ByteArray(32), "AES"))
-        val worker = Queue(); val ui = Queue(); val timer = Timer()
+        val worker = ManualExecutor(); val ui = ManualExecutor(); val timer = Timer()
         var document = "first"; val sealed = arrayListOf<String>()
         val backup = DesktopAutomaticBackup(state, timer, worker, ui::execute, {}, snapshot = { document },
             seal = { _, text -> sealed.add(text); byteArrayOf(1) })
@@ -237,7 +231,7 @@ class DesktopAutomaticBackupTest {
     @Test fun disablingRevokesQueuedPlaintextAndWipesItsPasswordBeforeWorkerRuns() {
         val folder = Files.createTempDirectory("auto-revoke-").toFile()
         val state = DesktopVaultState(SecretKeySpec(ByteArray(32), "AES"))
-        val worker = Queue(); val timer = Timer()
+        val worker = ManualExecutor(); val timer = Timer()
         val backup = DesktopAutomaticBackup(state, timer, worker, { it.run() }, {}, snapshot = { "queued synthetic plaintext" },
             seal = { _, _ -> error("revoked input reached encryption") })
         try {
@@ -250,7 +244,7 @@ class DesktopAutomaticBackupTest {
     @Test fun staleTimerCannotRunAfterReconfigurationAndLockedChangesDoNotSchedule() {
         val folder = Files.createTempDirectory("auto-epoch-").toFile()
         val state = DesktopVaultState(SecretKeySpec(ByteArray(32), "AES"))
-        val worker = Queue(); val ui = Queue(); val timer = Timer()
+        val worker = ManualExecutor(); val ui = ManualExecutor(); val timer = Timer()
         val backup = DesktopAutomaticBackup(state, timer, worker, ui::execute, {}, snapshot = { "document" }, seal = { _, _ -> byteArrayOf(1) })
         try {
             backup.configure(folder, "secret".toCharArray(), "secret".toCharArray(), 15, 3)
@@ -267,7 +261,7 @@ class DesktopAutomaticBackupTest {
         for (close in listOf(false, true)) {
             val folder = Files.createTempDirectory("auto-admission-").toFile()
             val state = DesktopVaultState(SecretKeySpec(ByteArray(32), "AES"))
-            val worker = Queue(); val timer = Timer()
+            val worker = ManualExecutor(); val timer = Timer()
             val backup = DesktopAutomaticBackup(state, timer, worker, { it.run() }, {}, snapshot = { error("stale snapshot") })
             try {
                 val password = "secret".toCharArray(); val confirmation = password.copyOf()
@@ -285,7 +279,7 @@ class DesktopAutomaticBackupTest {
         for (duringEncryption in listOf(false, true)) {
             val folder = Files.createTempDirectory("auto-rekey-").toFile()
             val state = DesktopVaultState(SecretKeySpec(ByteArray(32) { 1 }, "AES"))
-            val worker = Queue(); val ui = Queue(); val timer = Timer()
+            val worker = ManualExecutor(); val ui = ManualExecutor(); val timer = Timer()
             var seals = 0
             val backup = DesktopAutomaticBackup(state, timer, worker, ui::execute, {}, snapshot = { "sensitive" }, seal = { _, _ ->
                 seals++
@@ -305,7 +299,7 @@ class DesktopAutomaticBackupTest {
     @Test fun rekeyDuringConfigurationCannotEnableTheOldGeneration() {
         val folder = Files.createTempDirectory("auto-config-rekey-").toFile()
         val state = DesktopVaultState(SecretKeySpec(ByteArray(32), "AES"))
-        val worker = Queue()
+        val worker = ManualExecutor()
         val backup = DesktopAutomaticBackup(state, Timer(), worker, { it.run() }, {})
         try {
             assertFalse(backup.configure(folder, "secret".toCharArray(), "secret".toCharArray(), 1, 2) {

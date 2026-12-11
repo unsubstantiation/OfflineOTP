@@ -58,7 +58,11 @@ class AndroidTestSuiteStructureTest(unittest.TestCase):
                       "testEntry no longer pins the stored document string")
         self.assertIn('"period":30,"tags":["work"]', joined,
                       "testEntry no longer pins the field order at the tail of the document")
-        self.assertIn("94287082", text, "the RFC 6238 vector is gone from ApplicationTest")
+        # The RFC vectors live in :core's test fixtures, shared with the JVM suite; the on-device
+        # test must consume them rather than spell its own copy.
+        rfc = (ROOT / "core/src/testFixtures/kotlin/com/fairuniversal/offlineotp/Utilities/RfcTestVectors.kt").read_text(encoding="utf-8")
+        self.assertIn("94287082", rfc, "the RFC 6238 vector left the shared fixtures")
+        self.assertIn("RfcTestVectors.totpSha1", text, "the on-device test stopped using the shared vectors")
 
     def test_android_test_files_are_wired_instrumentation_classes(self):
         files = sorted(ANDROID_TEST_ROOT.rglob("*.kt"))

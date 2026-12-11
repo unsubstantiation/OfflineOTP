@@ -46,35 +46,19 @@ object ThunderbirdCsvCodec {
         "timeCreated", "timeLastUsed", "timePasswordChanged"
     )
 
-    fun parse(bytes: ByteArray): Result {
-        if (bytes.isEmpty() || bytes.size > MAX_FILE_BYTES) return Result.Failure(Error.TOO_LARGE)
-        val text = try { bytes.decodeToString(throwOnInvalidSequence = true) }
-        catch (_: Exception) { return Result.Failure(Error.INVALID_UTF8) }
-        return try {
-            val records = CsvSyntax.readRecords(text.removePrefix("\uFEFF"))
-            if (records.isEmpty()) throw Rejected(Error.INVALID_CSV)
-            val columns = records.first()
-            val normalized = columns.map { it.trim().lowercase() }
-            if (normalized.any { it.isEmpty() } || normalized.toSet().size != normalized.size)
-                throw Rejected(Error.INVALID_CSV)
-            val names = normalized.toSet()
-            // Thunderbird accepts either url (Firefox export) or hostname (raw logins.json-style)
-            val hasOrigin = "url" in names || "hostname" in names || "host" in names ||
-                "login_uri" in names || "origin" in names
-            val hasUser = "username" in names || "login_username" in names || "user" in names
-            val hasPass = "password" in names || "login_password" in names || "pass" in names
-            if (!hasOrigin || !hasUser || !hasPass) throw Rejected(Error.UNSUPPORTED_FORMAT)
-            if (records.size == 1) throw Rejected(Error.INVALID_CSV)
-            val rows = records.drop(1).map {
-                if (it.size != columns.size) throw Rejected(Error.INVALID_CSV)
-                Row(it.toList())
-            }
-            Result.Success(columns.toList(), rows)
-        } catch (invalid: Rejected) {
-            Result.Failure(invalid.error)
-        } catch (invalid: CsvSyntaxRejected) {
-            Result.Failure(Error.valueOf(invalid.error))
-        }
+    fun parse(bytes: ByteArray): Result = try {
+        val prepared = CsvPrelude.prepare(bytes, MAX_FILE_BYTES)
+        val names = prepared.names
+        // Thunderbird accepts either url (Firefox export) or hostname (raw logins.json-style)
+        val hasOrigin = "url" in names || "hostname" in names || "host" in names ||
+            "login_uri" in names || "origin" in names
+        val hasUser = "username" in names || "login_username" in names || "user" in names
+        val hasPass = "password" in names || "login_password" in names || "pass" in names
+        if (!hasOrigin || !hasUser || !hasPass) throw CsvPrelude.Rejected("UNSUPPORTED_FORMAT")
+        val rows = CsvPrelude.dataRows(prepared).map { Row(it) }
+        Result.Success(prepared.columns.toList(), rows)
+    } catch (invalid: CsvPrelude.Rejected) {
+        Result.Failure(Error.valueOf(invalid.error))
     }
 
     fun exportCsv(columns: List<String>, rows: List<List<String>>): ByteArray {
@@ -106,6 +90,4 @@ object ThunderbirdCsvCodec {
         require(bytes.size <= MAX_FILE_BYTES) { "Export too large" }
         return bytes
     }
-
-    private class Rejected(val error: Error) : RuntimeException()
 }

@@ -26,6 +26,7 @@ object AndroidLinScpExportStrings {
             encryptedWriteNote = res.getString(R.string.compose_linscp_encrypted_write_note),
             exportPasswordField = res.getString(R.string.compose_linscp_password_field),
             confirmPasswordField = res.getString(R.string.compose_linscp_confirm_field),
+            passwordBrokenCharacter = res.getString(R.string.intro_password_invalid_characters),
             working = res.getString(R.string.compose_linscp_working),
             exportAction = res.getString(R.string.compose_linscp_action),
             cancel = res.getString(R.string.button_cancel)

@@ -11,13 +11,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DesktopFileImportTest {
-    private class Queue : Executor {
-        val tasks = ArrayList<Runnable>()
-        override fun execute(command: Runnable) { tasks.add(command) }
-        fun run() { tasks.removeAt(0).run() }
-    }
     @Test fun expiredDeliveryDestroysDecodedEntriesAndDismissesBusyRequest() {
-        val state = DesktopVaultState(SecretKeySpec(ByteArray(32), "AES")); val worker = Queue(); val ui = Queue()
+        val state = DesktopVaultState(SecretKeySpec(ByteArray(32), "AES")); val worker = ManualExecutor(); val ui = ManualExecutor()
         val decoded = arrayListOf(ManualEntryInput(label = "alice", secret = "JBSWY3DPEHPK3PXP").build())
         val importer = DesktopFileImport<Unit>(state, worker, { ui.execute(it) }, {}, { error("unexpected commit") }, { _, _ -> decoded })
         try {
@@ -28,7 +23,7 @@ class DesktopFileImportTest {
         } finally { importer.close(); state.lock() }
     }
     @Test fun deliveryGuardReplacementPreservesNewWorkAndDestroysOldResult() {
-        val state = DesktopVaultState(SecretKeySpec(ByteArray(32), "AES")); val worker = Queue(); val ui = Queue()
+        val state = DesktopVaultState(SecretKeySpec(ByteArray(32), "AES")); val worker = ManualExecutor(); val ui = ManualExecutor()
         val batches = ArrayList<ArrayList<Entry>>()
         val importer = DesktopFileImport<Unit>(state, worker, { ui.execute(it) }, {}, { entries -> entries.forEach { it.destroy() }; 1 },
             { _, _ -> arrayListOf(ManualEntryInput(label = "alice", secret = "JBSWY3DPEHPK3PXP").build()).also { batches.add(it) } })
@@ -50,7 +45,7 @@ class DesktopFileImportTest {
         } finally { importer.close(); state.lock() }
     }
     @Test fun submissionGuardCannotOverwriteReentrantSubmission() {
-        val state = DesktopVaultState(SecretKeySpec(ByteArray(32), "AES")); val worker = Queue(); val ui = Queue()
+        val state = DesktopVaultState(SecretKeySpec(ByteArray(32), "AES")); val worker = ManualExecutor(); val ui = ManualExecutor()
         var decodes = 0
         val importer = DesktopFileImport<Unit>(state, worker, { ui.execute(it) }, {}, { 0 }, { _, _ -> decodes++; arrayListOf() })
         try {

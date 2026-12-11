@@ -60,7 +60,14 @@ class SharedUiFeedbackTest(unittest.TestCase):
         self.assertIn("onExportArchives = { openArchiveExportDialog() }", frame)
         self.assertIn("onImportUri = { openUriImportDialog() }", frame)
         self.assertIn(".guarded { VaultSession.isCurrent(generation)", frame)
-        self.assertEqual(2, main.count("storagePrompt?.dismiss()\n        storagePrompt = null"))
+        # The lock and destroy lifecycles share one teardown list now; the storage prompt rides it.
+        self.assertEqual(1, main.count("storagePrompt?.dismiss()\n        storagePrompt = null"))
+        teardown = main.split("private fun dismissTransientPrompts() {", 1)[1].split("override fun onVaultLocked", 1)[0]
+        self.assertIn("storagePrompt?.dismiss()\n        storagePrompt = null", teardown)
+        for lifecycle in ("override fun onVaultLocked() {", "override fun onDestroy() {"):
+            self.assertIn("dismissTransientPrompts()",
+                          main.split(lifecycle, 1)[1].split("\n    }", 1)[0],
+                          lifecycle + " no longer runs the shared teardown")
 
     def test_archive_tool_is_independent_of_csv_and_rechecks_reveal(self):
         main = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/MainActivity.kt").read_text()
@@ -248,7 +255,7 @@ class SharedUiFeedbackTest(unittest.TestCase):
         settings = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/SettingsActivity.kt").read_text()
         form = settings.split("private fun showSharedScreenPrivacy", 1)[1].split("private fun showSharedTapAction", 1)[0]
         for marker in ("MultiChoiceSelectionComposeView(", "allowEmpty = true", "indices.all { it in 0..2 }",
-                       "settingsConfirmationPrompt === host", "VaultSession.isCurrent(generation)",
+                       "isOwned()", "VaultSession.isCurrent(generation)",
                        "applyScreenPrivacy(this, ScreenPrivacySelection(", "applyScreenshotPolicyForForeground()"):
             self.assertIn(marker, form)
         shared = (FOUNDATION / "MultiChoiceSelectionDialog.kt").read_text()
@@ -465,7 +472,7 @@ class SharedUiFeedbackTest(unittest.TestCase):
                        "applyBackupPasswordSource(this, useLogin = true, removeLegacy = true)"):
             self.assertIn(marker, source)
         self.assertEqual(2, source.count("VaultSession.isCurrent(generation)"))
-        self.assertEqual(2, source.count("val owned = settingsConfirmationPrompt === host"))
+        self.assertEqual(2, source.count("val owned = isOwned()"))
         adapter = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/AndroidPreferencesPort.kt").read_text().split("fun Settings.applyBackupPasswordSource", 1)[1].split("fun Settings.applyVaultCopyBackupSource", 1)[0]
         self.assertIn("useLogin && hasLegacyBackupPassword(context) && !removeLegacy", adapter)
         self.assertIn("useLogin && removeLegacy", adapter)
@@ -480,7 +487,7 @@ class SharedUiFeedbackTest(unittest.TestCase):
         for marker in ("ConfirmedSecretPreferenceComposeView(", "ConfirmedPasswordTransformationHelper.setup",
                        "password.isSaveEnabled = false", "IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS",
                        "IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS", "VaultSession.isCurrent(generation)",
-                       "applySeparateBackupPassword(this, value)", "host.setOnDismissListener", "releaseInput()"):
+                       "applySeparateBackupPassword(this, value)", "showTrackedSettingsPrompt(onDismiss = {", "releaseInput()"):
             self.assertIn(marker, form)
         self.assertNotIn("getBackupPasswordEnc()", form)
         adapter = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/AndroidPreferencesPort.kt").read_text().split("fun Settings.applySeparateBackupPassword", 1)[1]
@@ -497,7 +504,7 @@ class SharedUiFeedbackTest(unittest.TestCase):
         settings = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/SettingsActivity.kt").read_text()
         form = settings.split("private fun showSharedKeyStoreReset", 1)[1].split("private fun showSharedSeparateBackupPassword", 1)[0]
         for marker in ("DeleteConfirmationComposeView(", "settings!!.getSpecialFeatures() != true",
-                       "settingsConfirmationPrompt === host", "VaultSession.isCurrent(generation)",
+                       "isOwned()", "VaultSession.isCurrent(generation)",
                        "settings!!.getEncryption() == encryption", "R.string.settings_dialog_msg_clear_keystore_password",
                        "R.string.settings_dialog_msg_clear_keystore_keystore", "clearKeyStore()"):
             self.assertIn(marker, form)
@@ -611,7 +618,7 @@ class SharedUiFeedbackTest(unittest.TestCase):
         self.assertIn("VaultSession.isCurrent(generation)", export)
         self.assertIn("pending.zero()", export)
         confirm = settings.split("private fun confirmPreferencesImport(", 1)[1].split("private fun previewPreferencesImport(", 1)[0]
-        self.assertLess(confirm.index("val owned = settingsConfirmationPrompt === dialogRef"), confirm.index("bytes.copyOf()"))
+        self.assertLess(confirm.index("if (isOwned()"), confirm.index("bytes.copyOf()"))
         self.assertIn("VaultSession.isCurrent(generation)", confirm)
         for marker in ("override fun onVaultLocked() {", "override fun onDestroy() {"):
             self.assertIn("clearPreferencesExport()", settings.split(marker, 1)[1].split("\n    }", 1)[0])
@@ -710,9 +717,11 @@ class SharedUiFeedbackTest(unittest.TestCase):
     def test_vault_export_results_use_original_generation_and_shared_feedback(self):
         main = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/MainActivity.kt").read_text()
         self.assertIn("if (!VaultSession.isCurrent(expectedGeneration)) return", main)
-        for prefix in ("email_export", "password_export", "thunderbird_export", "linscp_export", "password_export_csv"):
-            self.assertIn(f"showVaultFeedback(if (saved) R.string.{prefix}_success else R.string.{prefix}_failed, generation)", main)
+        for prefix in ("email_export", "thunderbird_export", "linscp_export", "password_export_csv"):
+            self.assertIn(f"completePendingExport(uri, bytes, generation, R.string.{prefix}_success, R.string.{prefix}_failed)", main)
             self.assertNotIn(f"Toast.makeText(this, if (saved) R.string.{prefix}_success", main)
+        self.assertIn("showVaultFeedback(if (saved) successToast else failureToast, generation)", main)
+        self.assertIn("showVaultFeedback(if (saved) R.string.password_export_success else R.string.password_export_failed, generation)", main)
 
     def test_import_completion_notices_and_email_retry_keep_original_session(self):
         main = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/MainActivity.kt").read_text()
@@ -773,7 +782,7 @@ class SharedUiFeedbackTest(unittest.TestCase):
         main = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/MainActivity.kt").read_text()
         for method, owner in (("chooseEmailExport", "emailExportSelectionDialog"), ("chooseThunderbirdExport", "thunderbirdExportSelectionDialog")):
             section = main.split(f"private fun {method}(", 1)[1].split("\n    private ", 1)[0]
-            self.assertIn(f"val owned = {owner} === host", section)
+            self.assertIn("val owned = isOwned()", section)
             self.assertIn("if (!owned) return@MultiChoiceSelectionComposeView", section)
             self.assertNotIn("Toast.makeText", section)
             self.assertIn(", selectionGeneration)", section)

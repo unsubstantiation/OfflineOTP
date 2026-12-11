@@ -22,14 +22,12 @@ import com.fairuniversal.offlineotp.Utilities.SshConnection
 import com.fairuniversal.offlineotp.Utilities.QrImageDecoder
 import com.fairuniversal.offlineotp.Utilities.TokenCalculator
 import com.fairuniversal.offlineotp.desktop.storage.DesktopStorage
-import java.io.ByteArrayOutputStream
 import java.io.File
 import java.nio.ByteBuffer
 import java.nio.file.Files
 import java.security.GeneralSecurityException
 import java.security.MessageDigest
 import java.util.ArrayList
-import java.util.Base64
 import javax.crypto.spec.IvParameterSpec
 import javax.crypto.spec.SecretKeySpec
 
@@ -71,7 +69,8 @@ class EntryEditorAndBackupTest {
         val other = VaultController(DesktopStorage.open(Files.createTempDirectory("privacy-backup-").toFile()))
         val otherState = DesktopVaultState((other.createVault(password) as VaultController.Session.Loaded).key)
         assertEquals(3, BackupCoordinator(other, otherState).restoreEncrypted(password, backup))
-        assertEquals(listOf(false, true, true), otherState.entries().map { it.areDetailsVisible() })
+        // A restore adopts its entries visible, including ones the backup persisted concealed.
+        assertEquals(listOf(true, true, true), otherState.entries().map { it.areDetailsVisible() })
         assertTrue(BlockedVaultDirectory.block(dir))
         try {
             assertFalse(editor.setDetailsVisible(otp, true))
@@ -99,7 +98,8 @@ class EntryEditorAndBackupTest {
         val reopened = VaultController(DesktopStorage.open(dir)).openVault(password) as VaultController.Session.Loaded
         assertEquals("secret", reopened.entries[0].getPasswordFields().value("password"))
         assertTrue(csv.contentEquals(reopened.entries[1].exportPasswordArchive()))
-        assertEquals(EntryEditor.TokenCopyResult.Unavailable, editor.copyPassword(state.entries()[0]))
+        // An import arrives adopted visible, so the password is copyable without a Reveal press.
+        assertEquals("secret", (editor.copyPassword(state.entries()[0]) as EntryEditor.TokenCopyResult.Copied).token)
         assertTrue(editor.setDetailsVisible(state.entries()[0], true))
         assertEquals("secret", (editor.copyPassword(state.entries()[0]) as EntryEditor.TokenCopyResult.Copied).token)
         val vaultFile = File(dir, Constants.FILENAME_DATABASE)
@@ -531,8 +531,8 @@ class EntryEditorAndBackupTest {
     @Test
     fun multiPartMigrationIsBufferedAndOnlyCommittedWhenComplete() {
         val (_, controller, state) = harness()
-        val partZero = migrationUri(0, "first")
-        val partOne = migrationUri(1, "second")
+        val partZero = MigrationFixture.migrationUri(0, "first")
+        val partOne = MigrationFixture.migrationUri(1, "second")
         val stray = "otpauth://totp/Example:stray?secret=JBSWY3DPEHPK3PXP&issuer=Example"
         val decoder = ScriptedQrDecoder(listOf(partZero, stray, partOne))
         val coordinator = BackupCoordinator(controller, state,
@@ -559,7 +559,7 @@ class EntryEditorAndBackupTest {
     @Test
     fun duplicateMigrationPartIsRejectedAndCancellationCommitsNothing() {
         val (_, controller, state) = harness()
-        val decoder = ScriptedQrDecoder(listOf(migrationUri(0, "first"), migrationUri(0, "again")))
+        val decoder = ScriptedQrDecoder(listOf(MigrationFixture.migrationUri(0, "first"), MigrationFixture.migrationUri(0, "again")))
         val coordinator = BackupCoordinator(controller, state,
             qrDecoder = decoder)
 
@@ -757,34 +757,6 @@ class EntryEditorAndBackupTest {
         } finally { dir.deleteRecursively() }
     }
 
-    private fun migrationUri(partIndex: Int, label: String): String {
-        val secret = byteArrayOf(0x48, 0x65, 0x6c, 0x6c, 0x6f, 0x21, partIndex.toByte(), 1, 2, 3)
-        val account = fieldBytes(1, secret) +
-            fieldBytes(2, label.toByteArray()) +
-            fieldBytes(3, "Example".toByteArray()) +
-            // Wire enums: algorithm 0 = SHA1, digits 1 = six digits, type 2 = TOTP.
-            fieldVarint(4, 0) + fieldVarint(5, 1) + fieldVarint(6, 2)
-        val payload = fieldBytes(1, account) +
-            fieldVarint(2, 2) + fieldVarint(3, 2) + fieldVarint(4, partIndex.toLong()) + fieldVarint(5, 77)
-        return "otpauth-migration://offline?data=" + Base64.getEncoder().encodeToString(payload)
-    }
-
-    private fun fieldBytes(field: Int, bytes: ByteArray): ByteArray =
-        varint((field * 8 + 2).toLong()) + varint(bytes.size.toLong()) + bytes
-
-    private fun fieldVarint(field: Int, value: Long): ByteArray =
-        varint((field * 8).toLong()) + varint(value)
-
-    private fun varint(input: Long): ByteArray {
-        var value = input
-        val out = ByteArrayOutputStream()
-        do {
-            val next = (value and 0x7f).toInt()
-            value = value ushr 7
-            out.write(if (value == 0L) next else next or 0x80)
-        } while (value != 0L)
-        return out.toByteArray()
-    }
     @Test
     fun addingAndImportingStopAtTheSameEntryCeilingAsAndroid() {
         val (dir, controller, state) = harness()

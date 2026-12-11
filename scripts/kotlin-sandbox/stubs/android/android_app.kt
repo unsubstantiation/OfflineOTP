@@ -267,6 +267,8 @@ open class Activity : Context() {
     }
 
     open fun <T : View> findViewById(id: Int): T? = null
+    /** `Window.Callback` member: the platform consults the obscured-window flags before views see the event. */
+    open fun dispatchTouchEvent(event: android.view.MotionEvent): Boolean = false
     /** The base-context hook supplied by Android before activity creation. */
     open fun attachBaseContext(newBase: Context) {}
 

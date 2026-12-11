@@ -79,13 +79,13 @@ class DesktopThunderbirdAndActionsTest {
             assertTrue(exporter.open { true })
             val expReq = exporter.pending!!
             assertEquals(2, expReq.candidates.size)
-            assertEquals(DesktopThunderbirdExport.Status.SELECT, expReq.status)
+            assertEquals(PlaintextExportStatus.SELECT, expReq.status)
 
             val target = File(dir, "exported.csv")
             assertTrue(exporter.choose(expReq, setOf(0), target) { true })
-            assertEquals(DesktopThunderbirdExport.Status.CONFIRM, expReq.status)
+            assertEquals(PlaintextExportStatus.CONFIRM, expReq.status)
             assertTrue(exporter.confirm(expReq) { true })
-            assertEquals(DesktopThunderbirdExport.Status.SAVED, expReq.status)
+            assertEquals(PlaintextExportStatus.SAVED, expReq.status)
             val exportedText = String(writtenBytes!!, StandardCharsets.UTF_8)
             assertTrue(exportedText.contains("alice@example.org"))
             assertFalse(exportedText.contains("bob@example.org"))
