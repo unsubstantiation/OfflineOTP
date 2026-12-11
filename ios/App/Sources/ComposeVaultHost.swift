@@ -936,7 +936,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         switch key {
         case "appearance":
             return preferenceSurfaces.appearance(current: draft["theme"] ?? store.theme,
-                blackInAuto: (draft["blackInAuto"] ?? (store.themeBlackAuto ? "true" : "false")) == "true")
+                blackAuto: (draft["blackInAuto"] ?? (store.themeBlackAuto ? "true" : "false")) == "true")
         case "cardLayout":
             return preferenceSurfaces.cardDisplay(current: [
                 "layout": store.cardLayout, "labelDisplay": store.labelDisplay,

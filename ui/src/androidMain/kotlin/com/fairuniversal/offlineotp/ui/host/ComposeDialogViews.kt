@@ -1316,7 +1316,7 @@ class VaultPageComposeView(
     context: android.content.Context,
     private val body: com.fairuniversal.offlineotp.ui.portable.VaultPageBody,
     private val onSelectTool: (String) -> Unit
-) : AbstractComposeView(context) {
+) : AbstractComposeView(context), NoticePage {
     var onBack: (() -> Unit)? = null
     fun navigateBack() { if (!closed && !busy) onBack?.invoke() }
     private var locale by mutableStateOf<String?>(null)
@@ -1332,12 +1332,12 @@ class VaultPageComposeView(
         isSaveEnabled = false
     }
 
-    fun showNotice(message: String): Long {
+    override fun showNotice(message: String): Long {
         if (!closed) { noticeRevision++; notice = message }
         return noticeRevision
     }
 
-    fun dismissNotice(revision: Long) {
+    override fun dismissNotice(revision: Long) {
         if (!closed && revision == noticeRevision) { notice = ""; noticeRevision++ }
     }
 
@@ -1649,16 +1649,16 @@ class AboutScreenComposeView(
     private val onClose: () -> Unit,
     private val strings: AboutStrings,
     private val navigation: SharedNavigationStrings
-) : AbstractComposeView(activity) {
+) : AbstractComposeView(activity), NoticePage {
     private var closed = false
     private var notice by mutableStateOf("")
     private var revision by mutableStateOf(0L)
-    fun showNotice(message: String): Long {
+    override fun showNotice(message: String): Long {
         if (!closed) { revision++; notice = message }
         return revision
     }
-    fun dismissNotice(expected: Long) {
-        if (!closed && expected == revision) notice = ""
+    override fun dismissNotice(revision: Long) {
+        if (!closed && revision == this.revision) notice = ""
     }
     fun close() { closed = true; notice = ""; revision++ }
 

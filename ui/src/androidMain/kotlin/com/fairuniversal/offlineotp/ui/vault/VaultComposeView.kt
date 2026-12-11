@@ -1,5 +1,6 @@
 package com.fairuniversal.offlineotp.ui.vault
 
+import com.fairuniversal.offlineotp.ui.host.NoticePage
 import android.content.Context
 import android.graphics.Bitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -49,7 +50,7 @@ class VaultComposeView(
     private val emailAccountStrings: SharedEmailAccountStrings = SharedEmailAccountStrings(),
     /** Wording for the shared artwork picker every entry form embeds; the same rule again. */
     private val pickerStrings: SharedThumbnailPickerStrings = SharedThumbnailPickerStrings()
-) : AbstractComposeView(context) {
+) : AbstractComposeView(context), NoticePage {
 
     private val artwork: VaultArtwork? = artworkLoader?.let { loader ->
         VaultArtwork { name -> loader(name)?.asImageBitmap() }
@@ -57,11 +58,11 @@ class VaultComposeView(
 
     private var notice by mutableStateOf("")
     private var noticeRevision by mutableStateOf(0L)
-    fun showNotice(message: String): Long {
+    override fun showNotice(message: String): Long {
         if (!ended) { noticeRevision++; notice = message }
         return noticeRevision
     }
-    fun dismissNotice(revision: Long) {
+    override fun dismissNotice(revision: Long) {
         if (!ended && noticeRevision == revision) notice = ""
     }
 

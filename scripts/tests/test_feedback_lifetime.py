@@ -36,12 +36,17 @@ class FeedbackLifetimeTest(unittest.TestCase):
         self.assertIn("get() = DURATION_MS / 1_000.0", shared)
 
     def test_every_android_host_reads_the_constant(self):
+        helper = read(ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/TimedNotice.kt")
+        self.assertIn("handler.postDelayed(expiry, SharedFeedback.DURATION_MS)", helper,
+                      "the shared notice timer no longer schedules from the shared lifetime")
+        self.assertIsNone(re.search(r"postDelayed\(expiry, \d", helper),
+                          "the shared notice timer types a notice lifetime again")
         for host in ANDROID_HOSTS:
             text = read(ANDROID / host)
-            self.assertIn("feedbackHandler.postDelayed(expiry, SharedFeedback.DURATION_MS)", text,
-                          f"{host} no longer schedules its notice from the shared lifetime")
-            self.assertIsNone(re.search(r"postDelayed\(expiry, \d", text),
-                              f"{host} types a notice lifetime again")
+            self.assertIn("TimedNotice()", text,
+                          f"{host} no longer uses the shared notice timer")
+            self.assertIsNone(re.search(r"postDelayed\(expiry", text),
+                              f"{host} grew its own notice timer again")
 
     def test_the_iphone_schedules_from_the_constant(self):
         swift = read(SWIFT_HOST)

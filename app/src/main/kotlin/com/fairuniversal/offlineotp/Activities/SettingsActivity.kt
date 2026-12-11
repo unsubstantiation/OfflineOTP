@@ -21,7 +21,7 @@ import com.fairuniversal.offlineotp.Utilities.BackupHelper
 import com.fairuniversal.offlineotp.Utilities.Constants
 import com.fairuniversal.offlineotp.Utilities.Constants.AuthMethod
 import com.fairuniversal.offlineotp.ui.vault.HardwarePageAction
-import com.fairuniversal.offlineotp.ui.vault.SharedFeedback
+import com.fairuniversal.offlineotp.ui.host.TimedNotice
 import com.fairuniversal.offlineotp.Utilities.Constants.EncryptionType
 import com.fairuniversal.offlineotp.Utilities.DatabaseHelper
 import com.fairuniversal.offlineotp.Utilities.EncryptionHelper
@@ -187,24 +187,18 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
         }
     }
 
-    private val feedbackHandler = android.os.Handler(android.os.Looper.getMainLooper())
-    private var feedbackExpiry: Runnable? = null
+    private val feedbackTimer = TimedNotice()
 
     private fun showSettingsFeedback(message: Int) = showSettingsFeedback(getString(message))
 
     private fun showSettingsFeedback(message: String) {
         if (!overviewSessionReady()) return
         val page = settingsOverview ?: return
-        feedbackExpiry?.let { feedbackHandler.removeCallbacks(it) }
-        val revision = page.showNotice(message)
-        val expiry = Runnable { page.dismissNotice(revision) }
-        feedbackExpiry = expiry
-        feedbackHandler.postDelayed(expiry, SharedFeedback.DURATION_MS)
+        feedbackTimer.show(page, message)
     }
 
     private fun clearSettingsFeedback() {
-        feedbackExpiry?.let { feedbackHandler.removeCallbacks(it) }
-        feedbackExpiry = null
+        feedbackTimer.clear()
     }
 
     // Only non-secret result metadata crosses the import-triggered recreation.

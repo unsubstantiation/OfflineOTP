@@ -82,11 +82,12 @@ class SharedInterchangeWorkflowTest(unittest.TestCase):
             'ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultSessionState.kt'))
 
     def test_linscp_and_email_share_shape_material_and_ini_validation_above_native_crypto(self):
-        lin = read(CORE + 'LinScpCredentials.kt')
-        self.assertIn('CredentialDocumentCodec().linScp(text, false)', lin)
-        self.assertIn('CredentialDocumentCodec().linScp(jsonText, true)', lin)
-        self.assertIn('LinScpSessionCodec().parse(iniText)', lin)
-        self.assertNotIn('for (rawLine in iniText.lineSequence())', lin)
+        vault = read(CORE + 'LinScpVault.kt')
+        ini = read(CORE + 'LinScpIni.kt')
+        self.assertIn('CredentialDocumentCodec().linScp(text, false)', vault)
+        self.assertIn('CredentialDocumentCodec().linScp(jsonText, true)', ini)
+        self.assertIn('LinScpSessionCodec().parse(iniText)', ini)
+        self.assertNotIn('for (rawLine in iniText.lineSequence())', ini)
         self.assertIn('CredentialMaterialCodec().emailValid(bytes)', read(CORE + 'EmailMaterial.kt'))
         self.assertFalse((ROOT / KIT / 'LinScpVault.swift').exists())
         shared = read(DOMAIN + 'LinScpInterchangeCodec.kt')

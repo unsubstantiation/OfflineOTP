@@ -53,6 +53,8 @@ class CrossAppFeatureParityTest(unittest.TestCase):
         self.assertTrue((CORE / "Utilities/EmailMaterial.kt").is_file())
         self.assertTrue((CORE / "Utilities/ThunderbirdImport.kt").is_file())
         self.assertTrue((CORE / "Utilities/LinScpCredentials.kt").is_file())
+        for shard in ("LinScpVault.kt", "LinScpIni.kt", "LinScpRows.kt", "LinScp1Codec.kt", "LinScpText.kt"):
+            self.assertTrue((CORE / f"Utilities/{shard}").is_file())
 
         # OfflineOTPKit (iOS)
         self.assertFalse((IOS_KIT / "SshMaterial.swift").exists())

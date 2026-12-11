@@ -39,8 +39,7 @@ fun SharedEmailPasswordDialog(
         onDismiss = { dismiss() },
         confirmLabel = if (busy) strings.saving else strings.save,
         onConfirm = {
-            val submitted = input
-            input = input.withoutSecrets(); onSubmit(submitted)
+            secretFormSubmit(input, PortableEmailPasswordDraft::withoutSecrets, { input = it }, onSubmit)
         },
         confirmEnabled = !busy,
         dismissLabel = strings.cancel,

@@ -49,9 +49,7 @@ fun SharedEmailEditDialog(
         onDismiss = { dismiss() },
         confirmLabel = if (busy) strings.saving else strings.save,
         onConfirm = {
-            val submitted = input
-            input = input.withoutSecrets()
-            onSubmit(submitted)
+            secretFormSubmit(input, PortableEmailEditDraft::withoutSecrets, { input = it }, onSubmit)
         },
         confirmEnabled = !busy && !pickingThumbnail,
         dismissLabel = strings.cancel,
@@ -122,19 +120,20 @@ fun SharedEmailEditDialog(
             }
         }
     )
-    if (pickingThumbnail && artworkPicker == null && thumbnailNames.isNotEmpty()) {
-        SharedThumbnailPickerDialog(
-            selected = input.thumbnail,
-            catalogNames = thumbnailNames,
-            unchangedLabel = strings.keepCurrentArtwork,
-            artwork = artwork,
-            onSelect = { chosen ->
-                if (!busy) input = input.copy(thumbnail = chosen.ifEmpty { initial.thumbnail })
-                pickingThumbnail = false
-            },
-            onDismiss = { pickingThumbnail = false }
-        )
-    }
+    SharedArtworkThumbnailPicker(
+        visible = pickingThumbnail && artworkPicker == null && thumbnailNames.isNotEmpty(),
+        selected = input.thumbnail,
+        catalogNames = thumbnailNames,
+        unchangedLabel = strings.keepCurrentArtwork,
+        artwork = artwork,
+        initial = initial.thumbnail,
+        keepOnBlank = true,
+        onSelect = { thumbnail ->
+            if (!busy) input = input.copy(thumbnail = thumbnail)
+            pickingThumbnail = false
+        },
+        onDismiss = { pickingThumbnail = false }
+    )
 }
 
 @Composable

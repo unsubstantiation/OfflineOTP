@@ -317,17 +317,18 @@ fun SharedPasswordEntryDialog(
             }
         }
     )
-    if (pickingThumbnail && artworkPicker == null && thumbnailNames.isNotEmpty()) {
-        SharedThumbnailPickerDialog(
-            selected = input.thumbnail,
-            catalogNames = thumbnailNames,
-            unchangedLabel = if (editing) strings.keepCurrentArtwork else strings.automaticFromIssuer,
-            artwork = artwork,
-            onSelect = { chosen ->
-                input = input.copy(thumbnail = if (editing) chosen.ifEmpty { initial.thumbnail } else chosen)
-                pickingThumbnail = false
-            },
-            onDismiss = { pickingThumbnail = false }
-        )
-    }
+    SharedArtworkThumbnailPicker(
+        visible = pickingThumbnail && artworkPicker == null && thumbnailNames.isNotEmpty(),
+        selected = input.thumbnail,
+        catalogNames = thumbnailNames,
+        unchangedLabel = if (editing) strings.keepCurrentArtwork else strings.automaticFromIssuer,
+        artwork = artwork,
+        initial = initial.thumbnail,
+        keepOnBlank = editing,
+        onSelect = { thumbnail ->
+            input = input.copy(thumbnail = thumbnail)
+            pickingThumbnail = false
+        },
+        onDismiss = { pickingThumbnail = false }
+    )
 }

@@ -8,6 +8,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[2]
 UI = ROOT / "ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault"
 FOUNDATION = ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault"
+HOST = ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host"
 
 
 class SharedUiFeedbackTest(unittest.TestCase):
@@ -599,8 +600,7 @@ class SharedUiFeedbackTest(unittest.TestCase):
         settings = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/SettingsActivity.kt").read_text()
         self.assertNotIn("Toast.makeText(this, R.string.settings_save_failed", settings)
         self.assertNotIn("Snackbar.make(snackbarAnchor(), R.string.settings_toast_encryption_", settings)
-        self.assertIn("val revision = page.showNotice(message)", settings)
-        self.assertIn("Runnable { page.dismissNotice(revision) }", settings)
+        self.assertIn("feedbackTimer.show(page, message)", settings)
         for marker in ("override fun onVaultLocked() {", "override fun onDestroy() {"):
             self.assertIn("clearSettingsFeedback()", settings.split(marker, 1)[1].split("\n    }", 1)[0])
         common = (FOUNDATION / "SharedVaultScreen.kt").read_text()
@@ -679,7 +679,7 @@ class SharedUiFeedbackTest(unittest.TestCase):
         self.assertNotIn("Toast.makeText(this, R.string.backup_toast_no_location", backup)
         helper = backup.split("private fun showBackupFeedback(", 1)[1].split("private fun notifyBackupState(", 1)[0]
         self.assertIn("if (!canOperate()) return", helper)
-        self.assertIn("Runnable { page.dismissNotice(revision) }", helper)
+        self.assertIn("feedbackTimer.show(page, message)", helper)
         for marker in ("override fun onVaultLocked() {", "override fun onDestroy() {"):
             self.assertIn("clearBackupFeedback()", backup.split(marker, 1)[1].split("\n    }", 1)[0])
 
@@ -695,7 +695,7 @@ class SharedUiFeedbackTest(unittest.TestCase):
         helper = main.split("private fun showVaultFeedback(", 1)[1].split("override fun onVaultLocked", 1)[0]
         self.assertIn("adapter?.encryptionKey !== key", helper)
         self.assertIn("VaultSession.isCurrent(composeVaultGeneration)", helper)
-        self.assertIn("page.dismissNotice(revision)", helper)
+        self.assertIn("feedbackTimer.show(page, message)", helper)
         bridge = (ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultComposeView.kt").read_text()
         self.assertIn("SharedFeedbackPage(notice", bridge)
         self.assertIn('notice = ""', bridge.split("fun clear()", 1)[1])
@@ -798,10 +798,28 @@ class SharedUiFeedbackTest(unittest.TestCase):
         self.assertIn("showVaultFeedback(R.string.password_export_csv_failed, generation)", main)
         self.assertIn("Toast.makeText(getBaseContext(), R.string.toast_auth_failed_fatal", main)
 
+    def test_android_hosts_share_one_timed_notice_helper(self):
+        helper = (HOST / "TimedNotice.kt").read_text()
+        self.assertIn("interface NoticePage {", helper)
+        self.assertIn("fun showNotice(message: String): Long", helper)
+        self.assertIn("fun dismissNotice(revision: Long)", helper)
+        self.assertIn("class TimedNotice(private val handler: Handler = Handler(Looper.getMainLooper())) {", helper)
+        self.assertIn("pending?.let(handler::removeCallbacks)", helper)
+        self.assertIn("val revision = page.showNotice(message)", helper)
+        self.assertIn("Runnable { page.dismissNotice(revision) }", helper)
+        self.assertIn("handler.postDelayed(expiry, SharedFeedback.DURATION_MS)", helper)
+        for page in ("ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultComposeView.kt",):
+            self.assertIn("NoticePage", (ROOT / page).read_text())
+        dialogs = (ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt").read_text()
+        self.assertEqual(dialogs.count(", NoticePage {"), 2)
+        about = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/AboutPageHost.kt").read_text()
+        self.assertNotIn("Handler(Looper.getMainLooper()", about)
+        self.assertIn("clearFeedback()", about.split("fun close() {", 1)[1].split("private fun clearFeedback", 1)[0])
+
     def test_about_feedback_uses_shared_page_and_cleans_up(self):
         about = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/AboutPageHost.kt").read_text()
         self.assertNotIn("Toast.makeText", about)
-        self.assertIn("Runnable { host.dismissNotice(revision) }", about)
+        self.assertIn("feedbackTimer.show(host, message)", about)
         # The page leaves with the frame now: close() is the destruction path the activity had.
         destruction = about.split("fun close() {", 1)[1].split("private fun clearFeedback", 1)[0]
         self.assertIn("clearFeedback()", destruction)
