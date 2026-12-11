@@ -11,6 +11,9 @@ CI. Each one has a real aapt2 message behind it:
 
 * `'` outside a style context must be escaped as `\\'` — "Apostrophe not preceded by \\".
   It is *only* an error in a string with no formatting, but the rule is cheap to keep everywhere.
+  `&apos;` is *not* a valid escape: the XML reader decodes it to a raw apostrophe before aapt2's
+  string parser sees it, which is why `don&apos;t` failed the same gate while this guard was green.
+  XML entities that decode to an apostrophe are checked the same way.
 * a `"` inside a value is *not* markup — it is text, and 117 locales use it that way; only an
   unescaped `'` is an error.
 * a value starting with `@` or `?` is a reference, not text — point it at something or escape it.
@@ -21,6 +24,7 @@ CI. Each one has a real aapt2 message behind it:
 
 import re
 import unittest
+import html
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -65,7 +69,9 @@ class ValuesCatalogueTest(unittest.TestCase):
     def test_no_apostrophe_is_left_unescaped(self):
         for directory in value_directories():
             for path, _kind, name, body in values(directory):
-                unescaped = re.search(r"(?<!\\)'", body)
+                # XML entities (&apos;, &#39;, &#x27;, …) decode to a raw apostrophe before
+                # aapt2's string parser sees it, so scan the decoded body as well.
+                unescaped = re.search(r"(?<!\\)'", body) or re.search(r"(?<!\\)'", html.unescape(body))
                 with self.subTest(path="%s/%s:%s" % (directory.name, path.name, name)):
                     self.assertIsNone(
                         unescaped,
