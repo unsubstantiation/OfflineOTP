@@ -18,7 +18,8 @@ class ComposeDesktopValidationTest(unittest.TestCase):
             if 'uses' in step:
                 self.assertRegex(step['uses'], r'@[0-9a-f]{40}$')
         for task in (':core:test', ':ui-model:desktopTest', ':ui-contract:desktopTest',
-                     ':ui-foundation:desktopTest', ':desktop:test', ':desktop-compose:test',
+                     ':ui-foundation:desktopTest', ':shared-domain:desktopTest', ':desktop:test',
+                     ':desktop-compose:test',
                      ':desktop-compose:installDist'):
             self.assertIn(task, text)
         self.assertIn('set -euo pipefail', text)

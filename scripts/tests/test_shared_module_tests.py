@@ -41,7 +41,6 @@ FORBIDDEN_IMPORTS = {
 CI_WORKFLOWS = (
     ".github/workflows/compose-desktop-validation.yml",
     ".github/workflows/ios.yml",
-    ".github/workflows/kotlin-native-ios-validation.yml",
 )
 
 
@@ -100,15 +99,12 @@ class SharedModuleTestSourceSetTest(unittest.TestCase):
             for task in (":ui-contract:desktopTest", ":ui-foundation:desktopTest"):
                 self.assertIn(task, workflow, "%s does not run %s" % (name, task))
 
-    def test_the_desktop_gate_and_the_phone_gate_both_carry_them(self):
-        # The phone gate is the Kotlin/Native workflow, which runs these tasks for every pull request
-        # that touches their modules. The dispatched iOS build used to run them too — two runners for
-        # one answer, and the iOS one is the hard one to get.
-        for name in (".github/workflows/compose-desktop-validation.yml",
-                     ".github/workflows/kotlin-native-ios-validation.yml"):
-            workflow = (ROOT / name).read_text()
-            self.assertIn(":ui-contract:desktopTest", workflow, name)
-            self.assertIn(":ui-foundation:desktopTest", workflow, name)
+    def test_the_desktop_gate_carries_them(self):
+        # The Kotlin/Native iOS validation lane was deleted: its green runs said nothing about iOS
+        # build health while spending a macOS runner. The desktop gate keeps the JVM coverage.
+        workflow = (ROOT / ".github/workflows/compose-desktop-validation.yml").read_text()
+        self.assertIn(":ui-contract:desktopTest", workflow)
+        self.assertIn(":ui-foundation:desktopTest", workflow)
 
 
 if __name__ == "__main__":

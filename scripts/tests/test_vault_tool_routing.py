@@ -7,8 +7,10 @@ fixture that lists the callbacks by hand, and it compares `VaultTool.available(a
 
 When `HIDE_ISSUER` became a desktop tools row (`VaultSurfaceCatalogue.kt`, "It is a row of its own
 now"), the enum grew and the fixture did not. The test went red — and nobody saw it, because that test
-set only runs in the `Kotlin Native iOS validation` workflow on a macOS runner. It is the reason that
-workflow is red, and it went red for a fixture that had gone stale, not for a product fault.
+set only ran in the `Kotlin Native iOS validation` workflow (since deleted, 2026-11-20), which is
+why nobody saw it go red for a stale fixture, not a product fault. The same desktop test set now
+runs in the dispatch-only `compose-desktop-validation.yml` and on the developer host, not in any
+pull-request gate.
 
 A fixture that enumerates thirty callbacks by hand is a fixture that goes stale silently. These checks
 compute the same three answers from the sources — the enum's order, the enum-to-callback map, the

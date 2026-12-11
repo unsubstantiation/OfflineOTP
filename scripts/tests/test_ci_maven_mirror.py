@@ -20,7 +20,7 @@ class CiMavenMirrorTest(unittest.TestCase):
         self.assertGreaterEqual(len(commands), 11)
         self.assertEqual({name for name, _ in commands}, {
             'android.yml', 'compose-desktop-validation.yml', 'debian.yml', 'ios.yml',
-            'kotlin-native-ios-validation.yml', 'macos.yml', 'windows.yml'})
+            'macos.yml', 'windows.yml'})
 
     def test_routing_is_early_https_only_and_limited_to_central(self):
         script = INIT.read_text()

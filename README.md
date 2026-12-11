@@ -134,7 +134,7 @@ Generate the dependency inventory with `./gradlew writeDependencyInventory`.
 
 GitHub Actions builds platform artifacts, not releases. Android/Windows/Debian have
 push and manual triggers; macOS, iOS and the separate desktop validation workflow are
-manual, and the Kotlin/Native iOS validation workflow also runs on pull requests.
+manual; the Kotlin/Native iOS validation workflow was deleted on 2026-11-20.
 Android signed release APKs require configured signing and the permitted branch;
 missing credentials do not produce a replacement debug release. The manual Android
 device gate runs 59 selected test cases across the F-Droid (API 28) and Play (API 36)

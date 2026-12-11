@@ -523,6 +523,16 @@ The existing app packaging workflow is separate and is not a dependency of this
 gate. Four workflow wiring/shell-syntax tests and shared boundary checks passed
 locally; this is not evidence that the new remote Kotlin/Native run has passed.
 
+Update (2026-11-20): this gate was deleted. Its green runs proved the shared Kotlin
+compiled and its JVM tests passed; they said nothing about the iOS build, which kept
+failing, and the lane consumed macOS runners from a constrained allocation. The four
+`desktopTest` tasks (the one task no other workflow ran was `:shared-domain:desktopTest`)
+now run in `compose-desktop-validation.yml`, which is dispatch-only (ubuntu-24.04,
+windows-2022 and macos-15 — the macOS leg still spends a macos-15 runner, but no pull request
+waits on it); the XCFramework Release link and `:shared-domain:iosSimulatorArm64Test` are also
+run by `ios.yml` and remain there. The `compileIosMainKotlinMetadata` tasks were not
+carried over. See the dated entry at the end of this document.
+
 ### Common controller: live form-change routing
 
 `PortableVaultController` now owns dialog navigation and the live form-edit routing
@@ -1804,10 +1814,11 @@ To obtain the missing evidence using a GitHub account permitted to run Actions:
 1. Actions -> Android build -> Run workflow -> branch `arena/dc5c2b81-offlineotp`
    -> enable `backup-only`. Require both matrix jobs and all five tests per job to pass;
    inspect uploaded backup-validation reports, not merely successful APK compilation.
-2. Actions -> Kotlin Native iOS validation -> Run workflow -> the same branch.
-   This builds/tests Kotlin frameworks and simulator tests, not the Swift app. Require
-   the Apple coordination tests to execute and pass; Cocoa 512 is not waived or fixed
-   by a passing Android or Linux result.
+2. The Kotlin/Native iOS validation workflow was deleted on 2026-11-20, so this step no
+   longer has a lane. The closest current evidence is the dispatched `ios.yml` build
+   (Kotlin frameworks and the Swift app); it does not recreate the deleted lane's
+   simulator coordination tests. Cocoa 512 is not waived or fixed by a passing
+   Android or Linux result, and ios.yml is not a waiver either.
 3. Diagnose and fix any SDK/manifest/native/provider failures these runs expose before
    declaring automatic backups complete. External/cloud-provider retention still needs
    provider-specific evidence beyond the disposable local Android test provider.
@@ -7261,3 +7272,35 @@ no desktop window and no device, so the pages were read, not seen; the contract'
 Still different on the desktop page, and deliberately: no biometric row (no biometrics), and no
 `hideIssuer`, `info` or `about` row — those are not separately dispatchable there (`hideIssuer` lives in
 its card-layout dialog, About is reached from the tools list). Turning them into rows is feature work.
+
+## The `Kotlin Native iOS validation` lane is deleted (2026-11-20)
+
+`.github/workflows/kotlin-native-ios-validation.yml` ran on every pull request whose diff touched
+`shared-domain`, `ui-contract`, `ui-foundation`, `ui-model`, the Gradle files or its own path —
+usually onto a macOS-26 runner that never started (zero-step cancellations after ~15 minutes of
+queue), and on the runs that did run it reported green while every iOS build kept failing. Its JVM
+half was already paid for elsewhere and its native half said nothing about the app. It consumed the
+same constrained runner allocation `ios.yml` waits on. Deleted along with it: the workflow and its
+guard file, the failure-only simulator unified-log summarizer `scripts/ios/summarize-coordination-log.py`
+and its guard file. Kept: `scripts/report-build-annotations.sh` and its guard file, rewired to assert
+the Android debug job's wiring (the only remaining caller of the script — annotations survive the
+artifact-EOF problem the Checks tab otherwise hides).
+
+Coverage that moved rather than disappeared: `:shared-domain:desktopTest`, the one task no other
+workflow ran, now runs in `compose-desktop-validation.yml` next to the other three `desktopTest`
+tasks (dispatch-only; ubuntu-24.04, windows-2022 and macos-15 — the macOS leg still spends a
+macos-15 runner, but no pull request waits on it). The
+XCFramework Release link and `:shared-domain:iosSimulatorArm64Test` were duplicated by `ios.yml` and
+remain there. The three `compileIosMainKotlinMetadata` tasks the deleted lane carried "for CodeQL's
+sake" were not carried over: CodeQL's Swift leg has been cancelled with zero steps on every master
+run, and the lane's own log annotation channel did not change that. `ios.yml` remains the only
+pull-request-gating Apple-runner consumer besides CodeQL — and it still waits on the same scarce
+allocation, so the iOS
+build's confirmation remains an open, user-controlled question, not a green checkmark this document
+can claim.
+
+Not evidenced: any Gradle or Apple execution — the sandbox cannot run them. Verification is the
+Python guard suite (**1974 tests** — OK standalone; the drop from 1982 is the two deleted guard
+files and one removed budget-pin test method; **1975** on a tree that also carries the MainActivity
+host split) and source review of the workflow edits. The first confirmation of `:shared-domain:desktopTest`
+on the dispatched lane is the next run of `compose-desktop-validation.yml`.

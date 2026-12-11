@@ -1,4 +1,4 @@
-"""Exercise the annotation publisher the Apple validation job runs when its Gradle build fails."""
+"""Exercise the annotation publisher the Android build runs when its Gradle build fails."""
 from pathlib import Path
 import subprocess
 import tempfile
@@ -8,7 +8,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / 'scripts/report-build-annotations.sh'
-WORKFLOW = ROOT / '.github/workflows/kotlin-native-ios-validation.yml'
+WORKFLOW = ROOT / '.github/workflows/android.yml'
 
 LOG = "\n".join([
     "> Task :shared-domain:compileKotlinIosArm64",
@@ -82,12 +82,12 @@ class BuildFailureAnnotationsTest(unittest.TestCase):
 
     def test_the_workflow_calls_every_mode_after_a_failure(self):
         workflow = yaml.safe_load(WORKFLOW.read_text(encoding='utf-8'))
-        steps = workflow['jobs']['kotlin-native']['steps']
+        steps = workflow['jobs']['debug-build']['steps']
         calls = {}
         for step in steps:
             run = step.get('run') or ''
             for mode in ('errors', 'cause', 'tail'):
-                if f'report-build-annotations.sh reports/kotlin-native-ios/compile.log {mode}' in run:
+                if f'report-build-annotations.sh reports/android-debug/build.log {mode}' in run:
                     calls[mode] = step.get('if')
         self.assertEqual({'errors': 'failure()', 'cause': 'failure()', 'tail': 'failure()'}, calls)
 

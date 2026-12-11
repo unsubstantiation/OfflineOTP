@@ -34,7 +34,7 @@ object Assert {
     }
 
     @JvmStatic
-    fun assertTrue(message: String, condition: Boolean) {
+    fun assertTrue(message: String?, condition: Boolean) {
         if (!condition) fail(message)
     }
 
@@ -44,7 +44,7 @@ object Assert {
     }
 
     @JvmStatic
-    fun assertFalse(message: String, condition: Boolean) {
+    fun assertFalse(message: String?, condition: Boolean) {
         if (condition) fail(message)
     }
 
@@ -54,7 +54,7 @@ object Assert {
     }
 
     @JvmStatic
-    fun assertNull(message: String, value: Any?) {
+    fun assertNull(message: String?, value: Any?) {
         if (value != null) fail(message)
     }
 
@@ -64,7 +64,7 @@ object Assert {
     }
 
     @JvmStatic
-    fun assertSame(message: String, expected: Any?, actual: Any?) {
+    fun assertSame(message: String?, expected: Any?, actual: Any?) {
         if (expected !== actual) fail("$message expected same instance:<${describe(expected, actual)}>")
     }
 
@@ -74,7 +74,7 @@ object Assert {
     }
 
     @JvmStatic
-    fun assertNotNull(message: String, value: Any?) {
+    fun assertNotNull(message: String?, value: Any?) {
         if (value == null) fail(message)
     }
 
@@ -84,7 +84,7 @@ object Assert {
     }
 
     @JvmStatic
-    fun assertEquals(message: String, expected: Any?, actual: Any?) {
+    fun assertEquals(message: String?, expected: Any?, actual: Any?) {
         if (!isEqual(expected, actual)) fail("$message ${describe(expected, actual)}")
     }
 
@@ -111,6 +111,21 @@ object Assert {
     @JvmStatic
     fun assertNotEquals(expected: Any?, actual: Any?) {
         if (isEqual(expected, actual)) fail("expected not equal:<$expected>")
+    }
+
+    @JvmStatic
+    fun assertNotEquals(message: String?, expected: Any?, actual: Any?) {
+        if (isEqual(expected, actual)) fail("$message expected not equal:<$expected>")
+    }
+
+    @JvmStatic
+    fun assertNotSame(unexpected: Any?, actual: Any?) {
+        if (unexpected === actual) fail("expected different instances:<$actual>")
+    }
+
+    @JvmStatic
+    fun assertNotSame(message: String?, unexpected: Any?, actual: Any?) {
+        if (unexpected === actual) fail("$message expected different instances:<$actual>")
     }
 
     @JvmStatic
@@ -170,7 +185,7 @@ object Assume {
     }
 
     @JvmStatic
-    fun assumeTrue(message: String, condition: Boolean) {
+    fun assumeTrue(message: String?, condition: Boolean) {
         if (!condition) throw AssumptionViolatedException(message)
     }
 
@@ -180,7 +195,7 @@ object Assume {
     }
 
     @JvmStatic
-    fun assumeFalse(message: String, condition: Boolean) {
+    fun assumeFalse(message: String?, condition: Boolean) {
         if (condition) throw AssumptionViolatedException(message)
     }
 }
