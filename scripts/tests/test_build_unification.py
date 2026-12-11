@@ -114,7 +114,7 @@ class BuildUnificationTest(unittest.TestCase):
         # The add-identity affordance, whose words now come from the host-resolved value.
         self.assertIn('ForestTextAction(strings.addIdentity', email_dialog)
         self.assertIn('PasswordVisualTransformation()', email_dialog)
-        self.assertIn('input = input.withoutSecrets()', email_dialog)
+        self.assertIn('secretFormSubmit(input, PortableEmailSettingsDraft::withoutSecrets', email_dialog)
         self.assertIn('controller.beginEmailSettings(', swift_host)
         controller = (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableVaultController.kt').read_text()
         self.assertIn('!it.startsWith("addPass:")', controller)

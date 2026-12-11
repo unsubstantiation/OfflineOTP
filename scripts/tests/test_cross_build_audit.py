@@ -86,8 +86,9 @@ class CrossBuildAuditTest(unittest.TestCase):
 
     def test_the_named_evidence_still_exists(self):
         facts = {
-            # Finding 2 is closed: the four timers now read one constant, and the iPhone does too.
-            "the phone's four feedback timers": ("app/src/main/kotlin", r"postDelayed\(expiry, SharedFeedback\.DURATION_MS\)", 4),
+            # Finding 2 is closed: the four hosts share one timer helper, which reads one constant.
+            "the phone's shared feedback timer": ("app/src/main/kotlin", r"feedbackTimer\.show\(", 4),
+            "the shared feedback timer's lifetime": ("ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host", r"postDelayed\(expiry, SharedFeedback\.DURATION_MS\)", 1),
             "the iPhone's shared lifetime": ("ios/App/Sources", r"SharedFeedback\.shared\.durationSeconds", 1),
             "the shared Thunderbird bound": ("shared-domain/src/commonMain", r"MAX_FILE_BYTES = BrowserCsvCodec\.MAX_FILE_BYTES", 1),
             "the iPhone's own Thunderbird bound": ("ios/App/Sources", r"8 \* 1024 \* 1024", 3),

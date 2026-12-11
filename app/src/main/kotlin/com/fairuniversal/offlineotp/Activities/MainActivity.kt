@@ -12,7 +12,7 @@ import com.fairuniversal.offlineotp.ui.vault.VaultComposeView
 import com.fairuniversal.offlineotp.ui.vault.VaultActions
 import com.fairuniversal.offlineotp.ui.vault.VaultTool
 import com.fairuniversal.offlineotp.ui.vault.HardwarePageAction
-import com.fairuniversal.offlineotp.ui.vault.SharedFeedback
+import com.fairuniversal.offlineotp.ui.host.TimedNotice
 import com.fairuniversal.offlineotp.ui.vault.VaultAppearance
 import com.fairuniversal.offlineotp.ui.vault.VaultEntryKind
 import com.fairuniversal.offlineotp.ui.AndroidEmailDialogStrings
@@ -291,12 +291,10 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
         showVaultFeedback(pending.second)
     }
 
-    private val feedbackHandler = android.os.Handler(android.os.Looper.getMainLooper())
-    private var feedbackExpiry: Runnable? = null
+    private val feedbackTimer = TimedNotice()
 
     private fun clearVaultFeedbackTimer() {
-        feedbackExpiry?.let { feedbackHandler.removeCallbacks(it) }
-        feedbackExpiry = null
+        feedbackTimer.clear()
     }
 
     private fun showVaultFeedback(messageId: Int, expectedGeneration: Long = composeVaultGeneration) =
@@ -308,11 +306,7 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
         if (isFinishing() || adapter?.encryptionKey !== key ||
             !VaultSession.isCurrent(composeVaultGeneration)) return
         val page = composeVaultView ?: return
-        clearVaultFeedbackTimer()
-        val revision = page.showNotice(message)
-        val expiry = Runnable { page.dismissNotice(revision) }
-        feedbackExpiry = expiry
-        feedbackHandler.postDelayed(expiry, SharedFeedback.DURATION_MS)
+        feedbackTimer.show(page, message)
     }
 
     /**

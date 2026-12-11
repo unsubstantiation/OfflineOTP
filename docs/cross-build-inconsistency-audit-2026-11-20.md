@@ -45,8 +45,8 @@ Guard: no host file may contain a sentence literal that the catalogue does not a
 ### 2. The transient message lived 5 s, 2.5 s, and until the next action — **closed**
 
 `SharedFeedbackBanner` (`ui-foundation/…/ui/vault/SharedVaultScreen.kt:116`) is one component with no
-timer, and its KDoc said so: hosts own expiry. They answered with three numbers — `5000L` in four Android
-hosts (`MainActivity.kt:314`, `BackupActivity.kt:494`, `SettingsActivity.kt:179`, `AboutPageHost.kt:119`),
+timer, and its KDoc said so: hosts own expiry. They answered with three numbers — `5000L` behind one shared helper, `TimedNotice` (`ui/…/ui/host/TimedNotice.kt`), called from the four Android
+hosts (`MainActivity.kt:309`, `BackupActivity.kt:484`, `SettingsActivity.kt:197`, `AboutPageHost.kt:115`),
 `Date().addingTimeInterval(2.5)` on the iPhone (`ios/App/Sources/ComposeVaultHost.swift`), and on the
 desktop no timer at all, where `copyNotice` survived until the next user action.
 

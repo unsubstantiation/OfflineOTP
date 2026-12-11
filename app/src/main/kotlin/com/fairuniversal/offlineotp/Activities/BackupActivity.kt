@@ -38,7 +38,7 @@ import com.fairuniversal.offlineotp.ui.host.ComposeDialogHost
 import com.fairuniversal.offlineotp.ui.host.CheckboxConfirmationComposeView
 import com.fairuniversal.offlineotp.domain.RestoreWorkflow
 import com.fairuniversal.offlineotp.ui.vault.VaultStrings
-import com.fairuniversal.offlineotp.ui.vault.SharedFeedback
+import com.fairuniversal.offlineotp.ui.host.TimedNotice
 import com.fairuniversal.offlineotp.ui.vault.VaultTool
 import com.fairuniversal.offlineotp.ui.host.EncryptedExportComposeView
 import com.fairuniversal.offlineotp.ui.host.EncryptedRestorePasswordComposeView
@@ -470,12 +470,10 @@ open class BackupActivity : BackgroundTaskActivity<BackupTaskResult>() {
         return !isFinishing() && encryptionKey != null && VaultSession.getKey() === encryptionKey
     }
 
-    private val feedbackHandler = android.os.Handler(android.os.Looper.getMainLooper())
-    private var feedbackExpiry: Runnable? = null
+    private val feedbackTimer = TimedNotice()
 
     private fun clearBackupFeedback() {
-        feedbackExpiry?.let { feedbackHandler.removeCallbacks(it) }
-        feedbackExpiry = null
+        feedbackTimer.clear()
     }
 
     private fun showBackupFeedback(message: Int) = showBackupFeedback(getString(message))
@@ -483,11 +481,7 @@ open class BackupActivity : BackgroundTaskActivity<BackupTaskResult>() {
     private fun showBackupFeedback(message: String) {
         if (!canOperate()) return
         val page = backupOverview ?: return
-        clearBackupFeedback()
-        val revision = page.showNotice(message)
-        val expiry = Runnable { page.dismissNotice(revision) }
-        feedbackExpiry = expiry
-        feedbackHandler.postDelayed(expiry, SharedFeedback.DURATION_MS)
+        feedbackTimer.show(page, message)
     }
 
     override fun onTaskFailure(error: TaskFailure) {

@@ -269,7 +269,10 @@ class LinScpRuleTest(unittest.TestCase):
         They were two character-identical copies — one in `:core` behind `java.text`, one in
         `:shared-domain` — that agreed only for as long as nobody edited either.
         """
-        core = read(ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/LinScpCredentials.kt")
+        core_dir = ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities"
+        core = "".join((core_dir / name).read_text() for name in
+                       ("LinScpCredentials.kt", "LinScpVault.kt", "LinScpIni.kt",
+                        "LinScpRows.kt", "LinScp1Codec.kt", "LinScpText.kt"))
         shared = read(ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/LinScpInterchangeCodec.kt")
         self.assertIn("fun sessionFilename(epochMillis: Long, plainText: Boolean): String", shared)
         self.assertIn("private fun civilFromDays(", shared)

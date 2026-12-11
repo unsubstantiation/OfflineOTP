@@ -92,7 +92,12 @@ class SecretWidgetCleanupTest(unittest.TestCase):
         shared = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedManualEntryDialog.kt").read_text()
         # Dismissal resets the draft to an empty one, and a submit scrubs the copy that leaves.
         self.assertIn("input = PortableEntryDraft()", shared)
-        self.assertIn("input.withoutSecrets()", shared)
+        self.assertIn("secretFormSubmit(input, PortableEntryDraft::withoutSecrets", shared)
+        submit_rule = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/FormSubmit.kt").read_text()
+        # The shared rule owns the order: snapshot, wipe the live draft, only then submit.
+        self.assertLess(submit_rule.index("update(wipe(current))"), submit_rule.index("submit(submitted)"))
+        picker_tail = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedArtworkThumbnailPicker.kt").read_text()
+        self.assertIn("chosen.ifEmpty { initial }", picker_tail)
         model = (ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/ManualEntryInput.kt").read_text()
         self.assertIn("fun withoutSecrets()", model)
 

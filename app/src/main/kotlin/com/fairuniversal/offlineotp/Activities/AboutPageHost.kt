@@ -29,8 +29,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.os.Handler
-import android.os.Looper
+import com.fairuniversal.offlineotp.ui.host.TimedNotice
 import android.view.ViewGroup
 import com.fairuniversal.offlineotp.R
 import com.fairuniversal.offlineotp.Utilities.AboutFlavorLinks
@@ -44,7 +43,6 @@ import com.fairuniversal.offlineotp.ui.host.DeleteConfirmationComposeView
 import com.fairuniversal.offlineotp.ui.portable.PortableLibraryNotice
 import com.fairuniversal.offlineotp.ui.vault.AboutLibraries
 import com.fairuniversal.offlineotp.ui.vault.AboutLinkTrust
-import com.fairuniversal.offlineotp.ui.vault.SharedFeedback
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -65,8 +63,7 @@ class AboutPageHost(
     private var taps = 0
     private var lastTap = 0L
     private var page: AboutScreenComposeView? = null
-    private val feedbackHandler = Handler(Looper.getMainLooper())
-    private var feedbackExpiry: Runnable? = null
+    private val feedbackTimer = TimedNotice()
 
     /** Whether the page is on screen; opening it twice must not stack another copy. */
     override val isOpen: Boolean get() = page != null
@@ -109,18 +106,13 @@ class AboutPageHost(
     }
 
     private fun clearFeedback() {
-        feedbackExpiry?.let { feedbackHandler.removeCallbacks(it) }
-        feedbackExpiry = null
+        feedbackTimer.clear()
     }
 
     private fun showFeedback(message: String) {
         if (closed || activity.isFinishing()) return
         val host = page ?: return
-        clearFeedback()
-        val revision = host.showNotice(message)
-        val expiry = Runnable { host.dismissNotice(revision) }
-        feedbackExpiry = expiry
-        feedbackHandler.postDelayed(expiry, SharedFeedback.DURATION_MS)
+        feedbackTimer.show(host, message)
     }
 
     /** Opens a link in whatever handles it, or copies it when this device has nothing that does. */

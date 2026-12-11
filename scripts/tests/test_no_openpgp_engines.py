@@ -59,8 +59,11 @@ class NoOpenPgpEnginesTest(unittest.TestCase):
             self.assertIn(required, android)
 
     def test_linscp_uses_independent_crypto_and_preserves_expanded_fields(self):
-        kotlin = (ROOT / 'core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/LinScpCredentials.kt').read_text()
         swift = (ROOT / 'shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/LinScpInterchangeCodec.kt').read_text() + (ROOT / 'shared-domain/src/iosMain/kotlin/com/fairuniversal/offlineotp/domain/IosLinScpEngine.kt').read_text()
+        kotlin_dir = ROOT / 'core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities'
+        kotlin = "".join((kotlin_dir / name).read_text() for name in
+                         ("LinScpCredentials.kt", "LinScpVault.kt", "LinScpIni.kt",
+                          "LinScpRows.kt", "LinScp1Codec.kt", "LinScpText.kt"))
         for text in (kotlin, swift):
             self.assertIn('LSCPVLT2', text)
             self.assertIn('lscp1$', text)

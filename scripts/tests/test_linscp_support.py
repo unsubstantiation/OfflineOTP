@@ -32,14 +32,19 @@ class LinScpSupportTest(unittest.TestCase):
             'SSH_KEY_LABEL_COLUMN = "linscp_ssh_key_label"',
             'TUNNEL_KEY_LABEL_COLUMN = "linscp_tunnel_key_label"',
             'LSCP1_PREFIX = "lscp1$"',
-            "encryptWithAad",
-            "decryptWithAad",
             "fun openVault(",
             "fun exportVault(",
             "fun decryptLscp1Password(",
             "fun formatPasswordDetails(",
         ):
             self.assertIn(token, codec)
+        # The crypto container moved into LinScpVault.kt; the public names stay on the object.
+        vault = (CORE / "Utilities/LinScpVault.kt").read_text(encoding="utf-8")
+        for token in (
+            "encryptWithAad",
+            "decryptWithAad",
+        ):
+            self.assertIn(token, vault)
 
         backup_codec = (CORE / "Utilities/EncryptedBackupCodec.kt").read_text(encoding="utf-8")
         # A LSCPVLT2 vault is not a portable backup: its reader stays in the JVM codec, is reached
@@ -53,8 +58,8 @@ class LinScpSupportTest(unittest.TestCase):
         material = (ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/CredentialMaterialCodec.kt").read_text()
         self.assertIn("MAX_PASSWORD_FIELD_BYTES = 512 * 1024", material)
         self.assertIn("reader.text(MAX_PASSWORD_FIELD_BYTES, MAX_PASSWORD_FIELD_BYTES)", material)
-        core = (CORE / "Utilities/LinScpCredentials.kt").read_text()
-        self.assertIn("CredentialMaterialCodec.MAX_PASSWORD_FIELD_BYTES", core)
+        rows = (CORE / "Utilities/LinScpRows.kt").read_text()
+        self.assertIn("CredentialMaterialCodec.MAX_PASSWORD_FIELD_BYTES", rows)
         self.assertFalse((IOS / "Sources/OfflineOTPKit/LinScpVault.swift").exists())
         shared = (ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/LinScpInterchangeCodec.kt").read_text()
         self.assertIn("CredentialMaterialCodec().passwordDecode(bytes)", shared)
@@ -178,9 +183,10 @@ class LinScpSupportTest(unittest.TestCase):
         self.assertIn("LinScpCredentials.exportPlain(chosen)", main)
         codec = (CORE / "Utilities/LinScpCredentials.kt").read_text()
         self.assertIn("fun exportPlain", codec)
-        self.assertIn("importPlainDocument(trimmed)", codec)
         # The session name is the shared rule's, not a second copy in `:core`.
         self.assertIn("LinScpInterchangeCodec.sessionFilename(epochMillis, plainText)", codec)
+        vault = (CORE / "Utilities/LinScpVault.kt").read_text()
+        self.assertIn("importPlainDocument(trimmed)", vault)
         self.assertIn('if (plainText) "" else ".aes"',
                       (ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/LinScpInterchangeCodec.kt").read_text())
 
