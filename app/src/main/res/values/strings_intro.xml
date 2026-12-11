@@ -36,7 +36,7 @@
     <string name="intro_validation_mismatch">The passwords do not match.</string>
     <string name="intro_password_invalid_characters">That password contains a broken character. Please re-type it.</string>
     <string name="intro_password_utf16_hint">Any characters are allowed: any language, any emoji and any symbol. Text is counted in UTF-16 code units: most characters count as one, emoji count as two. If half of such a character is missing, the password cannot be used.</string>
-    <string name="intro_rooted_warning">This device appears to be rooted. If you did not root it yourself, don&apos;t store secrets here: other software on a rooted device may be able to read them.</string>
+    <string name="intro_rooted_warning">This device appears to be rooted. If you did not root it yourself, don\'t store secrets here: other software on a rooted device may be able to read them.</string>
 
     <string name="intro_slide4_title_choose">Create or restore</string>
     <string name="intro_slide4_desc_choose">Create a new vault, or restore one from an encrypted backup.</string>
