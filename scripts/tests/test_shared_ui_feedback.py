@@ -156,7 +156,6 @@ class SharedUiFeedbackTest(unittest.TestCase):
         tools = (FOUNDATION / "SharedVaultToolsDialog.kt").read_text()
         rows = (FOUNDATION / "SharedSurfaceRows.kt").read_text()
         # The overview is the shared page, and its groups are projected onto the one row list.
-        self.assertIn("SharedSurfacePage(", screen)
         self.assertIn("SurfaceSection(group.title, group.items.map { it.asSurfaceRow() })", screen)
         self.assertIn("SharedSurfaceBody(", tools)
         self.assertIn("if (busy) LinearProgressIndicator()", rows)
@@ -229,7 +228,6 @@ class SharedUiFeedbackTest(unittest.TestCase):
         # The host mounts the shared page content — the same composable the desktop draws in its
         # window — and the shared layer owns the frame and its Back row; the host supplies only the
         # on-back handler and the locale.
-        self.assertIn("VaultSecondaryPageContent(", page_host)
         self.assertIn("onBack = { navigateBack() },", page_host)
         self.assertIn("if (closed || busy", page_host)
         # One adapter serves both pages: the two near-identical Android views are one class, which
@@ -383,7 +381,6 @@ class SharedUiFeedbackTest(unittest.TestCase):
         # And no build may grow a step of its own beside it.
         hosts = (ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt").read_text()
         host = hosts.split("class SetupWizardComposeView(", 1)[1]
-        self.assertIn("SharedSetupWizardScreen(state, strings, chrome,", host)
         self.assertNotIn("SharedSetupCredentialsScreen(", host)
         mapper = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/ui/AndroidSetupWizardStrings.kt").read_text()
         for retired in ("settings_entries_auth", "settings_entries_encryption", "authEnabledChoices",

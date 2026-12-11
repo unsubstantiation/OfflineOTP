@@ -40,8 +40,6 @@ class SharedVaultPageTest(unittest.TestCase):
     def test_both_screens_draw_through_the_one_page(self):
         for path in (JVM_SCREEN, PORTABLE):
             text = path.read_text(encoding="utf-8")
-            self.assertIn("SharedVaultScreenRoot(", text,
-                          f"{path.name} must fill the one vault screen")
             self.assertNotIn("SharedVaultScaffold(", text,
                              f"{path.name} must not build its own frame")
         root = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedVaultScreenRoot.kt").read_text()

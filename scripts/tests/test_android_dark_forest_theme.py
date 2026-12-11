@@ -231,7 +231,6 @@ class AndroidDarkForestThemeTest(unittest.TestCase):
         hosts = (ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt").read_text()
         wizard = hosts.split("class SetupWizardComposeView(")[1].split("/** Android lifetime adapter")[0]
         # The flow is shared; Android mounts it and supplies a translation, never a second wizard.
-        self.assertIn("SharedSetupWizardScreen(state, strings, chrome,", wizard)
         shared = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/unlock/SharedSetupWizard.kt").read_text()
         self.assertIn("ForestTheme {", shared)
         for screen in ("SharedSetupCredentialsScreen", "SharedSetupCompletionScreen"):

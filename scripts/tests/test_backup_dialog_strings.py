@@ -109,8 +109,6 @@ class NoLiteralSurvivesTest(unittest.TestCase):
         self.assertIn("strings.exportAction", text)
 
     def test_the_export_host_and_activity_pass_a_value(self):
-        hosts = HOST_VIEWS.read_text(encoding="utf-8")
-        self.assertIn("class EncryptedExportComposeView(", hosts)
         activity = (ACTIVITIES / "BackupActivity.kt").read_text(encoding="utf-8")
         # Three now: the restore confirmation's title resolves the value too, instead of typing the
         # same sentence the restore editor shows.

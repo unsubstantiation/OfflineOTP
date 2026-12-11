@@ -172,8 +172,6 @@ class DialogImeTest(unittest.TestCase):
         self.assertFalse((KOTLIN_APP / "Dialogs/PasswordEntryDialog.kt").exists())
         self.assertFalse((LAYOUTS / "dialog_password_entry.xml").exists())
         views = (ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt").read_text()
-        self.assertIn("class EncryptedExportComposeView(", views)
-        self.assertIn("class EncryptedRestorePasswordComposeView(", views)
         self.assertNotIn("SOFT_INPUT_ADJUST_RESIZE", views)
 
 

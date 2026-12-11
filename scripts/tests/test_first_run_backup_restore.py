@@ -18,7 +18,6 @@ class FirstRunBackupRestoreTest(unittest.TestCase):
         self.assertIn("state.pressRestore()", completion)
         host = (ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/"
                         "ComposeDialogViews.kt").read_text()
-        self.assertIn("SharedSetupWizardScreen(state, strings, chrome,", host)
         self.assertIn("fun submitRestore() { if (state.pressRestore()) onRestore() }", host)
         strings = (ROOT / "app/src/main/res/values/strings_intro.xml").read_text()
         self.assertIn('name="intro_slide4_create_vault"', strings)

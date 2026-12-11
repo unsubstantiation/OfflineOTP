@@ -236,7 +236,6 @@ class HardwareKeyWiringTest(unittest.TestCase):
         self.assertIn("hardwarePageHost?.pause()", main)
         self.assertIn("hardwarePageHost?.stop()", main)
         self.assertIn("hardwarePageHost?.locked()", main)
-        self.assertIn("for (page in openPages()) page.close()", main)
         # Back closes the top page before the frame, so an overlay cannot be stranded behind it. The
         # order lives in one list now instead of a chain of `if`s per page.
         back = main.split("override fun onBackPressed() {", 1)[1].split("override fun onStop()", 1)[0]

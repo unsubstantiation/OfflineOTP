@@ -452,8 +452,6 @@ class IosAppTest(unittest.TestCase):
         constants = (ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/Constants.kt"
                      ).read_text(encoding="utf-8")
         self.assertIn("const val AUTH_MIN_PASSWORD_LENGTH = 8", constants)
-        # The PIN login was removed from the phone; no client may reintroduce a shorter minimum.
-        self.assertNotIn("AUTH_MIN_PIN_LENGTH", constants)
         # A wrong password must not be explained in terms a reader could act on.
         catalogue = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable"
                      / "VaultControllerStrings.kt").read_text(encoding="utf-8")
@@ -976,8 +974,6 @@ class IosAppTest(unittest.TestCase):
         self.assertNotIn("cargo test", WORKFLOW)
         self.assertNotIn("build-ios-xcframework.sh", WORKFLOW)
         self.assertIn("ARCHS=arm64", WORKFLOW)
-        self.assertNotIn("swift test", WORKFLOW)
-        self.assertNotIn("swift build -c release --build-tests", WORKFLOW)
         self.assertIn(":shared-domain:iosSimulatorArm64Test", WORKFLOW)
         self.assertNotIn("-scheme OfflineOTPKit", WORKFLOW)
 

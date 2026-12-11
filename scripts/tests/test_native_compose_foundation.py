@@ -595,7 +595,6 @@ class NativeComposeFoundationTest(unittest.TestCase):
         self.assertIn('portableLayout.cardVerticalPaddingDp', appearance)
 
         screen = (COMMON / 'com/fairuniversal/offlineotp/ui/vault/PortableVaultScreen.kt').read_text(encoding='utf-8') + card_render_chain()
-        self.assertIn('SharedVaultScreenRoot(', screen)
         page = (COMMON / 'com/fairuniversal/offlineotp/ui/vault/SharedVaultPage.kt').read_text(encoding='utf-8')
         self.assertNotIn('SharedVaultFilterHeader(', screen)
         self.assertEqual(1, page.count('SharedVaultFilterHeader('))

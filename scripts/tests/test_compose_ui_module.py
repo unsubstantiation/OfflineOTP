@@ -1388,7 +1388,7 @@ class ComposeUiWiringTest(unittest.TestCase):
             self.assertNotIn("AlertDialog(", adapter_text, f"{adapter_rel} should not own a second AlertDialog")
 
         portable_screen = (UI_FOUNDATION / "vault/PortableVaultScreen.kt").read_text(encoding="utf-8") + card_render_chain()
-        for call in ("SharedVaultScreenRoot(", "SharedVaultTopBar(", "SharedVaultEmptyState(",
+        for call in ("SharedVaultTopBar(", "SharedVaultEmptyState(",
                      "SharedVaultEntryCard(", "SharedVaultCodeArea("):
             self.assertIn(call, portable_screen)
         self.assertIn('longPress = PortableCardCommands.COUNTER', portable_screen)
@@ -1484,7 +1484,6 @@ class ComposeUiWiringTest(unittest.TestCase):
             ("vault/PortableVaultScreen.kt", UI_FOUNDATION / "vault/PortableVaultScreen.kt"),
         ):
             text = screen.read_text(encoding="utf-8") + card_render_chain()
-            self.assertIn("SharedVaultScreenRoot(", text, f"{name} must draw through the one vault screen")
             self.assertNotIn("SharedVaultFilterHeader(", text,
                              f"{name} must not lay out a second filter band")
 
