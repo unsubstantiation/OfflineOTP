@@ -11,6 +11,7 @@ remain English even though the dialog chrome around them is translated.
 import re
 import unittest
 from pathlib import Path
+from host_sources import read_main_activity
 
 ROOT = Path(__file__).resolve().parents[2]
 VAULT = ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault"
@@ -18,7 +19,7 @@ STRINGS = VAULT / "PasswordExportStrings.kt"
 DIALOG = VAULT / "PasswordExportDialog.kt"
 MAPPER = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/ui/AndroidPasswordExportStrings.kt"
 HOST_VIEWS = ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt"
-ACTIVITY = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/MainActivity.kt"
+ACTIVITY = read_main_activity()
 DESKTOP = ROOT / "desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt"
 VALUES = ROOT / "app/src/main/res/values"
 
@@ -70,7 +71,7 @@ class PasswordExportStringsParityTest(unittest.TestCase):
         res = resources()[mapped()["groupLabel"]]
         for placeholder in ("%1$d", "%2$s", "%3$d"):
             self.assertIn(placeholder, res)
-        activity = " ".join(ACTIVITY.read_text(encoding="utf-8").split())
+        activity = " ".join(ACTIVITY.split())
         self.assertIn("groupLabel( index + 1, PasswordCsvExport.browserName(group.key.first), "
                       "group.value.size )", activity)
         self.assertIn("groupLabel(index + 1, PasswordCsvExport.browserName(group.dialect), group.count)",
@@ -89,7 +90,7 @@ class PasswordExportDialogTest(unittest.TestCase):
     def test_every_field_reaches_a_screen(self):
         """`groupLabel` is the exception: the rows arrive pre-formatted, so the hosts fill it."""
         text = DIALOG.read_text(encoding="utf-8")
-        hosts = ACTIVITY.read_text(encoding="utf-8") + DESKTOP.read_text(encoding="utf-8")
+        hosts = ACTIVITY + DESKTOP.read_text(encoding="utf-8")
         self.assertEqual([], sorted(f for f in field_names()
                                     if "strings." + f not in text and f + "(" not in hosts))
 
@@ -105,7 +106,7 @@ class PasswordExportDialogTest(unittest.TestCase):
     def test_both_hosts_and_the_android_view_carry_a_value(self):
         self.assertIn("private val strings: PasswordExportStrings",
                       HOST_VIEWS.read_text(encoding="utf-8"))
-        activity = ACTIVITY.read_text(encoding="utf-8")
+        activity = ACTIVITY
         self.assertIn("val chooserStrings = AndroidPasswordExportStrings.of(this)", activity)
         self.assertIn("strings = chooserStrings,", activity)
         desktop = DESKTOP.read_text(encoding="utf-8")

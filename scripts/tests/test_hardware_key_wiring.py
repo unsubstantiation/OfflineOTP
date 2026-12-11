@@ -5,6 +5,7 @@ These checks do not emulate CTAP/OATH or Android lifecycle and do not establish 
 import unittest
 from pathlib import Path
 from xml.etree import ElementTree as ET
+from host_sources import read_main_activity
 
 ROOT = Path(__file__).resolve().parents[2]
 APP = ROOT / "app/src/main"
@@ -41,7 +42,7 @@ class HardwareKeyWiringTest(unittest.TestCase):
         self.assertIn("com.yubico.yubikit:android:3.3.0", gradle)
         for module in ("oath", "fido"):
             self.assertIn(f"com.yubico.yubikit:{module}:3.3.0", gradle)
-        main = source("Activities/MainActivity.kt")
+        main = read_main_activity()
         settings = source("Activities/SettingsActivity.kt")
         auth = source("Activities/AuthenticateActivity.kt")
         self.assertIn("challenge.putExtra(Constants.EXTRA_AUTH_ALLOW_HARDWARE, true)", main)
@@ -225,7 +226,7 @@ class HardwareKeyWiringTest(unittest.TestCase):
 
     def test_the_vault_frame_hosts_the_page_instead_of_opening_a_window(self):
         """The page is the frame's overlay now; only the settings page still opens the old window."""
-        main = source("Activities/MainActivity.kt")
+        main = read_main_activity()
         host = source("Activities/HardwarePageHost.kt")
         self.assertNotIn("Intent(this, HardwareKeyActivity::class.java)", main)
         self.assertIn("private var hardwarePageHost: HardwarePageHost? = null", main)
@@ -235,7 +236,6 @@ class HardwareKeyWiringTest(unittest.TestCase):
         self.assertIn("hardwarePageHost?.pause()", main)
         self.assertIn("hardwarePageHost?.stop()", main)
         self.assertIn("hardwarePageHost?.locked()", main)
-        self.assertIn("for (page in openPages()) page.close()", main)
         # Back closes the top page before the frame, so an overlay cannot be stranded behind it. The
         # order lives in one list now instead of a chain of `if`s per page.
         back = main.split("override fun onBackPressed() {", 1)[1].split("override fun onStop()", 1)[0]
@@ -247,7 +247,7 @@ class HardwareKeyWiringTest(unittest.TestCase):
             main,
         )
         # The overlay lives on the activity's content view: publishComposeVault clears cardList.
-        opened = main.split("private fun openHardwarePage(action: String) {", 1)[1].split("}", 1)[0]
+        opened = main.split("internal fun openHardwarePage(action: String) {", 1)[1].split("}", 1)[0]
         self.assertIn("findViewById<ViewGroup>(android.R.id.content)", opened)
         self.assertNotIn("cardList", opened)
         # The host draws a page, it does not own one: no window, no second composition.

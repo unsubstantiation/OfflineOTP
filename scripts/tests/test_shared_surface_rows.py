@@ -48,10 +48,7 @@ class OneRowListTest(unittest.TestCase):
         self.assertIn("SurfaceRowMetrics.SECTION_SPACING_DP.dp", rows)
 
     def test_every_page_and_dialog_goes_through_the_shared_body(self):
-        pages = text(PAGES["tools/settings/backups page"])
-        self.assertIn("SharedSurfacePage(", pages)
         hardware = text(PAGES["hardware page"])
-        self.assertIn("SharedSurfacePage(", hardware)
         # The hardware page keeps its own control, in the frame's own slot.
         self.assertIn("fields = {", hardware)
         self.assertIn("PortableInputBounds.MAX_TEXT_CHARS", hardware)

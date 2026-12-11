@@ -106,8 +106,11 @@ class CardLayoutStringsTest(unittest.TestCase):
                              "%s builds the wording instead of resolving it" % path)
 
     def test_both_android_screens_pass_the_mapper(self):
-        for name in ("MainActivity.kt", "SettingsActivity.kt"):
-            activity = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities" / name).read_text(encoding="utf-8")
+        from host_sources import read_main_activity
+        hosts = {"MainActivity": read_main_activity()}
+        hosts["SettingsActivity"] = (
+            ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/SettingsActivity.kt").read_text(encoding="utf-8")
+        for name, activity in hosts.items():
             self.assertIn("strings = AndroidSharedCardLayoutStrings.of(this)", activity,
                           "%s opens the dialog without its words" % name)
 

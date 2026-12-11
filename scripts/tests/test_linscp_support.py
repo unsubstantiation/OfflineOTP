@@ -1,6 +1,7 @@
 """Static guards for bidirectional LinSCP SSH & session support across Android, desktop, and iOS."""
 from pathlib import Path
 import unittest
+from host_sources import read_main_activity
 
 ROOT = Path(__file__).resolve().parents[2]
 CORE = ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp"
@@ -94,7 +95,7 @@ class LinScpSupportTest(unittest.TestCase):
             self.assertIn(required, transport)
 
     def test_android_linscp_import_and_export_are_session_guarded_and_wipe_secrets(self):
-        main = (APP / "kotlin/com/fairuniversal/offlineotp/Activities/MainActivity.kt").read_text(encoding="utf-8")
+        main = read_main_activity()
         for token in (
             "chooseLinScpImport()",
             "chooseLinScpExport()",
@@ -172,7 +173,7 @@ class LinScpSupportTest(unittest.TestCase):
         self.assertIn('case "linScpKey":', ios)
         self.assertIn("Warning: Exported secrets will be accessible by software on your device.",
                       (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultLinScpStrings.kt').read_text())
-        main = (APP / "kotlin/com/fairuniversal/offlineotp/Activities/MainActivity.kt").read_text()
+        main = read_main_activity()
         self.assertIn("composeVaultView?.clearLinScpImport()", main)
         self.assertIn("view.showLinScpImport(request, labels, dispose)", main)
         self.assertIn("view.ownsLinScpImport(request)", main)

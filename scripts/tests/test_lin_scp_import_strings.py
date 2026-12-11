@@ -17,6 +17,7 @@ a translation risk this file cannot measure.
 import re
 import unittest
 from pathlib import Path
+from host_sources import read_main_activity
 
 ROOT = Path(__file__).resolve().parents[2]
 VAULT = ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault"
@@ -24,7 +25,7 @@ STRINGS = VAULT / "LinScpImportStrings.kt"
 DIALOG = VAULT / "LinScpImportDialog.kt"
 MAPPER = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/ui/AndroidLinScpImportStrings.kt"
 HOST_VIEW = ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultComposeView.kt"
-ACTIVITY = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/MainActivity.kt"
+ACTIVITY = read_main_activity()
 VALUES = ROOT / "app/src/main/res/values"
 
 LITERAL = re.compile(r'(?:Text|ForestTextAction)\(\s*(?:text\s*=\s*)?"', re.S)
@@ -114,7 +115,7 @@ class LinScpImportDialogTest(unittest.TestCase):
         self.assertIn("private val linScpImportStrings: LinScpImportStrings", host)
         self.assertEqual(2, host.count("strings = linScpImportStrings"))
         self.assertIn("linScpImportStrings = AndroidLinScpImportStrings.of(this)",
-                      ACTIVITY.read_text(encoding="utf-8"))
+                      ACTIVITY)
 
     def test_no_android_source_constructs_the_value_by_hand(self):
         for path in (ROOT / "app/src/main/kotlin").rglob("*.kt"):

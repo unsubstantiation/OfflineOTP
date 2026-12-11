@@ -8,6 +8,7 @@ import com.fairuniversal.offlineotp.ui.theme.forestColorScheme
 import com.fairuniversal.offlineotp.ui.theme.forestShapes
 import com.fairuniversal.offlineotp.ui.theme.forestTypography
 import com.fairuniversal.offlineotp.Utilities.BiometricKeyStore
+import com.fairuniversal.offlineotp.Activities.requestPasswordCsvExport
 // Non-authoritative sandbox checks; see scripts/kotlin-sandbox/README.md before trusting a result.
 // Runs the converted utility classes on a desktop JVM against hand-written platform stubs and
 // mirrors the repository's own tests for them. It is not the Gradle unit/lint/instrumentation
@@ -393,6 +394,55 @@ private fun expectDeclaredMethod(type: Class<*>, name: String, parameterCount: I
         it.name == name && it.parameterCount == parameterCount && visibility(it.modifiers)
     }
     expect(found, { "${type.simpleName} is missing a $name() with $parameterCount parameter(s)" })
+}
+
+
+/**
+ * Finds a host method by its Kotlin name, tolerating Kotlin's JVM mangling of internal declarations
+ * (`name$module`) and the host split moving dialog/import/view wiring into top-level extensions in
+ * the sibling `MainActivity*Kt` files. Member lookups still hit [MainActivity] first.
+ */
+private fun findHostMethod(simpleName: String, vararg parameterTypes: Class<*>): Method {
+    val facades = buildList {
+        add(MainActivity::class.java)
+        for (name in listOf("MainActivityDialogsKt", "MainActivityImportExportKt", "MainActivityVaultViewKt")) {
+            try {
+                add(Class.forName("com.fairuniversal.offlineotp.Activities.$name"))
+            } catch (_: ClassNotFoundException) {
+                // facade absent in this source list; its extensions cannot match anyway
+            }
+        }
+    }
+    fun isSimpleNameMatch(name: String): Boolean {
+        if (name == simpleName) return true
+        if (!name.startsWith("$simpleName$")) return false
+        // Kotlin mangles `internal` declarations as `name$module`; synthetic lambdas/bridges
+        // carry further `$` segments or a `$default` suffix and are not the declaration itself.
+        val suffix = name.substringAfter("$simpleName$")
+        return suffix.isNotEmpty() && !suffix.contains('$') && suffix != "default"
+    }
+
+    for (facade in facades) {
+        facade.declaredMethods
+            .filter { isSimpleNameMatch(it.name) }
+            .sortedByDescending { if (it.name == simpleName) 1 else 0 }
+            .firstOrNull {
+                it.parameterTypes.takeLast(parameterTypes.size) == parameterTypes.toList() &&
+                    it.parameterCount >= parameterTypes.size
+            }?.let { return it }
+    }
+    throw NoSuchMethodException(simpleName)
+}
+
+private fun Method.invokeFor(activity: Any, vararg args: Any?): Any? {
+    isAccessible = true
+    if (Modifier.isStatic(modifiers)) {
+        val all = arrayOfNulls<Any?>(args.size + 1)
+        all[0] = activity
+        args.copyInto(all, 1)
+        return invoke(null, *all)
+    }
+    return invoke(activity, *args)
 }
 
 // --- fake scheduler for the timer controller --------------------------------------------------
@@ -4760,7 +4810,7 @@ fun main() {
         val adapter = SandboxHarness(fixture.context, TagsAdapter(hashMapOf()))
         MainActivity::class.java.getDeclaredField("adapter").apply { isAccessible = true }.set(activity, adapter.controller)
         val activeDialogField = MainActivity::class.java.getDeclaredField("activeImportDialog").apply { isAccessible = true }
-        val show = MainActivity::class.java.getDeclaredMethod("showDuplicateIssuerConfirmation",
+        val show = findHostMethod("showDuplicateIssuerConfirmation",
             Entry::class.java, String::class.java).apply { isAccessible = true }
         val lockUi = MainActivity::class.java.getDeclaredMethod("onVaultLocked").apply { isAccessible = true }
         fun confirmOf(host: com.fairuniversal.offlineotp.ui.host.ComposeDialogHost): () -> Unit {
@@ -4773,7 +4823,7 @@ fun main() {
         adapter.encryptionKey = key
         try {
             val stale = Entry("otpauth://totp/alice?secret=JBSWY3DPEHPK3PXP&issuer=Example")
-            show.invoke(activity, stale, "Example")
+            show.invokeFor(activity, stale, "Example")
             val staleDialog = activeDialogField.get(activity) as? com.fairuniversal.offlineotp.ui.host.DeleteConfirmationComposeView
                 ?: throw AssertionError("no confirmation")
             VaultSession.lock()
@@ -4785,7 +4835,7 @@ fun main() {
             staleDialog.dismiss()
 
             val pending = Entry("otpauth://totp/bob?secret=JBSWY3DPEHPK3PXP&issuer=Example")
-            show.invoke(activity, pending, "Example")
+            show.invokeFor(activity, pending, "Example")
             val pendingDialog = activeDialogField.get(activity) as? com.fairuniversal.offlineotp.ui.host.DeleteConfirmationComposeView
                 ?: throw AssertionError("no second confirmation")
             lockUi.invoke(activity)
@@ -4804,7 +4854,7 @@ fun main() {
         val activity = MainActivity()
         val adapter = SandboxHarness(fixture.context, TagsAdapter(hashMapOf()))
         MainActivity::class.java.getDeclaredField("adapter").apply { isAccessible = true }.set(activity, adapter.controller)
-        val add = MainActivity::class.java.getDeclaredMethod("addQRCode", String::class.java).apply { isAccessible = true }
+        val add = findHostMethod("addQRCode", String::class.java).apply { isAccessible = true }
         val lockUi = MainActivity::class.java.getDeclaredMethod("onVaultLocked").apply { isAccessible = true }
         val collectorField = MainActivity::class.java.getDeclaredField("migrationCollector").apply { isAccessible = true }
         val pendingField = MainActivity::class.java.getDeclaredField("pendingMigrationImport").apply { isAccessible = true }
@@ -4816,15 +4866,15 @@ fun main() {
         expect(VaultSession.activate(key, firstUnlock.generation) is SessionCommandResult.Applied, { "unlock" })
         adapter.encryptionKey = key
         try {
-            add.invoke(activity, firstPart)
+            add.invokeFor(activity, firstPart)
             val collector = collectorField.get(activity) as MigrationBatchCollector
             expect(collector.received == 1 && collector.expected == 2, { "the first part did not start a batch" })
             val dialogField = MainActivity::class.java.getDeclaredField("activeMigrationDialog").apply { isAccessible = true }
             val oldProgress = dialogField.get(activity) as com.fairuniversal.offlineotp.ui.host.SingleChoiceSelectionComposeView
-            add.invoke(activity, firstPart)
-            add.invoke(activity, wrongPart)
+            add.invokeFor(activity, firstPart)
+            add.invokeFor(activity, wrongPart)
             expect(collector.received == 1, { "duplicate or foreign QR changed the batch" })
-            add.invoke(activity, secondPart)
+            add.invokeFor(activity, secondPart)
             expect(collectorField.get(activity) == null, { "complete batch was not transferred" })
             val pending = pendingField.get(activity) as PendingMigrationImport
             val field = PendingMigrationImport::class.java.getDeclaredField("owned").apply { isAccessible = true }
@@ -4846,7 +4896,7 @@ fun main() {
             confirm()
             expect(adapter.getEntries().isEmpty(), { "stale confirmation inserted accounts" })
 
-            add.invoke(activity, firstPart)
+            add.invokeFor(activity, firstPart)
             val cancelled = collectorField.get(activity) as MigrationBatchCollector
             val partsField = MigrationBatchCollector::class.java.getDeclaredField("parts").apply { isAccessible = true }
             @Suppress("UNCHECKED_CAST")
@@ -4978,8 +5028,8 @@ fun main() {
         val view = com.fairuniversal.offlineotp.ui.vault.VaultComposeView(fixture.context,
             com.fairuniversal.offlineotp.ui.vault.VaultStrings.English, com.fairuniversal.offlineotp.ui.vault.VaultActions())
         MainActivity::class.java.getDeclaredField("composeVaultView").apply { isAccessible = true }.set(activity, view)
-        val prompt = MainActivity::class.java.getDeclaredMethod("promptLinScpSecret", ByteArray::class.java,
-            Int::class.javaPrimitiveType, Function1::class.java).apply { isAccessible = true }
+        val prompt = findHostMethod("promptLinScpSecret", ByteArray::class.java,
+            INT_TYPE, Function1::class.java).apply { isAccessible = true }
         val getter = view.javaClass.getDeclaredMethod("getLinScpRead").apply { isAccessible = true }
         val key = SecretKeySpec(ByteArray(32) { 4 }, "AES")
         val unlock = VaultSession.beginUnlock()
@@ -4993,7 +5043,7 @@ fun main() {
                 if (value != "right") throw IllegalArgumentException("invalid secret")
                 view.showLinScpImport(selection, listOf("Session"), {}) { null }
             }
-            prompt.invoke(activity, bytes, R.string.linscp_backup_password, callback)
+            prompt.invokeFor(activity, bytes, R.string.linscp_backup_password, callback)
             val request = requireNotNull(getter.invoke(view))
             @Suppress("UNCHECKED_CAST")
             val submit = request.javaClass.getDeclaredField("submit").apply { isAccessible = true }.get(request)
@@ -5003,12 +5053,12 @@ fun main() {
             expect(bytes.all { it == 0.toByte() } && view.ownsLinScpImport(selection), { "transition did not release bytes or preserve next stage" })
             expect(submit("late") != null && calls == 2, { "old reader retained authority" })
             val master = byteArrayOf(4, 5)
-            prompt.invoke(activity, master, R.string.linscp_master_key_prompt, callback)
+            prompt.invokeFor(activity, master, R.string.linscp_master_key_prompt, callback)
             expect(getter.invoke(view) != null, { "master-key prompt not shared" })
             view.clearEntryEditor()
             expect(master.all { it == 0.toByte() }, { "cancel retained master-key source" })
             val locked = byteArrayOf(6, 7)
-            prompt.invoke(activity, locked, R.string.linscp_backup_password, callback)
+            prompt.invokeFor(activity, locked, R.string.linscp_backup_password, callback)
             val pending = requireNotNull(getter.invoke(view))
             @Suppress("UNCHECKED_CAST")
             val stale = pending.javaClass.getDeclaredField("submit").apply { isAccessible = true }.get(pending)
@@ -5018,7 +5068,7 @@ fun main() {
             view.clear()
             expect(locked.all { it == 0.toByte() }, { "host close retained bytes" })
             val late = byteArrayOf(8)
-            prompt.invoke(activity, late, R.string.linscp_backup_password, callback)
+            prompt.invokeFor(activity, late, R.string.linscp_backup_password, callback)
             expect(late[0] == 0.toByte(), { "late prompt retained bytes" })
         } finally { view.clear(); VaultSession.lock() }
     }
@@ -5031,7 +5081,7 @@ fun main() {
             com.fairuniversal.offlineotp.ui.vault.VaultStrings.English, com.fairuniversal.offlineotp.ui.vault.VaultActions())
         MainActivity::class.java.getDeclaredField("adapter").apply { isAccessible = true }.set(activity, controller)
         MainActivity::class.java.getDeclaredField("composeVaultView").apply { isAccessible = true }.set(activity, view)
-        val open = MainActivity::class.java.getDeclaredMethod("finishLinScpImport", ArrayList::class.java).apply { isAccessible = true }
+        val open = findHostMethod("finishLinScpImport", ArrayList::class.java).apply { isAccessible = true }
         val getter = view.javaClass.getDeclaredMethod("getLinScpImport").apply { isAccessible = true }
         fun incoming() = arrayListOf(Entry.passwordFields("alice", "site", listOf("url" to "site", "username" to "alice", "password" to "secret")))
         val key = SecretKeySpec(ByteArray(32) { 5 }, "AES")
@@ -5040,7 +5090,7 @@ fun main() {
         controller.encryptionKey = key
         try {
             val staged = incoming()
-            open.invoke(activity, staged)
+            open.invokeFor(activity, staged)
             val request = requireNotNull(getter.invoke(view))
             @Suppress("UNCHECKED_CAST")
             val submit = request.javaClass.getDeclaredField("submit").apply { isAccessible = true }.get(request)
@@ -5049,13 +5099,13 @@ fun main() {
             expect(submit(setOf(0)) != null, { "missing disk vault reported success" })
             expect(staged.single().getPasswordFields().value("password") == "secret", { "failed persistence consumed staged secrets" })
             val second = incoming()
-            open.invoke(activity, second)
+            open.invokeFor(activity, second)
             expect(staged.isEmpty(), { "replacing dialog retained secrets" })
             expect(submit(setOf(0)) != null, { "replaced callback retained authority" })
             view.clearEntryEditor()
             expect(second.isEmpty(), { "dismiss retained staged entries" })
             val third = incoming()
-            open.invoke(activity, third)
+            open.invokeFor(activity, third)
             val current = requireNotNull(getter.invoke(view))
             @Suppress("UNCHECKED_CAST")
             val currentSubmit = current.javaClass.getDeclaredField("submit").apply { isAccessible = true }.get(current)
@@ -5065,7 +5115,7 @@ fun main() {
             view.clear()
             expect(third.isEmpty() && getter.invoke(view) == null, { "closed host retained secrets" })
             val late = incoming()
-            open.invoke(activity, late)
+            open.invokeFor(activity, late)
             expect(late.isEmpty(), { "late import retained secrets" })
         } finally { view.clear(); controller.lockEntries(); VaultSession.lock() }
     }
@@ -5081,14 +5131,14 @@ fun main() {
             com.fairuniversal.offlineotp.ui.vault.VaultStrings.English, com.fairuniversal.offlineotp.ui.vault.VaultActions())
         MainActivity::class.java.getDeclaredField("adapter").apply { isAccessible = true }.set(activity, controller)
         MainActivity::class.java.getDeclaredField("composeVaultView").apply { isAccessible = true }.set(activity, view)
-        val open = MainActivity::class.java.getDeclaredMethod("chooseLinScpExport").apply { isAccessible = true }
+        val open = findHostMethod("chooseLinScpExport").apply { isAccessible = true }
         val getter = view.javaClass.getDeclaredMethod("getLinScpExport").apply { isAccessible = true }
         val key = SecretKeySpec(ByteArray(32) { 8 }, "AES")
         val unlock = VaultSession.beginUnlock()
         expect(VaultSession.activate(key, unlock.generation) is SessionCommandResult.Applied, { "unlock" })
         controller.encryptionKey = key
         try {
-            open.invoke(activity)
+            open.invokeFor(activity)
             val request = requireNotNull(getter.invoke(view))
             @Suppress("UNCHECKED_CAST")
             val submit = request.javaClass.getDeclaredField("submit").apply { isAccessible = true }.get(request)
@@ -5097,11 +5147,11 @@ fun main() {
             expect(submit(setOf(2), true, "", "") != null, { "invalid index accepted" })
             expect(submit(setOf(0), false, "", "") != null, { "blank implicitly enabled plain text" })
             expect(submit(setOf(0), false, "a", "b") != null, { "mismatched confirmation accepted" })
-            open.invoke(activity)
+            open.invokeFor(activity)
             expect(submit(setOf(0), true, "", "") != null, { "replaced request kept export authority" })
             view.clearEntryEditor()
             expect(submit(setOf(0), true, "", "") != null, { "dismissed request exported" })
-            open.invoke(activity)
+            open.invokeFor(activity)
             val current = requireNotNull(getter.invoke(view))
             @Suppress("UNCHECKED_CAST")
             val currentSubmit = current.javaClass.getDeclaredField("submit").apply { isAccessible = true }.get(current)
@@ -5136,30 +5186,30 @@ fun main() {
         val renderer = SandboxHarness(fixture.context, TagsAdapter(hashMapOf()))
         val controller = renderer.controller
         MainActivity::class.java.getDeclaredField("adapter").apply { isAccessible = true }.set(activity, controller)
-        val publish = MainActivity::class.java.getDeclaredMethod("publishComposeVault").apply { isAccessible = true }
+        val publish = findHostMethod("publishComposeVault").apply { isAccessible = true }
         val viewField = MainActivity::class.java.getDeclaredField("composeVaultView").apply { isAccessible = true }
         val key = SecretKeySpec(ByteArray(32) { 9 }, "AES")
         try {
             val unlock = VaultSession.beginUnlock()
             expect(VaultSession.activate(key, unlock.generation) is SessionCommandResult.Applied, { "unlock" })
             controller.encryptionKey = key
-            publish.invoke(activity)
+            publish.invokeFor(activity)
             val first = viewField.get(activity)
             expect(first is com.fairuniversal.offlineotp.ui.vault.VaultComposeView, { "Activity did not create Compose host" })
-            publish.invoke(activity)
+            publish.invokeFor(activity)
             expect(viewField.get(activity) === first, { "a token tick rebuilt the Compose view" })
             controller.lockEntries()
-            publish.invoke(activity)
+            publish.invokeFor(activity)
             expect(viewField.get(activity) == null, { "locked Activity retained its view" })
             val reopen = VaultSession.beginUnlock()
             expect(VaultSession.activate(key, reopen.generation) is SessionCommandResult.Applied, { "reopen" })
             controller.encryptionKey = key
-            publish.invoke(activity)
+            publish.invokeFor(activity)
             expect(viewField.get(activity) != null && viewField.get(activity) !== first,
                 { "new session reused a terminated Compose host" })
         } finally {
             controller.lockEntries()
-            publish.invoke(activity)
+            publish.invokeFor(activity)
             VaultSession.lock()
         }
     }
@@ -7548,7 +7598,7 @@ fun main() {
             .get(adapter.controller) as EntryList
         entries.addEntry(Entry("otpauth://totp/alice?secret=JBSWY3DPEHPK3PXP&issuer=Example"))
         MainActivity::class.java.getDeclaredField("adapter").apply { isAccessible = true }.set(activity, adapter.controller)
-        val openUri = MainActivity::class.java.getDeclaredMethod("openUriImportDialog").apply { isAccessible = true }
+        val openUri = findHostMethod("openUriImportDialog").apply { isAccessible = true }
         val lockUi = MainActivity::class.java.getDeclaredMethod("onVaultLocked").apply { isAccessible = true }
         val uriField = MainActivity::class.java.getDeclaredField("uriImportPrompt").apply { isAccessible = true }
         val collectorField = MainActivity::class.java.getDeclaredField("migrationCollector").apply { isAccessible = true }
@@ -7557,7 +7607,7 @@ fun main() {
         expect(VaultSession.activate(key, unlock.generation) is SessionCommandResult.Applied, { "unlock" })
         adapter.encryptionKey = key
         try {
-            openUri.invoke(activity)
+            openUri.invokeFor(activity)
             val dialog = uriField.get(activity) as? com.fairuniversal.offlineotp.ui.host.UriImportComposeView
                 ?: throw AssertionError("no UriImportComposeView")
             @Suppress("UNCHECKED_CAST")
@@ -7828,7 +7878,7 @@ fun main() {
         val activity = MainActivity()
         val adapter = SandboxHarness(fixture.context, TagsAdapter(hashMapOf()))
         MainActivity::class.java.getDeclaredField("adapter").apply { isAccessible = true }.set(activity, adapter.controller)
-        val openUri = MainActivity::class.java.getDeclaredMethod("openUriImportDialog").apply { isAccessible = true }
+        val openUri = findHostMethod("openUriImportDialog").apply { isAccessible = true }
         val lockUi = MainActivity::class.java.getDeclaredMethod("onVaultLocked").apply { isAccessible = true }
         val uriField = MainActivity::class.java.getDeclaredField("uriImportPrompt").apply { isAccessible = true }
         val collectorField = MainActivity::class.java.getDeclaredField("migrationCollector").apply { isAccessible = true }
@@ -7838,7 +7888,7 @@ fun main() {
         expect(VaultSession.activate(key, unlock.generation) is SessionCommandResult.Applied, { "unlock" })
         adapter.encryptionKey = key
         try {
-            openUri.invoke(activity)
+            openUri.invokeFor(activity)
             val dialog = uriField.get(activity) as? com.fairuniversal.offlineotp.ui.host.UriImportComposeView
                 ?: throw AssertionError("no UriImportComposeView")
             @Suppress("UNCHECKED_CAST")
@@ -7943,11 +7993,11 @@ fun main() {
         activity.settings = fixture.settings
         val adapter = SandboxHarness(fixture.context, TagsAdapter(hashMapOf()))
         MainActivity::class.java.getDeclaredField("adapter").apply { isAccessible = true }.set(activity, adapter.controller)
-        val openCardDisplay = MainActivity::class.java.getDeclaredMethod("openCardDisplayDialog", Boolean::class.javaPrimitiveType)
+        val openCardDisplay = findHostMethod("openCardDisplayDialog", BOOLEAN_TYPE)
             .apply { isAccessible = true }
-        val openSearchFields = MainActivity::class.java.getDeclaredMethod("openSearchFieldsDialog")
+        val openSearchFields = findHostMethod("openSearchFieldsDialog")
             .apply { isAccessible = true }
-        val openAutoLock = MainActivity::class.java.getDeclaredMethod("openAutoLockDialog", Boolean::class.javaPrimitiveType)
+        val openAutoLock = findHostMethod("openAutoLockDialog", BOOLEAN_TYPE)
             .apply { isAccessible = true }
         val lockUi = MainActivity::class.java.getDeclaredMethod("onVaultLocked").apply { isAccessible = true }
         val cardDisplayField = MainActivity::class.java.getDeclaredField("cardDisplayPrompt").apply { isAccessible = true }
@@ -7966,7 +8016,7 @@ fun main() {
             expect(initialDisplay.tapSingle == com.fairuniversal.offlineotp.ui.portable.PortableTapMode.COPY,
                 { "expected SEND_KEYSTROKES to project as COPY in shared dialog: $initialDisplay" })
 
-            openCardDisplay.invoke(activity, false)
+            openCardDisplay.invokeFor(activity, false)
             val cardDialog = cardDisplayField.get(activity) as? com.fairuniversal.offlineotp.ui.host.CardDisplayComposeView
                 ?: throw AssertionError("expected CardDisplayComposeView")
             val updatedSelection = com.fairuniversal.offlineotp.ui.portable.PortableCardDisplaySelection(
@@ -8012,7 +8062,7 @@ fun main() {
             // Search fields dialog updates search_includes and rejects empty selections.
             expect(!fixture.settings.setSearchValues(fixture.context, emptyList()),
                 { "empty search-field set must be rejected" })
-            openSearchFields.invoke(activity)
+            openSearchFields.invokeFor(activity)
             val searchDialog = searchFieldsField.get(activity) as? com.fairuniversal.offlineotp.ui.host.MultiChoiceSelectionComposeView
                 ?: throw AssertionError("expected MultiChoiceSelectionComposeView for search fields")
             expect(searchDialog.initialSelected == Constants.SearchIncludes.values().indices.toSet(),
@@ -8026,11 +8076,11 @@ fun main() {
 
             // Auto-lock dialog requires non-NONE auth, saves presets, and preserves stored delay when disabled.
             fixture.settings.setAuthMethod(Constants.AuthMethod.NONE)
-            openAutoLock.invoke(activity, false)
+            openAutoLock.invokeFor(activity, false)
             expect(autoLockField.get(activity) == null,
                 { "AutoLockComposeView must not open while AuthMethod.NONE is configured" })
             fixture.settings.setAuthMethod(Constants.AuthMethod.PASSWORD)
-            openAutoLock.invoke(activity, false)
+            openAutoLock.invokeFor(activity, false)
             val autoLockDialog = autoLockField.get(activity) as? com.fairuniversal.offlineotp.ui.host.AutoLockComposeView
                 ?: throw AssertionError("expected AutoLockComposeView")
             autoLockDialog.saveTimeout(900, backgroundRelock = true)
@@ -8039,7 +8089,7 @@ fun main() {
                 fixture.settings.currentAutoLockSeconds() == 900 &&
                 fixture.settings.getRelockOnBackground(),
                 { "AutoLockComposeView failed to persist 900s timeout and background relock" })
-            openAutoLock.invoke(activity, false)
+            openAutoLock.invokeFor(activity, false)
             val disableDialog = autoLockField.get(activity) as? com.fairuniversal.offlineotp.ui.host.AutoLockComposeView
                 ?: throw AssertionError("expected second AutoLockComposeView")
             disableDialog.saveTimeout(0, backgroundRelock = false)
@@ -8050,9 +8100,9 @@ fun main() {
                 { "disabling auto-lock should turn off auth_inactivity while preserving stored delay" })
 
             // Vault lock dismisses all three prompts and ignores stale session callbacks.
-            openCardDisplay.invoke(activity, false)
-            openSearchFields.invoke(activity)
-            openAutoLock.invoke(activity, false)
+            openCardDisplay.invokeFor(activity, false)
+            openSearchFields.invokeFor(activity)
+            openAutoLock.invokeFor(activity, false)
             val openCard = cardDisplayField.get(activity) as com.fairuniversal.offlineotp.ui.host.CardDisplayComposeView
             val openSearch = searchFieldsField.get(activity) as com.fairuniversal.offlineotp.ui.host.MultiChoiceSelectionComposeView
             val openLock = autoLockField.get(activity) as com.fairuniversal.offlineotp.ui.host.AutoLockComposeView
@@ -8097,7 +8147,7 @@ fun main() {
         val pwCreateGetter = composeView.javaClass.getDeclaredMethod("getPasswordCreation").apply { isAccessible = true }
         val emailCreateGetter = composeView.javaClass.getDeclaredMethod("getEmailCreation").apply { isAccessible = true }
 
-        val openPasswordChange = MainActivity::class.java.getDeclaredMethod("openPasswordChangeDialog")
+        val openPasswordChange = findHostMethod("openPasswordChangeDialog")
             .apply { isAccessible = true }
         val lockUi = MainActivity::class.java.getDeclaredMethod("onVaultLocked").apply { isAccessible = true }
         val pwChangeField = MainActivity::class.java.getDeclaredField("passwordChangePrompt")
@@ -8167,18 +8217,18 @@ fun main() {
             // 2. PasswordChangeComposeView requires PASSWORD encryption + PASSWORD auth.
             fixture.settings.setEncryption(Constants.EncryptionType.KEYSTORE)
             fixture.settings.setAuthMethod(Constants.AuthMethod.PASSWORD)
-            openPasswordChange.invoke(activity)
+            openPasswordChange.invokeFor(activity)
             expect(pwChangeField.get(activity) == null,
                 { "PasswordChangeComposeView must not open when EncryptionType is KEYSTORE" })
 
             fixture.settings.setEncryption(Constants.EncryptionType.PASSWORD)
             fixture.settings.setAuthMethod(Constants.AuthMethod.NONE)
-            openPasswordChange.invoke(activity)
+            openPasswordChange.invokeFor(activity)
             expect(pwChangeField.get(activity) == null,
                 { "PasswordChangeComposeView must not open when AuthMethod is NONE" })
 
             fixture.settings.setAuthMethod(Constants.AuthMethod.PASSWORD)
-            openPasswordChange.invoke(activity)
+            openPasswordChange.invokeFor(activity)
             val pwDialog = pwChangeField.get(activity) as? com.fairuniversal.offlineotp.ui.host.PasswordChangeComposeView
                 ?: throw AssertionError("expected PasswordChangeComposeView")
 
@@ -8218,7 +8268,7 @@ fun main() {
                 requestCode = code
             }
         }
-        val launch = MainActivity::class.java.getDeclaredMethod("launchBackupTool", Int::class.javaPrimitiveType)
+        val launch = findHostMethod("launchBackupTool", INT_TYPE)
             .apply { isAccessible = true }
         val read = com.fairuniversal.offlineotp.Activities.BackupActivity::class.java
             .getDeclaredMethod("requestedVaultTool").apply { isAccessible = true }
@@ -8226,21 +8276,21 @@ fun main() {
             override fun getIntent(): Intent? = launched
         }
         VaultSession.lock()
-        launch.invoke(main, Constants.INTENT_BACKUP_SAVE_DOCUMENT_CRYPT)
+        launch.invokeFor(main, Constants.INTENT_BACKUP_SAVE_DOCUMENT_CRYPT)
         expect(launched == null, { "locked tools must not launch" })
         val unlock = VaultSession.beginUnlock()
         VaultSession.activate(SecretKeySpec(ByteArray(32) { 32 }, "AES"), unlock.generation)
         try {
             for (action in listOf(Constants.INTENT_BACKUP_SAVE_DOCUMENT_CRYPT,
                 Constants.INTENT_BACKUP_OPEN_DOCUMENT_CRYPT)) {
-                launch.invoke(main, action)
+                launch.invokeFor(main, action)
                 expect(requestCode == Constants.INTENT_MAIN_BACKUP, { "backup result route" })
                 expect(read.invoke(backup) == action, { "same-session action must be accepted" })
             }
             launched = Intent().putExtra(Constants.EXTRA_VAULT_TOOL_ACTION, -42)
                 .putExtra(Constants.EXTRA_VAULT_TOOL_GENERATION, VaultSession.generation().toString())
             expect(read.invoke(backup) == null, { "unknown backup action" })
-            launch.invoke(main, Constants.INTENT_BACKUP_SAVE_DOCUMENT_CRYPT)
+            launch.invokeFor(main, Constants.INTENT_BACKUP_SAVE_DOCUMENT_CRYPT)
             VaultSession.lock()
             expect(read.invoke(backup) == null, { "handoff must expire on lock" })
             val next = VaultSession.beginUnlock()
@@ -8367,7 +8417,7 @@ fun main() {
         try {
             field("backupEnabled").setBoolean(activity, false)
             field("restoreEnabled").setBoolean(activity, true)
-            publish.invoke(activity)
+            publish.invokeFor(activity)
             val readGroups = frameView.javaClass.getDeclaredMethod("getGroups").apply { isAccessible = true }
             @Suppress("UNCHECKED_CAST")
             val rendered = readGroups.invoke(frameView) as List<com.fairuniversal.offlineotp.ui.portable.PortableToolGroup>
@@ -8554,10 +8604,10 @@ fun main() {
             val unlock = type.getDeclaredMethod("unlock", CharArray::class.java).apply { isAccessible = true }
             val rejected = "background".toCharArray(); unlock.invoke(activity, rejected)
             expect(rejected.all { it == '\u0000' }, { "background unlock retained PIN" })
-            show.invoke(activity)
+            show.invokeFor(activity)
             expect(field("unlockForm").get(activity) == null, { "background activity must not present a credential form" })
             field("foreground").set(activity, true)
-            show.invoke(activity)
+            show.invokeFor(activity)
             val current = field("unlockForm").get(activity) as? com.fairuniversal.offlineotp.ui.host.HardwareUnlockComposeView
                 ?: throw AssertionError("shared unlock form was not shown")
             cleanup.invoke(activity)
@@ -8565,7 +8615,7 @@ fun main() {
             current.submitPin(stoppedPin)
             expect(field("unlockForm").get(activity) == null && stoppedPin.all { it == '\u0000' },
                 { "cleanup must dismiss form and revoke its callback" })
-            show.invoke(activity)
+            show.invokeFor(activity)
             val stale = field("unlockForm").get(activity) as com.fairuniversal.offlineotp.ui.host.HardwareUnlockComposeView
             VaultSession.lock()
             val stalePin = "stale".toCharArray()
@@ -8598,7 +8648,7 @@ fun main() {
         field("overviewGeneration").set(activity, VaultSession.generation())
         try {
             fixture.settings.setAuthMethod(Constants.AuthMethod.PASSWORD)
-            publish.invoke(activity)
+            publish.invokeFor(activity)
             overview.selectTool("cardLayout")
             val display = field("settingsConfirmationPrompt").get(activity) as? com.fairuniversal.offlineotp.ui.host.CardDisplayComposeView
                 ?: throw AssertionError("Settings must use shared card display form")
@@ -8904,14 +8954,14 @@ fun main() {
             resetCallback()
             expect(fixture.store.getString(activity.getString(R.string.settings_key_backup_password_enc), "") == "reset-must-not-run",
                 { "revoked special-feature reset confirmation erased backup credentials" })
-            publish.invoke(activity)
+            publish.invokeFor(activity)
             overview.selectTool("specialFeatures")
             val disableSpecial = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.SingleChoiceSelectionComposeView
             disableSpecial.confirmSelection(0)
             resetCallback()
             expect(!fixture.settings.getSpecialFeatures(), { "stale reset confirmation changed newer settings" })
             fixture.seed(R.string.settings_key_encryption, "password")
-            publish.invoke(activity)
+            publish.invokeFor(activity)
             overview.selectTool("biometricUnlock")
             val biometricSelection = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.SingleChoiceSelectionComposeView
             biometricSelection.confirmSelection(0)
@@ -8952,16 +9002,16 @@ fun main() {
             activity.dismissSettingsPrompts()
             expect(fixture.settings.getEncryption() == Constants.EncryptionType.PASSWORD, { "cancel changed encryption" })
             field("canGoBack").set(activity, false)
-            publish.invoke(activity)
+            publish.invokeFor(activity)
             overview.selectTool("cardLayout")
             expect(field("settingsConfirmationPrompt").get(activity) == null, { "task-busy overview dispatched settings action" })
             field("canGoBack").set(activity, true)
             field("overviewPickerPending").set(activity, true)
-            publish.invoke(activity)
+            publish.invokeFor(activity)
             overview.selectTool("cardLayout")
             expect(field("settingsConfirmationPrompt").get(activity) == null, { "pending picker must block more settings actions" })
             field("overviewPickerPending").set(activity, false)
-            publish.invoke(activity)
+            publish.invokeFor(activity)
             overview.selectTool("singleTap")
             val staleTap = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.SingleChoiceSelectionComposeView
             staleTap.dismiss()
@@ -9054,7 +9104,7 @@ fun main() {
         val type = MainActivity::class.java
         fun field(name: String) = type.getDeclaredField(name).apply { isAccessible = true }
         val accept = type.getDeclaredMethod("acceptBackupFeedback", android.content.Intent::class.java).apply { isAccessible = true }
-        val deliver = type.getDeclaredMethod("deliverBackupFeedback").apply { isAccessible = true }
+        val deliver = findHostMethod("deliverBackupFeedback").apply { isAccessible = true }
         val adapter = SandboxHarness(fixture.context, TagsAdapter(hashMapOf()))
         field("adapter").set(activity, adapter.controller)
         val page = com.fairuniversal.offlineotp.ui.vault.VaultComposeView(fixture.context,
@@ -9076,23 +9126,22 @@ fun main() {
             expect(field("pendingBackupNotice").get(activity) != null, { "result lost before frame existed" })
             field("composeVaultView").set(activity, page)
             field("composeVaultGeneration").setLong(activity, -1L)
-            deliver.invoke(activity)
+            deliver.invokeFor(activity)
             expect(message().isEmpty(), { "result published into mismatched frame" })
             field("composeVaultGeneration").setLong(activity, VaultSession.generation())
-            deliver.invoke(activity)
+            deliver.invokeFor(activity)
             expect(message().isNotEmpty() && field("pendingBackupNotice").get(activity) == null,
                 { "matching result not consumed/presented" })
             val revisionField = page.javaClass.getDeclaredField("noticeRevision\$delegate").apply { isAccessible = true }
             fun revision() = (revisionField.get(page) as androidx.compose.runtime.MutableState<Long>).value
             val shownRevision = revision()
-            val feedback = type.getDeclaredMethod("showVaultFeedback", Int::class.javaPrimitiveType,
-                Long::class.javaPrimitiveType).apply { isAccessible = true }
-            feedback.invoke(activity, R.string.email_export_success, -1L)
+            val feedback = findHostMethod("showVaultFeedback", INT_TYPE, LONG_TYPE).apply { isAccessible = true }
+            feedback.invokeFor(activity, R.string.email_export_success, -1L)
             expect(revision() == shownRevision, { "old export result crossed sessions" })
-            feedback.invoke(activity, R.string.email_export_success, VaultSession.generation())
+            feedback.invokeFor(activity, R.string.email_export_success, VaultSession.generation())
             expect(revision() > shownRevision, { "current export result was rejected" })
             val currentRevision = revision()
-            deliver.invoke(activity)
+            deliver.invokeFor(activity)
             accept.invoke(activity, result("import_success", -1L))
             expect(revision() == currentRevision, { "consumed or stale result republished" })
             VaultSession.lock()
@@ -9116,27 +9165,27 @@ fun main() {
         val unlock = VaultSession.beginUnlock()
         expect(VaultSession.activate(key, unlock.generation) is SessionCommandResult.Applied, { "unlock" })
         adapter.encryptionKey = key
-        val scan = type.getDeclaredMethod("addMigrationQRCode", String::class.java).apply { isAccessible = true }
+        val scan = findHostMethod("addMigrationQRCode", String::class.java).apply { isAccessible = true }
         val collector = type.getDeclaredField("migrationCollector").apply { isAccessible = true }
         val dialog = type.getDeclaredField("activeMigrationDialog").apply { isAccessible = true }
         val firstPart = "otpauth-migration://offline?data=CiIKCkhlbGxvId6tvu8SBWFsaWNlGgdFeGFtcGxlIAEoATACEAIYAiAAKLlg"
         try {
-            scan.invoke(activity, firstPart)
+            scan.invokeFor(activity, firstPart)
             val pending = collector.get(activity)
             expect(pending != null, { "batch was not staged" })
-            scan.invoke(activity, firstPart)
+            scan.invokeFor(activity, firstPart)
             val progress = dialog.get(activity) as com.fairuniversal.offlineotp.ui.host.SingleChoiceSelectionComposeView
             val message = progress.javaClass.getDeclaredField("message").apply { isAccessible = true }.get(progress) as String
             expect(message.endsWith(fixture.context.getString(R.string.google_import_already_scanned)) &&
                 collector.get(activity) === pending, { "duplicate warning was not in dialog or discarded the batch" })
-            type.getDeclaredMethod("addQRCode", String::class.java).apply { isAccessible = true }
-                .invoke(activity, "otpauth://totp/Example?secret=JBSWY3DPEHPK3PXP")
+            findHostMethod("addQRCode", String::class.java)
+                .invokeFor(activity, "otpauth://totp/Example?secret=JBSWY3DPEHPK3PXP")
             val wrongFormat = dialog.get(activity) as com.fairuniversal.offlineotp.ui.host.SingleChoiceSelectionComposeView
             val warning = wrongFormat.javaClass.getDeclaredField("message").apply { isAccessible = true }.get(wrongFormat) as String
             expect(warning.endsWith(fixture.context.getString(R.string.google_import_expected_qr)) &&
                 collector.get(activity) === pending, { "ordinary QR displaced active batch or warning was hidden" })
         } finally {
-            type.getDeclaredMethod("dismissMigrationImport").apply { isAccessible = true }.invoke(activity)
+            findHostMethod("dismissMigrationImport").invokeFor(activity)
             adapter.lockEntries(); VaultSession.lock(); PreferenceManager.reset()
         }
     }

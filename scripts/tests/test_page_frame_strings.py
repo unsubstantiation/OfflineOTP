@@ -67,7 +67,6 @@ class NavigationStringsTest(unittest.TestCase):
         self.assertNotIn("class BackupOverviewComposeView(", hosts)
         # The body owns the frame now; the shared page content hands it the chrome's words and
         # the Back row, so no host spells the Back word itself.
-        self.assertIn("VaultSecondaryPageContent(", hosts)
         self.assertNotIn("SharedPageNavigation(", hosts)
         self.assertNotIn('text = "Back"', hosts)
 

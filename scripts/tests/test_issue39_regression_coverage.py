@@ -5,6 +5,7 @@ TalkBack, cloud-provider, or third-party OpenPGP application testing.
 """
 from pathlib import Path
 import unittest
+from host_sources import read_main_activity
 
 ROOT = Path(__file__).resolve().parents[2]
 APP = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp"
@@ -21,7 +22,7 @@ def read(path: Path) -> str:
 
 class Issue39RegressionCoverageTest(unittest.TestCase):
     def test_authentication_cancellation_stays_fail_closed(self):
-        main = read(APP / "Activities/MainActivity.kt")
+        main = read_main_activity()
         policy = read(CORE_TEST / "Utilities/AuthenticationResultPolicyTest.kt")
         self.assertIn("AuthenticationResultPolicy.accepts", main)
         self.assertIn("VaultSession.lock(SessionLockReason.AUTHENTICATION)", main)
@@ -39,7 +40,7 @@ class Issue39RegressionCoverageTest(unittest.TestCase):
         self.assertIn("acceptsOnlyIndexesInsideTheCurrentList", guards)
 
     def test_shared_bars_carry_the_accessibility_labels_that_replaced_the_speed_dial(self):
-        main = read(APP / "Activities/MainActivity.kt")
+        main = read_main_activity()
         # The speed dial and its TalkBack scope handling went with the hidden main shell; the shared
         # bars own the labels, so they must describe add/tools/lock for screen readers.
         self.assertNotIn("SpeedDial", main)
@@ -88,7 +89,7 @@ class Issue39RegressionCoverageTest(unittest.TestCase):
     def test_relock_timeout_is_deadline_based_and_covers_pause(self):
         timer = read(CORE / "Utilities/ScreenTimerController.kt")
         tests = read(CORE_TEST / "Utilities/ScreenTimerControllerTest.kt")
-        main = read(APP / "Activities/MainActivity.kt")
+        main = read_main_activity()
         self.assertIn("suspendForeground", timer)
         self.assertIn("inactivityRelockExpired", main)
         self.assertIn("backgroundTimeCountsTowardsTheInactivityDeadline", tests)
@@ -96,7 +97,7 @@ class Issue39RegressionCoverageTest(unittest.TestCase):
         self.assertIn("pause", tests)
 
     def test_backup_picker_result_is_deferred_until_vault_is_unlocked(self):
-        main = read(APP / "Activities/MainActivity.kt")
+        main = read_main_activity()
         backup = read(APP / "Activities/BackupActivity.kt")
         self.assertIn("pendingBackupActionCode = actionCode", main)
         self.assertIn('uri.getScheme() != "content"', main)

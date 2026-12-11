@@ -2,6 +2,7 @@
 """
 import unittest
 from pathlib import Path
+from host_sources import read_main_activity
 
 ROOT = Path(__file__).resolve().parents[2]
 DESKTOP = ROOT / "desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop"
@@ -41,7 +42,7 @@ class ThunderbirdSupportTest(unittest.TestCase):
         self.assertIn("hostname", test.lower())
 
     def test_android_has_thunderbird_import_export(self):
-        main = (APP / "Activities/MainActivity.kt").read_text(encoding="utf-8")
+        main = read_main_activity()
         for sym in ("INTENT_MAIN_THUNDERBIRD_IMPORT", "INTENT_MAIN_THUNDERBIRD_EXPORT",
                     "chooseThunderbirdImport", "chooseThunderbirdExport",
                     "ThunderbirdImport", "thunderbird_import", "thunderbird_export"):

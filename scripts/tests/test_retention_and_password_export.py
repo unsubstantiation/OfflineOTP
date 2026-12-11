@@ -19,6 +19,7 @@ columns* plus *automatic backup retention prunes only this app's old automatic b
 """
 import unittest
 from pathlib import Path
+from host_sources import read_main_activity
 
 ROOT = Path(__file__).resolve().parents[2]
 CORE = ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities"
@@ -155,9 +156,9 @@ class BrowserPasswordExportTest(unittest.TestCase):
         self.assertFalse((APP / "Dialogs/PasswordEntryEditDialog.kt").exists())
 
     def test_android_exports_after_the_picker_returns_and_wipes_the_buffer(self):
-        main = read(APP / "Activities/MainActivity.kt")
+        main = read_main_activity()
         self.assertIn("Constants.INTENT_MAIN_PASSWORD_CSV_EXPORT", main)
-        self.assertIn("fun requestPasswordCsvExport(", main)
+        self.assertIn("fun MainActivity.requestPasswordCsvExport(", main)
         self.assertIn("passwordCsvExportPending?.fill(0)", main)
         self.assertIn("PasswordCsvExport.exportCsv(chosen, dialect)", main)
         constants = read(CORE / "Constants.kt")

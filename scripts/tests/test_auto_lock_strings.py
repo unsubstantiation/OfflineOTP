@@ -25,6 +25,7 @@ Arabic or Welsh agreement remains unrendered.
 import re
 import unittest
 from pathlib import Path
+from host_sources import read_main_activity
 
 ROOT = Path(__file__).resolve().parents[2]
 VAULT = ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault"
@@ -32,7 +33,7 @@ STRINGS = VAULT / "AutoLockStrings.kt"
 DIALOG = VAULT / "AutoLockDialog.kt"
 MAPPER = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/ui/AndroidAutoLockStrings.kt"
 HOST_VIEWS = ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt"
-ACTIVITY = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/MainActivity.kt"
+ACTIVITY = read_main_activity()
 DESKTOP = ROOT / "desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt"
 IOS = ROOT / "ui-foundation/src/iosMain/kotlin/com/fairuniversal/offlineotp/ui/vault/PortableVaultViewController.kt"
 OPTIONS = ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/AutoLockOptions.kt"
@@ -128,7 +129,7 @@ class AutoLockDialogTest(unittest.TestCase):
 
     def test_every_host_carries_a_value(self):
         self.assertIn("private val strings: AutoLockStrings", HOST_VIEWS.read_text(encoding="utf-8"))
-        self.assertIn("strings = AndroidAutoLockStrings.of(this)", ACTIVITY.read_text(encoding="utf-8"))
+        self.assertIn("strings = AndroidAutoLockStrings.of(this)", ACTIVITY)
         self.assertIn("strings = autoLockStrings", DESKTOP.read_text(encoding="utf-8"))
         self.assertIn("strings = autoLockStrings", IOS.read_text(encoding="utf-8"))
 

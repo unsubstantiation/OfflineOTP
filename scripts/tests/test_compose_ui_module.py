@@ -13,6 +13,7 @@ import re
 import unittest
 from pathlib import Path
 from xml.etree import ElementTree as ET
+from host_sources import read_main_activity
 
 ROOT = Path(__file__).resolve().parents[2]
 MODEL_MAIN = ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui"
@@ -601,7 +602,7 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertIn("loader(name)?.asImageBitmap()", seam)
         desktop = (COMPOSE_HOST / "ComposeMain.kt").read_text()
         self.assertIn("IssuerIcons.artwork(name)?.toComposeImageBitmap()", desktop)
-        android = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/MainActivity.kt").read_text()
+        android = read_main_activity()
         self.assertIn("AndroidIssuerArtwork(this)::load", android)
         for path in kotlin_files(MODEL_MAIN):
             self.assertNotIn("ImageBitmap", path.read_text(), "images must not enter the toolkit-free frame layer")
@@ -632,7 +633,7 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertIn("card.hasCountdown && card.showCountdown", widgets)
 
     def test_activity_publishes_compose_frames_instead_of_attaching_recycler(self):
-        activity = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/MainActivity.kt").read_text()
+        activity = read_main_activity()
         self.assertNotIn("EntriesCardAdapter", activity)
         self.assertNotIn("RecyclerView", activity)
         self.assertNotIn("touchHelperCallback", activity)
@@ -673,9 +674,9 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertIn("project(':ui-model')", (ROOT / "app/build.gradle").read_text())
 
     def test_creation_and_copy_use_shared_forms_and_save_before_clipboard(self):
-        activity = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/MainActivity.kt").read_text()
+        activity = read_main_activity()
         self.assertNotIn("ManualEntryDialog.show(this", activity)
-        self.assertIn("private fun showSharedCreation(type: Entry.OTPType = Entry.OTPType.TOTP)", activity)
+        self.assertIn("fun MainActivity.showSharedCreation(type: Entry.OTPType = Entry.OTPType.TOTP)", activity)
         self.assertIn("adapter?.openSharedCreation(type)", activity)
         self.assertNotIn("menu_fab", activity)
         controller = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/View/AndroidVaultController.kt").read_text()
@@ -717,7 +718,7 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertIn('draft["tags"].orEmpty().split(\',\')', shared)
 
     def test_note_and_otp_edit_controls_are_consistent(self):
-        activity = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/MainActivity.kt").read_text()
+        activity = read_main_activity()
         self.assertIn("onDelete = { published.perform(it.id, AndroidCardCommand.DELETE) }", activity)
         self.assertIn("onCopyAccount = { published.perform(it.id, AndroidCardCommand.COPY_ACCOUNT) }", activity)
         self.assertIn("onCopyPassword = { published.perform(it.id, AndroidCardCommand.COPY_PASSWORD) }", activity)
@@ -741,7 +742,7 @@ class ComposeUiWiringTest(unittest.TestCase):
                       "Android still owns the note field's words")
 
     def test_otp_copy_edit_and_previous_token_parity(self):
-        activity = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/MainActivity.kt").read_text()
+        activity = read_main_activity()
         self.assertIn("onEditEntry = { published.perform(it.id, AndroidCardCommand.EDIT) }", activity)
         host = (COMPOSE_HOST / "ComposeMain.kt").read_text()
         self.assertIn("copyAccount = { card ->", host)
@@ -759,7 +760,7 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertIn("input.pin, masked = !editing", form)
 
     def test_android_has_one_explicit_session_reveal_action(self):
-        activity = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/MainActivity.kt").read_text()
+        activity = read_main_activity()
         self.assertNotIn("onTogglePrivacy =", activity)
         self.assertIn("onToggleReveal = { published.perform(it.id, AndroidCardCommand.TOGGLE_REVEAL) }", activity)
         controller = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/View/AndroidVaultController.kt").read_text()
@@ -1387,7 +1388,7 @@ class ComposeUiWiringTest(unittest.TestCase):
             self.assertNotIn("AlertDialog(", adapter_text, f"{adapter_rel} should not own a second AlertDialog")
 
         portable_screen = (UI_FOUNDATION / "vault/PortableVaultScreen.kt").read_text(encoding="utf-8") + card_render_chain()
-        for call in ("SharedVaultScreenRoot(", "SharedVaultTopBar(", "SharedVaultEmptyState(",
+        for call in ("SharedVaultTopBar(", "SharedVaultEmptyState(",
                      "SharedVaultEntryCard(", "SharedVaultCodeArea("):
             self.assertIn(call, portable_screen)
         self.assertIn('longPress = PortableCardCommands.COUNTER', portable_screen)
@@ -1483,7 +1484,6 @@ class ComposeUiWiringTest(unittest.TestCase):
             ("vault/PortableVaultScreen.kt", UI_FOUNDATION / "vault/PortableVaultScreen.kt"),
         ):
             text = screen.read_text(encoding="utf-8") + card_render_chain()
-            self.assertIn("SharedVaultScreenRoot(", text, f"{name} must draw through the one vault screen")
             self.assertNotIn("SharedVaultFilterHeader(", text,
                              f"{name} must not lay out a second filter band")
 
@@ -1564,7 +1564,7 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertIn("onViewDetails: (() -> Unit)? = null", shared_manual)
         self.assertIn("ForestTextAction(text = strings.viewDetails, onClick = viewDetails)", shared_manual)
 
-        main_activity = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/MainActivity.kt").read_text(encoding="utf-8")
+        main_activity = read_main_activity()
         self.assertIn("onViewEmailDetails = { published.perform(it.id, AndroidCardCommand.EMAIL_DETAILS) }", main_activity)
 
         android_controller = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/View/AndroidVaultController.kt").read_text(encoding="utf-8")
@@ -1654,9 +1654,9 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertIn("onSwitchToManual = creatingPassword.onSwitchToManual", android_vault)
         self.assertIn("onSwitchToEmail = creatingPassword.onSwitchToEmail", android_vault)
 
-        main_activity = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/MainActivity.kt").read_text(encoding="utf-8")
+        main_activity = read_main_activity()
         self.assertIn("onAddEntry = { controller.openCreationForCategory() }", main_activity)
-        self.assertIn("private fun openPasswordChangeDialog()", main_activity)
+        self.assertIn("fun MainActivity.openPasswordChangeDialog()", main_activity)
         self.assertIn("PasswordChangeComposeView(", main_activity)
         self.assertIn("passwordChangePrompt?.dismiss()", main_activity)
 

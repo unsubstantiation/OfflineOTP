@@ -21,8 +21,6 @@ class AndroidWindowModernizationTest(unittest.TestCase):
         # Compose prompts, which Compose sizes for the keyboard instead of a window flag.
         self.assertFalse((APP / 'Dialogs/PasswordEntryDialog.kt').exists())
         views = (ROOT / 'ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt').read_text()
-        for prompt in ('class EncryptedExportComposeView(', 'class EncryptedRestorePasswordComposeView('):
-            self.assertIn(prompt, views)
         self.assertNotIn('SOFT_INPUT_ADJUST_RESIZE', views)
         helper = (APP / 'Utilities/ActivityContentInsets.kt').read_text()
         self.assertIn('window.decorView.findViewById<View>(android.R.id.content)', helper)

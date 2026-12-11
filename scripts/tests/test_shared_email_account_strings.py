@@ -25,6 +25,7 @@ one `compose_email_edit_warning` resource all five email editors share; `test_em
 import re
 import unittest
 from pathlib import Path
+from host_sources import read_main_activity
 
 ROOT = Path(__file__).resolve().parents[2]
 VAULT = ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault"
@@ -33,7 +34,7 @@ DIALOG = VAULT / "SharedEmailAccountDialog.kt"
 ADAPTER = ROOT / "ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/EmailEntryDialog.kt"
 MAPPER = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/ui/AndroidSharedEmailAccountStrings.kt"
 HOST_VIEW = ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultComposeView.kt"
-ACTIVITY = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/MainActivity.kt"
+ACTIVITY = read_main_activity()
 VALUES = ROOT / "app/src/main/res/values"
 
 LITERAL = re.compile(r'(?:Text|ForestTextAction)\(\s*(?:text\s*=\s*)?"', re.S)
@@ -142,7 +143,7 @@ class SharedEmailAccountDialogTest(unittest.TestCase):
         self.assertIn("private val emailAccountStrings: SharedEmailAccountStrings", host)
         self.assertIn("strings = emailAccountStrings", host)
         self.assertIn("emailAccountStrings = AndroidSharedEmailAccountStrings.of(this)",
-                      ACTIVITY.read_text(encoding="utf-8"))
+                      ACTIVITY)
 
     def test_the_adapter_picker_label_is_not_english(self):
         self.assertIn("unchangedLabel = strings.automatic", ADAPTER.read_text(encoding="utf-8"))

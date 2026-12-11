@@ -20,6 +20,7 @@ Reading text; it does not compile Android or Compose.
 import re
 import unittest
 from pathlib import Path
+from host_sources import read_main_activity
 
 ROOT = Path(__file__).resolve().parents[2]
 CONTRACT = ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultPageBody.kt"
@@ -182,14 +183,14 @@ class VaultPageBodyTest(unittest.TestCase):
         text = BACKUP_ACTIVITY.read_text(encoding="utf-8")
         self.assertIn("Constants.EXTRA_BACKUP_PAGE_TOOL", text)
         self.assertIn("Constants.EXTRA_VAULT_TOOL_GENERATION", text)
-        main = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/MainActivity.kt").read_text(encoding="utf-8")
+        main = read_main_activity()
         self.assertIn("intent.getStringExtra(Constants.EXTRA_BACKUP_PAGE_TOOL)", main)
         self.assertIn("private fun runBackupsPageTool(", main)
         self.assertIn("if (generation != null && !VaultSession.isCurrent(generation)) return", main)
         # Every row the page hands back is answered by the vault screen, and the two the page runs
         # itself are not handed back at all.
         handed = set(re.findall(r"VaultTool\.(\w+)\.name", text.split("private val HANDED_OFF_TOOLS")[1]))
-        answered = set(re.findall(r"VaultTool\.(\w+)\.name ->", main.split("private fun runBackupsPageTool")[1].split("private fun toggleBackupTimestamp")[0]))
+        answered = set(re.findall(r"VaultTool\.(\w+)\.name ->", main.split("private fun runBackupsPageTool")[1].split("internal fun toggleBackupTimestamp")[0]))
         self.assertTrue(handed, "the page hands back nothing and the scan is blind")
         self.assertLessEqual(
             handed, answered,

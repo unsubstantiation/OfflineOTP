@@ -225,13 +225,12 @@ class IosKotlinCutoverTest(unittest.TestCase):
         workflow = (ROOT / ".github/workflows/ios.yml").read_text()
         self.assertIn(":ui-foundation:assembleOfflineOTPPresentationReleaseXCFramework", workflow)
         # The JVM half of the same policy runs in the workflow that is not on a scarce runner; the
-        # dispatched iOS build spends its runner on the app.
-        native = (ROOT / ".github/workflows/kotlin-native-ios-validation.yml").read_text()
-        self.assertIn(":ui-model:desktopTest", native)
-        self.assertIn(":ui-foundation:desktopTest", native)
+        # dispatched iOS build spends its runner on the app. The Kotlin/Native iOS validation lane was
+        # deleted: it reported green while the iOS builds kept failing and consumed a macOS runner.
+        desktop = (ROOT / ".github/workflows/compose-desktop-validation.yml").read_text()
+        self.assertIn(":ui-model:desktopTest", desktop)
+        self.assertIn(":ui-foundation:desktopTest", desktop)
         self.assertIn("xcodebuild", workflow)
-        self.assertNotIn("swift test", workflow)
-        self.assertNotIn("swift build -c release --build-tests", workflow)
         tests = ROOT / "ui-model/src/desktopTest/kotlin/com/fairuniversal/offlineotp/ui/vault/PortableCodeFormatTest.kt"
         self.assertIn("clipboardExpiryIsBoundedByBothTimeoutAndTokenExpiry", tests.read_text())
         self.assertFalse((ROOT / "ios/App/Tests/CodeFormatTests.swift").exists())

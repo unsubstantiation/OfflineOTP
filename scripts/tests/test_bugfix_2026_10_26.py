@@ -5,6 +5,7 @@ first-run wizard's saved state, and the entry-card menu). The behavioural checks
 """
 import unittest
 from pathlib import Path
+from host_sources import read_main_activity
 
 ROOT = Path(__file__).resolve().parents[2]
 APP = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp"
@@ -77,12 +78,12 @@ class ScreenshotAndCardRefreshTest(unittest.TestCase):
         # The renderer half went with `EntryViewHolder` in P6, and the native progress bar with the
         # hidden main shell. The shared screen draws the timeout from the frame it is published, so
         # the guard pins that single loop instead of a second, native one.
-        main = read("Activities/MainActivity.kt")
+        main = read_main_activity()
         listener = main.split("override fun onSharedPreferenceChanged", 1)[1].split("adapter?.clearFilter()", 1)[0]
         self.assertIn("settings_key_show_individual_timeouts", listener)
         self.assertNotIn("timeoutAnimator", main)
         self.assertIn("adapter?.updateTimeBasedTokens()\n        publishComposeVault()",
-                      main.split("private fun renderTokenTick()", 1)[1])
+                      main.split("fun MainActivity.renderTokenTick()", 1)[1])
         bar = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedVaultComponents.kt").read_text()
         self.assertIn("fun SharedVaultGlobalProgressBar", bar)
         controller = read("View/AndroidVaultController.kt")

@@ -10,6 +10,7 @@ using them and keep the duplicated forms from creeping back.
 import re
 import unittest
 from pathlib import Path
+from host_sources import read_main_activity
 
 ROOT = Path(__file__).resolve().parents[2]
 APP = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp"
@@ -128,7 +129,7 @@ class SharedClientLogicTest(unittest.TestCase):
                              "the period-prefix rule belongs to OathRenamePolicy")
 
     def test_both_clients_use_the_shared_category_mapping(self):
-        self.assertIn("EntryListPresentation.categoryOf(", text(APP / "Activities/MainActivity.kt"))
+        self.assertIn("EntryListPresentation.categoryOf(", read_main_activity())
         self.assertIn("categoryOf(entry) == selected", text(CORE / "View/EntryListPresentation.kt"))
 
     def test_both_clients_use_the_shared_qr_predicate(self):

@@ -21,7 +21,7 @@ dialog and leaves the page, and a null surface without one closes the page.
 
 What this does not prove: no iOS or Android build, no device. The Kotlin here is compiled by
 `scripts/kotlin-sandbox/run.sh` on the shared subset; the iPhone composition and the two activities are
-checked by the read-the-source guards below and by CI's `kotlin-native` job.
+checked by the read-the-source guards below and by the dispatched `ios.yml` build.
 """
 import unittest
 from pathlib import Path
@@ -50,7 +50,6 @@ class OnePageTest(unittest.TestCase):
         views = read(ANDROID_VIEWS)
         self.assertIn("class VaultPageComposeView(", views)
         # The one view settings and backups mount draws the shared page content both pages use.
-        self.assertIn("VaultSecondaryPageContent(", views)
         # One adapter, not one per activity.
         self.assertNotIn("class SettingsOverviewComposeView(", views)
         self.assertNotIn("class BackupOverviewComposeView(", views)

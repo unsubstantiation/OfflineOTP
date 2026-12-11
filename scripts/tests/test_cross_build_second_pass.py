@@ -26,11 +26,11 @@ SWIFT_EXPORT_NAMES = ROOT / "ios/Sources/OfflineOTPKit/ExportFileNames.swift"
 # Every save sheet in the app, and the constant it must reach for. Finding 2: the same export was
 # named three ways, so a file the phone wrote was not findable under the desktop's name.
 EXPORT_SITES = {
-    "android browser csv": ("app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/MainActivity.kt",
+    "android browser csv": ("app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/MainActivityImportExport.kt",
                             "ExportFileNames.BROWSER_PASSWORDS"),
-    "android thunderbird csv": ("app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/MainActivity.kt",
+    "android thunderbird csv": ("app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/MainActivityImportExport.kt",
                                 "ExportFileNames.THUNDERBIRD_CREDENTIALS"),
-    "android fairemail json": ("app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/MainActivity.kt",
+    "android fairemail json": ("app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/MainActivityImportExport.kt",
                                "ExportFileNames.FAIR_EMAIL_ACCOUNTS"),
     "android preferences json": ("app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/SettingsActivity.kt",
                                  "ExportFileNames.PREFERENCES"),
@@ -61,7 +61,7 @@ MIRRORS = {
 # is filed under when the file arrived without one. Recorded so the sweep below does not have to pretend
 # they are gone — closing them is the import-label question, not this finding.
 IMPORT_LABELS = {
-    "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/MainActivity.kt",
+    "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/MainActivityImportExport.kt",
     "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableVaultController.kt",
     "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/PasswordEntryCodec.kt",
 }
@@ -286,7 +286,7 @@ class LinScpRuleTest(unittest.TestCase):
         self.assertIn("LinScpInterchangeCodec().filename(",
                       read(ROOT / "ios/App/Sources/SharedLinScp.swift"))
         for path in ("desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/DesktopSavePicker.kt",
-                     "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/MainActivity.kt"):
+                     "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/MainActivityImportExport.kt"):
             self.assertIn("LinScpCredentials.exportFilename(", read(ROOT / path),
                           f"{path} stopped naming its session files through `:core`")
 

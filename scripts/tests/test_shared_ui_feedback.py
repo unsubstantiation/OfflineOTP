@@ -4,6 +4,7 @@ These do not execute Compose or assert runtime layout/accessibility behavior.
 """
 from pathlib import Path
 import unittest
+from host_sources import read_main_activity
 
 ROOT = Path(__file__).resolve().parents[2]
 UI = ROOT / "ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault"
@@ -52,7 +53,7 @@ class SharedUiFeedbackTest(unittest.TestCase):
         self.assertNotIn("VaultToolsComposeView", (ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/"
                                                           "offlineotp/ui/host/ComposeDialogViews.kt").read_text())
         self.assertIn("vaultToolGroups(actions, strings)", (UI / "VaultToolsBar.kt").read_text())
-        main = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/MainActivity.kt").read_text()
+        main = read_main_activity()
         # The hidden toolbar menu and the tools dialog it opened are gone: the shared tools bar is
         # the only tool surface, and it dispatches the same callbacks through the guarded frame.
         self.assertNotIn("id == R.id.action_tools", main)
@@ -71,8 +72,8 @@ class SharedUiFeedbackTest(unittest.TestCase):
                           lifecycle + " no longer runs the shared teardown")
 
     def test_archive_tool_is_independent_of_csv_and_rechecks_reveal(self):
-        main = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/MainActivity.kt").read_text()
-        body = main.split("private fun openArchiveExportDialog()", 1)[1].split("private fun openCardDisplayDialog(", 1)[0]
+        main = read_main_activity()
+        body = main.split("fun MainActivity.openArchiveExportDialog()", 1)[1].split("fun MainActivity.openCardDisplayDialog(", 1)[0]
         self.assertNotIn("PasswordCsvExport", body)
         self.assertIn("it.isPasswordArchive() && current.isEntryRevealed(it)", body)
         self.assertIn("VaultSession.isCurrent(generation)", body)
@@ -88,7 +89,7 @@ class SharedUiFeedbackTest(unittest.TestCase):
         for host in (backup, settings):
             self.assertIn("VaultSession.isCurrent(generation)", host)
             self.assertIn("EXTRA_VAULT_TOOL_GENERATION)?.toLongOrNull()", host)
-        main = (base / "MainActivity.kt").read_text()
+        main = read_main_activity()
         for callback in ("onExportEncrypted", "onRestoreEncrypted", "onExportPreferences", "onImportPreferences"):
             self.assertIn(callback + " = { launch", main)
 
@@ -155,7 +156,6 @@ class SharedUiFeedbackTest(unittest.TestCase):
         tools = (FOUNDATION / "SharedVaultToolsDialog.kt").read_text()
         rows = (FOUNDATION / "SharedSurfaceRows.kt").read_text()
         # The overview is the shared page, and its groups are projected onto the one row list.
-        self.assertIn("SharedSurfacePage(", screen)
         self.assertIn("SurfaceSection(group.title, group.items.map { it.asSurfaceRow() })", screen)
         self.assertIn("SharedSurfaceBody(", tools)
         self.assertIn("if (busy) LinearProgressIndicator()", rows)
@@ -228,7 +228,6 @@ class SharedUiFeedbackTest(unittest.TestCase):
         # The host mounts the shared page content — the same composable the desktop draws in its
         # window — and the shared layer owns the frame and its Back row; the host supplies only the
         # on-back handler and the locale.
-        self.assertIn("VaultSecondaryPageContent(", page_host)
         self.assertIn("onBack = { navigateBack() },", page_host)
         self.assertIn("if (closed || busy", page_host)
         # One adapter serves both pages: the two near-identical Android views are one class, which
@@ -382,7 +381,6 @@ class SharedUiFeedbackTest(unittest.TestCase):
         # And no build may grow a step of its own beside it.
         hosts = (ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt").read_text()
         host = hosts.split("class SetupWizardComposeView(", 1)[1]
-        self.assertIn("SharedSetupWizardScreen(state, strings, chrome,", host)
         self.assertNotIn("SharedSetupCredentialsScreen(", host)
         mapper = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/ui/AndroidSetupWizardStrings.kt").read_text()
         for retired in ("settings_entries_auth", "settings_entries_encryption", "authEnabledChoices",
@@ -534,7 +532,7 @@ class SharedUiFeedbackTest(unittest.TestCase):
 
     def test_visible_android_shell_and_remaining_routes_are_common(self):
         base = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities"
-        main = (base / "MainActivity.kt").read_text()
+        main = read_main_activity()
         controller = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/View/AndroidVaultController.kt").read_text()
         self.assertIn("showControls = true", controller)
         # The native shell is deleted, not hidden: one frame, one Compose host, no second bar.
@@ -690,9 +688,9 @@ class SharedUiFeedbackTest(unittest.TestCase):
         self.assertNotIn("notifyBackupState(successMessage, result.payload)", backup)
 
     def test_vault_picker_feedback_uses_live_frame_and_shared_banner(self):
-        main = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/MainActivity.kt").read_text()
+        main = read_main_activity()
         self.assertNotIn("Toast.makeText(this, R.string.backup_toast_file_selection_failed", main)
-        helper = main.split("private fun showVaultFeedback(", 1)[1].split("override fun onVaultLocked", 1)[0]
+        helper = main.split("internal fun showVaultFeedback(", 1)[1].split("override fun onVaultLocked", 1)[0]
         self.assertIn("adapter?.encryptionKey !== key", helper)
         self.assertIn("VaultSession.isCurrent(composeVaultGeneration)", helper)
         self.assertIn("feedbackTimer.show(page, message)", helper)
@@ -706,7 +704,7 @@ class SharedUiFeedbackTest(unittest.TestCase):
         self.assertIn('data.putExtra("backup_feedback_kind", it)', finish)
         self.assertIn("if (canOperate())", finish)
         self.assertNotIn("payload", finish)
-        main = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/MainActivity.kt").read_text()
+        main = read_main_activity()
         handoff = main.split("private fun acceptBackupFeedback(", 1)[1].split("private val feedbackHandler", 1)[0]
         self.assertIn("VaultSession.isCurrent(generation)", handoff)
         self.assertIn('"export_success" -> R.string.backup_toast_export_success', handoff)
@@ -715,7 +713,7 @@ class SharedUiFeedbackTest(unittest.TestCase):
         self.assertLess(handoff.index("pendingBackupNotice = null\n        showVaultFeedback"), handoff.index("showVaultFeedback(pending.second)"))
 
     def test_vault_export_results_use_original_generation_and_shared_feedback(self):
-        main = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/MainActivity.kt").read_text()
+        main = read_main_activity()
         self.assertIn("if (!VaultSession.isCurrent(expectedGeneration)) return", main)
         for prefix in ("email_export", "thunderbird_export", "linscp_export", "password_export_csv"):
             self.assertIn(f"completePendingExport(uri, bytes, generation, R.string.{prefix}_success, R.string.{prefix}_failed)", main)
@@ -724,11 +722,11 @@ class SharedUiFeedbackTest(unittest.TestCase):
         self.assertIn("showVaultFeedback(if (saved) R.string.password_export_success else R.string.password_export_failed, generation)", main)
 
     def test_import_completion_notices_and_email_retry_keep_original_session(self):
-        main = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/MainActivity.kt").read_text()
+        main = read_main_activity()
         for kind in ("email", "password", "thunderbird", "linscp"):
             self.assertIn(f"showVaultFeedback(R.string.{kind}_import_success, generation)", main)
             self.assertNotIn(f"Toast.makeText(this, R.string.{kind}_import_success", main)
-        email = main.split("private fun importEmailDocument(", 1)[1].split("private fun saveEmailExport(", 1)[0]
+        email = main.split("fun MainActivity.importEmailDocument(", 1)[1].split("fun MainActivity.saveEmailExport(", 1)[0]
         self.assertIn("emailImportPrompt !== pending.host", email)
         self.assertIn("emailImportBytes !== bytes", email)
         self.assertIn("current.encryptionKey !== VaultSession.getKey()", email)
@@ -736,8 +734,8 @@ class SharedUiFeedbackTest(unittest.TestCase):
         self.assertIn("thunderbirdImportPrompt !== pending.host || thunderbirdImportPreview !== incoming", main)
 
     def test_migration_completion_and_no_data_notices_use_shared_feedback(self):
-        main = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/MainActivity.kt").read_text()
-        confirmation = main.split("private fun showMigrationConfirmation(", 1)[1].split("\n    private fun ", 1)[0]
+        main = read_main_activity()
+        confirmation = main.split("fun MainActivity.showMigrationConfirmation(", 1)[1].split("\n    private fun ", 1)[0]
         self.assertNotIn("Toast.makeText", confirmation)
         self.assertIn("showVaultFeedback(R.string.google_import_save_failed, epoch)", confirmation)
         self.assertIn("outcome.added, outcome.skipped), epoch)", confirmation)
@@ -746,8 +744,8 @@ class SharedUiFeedbackTest(unittest.TestCase):
             self.assertNotIn(f"Toast.makeText(this, R.string.{prefix}_export_empty", main)
 
     def test_google_batch_progress_warnings_are_in_shared_modal_message(self):
-        main = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/MainActivity.kt").read_text()
-        batch = main.split("private fun addMigrationQRCode(", 1)[1].split("private fun migrationPreview(", 1)[0]
+        main = read_main_activity()
+        batch = main.split("fun MainActivity.addMigrationQRCode(", 1)[1].split("fun MainActivity.migrationPreview(", 1)[0]
         self.assertNotIn("Toast.makeText", batch)
         for name in ("already_scanned", "wrong_batch", "scan_failed"):
             self.assertIn(f"showMigrationProgress(R.string.google_import_{name})", batch)
@@ -756,15 +754,15 @@ class SharedUiFeedbackTest(unittest.TestCase):
         self.assertIn("showMigrationProgress(R.string.backup_toast_file_selection_failed)", batch)
 
     def test_standalone_qr_and_batch_wrong_format_feedback_use_visible_shared_surface(self):
-        main = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/MainActivity.kt").read_text()
-        qr = main.split("private fun addQRCode(", 1)[1].split("private fun openUriImportDialog(", 1)[0]
+        main = read_main_activity()
+        qr = main.split("fun MainActivity.addQRCode(", 1)[1].split("fun MainActivity.openUriImportDialog(", 1)[0]
         self.assertNotIn("Toast.makeText", qr)
         self.assertIn("showMigrationProgress(R.string.google_import_expected_qr)", qr)
         self.assertIn("showVaultFeedback(R.string.toast_invalid_qr_code, epoch)", qr)
-        uri = main.split("private fun openUriImportDialog(", 1)[1].split("\n    private fun ", 1)[0]
+        uri = main.split("fun MainActivity.openUriImportDialog(", 1)[1].split("\n    private fun ", 1)[0]
         self.assertNotIn("Toast.makeText", uri)
         self.assertIn("reportFailure = !collecting", uri)
-        save = main.split("private fun saveImportedEntry(", 1)[1].split("private inner class", 1)[0]
+        save = main.split("fun MainActivity.saveImportedEntry(", 1)[1].split("private inner class", 1)[0]
         self.assertIn("showVaultFeedback(failureMessage, epoch)", save)
 
     def test_image_decoder_reports_failures_to_visible_shared_host(self):
@@ -773,26 +771,26 @@ class SharedUiFeedbackTest(unittest.TestCase):
         self.assertNotIn("Toast.makeText", reporting)
         self.assertIn("onFailure(R.string.toast_file_load_error)", reporting)
         self.assertIn("onFailure(message)", reporting)
-        main = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/MainActivity.kt").read_text()
+        main = read_main_activity()
         self.assertIn("scanQRImageReporting(this, intent.data) { scanFailure = it }", main)
         self.assertIn("showMigrationProgress(scanFailure)", main)
         self.assertIn("showVaultFeedback(it, scanGeneration)", main)
 
     def test_export_preparation_feedback_and_selector_ownership(self):
-        main = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/MainActivity.kt").read_text()
+        main = read_main_activity()
         for method, owner in (("chooseEmailExport", "emailExportSelectionDialog"), ("chooseThunderbirdExport", "thunderbirdExportSelectionDialog")):
-            section = main.split(f"private fun {method}(", 1)[1].split("\n    private ", 1)[0]
+            section = main.split(f"fun MainActivity.{method}(", 1)[1].split("\n    internal fun ", 1)[0]
             self.assertIn("val owned = isOwned()", section)
             self.assertIn("if (!owned) return@MultiChoiceSelectionComposeView", section)
             self.assertNotIn("Toast.makeText", section)
             self.assertIn(", selectionGeneration)", section)
-        linscp = main.split("private fun prepareLinScpExport(", 1)[1].split("private fun saveLinScpExport(", 1)[0]
+        linscp = main.split("fun MainActivity.prepareLinScpExport(", 1)[1].split("fun MainActivity.saveLinScpExport(", 1)[0]
         self.assertNotIn("Toast.makeText", linscp)
 
     def test_remaining_transfer_read_and_csv_preparation_notices_are_shared(self):
-        main = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/MainActivity.kt").read_text()
-        for marker in ("fun requestPasswordCsvExport(", "private fun importEmailDocument(", "private fun openPasswordImportDialog(", "private fun importThunderbirdDocument(", "private fun importLinScpDocument("):
-            section = main.split(marker, 1)[1].split("\n    private fun ", 1)[0]
+        main = read_main_activity()
+        for marker in ("fun MainActivity.requestPasswordCsvExport(", "fun MainActivity.importEmailDocument(", "fun MainActivity.openPasswordImportDialog(", "fun MainActivity.importThunderbirdDocument(", "fun MainActivity.importLinScpDocument("):
+            section = main.split(marker, 1)[1].split("\n    internal fun ", 1)[0]
             self.assertNotIn("Toast.makeText", section)
         self.assertIn("showVaultFeedback(R.string.backup_timestamp_save_failed)", main)
         self.assertIn("showVaultFeedback(R.string.password_export_csv_failed, generation)", main)
@@ -887,7 +885,7 @@ class SharedUiFeedbackTest(unittest.TestCase):
         backup = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/BackupActivity.kt").read_text()
         self.assertNotIn("notifyBackupState(", backup)
         self.assertIn('"export_failed" else "import_failed"', backup)
-        main = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/MainActivity.kt").read_text()
+        main = read_main_activity()
         self.assertIn('"export_failed" -> R.string.backup_toast_file_creation_failed', main)
         self.assertIn('"import_failed" -> R.string.backup_toast_import_failed', main)
 

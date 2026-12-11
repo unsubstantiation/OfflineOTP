@@ -8,6 +8,7 @@ the shared details rows and the documentation in step with the projection.
 import re
 import unittest
 from pathlib import Path
+from host_sources import read_main_activity
 
 ROOT = Path(__file__).resolve().parents[2]
 DESKTOP = ROOT / "desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop"
@@ -47,7 +48,7 @@ class DesktopEmailSupportTest(unittest.TestCase):
 
         # The native tab strip is gone; the shared category bar shows one label per Category, in
         # enum order, so the Android mapper is where the two lists have to agree.
-        activity = (APP / "Activities/MainActivity.kt").read_text(encoding="utf-8")
+        activity = read_main_activity()
         self.assertNotIn("R.string.tab_otp", activity)
         mapper = (ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedVaultStrings.kt").read_text(encoding="utf-8")
         mapped = re.findall(r"category\w+ = t\(locale, \"(tab_\w+)\"\)", mapper)

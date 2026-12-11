@@ -2,6 +2,7 @@
 import unittest
 from pathlib import Path
 from xml.etree import ElementTree as ET
+from host_sources import read_main_activity
 
 ROOT = Path(__file__).resolve().parents[2]
 KOTLIN = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp"
@@ -39,12 +40,12 @@ class DocumentationAccuracyTest(unittest.TestCase):
 
     def test_security_doc_distinguishes_external_and_qr_imports(self):
         document = text("docs/vault-security-hardening.md")
-        activity = (KOTLIN / "Activities/MainActivity.kt").read_text(encoding="utf-8")
+        activity = read_main_activity()
         self.assertIn("external `ACTION_VIEW` import requires confirmation", document)
         self.assertIn("Standard scanned or file-imported QR accounts are added directly", document)
         self.assertIn("except that an existing issuer triggers a confirmation", document)
         self.assertIn("Google Authenticator exports always require batch confirmation", document)
-        external = activity.split("Intent.ACTION_VIEW ->", 1)[1].split("private fun importPreviewText", 1)[0]
+        external = activity.split("Intent.ACTION_VIEW ->", 1)[1].split("fun MainActivity.importPreviewText", 1)[0]
         self.assertIn("showImportConfirmation(entry, epoch, R.string.security_import_title", external)
         self.assertIn("importPreviewText(entry)", external)
         self.assertIn("currentAdapter.hasIssuer(issuer)", activity)

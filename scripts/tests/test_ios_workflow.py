@@ -8,7 +8,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 WORKFLOW = ROOT / ".github/workflows/ios.yml"
-KOTLIN_NATIVE = ROOT / ".github/workflows/kotlin-native-ios-validation.yml"
+DESKTOP = ROOT / ".github/workflows/compose-desktop-validation.yml"
 
 
 class IosWorkflowTest(unittest.TestCase):
@@ -85,18 +85,16 @@ class IosWorkflowTest(unittest.TestCase):
     def test_the_jvm_tests_are_not_paid_for_twice(self):
         """The four JVM test tasks used to run here and again in the Kotlin/Native workflow.
 
-        iOS runners are the hard ones to get, and `Kotlin Native iOS validation` already runs those
-        tasks for every pull request that touches their modules — the same Kotlin, on a runner that
-        is not scarce. This workflow is dispatched by hand to prove the app, so it spends its runner
-        on the app.
+        iOS runners are the hard ones to get, and the Kotlin/Native lane is deleted — the shared
+        JVM tests run in `compose-desktop-validation.yml` (dispatch-only, not on a scarce runner).
+        This workflow is dispatched by hand to prove the app, so it spends its runner on the app.
         """
         self.assertNotIn("desktopTest", self.text,
                          "the iOS run pays for JVM tests another workflow already ran")
-        native = yaml.safe_load(KOTLIN_NATIVE.read_text())
-        native_runs = " ".join(s.get("run", "") for s in native["jobs"]["kotlin-native"]["steps"])
+        desktop = DESKTOP.read_text()
         for task in (":ui-model:desktopTest", ":ui-contract:desktopTest",
                      ":ui-foundation:desktopTest", ":shared-domain:desktopTest"):
-            self.assertIn(task, native_runs, f"{task} is now run by no workflow that is not scarce")
+            self.assertIn(task, desktop, f"{task} is now run by no workflow that is not scarce")
 
     def test_the_thirty_minute_link_is_reused_between_runs(self):
         """The link is a pure function of the Kotlin, so a second run with the same Kotlin reuses it.
@@ -172,17 +170,6 @@ class IosWorkflowTest(unittest.TestCase):
         for step in (device, app):
             self.assertIn("-clonedSourcePackagesDirPath build/SourcePackages", step["run"],
                           f"{step['name']} resolves the pinned packages again")
-
-    def test_one_expensive_link_has_one_budget_in_both_workflows(self):
-        native = yaml.safe_load(KOTLIN_NATIVE.read_text())
-        native_steps = native["jobs"]["kotlin-native"]["steps"]
-        native_link = next(s for s in native_steps
-                           if "assembleOfflineOTPPresentationReleaseXCFramework" in s.get("run", ""))
-        compose = self.step("Build required Compose presentation XCFramework")
-        self.assertEqual(compose["timeout-minutes"], native_link["timeout-minutes"],
-                         "the two workflows that link the same framework disagree about how long it may take")
-        self.assertGreaterEqual(native["jobs"]["kotlin-native"]["timeout-minutes"],
-                                sum(s.get("timeout-minutes", 0) for s in native_steps))
 
     def test_the_job_budget_clears_the_sum_of_its_step_budgets(self):
         bounded = sum(step.get("timeout-minutes", 0) for step in self.steps)

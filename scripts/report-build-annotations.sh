@@ -2,7 +2,7 @@
 #
 # Republishes the part of a Gradle log that names a cause as check-run annotations.
 #
-# The Apple validation workflow keeps its Gradle output in an artifact. A reader of the Checks tab then
+# CI keeps its Gradle output in an artifact. A reader of the Checks tab then
 # sees only "Process completed with exit code 1" and has to guess, and a tool that cannot download
 # artifacts (this repository is often worked on from a sandbox with no action-blob access) sees nothing at
 # all. Annotations are the one channel that survives that.

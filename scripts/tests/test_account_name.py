@@ -19,13 +19,14 @@ changed without the tests, or the Apple mirror stopped being recorded.
 
 import unittest
 from pathlib import Path
+from host_sources import read_main_activity
 
 ROOT = Path(__file__).resolve().parents[2]
 RULE = ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/AccountName.kt"
 MIGRATION = ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/MigrationPresentation.kt"
 RULE_TEST = ROOT / "ui-model/src/desktopTest/kotlin/com/fairuniversal/offlineotp/ui/vault/AccountNameTest.kt"
 ANDROID_PAGE = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/HardwareKeyActivity.kt"
-ANDROID_MAIN = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/MainActivity.kt"
+ANDROID_MAIN = read_main_activity()
 DESKTOP_CONTROL = ROOT / "desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/control"
 DESKTOP_OATH = DESKTOP_CONTROL / "DesktopHardwareOath.kt"
 DESKTOP_COPY = DESKTOP_CONTROL / "DesktopHardwareCopy.kt"
@@ -73,7 +74,7 @@ class AccountNameGuardTest(unittest.TestCase):
         self.assertNotIn(".take(256)", self.android)
 
     def test_both_import_previews_use_the_same_rule(self):
-        preview = ANDROID_MAIN.read_text()
+        preview = ANDROID_MAIN
         self.assertIn("AccountName.of(entry.getIssuer(), entry.getLabel(),", preview)
         self.assertIn("getString(R.string.google_import_unnamed), maxChars = 100)", preview)
         self.assertNotIn("fun safeText(", preview)

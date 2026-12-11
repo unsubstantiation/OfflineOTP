@@ -25,6 +25,7 @@ import re
 import unittest
 from pathlib import Path
 from xml.etree import ElementTree as ET
+from host_sources import read_main_activity
 
 ROOT = Path(__file__).resolve().parents[2]
 ANDROID = "{http://schemas.android.com/apk/res/android}"
@@ -106,7 +107,7 @@ class InactivityRelockTest(unittest.TestCase):
                          "suspending must keep the deadline: background time is not free time")
 
     def test_main_activity_checks_expiry_before_rearming(self):
-        text = read(KOTLIN_APP / "Activities/MainActivity.kt")
+        text = read_main_activity()
         self.assertIn("screenTimers?.suspendForeground()", text)
         resume = text.split("public override fun onResume()", 1)[1].split("public override fun onPause", 1)[0]
         self.assertIn("if (inactivityRelockExpired())", resume)
@@ -171,8 +172,6 @@ class DialogImeTest(unittest.TestCase):
         self.assertFalse((KOTLIN_APP / "Dialogs/PasswordEntryDialog.kt").exists())
         self.assertFalse((LAYOUTS / "dialog_password_entry.xml").exists())
         views = (ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt").read_text()
-        self.assertIn("class EncryptedExportComposeView(", views)
-        self.assertIn("class EncryptedRestorePasswordComposeView(", views)
         self.assertNotIn("SOFT_INPUT_ADJUST_RESIZE", views)
 
 

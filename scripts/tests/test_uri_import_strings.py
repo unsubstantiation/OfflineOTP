@@ -22,13 +22,14 @@ failure message fits on a phone.
 import re
 import unittest
 from pathlib import Path
+from host_sources import read_main_activity
 
 ROOT = Path(__file__).resolve().parents[2]
 VAULT = ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault"
 STRINGS = VAULT / "UriImportStrings.kt"
 DIALOG = VAULT / "UriImportDialog.kt"
 MAPPER = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/ui/AndroidUriImportStrings.kt"
-ACTIVITY = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/MainActivity.kt"
+ACTIVITY = read_main_activity()
 HOST_VIEWS = ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt"
 VALUES = ROOT / "app/src/main/res/values"
 
@@ -100,7 +101,7 @@ class UriImportDialogTest(unittest.TestCase):
         self.assertIn("private val strings: UriImportStrings", hosts)
         self.assertIn("onDismiss = onDismiss,\n                strings = strings", hosts)
         self.assertIn("strings = AndroidUriImportStrings.of(this)",
-                      ACTIVITY.read_text(encoding="utf-8"))
+                      ACTIVITY)
 
     def test_no_android_source_constructs_the_value_by_hand(self):
         for path in (ROOT / "app/src/main/kotlin").rglob("*.kt"):

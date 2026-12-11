@@ -8,20 +8,21 @@ text. `Checks.kt` covers the adapter side (`getItem` follows the sorted display 
 """
 import unittest
 from pathlib import Path
+from host_sources import read_main_activity
 
 ROOT = Path(__file__).resolve().parents[2]
-MAIN = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/MainActivity.kt")
+MAIN = read_main_activity()
 
 
 def toggle_body(text):
-    start = text.index("private fun toggleSharedTag(tag: String?)")
+    start = text.index("fun MainActivity.toggleSharedTag(tag: String?)")
     end = text.index("\n    }\n", start)
     return text[start:end]
 
 
 class TagChipClickGuardTest(unittest.TestCase):
     def setUp(self):
-        self.text = MAIN.read_text(encoding="utf-8")
+        self.text = MAIN
         self.toggle = toggle_body(self.text)
 
     def test_the_clicked_tag_is_the_projection_value(self):

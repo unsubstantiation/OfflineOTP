@@ -32,7 +32,6 @@ class AndroidSdkPackagesTest(unittest.TestCase):
             'compose-desktop-validation.yml': 1,
             'debian.yml': 1,
             'ios.yml': 1,
-            'kotlin-native-ios-validation.yml': 1,
             'macos.yml': 1,
             'windows.yml': 1,
         }, counts)

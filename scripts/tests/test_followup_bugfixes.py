@@ -3,6 +3,8 @@ import unittest
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
+from host_sources import read_main_activity
+
 ROOT = Path(__file__).resolve().parents[2]
 ANDROID_NS = "{http://schemas.android.com/apk/res/android}"
 
@@ -73,9 +75,7 @@ class ManualEntryAndDialogFixTest(unittest.TestCase):
 
 class LifecycleAndVaultSessionGuardTest(unittest.TestCase):
     def test_main_activity_persists_in_flight_auth_and_intro_generations(self):
-        text = read_text(
-            "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/MainActivity.kt"
-        )
+        text = read_main_activity()
         for token in (
             "STATE_AUTH_PENDING",
             "STATE_AUTH_GENERATION",
@@ -85,13 +85,11 @@ class LifecycleAndVaultSessionGuardTest(unittest.TestCase):
             self.assertIn(token, text, f"MainActivity must persist {token} across recreation")
 
     def test_shared_tag_chips_keep_all_tags_and_no_tags_consistent(self):
-        text = read_text(
-            "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/MainActivity.kt"
-        )
+        text = read_main_activity()
         # The drawer is gone; the shared chip bar applies the same single-tag rule through
         # `toggleSharedTag`, which is the only visible tag control left.
         self.assertNotIn("setupDrawer", text)
-        self.assertIn("private fun toggleSharedTag(tag: String?)", text)
+        self.assertIn("fun MainActivity.toggleSharedTag(tag: String?)", text)
         self.assertIn("val single = settings!!.getTagFunctionality() == Constants.TagFunctionality.SINGLE", text)
         self.assertIn("setNoTagsToggle(single || !selected)", text)
         self.assertIn("setTagToggle(tag, single || !selected)", text)

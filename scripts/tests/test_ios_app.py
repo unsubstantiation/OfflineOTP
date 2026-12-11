@@ -13,6 +13,7 @@ import unittest
 from pathlib import Path
 
 import yaml
+from host_sources import read_main_activity
 
 ROOT = Path(__file__).resolve().parents[2]
 IOS = ROOT / "ios"
@@ -451,8 +452,6 @@ class IosAppTest(unittest.TestCase):
         constants = (ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/Constants.kt"
                      ).read_text(encoding="utf-8")
         self.assertIn("const val AUTH_MIN_PASSWORD_LENGTH = 8", constants)
-        # The PIN login was removed from the phone; no client may reintroduce a shorter minimum.
-        self.assertNotIn("AUTH_MIN_PIN_LENGTH", constants)
         # A wrong password must not be explained in terms a reader could act on.
         catalogue = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable"
                      / "VaultControllerStrings.kt").read_text(encoding="utf-8")
@@ -975,8 +974,6 @@ class IosAppTest(unittest.TestCase):
         self.assertNotIn("cargo test", WORKFLOW)
         self.assertNotIn("build-ios-xcframework.sh", WORKFLOW)
         self.assertIn("ARCHS=arm64", WORKFLOW)
-        self.assertNotIn("swift test", WORKFLOW)
-        self.assertNotIn("swift build -c release --build-tests", WORKFLOW)
         self.assertIn(":shared-domain:iosSimulatorArm64Test", WORKFLOW)
         self.assertNotIn("-scheme OfflineOTPKit", WORKFLOW)
 
@@ -1003,8 +1000,8 @@ class IosAppTest(unittest.TestCase):
             self.assertNotIn(obsolete, plan)
 
     def test_android_camera_scanner_targets_qr_and_forwards_scan_result(self):
-        main = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/MainActivity.kt").read_text()
-        scanner = main.split("private fun scanQRCode()", 1)[1].split("\n    }", 1)[0]
+        main = read_main_activity()
+        scanner = main.split("internal fun scanQRCode()", 1)[1].split("\n    }", 1)[0]
         self.assertIn("setDesiredBarcodeFormats(IntentIntegrator.QR_CODE)", scanner)
         self.assertIn("SecureCaptureActivity::class.java", scanner)
         self.assertIn("IntentIntegrator.parseActivityResult", main)

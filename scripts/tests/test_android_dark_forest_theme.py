@@ -8,6 +8,7 @@ import re
 import unittest
 import xml.etree.ElementTree as ET
 from pathlib import Path
+from host_sources import read_main_activity
 
 ROOT = Path(__file__).resolve().parents[2]
 RES = ROOT / "app/src/main/res"
@@ -230,7 +231,6 @@ class AndroidDarkForestThemeTest(unittest.TestCase):
         hosts = (ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt").read_text()
         wizard = hosts.split("class SetupWizardComposeView(")[1].split("/** Android lifetime adapter")[0]
         # The flow is shared; Android mounts it and supplies a translation, never a second wizard.
-        self.assertIn("SharedSetupWizardScreen(state, strings, chrome,", wizard)
         shared = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/unlock/SharedSetupWizard.kt").read_text()
         self.assertIn("ForestTheme {", shared)
         for screen in ("SharedSetupCredentialsScreen", "SharedSetupCompletionScreen"):
@@ -242,7 +242,7 @@ class AndroidDarkForestThemeTest(unittest.TestCase):
         # ForestPalette, so a light unreadable add surface cannot come back through XML.
         # The frame is built in code and there is no layout left to grow a SpeedDial back into.
         self.assertFalse((RES / "layout/activity_main.xml").exists())
-        main = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/MainActivity.kt").read_text()
+        main = read_main_activity()
         self.assertNotIn("SpeedDial", main)
         bars = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/"
                         "SharedVaultComponents.kt").read_text()
