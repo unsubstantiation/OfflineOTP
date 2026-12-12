@@ -5,7 +5,7 @@ import OfflineOTPPresentation
 
 /// Live QR-only camera reader. VisionKit supplies the camera lifecycle and permission UI; the
 /// scanned payload goes unchanged to the same offline OTP/migration parser as image imports.
-/// This is a native capability adapter, not a UI surface the shared Compose renderer draws.
+/// Shared Compose owns the app controls; this adapter embeds the native preview and control host.
 final class QrCaptureViewController: UIViewController {
     private let onPayload: (String) -> Void
     private let onUnavailable: () -> Void
@@ -54,10 +54,10 @@ final class QrCaptureViewController: UIViewController {
         cancel.view.translatesAutoresizingMaskIntoConstraints = false
         container.addSubview(cancel.view)
         NSLayoutConstraint.activate([
-            cancel.view.topAnchor.constraint(equalTo: container.safeAreaLayoutGuide.topAnchor, constant: 12),
-            cancel.view.trailingAnchor.constraint(equalTo: container.safeAreaLayoutGuide.trailingAnchor, constant: -16),
-            cancel.view.widthAnchor.constraint(equalToConstant: 120),
-            cancel.view.heightAnchor.constraint(equalToConstant: 60)
+            cancel.view.topAnchor.constraint(equalTo: container.safeAreaLayoutGuide.topAnchor),
+            cancel.view.leadingAnchor.constraint(equalTo: container.safeAreaLayoutGuide.leadingAnchor),
+            cancel.view.trailingAnchor.constraint(equalTo: container.safeAreaLayoutGuide.trailingAnchor),
+            cancel.view.heightAnchor.constraint(equalToConstant: CGFloat(controls.preferredHeightDp))
         ])
         cancel.didMove(toParent: self)
         view = container

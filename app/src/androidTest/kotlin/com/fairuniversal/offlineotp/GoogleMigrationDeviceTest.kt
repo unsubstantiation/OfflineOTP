@@ -1,12 +1,15 @@
 package com.fairuniversal.offlineotp
 
-import android.app.AlertDialog
+import com.fairuniversal.offlineotp.Activities.addQRCode
+import com.fairuniversal.offlineotp.ui.host.ComposeDialogHost
+import com.fairuniversal.offlineotp.ui.host.DeleteConfirmationComposeView
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
@@ -124,17 +127,18 @@ class GoogleMigrationDeviceTest {
             assertTrue(VaultSession.activate(key, epoch) is SessionCommandResult.Applied)
             DeviceTestSupport.startActivity(context, MainActivity::class.java)
             val main = requireNotNull(DeviceTestSupport.awaitResumed<MainActivity>())
-            val add = MainActivity::class.java.getDeclaredMethod("addQRCode", String::class.java).apply { isAccessible = true }
             val dialogField = MainActivity::class.java.getDeclaredField("activeMigrationDialog").apply { isAccessible = true }
             val collectorField = MainActivity::class.java.getDeclaredField("migrationCollector").apply { isAccessible = true }
             instrumentation.runOnMainSync {
-                add.invoke(main, PART_ONE)
-                val progress = dialogField.get(main) as AlertDialog
-                assertTrue(progress.isShowing)
-                add.invoke(main, PART_TWO)
-                val confirmation = dialogField.get(main) as AlertDialog
-                assertTrue(confirmation.isShowing)
-                requireNotNull(confirmation.getButton(AlertDialog.BUTTON_POSITIVE)).performClick()
+                main.addQRCode(PART_ONE)
+                val progress = dialogField.get(main) as ComposeDialogHost
+                assertNotNull(progress.parent)
+                main.addQRCode(PART_TWO)
+                val confirmation = dialogField.get(main) as DeleteConfirmationComposeView
+                assertNotNull(confirmation.parent)
+                val confirm = confirmation.javaClass.getDeclaredField("onConfirm").apply { isAccessible = true }
+                    .get(confirmation) as Function0<*>
+                confirm.invoke()
             }
             instrumentation.waitForIdleSync()
             var read = DatabaseHelper.readVault(context, key) as VaultReadResult.Loaded
@@ -144,14 +148,15 @@ class GoogleMigrationDeviceTest {
                 finally { entries.forEach { it.destroy() } }
             }
             instrumentation.runOnMainSync {
-                add.invoke(main, PART_ONE)
-                add.invoke(main, PART_TWO)
-                val stale = dialogField.get(main) as AlertDialog
-                val button = requireNotNull(stale.getButton(AlertDialog.BUTTON_POSITIVE))
+                main.addQRCode(PART_ONE)
+                main.addQRCode(PART_TWO)
+                val stale = dialogField.get(main) as DeleteConfirmationComposeView
+                val confirm = stale.javaClass.getDeclaredField("onConfirm").apply { isAccessible = true }
+                    .get(stale) as Function0<*>
                 VaultSession.lock()
-                assertFalse(stale.isShowing)
+                assertNull(stale.parent)
                 assertNull(collectorField.get(main))
-                button.performClick() // A delayed click from the old dialog must do nothing.
+                confirm.invoke() // A delayed common-dialog callback must do nothing.
             }
             read = DatabaseHelper.readVault(context, key) as VaultReadResult.Loaded
             read.use {

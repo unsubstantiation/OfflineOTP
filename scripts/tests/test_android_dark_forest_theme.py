@@ -77,66 +77,38 @@ class AndroidDarkForestThemeTest(unittest.TestCase):
     def setUpClass(cls):
         cls.default = styles(RES / "values/styles.xml")
 
-    def test_framework_appcompat_and_legacy_hooks_use_real_dark_dialog_background(self):
-        for name in ("AppTheme.NoActionBar", "AppTheme.Dark.NoActionBar", "AppTheme.Black.NoActionBar"):
-            for attr in ("android:alertDialogTheme", "alertDialogTheme", "android:dialogTheme", "dialogTheme"):
-                with self.subTest(theme=name, attr=attr):
-                    self.assertEqual("@style/DialogTheme", inherited_item(self.default, name, attr))
-            self.assertEqual("@style/ThemeOverlay.OfflineOTP.DarkForest.MaterialAlertDialog",
-                             inherited_item(self.default, name, "materialAlertDialogTheme"))
-        self.assertEqual("Theme.MaterialComponents.Bridge", self.default["Theme.OfflineOTP.DarkForest"][0])
-        self.assertEqual("Theme.MaterialComponents.Dialog.MinWidth.Bridge",
-                         self.default["Theme.OfflineOTP.DarkForest.Dialog"][0])
-        for attr in ("android:alertDialogTheme", "alertDialogTheme", "android:dialogTheme", "dialogTheme"):
-            self.assertEqual("@style/DialogTheme", inherited_item(self.default, "Theme.Intro.Solid", attr))
-        self.assertEqual("@style/ThemeOverlay.OfflineOTP.DarkForest.MaterialAlertDialog",
-                         inherited_item(self.default, "Theme.Intro.Solid", "materialAlertDialogTheme"))
-        for attr in ("android:windowBackground",):
-            self.assertEqual("@drawable/forest_dialog_background",
-                             inherited_item(self.default, "DialogTheme", attr))
-        self.assertEqual("@color/forest_surface_elevated",
-                         inherited_item(self.default, "DialogTheme", "android:colorBackground"))
+    def test_framework_appcompat_and_legacy_hooks_are_window_only(self):
+        self.assertEqual("Theme.AppCompat.NoActionBar", self.default["Theme.OfflineOTP.DarkForest"][0])
+        for name in ("AppTheme.NoActionBar", "AppTheme.Dark.NoActionBar", "AppTheme.Black.NoActionBar", "Theme.Intro.Solid"):
+            self.assertEqual("@color/forest_background", inherited_item(self.default, name, "android:windowBackground"))
+            self.assertEqual("false", inherited_item(self.default, name, "android:windowLightNavigationBar"))
+        self.assertEqual("false", inherited_item(self.default, "Theme.Intro.Solid", "android:windowIsTranslucent"))
+        for retired in ("DialogTheme", "CardViewStyle", "Theme.OfflineOTP.DarkForest.Dialog"):
+            self.assertNotIn(retired, self.default)
+        for retired in ("forest_dialog_background.xml", "forest_popup_background.xml"):
+            self.assertFalse((RES / "drawable" / retired).exists())
 
-        drawable = ET.parse(RES / "drawable/forest_dialog_background.xml").getroot()
-        self.assertEqual("inset", drawable.tag)
-        for side in ("Left", "Right", "Top", "Bottom"):
-            self.assertEqual("16dp", drawable.get(ANDROID + "inset" + side))
-        self.assertEqual("@color/forest_surface_elevated", drawable.find("shape/solid").get(ANDROID + "color"))
-        self.assertEqual("@dimen/forest_dialog_corner_radius",
-                         drawable.find("shape/corners").get(ANDROID + "radius"))
+    def test_dialog_popup_and_intro_controls_are_not_native_widget_styles(self):
+        self.assertEqual(12, len(self.default))
+        for name, (parent, items) in self.default.items():
+            self.assertFalse(name.startswith(("Widget.", "TextAppearance.", "ShapeAppearance.", "ThemeOverlay.")), name)
+            for key in items:
+                self.assertNotIn("Style", key, (name, key))
+                self.assertNotIn("textAppearance", key, (name, key))
+                self.assertNotIn(key, ("alertDialogTheme", "android:alertDialogTheme", "dialogTheme", "android:dialogTheme", "android:textSize"))
+        self.assertEqual("@font/inter_family", inherited_item(self.default, "AppTheme.NoActionBar", "android:fontFamily"))
+        for name in ("forest_type.xml", "forest_dimens.xml"):
+            self.assertFalse((RES / "values" / name).exists())
 
-    def test_dialog_popup_and_intro_controls_use_the_dark_palette(self):
-        for name in ("Theme.OfflineOTP.DarkForest", "Theme.OfflineOTP.DarkForest.Dialog", "Theme.Intro.Solid"):
-            for attr, widget in (
-                ("android:spinnerStyle", "Spinner"), ("spinnerStyle", "Spinner"),
-                ("android:popupMenuStyle", "PopupMenu"), ("popupMenuStyle", "PopupMenu"),
-                ("android:listPopupWindowStyle", "ListPopupWindow"), ("listPopupWindowStyle", "ListPopupWindow"),
-            ):
-                with self.subTest(theme=name, attr=attr):
-                    self.assertEqual(f"@style/Widget.OfflineOTP.DarkForest.{widget}",
-                                     inherited_item(self.default, name, attr))
-            self.assertEqual("@color/forest_text_hint", inherited_item(self.default, name, "android:textColorHint"))
-            self.assertEqual("@color/forest_text_primary_selector",
-                             inherited_item(self.default, name, "android:textColorPrimary"))
-            self.assertEqual("@color/forest_text_primary_selector",
-                             inherited_item(self.default, name, "android:textColorPrimaryDisableOnly"))
-            self.assertEqual("@color/forest_text_secondary_selector",
-                             inherited_item(self.default, name, "android:textColorSecondary"))
-        for widget in ("Spinner", "PopupMenu", "PopupMenu.Overflow", "ListPopupWindow"):
-            name = f"Widget.OfflineOTP.DarkForest.{widget}"
-            self.assertEqual("@drawable/forest_popup_background", inherited_item(self.default, name, "android:popupBackground"))
-        popup = ET.parse(RES / "drawable/forest_popup_background.xml").getroot()
-        self.assertEqual("@color/forest_surface_elevated", popup.find("solid").get(ANDROID + "color"))
-        overlay = "Theme.OfflineOTP.DarkForest.PopupOverlay"
-        self.assertEqual("@style/Widget.OfflineOTP.DarkForest.PopupMenu.Overflow",
-                         inherited_item(self.default, overlay, "actionOverflowMenuStyle"))
-        for theme in (overlay, "ThemeOverlay.OfflineOTP.DarkForest.MaterialAlertDialog"):
-            self.assertEqual("@color/forest_text_primary_selector",
-                             inherited_item(self.default, theme, "android:textColorPrimaryDisableOnly"))
-        for attr in ("android:textColorAlertDialogListItem", "textColorAlertDialogListItem"):
-            for theme in ("Theme.OfflineOTP.DarkForest", "Theme.OfflineOTP.DarkForest.Dialog",
-                          "ThemeOverlay.OfflineOTP.DarkForest.MaterialAlertDialog"):
-                self.assertEqual("@color/forest_text_primary_selector", inherited_item(self.default, theme, attr))
+    def test_retired_native_widget_libraries_have_no_direct_dependency_or_application_consumer(self):
+        build = (ROOT / "app/build.gradle").read_text()
+        for dependency in ("androidx.cardview:cardview", "com.google.android.material:material"):
+            self.assertNotIn(dependency, build)
+        for root in (ROOT / "app/src/main", ROOT / "ui/src"):
+            for path in root.rglob("*.kt"):
+                source = path.read_text()
+                self.assertNotIn("import com.google.android.material.", source, str(path))
+                self.assertNotIn("import androidx.cardview.", source, str(path))
 
     def test_enabled_disabled_and_hint_text_contrast_on_forest_surfaces(self):
         for selector, enabled in (("forest_text_primary_selector", "forest_text_primary"),
@@ -158,8 +130,8 @@ class AndroidDarkForestThemeTest(unittest.TestCase):
                                        ("forest_on_secondary", "colorAccent"),
                                        ("forest_on_secondary", "colorPrimary")):
             self.assertGreaterEqual(contrast(foreground, background), 4.5, (foreground, background))
-        self.assertEqual("@color/forest_text_primary",
-                         inherited_item(self.default, "Theme.OfflineOTP.DarkForest.AppBarOverlay", "android:textColorPrimary"))
+        self.assertEqual("@color/forest_text_primary_selector",
+                         inherited_item(self.default, "Theme.OfflineOTP.DarkForest", "android:textColorPrimary"))
         # The app-bar overlay uses light text, so the wrapper and toolbar needed its dark surface.
         # No layout has an app bar any more: the shared top bar paints `ForestPalette.appBar`, and the
         # activity root that used to wrap every secondary page in a hidden `AppBarLayout` is gone.

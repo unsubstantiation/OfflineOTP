@@ -75,3 +75,21 @@ class PortableHardwareAccount(
     val counterBased: Boolean,
     val canRename: Boolean
 )
+
+/** Presentation admission only. Hosts must still validate session, device and credential identity
+ * immediately before effects; a rendered enabled row is never authorization to use a key.
+ * Busy is row-scoped so the shared surface's close/cancel action remains available.
+ */
+object HardwareInteractionPolicy {
+    fun canCopy(busy: Boolean, selected: Boolean, consent: Boolean, supported: Boolean): Boolean =
+        !busy && selected && consent && supported
+
+    fun canCalculate(busy: Boolean, counterBased: Boolean, counterConsent: Boolean): Boolean =
+        !busy && (!counterBased || counterConsent)
+
+    fun canRename(busy: Boolean, capable: Boolean, name: String, confirmation: String): Boolean =
+        !busy && capable && name.isNotEmpty() && confirmation == "RENAME"
+
+    fun canDelete(busy: Boolean, confirmation: String): Boolean =
+        !busy && confirmation == "DELETE"
+}

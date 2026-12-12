@@ -600,9 +600,26 @@ fun VaultLetterTile(seed: String, title: String, sizeDp: Float) {
         contentAlignment = Alignment.Center
     ) {
         Text(
-            text = title.trim().take(1).uppercase(),
+            text = vaultLetterInitial(title),
             style = ForestType.title,
             color = ForestPalette.thumbnailBackground
         )
     }
+}
+
+/** One complete UTF-16 scalar, never half a supplementary glyph. String uppercase is common
+ * Kotlin's Unicode mapping (including supplementary scripts), not the host's current locale.
+ */
+fun vaultLetterInitial(title: String): String {
+    val text = title.trim()
+    if (text.isEmpty()) return "?"
+    val first = text[0]
+    val length = if (first in '\uD800'..'\uDBFF') {
+        if (text.length < 2 || text[1] !in '\uDC00'..'\uDFFF') return "?"
+        2
+    } else {
+        if (first in '\uDC00'..'\uDFFF') return "?"
+        1
+    }
+    return text.take(length).uppercase()
 }

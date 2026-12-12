@@ -2,6 +2,8 @@
 from pathlib import Path
 import unittest
 
+from host_sources import read_portable_surface_chain
+
 ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -117,7 +119,7 @@ class PortableSurfaceNavigationTest(unittest.TestCase):
             self.assertNotIn(retired, submit)
         controller = (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableVaultController.kt').read_text()
         self.assertIn('"thumbnailEdit", "usedTokensNotice"', controller)
-        bridge = (ROOT / 'ui-foundation/src/iosMain/kotlin/com/fairuniversal/offlineotp/ui/vault/PortableVaultViewController.kt').read_text()
+        bridge = read_portable_surface_chain()
         for section, end in [('"prefsExportConfirm" ->', '"prefsConfirm" ->'),
                              ('"cardLayout" ->', '"usedTokensNotice" ->'),
                              ('"fairEmailExportSelect", "thunderbirdExportSelect", "searchIncludes" ->', '"backupExportDialog" ->')]:
@@ -144,7 +146,7 @@ class PortableSurfaceNavigationTest(unittest.TestCase):
             self.assertIn(call, submit)
         for retired in ['draft["thumbnail"]', 'Artwork updated.', 'The artwork could not be saved.']:
             self.assertNotIn(retired, submit)
-        bridge = (ROOT / 'ui-foundation/src/iosMain/kotlin/com/fairuniversal/offlineotp/ui/vault/PortableVaultViewController.kt').read_text()
+        bridge = read_portable_surface_chain()
         artwork = bridge.split('"thumbnailEdit" -> {', 1)[1].split('"storageLocation" ->', 1)[0]
         self.assertIn('busy = dialog.busy', artwork)
         self.assertIn('message = dialog.message', artwork)

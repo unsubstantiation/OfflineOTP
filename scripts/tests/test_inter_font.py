@@ -89,28 +89,14 @@ class InterFontTest(unittest.TestCase):
         for entry in entries:
             self.assertEqual("normal", entry.attrib["{http://schemas.android.com/apk/res/android}fontStyle"])
 
-    def test_android_theme_and_text_appearances_request_inter(self):
+    def test_android_system_prompt_font_remains_but_application_type_styles_are_removed(self):
         styles = (ROOT / "app/src/main/res/values/styles.xml").read_text(encoding="utf-8")
-        blocks = re.findall(r'<style name="([^"]+)"[^>]*>(.*?)</style>', styles, re.S)
-        by_name = dict(blocks)
-        for root in ("Theme.OfflineOTP.DarkForest",
-                     "Theme.OfflineOTP.DarkForest.AppBarOverlay",
-                     "Theme.OfflineOTP.DarkForest.PopupOverlay",
-                     "Theme.OfflineOTP.DarkForest.Dialog",
-                     "ThemeOverlay.OfflineOTP.DarkForest.MaterialAlertDialog",
-                     "Widget.OfflineOTP.DarkForest.Spinner",
-                     "Widget.OfflineOTP.DarkForest.PopupMenu",
-                     "Widget.OfflineOTP.DarkForest.PopupMenu.Overflow",
-                     "Widget.OfflineOTP.DarkForest.ListPopupWindow",
-                     "Widget.OfflineOTP.DarkForest.TabLayout"):
-            with self.subTest(style=root):
-                self.assertIn('@font/inter_family', by_name[root])
-        appearances = [(name, body) for name, body in blocks
-                       if name.startswith("TextAppearance.OfflineOTP.DarkForest.")]
-        self.assertEqual(8, len(appearances))
-        for name, body in appearances:
-            with self.subTest(style=name):
-                self.assertIn('@font/inter_family', body)
+        blocks = dict(re.findall(r'<style name="([^\"]+)"[^>]*>(.*?)</style>', styles, re.S))
+        self.assertIn('@font/inter_family', blocks["Theme.OfflineOTP.DarkForest"])
+        for retired in ("TextAppearance.OfflineOTP", "Widget.OfflineOTP", "ShapeAppearance.OfflineOTP"):
+            self.assertNotIn(retired, styles)
+        self.assertEqual(1, styles.count('@font/inter_family'))
+        self.assertNotIn('android:textSize', styles)
 
     def test_compose_theme_imports_generated_font_accessors(self):
         # The generated font accessors are extension properties on `Res.font` in the generated
@@ -120,6 +106,16 @@ class InterFontTest(unittest.TestCase):
         for face in ("inter_regular", "inter_medium", "inter_semibold", "inter_bold"):
             with self.subTest(face=face):
                 self.assertIn(f"import com.fairuniversal.offlineotp.ui.theme.generated.{face}", theme)
+
+    def test_theme_never_constructs_an_empty_font_family(self):
+        # Real Compose rejects FontFamily() during file-class initialization, before the
+        # composable can load Inter. The old sandbox stub incorrectly accepted it.
+        theme = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/theme/ForestTheme.kt").read_text(encoding="utf-8")
+        self.assertNotRegex(theme, r"FontFamily\(\s*\)")
+        self.assertIn("checkNotNull(interFamily)", theme)
+        self.assertIn("FontFamily(regular, medium, semibold, bold)", theme)
+        root = theme.split("fun ForestTheme(", 1)[1]
+        self.assertLess(root.index("rememberInterTypeface()"), root.index("typography = forestTypography"))
 
     def test_compose_theme_sets_inter_on_every_type_style(self):
         theme = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/theme/ForestTheme.kt").read_text(encoding="utf-8")

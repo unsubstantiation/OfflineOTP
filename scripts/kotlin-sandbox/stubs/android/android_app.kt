@@ -266,6 +266,8 @@ open class Activity : Context() {
         requested.add(permissions.toList() to requestCode)
     }
 
+    open fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {}
+
     open fun <T : View> findViewById(id: Int): T? = null
     /** `Window.Callback` member: the platform consults the obscured-window flags before views see the event. */
     open fun dispatchTouchEvent(event: android.view.MotionEvent): Boolean = false

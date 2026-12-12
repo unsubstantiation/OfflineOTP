@@ -120,7 +120,8 @@ class VaultOperationSurfaces {
         val text = strings
         val count = previewCount?.toIntOrNull() ?: 0
         return form("thunderbirdConfirm", text.importThunderbirdCsv, "", listOf(
-            info("info", text.thunderbirdQuestion(count))
+            info("info", text.thunderbirdQuestion(count)),
+            info("previewCount", "", count.toString())
         ), text.import)
     }
 

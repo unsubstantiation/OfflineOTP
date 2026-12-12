@@ -7,7 +7,6 @@ import android.graphics.PorterDuff
 import android.graphics.PorterDuffColorFilter
 import android.view.Window
 import android.view.WindowManager
-import android.widget.Toast
 
 import com.fairuniversal.offlineotp.R
 
@@ -89,16 +88,11 @@ object Tools {
     }
 
     /**
-     * Copies the text to the clipboard and shows a confirmation toast.
-     * Marks the clip sensitive for supported system previews; other clipboard consumers may still read it.
-     */
-    /**
      * Copies through the process clipboard lease, so a copied secret is scrubbed after the shared
      * [ExpiringClipboard.DEFAULT_TIMEOUT_MILLIS] instead of staying on the clipboard until the user
-     * copies something else. The lease marks the clip sensitive; this method only reports it.
+     * copies something else. The lease marks the clip sensitive; callers own shared feedback.
      */
     @JvmStatic fun copyToClipboard(context: Context, text: String) {
         ClipboardLease.of(context).copy(text)
-        Toast.makeText(context, R.string.toast_copied_to_clipboard, Toast.LENGTH_LONG).show()
     }
 }

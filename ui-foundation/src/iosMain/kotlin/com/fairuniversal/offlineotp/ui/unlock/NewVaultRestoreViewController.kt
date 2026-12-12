@@ -30,7 +30,7 @@ class NewVaultRestorePresentation(private val backupName: String) {
     fun viewController(actions: NewVaultRestoreActions): UIViewController = ComposeUIViewController {
         ForestTheme {
             revision.let {
-                if (controller.active) NewVaultRestoreDialog(
+                if (controller.active) com.fairuniversal.offlineotp.ui.vault.TransferSurfaceContent(com.fairuniversal.offlineotp.ui.vault.TransferSurface.NewVault(
                     backupName = backupName, busy = controller.busy, error = controller.error,
                     onChooseBackup = {}, allowChooseBackup = false,
                     onRestore = { password, newPassword, confirmation ->
@@ -39,7 +39,7 @@ class NewVaultRestorePresentation(private val backupName: String) {
                     onRestoreSelected = { password, newPassword, confirmation, format ->
                         submit(actions, password, newPassword, confirmation, format)
                     },
-                    onDismiss = { if (!controller.busy) { close(); actions.dismiss(null) } })
+                    onDismiss = { if (!controller.busy) { close(); actions.dismiss(null) } }))
             }
         }
     }

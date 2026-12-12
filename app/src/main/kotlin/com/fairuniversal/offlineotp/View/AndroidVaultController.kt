@@ -10,7 +10,6 @@ import android.os.Handler
 import android.os.Looper
 import android.widget.Filter
 import android.widget.Filterable
-import android.widget.Toast
 
 
 import com.google.zxing.BarcodeFormat
@@ -990,7 +989,7 @@ class AndroidVaultController(
             (context as? MainActivity)?.showEntryCategory(e)
         } else {
             e.destroy()
-            Toast.makeText(context, R.string.toast_entry_exists, Toast.LENGTH_LONG).show()
+            showFeedback(R.string.toast_entry_exists)
         }
     }
 
@@ -1042,7 +1041,7 @@ class AndroidVaultController(
             }
             proposed[existingIndex] = replacement
             val result = persistence.save(proposed, key, settings.getAutoBackupEncryptedPasswordsEnabled(),
-                UiBasedBackgroundTask.OutcomeCallback { outcome -> handleBackupOutcome(outcome) })
+                backupFeedbackCallback())
             if (result !is VaultWriteResult.Saved) {
                 replacement.destroy()
                 if (result is VaultWriteResult.RecoveryRequired) loadEntries()
@@ -1101,7 +1100,7 @@ class AndroidVaultController(
                 val now = System.currentTimeMillis()
                 accepted.forEach { EntryUsage.markImported(it, now) }
                 val write = persistence.save(proposed, key, settings.getAutoBackupEncryptedPasswordsEnabled(),
-                    UiBasedBackgroundTask.OutcomeCallback { outcome -> handleBackupOutcome(outcome) })
+                    backupFeedbackCallback())
                 if (write !is VaultWriteResult.Saved) {
                     if (write is VaultWriteResult.RecoveryRequired) loadEntries()
                     return null
@@ -1154,11 +1153,11 @@ class AndroidVaultController(
     fun saveEntries(auto_backup: Boolean) {
         synchronized(VaultSession.MutationLock) {
             val result = persistence.save(entries.getEntries(), encryptionKey, auto_backup,
-                UiBasedBackgroundTask.OutcomeCallback { outcome -> handleBackupOutcome(outcome) })
+                backupFeedbackCallback())
             if (result !is VaultWriteResult.Saved) {
                 // Revert unsaved UI mutations; never export them as a successful backup.
                 loadEntries()
-                Toast.makeText(context, R.string.backup_toast_import_save_failed, Toast.LENGTH_LONG).show()
+                showFeedback(R.string.backup_toast_import_save_failed)
             }
         }
     }
@@ -1166,24 +1165,49 @@ class AndroidVaultController(
     /** Retries a previously committed change whose automatic backup did not finish. */
     fun retryPendingAutomaticBackup() {
         persistence.retryPending(encryptionKey,
-            UiBasedBackgroundTask.OutcomeCallback { outcome -> handleBackupOutcome(outcome) })
+            backupFeedbackCallback())
     }
 
-    private fun handleBackupOutcome(outcome: TaskOutcome<BackupTaskResult>) {
-        if (outcome is TaskOutcome.Value)
-            handleTaskResult(outcome.value)
-        else if (outcome is TaskOutcome.Failure)
-            Toast.makeText(context, R.string.backup_toast_export_failed, Toast.LENGTH_LONG).show()
-        // Cancellation is not a successful export and must not emit a success toast.
-    }
-
-    private fun handleTaskResult(result: BackupTaskResult) {
-        if (result.success) {
-            Toast.makeText(context, R.string.backup_toast_export_success, Toast.LENGTH_LONG).show()
-        } else {
-            val messageId = if (result.messageId != 0) result.messageId else R.string.backup_toast_export_failed
-            Toast.makeText(context, messageId, Toast.LENGTH_LONG).show()
+    /** Capture identity when work starts, not when a delayed backup result is delivered. */
+    private fun backupFeedbackCallback(): UiBasedBackgroundTask.OutcomeCallback<BackupTaskResult> {
+        val generation = VaultSession.generation()
+        val ownerKey = encryptionKey
+        val app = context.getApplicationContext()
+        return UiBasedBackgroundTask.OutcomeCallback { outcome ->
+            val result = (outcome as? TaskOutcome.Value)?.value
+            val message = when (outcome) {
+                is TaskOutcome.Cancelled -> null
+                is TaskOutcome.Failure -> R.string.backup_toast_export_failed
+                is TaskOutcome.Value -> if (outcome.value.success) R.string.backup_toast_export_success
+                    else outcome.value.messageId.takeIf { it != 0 } ?: R.string.backup_toast_export_failed
+            }
+            if (message != null) {
+                val foreground = VaultSession.isCurrent(generation) && VaultSession.getKey() === ownerKey &&
+                    (context as? MainActivity)?.showVaultFeedback(context.getString(message), generation) == true
+                if (!foreground) {
+                    // A closed/stale window must not absorb a backup outcome. Only generic backup
+                    // wording crosses this OS-notification boundary, never an entry or a secret.
+                    val success = result?.success == true
+                    com.fairuniversal.offlineotp.Utilities.NotificationHelper.notify(app,
+                        if (success) Constants.NotificationChannel.BACKUP_SUCCESS else Constants.NotificationChannel.BACKUP_FAILED,
+                        if (success) R.string.backup_receiver_title_backup_success else R.string.backup_receiver_title_backup_failed,
+                        message)
+                }
+            }
         }
+    }
+
+    /** Foreground notices may only be published by the adapter that still owns the live key. */
+    private fun showFeedback(message: Int) = showFeedback(context.getString(message))
+
+    private fun showFeedback(message: String) {
+        if (encryptionKey == null || VaultSession.getKey() !== encryptionKey) return
+        (context as? MainActivity)?.showVaultFeedback(message, VaultSession.generation())
+    }
+
+    private fun copyWithFeedback(value: String) {
+        Tools.copyToClipboard(context, value)
+        showFeedback(R.string.toast_copied_to_clipboard)
     }
 
     private fun dismissTransientUi() {
@@ -1402,10 +1426,10 @@ class AndroidVaultController(
                 val entry = presentation.get(position)
                 entry.setDetailsVisible(!entry.areDetailsVisible())
                 val result = persistence.save(entries.getEntries(), key, settings.getAutoBackupEncryptedPasswordsEnabled(),
-                    UiBasedBackgroundTask.OutcomeCallback { outcome -> handleBackupOutcome(outcome) })
+                    backupFeedbackCallback())
                 if (result !is VaultWriteResult.Saved) {
                     entry.setDetailsVisible(false)
-                    Toast.makeText(context, R.string.privacy_save_failed, Toast.LENGTH_LONG).show()
+                    showFeedback(R.string.privacy_save_failed)
                 }
                 notifyEntryChanged(entry)
             }
@@ -1474,10 +1498,10 @@ class AndroidVaultController(
             else text.ifEmpty { selected.getCurrentOTP() ?: "" }
         if (otp.isEmpty()) return
         if (!recordCopyUse(selected)) {
-            Toast.makeText(context, context.getString(R.string.toast_copy_not_saved), Toast.LENGTH_LONG).show()
+            showFeedback(context.getString(R.string.toast_copy_not_saved))
             return
         }
-        Tools.copyToClipboard(context, otp)
+        copyWithFeedback(otp)
         if (dropToBackground) {
             (context as? MainActivity)?.moveTaskToBack(true)
         }
@@ -1496,7 +1520,7 @@ class AndroidVaultController(
                     candidate.add(entry.detachedCopy().also { if (entry === selected) EntryUsage.recordUse(it, used) })
                 }
                 val result = persistence.save(candidate, key, false,
-                    UiBasedBackgroundTask.OutcomeCallback { outcome -> handleBackupOutcome(outcome) })
+                    backupFeedbackCallback())
                 if (result is VaultWriteResult.RecoveryRequired) { lockEntries(); return false }
                 if (result !is VaultWriteResult.Saved || !VaultSession.isCurrent(generation) ||
                     VaultSession.getKey() !== key || entries.getEntries().none { it === selected }) return false
@@ -1544,7 +1568,7 @@ class AndroidVaultController(
                     val currentPos = presentation.indexOf(actual)
                     val currentIndex = entries.indexOf(actual)
                     if (!EntryIndexGuard.isValid(currentIndex, entries.getEntries().size)) return@Consumer
-                    Tools.copyToClipboard(context, value)
+                    copyWithFeedback(value)
                     updateLastUsedAndFrequency(currentPos, currentIndex)
                     if (dropToBackground) (context as? MainActivity)?.moveTaskToBack(true)
                 })
@@ -1586,10 +1610,10 @@ class AndroidVaultController(
         val value = selected.accountToCopy()
         if (value.isEmpty()) return false
         if (!recordCopyUse(selected)) {
-            Toast.makeText(context, context.getString(R.string.toast_copy_not_saved), Toast.LENGTH_LONG).show()
+            showFeedback(context.getString(R.string.toast_copy_not_saved))
             return false
         }
-        Tools.copyToClipboard(context, value)
+        copyWithFeedback(value)
         if (dropToBackground) (context as? MainActivity)?.moveTaskToBack(true)
         return true
     }
@@ -1599,10 +1623,10 @@ class AndroidVaultController(
         if (choices.isEmpty()) return false
         if (choices.map { it.second }.distinct().size == 1) {
             if (!recordCopyUse(selected)) {
-                Toast.makeText(context, context.getString(R.string.toast_copy_not_saved), Toast.LENGTH_LONG).show()
+                showFeedback(context.getString(R.string.toast_copy_not_saved))
                 return false
             }
-            Tools.copyToClipboard(context, choices.first().second)
+            copyWithFeedback(choices.first().second)
             if (dropToBackground) (context as? MainActivity)?.moveTaskToBack(true)
             return true
         }
@@ -1614,10 +1638,10 @@ class AndroidVaultController(
                     val value = actual.passwordChoicesToCopy().getOrNull(index)?.second.orEmpty()
                     if (value.isEmpty()) return@Consumer
                     if (!recordCopyUse(actual)) {
-                        Toast.makeText(context, context.getString(R.string.toast_copy_not_saved), Toast.LENGTH_LONG).show()
+                        showFeedback(context.getString(R.string.toast_copy_not_saved))
                         return@Consumer
                     }
-                    Tools.copyToClipboard(context, value)
+                    copyWithFeedback(value)
                     if (dropToBackground) (context as? MainActivity)?.moveTaskToBack(true)
                 })
             }
@@ -1651,10 +1675,10 @@ class AndroidVaultController(
                     }
                     if (value.isEmpty()) return@Consumer
                     if (!recordCopyUse(actual)) {
-                        Toast.makeText(context, context.getString(R.string.toast_copy_not_saved), Toast.LENGTH_LONG).show()
+                        showFeedback(context.getString(R.string.toast_copy_not_saved))
                         return@Consumer
                     }
-                    Tools.copyToClipboard(context, value)
+                    copyWithFeedback(value)
                     if (dropToBackground) (context as? MainActivity)?.moveTaskToBack(true)
                 })
             }
@@ -1687,10 +1711,10 @@ class AndroidVaultController(
                     }
                     if (value.isEmpty()) return@Consumer
                     if (!recordCopyUse(actual)) {
-                        Toast.makeText(context, context.getString(R.string.toast_copy_not_saved), Toast.LENGTH_LONG).show()
+                        showFeedback(context.getString(R.string.toast_copy_not_saved))
                         return@Consumer
                     }
-                    Tools.copyToClipboard(context, value)
+                    copyWithFeedback(value)
                     if (dropToBackground) (context as? MainActivity)?.moveTaskToBack(true)
                 })
             }
@@ -1905,14 +1929,14 @@ class AndroidVaultController(
         sendIntent.setType("text/x-keystrokes")
         sendIntent.putExtra(Intent.EXTRA_TEXT, otp)
         if (sendIntent.resolveActivity(this.context.getPackageManager()) == null) {
-            Toast.makeText(context, R.string.toast_no_keystroke_receiver, Toast.LENGTH_LONG).show()
+            showFeedback(R.string.toast_no_keystroke_receiver)
             return
         }
         try {
             this.context.startActivity(sendIntent)
             updateLastUsedAndFrequency(pos, getRealIndex(pos))
         } catch (_: ActivityNotFoundException) {
-            Toast.makeText(context, R.string.toast_no_keystroke_receiver, Toast.LENGTH_LONG).show()
+            showFeedback(R.string.toast_no_keystroke_receiver)
         }
     }
 
@@ -1925,7 +1949,7 @@ class AndroidVaultController(
             try {
                 bitmap = BarcodeEncoder().encodeBitmap(uri.toString(), BarcodeFormat.QR_CODE, 0, 0)
             } catch (ignored: Exception) {
-                Toast.makeText(context, R.string.toast_qr_failed_to_generate, Toast.LENGTH_LONG).show()
+                showFeedback(R.string.toast_qr_failed_to_generate)
                 return
             }
             val activity = context as? Activity ?: return
@@ -1947,7 +1971,7 @@ class AndroidVaultController(
             activeQrDialog = host
             host.show()
         } else {
-            Toast.makeText(context, R.string.toast_qr_unsupported, Toast.LENGTH_LONG).show()
+            showFeedback(R.string.toast_qr_unsupported)
         }
     }
 

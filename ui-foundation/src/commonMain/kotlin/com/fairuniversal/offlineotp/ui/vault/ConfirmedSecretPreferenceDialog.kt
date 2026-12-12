@@ -3,7 +3,7 @@ package com.fairuniversal.offlineotp.ui.vault
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 
-/** Shared preference shell; a host may supply a platform-protected input without exposing text here. */
+/** Shared preference shell. The input slot hosts common fields with platform protection policy. */
 @Composable
 fun ConfirmedSecretPreferenceDialog(title: String, description: String, confirmLabel: String, dismissLabel: String,
                                    valid: Boolean, onConfirm: () -> Unit, onDismiss: () -> Unit,

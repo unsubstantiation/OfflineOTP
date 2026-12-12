@@ -9,7 +9,7 @@ class AndroidIssuerArtwork(
     context: Context,
     private val capacity: Int = 64,
     private val read: (EntryThumbnail.EntryThumbnails) -> Bitmap? = { thumbnail ->
-        EntryThumbnail.getThumbnailGraphic(context, "", "", 96, thumbnail)
+        EntryThumbnail.loadBundledMark(context, 96, thumbnail)
     }
 ) {
     init { require(capacity > 0) }

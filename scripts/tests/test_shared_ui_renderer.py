@@ -31,11 +31,12 @@ class SharedUiRendererTest(unittest.TestCase):
         self.assertIn('detectDragGesturesAfterLongPress(', renderer)
         for path in [UI + 'VaultScreen.kt', FOUNDATION + 'PortableVaultScreen.kt']:
             source = read(path)
-            self.assertIn('SharedVaultList(', source)
+            self.assertIn('SharedVaultScreenContent(', source)
             self.assertNotIn('LazyColumn(', source)
             self.assertNotIn('detectDragGesturesAfterLongPress(', source)
-        self.assertIn('SharedVaultRenderedCard(', read(UI + 'VaultComponents.kt'))
-        self.assertIn('SharedVaultRenderedCard(', read(FOUNDATION + 'PortableVaultScreen.kt'))
+        common = read(FOUNDATION + 'SharedVaultScreenContent.kt')
+        self.assertIn('SharedVaultList(', common)
+        self.assertIn('SharedVaultRenderedCard(', common)
         for root in ['ui-foundation/src/commonMain/kotlin', 'ui/src/jvmHostMain/kotlin']:
             for file in (ROOT / root).rglob('*.kt'):
                 if file.name in ['SharedVaultComponents.kt', 'SharedVaultRenderer.kt']:

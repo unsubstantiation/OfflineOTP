@@ -1,19 +1,11 @@
 /*
  * Copyright (c) 2026 unsubstantiation (fairuniversal.com)
  *
- * Exercise shared Settings credential adapters and the AppCompat dialogs that remain. In
- * particular, inspect the window drawable itself: AppCompat's stock drawable is white when a
- * framework AlertDialog loads it without AppCompat's tint manager.
- *
- * The AppCompat password prompt this test used to theme is deleted: an encrypted backup password
- * now arrives through the shared Compose prompts (`EncryptedExportComposeView` /
- * `EncryptedRestorePasswordComposeView`), which are Compose hosts and are themed by ForestTheme
- * rather than by an AppCompat window drawable. The protected-input forms below are the Compose
- * hosts this test can still inspect.
+ * Exercise the shared settings hosts and native window contract. No fabricated framework
+ * dialog is opened: application dialogs now use common Compose, not native widget styles.
  */
 package com.fairuniversal.offlineotp
 
-import android.app.AlertDialog
 import android.content.Context
 import android.widget.EditText
 import android.widget.TextView
@@ -70,21 +62,21 @@ class AndroidThemeDeviceTest {
                         for (method in listOf("showSharedAuthenticationPassword", "showSharedSeparateBackupPassword")) {
                             SettingsActivity::class.java.getDeclaredMethod(method).apply { isAccessible = true }.invoke(activity)
                             val host = field.get(activity) as com.fairuniversal.offlineotp.ui.host.ConfirmedSecretPreferenceComposeView
-                            val native = host.javaClass.getDeclaredMethod("getNativeInput").apply { isAccessible = true }.invoke(host) as android.view.View
-                            val input = requireNotNull(native.findViewById<EditText>(R.id.passwordEdit))
-                            val confirmation = requireNotNull(native.findViewById<EditText>(R.id.passwordConfirm))
-                            val surface = ThemeDeviceTestSupport.surface(activity)
-                            ThemeDeviceTestSupport.assertTextReadable("$theme credential input", input, surface)
-                            ThemeDeviceTestSupport.assertTextReadable("$theme credential hint", input, surface, hint = true)
-                            assertFalse(input.isSaveEnabled)
-                            assertFalse(confirmation.isSaveEnabled)
-                            assertTrue(input.transformationMethod is android.text.method.PasswordTransformationMethod)
-                            assertTrue(confirmation.transformationMethod is android.text.method.PasswordTransformationMethod)
-                            input.setText("temporary test password"); confirmation.setText("temporary test password")
+                            val state = host.javaClass.getDeclaredField("state").apply { isAccessible = true }.get(host) as com.fairuniversal.offlineotp.ui.unlock.CredentialPairState
+                            val protectionView = host.javaClass.getDeclaredField("protectedContent").apply { isAccessible = true }.get(host) as android.view.View
+                            assertFalse(protectionView.isSaveEnabled)
+                            assertFalse(state.revealed)
+                            // Common Compose owns field colors/masking; native policy must surround
+                            // the actual dialog child, not just the activity's host view.
+                            if (com.fairuniversal.offlineotp.Utilities.Settings(activity).getBlockAccessibility())
+                                assertEquals(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS, protectionView.getImportantForAccessibility())
+                            if (com.fairuniversal.offlineotp.Utilities.Settings(activity).getBlockAutofill())
+                                assertEquals(android.view.View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS, protectionView.getImportantForAutofill())
+                            state.changePassword("temporary test password"); state.changeConfirmation("temporary test password")
                             host.dismiss()
-                            host.confirm() // A detached callback must not submit credentials.
-                            assertEquals("", input.text.toString())
-                            assertEquals("", confirmation.text.toString())
+                            host.confirm()
+                            assertEquals("", state.password)
+                            assertEquals("", state.confirmation)
                             assertEquals("dismissed credential form changed preferences", before, preferences.getAll())
                         }
                     }
@@ -97,32 +89,31 @@ class AndroidThemeDeviceTest {
     }
 
     @Test
-    fun ordinaryFrameworkAlertAndAppCompatPasswordPromptUseTheSameSurface() {
+    fun settingsWindowMountsOnlyTheSharedPageAcrossThemeHooks() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         assumeTrue("refusing to clear preferences beside an existing vault", DatabaseHelper.canInitialize(context))
         DeviceTestSupport.finishActivities()
-        DeviceTestSupport.freshPreferences(context)
+        val preferences = DeviceTestSupport.freshPreferences(context)
         val generation = VaultSession.beginUnlock().generation
         assertTrue(VaultSession.activate(SecretKeySpec(ByteArray(32) { 0x41 }, "AES"), generation)
             is SessionCommandResult.Applied)
         try {
-            ActivityScenario.launch(SettingsActivity::class.java).use { scenario ->
-                scenario.onActivity { activity ->
-                    val surface = ThemeDeviceTestSupport.surface(activity)
-                    val alert = AlertDialog.Builder(activity)
-                        .setTitle(R.string.settings_dialog_title_error)
-                        .setMessage(R.string.settings_dialog_msg_encryption_invalid_with_auth)
-                        .setPositiveButton(android.R.string.ok, null)
-                        .create()
-                    alert.show()
-                    try {
-                        assertDialog("ordinary alert", alert, activity, standardButtons = false)
-                        val message = requireNotNull(alert.findViewById<android.widget.TextView>(android.R.id.message))
-                        ThemeDeviceTestSupport.assertTextReadable("alert message", message, surface)
-                        ThemeDeviceTestSupport.assertTextReadable("alert button",
-                            requireNotNull(alert.getButton(AlertDialog.BUTTON_POSITIVE)), surface)
-                    } finally { alert.dismiss() }
-
+            for (theme in listOf("light", "dark", "black")) {
+                preferences.edit()
+                    .putString(context.getString(R.string.settings_key_theme_mode), "manual")
+                    .putString(context.getString(R.string.settings_key_theme), theme).commit()
+                ActivityScenario.launch(SettingsActivity::class.java).use { scenario ->
+                    scenario.onActivity { activity ->
+                        val root = requireNotNull(activity.findViewById<android.view.ViewGroup>(android.R.id.content))
+                        assertTrue(root.getChildAt(0) is com.fairuniversal.offlineotp.ui.host.VaultPageComposeView)
+                        assertEquals(null, ThemeDeviceTestSupport.firstView(root, EditText::class.java))
+                        assertEquals(null, ThemeDeviceTestSupport.firstView(root, TextView::class.java))
+                        val background = activity.resources.getIdentifier("forest_background", "color", activity.getPackageName())
+                        assertTrue(background != 0)
+                        ThemeDeviceTestSupport.assertDrawableColor("$theme window",
+                            requireNotNull(activity.getWindow().decorView.background),
+                            ContextCompat.getColor(activity, background), activity)
+                    }
                 }
             }
         } finally {
@@ -153,11 +144,4 @@ class AndroidThemeDeviceTest {
         }
     }
 
-    private fun assertDialog(label: String, dialog: AlertDialog, context: Context, standardButtons: Boolean = true) {
-        ThemeDeviceTestSupport.assertDialogSurface(label, dialog.window, context)
-        if (standardButtons) {
-            val cancel = requireNotNull(dialog.getButton(AlertDialog.BUTTON_NEGATIVE))
-            ThemeDeviceTestSupport.assertTextReadable("$label cancel", cancel, ThemeDeviceTestSupport.surface(context))
-        }
-    }
 }

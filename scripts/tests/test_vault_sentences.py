@@ -138,15 +138,19 @@ class VaultSentencesTest(unittest.TestCase):
         self.assertEqual(value, face,
                          "the phone's wrong-password toast and the shared sentence must be the same words")
         for path in ("ios/App/Sources/BiometricUnlock.swift",
-                     "desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt",
+                     "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultFailureStrings.kt",
                      "app/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/BiometricKeyStore.kt"):
             self.assertIn("authenticationFailed", source(ROOT / path),
                           f"{path} went back to spelling its own copy")
         # The Apple host reads it through the shared instance; the Kotlin hosts through the property.
         self.assertIn("VaultSentences.shared.controllerStrings().authenticationFailed",
                       source(ROOT / "ios/App/Sources/BiometricUnlock.swift"))
-        self.assertIn("VaultSentences.controller.authenticationFailed",
-                      source(ROOT / "desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt"))
+        desktop = source(ROOT / "desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt")
+        self.assertIn("VaultFailureStrings().unlock(failure.toPresentationFailure())", desktop)
+        self.assertIn("VaultController.Failure.AUTHENTICATION_FAILED -> VaultOpenFailureKind.AUTHENTICATION_FAILED", desktop)
+        failure = source(CONTRACT / "VaultFailureStrings.kt")
+        self.assertIn("VaultOpenFailureKind.AUTHENTICATION_FAILED -> controller.authenticationFailed", failure)
+        self.assertIn("val controller: VaultControllerStrings = VaultSentences.controller", failure)
 
     def test_the_biometric_resource_says_what_the_catalogue_says(self):
         stated = catalogues()["VaultOperationStrings"]

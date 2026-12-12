@@ -26,7 +26,6 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
-import android.widget.Toast
 
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.BinaryBitmap
@@ -59,14 +58,6 @@ object ScanQRCodeFromFile {
         EnumMap<DecodeHintType, Any>(HINTS).apply {
             put(DecodeHintType.TRY_HARDER, java.lang.Boolean.TRUE)
         }
-
-    /** Decodes the first QR code found in the given image file; null (after a toast) otherwise. */
-    @JvmStatic
-    fun scanQRImage(context: Context, uri: Uri?): String? {
-        return scanQRImageReporting(context, uri) { message ->
-            Toast.makeText(context, message, Toast.LENGTH_LONG).show()
-        }
-    }
 
     /** Decode without owning a window; the host chooses the visible shared feedback surface. */
     fun scanQRImageReporting(context: Context, uri: Uri?, onFailure: (Int) -> Unit): String? {

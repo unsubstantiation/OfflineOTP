@@ -125,6 +125,7 @@ open class View(suppliedContext: Context? = null) {
     }
 
     fun setPaddingRelative(start: Int, top: Int, end: Int, bottom: Int) {}
+    fun getImportantForAutofill(): Int = importantForAutofillMode
     fun setImportantForAutofill(mode: Int) {
         importantForAutofillMode = mode
     }

@@ -1,18 +1,12 @@
 package com.fairuniversal.offlineotp.ui.vault
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import com.fairuniversal.offlineotp.Database.Entry
 import com.fairuniversal.offlineotp.Utilities.ThumbnailCatalog
 import com.fairuniversal.offlineotp.Utilities.TokenCalculator
 import com.fairuniversal.offlineotp.ui.portable.PortableEntryDraft
 
-enum class EntryCreationMode { MANUAL, PASSWORD, EMAIL }
-
-/** Thin `:ui` adapter mapping [ManualEntryInput] onto [SharedManualEntryDialog] in `:ui-foundation`. */
+/** JVM value/effect adapter for the common editor-family dispatcher. */
 @Composable
 fun ManualEntryDialog(
     inputKey: Any,
@@ -35,89 +29,15 @@ fun ManualEntryDialog(
     onViewDetails: (() -> Unit)? = null,
     onDelete: (() -> Unit)? = null
 ) {
-    val resolvedInitialMode = when {
-        editing -> EntryCreationMode.MANUAL
-        initialCreationMode == EntryCreationMode.PASSWORD && onPasswordSubmit != null -> EntryCreationMode.PASSWORD
-        initialCreationMode == EntryCreationMode.EMAIL && onEmailSubmit != null -> EntryCreationMode.EMAIL
-        else -> EntryCreationMode.MANUAL
-    }
-    var mode by remember(inputKey) { mutableStateOf(resolvedInitialMode) }
-    var switchEpoch by remember(inputKey) { mutableStateOf(0) }
-    fun switchMode(next: EntryCreationMode) {
-        mode = next
-        switchEpoch++
-        onModeChanged?.invoke()
-    }
-    if (mode == EntryCreationMode.EMAIL && !editing && onEmailSubmit != null) {
-        EmailEntryDialog(
-            inputKey = inputKey to switchEpoch,
-            error = error,
-            onSubmit = onEmailSubmit,
-            onDismiss = onDismiss,
-            submitNotice = submitNotice,
-            artwork = artwork,
-            onSwitchToManual = { switchMode(EntryCreationMode.MANUAL) },
-            onSwitchToPassword = if (onPasswordSubmit != null) {
-                { switchMode(EntryCreationMode.PASSWORD) }
-            } else null,
-            onSwitchToUriImport = onSwitchToUriImport
-        )
-        return
-    }
-    if (mode == EntryCreationMode.PASSWORD && !editing && onPasswordSubmit != null) {
-        PasswordEntryDialog(
-            inputKey = inputKey to switchEpoch,
-            initial = PasswordEntryInput(),
-            failed = error != null,
-            errorText = error,
-            editing = false,
-            submitNotice = submitNotice,
-            artwork = artwork,
-            onSwitchToManual = { switchMode(EntryCreationMode.MANUAL) },
-            onSwitchToEmail = if (onEmailSubmit != null) {
-                { switchMode(EntryCreationMode.EMAIL) }
-            } else null,
-            onSwitchToUriImport = onSwitchToUriImport,
-            onSubmit = onPasswordSubmit,
-            onDismiss = onDismiss
-        )
-        return
-    }
-    // Both words already exist in the picker value, which Android maps to resources; building them
-    // here made the manual-entry form the one shared form that could not be translated.
-    val unchangedLabel = if (editing) pickerStrings.keepCurrentArtwork else pickerStrings.automatic
-    SharedManualEntryDialog(
-        inputKey = inputKey to switchEpoch,
-        initial = initial.toPortable(),
-        editing = editing,
-        error = error,
-        submitNotice = submitNotice,
-        thumbnailNames = ThumbnailCatalog.NAMES,
-        artwork = artwork,
-        artworkPicker = { selected, onSelect, onCancel ->
-            ThumbnailPicker(
-                strings = pickerStrings,
-                selected = selected.ifEmpty { null },
-                artwork = artwork,
-                unchangedLabel = unchangedLabel,
-                onSelect = { chosen -> onSelect(chosen.orEmpty()) },
-                onCancel = onCancel
-            )
-        },
-        onSwitchToPassword = if (!editing && onPasswordSubmit != null) {
-            { switchMode(EntryCreationMode.PASSWORD) }
-        } else null,
-        onSwitchToEmail = if (!editing && onEmailSubmit != null) {
-            { switchMode(EntryCreationMode.EMAIL) }
-        } else null,
-        onSwitchToUriImport = if (!editing) onSwitchToUriImport else null,
-        onShowQrCode = onShowQrCode,
-        onShareKeystrokes = onShareKeystrokes,
-        onManageTags = if (editing) onManageTags else null,
-        onViewDetails = if (editing) onViewDetails else null,
-        onDelete = onDelete,
-        onSubmit = { draft -> onSubmit(draft.toModel()) },
-        onDismiss = onDismiss
+    SharedEntryEditorDialog(
+        inputKey = inputKey, error = error, onSubmit = { onSubmit(it.toModel()) }, onDismiss = onDismiss,
+        pickerStrings = pickerStrings, initial = initial.toPortable(), thumbnailNames = ThumbnailCatalog.NAMES,
+        editing = editing, initialCreationMode = initialCreationMode, artwork = artwork,
+        onPasswordSubmit = onPasswordSubmit?.let { submit -> { draft -> submit(draft.toEntryInput()) } },
+        onEmailSubmit = onEmailSubmit?.let { submit -> { draft -> submit(draft.toEntryInput()) } },
+        onSwitchToUriImport = onSwitchToUriImport, onModeChanged = onModeChanged,
+        submitNotice = submitNotice, onShowQrCode = onShowQrCode, onShareKeystrokes = onShareKeystrokes,
+        onManageTags = onManageTags, onViewDetails = onViewDetails, onDelete = onDelete
     )
 }
 

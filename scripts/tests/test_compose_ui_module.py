@@ -15,6 +15,8 @@ from pathlib import Path
 from xml.etree import ElementTree as ET
 from host_sources import read_main_activity
 
+from host_sources import read_portable_surface_chain
+
 ROOT = Path(__file__).resolve().parents[2]
 MODEL_MAIN = ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui"
 MODEL_TEST = ROOT / "ui-model/src/desktopTest/kotlin/com/fairuniversal/offlineotp/ui"
@@ -92,7 +94,8 @@ def card_render_chain():
         "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultCardPresentation.kt",
         "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableCardPresentation.kt",
         "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultRenderContract.kt",
-        "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedVaultRenderer.kt"))
+        "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedVaultRenderer.kt",
+        "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedVaultScreenContent.kt"))
 
 
 class FrameLayerBoundaryTest(unittest.TestCase):
@@ -131,7 +134,7 @@ class FrameLayerBoundaryTest(unittest.TestCase):
         self.assertNotIn("strings.entryActions", widgets)
         manual_adapter = (UI_MAIN / "vault/ManualEntryDialog.kt").read_text()
         manual = (UI_FOUNDATION / "vault/SharedManualEntryDialog.kt").read_text()
-        self.assertIn("SharedManualEntryDialog(", manual_adapter)
+        self.assertIn("SharedEntryEditorDialog(", manual_adapter)
         self.assertIn('text = strings.delete,', manual)
         self.assertIn('text = strings.showQrCode', manual)
         self.assertIn("text = strings.shareKeystrokes", manual)
@@ -223,13 +226,15 @@ class FrameLayerBoundaryTest(unittest.TestCase):
         manual = (UI_MAIN / "vault/ManualEntryDialog.kt").read_text()
         shared_manual = (UI_FOUNDATION / "vault/SharedManualEntryDialog.kt").read_text()
         host = (ROOT / "desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt").read_text()
-        self.assertIn("SharedEmailAccountDialog(", adapter)
+        self.assertIn("EntryEditorSurfaceContent(EntryEditorSurface.Email(", adapter)
         self.assertIn("remember(inputKey)", dialog)
         self.assertNotIn("rememberSaveable", dialog)
         self.assertIn("secretFormSubmit(input, PortableEmailAccountDraft::withoutSecrets", dialog)
         self.assertIn("PasswordVisualTransformation()", dialog)
         self.assertIn("onEmailSubmit: ((EmailEntryInput) -> Unit)? = null", manual)
-        self.assertIn("onSwitchToEmail =", manual)
+        self.assertIn("onEmailSubmit = onEmailSubmit?.let", manual)
+        router = (UI_FOUNDATION / "vault/SharedEntryEditorDialog.kt").read_text()
+        self.assertIn("onSwitchToEmail =", router)
         self.assertIn("input = PortableEntryDraft()", shared_manual)
         self.assertIn("onSwitchToEmail()", shared_manual)
         self.assertIn("creation.prepareEmail(addRequest, input, lifetime::checkActive, ::beginCreation)", host)
@@ -237,9 +242,9 @@ class FrameLayerBoundaryTest(unittest.TestCase):
     def test_plaintext_email_export_warns_and_requires_current_confirmation(self):
         host = (ROOT / "desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt").read_text()
         owner = (ROOT / "desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/control/DesktopEmailExport.kt").read_text()
-        self.assertIn("Export plaintext secrets", host)
+        self.assertIn("Export plaintext secrets", (UI_FOUNDATION / "vault/PlaintextExportNoticeStrings.kt").read_text())
         self.assertIn("including hidden or filtered-out accounts", host)
-        self.assertIn("partial plaintext file may remain", host)
+        self.assertIn("partial plaintext file may remain", (UI_FOUNDATION / "vault/PlaintextExportNoticeStrings.kt").read_text())
         self.assertIn("emailExporter.confirm(request, lifetime::checkActive)", host)
         self.assertGreaterEqual(host.count("emailExporter.close()"), 2)
         self.assertIn("request.status != PlaintextExportStatus.CONFIRM", owner)
@@ -255,10 +260,14 @@ class FrameLayerBoundaryTest(unittest.TestCase):
         details = (UI_MAIN / "vault/EmailDetailsDialog.kt").read_text()
         host = (ROOT / "desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt").read_text()
         self.assertIn("onEditPasswords: (() -> Unit)? = null", details)
-        self.assertIn("remember(inputKey)", dialog)
-        self.assertNotIn("rememberSaveable", dialog)
-        self.assertIn("PasswordVisualTransformation()", dialog)
-        self.assertIn("input = input.withoutSecrets(); onSubmit(submitted)", dialog)
+        self.assertIn("val input = initial.withoutSecrets()", dialog)
+        self.assertNotIn("mutableStateOf", dialog)
+        self.assertNotIn("visualTransformation =", dialog)
+        shared = (UI_FOUNDATION / "vault/SharedEmailPasswordDialog.kt").read_text()
+        self.assertIn("remember(inputKey)", shared)
+        self.assertNotIn("rememberSaveable", shared)
+        self.assertIn("PasswordVisualTransformation()", shared)
+        self.assertIn("secretFormSubmit(input, PortableEmailPasswordDraft::withoutSecrets", shared)
         self.assertIn("editing.submitEmailEdit(editRequest, input, presenter.isRevealed(editRequest.entryId), lifetime::checkActive)", host)
         self.assertIn("emailDetails.rows(detailsRequest, presenter.isRevealed(detailsRequest.entryId)) != null", host)
 
@@ -277,7 +286,7 @@ class FrameLayerBoundaryTest(unittest.TestCase):
         self.assertIn("passwordExporter.confirm(request, lifetime::checkActive)", host)
         self.assertIn("passwordExporter.choose(request, index, target, lifetime::checkActive)", host)
         self.assertGreaterEqual(host.count("passwordExporter.close()"), 2)
-        self.assertIn("OTP seeds and provider-specific secrets", host)
+        self.assertIn("OTP seeds and provider-specific secrets", (UI_FOUNDATION / "vault/PlaintextExportNoticeStrings.kt").read_text())
         self.assertIn("spreadsheet formulas", strings)
         self.assertIn("password archives", strings)
         self.assertIn("Text(text = strings.note)", dialog)
@@ -293,7 +302,7 @@ class FrameLayerBoundaryTest(unittest.TestCase):
         self.assertIn("exact imported bytes",
                       (UI_FOUNDATION / "vault/ArchiveExportStrings.kt").read_text())
         self.assertIn("Text(text = strings.note)", dialog)
-        self.assertIn("No encryption is added", host)
+        self.assertIn("No encryption is added", (UI_FOUNDATION / "vault/PlaintextExportNoticeStrings.kt").read_text())
 
     def test_rekey_host_blocks_unlock_and_exit_and_uses_ephemeral_masked_form(self):
         host = (ROOT / "desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt").read_text()
@@ -373,8 +382,10 @@ class FrameLayerBoundaryTest(unittest.TestCase):
         self.assertGreaterEqual(host.count("hardwareRemoval.close()"), 2)
         # The consent copy and the local-record failure notice come from the shared catalogue
         # (VaultHardwareStrings), the same words every other build shows.
-        self.assertIn("VaultSentences.hardware.removeConfirm", host)
-        self.assertIn("VaultSentences.hardware.removeRecordFailed", host)
+        self.assertIn("HardwareSurface.Removal(", host)
+        common = (UI_FOUNDATION / "vault/HardwareOperationStrings.kt").read_text()
+        self.assertIn("VaultSentences.hardware.removeConfirm", common)
+        self.assertIn("VaultSentences.hardware.removeRecordFailed", common)
 
     def test_hardware_enrollment_blocks_unlock_exit_and_serializes_old_hardware_work(self):
         host = (ROOT / "desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt").read_text()
@@ -731,7 +742,7 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertNotIn("card.kind == VaultEntryKind.OTP || card.token != null", widgets)
         adapter = (UI_MAIN / "vault/ManualEntryDialog.kt").read_text()
         form = (UI_FOUNDATION / "vault/SharedManualEntryDialog.kt").read_text()
-        self.assertIn("SharedManualEntryDialog(", adapter)
+        self.assertIn("SharedEntryEditorDialog(", adapter)
         self.assertIn('if (note) strings.hiddenNoteField', form)
         self.assertIn('EntryInputField(strings.accountField', form)
         self.assertIn('strings.passwordField, input.hiddenLabel', form)
@@ -879,7 +890,9 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertIn("DesktopPreferencesExport(vault, exportWorker", host)
         self.assertIn("preferencesExporter.submit(target, lifetime::checkActive)", host)
         self.assertIn("preferencesExporter.close()", host)
-        self.assertIn("No vault entries, passwords or authentication material", host)
+        self.assertIn("VaultOperationNotice.SettingsExport(", host)
+        words = (UI_FOUNDATION / "vault/VaultOperationNoticeStrings.kt").read_text()
+        self.assertIn("No vault entries, passwords or authentication material", words)
 
     def test_window_checks_live_write_gate_before_close_unlock_and_hardware_actions(self):
         host = (COMPOSE_HOST / "ComposeMain.kt").read_text()
@@ -890,7 +903,9 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertIn("if (enrollment === owner && !closing && storageAvailable()) owner.submit(pin)", host)
         self.assertIn("!busy && !hardwareDialog && storageAvailable()", host)
         self.assertIn("if (!busy && storageAvailable()) { failure = null; hardwareUnlock.submit(pin) } else pin.fill(' ')", host)
-        self.assertIn('title = "Vault write pending"', host)
+        self.assertIn('kind = VaultAcknowledgementKind.WRITE_PENDING', host)
+        words = (UI_FOUNDATION / "vault/VaultOperationNoticeStrings.kt").read_text()
+        self.assertIn('writePendingTitle: String = "Vault write pending"', words)
         # Do not conditionally dispose an in-progress unlock screen on its own controller lease.
         self.assertIn("if (vault == null && rekey.canUnlock && enrollment == null)", host)
 
@@ -920,13 +935,13 @@ class ComposeUiWiringTest(unittest.TestCase):
 
     def test_secondary_tools_are_grouped_scrolled_and_closed_before_dispatch(self):
         screen = (UI_MAIN / "vault/VaultScreen.kt").read_text() + card_render_chain()
-        self.assertIn("VaultToolsBar(actions = actions, strings = strings)", screen)
+        self.assertIn("toolGroups = vaultToolGroups(actions, strings)", screen)
         self.assertNotIn("actions.onImportLinScp", screen)
         tools = (UI_MAIN / "vault/VaultToolsBar.kt").read_text()
         shared_tools = (UI_FOUNDATION / "vault/SharedVaultToolsDialog.kt").read_text()
         self.assertIn("VaultTool.available(actions)", tools)
-        self.assertIn("SharedVaultToolsBar(", tools)
-        self.assertIn("actions.onAddEntry", tools)
+        self.assertIn("SharedVaultToolsBar(", screen)
+        self.assertIn("actions.onAddEntry", screen)
         self.assertIn("SharedDialogFrame(", shared_tools)
         self.assertIn("horizontalScroll", shared_tools)
         self.assertIn("expanded = false\n                onSelectTool(key)", shared_tools)
@@ -993,7 +1008,9 @@ class ComposeUiWiringTest(unittest.TestCase):
         form = (UI_FOUNDATION / "vault/SharedPasswordImportDialog.kt").read_text()
         self.assertIn("PasswordImport.Mode.INDIVIDUAL", adapter)
         self.assertIn("PasswordImport.Mode.ARCHIVE", adapter)
-        self.assertIn("SharedPasswordImportDialog(", adapter)
+        self.assertIn("ImportSurfaceContent(ImportSurface.Password(", adapter)
+        owner = (UI_FOUNDATION / "vault/ImportSurface.kt").read_text()
+        self.assertIn("SharedPasswordImportDialog(", owner)
         wording = (UI_FOUNDATION / "vault/SharedPasswordImportStrings.kt").read_text()
         self.assertIn("does not delete or protect the source file", wording)
         self.assertIn("No current entries will be replaced", wording)
@@ -1004,7 +1021,7 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertIn("editing.submitPassword(editRequest, input, presenter.isRevealed(editRequest.entryId), lifetime::checkActive)", host)
         adapter = (UI_MAIN / "vault/PasswordEntryDialog.kt").read_text()
         form = (UI_FOUNDATION / "vault/SharedPasswordEntryDialog.kt").read_text()
-        self.assertIn("SharedPasswordEntryDialog(", adapter)
+        self.assertIn("EntryEditorSurfaceContent(EntryEditorSurface.Password(", adapter)
         self.assertIn("PasswordVisualTransformation()", form)
         self.assertIn("input = input.withoutPassword()", form)
         self.assertNotIn("rememberSaveable", form)
@@ -1083,7 +1100,7 @@ class ComposeUiWiringTest(unittest.TestCase):
     def test_auto_lock_settings_are_guarded_and_do_not_recreate_the_session(self):
         host = (COMPOSE_HOST / "ComposeMain.kt").read_text()
         self.assertIn("controller::trySaveInactivityLockSeconds", host)
-        self.assertIn("autoLock.submit(timeoutRequest, seconds, lifetime)", host)
+        self.assertIn("autoLock.submit(timeoutRequest, seconds, relockBackground, lifetime)", host)
         self.assertIn("autoLock.close()", host)
         self.assertIn("val lifetime = remember(presenter)", host)
         form = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/AutoLockDialog.kt").read_text()
@@ -1110,9 +1127,12 @@ class ComposeUiWiringTest(unittest.TestCase):
         host = (COMPOSE_HOST / "ComposeMain.kt").read_text()
         self.assertNotIn("strings.unlockTitle", screen)
         self.assertNotIn("ForestTextAction", screen)
-        self.assertIn("Key.Enter || event.key == Key.NumPadEnter", screen)
-        self.assertIn("KeyEventType.KeyUp) submitPassword()", screen)
-        self.assertIn("KeyboardActions(onDone = { submitPassword() })", screen)
+        field = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/unlock/SharedCredentialField.kt").read_text()
+        self.assertIn("SharedCredentialField(", screen)
+        self.assertIn("onSubmit = submitPassword", screen)
+        self.assertIn("Key.Enter || event.key == Key.NumPadEnter", field)
+        self.assertIn("enabled && event.type == KeyEventType.KeyUp) onSubmit()", field)
+        self.assertIn("KeyboardActions(onDone = { if (enabled) onSubmit() }, onNext = { if (enabled) onSubmit() })", field)
         self.assertIn("val canSubmit = if (hostField != null) {", screen)
         self.assertIn("!busy && password.isNotEmpty()", screen)
         self.assertNotIn("creating", screen)
@@ -1155,7 +1175,9 @@ class ComposeUiWiringTest(unittest.TestCase):
         shared_picker = (UI_FOUNDATION / "vault/SharedThumbnailPickerDialog.kt").read_text()
         shared_artwork = (UI_FOUNDATION / "vault/VaultArtwork.kt").read_text()
         self.assertIn("ThumbnailCatalog.NAMES", picker)
-        self.assertIn("SharedThumbnailPickerContent(", picker)
+        self.assertNotIn("fun ThumbnailPicker(", picker)
+        editor_owner = (UI_FOUNDATION / "vault/EntryEditorSurface.kt").read_text()
+        self.assertIn("SharedThumbnailPickerContent(", editor_owner)
         self.assertIn("SharedThumbnailPickerDialog(", picker)
         self.assertIn("SharedCatalogArtworkIcon(name = name, artwork = artwork)", shared_picker)
         self.assertIn("remember(artwork, name)", shared_artwork)
@@ -1194,7 +1216,7 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertIn("ManualEntryDialog(", host)
         adapter = (UI_MAIN / "vault/ManualEntryDialog.kt").read_text()
         form = (UI_FOUNDATION / "vault/SharedManualEntryDialog.kt").read_text()
-        self.assertIn("SharedManualEntryDialog(", adapter)
+        self.assertIn("SharedEntryEditorDialog(", adapter)
         self.assertIn("remember(inputKey)", form)
         self.assertNotIn("rememberSaveable", form)
         self.assertIn("secretFormSubmit(input, PortableEntryDraft::withoutSecrets", form)
@@ -1279,7 +1301,7 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertIn("tagRuleSelected = { mode -> controller.saveTagFunctionality(mode) }", host)
 
         components = (UI_MAIN / "vault/VaultComponents.kt").read_text(encoding="utf-8") + card_render_chain()
-        self.assertIn("onCycleTagRule", components)
+        self.assertIn("onCycleTagRule", (UI_MAIN / "vault/VaultScreen.kt").read_text())
 
     def test_cross_platform_credential_copy_and_desktop_hide_issuer_parity(self):
         prefs = (ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/PreferencesExport.kt").read_text(encoding="utf-8")
@@ -1321,7 +1343,7 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertIn("tokenGroupSize", shared_layout)
         self.assertIn("onSaveDisplay", shared_layout)
 
-        ios_vc = (ROOT / "ui-foundation/src/iosMain/kotlin/com/fairuniversal/offlineotp/ui/vault/PortableVaultViewController.kt").read_text(encoding="utf-8")
+        ios_vc = read_portable_surface_chain()
         self.assertIn('"searchIncludes"', ios_vc)
         self.assertIn("onSaveDisplay =", ios_vc)
 
@@ -1331,9 +1353,9 @@ class ComposeUiWiringTest(unittest.TestCase):
             self.assertTrue(shared_file.is_file(), f"missing {shared_name} in :ui-foundation")
 
         for adapter_name, shared_call in (
-            ("EmailEditDialog.kt", "SharedEmailEditDialog("),
-            ("EmailPasswordDialog.kt", "SharedEmailPasswordDialog("),
-            ("EmailSettingsDialog.kt", "SharedEmailSettingsDialog("),
+            ("EmailEditDialog.kt", "EmailEditorSurfaceContent(EmailEditorSurface.Account("),
+            ("EmailPasswordDialog.kt", "EmailEditorSurfaceContent(EmailEditorSurface.Credentials("),
+            ("EmailSettingsDialog.kt", "EmailEditorSurfaceContent(EmailEditorSurface.Connections("),
         ):
             adapter_text = (UI_MAIN / "vault" / adapter_name).read_text(encoding="utf-8")
             self.assertIn(shared_call, adapter_text)
@@ -1369,18 +1391,16 @@ class ComposeUiWiringTest(unittest.TestCase):
             ("unlock/UnlockScreen.kt", ("SharedUnlockScreen(",)),
             ("vault/CardLayoutDialog.kt", ("SharedCardLayoutDialog(",)),
             ("vault/EmailDetailsDialog.kt", ("SharedEmailDetailsDialog(",)),
-            ("vault/EmailEditDialog.kt", ("SharedEmailEditDialog(",)),
-            ("vault/EmailEntryDialog.kt", ("SharedEmailAccountDialog(",)),
-            ("vault/EmailPasswordDialog.kt", ("SharedEmailPasswordDialog(",)),
-            ("vault/EmailSettingsDialog.kt", ("SharedEmailSettingsDialog(",)),
-            ("vault/ManualEntryDialog.kt", ("SharedManualEntryDialog(",)),
-            ("vault/PasswordEntryDialog.kt", ("SharedPasswordEntryDialog(",)),
-            ("vault/PasswordImportDialog.kt", ("SharedPasswordImportDialog(",)),
-            ("vault/ThumbnailPicker.kt", ("SharedThumbnailPickerContent(", "SharedThumbnailPickerDialog(")),
+            ("vault/EmailEditDialog.kt", ("EmailEditorSurfaceContent(EmailEditorSurface.Account(",)),
+            ("vault/EmailEntryDialog.kt", ("EntryEditorSurfaceContent(EntryEditorSurface.Email(",)),
+            ("vault/EmailPasswordDialog.kt", ("EmailEditorSurfaceContent(EmailEditorSurface.Credentials(",)),
+            ("vault/EmailSettingsDialog.kt", ("EmailEditorSurfaceContent(EmailEditorSurface.Connections(",)),
+            ("vault/ManualEntryDialog.kt", ("SharedEntryEditorDialog(",)),
+            ("vault/PasswordEntryDialog.kt", ("EntryEditorSurfaceContent(EntryEditorSurface.Password(",)),
+            ("vault/PasswordImportDialog.kt", ("ImportSurfaceContent(ImportSurface.Password(",)),
+            ("vault/ThumbnailPicker.kt", ("SharedThumbnailPickerDialog(",)),
             ("vault/VaultEntryDialog.kt", ("SharedVaultEntryDialog(",)),
-            ("vault/VaultToolsBar.kt", ("SharedVaultToolsBar(",)),
-            ("vault/VaultComponents.kt", ("SharedVaultTopBar(", "SharedVaultSortBar(", "SharedVaultEmptyState(", "SharedVaultEntryCard(", "SharedVaultCodeArea(")),
-            ("vault/VaultScreen.kt", ("SharedVaultScreenRoot(",)),
+            ("vault/VaultScreen.kt", ("SharedVaultScreenContent(",)),
         ):
             adapter_text = (UI_MAIN / adapter_rel).read_text(encoding="utf-8") + (card_render_chain() if adapter_rel == "vault/VaultComponents.kt" else "")
             for call in shared_calls:
@@ -1465,7 +1485,7 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertIn("manageTagsFromComposeEditor(view, target)", android_controller)
         self.assertIn("openPasswordDetailsDialog(actual)", android_controller)
 
-        ios_vc = (ROOT / "ui-foundation/src/iosMain/kotlin/com/fairuniversal/offlineotp/ui/vault/PortableVaultViewController.kt").read_text(encoding="utf-8")
+        ios_vc = read_portable_surface_chain()
         self.assertEqual(ios_vc.count('onAction("tags")'), 3)
 
         ios_host = (ROOT / "ios/App/Sources/ComposeVaultHost.swift").read_text(encoding="utf-8")
@@ -1598,12 +1618,15 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertIn("onSwitchToPassword: (() -> Unit)? = null", shared_email)
 
         manual_adapter = (UI_MAIN / "vault/ManualEntryDialog.kt").read_text(encoding="utf-8")
-        self.assertIn("enum class EntryCreationMode { MANUAL, PASSWORD, EMAIL }", manual_adapter)
+        router = (UI_FOUNDATION / "vault/SharedEntryEditorDialog.kt").read_text()
+        self.assertIn("enum class EntryCreationMode { MANUAL, PASSWORD, EMAIL }", router)
+        self.assertNotIn("enum class EntryCreationMode", manual_adapter)
         self.assertIn("onPasswordSubmit: ((PasswordEntryInput) -> Unit)? = null", manual_adapter)
 
         vault_screen = (UI_MAIN / "vault/VaultScreen.kt").read_text(encoding="utf-8") + card_render_chain()
         self.assertIn("val addLabel = strings.addEntryTitle(state.filter.category)", vault_screen)
-        self.assertIn("actionLabel = if (addAction != null) addLabel else null", vault_screen)
+        self.assertIn("actions.onAddEntry?.let { VaultScreenAction(addLabel, invoke = it) } else null", vault_screen)
+        self.assertIn("actionLabel = emptyAction?.label", vault_screen)
 
         desktop_creation = (ROOT / "desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/control/DesktopEntryCreation.kt").read_text(encoding="utf-8")
         self.assertIn("fun preparePassword(", desktop_creation)
@@ -1632,8 +1655,9 @@ class ComposeUiWiringTest(unittest.TestCase):
         components = (UI_MAIN / "vault/VaultComponents.kt").read_text(encoding="utf-8") + card_render_chain()
         # Both screen-reader descriptions come from the value, so a translated vault reads its controls
         # aloud in its own language. They were English literals in this adapter until the R1 slice.
-        self.assertIn("contentDescription = strings.tagRuleDescription", components)
-        self.assertIn("contentDescription = strings.clearFiltersDescription", components)
+        self.assertIn("strings.tagRuleDescription", (UI_MAIN / "vault/VaultScreen.kt").read_text())
+        self.assertIn("contentDescription = action.description", components)
+        self.assertIn("strings.clearFiltersDescription", (UI_MAIN / "vault/VaultScreen.kt").read_text())
         self.assertIn("tags = if (card.detailsVisible) card.tags else emptyList()", components)
         # The description is a formatter in the shared value, not a prefix glued on in the renderer.
         self.assertIn("strings.codeDescription(token.toCharArray().joinToString(\" \"))", components)
@@ -1646,7 +1670,7 @@ class ComposeUiWiringTest(unittest.TestCase):
 
         compose_views = (UI_ANDROID / "host/ComposeDialogViews.kt").read_text(encoding="utf-8")
         self.assertIn("class PasswordChangeComposeView(", compose_views)
-        self.assertIn("PasswordChangeDialog(", compose_views)
+        self.assertIn("PasswordChangeSurfaceContent(PasswordChangeSurface.Form(", compose_views)
 
         android_vault = (UI_ANDROID / "vault/VaultComposeView.kt").read_text(encoding="utf-8")
         self.assertIn("onSwitchToManual = creatingEmail.onSwitchToManual", android_vault)

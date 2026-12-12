@@ -5,7 +5,6 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.view.View
-import android.widget.Toast
 
 
 
@@ -724,7 +723,8 @@ open class BackupActivity : BackgroundTaskActivity<BackupTaskResult>() {
                     outcome.value.messageId.takeIf { it != 0 } ?: R.string.backup_toast_export_failed
                 is TaskOutcome.Cancelled -> 0
             }
-            if (message != 0) Toast.makeText(app, message, Toast.LENGTH_LONG).show()
+            if (message != 0) com.fairuniversal.offlineotp.Utilities.NotificationHelper.notify(app,
+                Constants.NotificationChannel.BACKUP_FAILED, R.string.backup_receiver_title_backup_failed, message)
         }
         val result = restoreOperation!!.restore(text, replaceExisting,
             encryptionKey, VaultSession.generation(), BooleanSupplier { canOperate() }, callback)

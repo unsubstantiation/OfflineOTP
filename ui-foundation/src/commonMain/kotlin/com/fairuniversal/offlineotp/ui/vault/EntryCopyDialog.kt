@@ -18,7 +18,9 @@ fun EntryCopyDialog(
     title: String? = null,
     cancelLabel: String? = null,
     message: String? = null,
-    strings: EntryCopyStrings = EntryCopyStrings()
+    strings: EntryCopyStrings = EntryCopyStrings(),
+    busy: Boolean = false,
+    enabledIndices: Set<Int>? = null
 ) {
     SharedDialogFrame(
         title = title ?: strings.title,
@@ -30,7 +32,10 @@ fun EntryCopyDialog(
                 Text(text = message, style = ForestType.body, color = ForestPalette.textSecondary)
                 Spacer(Modifier.height(8.dp))
             }
-            fields.forEachIndexed { index, field -> ForestTextAction(text = field, onClick = { onSelect(index) }) }
+            fields.forEachIndexed { index, field ->
+                val enabled = !busy && (enabledIndices == null || index in enabledIndices)
+                ForestTextAction(text = field, enabled = enabled, onClick = { if (enabled) onSelect(index) })
+            }
         }
     )
 }

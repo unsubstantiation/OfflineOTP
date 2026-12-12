@@ -16,7 +16,7 @@ fun PasswordImportDialog(
     onDismiss: () -> Unit,
     strings: SharedPasswordImportStrings = SharedPasswordImportStrings()
 ) {
-    SharedPasswordImportDialog(
+    ImportSurfaceContent(ImportSurface.Password(
         inputKey = inputKey,
         busy = busy,
         count = count,
@@ -32,5 +32,5 @@ fun PasswordImportDialog(
         onConfirm = onConfirm,
         onDismiss = onDismiss,
         strings = strings
-    )
+    ))
 }

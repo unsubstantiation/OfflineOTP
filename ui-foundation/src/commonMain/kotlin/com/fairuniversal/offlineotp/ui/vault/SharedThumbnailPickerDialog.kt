@@ -22,6 +22,12 @@ import androidx.compose.ui.unit.dp
 import com.fairuniversal.offlineotp.ui.portable.PortableInputBounds
 import com.fairuniversal.offlineotp.ui.theme.ForestPalette
 
+/** Locale-independent filtering shared by the live picker and its executable contract checks. */
+fun filterThumbnailNames(catalogNames: List<String>, query: String): List<String> {
+    val trimmed = query.trim()
+    return if (trimmed.isEmpty()) catalogNames else catalogNames.filter { it.contains(trimmed, ignoreCase = true) }
+}
+
 /**
  * Shared searchable brand-logo / thumbnail picker body across Android, Desktop and iOS.
  *
@@ -44,8 +50,7 @@ fun SharedThumbnailPickerContent(
     var query by remember { mutableStateOf("") }
     val trimmed = query.trim()
     val filtered = remember(catalogNames, trimmed) {
-        if (trimmed.isEmpty()) catalogNames
-        else catalogNames.filter { it.contains(trimmed, ignoreCase = true) }
+        filterThumbnailNames(catalogNames, trimmed)
     }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedTextField(

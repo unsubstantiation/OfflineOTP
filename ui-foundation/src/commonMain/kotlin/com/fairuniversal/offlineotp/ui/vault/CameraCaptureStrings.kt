@@ -3,10 +3,9 @@ package com.fairuniversal.offlineotp.ui.vault
 /**
  * Wording for the shared one-frame camera QR capture prompt.
  *
- * Like the hardware transport handoff this prompt has **no Android face**: only the desktop host opens it
- * (`ComposeMain`, when the QR image reader asks for a frame). Android's scanner is a native camera surface,
- * so there is no `AndroidCameraCaptureStrings` and no resource name behind this value. The parameters exist
- * so that a host which does translate can pass its own.
+ * Desktop renders the one-frame device prompt. Live mobile scanner controls reuse only [cancel],
+ * explicitly supplied by the Android host from its localized button resource. Device-prompt
+ * fields are not drawn by the Android live preview; this value does not imply FFmpeg on mobile.
  *
  * [requirements] stays one message even though it names three platforms. It is a single sentence with a
  * single remedy ("image/URI import remains available"), and splitting it by platform would leave a host

@@ -434,4 +434,8 @@
     <!-- The shared page frame (`SharedNavigationStrings`) and first-run counter (`SharedSetupStrings`). -->
     <string name="compose_navigation_back">Back</string>
     <string name="compose_setup_step_counter">%1$d / %2$d</string>
+    <string name="compose_thunderbird_import_reading">Reading Thunderbird CSV…</string>
+    <string name="compose_thunderbird_import_read_failed">Could not read Thunderbird CSV. Check that the file is a valid Thunderbird or Firefox login export.</string>
+    <string name="compose_thunderbird_import_preparing">Preparing Thunderbird CSV import…</string>
+    <string name="compose_thunderbird_import_question">%1$d email credentials ready. Import merges them into the current vault; identical entries are skipped.</string>
 </resources>

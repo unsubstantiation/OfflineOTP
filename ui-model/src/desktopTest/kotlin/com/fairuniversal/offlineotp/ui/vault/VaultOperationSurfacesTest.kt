@@ -1,5 +1,7 @@
 package com.fairuniversal.offlineotp.ui.vault
 
+import com.fairuniversal.offlineotp.ui.portable.PortableRow
+
 import com.fairuniversal.offlineotp.ui.portable.VaultDeletePrompt
 import com.fairuniversal.offlineotp.ui.portable.VaultOperationSurfaces
 import com.fairuniversal.offlineotp.ui.portable.VaultLinScpSurfaces
@@ -80,7 +82,12 @@ class VaultOperationSurfacesTest {
         for ((raw, expected) in listOf("1" to "1 email credential", "2" to "2 email credentials",
             null to "0 email credentials", "bad" to "0 email credentials")) {
             val state = screens.thunderbirdImport(raw)
-            assertTrue(state.sections.single().rows.single().title.contains(expected))
+            val rows = state.sections.single().rows
+            assertEquals(listOf("info", "previewCount"), rows.map { it.key })
+            assertTrue(rows.single { it.key == "info" }.title.contains(expected))
+            val metadata = rows.single { it.key == "previewCount" }
+            assertEquals((raw?.toIntOrNull() ?: 0).toString(), metadata.value)
+            assertEquals(PortableRow.KIND_INFO, metadata.kind)
             assertEquals("Import", state.confirmLabel)
             assertTrue(state.interactiveRows.isEmpty())
         }

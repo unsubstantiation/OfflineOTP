@@ -217,4 +217,5 @@
     <string name="compose_account_actions">Account actions</string>
     <string name="compose_next_code">Next code</string>
     <string name="label_hidden_note">Hidden Note</string>
+    <string name="msg_camera_unavailable">Camera unavailable. Allow camera access in system settings or import a QR image instead.</string>
 </resources>

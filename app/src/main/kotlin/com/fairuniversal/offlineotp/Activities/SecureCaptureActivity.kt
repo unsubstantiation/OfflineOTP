@@ -22,71 +22,176 @@
 
 package com.fairuniversal.offlineotp.Activities
 
+import android.Manifest
 import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Build
+import android.os.Bundle
 import android.view.WindowInsets
 import android.view.WindowInsetsController
 import android.view.WindowManager
-import com.journeyapps.barcodescanner.CaptureActivity
-import com.journeyapps.barcodescanner.DecoratedBarcodeView
-
+import androidx.appcompat.app.AppCompatActivity
+import com.google.zxing.BarcodeFormat
+import com.google.zxing.ResultPoint
+import com.journeyapps.barcodescanner.BarcodeCallback
+import com.journeyapps.barcodescanner.BarcodeResult
+import com.journeyapps.barcodescanner.BarcodeView
+import com.journeyapps.barcodescanner.CameraPreview
+import com.journeyapps.barcodescanner.DefaultDecoderFactory
+import com.fairuniversal.offlineotp.R
 import com.fairuniversal.offlineotp.Utilities.LocaleContextHelper
 import com.fairuniversal.offlineotp.Utilities.Settings
 import com.fairuniversal.offlineotp.Utilities.Tools
+import com.fairuniversal.offlineotp.ui.host.ScannerComposeView
 
-/** QR scanner activity that applies the app's theme, locale, and screenshot policy. */
-open class SecureCaptureActivity : CaptureActivity() {
+/** Raw camera/decoder effect. All application controls and layout belong to common Compose.
+ * Never save the preview, decoded payload or a pending result in instance state.
+ */
+open class SecureCaptureActivity : AppCompatActivity() {
+    private var scanner: BarcodeView? = null
+    private var content: ScannerComposeView? = null
+    private var foreground = false
+    private var completed = false
+    private var failed = false
+    private var epoch = 0L
+
     override fun attachBaseContext(newBase: Context) {
         val locale = Settings(newBase).getLocale()
         super.attachBaseContext(LocaleContextHelper.createLocalizedContext(newBase, locale))
     }
 
-    /** Applies theme and window flags around [CaptureActivity.initializeContent] and hides the system bars. */
-    override fun initializeContent(): DecoratedBarcodeView {
+    override fun onCreate(savedInstanceState: Bundle?) {
         val settings = Settings(this)
-
         setTheme(settings.getTheme())
-
-        // Must be set before super.initializeContent() inflates the content view.
-        getWindow().setFlags(
-            WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
-            WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED
-        )
-
-        val barcodeScannerView = super.initializeContent()
-
-        // The live camera feed and any QR code in it are never left in the app switcher, whether or
-        // not the user allowed screenshots.
+        settings.selectComposeAppearance()
+        getWindow().setFlags(WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
+            WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED)
         Tools.setSecure(getWindow(), true)
+        super.onCreate(savedInstanceState)
+        setResult(RESULT_CANCELED)
+        hideSystemBars()
+        val preview = BarcodeView(this)
+        preview.setDecoderFactory(DefaultDecoderFactory(listOf(BarcodeFormat.QR_CODE)))
+        preview.addStateListener(object : CameraPreview.StateListener {
+            override fun previewSized() {}
+            override fun previewStarted() {}
+            override fun previewStopped() {}
+            override fun cameraClosed() {}
+            override fun cameraError(error: Exception) {
+                if (foreground && !completed && !isFinishing()) failCapture()
+            }
+        })
+        scanner = preview
+        val host = ScannerComposeView(this, preview,
+            cancelLabel = getString(R.string.button_cancel),
+            failureMessage = getString(R.string.msg_camera_unavailable),
+            onCancel = ::cancelCapture)
+        content = host
+        setContentView(host)
+    }
 
+    private fun hideSystemBars() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            val insetsController = getWindow().getInsetsController()
-            if (insetsController != null) {
-                insetsController.hide(WindowInsets.Type.statusBars() or WindowInsets.Type.navigationBars())
-                insetsController.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE)
+            getWindow().getInsetsController()?.let {
+                it.hide(WindowInsets.Type.statusBars() or WindowInsets.Type.navigationBars())
+                it.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE)
             }
         } else {
-            getWindow().setFlags(
-                WindowManager.LayoutParams.FLAG_FULLSCREEN,
-                WindowManager.LayoutParams.FLAG_FULLSCREEN
-            )
+            getWindow().setFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN,
+                WindowManager.LayoutParams.FLAG_FULLSCREEN)
         }
-
-        return barcodeScannerView
     }
 
     public override fun onResume() {
         super.onResume()
         Tools.setSecure(getWindow(), true)
         val locale = Settings(this).getLocale()
-        if (!LocaleContextHelper.isLocaleApplied(this, locale))
+        if (!LocaleContextHelper.isLocaleApplied(this, locale)) {
             recreate()
+            return
+        }
+        foreground = true
+        if (completed || failed) return
+        if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+            startCapture()
+        } else {
+            requestPermissions(arrayOf(Manifest.permission.CAMERA), CAMERA_PERMISSION)
+        }
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode != CAMERA_PERMISSION || completed || isFinishing()) return
+        if (grantResults.firstOrNull() != PackageManager.PERMISSION_GRANTED) failCapture()
+        // Permission callbacks may arrive before onResume. That hook starts the camera in that case.
+        else if (foreground && !failed) startCapture()
+    }
+
+    private fun startCapture() {
+        if (!foreground || completed || failed || isFinishing()) return
+        val preview = scanner ?: return
+        val ticket = ++epoch
+        preview.decodeSingle(object : BarcodeCallback {
+            override fun barcodeResult(result: BarcodeResult) {
+                if (!foreground || completed || failed || ticket != epoch || isFinishing()) return
+                val payload = result.text ?: return
+                if (payload.isEmpty()) return
+                completed = true
+                epoch++
+                preview.stopDecoding()
+                preview.pause()
+                // Preserve IntentIntegrator's public result contract. No image or metadata is saved.
+                setResult(RESULT_OK, Intent().putExtra("SCAN_RESULT", payload)
+                    .putExtra("SCAN_RESULT_FORMAT", BarcodeFormat.QR_CODE.name))
+                finish()
+            }
+            override fun possibleResultPoints(resultPoints: MutableList<ResultPoint>?) {}
+        })
+        try {
+            preview.resume()
+        } catch (_: Exception) {
+            failCapture()
+        }
+    }
+
+    private fun failCapture() {
+        if (completed || isFinishing()) return
+        failed = true
+        epoch++
+        scanner?.stopDecoding()
+        scanner?.pause()
+        content?.showFailure()
+    }
+
+    private fun cancelCapture() {
+        if (completed) return
+        completed = true
+        epoch++
+        scanner?.stopDecoding()
+        scanner?.pause()
+        setResult(RESULT_CANCELED)
+        finish()
     }
 
     public override fun onPause() {
-        // Compared with the rest of the app the scanner has the opposite default, because the
-        // preview would otherwise be the last frame the switcher shows.
+        foreground = false
+        epoch++
         Tools.setSecure(getWindow(), true)
+        scanner?.stopDecoding()
+        scanner?.pauseAndWait()
         super.onPause()
     }
+
+    override fun onDestroy() {
+        completed = true
+        epoch++
+        scanner?.stopDecoding()
+        scanner?.pause()
+        scanner = null
+        content = null
+        super.onDestroy()
+    }
+
+    private companion object { const val CAMERA_PERMISSION = 6420 }
 }

@@ -28,7 +28,7 @@ class VaultHardwareSurfaces {
         val text = strings
         return PortableSurfaceState("hardwareRemove", text.removeTitle, listOf(PortableSection("", listOf(
             PortableRow("hardwareRemoveInfo", text.removeInfo, kind = PortableRow.KIND_INFO),
-            PortableRow("hardwareRemoveConfirm", text.removeAction)
+            PortableRow("hardwareRemoveConfirm", text.removeAction, enabled = !summary.busy)
         ))), confirmLabel = text.done, dismissLabel = text.cancel, showConfirm = false,
             message = summary.message)
     }
@@ -47,8 +47,10 @@ class VaultHardwareSurfaces {
             rows += PortableRow("hardwareSeedConsent", text.seedConsent,
                 value = summary.copyConsent.toString(), kind = PortableRow.KIND_TOGGLE,
                 checked = summary.copyConsent, enabled = enabled)
-            rows += PortableRow("hardwareSeedNFC", text.seedNfc, enabled = enabled && summary.supportedNfc)
-            rows += PortableRow("hardwareSeedUSB", text.seedUsb, enabled = enabled && summary.supportedUsb)
+            rows += PortableRow("hardwareSeedNFC", text.seedNfc, enabled = HardwareInteractionPolicy.canCopy(
+                summary.busy, summary.copyIndex >= 0, summary.copyConsent, summary.supportedNfc))
+            rows += PortableRow("hardwareSeedUSB", text.seedUsb, enabled = HardwareInteractionPolicy.canCopy(
+                summary.busy, summary.copyIndex >= 0, summary.copyConsent, summary.supportedUsb))
         } else {
             // The host filtered these with its own copy policy; an empty list is why the row exists.
             for (candidate in summary.copyCandidates) {
@@ -75,7 +77,8 @@ class VaultHardwareSurfaces {
             PortableRow("hardwareUSB", text.oathUsb, enabled = enabled && summary.supportedUsb)
         )
         summary.accounts.forEachIndexed { index, account ->
-            rows += PortableRow("hardwareCalculate:$index", text.calculate(account.label), enabled = enabled,
+            rows += PortableRow("hardwareCalculate:$index", text.calculate(account.label),
+                enabled = HardwareInteractionPolicy.canCalculate(summary.busy, account.counterBased, summary.counterConsent),
                 detail = if (account.counterBased) text.calculateHotpDetail else text.calculateTimeDetail)
         }
         summary.accounts.forEachIndexed { index, account ->
@@ -95,14 +98,15 @@ class VaultHardwareSurfaces {
             rows += PortableRow("hardwareRenameConfirmation", text.renameConfirmation,
                 value = summary.renameConfirmation, kind = PortableRow.KIND_TEXT, enabled = enabled)
             rows += PortableRow("hardwareRenameConfirm", text.renameConfirm,
-                enabled = enabled && summary.renameConfirmation == text.renameWord)
+                enabled = HardwareInteractionPolicy.canRename(summary.busy, account.canRename,
+                    summary.renameName, summary.renameConfirmation))
         }
         summary.accounts.getOrNull(summary.deleteIndex)?.let { account ->
             rows += info("hardwareDeleteWarning", text.deleteWarning(account.label))
             rows += PortableRow("hardwareDeleteConfirmation", text.deleteConfirmation,
                 value = summary.deleteConfirmation, kind = PortableRow.KIND_TEXT, enabled = enabled)
             rows += PortableRow("hardwareDeleteConfirm", text.deleteConfirm,
-                enabled = enabled && summary.deleteConfirmation == text.deleteWord)
+                enabled = HardwareInteractionPolicy.canDelete(summary.busy, summary.deleteConfirmation))
         }
         if (summary.code.isNotEmpty()) {
             rows += info("hardwareCode", text.code, value = summary.code)

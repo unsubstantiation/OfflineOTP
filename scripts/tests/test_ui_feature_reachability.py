@@ -8,6 +8,8 @@ import re
 import unittest
 from host_sources import read_main_activity
 
+from host_sources import read_portable_surface_chain
+
 ROOT = Path(__file__).resolve().parents[2]
 ANDROID = ROOT / 'app/src/main/kotlin/com/fairuniversal/offlineotp/Activities'
 MODEL = ROOT / 'ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault'
@@ -29,9 +31,12 @@ class UiFeatureReachabilityTest(unittest.TestCase):
         screen = (ROOT / 'ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultScreen.kt').read_text()
         toolbar = (ROOT / 'ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultToolsBar.kt').read_text()
         components = (ROOT / 'ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultComponents.kt').read_text()
-        self.assertIn('VaultTagChips(', screen)
-        self.assertIn('actions.onCycleTagRule', components)
-        self.assertIn('onAdd = actions.onAddEntry', toolbar)
+        common = (FOUNDATION / 'SharedVaultScreenContent.kt').read_text()
+        self.assertIn('SharedVaultScreenContent(', screen)
+        self.assertIn('actions.onCycleTagRule', screen)
+        self.assertIn('add = actions.onAddEntry?.let', screen)
+        self.assertIn('SharedVaultTagBar(', common)
+        self.assertIn('onAdd = add?.invoke', common)
 
     def test_the_single_android_frame_supplies_every_secondary_callback(self):
         # There is one tool surface on Android now (the shared tools bar), so the secondary
@@ -134,10 +139,12 @@ class UiFeatureReachabilityTest(unittest.TestCase):
         self.assertIn('SharedSurfacePage(', about)
         self.assertNotIn('SharedPageNavigation(', about)
         self.assertIn('fun SharedAboutScreen(', about)
-        self.assertIn('com.fairuniversal.offlineotp.ui.vault.SharedAboutScreen(', views)
+        self.assertIn('SettingsSurfaceContent(SettingsSurface.AboutPage(', views)
+        settings_owner = (ROOT / 'ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SettingsSurface.kt').read_text()
+        self.assertIn('SharedAboutScreen(', settings_owner)
         desktop = (ROOT / 'desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt').read_text()
-        self.assertIn('AboutDialog(', desktop)
-        ios = (ROOT / 'ui-foundation/src/iosMain/kotlin/com/fairuniversal/offlineotp/ui/vault/PortableVaultViewController.kt').read_text()
+        self.assertIn('SettingsSurfaceContent(SettingsSurface.About(', desktop)
+        ios = read_portable_surface_chain()
         self.assertIn('AboutDialog(', ios)
 
     def test_ios_top_level_tool_actions_have_host_dispatch_cases(self):
@@ -157,7 +164,7 @@ class UiFeatureReachabilityTest(unittest.TestCase):
     def test_nested_import_and_backup_features_remain_visible(self):
         desktop = (ROOT / 'desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt').read_text()
         for route in ('CameraCaptureDialog(', 'onSnapshot =', 'onMigrateAndSnapshot =',
-                      'onEnableSnapshots =', 'HardwareCopyDialog(', 'HardwareOathDialog('):
+                      'onEnableSnapshots =', 'HardwareSurface.CopyWorkflow(', 'HardwareSurface.Oath('):
             self.assertIn(route, desktop)
         host = (ROOT / 'ios/App/Sources/ComposeVaultHost.swift').read_text()
         for key in ('vaultSnapshot', 'migrateVaultSnapshot', 'automaticBackup',

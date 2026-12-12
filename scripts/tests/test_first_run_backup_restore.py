@@ -55,8 +55,8 @@ class FirstRunBackupRestoreTest(unittest.TestCase):
         self.assertIn('val newVaultPasswordField: String = "New vault password"', wording)
         self.assertIn("no merge choice is needed", wording)
         self.assertIn("Text(strings.newVaultPasswordField)", dialog)
-        self.assertIn("NewVaultRestoreDialog(", (ROOT / "desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt").read_text())
-        self.assertIn("NewVaultRestoreDialog(", (ROOT / "ui-foundation/src/iosMain/kotlin/com/fairuniversal/offlineotp/ui/unlock/NewVaultRestoreViewController.kt").read_text())
+        self.assertIn("TransferSurface.NewVault(", (ROOT / "desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt").read_text())
+        self.assertIn("TransferSurface.NewVault(", (ROOT / "ui-foundation/src/iosMain/kotlin/com/fairuniversal/offlineotp/ui/unlock/NewVaultRestoreViewController.kt").read_text())
 
     def test_first_run_submit_uses_common_controller_and_one_use_capability(self):
         bridge = (ROOT / 'ui-foundation/src/iosMain/kotlin/com/fairuniversal/offlineotp/ui/unlock/NewVaultRestoreViewController.kt').read_text()

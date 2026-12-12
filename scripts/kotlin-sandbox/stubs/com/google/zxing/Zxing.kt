@@ -3,6 +3,8 @@
 // image. The reader in ./qrcode replays scripted outcomes so the checks can drive every branch.
 package com.google.zxing
 
+class ResultPoint
+
 enum class BarcodeFormat { QR_CODE }
 
 enum class DecodeHintType { POSSIBLE_FORMATS, TRY_HARDER }

@@ -100,4 +100,25 @@ class DesktopPreferencesImportTest {
             assertTrue(next.failed); assertEquals(0, refreshes)
         } finally { importer.close(); state.lock() }
     }
+
+    @Test fun resultAcknowledgementsRejectOldEqualCountsAndClosedSessions() {
+        val state = state(); val plan = DesktopPreferencesImportPlan.prepare(document())
+        val importer = DesktopPreferencesImport(state, java.util.concurrent.Executor { it.run() }, { it.run() }, {},
+            { true }, { plan })
+        fun complete(): Any {
+            assertTrue(importer.open(File("unused")) { true }); val request = importer.pending!!
+            assertTrue(importer.confirm(request, { true }) {})
+            return importer.noticeIdentity!!
+        }
+        try {
+            val old = complete(); val current = complete()
+            assertTrue(old !== current)
+            assertFalse(importer.dismissNotice(old)); assertEquals(plan.applied, importer.appliedCount)
+            assertTrue(importer.dismissNotice(current)); assertFalse(importer.dismissNotice(current))
+            val beforeLock = complete(); state.lock()
+            assertFalse(importer.dismissNotice(beforeLock))
+            importer.close(); assertTrue(importer.noticeIdentity == null)
+            assertFalse(importer.dismissNotice(beforeLock))
+        } finally { importer.close(); state.lock() }
+    }
 }

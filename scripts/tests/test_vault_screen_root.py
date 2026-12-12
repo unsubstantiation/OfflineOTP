@@ -22,7 +22,9 @@ class VaultScreenRootTest(unittest.TestCase):
     def test_both_hosts_fill_one_root(self):
         for name, path in (("desktop", DESKTOP), ("iOS", IOS)):
             with self.subTest(host=name):
-                self.assertIn("SharedVaultScreenRoot(", path.read_text(encoding="utf-8"))
+                self.assertIn("SharedVaultScreenContent(", path.read_text(encoding="utf-8"))
+        common = ROOT_FILE.with_name("SharedVaultScreenContent.kt").read_text()
+        self.assertIn("SharedVaultScreenRoot(", common)
 
     def test_neither_host_decides_which_regions_exist(self):
         for name, path in (("desktop", DESKTOP), ("iOS", IOS)):
@@ -48,8 +50,22 @@ class VaultScreenRootTest(unittest.TestCase):
                 self.assertNotIn("topBarFollowsControls", text,
                                  "the controls-hidden rule is written once in the root, not per host")
         desktop = DESKTOP.read_text(encoding="utf-8")
-        self.assertIn("showControls = showControls", desktop)
-        self.assertIn("hasTags = state.tags.isNotEmpty()", desktop)
+        self.assertIn("showControls = appearance.showControls", desktop)
+        common = ROOT_FILE.with_name("SharedVaultScreenContent.kt").read_text()
+        self.assertIn("hasTags = tags.isNotEmpty()", common)
+
+    def test_only_common_assembly_chooses_screen_widgets(self):
+        common = ROOT_FILE.with_name("SharedVaultScreenContent.kt").read_text()
+        for widget in ("SharedVaultTopBar(", "SharedVaultGlobalProgressBar(", "SharedVaultToolsBar(",
+                       "SharedVaultSearchField(", "SharedVaultCategoryBar(", "SharedVaultTagBar(",
+                       "SharedVaultSortBar(", "SharedVaultEmptyState(", "SharedVaultList(", "SharedVaultRenderedCard("):
+            self.assertIn(widget, common)
+            for path in (DESKTOP, IOS):
+                self.assertNotIn(widget, path.read_text(), f"{path.name} must supply values, not assemble {widget}")
+        self.assertIn("hasEntries = state.hasEntriesInAnyTab", IOS.read_text())
+        self.assertNotIn("hasEntries = state.cards.isNotEmpty()", IOS.read_text())
+        self.assertIn("onCardCommand(card, command)", common)
+        self.assertIn("canMove = canMove, onMove = onMove", common)
 
     def test_the_sandbox_compiles_the_root(self):
         self.assertIn('"$ROOT/ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedVaultScreenRoot.kt"',

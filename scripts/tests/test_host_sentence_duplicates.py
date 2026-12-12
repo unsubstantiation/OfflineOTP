@@ -31,6 +31,8 @@ the *shape* of the reference — object, function, member — and not for the Ob
 it. That is what the `Analyze (swift)` job and a dispatched `ios.yml` run are for.
 """
 import re
+import tempfile
+from unittest.mock import patch
 import unittest
 from pathlib import Path
 
@@ -103,7 +105,27 @@ class HostSentenceDuplicateTest(unittest.TestCase):
     def test_the_measurement_sees_both_halves(self):
         # A guard that quietly stopped scanning would pass everything.
         self.assertGreater(len(shared_sentences()), 100)
-        self.assertGreater(sum(len(sentences(tree, HOST_SUFFIXES)) for tree in HOST_TREES), 300)
+        # Moving the final host sentences is the goal, not a scanner failure. Check every tree
+        # is reached, with deterministic extension/comment/test-exclusion fixtures below.
+        for tree in HOST_TREES:
+            self.assertTrue(sentences(tree, HOST_SUFFIXES), tree)
+
+    def test_scanner_reads_each_host_language_and_excludes_comments_tests_and_other_files(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            tree = root / 'fixture'
+            tree.mkdir()
+            for suffix in HOST_SUFFIXES:
+                (tree / ('Host' + suffix)).write_text(
+                    'val message = "Real host sentence for ' + suffix[1:] + '"\n'
+                    '// "Ignored line comment sentence"\n'
+                    '/* "Ignored block comment sentence" */')
+            (tree / 'Ignored.txt').write_text('"Ignored text file sentence"')
+            (tree / 'HostTest.kt').write_text('"Ignored test file sentence"')
+            with patch.dict(sentences.__globals__, ROOT=root):
+                actual = sentences('fixture', HOST_SUFFIXES)
+            self.assertEqual({'Real host sentence for kt': 1, 'Real host sentence for java': 1,
+                              'Real host sentence for swift': 1}, actual)
 
     def test_no_host_types_a_sentence_the_shared_layer_states(self):
         actual = duplicates()

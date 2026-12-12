@@ -1,22 +1,39 @@
-// Sandbox-only stand-in, see ../../../android/android_content.kt.
-//
-// It exists so the converted QR scanner activity can be type-checked and its window handling
-// executed on a desktop JVM. It is NOT the scanner library: there is no camera, no preview, no
-// decoder and no barcode view, only the shape the converted activity overrides.
+// Scripted camera effect only. No actual preview, permissions, decoder thread or device behavior.
 package com.journeyapps.barcodescanner
 
-import android.app.Activity
+import android.content.Context
+import android.view.View
+import com.google.zxing.BarcodeFormat
+import com.google.zxing.ResultPoint
 
-/**
- * Stand-in for the barcode scanner activity.
- *
- * The platform's `initializeContent` builds the decorated scanner view; here it hands out an
- * inert stand-in, so the checks can drive the window handling around it.
- */
-open class CaptureActivity : Activity() {
-    /** Builds the decorated scanner view; the platform inflates the scanner layout here. */
-    protected open fun initializeContent(): DecoratedBarcodeView = DecoratedBarcodeView()
+interface BarcodeCallback {
+    fun barcodeResult(result: BarcodeResult)
+    fun possibleResultPoints(resultPoints: MutableList<ResultPoint>?)
 }
-
-/** Stand-in for the decorated scanner view; it carries no decoder and no preview. */
-class DecoratedBarcodeView
+class BarcodeResult(val text: String?)
+class DefaultDecoderFactory(val formats: Collection<BarcodeFormat>)
+open class CameraPreview(context: Context) : View(context) {
+    interface StateListener {
+        fun previewSized()
+        fun previewStarted()
+        fun previewStopped()
+        fun cameraError(error: Exception)
+        fun cameraClosed()
+    }
+}
+class BarcodeView(context: Context) : CameraPreview(context) {
+    init { latest = this }
+    var factory: DefaultDecoderFactory? = null
+    var callback: BarcodeCallback? = null
+    var listener: StateListener? = null
+    var resumes = 0
+    var pauses = 0
+    fun setDecoderFactory(factory: DefaultDecoderFactory) { this.factory = factory }
+    fun addStateListener(listener: StateListener) { this.listener = listener }
+    fun decodeSingle(callback: BarcodeCallback) { this.callback = callback }
+    fun stopDecoding() { callback = null }
+    fun resume() { resumes++ }
+    fun pause() { pauses++ }
+    fun pauseAndWait() { pause() }
+    companion object { var latest: BarcodeView? = null }
+}

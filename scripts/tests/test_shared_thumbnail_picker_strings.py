@@ -100,7 +100,14 @@ class SharedThumbnailPickerWiringTest(unittest.TestCase):
                            + name + ".kt")
             text = path.read_text(encoding="utf-8")
             self.assertIn("pickerStrings: SharedThumbnailPickerStrings", text, name)
-            self.assertIn("strings = pickerStrings", text, name)
+            if name in ("ManualEntryDialog", "EmailEntryDialog", "PasswordEntryDialog", "EmailEditDialog"):
+                self.assertIn("pickerStrings = pickerStrings", text)
+                filename = "EmailEditorSurface.kt" if name == "EmailEditDialog" else "EntryEditorSurface.kt"
+                common = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault" / filename).read_text()
+                self.assertIn("SharedThumbnailPickerContent(", common)
+                self.assertIn("strings = surface.pickerStrings", common)
+            else:
+                self.assertIn("strings = pickerStrings", text, name)
 
     def test_the_host_view_passes_one_value_to_all_of_them(self):
         host = HOST_VIEW.read_text(encoding="utf-8")

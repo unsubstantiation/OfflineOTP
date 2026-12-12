@@ -56,7 +56,7 @@ targets:
       # `compose-resources/composeResources/<packageOfResClass>/`; the sync task that would create
       # this tree only runs for the embedAndSign Xcode flow, which this static-XCFramework app does
       # not use. The folder reference below ships the same bytes the Gradle build would, pinned
-      # byte-identical to ui-foundation's composeResources by scripts/tests/test_inter_font.py.
+      # byte-identical to ui-foundation's composeResources by scripts/ios/stage-compose-resources.py.
       # Kept OUTSIDE App/Resources so the parent group entry cannot double-add flattened copies.
       - path: App/ComposeResources/compose-resources
         type: folder

@@ -54,7 +54,6 @@ import com.fairuniversal.offlineotp.Utilities.AppPreferences
 import android.provider.Settings as AndroidSettings
 import android.text.TextUtils
 import android.view.View
-import android.widget.Toast
 
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
@@ -215,7 +214,7 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
 
     /** Starts the configured authentication flow, showing [messageId] as prompt. */
     fun authenticate(messageId: Int) {
-        if (authenticationPending) return
+        if (terminalAuthenticationFailure || authenticationPending) return
         val attempt = VaultSession.beginUnlock().generation
         requireAuthentication = false
         authenticationPending = true
@@ -287,10 +286,14 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
         if (!VaultSession.isCurrent(pending.first)) { pendingBackupNotice = null; return }
         val key = VaultSession.getKey() ?: return
         if (composeVaultView == null || composeVaultGeneration != pending.first || adapter?.encryptionKey !== key) return
-        pendingBackupNotice = null
-        showVaultFeedback(pending.second)
+        if (!feedbackForeground) return
+        pendingBackupNotice = null // Consume before publishing; reentrant deliveries cannot replay it.
+        if (!showVaultFeedback(pending.second, pending.first) && pendingBackupNotice == null &&
+            VaultSession.isCurrent(pending.first)) pendingBackupNotice = pending
     }
 
+    private var terminalAuthenticationFailure = false
+    private var feedbackForeground = false
     private val feedbackTimer = TimedNotice()
 
     private fun clearVaultFeedbackTimer() {
@@ -300,13 +303,14 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
     internal fun showVaultFeedback(messageId: Int, expectedGeneration: Long = composeVaultGeneration) =
         showVaultFeedback(getString(messageId), expectedGeneration)
 
-    internal fun showVaultFeedback(message: String, expectedGeneration: Long = composeVaultGeneration) {
-        if (!VaultSession.isCurrent(expectedGeneration)) return
-        val key = VaultSession.getKey() ?: return
+    internal fun showVaultFeedback(message: String, expectedGeneration: Long = composeVaultGeneration): Boolean {
+        if (!feedbackForeground || !VaultSession.isCurrent(expectedGeneration)) return false
+        val key = VaultSession.getKey() ?: return false
         if (isFinishing() || adapter?.encryptionKey !== key ||
-            !VaultSession.isCurrent(composeVaultGeneration)) return
-        val page = composeVaultView ?: return
+            !VaultSession.isCurrent(composeVaultGeneration)) return false
+        val page = composeVaultView ?: return false
         feedbackTimer.show(page, message)
+        return true
     }
 
     /**
@@ -480,6 +484,10 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (savedInstanceState?.getBoolean("terminal_authentication_failure", false) == true) {
+            showTerminalAuthenticationFailure()
+            return
+        }
 
         if (savedInstanceState != null) {
             passwordImportPending = savedInstanceState.getBoolean("password_import_pending", false)
@@ -636,9 +644,10 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
 
     public override fun onResume() {
         super.onResume()
+        feedbackForeground = true
         hardwarePageHost?.resume()
 
-        if (isFinishing() || authenticationPending || introPending) return
+        if (terminalAuthenticationFailure || isFinishing() || authenticationPending || introPending) return
         if (!settings!!.getFirstTimeWarningShown()) return
         if (requireAuthentication) {
             if (settings!!.getAuthMethod() != AuthMethod.NONE ||
@@ -685,11 +694,13 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
             cardList.visibility = View.VISIBLE
 
         startUpdater()
+        deliverBackupFeedback()
         launchPendingBackupActionIfReady()
         resumePasswordOperation()
     }
 
     public override fun onPause() {
+        feedbackForeground = false
         hardwarePageHost?.pause()
         if (settings!!.getAuthMethod() == AuthMethod.DEVICE)
             runOnUiThread {
@@ -704,6 +715,7 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
+        outState.putBoolean("terminal_authentication_failure", terminalAuthenticationFailure)
         outState.putString("filterString", filterString)
         outState.putInt(STATE_ENTRY_CATEGORY,
             adapter?.currentCategory()?.ordinal ?: NO_CATEGORY)
@@ -821,8 +833,7 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
                 authenticationPending = false
                 clearPendingBackupAction(discardCreatedDocument = true)
                 VaultSession.lock(SessionLockReason.AUTHENTICATION)
-                Toast.makeText(getBaseContext(), R.string.toast_auth_failed_fatal, Toast.LENGTH_LONG).show()
-                finishAndRemoveTask()
+                showTerminalAuthenticationFailure()
             } else {
                 authenticationPending = false
                 requireAuthentication = false
@@ -1113,8 +1124,19 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
      */
     private fun openPages(): List<VaultPageHost> = listOfNotNull(aboutPageHost, hardwarePageHost)
 
+    /** The vault is already revoked before this screen replaces it. No retry or secret input exists. */
+    private fun showTerminalAuthenticationFailure() {
+        terminalAuthenticationFailure = true
+        requireAuthentication = false
+        composeVaultView?.clear()
+        setContentView(com.fairuniversal.offlineotp.ui.host.TerminalFailureComposeView(this,
+            getString(R.string.auth_activity_title), getString(R.string.toast_auth_failed_fatal),
+            getString(R.string.button_ok)) { finishAndRemoveTask() })
+    }
+
     /** Back closes the page on top first; the frame keeps its own behaviour once nothing covers it. */
     override fun onBackPressed() {
+        if (terminalAuthenticationFailure) { finishAndRemoveTask(); return }
         val top = openPages().firstOrNull { it.isOpen }
         if (top != null) {
             top.close()

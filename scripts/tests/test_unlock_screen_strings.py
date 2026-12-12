@@ -90,7 +90,9 @@ class UnlockStringsTest(unittest.TestCase):
         self.assertIn("credentialInput = {", seam)
         # No literal caption, and no password parameter: the field stays the host's.
         self.assertNotRegex(seam, r'UnlockStrings\([^)]*"')
-        self.assertNotIn("password", seam.replace("password transformation", ""))
+        self.assertIn("SharedCredentialInput(credential,", seam)
+        self.assertIn("passwordLabel, showLabel, hideLabel", seam)
+        self.assertNotIn("TextInputEditText", seam)
 
     def test_the_value_stays_free_of_host_dependencies(self):
         """The KDoc says so; check the declaration, not the prose that promises it."""

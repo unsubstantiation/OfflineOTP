@@ -83,7 +83,7 @@ class PortableVaultWordingTest(unittest.TestCase):
         self.assertIn("strings.countText(tag.label, tag.count)", screen)
         self.assertIn("strings.countText(strings.untagged, state.untaggedCount)", screen)
         # The untagged chip answers with the key, never with the label it draws.
-        self.assertIn("onTag(tag?.label ?: PortableVaultWording.UNTAGGED_KEY)", screen)
+        self.assertIn("onTag(state.tags.getOrNull(index)?.label ?: PortableVaultWording.UNTAGGED_KEY)", screen)
         self.assertNotIn('"${tab.label} (${tab.count})"', screen)
         self.assertNotIn('"${tag.label} (${tag.count})"', screen)
 

@@ -1,17 +1,8 @@
 package com.fairuniversal.offlineotp.ui.unlock
 
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.type
-import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -20,10 +11,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import com.fairuniversal.offlineotp.ui.portable.PortableInputBounds
 import com.fairuniversal.offlineotp.ui.theme.ForestPalette
-import com.fairuniversal.offlineotp.ui.theme.ForestShape
 import com.fairuniversal.offlineotp.ui.theme.ForestType
 
 /**
@@ -37,14 +25,11 @@ import com.fairuniversal.offlineotp.ui.theme.ForestType
  * [onSubmit] hands the password to a host adapter. Authentication, rate limiting, key derivation
  * and session authority remain outside this module; [error] is supplied by that adapter.
  *
- * A host whose OS needs to own the input widget — Android's field carries autofill hints, the
- * accessibility flags and the platform password transformation — passes [credentialInput] instead
- * of letting this screen draw a field. The slot is a *capability* adapter: the host's widget keeps
- * its value, this screen never reads it, and the unlock button calls [onSubmit] with an empty
- * string because the password never left the host. [title] and [message] are the same seam for the
- * one line of context a host knows, such as which authentication this is; the layout, the order of
- * the actions and every other word stay here. Android used to render a second, bare unlock screen
- * (`SharedAuthenticationScreen`) and this replaced it.
+ * Android uses [credentialInput] to host the common credential renderer inside an OS-policy
+ * container. The slot does not authorize a platform-specific field implementation. Its owner
+ * clears state and handles submission; the screen's button passes an empty argument through
+ * [onSubmit] because the slot owner supplies the actual credential to authentication.
+ * [title] and [message] carry host context without changing the common action layout.
  */
 @Composable
 fun SharedUnlockScreen(
@@ -94,22 +79,12 @@ fun SharedUnlockScreen(
             if (message != null) {
                 Text(text = message, style = ForestType.body, color = ForestPalette.textSecondary)
             }
-            if (hostField != null) hostField() else OutlinedTextField(
+            if (hostField != null) hostField() else SharedCredentialField(
                 value = password,
                 enabled = !busy,
-                onValueChange = { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) password = it },
-                modifier = Modifier.fillMaxWidth().onPreviewKeyEvent { event ->
-                    if (event.key == Key.Enter || event.key == Key.NumPadEnter) {
-                        if (event.type == KeyEventType.KeyUp) submitPassword()
-                        true
-                    } else false
-                },
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = { submitPassword() }),
-                singleLine = true,
-                label = { Text(text = strings.passwordLabel, style = ForestType.label) },
-                visualTransformation = PasswordVisualTransformation(),
-                shape = ForestShape.card
+                onValueChange = { password = it },
+                label = strings.passwordLabel,
+                onSubmit = submitPassword
             )
             if (error != null) {
                 com.fairuniversal.offlineotp.ui.vault.SharedStatusMessage(error)

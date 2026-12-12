@@ -109,10 +109,12 @@ class HardwareKeyWiringTest(unittest.TestCase):
         self.assertIn("revision != listRevision || !sessionReady()", native)
         self.assertIn("interruptedMessage = R.string.hardware_rename_uncertain", native)
         ui = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/HardwareOathDialog.kt").read_text()
-        self.assertIn('confirmation == "RENAME"', ui)
+        policy = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableHardwareSummary.kt").read_text()
+        self.assertIn('!busy && capable && name.isNotEmpty() && confirmation == "RENAME"', policy)
+        self.assertIn('!busy && confirmation == "DELETE"', policy)
         self.assertNotIn("rememberSaveable", ui)
-        self.assertIn('if (accepting && !busy && name.isNotEmpty() && confirmation == "RENAME")', ui)
-        self.assertIn('if (accepting && !busy && confirmation == "DELETE")', ui)
+        self.assertIn('if (accepting && HardwareInteractionPolicy.canRename(busy, true, name, confirmation))', ui)
+        self.assertIn('if (accepting && HardwareInteractionPolicy.canDelete(busy, confirmation))', ui)
 
     def test_uncertain_hotp_and_key_writes_are_not_misrepresented(self):
         screen = source("Activities/HardwareKeyActivity.kt")

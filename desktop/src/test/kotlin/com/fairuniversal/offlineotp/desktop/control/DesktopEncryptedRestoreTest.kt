@@ -186,4 +186,26 @@ class DesktopEncryptedRestoreTest {
             assertTrue(request.count == null)
         } finally { restore.close(); state.lock(); dir.deleteRecursively() }
     }
+
+    @Test fun resultAcknowledgementsRejectOldEqualCountsAndClosedSessions() {
+        val state = state()
+        val restore = DesktopEncryptedRestore(state, java.util.concurrent.Executor { it.run() }, { it.run() }, {},
+            { entries, _ -> entries.forEach { it.destroy() }; 1 }, decode = { _, _ -> arrayListOf(entry("imported")) })
+        fun complete(): Any {
+            restore.open(File("unused")); val request = restore.pending!!
+            assertTrue(restore.submit(request, "p") { true })
+            assertTrue(restore.confirm(request, false) { true })
+            return restore.noticeIdentity!!
+        }
+        try {
+            val old = complete(); val current = complete()
+            assertTrue(old !== current)
+            assertFalse(restore.dismissNotice(old)); assertEquals(1, restore.restoredCount)
+            assertTrue(restore.dismissNotice(current)); assertFalse(restore.dismissNotice(current))
+            val beforeLock = complete(); state.lock()
+            assertFalse(restore.dismissNotice(beforeLock))
+            restore.close(); assertTrue(restore.noticeIdentity == null)
+            assertFalse(restore.dismissNotice(beforeLock))
+        } finally { restore.close(); state.lock() }
+    }
 }

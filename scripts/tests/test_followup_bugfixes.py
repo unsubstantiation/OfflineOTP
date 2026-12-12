@@ -26,26 +26,13 @@ class PasswordConfirmationImeGuardTest(unittest.TestCase):
         self.assertIn("KeyboardActions(onDone = { onNext() })", screen)
 
     def test_password_confirmation_inputs_declare_action_done(self):
-        layouts = {
-            "app/src/main/res/layout/component_password.xml": ("passwordEdit", "passwordConfirm"),
-        }
-        for rel_path, (primary_id, confirm_id) in layouts.items():
-            tree = ET.parse(ROOT / rel_path)
-            by_id = {}
-            for elem in tree.iter():
-                raw_id = elem.attrib.get(f"{ANDROID_NS}id", "")
-                if raw_id.startswith("@+id/"):
-                    by_id[raw_id.split("/", 1)[1]] = elem
-            self.assertEqual(
-                "actionNext",
-                by_id[primary_id].attrib.get(f"{ANDROID_NS}imeOptions"),
-                f"{rel_path}: {primary_id} must declare android:imeOptions='actionNext'",
-            )
-            self.assertEqual(
-                "actionDone",
-                by_id[confirm_id].attrib.get(f"{ANDROID_NS}imeOptions"),
-                f"{rel_path}: {confirm_id} must declare android:imeOptions='actionDone'",
-            )
+        pair = read_text("ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/unlock/SharedCredentialPair.kt")
+        field = read_text("ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/unlock/SharedCredentialField.kt")
+        self.assertFalse((ROOT / "app/src/main/res/layout/component_password.xml").exists())
+        self.assertIn("imeAction = ImeAction.Next", pair)
+        self.assertIn("confirmationFocus.requestFocus()", pair)
+        self.assertIn("imeAction: ImeAction = ImeAction.Done", field)
+        self.assertIn("onNext = { if (enabled) onSubmit() }", field)
 
     def test_editor_action_helper_does_not_throw_npe_on_null_key_event(self):
         text = read_text(

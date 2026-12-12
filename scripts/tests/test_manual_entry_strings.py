@@ -28,8 +28,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 VAULT = ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault"
-IOS_CONTROLLER = (ROOT / "ui-foundation/src/iosMain/kotlin/com/fairuniversal/offlineotp/ui/vault"
-                  / "PortableVaultViewController.kt")
+IOS_CONTROLLER = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault"
+                  / "SharedPortableSurface.kt")
 # Fields no form body can read: the QR overlay the edit form opens says these two words, and the host
 # that mounts the overlay reads them.
 HOST_FACING = {"qrTitle", "close"}

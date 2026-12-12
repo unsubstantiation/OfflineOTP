@@ -46,6 +46,8 @@ class DesktopEncryptedRestore(
         private set
     var restoredCount: Int? = null
         private set
+    private var resultIdentity: Any = Any()
+    val noticeIdentity: Any? get() = if (restoredCount == null) null else resultIdentity
     private var closed = false
     private var work: Work? = null
 
@@ -60,7 +62,11 @@ class DesktopEncryptedRestore(
         request.entries?.let(::destroy); request.entries = null
         pending = null; changed()
     }
-    fun dismissNotice() { restoredCount = null; changed() }
+    /** Reject acknowledgements captured by an older result, even if its count was identical. */
+    fun dismissNotice(expectedIdentity: Any? = noticeIdentity): Boolean {
+        if (closed || state.isLocked || expectedIdentity == null || expectedIdentity !== noticeIdentity) return false
+        restoredCount = null; changed(); return true
+    }
     fun close() {
         closed = true; work?.cancel(); work = null
         pending?.workflow?.cancel()
@@ -117,7 +123,7 @@ class DesktopEncryptedRestore(
             !request.workflow.beginInstall(request.ticket, 0, active() && !state.isLocked, entries.size)) return false
         request.entries = null
         try {
-            restoredCount = install(entries, request.workflow.replace)
+            restoredCount = install(entries, request.workflow.replace); resultIdentity = Any()
             request.workflow.installed(request.ticket, true)
             pending = null
         } catch (_: Exception) { request.workflow.installed(request.ticket, false); request.failed = true }
