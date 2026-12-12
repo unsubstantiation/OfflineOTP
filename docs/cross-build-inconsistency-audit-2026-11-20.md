@@ -268,3 +268,16 @@ That these are all of them. The sweep sees literals, identifiers and constants; 
 difference that was never written down twice — a behaviour that one build implements and another
 simply forgets, with no matching name to compare. Those need the device checklists the platform
 documents already keep, not a text pass.
+
+
+### Shared-GUI convergence remeasurement
+
+After moving transfer/plaintext-export and import-result/Thunderbird-preview prose
+into common presentation values, the same comment-stripped distinct English-looking
+host-literal measurement reports **164 desktop literals** (down from the guard's
+previous 188 snapshot). This is a host-source census, not a screen count or a claim
+that every remaining literal is application UI. The guard's original 10% comparison
+was retained; its measured desktop reference was updated, not its tolerance widened.
+The same remeasurement is **78 Android literals** and **113 iOS literals**; the
+guard references now record those actual values as well. Native verification and
+the outstanding GUI findings remain separate from this syntactic measurement.

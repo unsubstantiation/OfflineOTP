@@ -85,10 +85,10 @@ class UnlockPresentation {
                         onHardwareUnlock = if (quickUnlockLabel == null) null else ({
                             if (active && !busy) actions.quickUnlock()
                         }))
-                    if (hardwareVisible) HardwareTransportDialog(busy = busy, error = hardwareError,
+                    if (hardwareVisible) com.fairuniversal.offlineotp.ui.vault.HardwareSurfaceContent(com.fairuniversal.offlineotp.ui.vault.HardwareSurface.Transport(busy = busy, error = hardwareError,
                         nfcAvailable = nfcAvailable, usbAvailable = usbAvailable,
                         onSubmit = { pin, usb -> if (active && !busy && !creating) actions.hardwareSubmit(pin, usb) },
-                        onCancel = { if (active) actions.hardwareCancel() })
+                        onCancel = { if (active) actions.hardwareCancel() }))
                 }
             }
         }

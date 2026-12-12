@@ -30,9 +30,21 @@ validation workflow runs the broader desktop test matrix.
 
 ## Fresh install failures
 
-`Failed to launch JVM` is printed by the jpackage launcher itself when it cannot create the
-JVM — before any application code runs, so no log is written by the app and no repository
-source can produce this message. Causes are environmental, not code bugs:
+`Failed to launch JVM` is a generic jpackage launcher error: it can indicate runtime loading
+failure **or an exception after application code starts**. Do not assume it is environmental.
+On Windows, enable launcher diagnostics in PowerShell before starting the extracted app:
+
+```powershell
+$env:JPACKAGE_DEBUG = "true"
+.\OfflineOTP.exe 2>&1 | Tee-Object launch-debug.txt
+```
+
+A Java stack trace means the JVM started; inspect its deepest `Caused by` entry first.
+For example, an empty `FontFamily()` in the shared theme caused an application initializer
+exception that was followed by this same launcher dialog. A separate Java installation
+is not required by the bundled image.
+
+Other possible causes to investigate:
 
 - **Truncated or damaged download.** Verify the archive against `SHA256SUMS.txt` before
   extracting; a missing or mismatched `runtime/bin/server/jvm.dll` (Windows),
@@ -43,13 +55,13 @@ source can produce this message. Causes are environmental, not code bugs:
   individual files out of it. The launcher resolves `runtime/` relative to itself.
 - **Wrong architecture.** Windows and Debian artifacts are x86-64; the macOS artifact is
   arm64. An x64 image on Windows/ARM under emulation, or the wrong zip on Apple Silicon,
-  fails at JVM load.
+  may have compatibility problems; confirm the actual failure in diagnostics.
 - **Read-only or unwritable program folder.** The app keeps its vault in a `data/` folder
   next to the launcher by design and fails explicitly when it cannot create or write it.
   Point it elsewhere with `OFFLINEOTP_HOME=<writable folder>` or
   `-Dofflineotp.home=<folder>`; do not install under `C:\Program Files\…` or `/opt` as a
   non-root user without that variable. (This failure appears as an exception inside the
-  JVM, not as the launcher dialog — a useful discriminator when triaging.)
+  JVM, and may also be followed by a generic launcher dialog.)
 - **macOS Gatekeeper.** The bundle is ad-hoc signed, not Developer ID signed or notarized.
   A fresh install is blocked until the user approves it (right-click → Open, or
   `xattr -dr com.apple.quarantine /path/to/OfflineOTP.app`). Expect "cannot be opened" or
@@ -66,9 +78,7 @@ source can produce this message. Causes are environmental, not code bugs:
 If the failure persists after all of the above, collect: the platform and artifact name,
 the full text of the error, and the output of launching from a terminal
 (`<app>/bin/OfflineOTP` for the Linux image, `<app>.app/Contents/MacOS/OfflineOTP` for
-macOS, `OfflineOTP.exe` from `cmd` on Windows) — that is the one artifact that
-discriminates a launcher-level failure (no output, dialog only) from an in-JVM failure
-(stack trace on stderr).
+macOS, `OfflineOTP.exe` from `cmd` on Windows) — enable `JPACKAGE_DEBUG` as above on Windows so application exceptions are visible too.
 
 ## Icons and native dependencies
 

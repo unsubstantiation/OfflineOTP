@@ -14,8 +14,10 @@ class CredentialGatingGuardTest(unittest.TestCase):
     def test_save_state_comes_from_the_shared_predicate(self):
         form = ACTIVITY.read_text().split("private fun showSharedAuthenticationPassword", 1)[1].split("private fun showSharedSeparateBackupPassword", 1)[0]
         self.assertIn("CredentialPolicy.canSaveCredentials(", form)
-        # The one prompt takes its starting state from the caller; the vault credentials start invalid.
-        self.assertIn("initiallyValid = false", form)
+        # Validity is derived from the supplied predicate, never a manually latched flag.
+        self.assertIn("Constants.AUTH_MIN_PASSWORD_LENGTH", form)
+        pair = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/unlock/SharedCredentialPair.kt").read_text()
+        self.assertIn("canConfirm(password, confirmation)", pair)
 
     def test_a_too_short_credential_does_not_leave_save_enabled(self):
         self.assertIn("typed.length >= minLength", self.text)

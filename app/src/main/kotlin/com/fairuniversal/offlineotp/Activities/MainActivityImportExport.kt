@@ -429,21 +429,19 @@ import com.fairuniversal.offlineotp.domain.ExportFileNames
             pending.host?.dismiss()
             if (thunderbirdImportPrompt === pending.host) thunderbirdImportPrompt = null
         }
-        val view = DeleteConfirmationComposeView(
+        val view = com.fairuniversal.offlineotp.ui.host.ThunderbirdImportComposeView(
             activity = this,
-            title = getString(R.string.thunderbird_import),
-            message = "${incoming.size} email credentials ready. Import merges them into the current vault; identical entries are skipped.",
-            confirmLabel = getString(R.string.button_ok),
-            dismissLabel = getString(R.string.button_cancel),
+            count = incoming.size,
+            strings = com.fairuniversal.offlineotp.ui.AndroidThunderbirdImportStrings.of(this),
             onConfirm = {
                 if (thunderbirdImportPrompt !== pending.host || thunderbirdImportPreview !== incoming)
-                    return@DeleteConfirmationComposeView
+                    return@ThunderbirdImportComposeView
                 thunderbirdImportPreview = null
                 pending.host?.dismiss()
                 if (thunderbirdImportPrompt === pending.host) thunderbirdImportPrompt = null
                 if (!VaultSession.isCurrent(generation) || VaultSession.getKey() == null) {
                     incoming.forEach { it.destroy() }
-                    return@DeleteConfirmationComposeView
+                    return@ThunderbirdImportComposeView
                 }
                 try {
                     adapter?.importEntries(ArrayList(incoming)) ?: run {

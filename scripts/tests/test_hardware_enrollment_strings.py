@@ -66,8 +66,11 @@ class HardwareEnrollmentStringsTest(unittest.TestCase):
 
     def test_the_desktop_host_still_takes_the_defaults(self):
         host = DESKTOP_HOST.read_text(encoding="utf-8")
-        self.assertIn("HardwareEnrollmentDialog(inputKey = owner, busy = owner.busy", host)
+        self.assertIn("HardwareSurface.EnrollmentWorkflow(inputKey = owner,", host)
         self.assertNotIn("HardwareEnrollmentStrings(", host)
+        owner = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/HardwareSurface.kt").read_text()
+        self.assertIn("strings: HardwareEnrollmentStrings = HardwareEnrollmentStrings()", owner)
+        self.assertIn("strings = surface.strings", owner)
 
 
 if __name__ == "__main__":

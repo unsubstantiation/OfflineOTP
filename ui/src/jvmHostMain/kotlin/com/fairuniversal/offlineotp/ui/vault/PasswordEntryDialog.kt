@@ -5,7 +5,7 @@ import com.fairuniversal.offlineotp.Utilities.BrowserPasswordCsv
 import com.fairuniversal.offlineotp.Utilities.ThumbnailCatalog
 import com.fairuniversal.offlineotp.ui.portable.PortablePasswordEditDraft
 
-/** Thin `:ui` adapter mapping [PasswordEntryInput] onto [SharedPasswordEntryDialog] in `:ui-foundation`. */
+/** Thin `:ui` adapter mapping [PasswordEntryInput] onto common [EntryEditorSurface.Password] in `:ui-foundation`. */
 @Composable
 fun PasswordEntryDialog(
     inputKey: Any,
@@ -26,8 +26,7 @@ fun PasswordEntryDialog(
     onExportArchive: (() -> Unit)? = null,
     onDelete: (() -> Unit)? = null
 ) {
-    val unchangedLabel = if (editing) pickerStrings.keepCurrentArtwork else pickerStrings.automatic
-    SharedPasswordEntryDialog(
+    EntryEditorSurfaceContent(EntryEditorSurface.Password(
         inputKey = inputKey,
         initial = PortablePasswordEditDraft(
             url = initial.url,
@@ -50,43 +49,31 @@ fun PasswordEntryDialog(
         errorText = errorText,
         thumbnailNames = ThumbnailCatalog.NAMES,
         artwork = artwork,
-        artworkPicker = { selected, onSelect, onCancel ->
-            ThumbnailPicker(
-                strings = pickerStrings,
-                selected = selected.ifEmpty { null },
-                artwork = artwork,
-                unchangedLabel = unchangedLabel,
-                onSelect = { chosen ->
-                    onSelect(if (editing) chosen ?: initial.thumbnail.orEmpty() else chosen.orEmpty())
-                },
-                onCancel = onCancel
-            )
-        },
-        onSwitchToManual = if (!editing) onSwitchToManual else null,
-        onSwitchToEmail = if (!editing) onSwitchToEmail else null,
-        onSwitchToUriImport = if (!editing) onSwitchToUriImport else null,
-        onManageTags = if (editing) onManageTags else null,
-        onViewDetails = if (editing) onViewDetails else null,
-        onExportArchive = if (editing) onExportArchive else null,
-        onDelete = if (editing) onDelete else null,
-        onSubmit = { draft ->
-            onSubmit(
-                PasswordEntryInput(
-                    url = draft.url,
-                    username = draft.username,
-                    password = draft.password,
-                    issuer = draft.issuer,
-                    label = draft.label,
-                    tags = draft.tags,
-                    thumbnail = draft.thumbnail.ifEmpty { null },
-                    extraFields = draft.extraFields,
-                    customColumnsMode = draft.customColumnsMode,
-                    archiveMode = draft.archiveMode,
-                    archiveSizeBytes = draft.archiveSizeBytes,
-                    note = draft.note
-                )
-            )
-        },
-        onDismiss = onDismiss
-    )
+        onSwitchToManual = onSwitchToManual,
+        onSwitchToEmail = onSwitchToEmail,
+        onSwitchToUriImport = onSwitchToUriImport,
+        onManageTags = onManageTags,
+        onViewDetails = onViewDetails,
+        onExportArchive = onExportArchive,
+        onDelete = onDelete,
+        onSubmit = { draft -> onSubmit(draft.toEntryInput()) },
+        onDismiss = onDismiss,
+        pickerStrings = pickerStrings
+    ))
 }
+
+/** Lossless portable-to-engine conversion shared by direct and routed forms. */
+internal fun PortablePasswordEditDraft.toEntryInput(): PasswordEntryInput = PasswordEntryInput(
+    url = url,
+    username = username,
+    password = password,
+    issuer = issuer,
+    label = label,
+    tags = tags,
+    thumbnail = thumbnail.ifEmpty { null },
+    extraFields = extraFields,
+    customColumnsMode = customColumnsMode,
+    archiveMode = archiveMode,
+    archiveSizeBytes = archiveSizeBytes,
+    note = note
+)

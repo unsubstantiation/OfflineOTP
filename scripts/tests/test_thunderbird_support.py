@@ -80,7 +80,9 @@ class ThunderbirdSupportTest(unittest.TestCase):
         self.assertIn("DesktopThunderbirdExport(", compose_main)
         self.assertIn("importThunderbird =", compose_main)
         self.assertIn("exportThunderbird =", compose_main)
-        self.assertIn("MultiChoiceSelectionDialog(", compose_main)
+        self.assertIn("ConfirmationSurfaceContent(ConfirmationSurface.MultiChoice(", compose_main)
+        common = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/ConfirmationSurface.kt").read_text()
+        self.assertIn("MultiChoiceSelectionDialog(", common)
 
         ios_host = (ROOT / "ios/App/Sources/ComposeVaultHost.swift").read_text(encoding="utf-8")
         self.assertIn("SharedEmailEntryAdapter.thunderbirdExportable(", ios_host)

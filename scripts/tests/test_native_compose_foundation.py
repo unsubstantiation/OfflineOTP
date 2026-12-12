@@ -4,6 +4,8 @@ import re
 import unittest
 from host_sources import read_main_activity
 
+from host_sources import read_portable_surface_chain
+
 ROOT = Path(__file__).resolve().parents[2]
 MODULE = ROOT / 'ui-foundation'
 COMMON = MODULE / 'src/commonMain/kotlin'
@@ -15,7 +17,8 @@ def card_render_chain():
         "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultCardPresentation.kt",
         "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableCardPresentation.kt",
         "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultRenderContract.kt",
-        "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedVaultRenderer.kt"))
+        "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedVaultRenderer.kt",
+        "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedVaultScreenContent.kt"))
 
 
 class NativeComposeFoundationTest(unittest.TestCase):
@@ -139,7 +142,9 @@ class NativeComposeFoundationTest(unittest.TestCase):
         self.assertIn('clear(); onSubmit(a, b, c)', form)
         self.assertIn('if (requiresUnlock)', form)
         self.assertIn('it.length <= maxFieldChars', form)
-        self.assertIn('next != current && next == confirmation', form)
+        owner = (COMMON / 'com/fairuniversal/offlineotp/ui/vault/PasswordChangeSurface.kt').read_text()
+        self.assertIn('next != current && next == confirmation', owner)
+        self.assertIn('PasswordChangeAdmission.canSubmit(busy, result, current, next, confirmation, maxFieldChars)', form)
         swift = (ROOT / 'ios/App/Sources/ComposeVaultHost.swift').read_text()
         self.assertIn('PortableRow("passwordChange", text.changePassword)', (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultSettingsSurfaces.kt').read_text())
         self.assertIn('case "passwordChange":', swift)
@@ -264,7 +269,7 @@ class NativeComposeFoundationTest(unittest.TestCase):
         self.assertNotIn('struct EntryRowView: View', host)
         self.assertNotIn('SecureField(', host)
 
-        bridge = (MODULE / 'src/iosMain/kotlin/com/fairuniversal/offlineotp/ui/vault/PortableVaultViewController.kt').read_text()
+        bridge = read_portable_surface_chain()
         self.assertIn('ComposeUIViewController', bridge)
         self.assertIn('PortableVaultScreen(', bridge)
         self.assertIn('PortableSurfaceDialog(', bridge)
@@ -299,7 +304,7 @@ class NativeComposeFoundationTest(unittest.TestCase):
         self.assertIn('filePicker.open(types: [.data], from: self)', root)
         self.assertIn('InputPolicy.maxDocumentBytes', root)
         bridge = (MODULE / 'src/iosMain/kotlin/com/fairuniversal/offlineotp/ui/unlock/NewVaultRestoreViewController.kt').read_text()
-        self.assertIn('NewVaultRestoreDialog(', bridge)
+        self.assertIn('TransferSurface.NewVault(', bridge)
         self.assertIn('allowChooseBackup = false', bridge)
         store = (ROOT / 'ios/App/Sources/VaultStore.swift').read_text()
         self.assertIn('public func restoreNewVault(encrypted data: Data', store)
@@ -354,7 +359,7 @@ class NativeComposeFoundationTest(unittest.TestCase):
         self.assertIn('const val MAX_PASSWORD_FIELD_CHARS: Int = 64 * 1024', bounds)
         self.assertIn('const val MAX_EMAIL_CREDENTIAL_CHARS: Int = 16 * 1024', bounds)
 
-        vc = (MODULE / 'src/iosMain/kotlin/com/fairuniversal/offlineotp/ui/vault/PortableVaultViewController.kt').read_text()
+        vc = read_portable_surface_chain()
         for shared_call in (
             'AboutDialog(',
             'AutoLockDialog(',
@@ -485,7 +490,7 @@ class NativeComposeFoundationTest(unittest.TestCase):
         self.assertNotIn('onCard(card.index, "delete")', screen)
         self.assertIn('detectDragGesturesAfterLongPress(', screen)
 
-        ios_vc = (ROOT / 'ui-foundation/src/iosMain/kotlin/com/fairuniversal/offlineotp/ui/vault/PortableVaultViewController.kt').read_text(encoding='utf-8')
+        ios_vc = read_portable_surface_chain()
         for shared_dialog in ('SharedEmailEditDialog(', 'SharedEmailPasswordDialog(', 'SharedEmailSettingsDialog('):
             self.assertIn(shared_dialog, ios_vc)
         for email_key in ('"emailEdit"', '"emailPasswordEdit"', '"emailSettingsEdit"'):
@@ -534,7 +539,7 @@ class NativeComposeFoundationTest(unittest.TestCase):
         self.assertIn('fun SharedVaultCategoryBar(', shared_components)
         self.assertIn('fun SharedVaultTagBar(', shared_components)
 
-        ui_components = (ROOT / 'ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultComponents.kt').read_text(encoding='utf-8') + card_render_chain()
+        ui_components = (ROOT / 'ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultScreen.kt').read_text(encoding='utf-8') + card_render_chain()
         self.assertIn('SharedVaultCategoryBar(', ui_components)
         self.assertIn('SharedVaultTagBar(', ui_components)
         self.assertIn('onCycleTagRule', ui_components)
@@ -543,13 +548,15 @@ class NativeComposeFoundationTest(unittest.TestCase):
         self.assertIn('SharedVaultCategoryBar(', portable_screen)
         self.assertIn('SharedVaultTagBar(', portable_screen)
 
-        ios_vc = (ROOT / 'ui-foundation/src/iosMain/kotlin/com/fairuniversal/offlineotp/ui/vault/PortableVaultViewController.kt').read_text(encoding='utf-8')
+        ios_vc = read_portable_surface_chain()
         # Settings and backups are the shared page here too, not a sheet that redrew their rows.
         self.assertNotIn('SharedVaultToolsDialog(', ios_vc)
         self.assertIn('PAGE_SURFACE_KEYS', ios_vc)
         self.assertIn('SharedVaultToolsScreen(', ios_vc)
         self.assertIn('onSwitchToUriImport = if (!editingEntry) {', ios_vc)
-        self.assertIn("private iOS sandbox container", ios_vc)
+        self.assertIn("strings.storageDetail", ios_vc)
+        wording = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/PortableSurfaceRendererStrings.kt").read_text()
+        self.assertIn("private iOS sandbox container", wording)
 
         host = (ROOT / 'ios/App/Sources/ComposeVaultHost.swift').read_text(encoding='utf-8')
         backup_section = (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultSettingsSurfaces.kt').read_text()
@@ -602,7 +609,7 @@ class NativeComposeFoundationTest(unittest.TestCase):
         self.assertIn('scrollLabels = state.labelDisplay.scrollLabels', screen)
         self.assertIn('layout.effectiveThumbnailSizeDp(state.customThumbnailSizeDp)', screen)
         self.assertIn('tileSeed = card.visibleMark(state.hiddenTitleEnabled)', screen)
-        self.assertIn('focusOnStart = state.focusSearchOnStart', screen)
+        self.assertIn('focusSearchOnStart = state.focusSearchOnStart', screen)
         self.assertIn('showCountdown = card.hasCode && card.showCountdown && card.secondsLeft > 0', screen)
         self.assertIn('showSecondsText = content.showSecondsText', screen)
         self.assertIn('counterText = card.counterLabel.takeIf { card.revealed && it.isNotEmpty() }', screen)
@@ -637,11 +644,11 @@ class NativeComposeFoundationTest(unittest.TestCase):
                       (contract / 'VaultOperationSurfaces.kt').read_text())
         self.assertIn('val camera: String = "Camera"', (contract / 'VaultOperationStrings.kt').read_text())
 
-        ios_vc = (ROOT / 'ui-foundation/src/iosMain/kotlin/com/fairuniversal/offlineotp/ui/vault/PortableVaultViewController.kt').read_text(encoding='utf-8')
+        ios_vc = read_portable_surface_chain()
         self.assertIn('onScanCamera = if (cameraSupported) { { onAction("qrCamera") } } else null', ios_vc)
         self.assertIn('onSaveCompleteDisplay =', ios_vc)
         self.assertIn('onSaveSelection =', ios_vc)
-        self.assertIn('"usedTokensNotice" -> HideableDialog(', ios_vc)
+        self.assertIn('"usedTokensNotice" -> ConfirmationSurfaceContent(ConfirmationSurface.Hideable(', ios_vc)
         self.assertIn('onViewDetails = if (editingEntry && rowValue("type") != "NOTE") {', ios_vc)
         self.assertIn('customPeriodLabel = card.customPeriodLabel.ifEmpty { null }', screen)
         self.assertIn('labelSizeSp = state.labelSizeSp.takeIf { it > 0 }', screen)
@@ -665,7 +672,7 @@ class NativeComposeFoundationTest(unittest.TestCase):
         self.assertIn('class BundledVectorVaultArtwork', shared_vec)
         self.assertIn('fun SharedVectorBadge(', shared_vec)
 
-        ios_vc = (ROOT / 'ui-foundation/src/iosMain/kotlin/com/fairuniversal/offlineotp/ui/vault/PortableVaultViewController.kt').read_text(encoding='utf-8')
+        ios_vc = read_portable_surface_chain()
         self.assertIn('fun registerArtworkXmlLoader(', ios_vc)
         self.assertIn('BundledVectorVaultArtwork(loader)', ios_vc)
         self.assertIn('artwork = artwork', ios_vc)
@@ -699,7 +706,8 @@ class NativeComposeFoundationTest(unittest.TestCase):
     def test_unified_vault_tools_bar_hideable_notice_and_tabbed_about_libraries_parity(self):
         portable_screen = (COMMON / 'com/fairuniversal/offlineotp/ui/vault/PortableVaultScreen.kt').read_text(encoding='utf-8') + card_render_chain()
         self.assertIn('SharedVaultToolsBar(', portable_screen)
-        self.assertIn('state.toolGroups.isNotEmpty()', portable_screen)
+        self.assertIn('toolGroups = state.toolGroups', portable_screen)
+        self.assertIn('hasTools = toolGroups.isNotEmpty()', portable_screen)
 
         host = (ROOT / 'ios/App/Sources/ComposeVaultHost.swift').read_text(encoding='utf-8')
         self.assertIn('toolGroups: settingsSurfaces.toolGroups(state: settingsSnapshot()', host)
@@ -709,7 +717,7 @@ class NativeComposeFoundationTest(unittest.TestCase):
         self.assertIn('draft["dontShowAgain"] == "true"', controller)
 
         desktop_main = (ROOT / 'desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt').read_text(encoding='utf-8')
-        self.assertIn('HideableDialog(', desktop_main)
+        self.assertIn('ConfirmationSurfaceContent(ConfirmationSurface.Hideable(', desktop_main)
         self.assertIn('if (usedTokensHideForever && lifetime.checkActive())', desktop_main)
 
         about_dialog = (COMMON / 'com/fairuniversal/offlineotp/ui/vault/AboutDialog.kt').read_text(encoding='utf-8')
@@ -720,8 +728,8 @@ class NativeComposeFoundationTest(unittest.TestCase):
         self.assertIn('libraries: List<PortableLibraryNotice>,', about_dialog)
 
     def test_ios_and_portable_foundation_support_website_password_creation_and_mode_switching(self):
-        bridge = (MODULE / 'src/iosMain/kotlin/com/fairuniversal/offlineotp/ui/vault/PortableVaultViewController.kt').read_text(encoding='utf-8')
-        self.assertIn('"passwordCreate" -> SharedPasswordEntryDialog(', bridge)
+        bridge = read_portable_surface_chain()
+        self.assertIn('"passwordCreate" -> EntryEditorSurfaceContent(EntryEditorSurface.Password(', bridge)
         self.assertIn('onAction("switchToPasswordEditor")', bridge)
         self.assertIn('onAction("switchToManualEditor")', bridge)
 

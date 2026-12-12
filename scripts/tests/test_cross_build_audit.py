@@ -77,7 +77,10 @@ class CrossBuildAuditTest(unittest.TestCase):
         # hardware code-copied sentence: 85 stays on the phone, 194 -> 188 on the desktop,
         # 129 -> 113 on the iPhone. The table in the audit page keeps the snapshot it was
         # measured at; the status section records these.
-        quoted = {"android": 85, "desktop": 188, "ios": 113}
+        # Shared transfer/plaintext/import-result owners moved further prose out of the desktop
+        # host. Hardware phase and operation notices further reduce the measured count to 139; typed failure presentation further reduces it to 124;
+        # this is not a relaxed threshold.
+        quoted = {"android": 78, "desktop": 124, "ios": 113}
         for build, expected in quoted.items():
             measured = len(english_literals(host_sources(BUILDS[build])))
             self.assertAlmostEqual(

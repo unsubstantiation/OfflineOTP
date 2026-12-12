@@ -14,3 +14,5 @@ fun SemanticsNodeInteraction.performClick(): SemanticsNodeInteraction = error("d
 
 fun SemanticsNodeInteraction.assertIsNotEnabled(): SemanticsNodeInteraction = error("device-only compile stub")
 fun SemanticsNodeInteraction.assertIsEnabled(): SemanticsNodeInteraction = error("device-only compile stub")
+
+fun SemanticsNodeInteraction.performTextInput(text: String): SemanticsNodeInteraction = error("device-only compile stub")

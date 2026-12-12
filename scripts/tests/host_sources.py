@@ -21,3 +21,24 @@ MAIN_ACTIVITY_FILES = (
 
 def read_main_activity() -> str:
     return "\n".join((HOST_DIR / name).read_text(encoding="utf-8") for name in MAIN_ACTIVITY_FILES)
+
+
+def read_portable_surface_chain() -> str:
+    """Follow the Apple bridge into the common portable and typed settings dispatchers.
+
+    Use this for feature/wording reachability checks, not to assert source-set ownership;
+    ownership guards must read their files separately.
+    """
+    return "\n".join((ROOT / path).read_text(encoding="utf-8") for path in (
+        "ui-foundation/src/iosMain/kotlin/com/fairuniversal/offlineotp/ui/vault/PortableVaultViewController.kt",
+        "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedPortableSurface.kt",
+        "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SettingsSurface.kt",
+        "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/PasswordChangeSurface.kt",
+        "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/EntryEditorSurface.kt",
+        "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/EmailEditorSurface.kt",
+        "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/ImportSurface.kt",
+        "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/ConfirmationSurface.kt",
+        "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/ActionChooserSurface.kt",
+        "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/HardwareSurface.kt",
+        "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/TransferSurface.kt",
+    ))

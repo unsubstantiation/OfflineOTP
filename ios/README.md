@@ -117,3 +117,15 @@ See the [iOS contract](../docs/ios-client-plan.md),
 [hardware boundaries](../docs/ios-hardware.md),
 [portable vault format](../docs/portable-vault-container.md) and
 [current validation checklist](../docs/shared-ui-device-checklist.md).
+
+### Canonical Compose resource staging
+
+The required `scripts/ios/build-compose-framework.sh` step now runs
+`python3 scripts/ios/stage-compose-resources.py` before Gradle. It stages
+`ui-foundation/src/commonMain/composeResources` into the checked-in static-framework
+bundle folder, replacing stale payloads and removing obsolete files. Run
+`python3 scripts/ios/stage-compose-resources.py --check` for a read-only freshness
+check. Commit canonical resource changes and their staged output together. XcodeGen
+still consumes the same folder reference; direct Xcode builds must perform the required
+framework/resource preparation first. This does not change generated-static Inter
+weights to runtime variable-font loading.

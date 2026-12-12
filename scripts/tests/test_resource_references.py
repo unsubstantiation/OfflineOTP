@@ -41,6 +41,7 @@ LIBRARY_PROVIDED = {
 # Style parents that come from the compiled dependencies rather than this project's res/ tree. A
 # parent is a bare style name, not an ``@style/`` reference, so it needs its own namespace list.
 LIBRARY_STYLE_PARENTS = (
+    "Theme.AppCompat.NoActionBar",
     "CardView",
     "ShapeAppearance.MaterialComponents",
     "TextAppearance.MaterialComponents",

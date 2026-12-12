@@ -51,7 +51,8 @@ class AddEntrySurfaceTest(unittest.TestCase):
         self.assertIn("fun SharedVaultToolsDialog(", bar)
         adapter = (ROOT / "ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultToolsBar.kt").read_text()
         self.assertIn("VaultTool.available(actions)", adapter)
-        self.assertIn("SharedVaultToolsBar(", adapter)
+        self.assertIn("SharedVaultToolsBar(", (UI_FOUNDATION / "SharedVaultScreenContent.kt").read_text())
+        self.assertIn("toolGroups = vaultToolGroups(actions, strings)", (ROOT / "ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultScreen.kt").read_text())
 
     def test_every_action_is_wired_once_and_stays_behind_the_session_guard(self):
         main = MAIN

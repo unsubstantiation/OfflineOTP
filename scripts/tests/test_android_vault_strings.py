@@ -36,7 +36,7 @@ RESOLVER = ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/
 COMPOSE_STRINGS = ROOT / "app/src/main/res/values/strings_compose.xml"
 VALUES = ROOT / "app/src/main/res/values"
 ANDROID_MAIN = ROOT / "app/src/main/kotlin"
-IOS_HOST = ROOT / "ui-foundation/src/iosMain/kotlin/com/fairuniversal/offlineotp/ui/vault/PortableVaultViewController.kt"
+IOS_HOST = ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedPortableSurface.kt"
 
 TAB_SORT = {
     "categoryOtp": "tab_otp", "categoryNotes": "tab_notes", "categoryKeys": "tab_ssh_keys",

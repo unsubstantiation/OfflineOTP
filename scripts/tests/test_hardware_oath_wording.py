@@ -160,20 +160,26 @@ class HardwareOathWordingTest(unittest.TestCase):
 
     def test_compose_main_uses_the_catalogue_for_the_copy_outcome(self):
         source = COMPOSE.read_text(encoding="utf-8")
-        self.assertIn("DesktopHardwareCopy.Status.FAILED -> VaultSentences.hardware.seedUncertain", source)
+        self.assertIn("DesktopHardwareCopy.Status.FAILED -> HardwareCopyPhase.FAILED", source)
+        owner = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/HardwareSurface.kt").read_text()
+        words = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/HardwareOperationStrings.kt").read_text()
+        self.assertIn("HardwareCopyPhase.FAILED -> progress.copyUncertain", owner)
+        self.assertIn("copyUncertain: String = VaultSentences.hardware.seedUncertain", words)
         self.assertNotIn('"Copy did not report success.', source)
         # The empty-picker notice is the Android `hardware_no_candidates` sentence, so both builds show one wording.
         self.assertIn("copyNotice = VaultSentences.hardware.seedNoCandidates", source)
         self.assertNotIn('"No compatible TOTP or HOTP accounts are available to copy."', source)
         # The copy-completion notice is the Android `hardware_copy_done` sentence, likewise one wording.
-        self.assertIn("DesktopHardwareCopy.Status.COPIED -> VaultSentences.hardware.seedDone", source)
+        self.assertIn("DesktopHardwareCopy.Status.COPIED -> HardwareCopyPhase.COPIED", source)
+        self.assertIn("HardwareCopyPhase.COPIED -> progress.copied", owner)
+        self.assertIn("copied: String = VaultSentences.hardware.seedDone", words)
         self.assertNotIn('"Copied to key with touch required.', source)
 
     def test_the_fido_enrollment_unlock_family_lives_in_one_place(self):
         """The enroll/unlock family moved from three typed copies onto the catalogue."""
         expected_desktop = ("enrollDone", "enrollUncertain", "removeConfirm", "removeDone",
                             "removeRecordFailed", "noKeyFound")
-        source = COMPOSE.read_text(encoding="utf-8")
+        source = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/HardwareOperationStrings.kt").read_text()
         for member in expected_desktop:
             self.assertIn(f"VaultSentences.hardware.{member}", source,
                           f"ComposeMain.kt does not read VaultHardwareStrings.{member}")

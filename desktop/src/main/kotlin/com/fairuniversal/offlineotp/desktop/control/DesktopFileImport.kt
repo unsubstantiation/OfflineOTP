@@ -39,6 +39,8 @@ open class DesktopFileImport<Input : Any>(
         private set
     var importedCount: Int? = null
         private set
+    private var resultIdentity: Any = Any()
+    val noticeIdentity: Any? get() = if (importedCount == null) null else resultIdentity
     private var closed = false
     private var work: Work<Input>? = null
 
@@ -52,7 +54,11 @@ open class DesktopFileImport<Input : Any>(
         request.entries?.let(::destroy); request.entries = null
         pending = null; changed()
     }
-    fun dismissNotice() { importedCount = null; changed() }
+    /** Reject acknowledgements captured by an older result, even if its count was identical. */
+    fun dismissNotice(expectedIdentity: Any? = noticeIdentity): Boolean {
+        if (closed || state.isLocked || expectedIdentity == null || expectedIdentity !== noticeIdentity) return false
+        importedCount = null; changed(); return true
+    }
     fun close() {
         closed = true; work?.cancel(); work = null
         pending?.entries?.let(::destroy); pending?.entries = null
@@ -118,7 +124,7 @@ open class DesktopFileImport<Input : Any>(
             return false
         }
         if (count != null) {
-            importedCount = count
+            importedCount = count; resultIdentity = Any()
             pending = null
         } else request.failed = true
         changed()

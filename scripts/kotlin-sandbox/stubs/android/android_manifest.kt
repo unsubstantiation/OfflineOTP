@@ -4,6 +4,7 @@ package android
 /** Constant-only stand-in for the permission name the notification helper requests. */
 object Manifest {
     object permission {
+        const val CAMERA = "android.permission.CAMERA"
         const val POST_NOTIFICATIONS = "android.permission.POST_NOTIFICATIONS"
     }
 }

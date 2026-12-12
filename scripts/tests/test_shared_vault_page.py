@@ -84,7 +84,7 @@ class SharedVaultPageTest(unittest.TestCase):
     def test_neither_screen_overrides_the_list_insets(self):
         """The list's own defaults are the one set of insets; a page passing its own is how the two
         screens drifted from 12/12/4/24 with no row spacing to 16/16/4/24 with eight."""
-        for path in (JVM_SCREEN, PORTABLE):
+        for path in (VAULT / "SharedVaultScreenContent.kt",):
             args = call_arguments(path.read_text(encoding="utf-8"), "SharedVaultList(")
             for override in ("contentPadding", "spacingDp", "shadow"):
                 self.assertNotIn(override, args, f"{path.name} must not override {override}")
@@ -92,13 +92,9 @@ class SharedVaultPageTest(unittest.TestCase):
     def test_the_filter_band_insets_the_chips_once(self):
         """A bar inside the band must not add its own inset: `VaultScreen` used to pass 8 and 16 to
         bars that already sat in a 16 dp band, so its chips ended at 24 and 32 dp."""
-        jvm_components = (JVM_VAULT / "VaultComponents.kt").read_text(encoding="utf-8")
+        common = (VAULT / "SharedVaultScreenContent.kt").read_text()
         for bar in ("SharedVaultCategoryBar(", "SharedVaultTagBar("):
-            args = call_arguments(jvm_components, bar)
-            self.assertRegex(args, r"horizontalPaddingDp\s*=\s*0", bar)
-        portable = PORTABLE.read_text(encoding="utf-8")
-        for bar in ("SharedVaultCategoryBar(", "SharedVaultTagBar("):
-            self.assertRegex(call_arguments(portable, bar), r"horizontalPaddingDp\s*=\s*0", bar)
+            self.assertRegex(call_arguments(common, bar), r"horizontalPaddingDp\s*=\s*0", bar)
 
     def test_both_screens_keep_their_own_content(self):
         """Convergence is the frame, not the features: the iOS fallback actions and the tag-rule
@@ -107,12 +103,12 @@ class SharedVaultPageTest(unittest.TestCase):
         for action in ('onTool("add")', 'onTool("sort")', 'onTool("backups")', 'onTool("settings")'):
             self.assertIn(action, portable)
         self.assertIn('onTool("tagRule")', portable)
-        self.assertIn("SharedVaultRenderedCard(", portable)
+        self.assertIn("cardContent = { portableCardContent(it, state, cardLayout) }", portable)
 
         jvm = JVM_SCREEN.read_text(encoding="utf-8")
-        self.assertIn("VaultToolsBar(", jvm)
+        self.assertIn("toolGroups = vaultToolGroups(actions, strings)", jvm)
         self.assertIn("countLabel(state, strings)", jvm)
-        self.assertIn("VaultEntryCard(card, strings, appearance, actions, artwork)", jvm)
+        self.assertIn("cardContent = { vaultCardContent(it, strings, appearance, actions) }", jvm)
 
 
 if __name__ == "__main__":

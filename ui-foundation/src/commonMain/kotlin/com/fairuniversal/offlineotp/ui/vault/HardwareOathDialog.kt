@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import com.fairuniversal.offlineotp.ui.portable.HardwareInteractionPolicy
 import com.fairuniversal.offlineotp.ui.portable.PortableInputBounds
 
 @Composable
@@ -90,12 +91,12 @@ fun HardwareOathDeleteDialog(inputKey: Any, label: String, busy: Boolean = false
         onDismiss = { dismiss() },
         confirmLabel = strings.deleteAction,
         onConfirm = {
-            if (accepting && !busy && confirmation == "DELETE") {
+            if (accepting && HardwareInteractionPolicy.canDelete(busy, confirmation)) {
                 accepting = false
                 val password = pin.toCharArray(); pin = ""; confirmation = ""; onConfirm(password)
             }
         },
-        confirmEnabled = !busy && confirmation == "DELETE",
+        confirmEnabled = HardwareInteractionPolicy.canDelete(busy, confirmation),
         dismissLabel = strings.cancel,
         content = {
             Text(strings.deleteNote(label))
@@ -126,12 +127,12 @@ fun HardwareOathRenameDialog(inputKey: Any, label: String, busy: Boolean = false
         onDismiss = { dismiss() },
         confirmLabel = strings.renameAction,
         onConfirm = {
-            if (accepting && !busy && name.isNotEmpty() && confirmation == "RENAME") {
+            if (accepting && HardwareInteractionPolicy.canRename(busy, true, name, confirmation)) {
                 accepting = false
                 val password = pin.toCharArray(); pin = ""; confirmation = ""; onConfirm(password, issuer, name)
             }
         },
-        confirmEnabled = !busy && name.isNotEmpty() && confirmation == "RENAME",
+        confirmEnabled = HardwareInteractionPolicy.canRename(busy, true, name, confirmation),
         dismissLabel = strings.cancel,
         content = {
             Text(strings.renameNote(label))

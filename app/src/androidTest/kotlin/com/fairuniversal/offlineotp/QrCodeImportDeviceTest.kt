@@ -87,15 +87,15 @@ class QrCodeImportDeviceTest {
         }
     }
 
-    /**
-     * The import path reports failures with a Toast, and a Toast needs a Looper: run the scan on
-     * the main thread like MainActivity does instead of on the instrumentation thread.
-     */
+    /** Exercise the same reporting API the host uses; feedback presentation is a separate effect. */
     private fun scan(context: android.content.Context, uri: Uri): String? {
         var decoded: String? = null
+        var failure: Int? = null
         InstrumentationRegistry.getInstrumentation().runOnMainSync {
-            decoded = ScanQRCodeFromFile.scanQRImage(context, uri)
+            decoded = ScanQRCodeFromFile.scanQRImageReporting(context, uri) { failure = it }
         }
+        if (decoded == null) org.junit.Assert.assertNotNull("rejected image lost its failure report", failure)
+        else assertNull("successful image import reported a failure", failure)
         return decoded
     }
 

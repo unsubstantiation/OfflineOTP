@@ -6,13 +6,4 @@
     <!-- Fallback for corrupt preferences only; matches settings_default_thumbnail_size. -->
     <dimen name="card_thumbnail_size">46dp</dimen>
 
-    <!-- LetterBitmap reads TypedValue.float, not a fraction or a dimension with units. -->
-    <item name="tile_letter_font_size_scale" format="float" type="dimen">0.67</item>
-
-    <!-- Unified Dark Forest Theme Sizing & Spacing -->
-    <dimen name="forest_card_elevation">2dp</dimen>
-    <dimen name="forest_card_content_padding">@dimen/activity_margin</dimen>
-    <!-- forest_card_corner_radius and forest_dialog_corner_radius are generated into
-         forest_dimens.xml from shared/theme/forest.json so Compose and the XML themes agree. -->
-    <dimen name="forest_tab_indicator_height">2dp</dimen>
 </resources>

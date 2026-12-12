@@ -435,7 +435,8 @@ data class PortableVaultState(
     val hasActiveFilter: Boolean
         get() = query.isNotEmpty() || hasTagFilter
 
-    private val hasEntriesInAnyTab: Boolean
+    /** Vault contents, independent of the visible search/category result. */
+    val hasEntriesInAnyTab: Boolean
         get() = tabs.any { it.count > 0 }
 
     val emptyTitle: String

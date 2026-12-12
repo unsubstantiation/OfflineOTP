@@ -27,10 +27,11 @@ fun BiometricEnableDialog(
     onConfirm: (String) -> String?,
     onDismiss: () -> Unit,
     busy: Boolean = false,
-    operationError: String? = null
+    operationError: String? = null,
+    inputKey: Any = Unit
 ) {
-    var password by remember { mutableStateOf("") }
-    var error by remember { mutableStateOf(initialError) }
+    var password by remember(inputKey) { mutableStateOf("") }
+    var error by remember(inputKey) { mutableStateOf(initialError) }
     fun dismiss() { password = ""; onDismiss() }
     SharedDialogFrame(
         title = title,
@@ -38,9 +39,11 @@ fun BiometricEnableDialog(
         dismissLabel = cancelLabel,
         confirmLabel = confirmLabel,
         onConfirm = {
-            val submitted = password
-            password = ""
-            error = onConfirm(submitted)
+            if (!busy && password.isNotEmpty() && password.length <= PortableInputBounds.MAX_TEXT_CHARS) {
+                val submitted = password
+                password = ""
+                error = onConfirm(submitted)
+            }
         },
         confirmEnabled = !busy && password.isNotEmpty(),
         message = operationError ?: error,

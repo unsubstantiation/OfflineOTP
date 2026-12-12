@@ -219,7 +219,10 @@ class HardwarePageController(
                             confirmHotp(accounts.deviceId, account, listRevision, typedPassword.copyOf())
                         HardwarePageAction.Account.ACCOUNT -> {
                             val code = account.code?.takeIf { index !in expiredAccounts && account.usableAt(clock()) }
-                            if (code != null) Tools.copyToClipboard(activity, code)
+                            if (code != null) {
+                                Tools.copyToClipboard(activity, code)
+                                showHardwareStatus(R.string.toast_copied_to_clipboard)
+                            }
                             else if (account.credential.oathType == com.yubico.yubikit.oath.OathType.HOTP)
                                 confirmHotp(accounts.deviceId, account, listRevision, typedPassword.copyOf())
                             else calculate(accounts.deviceId, account, typedPassword.copyOf())

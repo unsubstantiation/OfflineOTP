@@ -18,7 +18,7 @@ fun EmailSettingsDialog(
     errorText: String? = null,
     strings: EmailDialogStrings = EmailDialogStrings()
 ) {
-    SharedEmailSettingsDialog(
+    EmailEditorSurfaceContent(EmailEditorSurface.Connections(
         inputKey = inputKey,
         initial = initial.toPortable(),
         failed = failed,
@@ -26,7 +26,7 @@ fun EmailSettingsDialog(
         strings = strings,
         onSubmit = { draft -> onSubmit(draft.toModel()) },
         onDismiss = onDismiss
-    )
+    ))
 }
 
 private fun EmailConnectionInput.toPortable(): PortableEmailConnectionDraft = PortableEmailConnectionDraft(
@@ -45,7 +45,7 @@ private fun PortableEmailConnectionDraft.toModel(): EmailConnectionInput = Email
     authentication = authentication
 )
 
-private fun EmailSettingsInput.toPortable(): PortableEmailSettingsDraft = PortableEmailSettingsDraft(
+internal fun EmailSettingsInput.toPortable(): PortableEmailSettingsDraft = PortableEmailSettingsDraft(
     protocol = protocol,
     incoming = incoming.toPortable(),
     outgoing = outgoing.map { it.toPortable() },
@@ -66,7 +66,7 @@ private fun EmailSettingsInput.toPortable(): PortableEmailSettingsDraft = Portab
     }
 )
 
-private fun PortableEmailSettingsDraft.toModel(): EmailSettingsInput = EmailSettingsInput(
+internal fun PortableEmailSettingsDraft.toModel(): EmailSettingsInput = EmailSettingsInput(
     protocol = protocol,
     incoming = incoming.toModel(),
     outgoing = outgoing.map { it.toModel() },

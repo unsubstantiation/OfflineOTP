@@ -2,10 +2,6 @@
 
 package com.fairuniversal.offlineotp.ui.vault
 
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.padding
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.ComposeUIViewController
 import com.fairuniversal.offlineotp.ui.theme.ForestTheme
 import platform.UIKit.UIViewController
@@ -32,21 +28,15 @@ class ScannerControlsPresentation(
      */
     constructor() : this(CameraCaptureStrings())
 
+    val preferredHeightDp: Int get() = ScannerOverlayMetrics.HEIGHT_DP
+
     private var active = true
     fun close() { active = false }
     fun viewController(actions: ScannerControlActions): UIViewController = ComposeUIViewController {
         ForestTheme {
-            // The camera surface underneath is the platform's, so this row is the only chrome the
-            // app draws over it: one action, at the same 8 dp inset every overlay bar uses.
-            Row(Modifier.padding(ScannerOverlayMetrics.INSET_DP.dp)) {
-                ForestTextAction(strings.cancel, onClick = { if (active) { active = false; actions.cancel() } })
-            }
+            SharedScannerControls(strings = strings, onCancel = {
+                if (active) { active = false; actions.cancel() }
+            })
         }
     }
-}
-
-/** Chrome the app draws over a platform camera surface. */
-private object ScannerOverlayMetrics {
-    /** Around an overlay bar. */
-    const val INSET_DP = 8
 }

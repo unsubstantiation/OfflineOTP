@@ -53,7 +53,8 @@ def card_render_chain():
         "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultCardPresentation.kt",
         "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableCardPresentation.kt",
         "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultRenderContract.kt",
-        "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedVaultRenderer.kt"))
+        "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedVaultRenderer.kt",
+        "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedVaultScreenContent.kt"))
 
 
 class IosAppTest(unittest.TestCase):
@@ -134,8 +135,8 @@ class IosAppTest(unittest.TestCase):
         # Copying a seed is the contract's surface too now; the transport rows live beside these.
         for action, word, capability in [("hardwareSeedNFC", "seedNfc", "supportedNfc"),
                                          ("hardwareSeedUSB", "seedUsb", "supportedUsb")]:
-            self.assertIn(f'PortableRow("{action}", text.{word}, enabled = enabled && summary.{capability})',
-                          hardware)
+            self.assertIn(f'PortableRow("{action}", text.{word}, enabled = HardwareInteractionPolicy.canCopy(', hardware)
+            self.assertIn(f'summary.busy, summary.copyIndex >= 0, summary.copyConsent, summary.{capability})', hardware)
         # The iPhone's About list is generated into AboutLibraries.kt from shared/about/libraries.json,
         # so it records exactly what this build links (YubiKit Swift pinned by commit, SwiftLog 1.17.2).
         catalog = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/AboutLibraries.kt").read_text()
@@ -932,7 +933,8 @@ class IosAppTest(unittest.TestCase):
                                 ("How selected tags combine", "tagRuleDescription"),
                                 ("Clear the search and tag filters", "clearDescription")):
             self.assertIn(f'"{expected}"', wording, f"{expected} lost its label")
-            self.assertIn("contentDescription = strings." + field, renderer, f"{field} lost its use")
+            self.assertIn("strings." + field, renderer, f"{field} lost its use")
+            self.assertIn("contentDescription = action.description", renderer)
         # No icon-only native button survives: the shared renderer labels every control in text.
         host = (SOURCES / "ComposeVaultHost.swift").read_text(encoding="utf-8")
         self.assertNotIn("Image(systemName", host)

@@ -21,28 +21,20 @@ fun EmailEditDialog(
     onDelete: (() -> Unit)? = null,
     strings: EmailDialogStrings = EmailDialogStrings()
 ) {
-    SharedEmailEditDialog(
+    EmailEditorSurfaceContent(EmailEditorSurface.Account(
         inputKey = inputKey,
         initial = initial.toPortable(),
         thumbnailNames = ThumbnailCatalog.NAMES,
+        artwork = artwork,
+        pickerStrings = pickerStrings,
         error = error,
-        artworkPicker = { selected, onSelect, onCancel ->
-            ThumbnailPicker(
-                strings = pickerStrings,
-                selected = selected.ifEmpty { null },
-                artwork = artwork,
-                unchangedLabel = strings.keepCurrentArtwork,
-                onSelect = { chosen -> onSelect(chosen ?: initial.thumbnail) },
-                onCancel = onCancel
-            )
-        },
         onSubmit = { draft -> onSubmit(draft.toModel()) },
         onDismiss = onDismiss,
         onManageTags = onManageTags,
         onViewDetails = onViewDetails,
         onDelete = onDelete,
         strings = strings
-    )
+    ))
 }
 
 private fun EmailFieldInput.toPortable(): PortableEmailField = PortableEmailField(
@@ -57,7 +49,7 @@ private fun PortableEmailField.toModel(): EmailFieldInput = EmailFieldInput(
     kind = EmailFieldInput.Kind.values().firstOrNull { it.name == kind } ?: EmailFieldInput.Kind.TEXT
 )
 
-private fun EmailEditInput.toPortable(): PortableEmailEditDraft = PortableEmailEditDraft(
+internal fun EmailEditInput.toPortable(): PortableEmailEditDraft = PortableEmailEditDraft(
     issuer = issuer,
     label = label,
     hiddenLabel = hiddenLabel,
@@ -67,7 +59,7 @@ private fun EmailEditInput.toPortable(): PortableEmailEditDraft = PortableEmailE
     identities = identities.map { list -> list.map { it.toPortable() } }
 )
 
-private fun PortableEmailEditDraft.toModel(): EmailEditInput = EmailEditInput(
+internal fun PortableEmailEditDraft.toModel(): EmailEditInput = EmailEditInput(
     issuer = issuer,
     label = label,
     hiddenLabel = hiddenLabel,

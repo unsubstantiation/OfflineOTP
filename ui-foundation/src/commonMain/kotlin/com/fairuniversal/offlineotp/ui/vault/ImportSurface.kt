@@ -1,0 +1,188 @@
+package com.fairuniversal.offlineotp.ui.vault
+
+import androidx.compose.runtime.Composable
+import com.fairuniversal.offlineotp.ui.portable.PortablePasswordImportMode
+
+/** Import presentation values and effects shared by every host. File bytes, engine plans,
+ * storage handles and session authority stay in the adapters. Requests are not saved state;
+ * ordinary classes avoid generated diagnostics containing account names or callback captures.
+ * Secret drafts remain only in the existing common leaf forms, which clear before callbacks.
+ */
+sealed interface ImportSurface {
+    class Email(
+        val inputKey: Any,
+        val busy: Boolean,
+        val count: Int?,
+        val failed: Boolean,
+        val onRead: (String) -> Unit,
+        val onConfirm: () -> Unit,
+        val onDismiss: () -> Unit,
+        val strings: EmailImportStrings = EmailImportStrings()
+    ) : ImportSurface
+
+    class LinScp(
+        val inputKey: Any,
+        val busy: Boolean,
+        val count: Int?,
+        val failed: Boolean,
+        val keySelected: Boolean,
+        val onChooseKey: () -> Unit,
+        val onClearKey: () -> Unit,
+        val onRead: (String) -> Unit,
+        val onConfirm: (Set<Int>) -> Unit,
+        val onDismiss: () -> Unit,
+        val choices: List<String>,
+        val secretLabel: String? = null,
+        val allowKeyFileSelection: Boolean = true,
+        val strings: LinScpImportStrings = LinScpImportStrings()
+    ) : ImportSurface
+
+    class Uri(
+        val inputKey: Any,
+        val message: String?,
+        val collecting: Boolean,
+        val onSubmit: (String, Boolean) -> Unit,
+        val onDismiss: () -> Unit,
+        val imageBusy: Boolean = false,
+        val imageReady: Boolean = false,
+        val imageFailed: Boolean = false,
+        val onChooseImage: (() -> Unit)? = null,
+        val onDiscardImage: () -> Unit = {},
+        val onImportImage: (Boolean) -> Unit = {},
+        val onScanCamera: (() -> Unit)? = null,
+        val cameraInput: Boolean = false,
+        val strings: UriImportStrings = UriImportStrings()
+    ) : ImportSurface
+
+    class Password(
+        val inputKey: Any,
+        val busy: Boolean,
+        val count: Int?,
+        val failed: Boolean,
+        val onRead: (PortablePasswordImportMode) -> Unit,
+        val onConfirm: () -> Unit,
+        val onDismiss: () -> Unit,
+        val strings: SharedPasswordImportStrings = SharedPasswordImportStrings()
+    ) : ImportSurface
+
+    class Preferences(
+        val busy: Boolean,
+        val count: Int?,
+        val skipped: Int,
+        val failed: Boolean,
+        val onConfirm: () -> Unit,
+        val onDismiss: () -> Unit,
+        val platformName: String = "desktop",
+        val applyDetail: String? = null,
+        val failureText: String? = null,
+        val strings: PreferencesImportStrings = PreferencesImportStrings()
+    ) : ImportSurface
+    class Thunderbird(
+        val busy: Boolean,
+        val count: Int?,
+        val failed: Boolean,
+        val onConfirm: () -> Unit,
+        val onDismiss: () -> Unit,
+        val retryAllowed: Boolean = false,
+        val title: String? = null,
+        val message: String? = null,
+        val errorText: String? = null,
+        val confirmLabel: String? = null,
+        val dismissLabel: String? = null,
+        val strings: ThunderbirdImportStrings = ThunderbirdImportStrings()
+    ) : ImportSurface {
+        val canImport: Boolean get() = count != null && !busy && (!failed || retryAllowed)
+        fun confirm() {
+            if (busy) return
+            if (canImport) onConfirm() else onDismiss()
+        }
+        val displayMessage: String get() = message ?: when {
+            busy -> strings.reading
+            failed -> strings.failed
+            count != null -> strings.question(count)
+            else -> strings.preparing
+        }
+    }
+
+}
+
+/** Sole selection/argument owner for the import form family. */
+@Composable
+fun ImportSurfaceContent(surface: ImportSurface) {
+    when (surface) {
+        is ImportSurface.Thunderbird -> ConfirmationSurfaceContent(ConfirmationSurface.Message(
+            title = surface.title ?: surface.strings.title,
+            message = surface.displayMessage,
+            busy = surface.busy,
+            error = surface.errorText,
+            confirmLabel = surface.confirmLabel ?: if (surface.canImport) surface.strings.importAction else surface.strings.close,
+            dismissLabel = surface.dismissLabel ?: surface.strings.cancel,
+            onConfirm = surface::confirm,
+            onDismiss = surface.onDismiss
+        ))
+        is ImportSurface.Email -> EmailImportDialog(
+            inputKey = surface.inputKey,
+            busy = surface.busy,
+            count = surface.count,
+            failed = surface.failed,
+            onRead = surface.onRead,
+            onConfirm = surface.onConfirm,
+            onDismiss = surface.onDismiss,
+            strings = surface.strings
+        )
+        is ImportSurface.LinScp -> LinScpImportDialog(
+            inputKey = surface.inputKey,
+            busy = surface.busy,
+            count = surface.count,
+            failed = surface.failed,
+            keySelected = surface.keySelected,
+            onChooseKey = surface.onChooseKey,
+            onClearKey = surface.onClearKey,
+            onRead = surface.onRead,
+            onConfirm = surface.onConfirm,
+            onDismiss = surface.onDismiss,
+            choices = surface.choices,
+            secretLabel = surface.secretLabel,
+            allowKeyFileSelection = surface.allowKeyFileSelection,
+            strings = surface.strings
+        )
+        is ImportSurface.Uri -> UriImportDialog(
+            inputKey = surface.inputKey,
+            message = surface.message,
+            collecting = surface.collecting,
+            onSubmit = surface.onSubmit,
+            onDismiss = surface.onDismiss,
+            imageBusy = surface.imageBusy,
+            imageReady = surface.imageReady,
+            imageFailed = surface.imageFailed,
+            onChooseImage = surface.onChooseImage,
+            onDiscardImage = surface.onDiscardImage,
+            onImportImage = surface.onImportImage,
+            onScanCamera = surface.onScanCamera,
+            cameraInput = surface.cameraInput,
+            strings = surface.strings
+        )
+        is ImportSurface.Password -> SharedPasswordImportDialog(
+            inputKey = surface.inputKey,
+            busy = surface.busy,
+            count = surface.count,
+            failed = surface.failed,
+            onRead = surface.onRead,
+            onConfirm = surface.onConfirm,
+            onDismiss = surface.onDismiss,
+            strings = surface.strings
+        )
+        is ImportSurface.Preferences -> PreferencesImportDialog(
+            busy = surface.busy,
+            count = surface.count,
+            skipped = surface.skipped,
+            failed = surface.failed,
+            onConfirm = surface.onConfirm,
+            onDismiss = surface.onDismiss,
+            platformName = surface.platformName,
+            applyDetail = surface.applyDetail,
+            failureText = surface.failureText,
+            strings = surface.strings
+        )
+    }
+}

@@ -23,7 +23,7 @@ VAULT = ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp
 STRINGS = VAULT / "SharedVaultEntryStrings.kt"
 DIALOG = VAULT / "SharedVaultEntryDialog.kt"
 ADAPTER = ROOT / "ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultEntryDialog.kt"
-IOS_HOST = ROOT / "ui-foundation/src/iosMain/kotlin/com/fairuniversal/offlineotp/ui/vault/PortableVaultViewController.kt"
+IOS_HOST = ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedPortableSurface.kt"
 
 
 def field_names():

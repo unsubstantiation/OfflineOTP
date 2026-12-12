@@ -42,124 +42,43 @@ fun PortableVaultScreen(
         state.includeUntagged,
         state.tags.filter { it.selected }.joinToString("\n") { it.label }
     )
-    SharedVaultScreenRoot(
-        isEmpty = state.cards.isEmpty(),
-        policy = SharedVaultHeaderPolicy.of(
-            hasTools = state.toolGroups.isNotEmpty(),
-            hasTags = state.tags.isNotEmpty(),
-            hasSort = state.sortOptions.isNotEmpty(),
-            hideGlobalTimeout = state.hideGlobalTimeout,
-            hasEntries = state.cards.isNotEmpty(),
-            globalProgress = state.globalProgress
+    val tagChips = state.tags.map { tag -> strings.countText(tag.label, tag.count) to tag.selected } +
+        if (state.untaggedCount > 0 || state.includeUntagged)
+            listOf(strings.countText(strings.untagged, state.untaggedCount) to state.includeUntagged) else emptyList()
+    SharedVaultScreenContent(
+        cards = state.cards, key = { it.stableId }, filterKey = filterKey,
+        canMove = { card, _ -> card.canReorder },
+        onMove = { card, direction -> onCard(card.index, if (direction < 0) PortableCardCommands.MOVE_UP else PortableCardCommands.MOVE_DOWN) },
+        cardContent = { portableCardContent(it, state, cardLayout) },
+        onCardCommand = { card, command -> onCard(card.index, command) },
+        title = strings.appName, countLabel = state.countLabel,
+        lock = VaultScreenAction(strings.lock, strings.lockDescription) { onTool("lock") },
+        fallbackActions = listOf(
+            VaultScreenAction(strings.add, strings.addEntryDescription) { onTool("add") },
+            VaultScreenAction(strings.sort, strings.sortDescription) { onTool("sort") },
+            VaultScreenAction(strings.importAction, strings.backupsDescription) { onTool("backups") },
+            VaultScreenAction(strings.settings) { onTool("settings") }
         ),
-        toast = state.toast,
-        onDismissToast = onDismissToast,
-        topBar = @Composable {
-            SharedVaultTopBar(
-                title = strings.appName,
-                countLabel = state.countLabel,
-                trailingActions = {
-                    if (state.toolGroups.isEmpty()) {
-                        ForestTextAction(strings.add, onClick = { onTool("add") }, contentDescription = strings.addEntryDescription)
-                        ForestTextAction(strings.sort, onClick = { onTool("sort") }, contentDescription = strings.sortDescription)
-                        ForestTextAction(strings.importAction, onClick = { onTool("backups") }, contentDescription = strings.backupsDescription)
-                        ForestTextAction(strings.settings, onClick = { onTool("settings") }, contentDescription = strings.settings)
-                    }
-                    ForestTextAction(strings.lock, onClick = { onTool("lock") }, contentDescription = strings.lockDescription)
-                }
-            )
-        },
-        progress = {
-            SharedVaultGlobalProgressBar(
-                progress = state.globalProgress,
-                expiring = state.highlightExpiringTokens && state.globalExpiring
-            )
-        },
-        tools = {
-            SharedVaultToolsBar(
-                addLabel = strings.addEntryLabel,
-                onAdd = { onTool("add") },
-                toolsLabel = strings.tools,
-                closeLabel = strings.close,
-                groups = state.toolGroups,
-                onSelectTool = onTool,
-                addContentDescription = strings.addEntryDescription,
-                toolsContentDescription = strings.toolsDescription
-            )
-        },
-        search = @Composable {
-            SharedVaultSearchField(
-                value = state.query,
-                hint = strings.searchHint,
-                onValueChange = onQuery,
-                focusOnStart = state.focusSearchOnStart
-            )
-        },
-        categories = @Composable {
-            SharedVaultCategoryBar(
-                tabs = state.tabs.map { tab -> strings.countText(tab.label, tab.count) to tab.selected },
-                onSelect = onTab,
-                horizontalPaddingDp = 0
-            )
-        },
-        tags = {
-            SharedVaultTagBar(
-                // The untagged chip is the page's: the state carries how many rows it would match,
-                // and the selection. A host that has no untagged rows and no untagged filter shows none.
-                chips = state.tags.map { tag -> strings.countText(tag.label, tag.count) to tag.selected } +
-                    if (state.untaggedCount > 0 || state.includeUntagged) {
-                        listOf(strings.countText(strings.untagged, state.untaggedCount) to state.includeUntagged)
-                    } else {
-                        emptyList()
-                    },
-                onToggleChip = { index ->
-                    val tag = state.tags.getOrNull(index)
-                    // The untagged chip answers with the key, never with the word it draws.
-                    onTag(tag?.label ?: PortableVaultWording.UNTAGGED_KEY)
-                },
-                horizontalPaddingDp = 0,
-                leadingContent = {
-                    ForestTextAction(
-                        text = strings.tagRuleTitle(state.tagFunctionality),
-                        onClick = { onTool("tagRule") },
-                        color = ForestPalette.textSecondary,
-                        contentDescription = strings.tagRuleDescription
-                    )
-                },
-                trailingContent = if (state.hasActiveFilter) {
-                    {
-                        ForestTextAction(strings.clear, onClick = onClearTags, color = ForestPalette.warning,
-                            contentDescription = strings.clearDescription)
-                    }
-                } else null
-            )
-        },
-        sort = {
-            SharedVaultSortBar(
-                label = strings.sort,
-                options = state.sortOptions.map { option -> option.label to option.selected },
-                onSelect = { index -> onTool("sortIndex:$index") }
-            )
-        },
-        empty = {
-            SharedVaultEmptyState(
-                title = state.emptyTitle,
-                description = state.emptyMessage,
-                actionLabel = if (!state.hasActiveFilter) state.emptyActionLabel else null,
-                actionDescription = strings.addEntryDescription,
-                onAction = if (!state.hasActiveFilter) {
-                    { onTool("add") }
-                } else null
-            )
-        },
-        list = {
-            SharedVaultList(cards = state.cards, key = { it.stableId }, filterKey = filterKey,
-                canMove = { card, _ -> card.canReorder },
-                onMove = { card, direction -> onCard(card.index, if (direction < 0) PortableCardCommands.MOVE_UP else PortableCardCommands.MOVE_DOWN) }
-            ) { card ->
-                SharedVaultRenderedCard(portableCardContent(card, state, cardLayout), artwork) { command -> onCard(card.index, command) }
-            }
-        }
+        hasEntries = state.hasEntriesInAnyTab,
+        globalProgress = state.globalProgress,
+        globalExpiring = state.highlightExpiringTokens && state.globalExpiring,
+        hideGlobalTimeout = state.hideGlobalTimeout,
+        toolGroups = state.toolGroups,
+        add = VaultScreenAction(strings.addEntryLabel, strings.addEntryDescription) { onTool("add") },
+        toolsLabel = strings.tools, closeToolsLabel = strings.close, onTool = onTool, toolsDescription = strings.toolsDescription,
+        query = state.query, searchHint = strings.searchHint,
+        focusSearchOnStart = state.focusSearchOnStart, onQuery = onQuery,
+        tabs = state.tabs.map { strings.countText(it.label, it.count) to it.selected }, onTab = onTab,
+        tags = tagChips,
+        onTag = { index -> onTag(state.tags.getOrNull(index)?.label ?: PortableVaultWording.UNTAGGED_KEY) },
+        tagRule = VaultScreenAction(strings.tagRuleTitle(state.tagFunctionality), strings.tagRuleDescription) { onTool("tagRule") },
+        clearFilters = if (state.hasActiveFilter) VaultScreenAction(strings.clear, strings.clearDescription, onClearTags) else null,
+        sortLabel = strings.sort, sortOptions = state.sortOptions.map { it.label to it.selected },
+        onSort = { index -> onTool("sortIndex:$index") },
+        emptyTitle = state.emptyTitle, emptyMessage = state.emptyMessage,
+        emptyAction = if (!state.hasActiveFilter)
+            VaultScreenAction(state.emptyActionLabel, strings.addEntryDescription) { onTool("add") } else null,
+        toast = state.toast, onDismissToast = onDismissToast, artwork = artwork
     )
 }
 
@@ -183,7 +102,8 @@ fun PortableSurfaceDialog(
         onConfirm = { onAction(PortableCardCommands.CONFIRM) },
         confirmEnabled = !state.busy,
         dismissLabel = state.dismissLabel,
-        // A busy surface keeps its cancel action, as it did before the frame.
+        // Whole-surface busy blocks dismissal. Cancellable hardware work instead disables
+        // individual rows, leaving state.busy false and the close/cancel action available.
         dismissEnabled = !state.busy,
         content = {
             SharedSurfaceBody(

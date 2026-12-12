@@ -146,7 +146,9 @@ class SharedEmailAccountDialogTest(unittest.TestCase):
                       ACTIVITY)
 
     def test_the_adapter_picker_label_is_not_english(self):
-        self.assertIn("unchangedLabel = strings.automatic", ADAPTER.read_text(encoding="utf-8"))
+        self.assertIn("pickerStrings = pickerStrings", ADAPTER.read_text(encoding="utf-8"))
+        owner = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/EntryEditorSurface.kt").read_text()
+        self.assertIn("else if (this is Email) strings.automatic", owner)
         self.assertNotIn('unchangedLabel = "Automatic from issuer"', ADAPTER.read_text(encoding="utf-8"))
 
 

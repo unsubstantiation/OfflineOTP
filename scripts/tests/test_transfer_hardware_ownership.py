@@ -1,0 +1,71 @@
+"""Transfer/hardware leaf assembly is common; effects retain native authority."""
+from pathlib import Path
+import re
+import unittest
+
+ROOT = Path(__file__).resolve().parents[2]
+COMMON = ROOT / 'ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui'
+FAMILIES = {
+    'TransferSurface': {'BackupExport': 'EncryptedExportDialog', 'Restore': 'EncryptedRestoreDialog',
+                        'Archive': 'ArchiveExportDialog', 'Password': 'PasswordExportDialog',
+                        'Preferences': 'PreferencesExportDialog', 'LinScp': 'LinScpExportDialog', 'NewVault': 'NewVaultRestoreDialog'},
+    'HardwareSurface': {'Enrollment': 'HardwareEnrollmentDialog', 'Unlock': 'HardwareUnlockDialog',
+                        'Copy': 'HardwareCopyDialog', 'Oath': 'HardwareOathDialog', 'Transport': 'HardwareTransportDialog'},
+}
+
+
+class TransferHardwareOwnershipTest(unittest.TestCase):
+    def test_hosts_construct_requests_not_leaf_forms(self):
+        native = '\n'.join(p.read_text() for directory in ('ui/src', 'desktop-compose/src', 'ui-foundation/src/iosMain')
+                           for p in (ROOT / directory).rglob('*.kt') if 'Test' not in p.parts)
+        portable = (COMMON / 'vault/SharedPortableSurface.kt').read_text()
+        for family, cases in FAMILIES.items():
+            owner = (COMMON / ('vault/' + family + '.kt')).read_text()
+            for kind, leaf in cases.items():
+                self.assertIn(family + '.' + kind + '(', native)
+                self.assertEqual(1, owner.count(leaf + '('))
+                self.assertNotIn(leaf + '(', native)
+                if family == 'TransferSurface' and kind != 'NewVault':
+                    self.assertIn(family + 'Content(' + family + '.' + kind + '(', portable)
+
+    def test_leaf_forms_have_no_alternate_common_selector(self):
+        leaves = {leaf for cases in FAMILIES.values() for leaf in cases.values()}
+        allowed = {family + '.kt' for family in FAMILIES} | {leaf + '.kt' for leaf in leaves}
+        for p in COMMON.rglob('*.kt'):
+            if p.name not in allowed:
+                for leaf in leaves:
+                    self.assertNotIn(leaf + '(', p.read_text(), str(p))
+
+    def test_request_values_and_effects_are_forwarded_without_native_state(self):
+        for family in FAMILIES:
+            owner = (COMMON / ('vault/' + family + '.kt')).read_text()
+            fields = set(re.findall(r'val (\w+):', owner))
+            for field in fields - {'phase', 'progress', 'onRemove'}:
+                if family == 'HardwareSurface' and field in {'onCopyCode', 'onDelete', 'onRename'}:
+                    method = {'onCopyCode': 'copy', 'onDelete': 'delete', 'onRename': 'rename'}[field]
+                    self.assertIn(field + ' = if (surface.' + field + ' != null) surface::' + method + ' else null', owner)
+                else:
+                    self.assertIn(field + ' = surface.' + field, owner)
+            if family == 'HardwareSurface':
+                self.assertIn('surface.phase == HardwareCopyPhase.SELECT', owner)
+                self.assertIn('surface.phase == HardwareEnrollmentPhase.WORKING', owner)
+                self.assertIn('onRemove() else onDismiss()', owner)
+                self.assertIn('progress.copyUncertain', owner)
+            for forbidden in ('data class ', 'remember(', 'rememberSaveable', 'import android.',
+                              'import java.', 'import com.fairuniversal.offlineotp.Utilities.',
+                              'val password:', 'val pin:', 'ByteArray'):
+                self.assertNotIn(forbidden, owner)
+
+    def test_hardware_safety_defaults_and_optional_effects_remain_explicit(self):
+        owner = (COMMON / 'vault/HardwareSurface.kt').read_text()
+        for declaration in ('val onCancel: () -> Unit = onDismiss',
+                            'val initialRequireTouch: Boolean = DEFAULT_HARDWARE_COPY_REQUIRE_TOUCH',
+                            'val hideSecondaryWarning: Boolean = false',
+                            'val onSubmitWithTouch: ((CharArray, Boolean) -> Unit)? = null',
+                            'val onDelete: ((CharArray, Int) -> Unit)? = null',
+                            'val onCopyCode: ((Int) -> Unit)? = null'):
+            self.assertIn(declaration, owner)
+        transfer = (COMMON / 'vault/TransferSurface.kt').read_text()
+        self.assertIn('val allowBackupPassword: Boolean = false', transfer)
+        self.assertIn('val onSnapshot: (() -> Unit)? = null', transfer)
+        self.assertIn('val onDecodeSelected: ((String, String) -> Unit)? = null', transfer)

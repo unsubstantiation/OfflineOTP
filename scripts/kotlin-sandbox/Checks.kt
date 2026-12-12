@@ -4,6 +4,9 @@ import com.fairuniversal.offlineotp.ui.theme.ForestShape
 import com.fairuniversal.offlineotp.ui.theme.ForestTypeScale
 import com.fairuniversal.offlineotp.ui.theme.ForestType
 import com.fairuniversal.offlineotp.ui.vault.asSurfaceRow
+import com.fairuniversal.offlineotp.ui.vault.toPortable
+import com.fairuniversal.offlineotp.ui.vault.toModel
+import com.fairuniversal.offlineotp.ui.vault.toEntryInput
 import com.fairuniversal.offlineotp.ui.theme.forestColorScheme
 import com.fairuniversal.offlineotp.ui.theme.forestShapes
 import com.fairuniversal.offlineotp.ui.theme.forestTypography
@@ -53,7 +56,6 @@ import com.fairuniversal.offlineotp.Database.EntryJsonError
 import com.fairuniversal.offlineotp.Database.EntryJsonResult
 import com.fairuniversal.offlineotp.Database.ValidatedEntry
 import com.fairuniversal.offlineotp.Utilities.EntryThumbnail
-import com.fairuniversal.offlineotp.Utilities.LetterBitmap
 import com.fairuniversal.offlineotp.Utilities.BoundedInputReader
 import com.fairuniversal.offlineotp.Utilities.AutomaticBackupPruner
 import com.fairuniversal.offlineotp.Utilities.BackupHelper
@@ -75,7 +77,6 @@ import com.fairuniversal.offlineotp.Utilities.VaultReadResult
 import com.fairuniversal.offlineotp.Utilities.VaultCommitDecision
 import com.fairuniversal.offlineotp.Utilities.VaultCommitState
 import com.fairuniversal.offlineotp.Utilities.VaultWriteResult
-import com.fairuniversal.offlineotp.Utilities.ConfirmedPasswordTransformationHelper
 import com.fairuniversal.offlineotp.Utilities.DimensionConverter
 import com.fairuniversal.offlineotp.Utilities.SecretKeyWrapper
 import com.fairuniversal.offlineotp.Utilities.BoundedOutput
@@ -111,8 +112,6 @@ import com.fairuniversal.offlineotp.Utilities.TokenCalculator
 import com.fairuniversal.offlineotp.Utilities.Tools
 import com.fairuniversal.offlineotp.Utilities.UIHelper
 import com.fairuniversal.offlineotp.View.TagsAdapter
-import com.fairuniversal.offlineotp.View.ThumbnailSelectionAdapter
-import com.fairuniversal.offlineotp.View.AutoFillable.AutoFillableTextInputEditText
 import com.fairuniversal.offlineotp.Activities.BaseActivity
 import com.fairuniversal.offlineotp.Activities.PanicResponderActivity
 import com.fairuniversal.offlineotp.Activities.SecureCaptureActivity
@@ -193,7 +192,7 @@ import androidx.work.WorkerParameters
 import com.google.android.material.tabs.TabLayout
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
-import com.journeyapps.barcodescanner.DecoratedBarcodeView
+import com.journeyapps.barcodescanner.BarcodeView
 import com.mikepenz.aboutlibraries.LibsFragment
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.ChecksumException
@@ -1110,7 +1109,19 @@ private class ScannerActivity : SecureCaptureActivity() {
 
     override val resources: Resources get() = ScannerResources(config)
 
-    fun initialize(): DecoratedBarcodeView = initializeContent()
+    var cameraPermission = android.content.pm.PackageManager.PERMISSION_DENIED
+    override fun checkSelfPermission(permission: String): Int = cameraPermission
+    fun initialize() { onCreate(null) }
+    fun grantCamera() {
+        cameraPermission = android.content.pm.PackageManager.PERMISSION_GRANTED
+        onRequestPermissionsResult(6420, arrayOf(android.Manifest.permission.CAMERA), intArrayOf(cameraPermission))
+    }
+    fun denyCamera() {
+        onRequestPermissionsResult(6420, arrayOf(android.Manifest.permission.CAMERA),
+            intArrayOf(android.content.pm.PackageManager.PERMISSION_DENIED))
+    }
+    fun destroyScanner() { onDestroy() }
+
 }
 
 /** Scanner resources keep a separate configuration; the sandbox records localized wrapping on Context. */
@@ -1829,8 +1840,7 @@ fun main() {
         val thumbnail = EntryThumbnail::class.java
         expect(!Modifier.isFinal(thumbnail.modifiers), { "EntryThumbnail was extendable" })
         thumbnail.getConstructor()
-        val graphic = thumbnail.getMethod("getThumbnailGraphic", Context::class.java, String::class.java,
-                String::class.java, Int::class.javaPrimitiveType!!, EntryThumbnail.EntryThumbnails::class.java)
+        val graphic = thumbnail.getMethod("loadBundledMark", Context::class.java, Int::class.javaPrimitiveType!!, EntryThumbnail.EntryThumbnails::class.java)
         expect(Modifier.isStatic(graphic.modifiers) && graphic.returnType == android.graphics.Bitmap::class.java,
                 { "static graphic API" })
         val enum = EntryThumbnail.EntryThumbnails::class.java
@@ -1840,10 +1850,7 @@ fun main() {
         }
         expect(enum.getMethod("getResource").returnType == Int::class.javaPrimitiveType, { "resource getter" })
         expect(enum.getMethod("getAssetType").returnType == EntryThumbnail.AssetType::class.java, { "asset getter" })
-        LetterBitmap::class.java.getConstructor(Context::class.java)
-        val tile = LetterBitmap::class.java.getMethod("getLetterTile", String::class.java, String::class.java,
-                Int::class.javaPrimitiveType!!, Int::class.javaPrimitiveType!!)
-        expect(tile.returnType == android.graphics.Bitmap::class.java, { "tile API" })
+
     }
 
     check("tag lists preserve sorted names, borrowed state and copied snapshots") {
@@ -1882,41 +1889,49 @@ fun main() {
         expectThrows(NullPointerException::class.java) { adapter.allTagsActive() }
     }
 
-    check("autofill delegates before callbacks and ignores non-text values and cleared listeners") {
-        val field = AutoFillableTextInputEditText(Context())
-        val text = android.view.autofill.AutofillValue.forText("preview")
-        var calls = 0
-        field.setAutoFillTextListener {
-            expect(field.autofilledValue === text, { "super.autofill must run first" })
-            expect(it.toString() == "preview", { "callback text" })
-            calls++
-        }
-        field.autofill(text)
-        field.autofill(android.view.autofill.AutofillValue.forToggle(true))
-        field.autofill(null) // Only the fake superclass tolerates null; not a platform null guarantee.
-        expect(calls == 1, { "only text should trigger callbacks" })
-        field.setAutoFillTextListener(null)
-        field.autofill(text)
-        expect(calls == 1 && field.autofilledValue === text, { "listener clearing must not disable platform autofill" })
+    check("common authentication autofill preserves provenance, policy, gating and clearing") {
+        val submitted = mutableListOf<String>()
+        fun host(blocked: Boolean = false) = com.fairuniversal.offlineotp.ui.host.AuthenticationComposeView(
+            Context(), "Auth", "Message", "Unlock", "Busy", "Hardware", "Biometric",
+            "Password", "Show", "Hide", false, blocked, { submitted.add(it) }, {})
+        fun state(view: com.fairuniversal.offlineotp.ui.host.AuthenticationComposeView) =
+            view.javaClass.getDeclaredField("credential").apply { isAccessible = true }.get(view) as com.fairuniversal.offlineotp.ui.unlock.CredentialInputState
+        val view = host()
+        expect(!view.receiveAutofill("background"), { "background autofill accepted" })
+        view.render(false, false, false, true, true)
+        state(view).change("typed")
+        expect(submitted.isEmpty(), { "ordinary typing triggered autofill unlock" })
+        expect(view.receiveAutofill("filled"), { "foreground autofill refused" })
+        expect(submitted == listOf("filled") && state(view).value.isEmpty(), { "autofill handoff or clearing failed" })
+        expect(!view.receiveAutofill("duplicate"), { "second autofill dispatch while busy accepted" })
+        view.render(false, false, false, true, false)
+        expect(view.receiveAutofill("manual") && state(view).value == "manual" && submitted.size == 1,
+            { "autofill ignored manual-submit preference" })
+        view.selectAction("unlock")
+        expect(submitted == listOf("filled", "manual"), { "manual submit lost autofilled value" })
+        view.render(false, true, true, true, true)
+        state(view).change("shortcut-secret")
+        view.selectAction("hardware")
+        expect(state(view).value.isEmpty(), { "shortcut retained typed password" })
+        view.render(false, false, false, false, true)
+        expect(!view.receiveAutofill("late"), { "stopped host accepted autofill" })
+        view.close()
+        view.render(false, false, false, true, true)
+        expect(!view.receiveAutofill("closed") && state(view).closed, { "closed host revived" })
+        val blocked = host(true)
+        blocked.render(false, false, false, true, true)
+        expect(!blocked.receiveAutofill("blocked") && state(blocked).value.isEmpty(), { "blocked autofill accepted" })
+        val oversized = host()
+        oversized.render(false, false, false, true, true)
+        expect(!oversized.receiveAutofill("x".repeat(InputPolicy.MAX_TEXT_CHARS + 1)), { "oversized autofill accepted" })
     }
 
-    check("autofill and thumbnail picker keep the Java-visible API shapes") {
-        val picker = ThumbnailSelectionAdapter::class.java
-        expect(!Modifier.isFinal(picker.modifiers), { "picker was extendable" })
-        picker.getConstructor(Context::class.java, String::class.java, String::class.java)
-        picker.getMethod("filter", String::class.java)
-        expect(picker.getMethod("getItem", Int::class.javaPrimitiveType!!).returnType == Any::class.java,
-                { "getItem Object return type" })
-        expect(picker.getMethod("getItemId", Int::class.javaPrimitiveType!!).returnType == LONG_TYPE, { "item id" })
-        val field = AutoFillableTextInputEditText::class.java
-        expect(!Modifier.isFinal(field.modifiers), { "autofill widget was extendable" })
-        field.getConstructor(Context::class.java)
-        field.getConstructor(Context::class.java, android.util.AttributeSet::class.java)
-        field.getConstructor(Context::class.java, android.util.AttributeSet::class.java, Int::class.javaPrimitiveType!!)
-        field.getMethod("setAutoFillTextListener", AutoFillableTextInputEditText.AutoFillTextListener::class.java)
-        val listener = AutoFillableTextInputEditText.AutoFillTextListener::class.java
-        expect(listener.isInterface && listener.declaredMethods.size == 1, { "Java SAM listener" })
-        listener.getMethod("onTextAutoFilled", CharSequence::class.java)
+    check("shared thumbnail picker preserves catalog order and supports reset search") {
+        val names = listOf("GitHub", "Instagram", "Default")
+        expect(com.fairuniversal.offlineotp.ui.vault.filterThumbnailNames(names, " ") == names,
+            { "blank query changed catalog order" })
+        expect(com.fairuniversal.offlineotp.ui.vault.filterThumbnailNames(names, "  git  ") == listOf("GitHub"),
+            { "trimmed picker search lost the matching mark" })
     }
 
     check("shared numeric preference accepts bounds and rejects invalid input") {
@@ -2738,7 +2753,7 @@ fun main() {
     check("the QR and notification helpers keep their static Java surface") {
         val qr = ScanQRCodeFromFile::class.java
         expectPublicFieldValue(qr, "INSTANCE", ScanQRCodeFromFile, qr, true)
-        expect(publicMethods(qr) == listOf("String scanQRImageReporting(Context,Uri,Function1)", "static String scanQRImage(Context,Uri)"), { "QR surface ${publicMethods(qr)}" })
+        expect(publicMethods(qr) == listOf("String scanQRImageReporting(Context,Uri,Function1)"), { "QR surface ${publicMethods(qr)}" })
         // The hint maps are built once: QR only, and the retry map is a copy that adds TRY_HARDER.
         fun hints(name: String): Map<*, *> = field(qr, name)!!.let {
             it.isAccessible = true
@@ -3195,31 +3210,20 @@ fun main() {
                 { "a missing view must stay a no-op" })
     }
 
-    check("password visibility toggles keep both fields and the cursor in sync") {
-        val layout = TextInputLayout()
-        val password = FakePasswordInput()
-        val confirm = FakePasswordInput()
-
-        ConfirmedPasswordTransformationHelper.setup(layout, password, confirm)
-        expect(password.transformationMethod is PasswordTransformationMethod &&
-                confirm.transformationMethod is PasswordTransformationMethod,
-                { "setup must start with both fields masked" })
-        expect(layout.endIconClickListener != null, { "no end-icon listener was installed" })
-
-        val listener = layout.endIconClickListener!!
-        listener.onClick(layout)
-        expect(password.transformationMethod == null && confirm.transformationMethod == null,
-                { "first toggle must unmask both fields" })
-        expect(password.selections == listOf(7) && confirm.selections == listOf(7),
-                { "cursor position was not restored" })
-        expect(layout.refreshCount == 1, { "layout was not refreshed" })
-
-        listener.onClick(layout)
-        expect(password.transformationMethod is PasswordTransformationMethod &&
-                confirm.transformationMethod is PasswordTransformationMethod,
-                { "second toggle must re-mask both fields" })
-        expect(password.selections == listOf(7, 7), { "cursor position was not kept on re-mask" })
-        expect(layout.refreshCount == 2, { "second toggle did not refresh the layout" })
+    check("common credential pair visibility, matching, clear and replay protection") {
+        val state = com.fairuniversal.offlineotp.ui.unlock.CredentialPairState { value, _ -> value.length >= 8 }
+        expect(!state.valid, { "empty auth credential accepted" })
+        state.changePassword("password"); state.changeConfirmation("different")
+        expect(state.take() == null, { "mismatch accepted" })
+        state.changeConfirmation("password")
+        state.toggleVisibility()
+        expect(state.revealed && state.valid, { "common visibility/validity failed" })
+        expect(state.take() == "password", { "matching secret not handed off" })
+        expect(state.password.isEmpty() && state.confirmation.isEmpty() && !state.revealed,
+            { "handoff retained field state" })
+        state.changePassword("late"); state.changeConfirmation("late"); state.toggleVisibility()
+        expect(state.take() == null && state.password.isEmpty() && !state.revealed,
+            { "closed credential state accepted late input or replay" })
     }
 
     check("backup task results keep their factories, defaults and redaction") {
@@ -4721,6 +4725,60 @@ fun main() {
         }
     }
 
+    check("raw camera capture requests permission, returns one QR and rejects stale callbacks") {
+        PreferenceManager.reset()
+        val activity = ScannerActivity()
+        withPoisonedTransaction { activity.initialize() }
+        (PreferenceManager.getDefaultSharedPreferences(activity) as FakeSharedPreferences)
+            .edit().putString(settingsKey(R.string.settings_key_lang), "en").commit()
+        val preview = BarcodeView.latest!!
+        expect(preview.factory?.formats == listOf(com.google.zxing.BarcodeFormat.QR_CODE), { "decoder widened beyond QR" })
+        activity.onResume()
+        expect(activity.requested.last().first == listOf(android.Manifest.permission.CAMERA), { "no OS camera permission request" })
+        expect(preview.resumes == 0, { "camera opened before consent" })
+        activity.grantCamera()
+        expect(preview.resumes == 1, { "camera did not start after consent" })
+        val oldCallback = preview.callback!!
+        activity.onPause()
+        oldCallback.barcodeResult(com.journeyapps.barcodescanner.BarcodeResult("old-secret"))
+        expect(activity.resultCode == android.app.Activity.RESULT_CANCELED && activity.finishes == 0, { "background result escaped" })
+        activity.onResume()
+        oldCallback.barcodeResult(com.journeyapps.barcodescanner.BarcodeResult("stale-secret"))
+        expect(activity.resultCode == android.app.Activity.RESULT_CANCELED, { "old callback accepted after resume" })
+        val callback = preview.callback!!
+        callback.barcodeResult(com.journeyapps.barcodescanner.BarcodeResult("otpauth://totp/test?secret=ABC"))
+        expect(activity.resultCode == android.app.Activity.RESULT_OK, { "fresh result not returned" })
+        expect(activity.resultData?.getStringExtra("SCAN_RESULT") == "otpauth://totp/test?secret=ABC", { "IntentIntegrator payload contract changed" })
+        expect(activity.resultData?.getStringExtra("SCAN_RESULT_FORMAT") == "QR_CODE", { "format contract changed" })
+        callback.barcodeResult(com.journeyapps.barcodescanner.BarcodeResult("duplicate"))
+        expect(activity.finishes == 1, { "duplicate callback finished twice" })
+        activity.destroyScanner()
+        expect(preview.callback == null && preview.pauses >= 2, { "camera not disposed" })
+    }
+
+    check("raw camera denial and camera errors remain cancelled and never publish decoded data") {
+        for (deny in listOf(true, false)) {
+            PreferenceManager.reset()
+            val activity = ScannerActivity()
+            withPoisonedTransaction { activity.initialize() }
+            (PreferenceManager.getDefaultSharedPreferences(activity) as FakeSharedPreferences)
+            .edit().putString(settingsKey(R.string.settings_key_lang), "en").commit()
+            val preview = BarcodeView.latest!!
+            activity.onResume()
+            if (deny) activity.denyCamera() else activity.grantCamera()
+            val callback = preview.callback
+            if (!deny) preview.listener!!.cameraError(IllegalStateException("device path must not reach UI"))
+            callback?.barcodeResult(com.journeyapps.barcodescanner.BarcodeResult("late-secret"))
+            activity.onResume()
+            expect(preview.callback == null && activity.resultCode == android.app.Activity.RESULT_CANCELED,
+                { "failed capture resumed or published data" })
+            val host = activity.contentView as com.fairuniversal.offlineotp.ui.host.ScannerComposeView
+            // Rendering is stubbed, but failure state and safe-message ownership are exercised.
+            host.Content()
+            activity.destroyScanner()
+        }
+    }
+
     check("the app switcher preview is shown by default and blanked only on request") {
         val fixture = SettingsFixture()
         val secure = WindowManager.LayoutParams.FLAG_SECURE
@@ -5817,17 +5875,12 @@ fun main() {
         val previous = Locale.getDefault()
         try {
             Locale.setDefault(Locale.forLanguageTag("tr-TR"))
-            val context = SettingsFixture().context
-            // Turkish lowercases "Instagram" to "ınstagram", so the filter must not case-fold
-            // with the default locale.
-            val adapter = withPoisonedTransaction { ThumbnailSelectionAdapter(context, "", "label") }
-            adapter.filter("instagram")
-            val shown = (0 until adapter.getCount()).map { adapter.getItem(it) }
-            expect(shown.contains(EntryThumbnail.EntryThumbnails.Instagram),
-                    { "the Turkish default locale broke the thumbnail search: $shown" })
-
-            adapter.filter("zzz")
-            expect(adapter.getCount() == 0, { "a non-matching filter kept ${adapter.getCount()} thumbnails" })
+            val names = listOf("Instagram", "GitHub", "Default")
+            val shown = com.fairuniversal.offlineotp.ui.vault.filterThumbnailNames(names, "instagram")
+            expect(shown == listOf("Instagram"),
+                { "the Turkish default locale broke shared thumbnail search: $shown" })
+            expect(com.fairuniversal.offlineotp.ui.vault.filterThumbnailNames(names, "zzz").isEmpty(),
+                { "a non-matching filter retained thumbnails" })
         } finally {
             Locale.setDefault(previous)
         }
@@ -5887,28 +5940,20 @@ fun main() {
         }
     }
 
-    check("letter tiles map every string hash, including Integer.MIN_VALUE, into the palette") {
-        val context = Context()
-        // "polygenelubricants" hashes to Integer.MIN_VALUE and "a" to 97; the harness palette has a
-        // single colour, so an index taken from a hard-coded count would leave its bounds.
-        for (key in listOf("polygenelubricants", "a", "zeta")) {
-            val tile = LetterBitmap(context).getLetterTile(key, key, 48, 48)
-            expect(!tile.isRecycled(), { "no usable tile for $key" })
-        }
-        val graphic = EntryThumbnail.getThumbnailGraphic(context, "", "label", 48,
-                EntryThumbnail.EntryThumbnails.Default)
-        expect(graphic != null, { "the default thumbnail produced no bitmap" })
-
-        // Supplementary Unicode code points (2 UTF-16 code units) must be measured and drawn
-        // intact rather than truncating to an unpaired high surrogate.
-        val supplementaryCjk = "\uD840\uDC00Account"
-        val cjkTile = LetterBitmap(context).getLetterTile(supplementaryCjk, "cjk", 48, 48)
-        expect(cjkTile.lastDrawnText == "\uD840\uDC00",
-                { "supplementary CJK letter was truncated: ${cjkTile.lastDrawnText}" })
-        // Deseret small letter long I (U+10428) uppercases to U+10400 across surrogate pairs.
-        val deseretTile = LetterBitmap(context).getLetterTile("\uD801\uDC28", "deseret", 48, 48)
-        expect(deseretTile.lastDrawnText == "\uD801\uDC00",
-                { "supplementary uppercase mapping failed: ${deseretTile.lastDrawnText}" })
+    check("common letter tiles preserve supplementary scalars and bound every palette hash") {
+        fun initial(text: String) = com.fairuniversal.offlineotp.ui.vault.vaultLetterInitial(text)
+        expect(initial("\uD840\uDC00Account") == "\uD840\uDC00", { "supplementary CJK glyph was split" })
+        expect(initial("\uD801\uDC28Account") == "\uD801\uDC00", { "supplementary uppercase mapping failed" })
+        expect(initial("  account") == "A" && initial("9 codes") == "9", { "basic glyph mapping changed" })
+        for (text in listOf("", "  ", "\uD800", "\uDC00"))
+            expect(initial(text) == "?", { "empty or invalid scalar became a broken glyph" })
+        val palette = com.fairuniversal.offlineotp.ui.theme.ForestPalette
+        expect(palette.letterTileTint("polygenelubricants") == palette.letterTileTint(""),
+            { "Integer.MIN_VALUE hash escaped palette bounds" })
+        expect(palette.letterTileTint("a") == androidx.compose.ui.graphics.Color(0xFF00695C),
+            { "stable UTF-16 palette mapping changed" })
+        expect(EntryThumbnail.loadBundledMark(Context(), 48, EntryThumbnail.EntryThumbnails.Default) == null,
+            { "native default mark bypassed the common fallback" })
     }
 
     check("editor action helper returns false instead of throwing when IME supplies no KeyEvent") {
@@ -6775,6 +6820,9 @@ fun main() {
     }
 
     check("every Material element reads the one palette, type scale and corner scale") {
+        // Type styles require the same Inter registration as production. Here resource Font and
+        // the composition calls are stubs: this checks initialization order, not font rendering.
+        com.fairuniversal.offlineotp.ui.theme.ForestTheme { }
         // Type: Material's roles are the app's own styles. A dialog title, a confirm button, a text
         // field's label and a checkbox all resolve through these, so a mismatch shows up as three
         // sizes on one screen.
@@ -8888,53 +8936,34 @@ fun main() {
             separateSource.confirmSelection(1)
             confirmRemoval()
             expect(!LoginBackupPolicy.usesLoginPassword(activity), { "stale deletion confirmation changed newer source selection" })
-            val previousInflater = android.view.LayoutInflater.layoutProvider
-            var newPassword = com.google.android.material.textfield.TextInputEditText()
-            var newConfirmation = android.widget.EditText()
-            android.view.LayoutInflater.layoutProvider = { res, _, _ ->
-                expect(res == R.layout.component_password, { "unexpected credential input layout" })
-                val layout = com.google.android.material.textfield.TextInputLayout()
-                newPassword = com.google.android.material.textfield.TextInputEditText()
-                newConfirmation = android.widget.EditText()
-                val controls = mapOf<Int, View>(R.id.passwordLayout to layout, R.id.passwordEdit to newPassword,
-                    R.id.passwordConfirm to newConfirmation, R.id.btnSave to android.widget.Button(), R.id.btnCancel to android.widget.Button())
-                object : android.widget.LinearLayout(activity) {
-                    @Suppress("UNCHECKED_CAST")
-                    override fun <T : View> findViewById(id: Int): T? = controls[id] as? T
-                }
-            }
-            try {
-                overview.selectTool("separateBackupPassword")
-                val editBackupPassword = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.ConfirmedSecretPreferenceComposeView
-                expect(newPassword.text.toString().isEmpty() && newConfirmation.text.toString().isEmpty() && !newPassword.isSaveEnabled,
-                    { "separate credential form preloaded or saved password state" })
-                expect(editBackupPassword.javaClass.getDeclaredMethod("getNativeInput").apply { isAccessible = true }
-                    .invoke(editBackupPassword) != null, { "device test cannot inspect active protected inputs" })
-                val expectedType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
-                expect(newPassword.inputType == expectedType && newConfirmation.inputType == expectedType,
-                    { "Compose credential adapter lost password keyboard types" })
-                expect(newPassword.transformationMethod is PasswordTransformationMethod &&
-                    newConfirmation.transformationMethod is PasswordTransformationMethod && !newConfirmation.isSaveEnabled,
-                    { "Compose credential adapter lost masking or retained view state" })
-                newPassword.setText("one"); newConfirmation.setText("two")
-                editBackupPassword.updateValidity(false) // Widget stubs do not dispatch text-change events.
-                editBackupPassword.confirm()
-                expect(field("settingsConfirmationPrompt").get(activity) === editBackupPassword, { "mismatching credentials were submitted" })
-                newPassword.setText(""); newConfirmation.setText("")
-                editBackupPassword.updateValidity(true)
-                editBackupPassword.confirm()
-                expect(fixture.store.getString(activity.getString(R.string.settings_key_backup_password_enc), "missing") == "",
-                    { "blank confirmed credential did not clear without KeyStore" })
-                expect(!LoginBackupPolicy.usesLoginPassword(activity), { "separate password editor changed source selection" })
-                overview.selectTool("separateBackupPassword")
-                val canceledBackupPassword = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.ConfirmedSecretPreferenceComposeView
-                newPassword.setText("typed-secret"); newConfirmation.setText("typed-secret")
-                canceledBackupPassword.dismiss()
-                canceledBackupPassword.confirm()
-                expect(newPassword.text.toString().isEmpty() && newConfirmation.text.toString().isEmpty(), { "dismissed credential input retained secrets" })
-                expect(!fixture.settings.applySeparateBackupPassword(activity, "x".repeat(InputPolicy.MAX_TEXT_CHARS + 1)),
-                    { "oversized separate password reached KeyStore wrapping" })
-            } finally { android.view.LayoutInflater.layoutProvider = previousInflater }
+            fun credentialState(host: com.fairuniversal.offlineotp.ui.host.ConfirmedSecretPreferenceComposeView): com.fairuniversal.offlineotp.ui.unlock.CredentialPairState =
+                host.javaClass.getDeclaredField("state").apply { isAccessible = true }.get(host) as com.fairuniversal.offlineotp.ui.unlock.CredentialPairState
+            overview.selectTool("separateBackupPassword")
+            val editBackupPassword = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.ConfirmedSecretPreferenceComposeView
+            val pair = credentialState(editBackupPassword)
+            expect(pair.password.isEmpty() && pair.confirmation.isEmpty() && pair.valid,
+                { "separate credential form preloaded input or disallowed blank clearing" })
+            pair.changePassword("one"); pair.changeConfirmation("two")
+            editBackupPassword.confirm()
+            expect(field("settingsConfirmationPrompt").get(activity) === editBackupPassword,
+                { "mismatching credentials were submitted" })
+            pair.changePassword(""); pair.changeConfirmation("")
+            editBackupPassword.confirm()
+            expect(pair.closed && pair.password.isEmpty() && pair.confirmation.isEmpty(),
+                { "submitted credential retained secrets" })
+            expect(fixture.store.getString(activity.getString(R.string.settings_key_backup_password_enc), "missing") == "",
+                { "blank confirmed credential did not clear without KeyStore" })
+            expect(!LoginBackupPolicy.usesLoginPassword(activity), { "separate password editor changed source selection" })
+            overview.selectTool("separateBackupPassword")
+            val canceledBackupPassword = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.ConfirmedSecretPreferenceComposeView
+            val canceledPair = credentialState(canceledBackupPassword)
+            canceledPair.changePassword("typed-secret"); canceledPair.changeConfirmation("typed-secret")
+            canceledBackupPassword.dismiss()
+            canceledBackupPassword.confirm()
+            expect(canceledPair.closed && canceledPair.password.isEmpty() && canceledPair.confirmation.isEmpty(),
+                { "dismissed credential input retained secrets" })
+            expect(!fixture.settings.applySeparateBackupPassword(activity, "x".repeat(InputPolicy.MAX_TEXT_CHARS + 1)),
+                { "oversized separate password reached KeyStore wrapping" })
             overview.selectTool("resetKeyStore")
             expect(field("settingsConfirmationPrompt").get(activity) == null, { "KeyStore reset was available before special-feature opt-in" })
             overview.selectTool("specialFeatures")
@@ -9096,6 +9125,106 @@ fun main() {
             { "cancelled export buffer not wiped" })
     }
 
+    check("fatal authentication result revokes the vault before mounting common acknowledgement") {
+        val app = ComponentContext()
+        val activity = object : MainActivity() {
+            override fun getString(resId: Int): String = app.getString(resId)
+        }
+        val key = SecretKeySpec(ByteArray(32) { 86 }, "AES")
+        val attempt = VaultSession.beginUnlock()
+        expect(VaultSession.activate(key, attempt.generation) is SessionCommandResult.Applied, { "unlock" })
+        try {
+            val result = MainActivity::class.java.getDeclaredMethod("onActivityResult", INT_TYPE, INT_TYPE, Intent::class.java)
+                .apply { isAccessible = true }
+            result.invoke(activity, Constants.INTENT_MAIN_AUTHENTICATE, android.app.Activity.RESULT_CANCELED, null)
+            expect(VaultSession.getKey() == null, { "rejected authentication retained vault authority" })
+            expect(activity.contentView is com.fairuniversal.offlineotp.ui.host.TerminalFailureComposeView,
+                { "terminal failure did not mount the common renderer" })
+            expect(activity.removedTasks == 0, { "failure disappeared before it could be acknowledged" })
+            activity.authenticate(R.string.auth_msg_authenticate)
+            expect(activity.startedRequests.isEmpty(), { "terminal screen reopened authentication" })
+            val view = activity.contentView!!
+            val action = view.javaClass.getDeclaredField("onClose").apply { isAccessible = true }.get(view) as () -> Unit
+            action()
+            expect(activity.removedTasks == 1, { "acknowledgement did not remove the task" })
+        } finally { VaultSession.lock(); PreferenceManager.reset() }
+    }
+
+    check("terminal password failure clears input and rejects late submission") {
+        val app = ComponentContext()
+        val activity = object : AuthenticateActivity() {
+            override fun getString(resId: Int): String = app.getString(resId)
+        }
+        val type = AuthenticateActivity::class.java
+        val failure = type.getDeclaredMethod("showTerminalFailure", INT_TYPE).apply { isAccessible = true }
+        failure.invoke(activity, R.string.auth_toast_password_missing)
+        expect(activity.contentView is com.fairuniversal.offlineotp.ui.host.TerminalFailureComposeView,
+            { "password failure did not mount common acknowledgement" })
+        type.getDeclaredField("authForeground").apply { isAccessible = true }.setBoolean(activity, true)
+        type.getDeclaredMethod("startAuthTask", String::class.java).apply { isAccessible = true }.invoke(activity, "late")
+        expect(!type.getDeclaredField("authTaskRunning").apply { isAccessible = true }.getBoolean(activity),
+            { "terminal failure accepted a late credential submission" })
+        val state = android.os.Bundle()
+        type.getDeclaredMethod("onSaveInstanceState", android.os.Bundle::class.java).apply { isAccessible = true }.invoke(activity, state)
+        expect(state.getInt("terminal_auth_failure", 0) == R.string.auth_toast_password_missing,
+            { "terminal failure status did not survive recreation" })
+        val view = activity.contentView!!
+        val action = view.javaClass.getDeclaredField("onClose").apply { isAccessible = true }.get(view) as () -> Unit
+        action()
+        expect(activity.isFinishing() && activity.resultCode != android.app.Activity.RESULT_OK,
+            { "terminal acknowledgement returned authentication success" })
+    }
+
+    check("controller backup outcomes use shared foreground feedback and safe post-close notifications") {
+        val app = ComponentContext()
+        val activity = object : MainActivity() {
+            override fun getString(resId: Int): String = app.getString(resId)
+            override fun getApplicationContext(): Context = app
+        }
+        val type = MainActivity::class.java
+        fun field(name: String) = type.getDeclaredField(name).apply { isAccessible = true }
+        val adapter = SandboxHarness(activity, TagsAdapter(hashMapOf()))
+        val page = com.fairuniversal.offlineotp.ui.vault.VaultComposeView(app,
+            com.fairuniversal.offlineotp.ui.vault.VaultStrings.English,
+            com.fairuniversal.offlineotp.ui.vault.VaultActions())
+        val key = SecretKeySpec(ByteArray(32) { 87 }, "AES")
+        val attempt = VaultSession.beginUnlock()
+        expect(VaultSession.activate(key, attempt.generation) is SessionCommandResult.Applied, { "unlock" })
+        adapter.encryptionKey = key
+        field("adapter").set(activity, adapter.controller)
+        field("composeVaultView").set(activity, page)
+        field("composeVaultGeneration").setLong(activity, VaultSession.generation())
+        field("feedbackForeground").setBoolean(activity, true)
+        val make = AndroidVaultController::class.java.getDeclaredMethod("backupFeedbackCallback").apply { isAccessible = true }
+        @Suppress("UNCHECKED_CAST")
+        fun callback() = make.invoke(adapter.controller) as UiBasedBackgroundTask.OutcomeCallback<BackupTaskResult>
+        val noticeField = page.javaClass.getDeclaredField("notice\$delegate").apply { isAccessible = true }
+        fun notice() = (noticeField.get(page) as androidx.compose.runtime.MutableState<String>).value
+        try {
+            callback().onOutcome(TaskOutcome.Value(BackupTaskResult.success(BackupTaskResult.ResultType.BACKUP, "private-path")))
+            expect(notice().isNotEmpty() && app.notifications.posted.isEmpty(), { "foreground backup did not use shared notice" })
+            field("feedbackForeground").setBoolean(activity, false)
+            val late = callback()
+            late.onOutcome(TaskOutcome.Failure(TaskFailure.UNEXPECTED_EXCEPTION))
+            expect(app.notifications.posted.size == 1, { "paused host swallowed backup failure" })
+            val before = app.notifications.posted.size
+            callback().onOutcome(TaskOutcome.Cancelled(com.fairuniversal.offlineotp.Tasks.TaskCancellation.EXPLICIT))
+            expect(app.notifications.posted.size == before, { "cancelled backup emitted a result" })
+            field("feedbackForeground").setBoolean(activity, true)
+            val old = callback()
+            val previousNotice = notice()
+            VaultSession.lock()
+            old.onOutcome(TaskOutcome.Value(BackupTaskResult.success(BackupTaskResult.ResultType.BACKUP, "private-path")))
+            expect(notice() == previousNotice && app.notifications.posted.size == before + 1,
+                { "stale backup reached the foreground or lost its post-close outcome" })
+            expect(app.notifications.posted.none { it.second.contentText?.toString()?.contains("private-path") == true },
+                { "backup notification disclosed task payload" })
+        } finally {
+            type.getDeclaredMethod("clearVaultFeedbackTimer").apply { isAccessible = true }.invoke(activity)
+            page.clear(); adapter.lockEntries(); VaultSession.lock(); PreferenceManager.reset()
+        }
+    }
+
     check("Backup result feedback waits for a matching vault frame and rejects stale or unknown kinds") {
         val fixture = SettingsFixture()
         val activity = object : MainActivity() {
@@ -9129,6 +9258,10 @@ fun main() {
             deliver.invokeFor(activity)
             expect(message().isEmpty(), { "result published into mismatched frame" })
             field("composeVaultGeneration").setLong(activity, VaultSession.generation())
+            deliver.invokeFor(activity)
+            expect(message().isEmpty() && field("pendingBackupNotice").get(activity) != null,
+                { "background delivery consumed the pending result" })
+            field("feedbackForeground").setBoolean(activity, true)
             deliver.invokeFor(activity)
             expect(message().isNotEmpty() && field("pendingBackupNotice").get(activity) == null,
                 { "matching result not consumed/presented" })
@@ -9192,8 +9325,8 @@ fun main() {
 
     check("Authentication feedback is foreground-only and cleared on retry background and close") {
         val page = com.fairuniversal.offlineotp.ui.host.AuthenticationComposeView(
-            Context(), android.view.View(Context()), "Authenticate", "Fixture", "Unlock", "Unlocking",
-            "Hardware", "Biometric", {})
+            Context(), "Authenticate", "Fixture", "Unlock", "Unlocking",
+            "Hardware", "Biometric", "Password", "Show", "Hide", false, false, {}, {})
         val field = page.javaClass.getDeclaredField("feedback\$delegate").apply { isAccessible = true }
         fun message() = (field.get(page) as androidx.compose.runtime.MutableState<String?>).value
         page.showFeedback("Hidden")
@@ -9255,6 +9388,43 @@ fun main() {
         expect(preview.first { it.key == "skipped" }.value == "2", { "skipped count: ${preview.first { it.key == "skipped" }.value}" })
     }
 
+    check("hardware admission policy exhaustively gates consent, capability, busy state and typed words") {
+        val policy = com.fairuniversal.offlineotp.ui.portable.HardwareInteractionPolicy
+        val surfaces = com.fairuniversal.offlineotp.ui.portable.VaultHardwareSurfaces()
+        for (busy in listOf(false, true)) for (consent in listOf(false, true))
+            for (supported in listOf(false, true)) for (selected in listOf(false, true)) {
+                expect(policy.canCopy(busy, selected, consent, supported) == (!busy && selected && consent && supported),
+                    { "copy admission changed" })
+                val summary = com.fairuniversal.offlineotp.ui.portable.PortableHardwareSummary()
+                summary.busy = busy; summary.copyConsent = consent; summary.copyIndex = if (selected) 0 else -1
+                summary.supportedNfc = supported; summary.supportedUsb = supported
+                val page = surfaces.seedCopy(summary)
+                val actions = page.sections.flatMap { it.rows }.filter { it.key in listOf("hardwareSeedNFC", "hardwareSeedUSB") }
+                expect(actions.all { it.enabled == policy.canCopy(busy, selected, consent, supported) }, { "copy rows bypassed common readiness" })
+                expect(!page.busy, { "row busy state accidentally disabled close/cancel" })
+                for (counterBased in listOf(false, true)) {
+                    summary.counterConsent = consent
+                    summary.accounts = listOf(com.fairuniversal.offlineotp.ui.portable.PortableHardwareAccount("account", counterBased, supported))
+                    val calculate = surfaces.oath(summary).sections.flatMap { it.rows }.first { it.key == "hardwareCalculate:0" }
+                    expect(calculate.enabled == (!busy && (!counterBased || consent)), { "HOTP consent or TOTP admission changed" })
+                }
+                val remove = surfaces.remove(summary).sections.flatMap { it.rows }.first { it.key == "hardwareRemoveConfirm" }
+                expect(remove.enabled == !busy, { "removal offered during work" })
+            }
+        for (busy in listOf(false, true)) for (capable in listOf(false, true))
+            for (name in listOf("", "account")) for (word in listOf("", "rename", "RENAME", "DELETE")) {
+                val summary = com.fairuniversal.offlineotp.ui.portable.PortableHardwareSummary()
+                summary.busy = busy; summary.renameName = name; summary.renameConfirmation = word
+                summary.renameIndex = 0; summary.deleteIndex = 0; summary.deleteConfirmation = word
+                summary.accounts = listOf(com.fairuniversal.offlineotp.ui.portable.PortableHardwareAccount("account", false, capable))
+                val rows = surfaces.oath(summary).sections.flatMap { it.rows }
+                expect(rows.first { it.key == "hardwareRenameConfirm" }.enabled ==
+                    (!busy && capable && name.isNotEmpty() && word == "RENAME"), { "rename readiness changed" })
+                expect(rows.first { it.key == "hardwareDeleteConfirm" }.enabled == (!busy && word == "DELETE"),
+                    { "delete readiness changed" })
+            }
+    }
+
     check("Hardware enrollment offers only the transports the host has and the PIN it typed") {
         val surfaces = com.fairuniversal.offlineotp.ui.portable.VaultHardwareSurfaces()
         val summary = com.fairuniversal.offlineotp.ui.portable.PortableHardwareSummary()
@@ -9305,6 +9475,7 @@ fun main() {
         // The rename command stays disabled until the word is typed exactly.
         expect(!rows.first { it.key == "hardwareRenameConfirm" }.enabled, { "rename confirmed too early" })
         summary.renameConfirmation = "RENAME"
+        summary.renameName = "alice"
         val confirmed = surfaces.oath(summary).sections.flatMap { it.rows }
         expect(confirmed.first { it.key == "hardwareRenameConfirm" }.enabled, { "typed word ignored" })
         // A delete confirmation is gated the same way, and its explanation names the account.
@@ -9339,8 +9510,12 @@ fun main() {
             "hardwareSeedNFC", "hardwareSeedUSB"), { "chosen rows: ${chosen.map { it.key }}" })
         expect(chosen.first { it.key == "hardwareSeedConsent" }.checked == false,
             { "consent was pre-granted" })
-        expect(!chosen.first { it.key == "hardwareSeedNFC" }.enabled && chosen.first { it.key == "hardwareSeedUSB" }.enabled,
-            { "transport availability ignored" })
+        expect(!chosen.first { it.key == "hardwareSeedNFC" }.enabled && !chosen.first { it.key == "hardwareSeedUSB" }.enabled,
+            { "seed copy offered without explicit consent" })
+        summary.copyConsent = true
+        val consented = surfaces.seedCopy(summary).sections.flatMap { it.rows }
+        expect(!consented.first { it.key == "hardwareSeedNFC" }.enabled && consented.first { it.key == "hardwareSeedUSB" }.enabled,
+            { "transport availability ignored after consent" })
     }
 
     check("Removing hardware unlock describes what it does not touch") {
@@ -9705,9 +9880,9 @@ fun main() {
 
     check("Shared authentication host rejects hidden shortcuts and stale/background actions") {
         val actions = ArrayList<String>()
-        val input = android.widget.EditText()
-        val host = com.fairuniversal.offlineotp.ui.host.AuthenticationComposeView(android.app.Activity(), input,
-            "Unlock", "Message", "Unlock", "Unlocking", "Hardware", "Biometric") { actions.add(it) }
+        val host = com.fairuniversal.offlineotp.ui.host.AuthenticationComposeView(android.app.Activity(),
+            "Unlock", "Message", "Unlock", "Unlocking", "Hardware", "Biometric",
+            "Password", "Show", "Hide", false, false, { actions.add("unlock") }, { actions.add(it) })
         host.render(false, false, false, true)
         host.selectAction("hardware"); host.selectAction("biometric"); host.selectAction("unknown")
         expect(actions.isEmpty(), { "unavailable authentication shortcut dispatched" })
@@ -9727,8 +9902,8 @@ fun main() {
         host.render(false, true, true, true)
         host.selectAction("unlock")
         expect(actions == listOf("unlock", "hardware", "biometric"), { "closed authentication view dispatched" })
-        val getter = host.javaClass.getDeclaredMethod("getNativeInput").apply { isAccessible = true }
-        expect(getter.invoke(host) == null, { "closed authentication host retained native input adapter" })
+        val credential = host.javaClass.getDeclaredField("credential").apply { isAccessible = true }.get(host) as com.fairuniversal.offlineotp.ui.unlock.CredentialInputState
+        expect(credential.closed && credential.value.isEmpty(), { "closed authentication host retained credential state" })
     }
 
     check("a restore adopts its entries visible and leaves the vault's own entries alone") {
@@ -9799,6 +9974,696 @@ fun main() {
             { "row metrics drifted" })
         expect(com.fairuniversal.offlineotp.ui.vault.PAGE_INSET_DP == 16 &&
             com.fairuniversal.offlineotp.ui.vault.PAGE_SPACING_DP == 12, { "page metrics drifted" })
+    }
+
+    check("filtered-empty portable vault retains the common global countdown") {
+        val empty = com.fairuniversal.offlineotp.ui.portable.PortableVaultState.EMPTY
+        val filtered = empty.copy(
+            query = "no matching account", cards = emptyList(),
+            tabs = listOf(com.fairuniversal.offlineotp.ui.portable.PortableChip("OTP", 4, true)),
+            globalProgress = 0.5f
+        )
+        expect(filtered.cards.isEmpty() && filtered.hasEntriesInAnyTab, { "filter lost the vault count" })
+        val policy = com.fairuniversal.offlineotp.ui.vault.SharedVaultHeaderPolicy.of(
+            hasEntries = filtered.hasEntriesInAnyTab, globalProgress = filtered.globalProgress)
+        expect(policy.showProgress, { "filtered-empty vault hid the countdown" })
+        expect(!empty.hasEntriesInAnyTab, { "empty vault reported entries" })
+        val emptyPolicy = com.fairuniversal.offlineotp.ui.vault.SharedVaultHeaderPolicy.of(
+            hasEntries = empty.hasEntriesInAnyTab, globalProgress = 0.5f)
+        expect(!emptyPolicy.showProgress, { "empty vault drew a countdown" })
+    }
+
+    check("common entry creation navigation normalizes capabilities and rejects stale switches") {
+        val modes = com.fairuniversal.offlineotp.ui.vault.EntryCreationMode.values()
+        for (editing in listOf(false, true)) for (password in listOf(false, true)) for (email in listOf(false, true)) {
+            for (initial in modes) {
+                val navigation = com.fairuniversal.offlineotp.ui.vault.EntryCreationNavigation(initial, editing, password, email)
+                val allowedInitial = !editing && when (initial) {
+                    com.fairuniversal.offlineotp.ui.vault.EntryCreationMode.PASSWORD -> password
+                    com.fairuniversal.offlineotp.ui.vault.EntryCreationMode.EMAIL -> email
+                    else -> true
+                }
+                expect(navigation.mode == if (allowedInitial) initial else modes[0], { "unsupported initial editor selected" })
+                for (next in modes) {
+                    val oldMode = navigation.mode
+                    val epoch = navigation.epoch
+                    val available = !editing && when (next) {
+                        com.fairuniversal.offlineotp.ui.vault.EntryCreationMode.PASSWORD -> password
+                        com.fairuniversal.offlineotp.ui.vault.EntryCreationMode.EMAIL -> email
+                        else -> true
+                    }
+                    val accepted = navigation.switchTo(next, epoch)
+                    expect(accepted == (available && next != oldMode), { "mode switch policy diverged" })
+                    expect(navigation.epoch == epoch + if (accepted) 1L else 0L, { "epoch changed on refused switch" })
+                    if (accepted) {
+                        expect(!navigation.switchTo(oldMode, epoch), { "removed editor callback changed a newer form" })
+                        expect(navigation.mode == next, { "stale callback changed mode" })
+                    }
+                }
+            }
+        }
+    }
+
+    check("entry-family shared presentation preserves editing busy artwork and safe diagnostics") {
+        val picker = com.fairuniversal.offlineotp.ui.vault.SharedThumbnailPickerStrings(
+            automatic = "auto-caption", keepCurrentArtwork = "keep-caption")
+        val emailWords = com.fairuniversal.offlineotp.ui.vault.SharedEmailAccountStrings(automatic = "email-caption")
+        for (editing in listOf(false, true)) for (busy in listOf(false, true)) for (catalog in listOf(emptyList(), listOf("mark"))) {
+            val surfaces = listOf(
+                com.fairuniversal.offlineotp.ui.vault.EntryEditorSurface.Manual(
+                    inputKey = "manual", initial = com.fairuniversal.offlineotp.ui.portable.PortableEntryDraft(secret = "private-sentinel"),
+                    editing = editing, busy = busy, error = null, onSubmit = {}, onDismiss = {},
+                    thumbnailNames = catalog, pickerStrings = picker),
+                com.fairuniversal.offlineotp.ui.vault.EntryEditorSurface.Password(
+                    inputKey = "password", initial = com.fairuniversal.offlineotp.ui.portable.PortablePasswordEditDraft(password = "private-sentinel"),
+                    editing = editing, busy = busy, failed = false, onSubmit = {}, onDismiss = {},
+                    thumbnailNames = catalog, pickerStrings = picker),
+                com.fairuniversal.offlineotp.ui.vault.EntryEditorSurface.Email(
+                    inputKey = "email", initial = com.fairuniversal.offlineotp.ui.portable.PortableEmailAccountDraft(incomingPassword = "private-sentinel"),
+                    editing = editing, busy = busy, error = null, onSubmit = {}, onDismiss = {},
+                    thumbnailNames = catalog, pickerStrings = picker, strings = emailWords))
+            for (surface in surfaces) {
+                expect(surface.switchesEnabled == (!editing && !busy), { "edit/busy form offered creation switches" })
+                expect(surface.artworkAvailable == catalog.isNotEmpty(), { "empty catalogue invented an artwork capability" })
+                val expected = if (editing) "keep-caption" else if (surface is com.fairuniversal.offlineotp.ui.vault.EntryEditorSurface.Email) "email-caption" else "auto-caption"
+                expect(surface.artworkCaption == expected, { "editor/picker wording handoff changed" })
+                expect(!surface.toString().contains("private-sentinel"), { "presentation diagnostics included credentials" })
+            }
+        }
+    }
+
+    check("plaintext export notices never turn progress or results into another write") {
+        for (kind in com.fairuniversal.offlineotp.ui.vault.PlaintextExportKind.values()) {
+            for (phase in com.fairuniversal.offlineotp.ui.vault.PlaintextExportPhase.values()) {
+                var writes = 0
+                var closes = 0
+                val notice = com.fairuniversal.offlineotp.ui.vault.PlaintextExportNotice(
+                    kind, phase, { writes++ }, { closes++ }, count = 7, selectedPosition = 3)
+                notice.confirm()
+                val confirmation = phase == com.fairuniversal.offlineotp.ui.vault.PlaintextExportPhase.CONFIRM
+                expect(writes == (if (confirmation) 1 else 0) && closes == (if (confirmation) 0 else 1),
+                    { "export acknowledgement requested a write: $kind/$phase" })
+                val words = notice.strings.message(notice)
+                expect(words.isNotBlank(), { "export notice lost its disclosure/result" })
+                if (confirmation) {
+                    expect(words.contains("Anyone with the file can read") && words.contains("not be overwritten"),
+                        { "plaintext disclosure lost confidentiality/overwrite warning" })
+                }
+                if (phase == com.fairuniversal.offlineotp.ui.vault.PlaintextExportPhase.FAILED)
+                    expect(words.contains("partial plaintext file may remain"), { "partial-file warning disappeared" })
+                if (phase == com.fairuniversal.offlineotp.ui.vault.PlaintextExportPhase.EXISTS)
+                    expect(words.contains("was not overwritten"), { "overwrite outcome was misreported" })
+            }
+        }
+        val email = com.fairuniversal.offlineotp.ui.vault.PlaintextExportNotice(
+            com.fairuniversal.offlineotp.ui.vault.PlaintextExportKind.EMAIL,
+            com.fairuniversal.offlineotp.ui.vault.PlaintextExportPhase.CONFIRM, {}, {}, allAccounts = true)
+        expect(email.strings.message(email).contains("ALL email accounts"), { "all-account scope became selected scope" })
+        val translated = com.fairuniversal.offlineotp.ui.vault.PlaintextExportNoticeStrings(
+            confirmation = { _, count, position, _ -> "translated $count/$position" })
+        val notice = com.fairuniversal.offlineotp.ui.vault.PlaintextExportNotice(
+            email.kind, email.phase, {}, {}, count = 7, selectedPosition = 3, strings = translated)
+        expect(translated.message(notice) == "translated 7/3", { "export notice discarded supplied wording" })
+    }
+
+    check("transfer requests preserve backup formats, snapshots, disclosures and selection effects") {
+        val key = Any()
+        var decoded = ""
+        var format = ""
+        var replaced = false
+        var first = ""
+        var second = ""
+        var selection = emptySet<Int>()
+        var plain = false
+        var selectedIndex = -1
+        var snapshots = 0
+        for (busy in listOf(false, true)) for (count in listOf(null, 0, 7)) {
+            val restore = com.fairuniversal.offlineotp.ui.vault.TransferSurface.Restore(
+                key, busy, count, false, { decoded = it }, { replaced = it }, {},
+                onDecodeSelected = { secret, source -> decoded = secret; format = source })
+            expect(restore.inputKey === key && restore.busy == busy && restore.count == count,
+                { "restore identity/preview changed" })
+            restore.onDecodeSelected!!.invoke("new-secret", "andotp")
+            restore.onConfirm(false)
+            expect(decoded == "new-secret" && format == "andotp" && !replaced,
+                { "restore source format or merge intent changed" })
+            val backup = com.fairuniversal.offlineotp.ui.vault.TransferSurface.BackupExport(
+                key, busy, null, { a, b -> first = a; second = b }, {},
+                onSnapshot = { snapshots++ }, onMigrateAndSnapshot = { decoded = it },
+                title = "translated export", description = "translated disclosure")
+            backup.onSubmit("one", "two")
+            backup.onSnapshot!!.invoke()
+            backup.onMigrateAndSnapshot!!.invoke("recovery-secret")
+            expect(first == "one" && second == "two" && decoded == "recovery-secret" &&
+                backup.title == "translated export" && backup.description == "translated disclosure",
+                { "backup lost secret effects or host disclosures" })
+            expect(!restore.toString().contains("new-secret") && !backup.toString().contains("recovery-secret"),
+                { "transfer diagnostics leaked callback inputs" })
+        }
+        expect(snapshots == 6, { "snapshot callback handoff changed" })
+        val linScp = com.fairuniversal.offlineotp.ui.vault.TransferSurface.LinScp(
+            key, listOf("first", "second"), false, null,
+            { indices, plaintext, a, b -> selection = indices; plain = plaintext; first = a; second = b }, {})
+        linScp.onSubmit(setOf(1), true, "", "")
+        expect(selection == setOf(1) && plain && first.isEmpty() && second.isEmpty(),
+            { "LinSCP selection/plaintext policy changed" })
+        val archive = com.fairuniversal.offlineotp.ui.vault.TransferSurface.Archive(
+            listOf("first", "second"), { selectedIndex = it }, {})
+        archive.onSelect(1)
+        expect(selectedIndex == 1, { "archive selection index changed" })
+        var newVaultFormat = ""
+        val newVault = com.fairuniversal.offlineotp.ui.vault.TransferSurface.NewVault(
+            "backup", false, null, {}, allowChooseBackup = false, onRestore = { _, _, _ -> }, onDismiss = {},
+            onRestoreSelected = { _, _, _, source -> newVaultFormat = source }, knownNewPassword = "wizard-secret")
+        newVault.onRestoreSelected!!.invoke("backup-secret", "wizard-secret", "wizard-secret", "vault-copy")
+        expect(newVaultFormat == "vault-copy" && !newVault.allowChooseBackup &&
+            !newVault.toString().contains("wizard-secret"), { "first-run restore handoff/capability/redaction changed" })
+        val prefs = com.fairuniversal.offlineotp.ui.vault.TransferSurface.Preferences(key, {}, {})
+        expect(!prefs.allowBackupPassword, { "preferences export invented saved-password capability" })
+    }
+
+    check("hardware requests retain PIN buffer ownership, cancellation and safe capability defaults") {
+        val pin = charArrayOf('1', '2')
+        var received: CharArray? = null
+        var dismissed = 0
+        var cancelled = 0
+        val unlock = com.fairuniversal.offlineotp.ui.vault.HardwareSurface.Unlock(
+            true, null, { received = it }, { dismissed++ }, onCancel = { cancelled++ })
+        unlock.onSubmit(pin)
+        expect(received === pin, { "hardware adapter copied/converted PIN buffer ownership" })
+        unlock.onCancel()
+        expect(cancelled == 1 && dismissed == 0, { "busy cancellation was converted into dismissal" })
+        var transportUsb = false
+        val transport = com.fairuniversal.offlineotp.ui.vault.HardwareSurface.Transport(
+            false, null, false, true, { _, usb -> transportUsb = usb }, {})
+        transport.onSubmit("new-pin", true)
+        expect(!transport.nfcAvailable && transport.usbAvailable && transportUsb &&
+            !transport.toString().contains("new-pin"), { "explicit hardware transport capability/handoff changed" })
+        val fallback = com.fairuniversal.offlineotp.ui.vault.HardwareSurface.Unlock(false, null, {}, { dismissed++ })
+        fallback.onCancel()
+        expect(dismissed == 1, { "fallback cancellation no longer delegates to dismiss" })
+        var touch = false
+        val copy = com.fairuniversal.offlineotp.ui.vault.HardwareSurface.Copy(
+            Unit, listOf("account"), 0, false, true, null, {}, { received = it }, {},
+            onSubmitWithTouch = { value, required -> received = value; touch = required })
+        expect(copy.initialRequireTouch && copy.requireTouchLabel == null,
+            { "hardware copy silently weakened touch default or invented a checkbox capability" })
+        copy.onSubmitWithTouch!!.invoke(pin, true)
+        expect(received === pin && touch, { "touch consent/PIN effect changed" })
+        val oath = com.fairuniversal.offlineotp.ui.vault.HardwareSurface.Oath(
+            Unit, listOf("account"), listOf("private-code"), listOf(false), false, null, { value, _ -> received = value }, {})
+        expect(oath.onDelete == null && oath.onRename == null && oath.onCopyCode == null,
+            { "hardware request invented unsupported effects" })
+        expect(!oath.toString().contains("private-code"), { "OATH request diagnostics leaked codes" })
+        pin.fill('\u0000')
+        expect(received!!.all { it == '\u0000' }, { "PIN buffer was retained in an unerasable copy" })
+    }
+
+    check("shared action chooser snapshots labels and admits only live idle enabled indices") {
+        for (busy in listOf(false, true)) for (restricted in listOf(false, true)) {
+            val labels = mutableListOf("first", "second")
+            val enabled = mutableSetOf(1)
+            val selected = mutableListOf<Int>(); var dismissals = 0
+            val chooser = com.fairuniversal.offlineotp.ui.vault.ActionChooserSurface(
+                labels, { selected.add(it) }, { dismissals++ }, busy = busy,
+                enabledIndices = if (restricted) enabled else null)
+            labels.clear(); enabled.clear()
+            expect(chooser.fields == listOf("first", "second"), { "chooser aliased mutable labels" })
+            if (restricted) expect(chooser.enabledIndices == setOf(1), { "chooser aliased mutable capability indices" })
+            for (index in -1..2) {
+                expect(chooser.canSelect(index) == (!busy && index in 0..1 && (!restricted || index == 1)),
+                    { "chooser readiness changed" })
+                chooser.select(index)
+            }
+            expect(selected == if (busy) emptyList<Int>() else if (restricted) listOf(1) else listOf(0, 1),
+                { "chooser admitted busy/disabled/out-of-range action" })
+            chooser.dismiss(); chooser.select(1)
+            expect(dismissals == 1 && !chooser.canSelect(1), { "dismissed chooser remained actionable" })
+        }
+        val fields = com.fairuniversal.offlineotp.ui.vault.CopyFieldKind.values()
+        val words = com.fairuniversal.offlineotp.ui.vault.CopyFieldStrings()
+        expect(fields.all { words.label(it).isNotBlank() }, { "copy field missing shared label" })
+        expect(words.label(com.fairuniversal.offlineotp.ui.vault.CopyFieldKind.ENTRY_PASSWORD) ==
+            words.label(com.fairuniversal.offlineotp.ui.vault.CopyFieldKind.PASSWORD), { "identical password fields diverged" })
+        val translated = com.fairuniversal.offlineotp.ui.vault.CopyFieldStrings(tokenOrNote = "translated-token", privateKey = "translated-key")
+        expect(translated.label(com.fairuniversal.offlineotp.ui.vault.CopyFieldKind.TOKEN_OR_NOTE) == "translated-token" &&
+            translated.label(com.fairuniversal.offlineotp.ui.vault.CopyFieldKind.SSH_PRIVATE_KEY) == "translated-key", { "copy-field translation ignored" })
+    }
+
+    check("shared biometric confirmation gates busy, empty, oversized and dismissed submissions while allowing error retry") {
+        for (busy in listOf(false, true)) {
+            var confirmations = 0; var dismissals = 0
+            var submitted = ""
+            val request = com.fairuniversal.offlineotp.ui.vault.SettingsSurface.Biometric(
+                Unit, "title", "detail", "password", "confirm", "cancel", null,
+                { password -> confirmations++; submitted = password; "retry-error" }, { dismissals++ }, busy = busy)
+            expect(request.confirm("") == null && request.confirm("x".repeat(1025)) == null && confirmations == 0,
+                { "invalid biometric field reached native effect" })
+            val result = request.confirm("vault-password")
+            expect(confirmations == if (busy) 0 else 1, { "busy biometric request submitted password" })
+            if (!busy) {
+                expect(result == "retry-error" && submitted == "vault-password", { "biometric failure feedback/handoff changed" })
+                request.confirm("retry-password")
+                expect(confirmations == 2, { "biometric synchronous rejection prevented retry" })
+            }
+            expect(!request.toString().contains("vault-password"), { "biometric request diagnostics exposed credential" })
+            request.dismiss()
+            val prior = confirmations
+            request.confirm("after-dismiss")
+            expect(confirmations == prior && dismissals == 1, { "dismissed biometric request remained actionable or busy close blocked" })
+        }
+        var lengths = 0
+        val boundary = com.fairuniversal.offlineotp.ui.vault.SettingsSurface.Biometric(
+            Unit, "title", "detail", "password", "confirm", "cancel", "initial-error",
+            { password -> lengths = password.length; null }, {}, operationError = "async-error")
+        expect(boundary.confirm("x".repeat(1024)) == null && lengths == 1024, { "biometric admission rejected configured field boundary" })
+        expect(boundary.initialError == "initial-error" && boundary.operationError == "async-error", { "biometric error sources lost" })
+    }
+
+    check("shared OATH account requests reject busy, invalid, repeated and dismissed commands and erase rejected PINs") {
+        for (busy in listOf(false, true)) for (index in listOf<Int?>(null, -1, 0, 1))
+            for (operation in listOf("submit", "delete", "rename")) for (supported in listOf(false, true)) {
+                var effects = 0
+                var received: CharArray? = null
+                val request = com.fairuniversal.offlineotp.ui.vault.HardwareSurface.Oath(
+                    Unit, listOf("account"), listOf("private-code"), listOf(false), busy, null,
+                    { pin, _ -> effects++; received = pin }, {},
+                    onDelete = if (supported) ({ pin: CharArray, _: Int -> effects++; received = pin }) else null,
+                    onRename = if (supported) ({ pin: CharArray, _: Int, _: String, _: String -> effects++; received = pin }) else null)
+                val pin = charArrayOf('1', '2')
+                when (operation) {
+                    "submit" -> request.submit(pin, index)
+                    "delete" -> request.delete(pin, index ?: -1)
+                    "rename" -> request.rename(pin, index ?: -1, "issuer", "account")
+                }
+                val admitted = !busy && (index == 0 || (index == null && operation == "submit")) &&
+                    (operation == "submit" || supported)
+                expect(effects == if (admitted) 1 else 0, { "OATH busy/index/capability admission changed" })
+                if (admitted) {
+                    expect(received === pin, { "OATH handoff copied PIN into unerasable storage" })
+                    val repeated = charArrayOf('3'); request.submit(repeated, null)
+                    expect(effects == 1 && repeated.all { it == '\u0000' }, { "same request repeated a command" })
+                } else expect(pin.all { it == '\u0000' }, { "rejected OATH PIN was not erased" })
+                pin.fill('\u0000')
+            }
+        var commands = 0; var copies = 0; var dismissed = 0
+        fun request(busy: Boolean = false) = com.fairuniversal.offlineotp.ui.vault.HardwareSurface.Oath(
+            Unit, listOf("live", "expired"), listOf("private-code", null), listOf(false, true), busy, null,
+            { pin, _ -> commands++; pin.fill('\u0000') }, { dismissed++ }, onCopyCode = { copies++ },
+            onRename = { pin, _, _, _ -> commands++; pin.fill('\u0000') })
+        val active = request()
+        for (index in -1..2) active.copy(index)
+        expect(copies == 1, { "OATH copied expired or out-of-range code" })
+        val invalidName = charArrayOf('1'); active.rename(invalidName, 0, "issuer", "")
+        expect(commands == 0 && invalidName.all { it == '\u0000' }, { "empty rename name reached effect" })
+        // Rejected input must not consume the next valid command.
+        active.submit(charArrayOf('1'), 0)
+        expect(commands == 1, { "rejected rename consumed command admission" })
+        active.copy(0)
+        expect(copies == 1, { "consumed OATH request copied stale code" })
+        val closed = request(); closed.dismiss()
+        val pin = charArrayOf('1'); closed.submit(pin, null); closed.copy(0)
+        expect(commands == 1 && copies == 1 && dismissed == 1 && pin.all { it == '\u0000' }, { "dismissed OATH request remained actionable" })
+        request(true).copy(0)
+        expect(copies == 1, { "busy OATH request copied code" })
+    }
+
+    check("common failure presentation preserves operation-specific recovery and translated wording") {
+        val words = com.fairuniversal.offlineotp.ui.portable.VaultFailureStrings()
+        expect(words.entry(null, false) == null && words.entry(null, true) == null && words.backup(null) == null,
+            { "successful operation acquired a failure" })
+        for (editing in listOf(false, true)) for (kind in com.fairuniversal.offlineotp.ui.portable.EntryFailureKind.values()) {
+            val message = words.entry(kind, editing)!!
+            expect(message.contains("re-enter", ignoreCase = true), { "entry failure lost secret re-entry requirement" })
+            if (editing && kind == com.fairuniversal.offlineotp.ui.portable.EntryFailureKind.SAVE_FAILED)
+                expect(message.contains("original entry was retained"), { "editing failure lost retained-original guarantee" })
+        }
+        for (kind in com.fairuniversal.offlineotp.ui.portable.BackupExportFailureKind.values())
+            expect(words.backup(kind)!!.isNotBlank(), { "backup failure missing" })
+        expect(words.backup(com.fairuniversal.offlineotp.ui.portable.BackupExportFailureKind.EXPORT)!!.contains("partial file may remain"),
+            { "backup export lost partial-file warning" })
+        expect(words.backup(com.fairuniversal.offlineotp.ui.portable.BackupExportFailureKind.EXISTS)!!.contains("new filename"),
+            { "backup export lost no-overwrite recovery" })
+        for (kind in com.fairuniversal.offlineotp.ui.portable.VaultOpenFailureKind.values())
+            expect(words.unlock(kind).isNotBlank(), { "vault open failure missing" })
+        expect(words.unlock(com.fairuniversal.offlineotp.ui.portable.VaultOpenFailureKind.AUTHENTICATION_FAILED) ==
+            com.fairuniversal.offlineotp.ui.portable.VaultSentences.controller.authenticationFailed,
+            { "authentication wording split from controller catalogue" })
+        expect(words.unlock(com.fairuniversal.offlineotp.ui.portable.VaultOpenFailureKind.HARDWARE).contains("password unlock"),
+            { "hardware failure lost password fallback" })
+        val translated = com.fairuniversal.offlineotp.ui.portable.VaultFailureStrings(
+            createInvalid = "create-invalid", createFailed = "create-failed", editInvalid = "edit-invalid", editFailed = "edit-failed",
+            backupPassword = "backup-password", backupExists = "backup-exists", backupFailed = "backup-failed",
+            controller = com.fairuniversal.offlineotp.ui.portable.VaultControllerStrings(authenticationFailed = "auth-translated"))
+        expect(translated.entry(com.fairuniversal.offlineotp.ui.portable.EntryFailureKind.INVALID_INPUT, false) == "create-invalid" &&
+            translated.entry(com.fairuniversal.offlineotp.ui.portable.EntryFailureKind.SAVE_FAILED, false) == "create-failed" &&
+            translated.entry(com.fairuniversal.offlineotp.ui.portable.EntryFailureKind.INVALID_INPUT, true) == "edit-invalid" &&
+            translated.entry(com.fairuniversal.offlineotp.ui.portable.EntryFailureKind.SAVE_FAILED, true) == "edit-failed",
+            { "translated entry errors lost operation identity" })
+        expect(translated.backup(com.fairuniversal.offlineotp.ui.portable.BackupExportFailureKind.EXPORT) == "backup-failed" &&
+            translated.unlock(com.fairuniversal.offlineotp.ui.portable.VaultOpenFailureKind.AUTHENTICATION_FAILED) == "auth-translated",
+            { "translated failure wording ignored" })
+    }
+
+    check("shared password-change requests gate phases, bound fields and preserve lock-first recovery") {
+        for (phase in com.fairuniversal.offlineotp.ui.vault.PasswordChangePhase.values()) {
+            var submissions = 0; var dismissals = 0
+            val workflow = com.fairuniversal.offlineotp.ui.vault.PasswordChangeSurface.Workflow(
+                Unit, phase, { _, _, _ -> submissions++ }, { dismissals++ }, 8)
+            val form = workflow.form()
+            val input = phase == com.fairuniversal.offlineotp.ui.vault.PasswordChangePhase.INPUT ||
+                phase == com.fairuniversal.offlineotp.ui.vault.PasswordChangePhase.INVALID_INPUT
+            expect(form.requiresUnlock, { "lock-first rekey lost unlock requirement" })
+            expect(form.busy == (phase == com.fairuniversal.offlineotp.ui.vault.PasswordChangePhase.WORKING), { "rekey busy phase changed" })
+            for ((current, next, confirmation) in listOf(Triple("", "new", "new"), Triple("old", "", ""),
+                Triple("old", "old", "old"), Triple("old", "new", "other"), Triple("123456789", "new", "new"),
+                Triple("old", "123456789", "123456789"))) form.submit(current, next, confirmation)
+            expect(submissions == 0, { "invalid rekey fields reached effects" })
+            form.submit("old", "new", "new")
+            expect(submissions == if (input) 1 else 0, { "busy/terminal rekey submitted credentials" })
+            form.dismiss()
+            expect(dismissals == if (form.busy) 0 else 1, { "busy rekey admitted close" })
+            if (phase == com.fairuniversal.offlineotp.ui.vault.PasswordChangePhase.FAILED)
+                expect(form.result!!.contains("Preserve the vault files") && form.result!!.contains("do not create a replacement vault"),
+                    { "rekey failure lost recovery disclosure" })
+            expect(!form.toString().contains("old"), { "rekey request exposes credentials" })
+        }
+        val words = com.fairuniversal.offlineotp.ui.vault.PasswordChangeOutcomeStrings("changed-translated", "failed-translated")
+        val failed = com.fairuniversal.offlineotp.ui.vault.PasswordChangeSurface.Workflow(Unit,
+            com.fairuniversal.offlineotp.ui.vault.PasswordChangePhase.FAILED, { _, _, _ -> }, {}, 8, outcomes = words).form()
+        expect(failed.result == "failed-translated", { "rekey workflow lost translated outcome" })
+        val inline = com.fairuniversal.offlineotp.ui.vault.PasswordChangeSurface.Form(Unit, false, "done", false,
+            { _, _, _ -> error("terminal in-session rekey submitted") }, {}, 8, requiresUnlock = false)
+        inline.submit("old", "new", "new")
+        expect(!inline.requiresUnlock, { "in-session rekey silently adopted lock-first mode" })
+    }
+
+    check("operation progress and result notices only acknowledge and preserve recovery disclosures") {
+        val words = com.fairuniversal.offlineotp.ui.vault.VaultOperationNoticeStrings()
+        val outcomes = com.fairuniversal.offlineotp.ui.vault.VaultTransactionOutcome.values().toList() + listOf(null)
+        for (outcome in outcomes) {
+            var acknowledgements = 0
+            val notice = com.fairuniversal.offlineotp.ui.vault.VaultOperationNotice.Transaction(outcome, { acknowledgements++ })
+            notice.confirm()
+            expect(acknowledgements == 1, { "transaction notice failed to acknowledge" })
+            expect(words.confirmLabel(notice) == words.lockVault && words.dismissLabel(notice) == words.lockVault,
+                { "transaction notice lost lock-only actions" })
+            expect(words.message(notice).contains("Unlock again"), { "transaction lost re-unlock instruction" })
+            if (outcome == null) expect(words.message(notice).contains("cannot undo a write already started"), { "progress lost in-flight write warning" })
+            if (outcome == com.fairuniversal.offlineotp.ui.vault.VaultTransactionOutcome.SAVE_FAILED)
+                expect(words.message(notice).contains("preserve your backup"), { "failure lost recovery warning" })
+        }
+        for (phase in com.fairuniversal.offlineotp.ui.vault.SettingsExportPhase.values()) {
+            var acknowledgements = 0
+            val notice = com.fairuniversal.offlineotp.ui.vault.VaultOperationNotice.SettingsExport(phase, 7, { acknowledgements++ })
+            notice.confirm(); notice.onDismiss()
+            expect(acknowledgements == 2, { "settings progress/result changed acknowledgement effect" })
+            expect(words.dismissLabel(notice) == words.close, { "settings notice lost close action" })
+            expect(words.confirmLabel(notice) == if (phase == com.fairuniversal.offlineotp.ui.vault.SettingsExportPhase.WRITING) words.cancel else words.ok,
+                { "settings progress cancel/result acknowledgement changed" })
+            if (phase == com.fairuniversal.offlineotp.ui.vault.SettingsExportPhase.SAVED)
+                expect(words.message(notice).contains("7 portable settings") && words.message(notice).contains("No vault entries, passwords or authentication material"),
+                    { "settings result lost count or scope disclosure" })
+            if (phase == com.fairuniversal.offlineotp.ui.vault.SettingsExportPhase.FAILED)
+                expect(words.message(notice).contains("partial settings file"), { "settings failure lost partial-file warning" })
+        }
+        for (kind in com.fairuniversal.offlineotp.ui.vault.VaultAcknowledgementKind.values()) {
+            var acknowledgements = 0
+            val notice = com.fairuniversal.offlineotp.ui.vault.VaultOperationNotice.Acknowledgement(kind, { acknowledgements++ })
+            notice.confirm()
+            expect(acknowledgements == 1 && words.message(notice).isNotBlank() && words.title(notice).isNotBlank(),
+                { "completion/warning notice lost acknowledgement or disclosure" })
+        }
+        val translated = com.fairuniversal.offlineotp.ui.vault.VaultOperationNoticeStrings(
+            settingsTitle = "Translated title", settingsSavedPrefix = "Count: ", settingsSavedSuffix = " settings", ok = "Accept")
+        val notice = com.fairuniversal.offlineotp.ui.vault.VaultOperationNotice.SettingsExport(
+            com.fairuniversal.offlineotp.ui.vault.SettingsExportPhase.SAVED, 3, {}, translated)
+        expect(translated.title(notice) == "Translated title" && translated.message(notice) == "Count: 3 settings" &&
+            translated.confirmLabel(notice) == "Accept", { "operation presentation discarded translated wording" })
+    }
+
+    check("common confirmations reject busy, empty, disabled and out-of-bounds submissions") {
+        for (busy in listOf(false, true)) {
+            var calls = 0
+            val message = com.fairuniversal.offlineotp.ui.vault.ConfirmationSurface.Message(
+                "title", "private-message", "confirm", "cancel", { calls++ }, {}, busy = busy)
+            message.confirm()
+            expect(calls == if (busy) 0 else 1, { "busy confirmation invoked its effect" })
+            expect(!message.toString().contains("private-message"), { "confirmation diagnostic exposed contents" })
+            for (emptyAllowed in listOf(false, true)) {
+                val selections = mutableListOf<Set<Int>>()
+                val choice = com.fairuniversal.offlineotp.ui.vault.ConfirmationSurface.MultiChoice(
+                    Unit, "title", "message", listOf("one", "two"), "confirm", "cancel", { selections.add(it) }, {},
+                    allowEmpty = emptyAllowed, busy = busy)
+                choice.confirm(setOf(-1)); choice.confirm(setOf(2)); choice.confirm(emptySet())
+                val selected = mutableSetOf(1)
+                choice.confirm(selected); selected.clear()
+                expect(selections.size == (if (busy) 0 else if (emptyAllowed) 2 else 1),
+                    { "invalid/empty multi-selection admission changed" })
+                if (!busy) expect(selections.last() == setOf(1), { "selected-index snapshot aliased caller mutation" })
+            }
+        }
+        val selected = mutableListOf<Int>()
+        val choice = com.fairuniversal.offlineotp.ui.vault.ConfirmationSurface.SingleChoice(
+            Unit, "title", listOf("one", "two"), -1, "confirm", "cancel", { selected.add(it) }, {}, enabledIndices = setOf(1))
+        for (index in -1..2) choice.confirm(index)
+        expect(selected == listOf(1), { "single-choice admitted a disabled/out-of-bounds item" })
+        var hidden = false
+        val notice = com.fairuniversal.offlineotp.ui.vault.ConfirmationSurface.Hideable(
+            Unit, "title", "message", "hide", "ok", true, { hidden = it }, {})
+        expect(notice.initialHidden, { "notice lost initial preference" })
+        notice.onHiddenChanged(false)
+        expect(!hidden, { "notice preference effect changed" })
+    }
+
+    check("hardware phase presentation keeps writes distinct from progress and terminal acknowledgement") {
+        for (phase in com.fairuniversal.offlineotp.ui.vault.HardwareRemovalPhase.values()) {
+            var removes = 0; var closes = 0
+            val surface = com.fairuniversal.offlineotp.ui.vault.HardwareSurface.Removal(phase, { removes++ }, { closes++ })
+            surface.confirm()
+            val confirm = phase == com.fairuniversal.offlineotp.ui.vault.HardwareRemovalPhase.CONFIRM
+            expect(removes == if (confirm) 1 else 0, { "hardware removal acknowledgement repeated deletion" })
+            expect(closes == if (confirm) 0 else 1, { "hardware removal result did not acknowledge" })
+            expect(surface.message.isNotBlank(), { "hardware removal lost disclosure" })
+        }
+        for (phase in com.fairuniversal.offlineotp.ui.vault.HardwareCopyPhase.values()) for (index in listOf(-1, 0, 1)) {
+            var writes = 0; var selections = 0
+            val surface = com.fairuniversal.offlineotp.ui.vault.HardwareSurface.CopyWorkflow(
+                Unit, listOf("account"), index, phase, { selections++ }, { writes++; it.fill('\u0000') }, {})
+            surface.select(-1); surface.select(1); surface.select(0)
+            expect(selections == if (phase == com.fairuniversal.offlineotp.ui.vault.HardwareCopyPhase.SELECT) 1 else 0,
+                { "copy phase admitted invalid selection or selected outside selection phase" })
+            val pin = charArrayOf('1', '2'); surface.submit(pin)
+            val confirm = phase == com.fairuniversal.offlineotp.ui.vault.HardwareCopyPhase.CONFIRM && index == 0
+            expect(writes == if (confirm) 1 else 0, { "hardware progress/invalid selection initiated write" })
+            expect(pin.all { it == '\u0000' }, { "rejected PIN buffer was not erased" })
+            if (phase == com.fairuniversal.offlineotp.ui.vault.HardwareCopyPhase.FAILED)
+                expect(surface.message!!.contains("no automatic retry"), { "uncertain hardware write warning disappeared" })
+        }
+        for (phase in com.fairuniversal.offlineotp.ui.vault.HardwareEnrollmentPhase.values()) {
+            var enrolls = 0
+            val surface = com.fairuniversal.offlineotp.ui.vault.HardwareSurface.EnrollmentWorkflow(
+                Unit, phase, { enrolls++; it.fill('\u0000') }, {})
+            val pin = charArrayOf('1'); surface.submit(pin)
+            expect(enrolls == if (phase == com.fairuniversal.offlineotp.ui.vault.HardwareEnrollmentPhase.INPUT) 1 else 0,
+                { "enrollment progress/result initiated enrollment" })
+            expect(pin.all { it == '\u0000' }, { "enrollment PIN buffer was not erased" })
+        }
+    }
+
+    check("Thunderbird preview owns confirmation readiness and preserves portable retry metadata") {
+        for (busy in listOf(false, true)) for (failed in listOf(false, true))
+            for (count in listOf(null, 0, 3)) for (retry in listOf(false, true)) {
+                var imports = 0
+                var closes = 0
+                val preview = com.fairuniversal.offlineotp.ui.vault.ImportSurface.Thunderbird(
+                    busy, count, failed, { imports++ }, { closes++ }, retryAllowed = retry)
+                val ready = count != null && !busy && (!failed || retry)
+                expect(preview.canImport == ready, { "Thunderbird readiness changed" })
+                preview.confirm()
+                expect(imports == (if (ready) 1 else 0) && closes == (if (!busy && !ready) 1 else 0),
+                    { "Thunderbird busy/not-ready preview invoked an import effect" })
+                expect(preview.displayMessage.isNotBlank(), { "Thunderbird preview lost feedback" })
+            }
+        val forms = com.fairuniversal.offlineotp.ui.portable.VaultOperationSurfaces()
+        for (count in listOf(0, 1, 7)) {
+            val surface = forms.thunderbirdImport(count.toString())
+            val metadata = surface.sections.flatMap { it.rows }.single { it.key == "previewCount" }
+            expect(metadata.value == count.toString(), { "portable preview lost typed count metadata" })
+        }
+        val preview = com.fairuniversal.offlineotp.ui.vault.ImportSurface.Thunderbird(
+            false, 7, true, {}, {}, retryAllowed = true, title = "translated title",
+            message = "translated question", errorText = "safe install error", confirmLabel = "translated import")
+        expect(preview.canImport && preview.displayMessage == "translated question" && preview.title == "translated title" &&
+            preview.errorText == "safe install error" && preview.confirmLabel == "translated import",
+            { "portable retry or translated disclosure was lost" })
+    }
+
+    check("import completion notices have acknowledgement effects only and preserve all disclosures") {
+        for (kind in com.fairuniversal.offlineotp.ui.vault.ImportResultKind.values()) {
+            var acknowledgements = 0
+            val notice = com.fairuniversal.offlineotp.ui.vault.ImportResultNotice(kind, 7, { acknowledgements++ })
+            notice.onDismiss()
+            expect(acknowledgements == 1 && notice.strings.title(kind).isNotBlank() &&
+                notice.strings.message(kind, notice.count).contains("7"), { "import result lost count/title/acknowledgement" })
+            when (kind) {
+                com.fairuniversal.offlineotp.ui.vault.ImportResultKind.THUNDERBIRD,
+                com.fairuniversal.offlineotp.ui.vault.ImportResultKind.PASSWORDS ->
+                    expect(notice.strings.message(kind, 7).contains("Protect or remove the original plaintext"),
+                        { "import result lost source-file protection warning" })
+                com.fairuniversal.offlineotp.ui.vault.ImportResultKind.RESTORE ->
+                    expect(notice.strings.message(kind, 7).contains("unchanged when merging"), { "restore merge disclosure changed" })
+                com.fairuniversal.offlineotp.ui.vault.ImportResultKind.PREFERENCES ->
+                    expect(notice.strings.message(kind, 7).contains("authentication material were not changed"),
+                        { "preferences result lost authentication isolation disclosure" })
+                else -> Unit
+            }
+        }
+        val words = com.fairuniversal.offlineotp.ui.vault.ImportResultNoticeStrings(message = { _, count -> "translated $count" })
+        val notice = com.fairuniversal.offlineotp.ui.vault.ImportResultNotice(
+            com.fairuniversal.offlineotp.ui.vault.ImportResultKind.EMAIL, 3, {}, words)
+        expect(notice.strings.message(notice.kind, notice.count) == "translated 3", { "result discarded supplied wording" })
+    }
+
+    check("import presentation retains callback identity, capabilities and translated wording") {
+        var submitted = ""
+        var selected = emptySet<Int>()
+        var extra = false
+        var mode = com.fairuniversal.offlineotp.ui.portable.PortablePasswordImportMode.INDIVIDUAL
+        var confirmed = 0
+        val key = Any()
+        val words = com.fairuniversal.offlineotp.ui.vault.EmailImportStrings(title = "translated import")
+        for (busy in listOf(false, true)) for (count in listOf(null, 0, 2)) for (failed in listOf(false, true)) {
+            val email = com.fairuniversal.offlineotp.ui.vault.ImportSurface.Email(
+                key, busy, count, failed, { submitted = it }, { confirmed++ }, {}, words)
+            expect(email.inputKey === key && email.busy == busy && email.count == count && email.failed == failed,
+                { "email import request changed preview identity/state" })
+            expect(email.strings === words, { "email import discarded host translations" })
+            email.onRead("new-secret")
+            expect(submitted == "new-secret", { "email import read effect changed" })
+            email.onConfirm()
+            val password = com.fairuniversal.offlineotp.ui.vault.ImportSurface.Password(
+                key, busy, count, failed, { mode = it }, {}, {})
+            password.onRead(com.fairuniversal.offlineotp.ui.portable.PortablePasswordImportMode.ARCHIVE)
+            expect(mode == com.fairuniversal.offlineotp.ui.portable.PortablePasswordImportMode.ARCHIVE,
+                { "password archive import mode was dropped" })
+            val linScp = com.fairuniversal.offlineotp.ui.vault.ImportSurface.LinScp(
+                key, busy, count, failed, false, {}, {}, { submitted = it }, { selected = it }, {},
+                listOf("first", "second"), allowKeyFileSelection = false)
+            linScp.onConfirm(setOf(1))
+            expect(selected == setOf(1) && !linScp.allowKeyFileSelection && linScp.choices.size == 2,
+                { "LinSCP import changed selected indices or invented key-file capability" })
+            for (request in listOf(email, password, linScp)) {
+                expect(!request.toString().contains("new-secret"), { "import request diagnostics leaked a secret" })
+            }
+        }
+        expect(confirmed == 12, { "email import confirmation effect count changed" })
+        val uri = com.fairuniversal.offlineotp.ui.vault.ImportSurface.Uri(
+            key, "safe message", collecting = true,
+            onSubmit = { text, allow -> submitted = text; extra = allow }, onDismiss = {},
+            imageReady = true, onImportImage = { extra = it }, onScanCamera = null, onChooseImage = null)
+        uri.onSubmit("secret-uri", true)
+        expect(submitted == "secret-uri" && extra && uri.collecting && uri.imageReady,
+            { "URI import callback/state changed" })
+        expect(uri.onScanCamera == null && uri.onChooseImage == null, { "URI request invented native capabilities" })
+        uri.onImportImage(false)
+        expect(!extra && !uri.toString().contains("secret-uri"), { "URI image effect or redaction changed" })
+        val prefs = com.fairuniversal.offlineotp.ui.vault.ImportSurface.Preferences(
+            false, 3, 2, true, {}, {}, platformName = "translated platform", applyDetail = "translated detail",
+            failureText = "safe failure")
+        expect(prefs.platformName == "translated platform" && prefs.applyDetail == "translated detail" &&
+            prefs.failureText == "safe failure" && prefs.skipped == 2,
+            { "preference import lost platform-specific disclosure" })
+    }
+
+    check("imported email account conversion preserves typed extensions and all identities") {
+        val fields = com.fairuniversal.offlineotp.Utilities.EmailFieldInput.Kind.values().mapIndexed { i, kind ->
+            com.fairuniversal.offlineotp.Utilities.EmailFieldInput("extension-$i", "value-$i", kind)
+        }
+        val input = com.fairuniversal.offlineotp.Utilities.EmailEditInput(
+            "issuer", "label", "hidden", "one\ntwo", "art", fields, listOf(fields.reversed(), fields))
+        expect(input.toPortable().toModel() == input, { "typed account round trip lost fields or identity order" })
+        for (catalog in listOf(emptyList(), listOf("art"))) {
+            val surface = com.fairuniversal.offlineotp.ui.vault.EmailEditorSurface.Account(
+                inputKey = "account", initial = input.toPortable(), thumbnailNames = catalog,
+                error = null, onSubmit = {}, onDismiss = {})
+            expect(surface.artworkAvailable == catalog.isNotEmpty(), { "account artwork capability changed" })
+            expect(!surface.toString().contains("issuer"), { "account diagnostics exposed imported values" })
+        }
+    }
+
+    check("imported email connections preserve multiple identities but never seed staged secrets") {
+        val connection = com.fairuniversal.offlineotp.Utilities.EmailConnectionInput("host", "993", 2, "user", "1")
+        val identity = com.fairuniversal.offlineotp.Utilities.EmailIdentityInput("sender", "sender@example.invalid")
+        val input = com.fairuniversal.offlineotp.Utilities.EmailSettingsInput(
+            protocol = 1, incoming = connection, outgoing = listOf(connection, connection.copy(port = "587")),
+            identities = listOf(identity, identity.copy(name = "second")), accountName = "account",
+            removedIdentities = setOf(1), removableIdentities = setOf(0, 1), primaryIdentityIndex = 2,
+            addedIdentities = listOf(com.fairuniversal.offlineotp.Utilities.AddedEmailIdentityInput(
+                identity, connection, "private-sentinel")))
+        val portable = input.toPortable()
+        expect(portable.toModel() == input.withoutSecrets(), { "connection conversion lost non-secret state" })
+        // Newly typed secrets survive submission, but a newly opened request never seeds them.
+        val staged = portable.copy(addedIdentities = portable.addedIdentities.map { it.copy(password = "typed-secret") })
+        expect(staged.toModel().addedIdentities.single().password == "typed-secret", { "submit dropped new secret" })
+        val surface = com.fairuniversal.offlineotp.ui.vault.EmailEditorSurface.Connections(
+            inputKey = "connections", initial = staged, failed = false, onSubmit = {}, onDismiss = {})
+        expect(surface.initial == portable, { "connection presentation seeded staged secrets" })
+        expect(!surface.toString().contains("typed-secret"), { "connection diagnostic leaked secret" })
+        val credentials = com.fairuniversal.offlineotp.ui.vault.EmailEditorSurface.Credentials(
+            inputKey = "credentials", initial = com.fairuniversal.offlineotp.ui.portable.PortableEmailPasswordDraft(
+                "private-sentinel", listOf("first", "second")), failed = false, onSubmit = {}, onDismiss = {})
+        expect(credentials.initial.incoming.isEmpty() && credentials.initial.outgoing == listOf("", ""),
+            { "credential presentation seeded a secret or changed identity count" })
+        expect(!credentials.toString().contains("private-sentinel"), { "credential diagnostic leaked secret" })
+    }
+
+    check("portable email editing metadata is independent of translated or identical titles") {
+        val forms = com.fairuniversal.offlineotp.ui.portable.VaultOperationSurfaces()
+        forms.strings = com.fairuniversal.offlineotp.ui.portable.VaultOperationStrings(
+            editEmailAccount = "same translated title", addEmailAccount = "same translated title")
+        for (editing in listOf(false, true)) {
+            val surface = forms.emailAccount(emptyMap(), editing, emptyList())
+            expect(surface.title == "same translated title", { "fixture did not remove title identity" })
+            val row = surface.sections.flatMap { it.rows }.single { it.key == com.fairuniversal.offlineotp.ui.portable.VaultOperationSurfaces.editingKey }
+            expect(row.value == editing.toString(), { "portable form lost typed edit metadata" })
+        }
+    }
+
+    check("routed and direct email/password forms share lossless portable conversions") {
+        expect(com.fairuniversal.offlineotp.Utilities.BrowserPasswordCsv.MAX_FIELD_CHARS ==
+            com.fairuniversal.offlineotp.ui.portable.PortableInputBounds.MAX_PASSWORD_FIELD_CHARS &&
+            com.fairuniversal.offlineotp.Utilities.InputPolicy.MAX_TEXT_CHARS ==
+            com.fairuniversal.offlineotp.ui.portable.PortableInputBounds.MAX_TEXT_CHARS &&
+            com.fairuniversal.offlineotp.Utilities.EmailMaterial.MAX_CREDENTIAL_CHARS ==
+            com.fairuniversal.offlineotp.ui.portable.PortableInputBounds.MAX_EMAIL_CREDENTIAL_CHARS,
+            { "routed common forms no longer preserve the engine field bounds" })
+        val email = com.fairuniversal.offlineotp.ui.portable.PortableEmailAccountDraft(
+            name = "name", address = "address", protocol = 1, incomingHost = "in", incomingPort = "995",
+            incomingEncryption = 2, incomingAuth = "PASSWORD", incomingUser = "iu", incomingPassword = "ip",
+            outgoingHost = "out", outgoingPort = "465", outgoingEncryption = 1, outgoingAuth = "PASSWORD",
+            outgoingUser = "ou", outgoingPassword = "op", tags = "tag", thumbnail = "")
+        val mapped = email.toEntryInput()
+        expect(mapped.name == email.name && mapped.address == email.address && mapped.protocol == email.protocol &&
+            mapped.incomingHost == email.incomingHost && mapped.incomingPort == email.incomingPort &&
+            mapped.incomingEncryption == email.incomingEncryption && mapped.incomingAuth == email.incomingAuth &&
+            mapped.incomingUser == email.incomingUser && mapped.incomingPassword == email.incomingPassword &&
+            mapped.outgoingHost == email.outgoingHost && mapped.outgoingPort == email.outgoingPort &&
+            mapped.outgoingEncryption == email.outgoingEncryption && mapped.outgoingAuth == email.outgoingAuth &&
+            mapped.outgoingUser == email.outgoingUser && mapped.outgoingPassword == email.outgoingPassword &&
+            mapped.tags == email.tags && mapped.thumbnailName == null, { "email converter dropped or changed a field" })
+        val password = com.fairuniversal.offlineotp.ui.portable.PortablePasswordEditDraft(
+            url = "url", username = "user", password = "pw", issuer = "issuer", label = "label", tags = "tag",
+            thumbnail = "mark", customColumnsMode = true, archiveMode = true, archiveSizeBytes = 123, note = "note",
+            extraFields = listOf(com.fairuniversal.offlineotp.ui.portable.PortableEmailField("custom", "value", "SECRET")))
+        val converted = password.toEntryInput()
+        expect(converted.url == password.url && converted.username == password.username && converted.password == password.password &&
+            converted.issuer == password.issuer && converted.label == password.label && converted.tags == password.tags &&
+            converted.thumbnail == password.thumbnail && converted.extraFields == password.extraFields &&
+            converted.customColumnsMode == password.customColumnsMode && converted.archiveMode == password.archiveMode &&
+            converted.archiveSizeBytes == password.archiveSizeBytes && converted.note == password.note,
+            { "password converter dropped or changed a field" })
+        expect(password.copy(thumbnail = "").toEntryInput().thumbnail == null, { "blank artwork no longer maps to automatic" })
     }
 
     check("one header policy answers for every host's vault screen") {

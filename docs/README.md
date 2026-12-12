@@ -22,6 +22,10 @@ history for removed batch journals rather than treating them as active instructi
 
 ## Status, architecture and acceptance
 
+- [Full GUI ownership audit and remaining convergence work](gui-audit.md) — source/configuration review with a [reproducible inventory](gui-source-inventory.json); not native certification.
+
+- [Shared GUI convergence: confirmed exceptions and corrective direction](shared-gui-convergence.md)
+
 - [Current migration and verification status](shared-ui-migration-status.md)
 - [Active shared UI completion plan](shared-ui-completion-plan.md)
 - [Incomplete features and their chunks — 2026-11-20](incomplete-feature-chunks-2026-11-20.md) (first pass, measured at #203; re-measured by the second pass below)

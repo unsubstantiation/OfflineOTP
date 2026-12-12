@@ -1,23 +1,11 @@
 package com.fairuniversal.offlineotp.Activities
 
-import android.content.Context
 import com.fairuniversal.offlineotp.domain.UnlockAttemptPolicy
 import android.content.Intent
 import android.os.Bundle
-import android.text.InputType
-import android.text.method.PasswordTransformationMethod
-import android.view.KeyEvent
-import android.view.View
-import android.view.ViewGroup
 import android.view.WindowManager.LayoutParams
-import android.view.inputmethod.InputMethodManager
-import android.widget.Button
-import android.widget.ProgressBar
-import android.widget.TextView
-import android.widget.Toast
 
 
-import com.google.android.material.textfield.TextInputLayout
 
 import com.fairuniversal.offlineotp.ui.host.AuthenticationComposeView
 import com.fairuniversal.offlineotp.R
@@ -28,28 +16,22 @@ import com.fairuniversal.offlineotp.Tasks.TaskFailure
 import com.fairuniversal.offlineotp.Utilities.BiometricKeyStore
 import com.fairuniversal.offlineotp.Utilities.Constants
 import com.fairuniversal.offlineotp.Utilities.Constants.AuthMethod
-import com.fairuniversal.offlineotp.Utilities.EditorActionHelper
 import com.fairuniversal.offlineotp.Utilities.HardwareUnlockStore
 import com.fairuniversal.offlineotp.Utilities.VaultSession
-import com.fairuniversal.offlineotp.View.AutoFillable.AutoFillableTextInputEditText
 
 import java.util.Arrays
 
 /** Prompts for the password or PIN and hands the derived key to [VaultSession]. */
-open class AuthenticateActivity : BackgroundTaskActivity<AuthenticationOutcome>(),
-    TextView.OnEditorActionListener, View.OnClickListener {
-
-    private val autoFillTextListener = AutoFillableTextInputEditText.AutoFillTextListener { text ->
-        startAuthTask(text.toString())
-    }
+open class AuthenticateActivity : BackgroundTaskActivity<AuthenticationOutcome>() {
 
     private var sharedAuthentication: AuthenticationComposeView? = null
+    private var terminalFailureMessage = 0
     private var authForeground = false
     private var authTaskRunning = false
 
     private fun publishAuthentication() {
         sharedAuthentication?.render(authTaskRunning || hardwarePending || biometricPending,
-            hardwareButton?.visibility == View.VISIBLE, biometricButton?.visibility == View.VISIBLE, authForeground)
+            hardwareAllowed, biometricAllowed, authForeground, settings?.getAutoUnlockAfterAutofill() == true)
     }
 
     private var authMethod: AuthMethod = AuthMethod.NONE
@@ -57,13 +39,10 @@ open class AuthenticateActivity : BackgroundTaskActivity<AuthenticationOutcome>(
     private var existingAuthCredentials: String = ""
     private var isAuthUpgrade: Boolean = false
 
-    private var passwordLayout: TextInputLayout? = null
-    private var passwordInput: AutoFillableTextInputEditText? = null
-    private var unlockButton: Button? = null
-    private var hardwareButton: Button? = null
+    private var hardwareAllowed = false
     private var hardwarePending = false
     private var hardwareGeneration = -1L
-    private var biometricButton: Button? = null
+    private var biometricAllowed = false
     private var biometricPending = false
     private var biometricGeneration = -1L
     private var biometricAutoShown = false
@@ -71,11 +50,15 @@ open class AuthenticateActivity : BackgroundTaskActivity<AuthenticationOutcome>(
     private var biometricTicket = 0L
     private val hardwareAttempt = UnlockAttemptPolicy()
     private var hardwareTicket = 0L
-    private var unlockProgress: ProgressBar? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         applyScreenshotPolicyForForeground()
+        val failure = savedInstanceState?.getInt("terminal_auth_failure", 0) ?: 0
+        if (failure == R.string.auth_toast_password_missing || failure == R.string.settings_toast_auth_upgrade_failed) {
+            showTerminalFailure(failure)
+            return
+        }
 
         authMethod = settings!!.getAuthMethod()
         newEncryption = getIntent()?.getStringExtra(Constants.EXTRA_AUTH_NEW_ENCRYPTION)
@@ -88,8 +71,7 @@ open class AuthenticateActivity : BackgroundTaskActivity<AuthenticationOutcome>(
 
         // Abort if no current or legacy credentials are stored.
         if (existingAuthCredentials.isEmpty() && !portableVault) {
-            Toast.makeText(this, R.string.auth_toast_password_missing, Toast.LENGTH_LONG).show()
-            finishWithResult(false, null)
+            showTerminalFailure(R.string.auth_toast_password_missing)
             return
         }
         // Only password authentication uses this screen.
@@ -99,13 +81,7 @@ open class AuthenticateActivity : BackgroundTaskActivity<AuthenticationOutcome>(
         }
 
         setTitle(R.string.auth_activity_title)
-        // The pipeline of hidden native controls this activity still moves into the shared screen's
-        // credential slot is `content_authenticate.xml` itself; it no longer sits under a second
-        // frame with an app bar to hide.
-        val content = android.view.LayoutInflater.from(this)
-            .inflate(R.layout.content_authenticate, null) as ViewGroup
-        setContentView(content)
-        initPasswordViews(content)
+        initSharedAuthentication()
 
         setBroadcastCallback {
             if (settings!!.getRelockOnScreenOff()) {
@@ -120,98 +96,50 @@ open class AuthenticateActivity : BackgroundTaskActivity<AuthenticationOutcome>(
         if (shouldOfferBiometric() && !biometricAutoShown) {
             biometricAutoShown = true
             // Let the view inflate before the system prompt appears.
-            passwordInput?.postDelayed({ if (!isFinishing() && authForeground) triggerBiometricUnlock() }, 300)
+            sharedAuthentication?.postDelayed({ if (!isFinishing() && authForeground) triggerBiometricUnlock() }, 300)
         }
     }
 
-    private fun initPasswordViews(v: View) {
-        initPasswordLabelView(v)
-        initPasswordLayoutView(v)
-        initPasswordInputView(v)
-        initUnlockViews(v)
-        val field = requireNotNull(passwordLayout)
-        // Move the same input widget into Compose: retain autofill hints/listeners, visibility
-        // toggle and platform protection flags without copying passwords into Compose state.
-        val legacy = (v as ViewGroup).getChildAt(0) as ViewGroup
-        legacy.removeView(field)
+    private fun initSharedAuthentication() {
+        initializeQuickUnlockAvailability()
         val labelMsg = getIntent()?.getIntExtra(Constants.EXTRA_AUTH_MESSAGE, R.string.auth_msg_authenticate)
             ?: R.string.auth_msg_authenticate
-        val shared = AuthenticationComposeView(this, field, getString(R.string.auth_activity_title), getString(labelMsg),
+        val shared = AuthenticationComposeView(this, getString(R.string.auth_activity_title), getString(labelMsg),
             getString(R.string.auth_button_unlock), getString(R.string.compose_unlocking),
-            getString(R.string.hardware_unlock_button), getString(R.string.biometric_unlock_button)) { key ->
-            if (authForeground && !isFinishing()) {
-                when (key) {
-                    "unlock" -> unlockButton?.performClick()
-                    "hardware" -> hardwareButton?.performClick()
-                    "biometric" -> biometricButton?.performClick()
+            getString(R.string.hardware_unlock_button), getString(R.string.biometric_unlock_button),
+            passwordLabel = getString(R.string.auth_hint_password),
+            showLabel = getString(R.string.compose_email_show_password), hideLabel = getString(R.string.compose_email_hide_password),
+            blockAccessibility = settings!!.getBlockAccessibility(), blockAutofill = settings!!.getBlockAutofill(),
+            onUnlock = ::startAuthTask, onAction = { key ->
+                if (authForeground && !isFinishing()) {
+                    when (key) {
+                        "hardware" -> triggerHardwareUnlock()
+                        "biometric" -> if (biometricAllowed) { clearPasswordInput(); triggerBiometricUnlock() }
+                    }
+                    publishAuthentication()
                 }
-                publishAuthentication()
-            }
-        }
+            })
         sharedAuthentication = shared
-        v.addView(shared, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        setContentView(shared)
         publishAuthentication()
     }
 
-    private fun initPasswordLabelView(v: View) {
-        val labelMsg = getIntent()?.getIntExtra(Constants.EXTRA_AUTH_MESSAGE, R.string.auth_msg_authenticate)
-            ?: R.string.auth_msg_authenticate
-        val passwordLabel = requireNotNull(v.findViewById<TextView>(R.id.passwordLabel))
-        passwordLabel.setText(labelMsg)
-    }
-
-    private fun initPasswordLayoutView(v: View) {
-        val layout = requireNotNull(v.findViewById<TextInputLayout>(R.id.passwordLayout))
-        passwordLayout = layout
-        layout.hint = getString(R.string.auth_hint_password)
-        if (settings!!.getBlockAccessibility()) {
-            layout.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS)
-        }
-        if (settings!!.getBlockAutofill()) {
-            layout.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS)
-        }
-    }
-
-    private fun initPasswordInputView(v: View) {
-        val input = requireNotNull(v.findViewById<AutoFillableTextInputEditText>(R.id.passwordEdit))
-        passwordInput = input
-        input.isSaveEnabled = false
-        input.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
-        input.transformationMethod = PasswordTransformationMethod.getInstance()
-        input.setOnEditorActionListener(this)
-    }
-
-    private fun initUnlockViews(v: View) {
-        val button = requireNotNull(v.findViewById<Button>(R.id.buttonUnlock))
-        unlockButton = button
-        button.setOnClickListener(this)
-        unlockProgress = requireNotNull(v.findViewById<ProgressBar>(R.id.unlockProgress))
-        val hardware = requireNotNull(v.findViewById<Button>(R.id.buttonHardwareUnlock))
-        hardwareButton = hardware
-        val allowed = getIntent()?.getBooleanExtra(Constants.EXTRA_AUTH_ALLOW_HARDWARE, false) == true &&
+    private fun initializeQuickUnlockAvailability() {
+        hardwareAllowed = getIntent()?.getBooleanExtra(Constants.EXTRA_AUTH_ALLOW_HARDWARE, false) == true &&
             newEncryption.isNullOrEmpty() && authMethod == AuthMethod.PASSWORD &&
             settings?.getEncryption() == Constants.EncryptionType.PASSWORD && HardwareUnlockStore.read(this) != null
-        hardware.visibility = if (allowed) View.VISIBLE else View.GONE
-        hardware.setOnClickListener {
-            if (!hardwarePending && !biometricPending && !authTaskRunning && authForeground && allowed) {
-                sharedAuthentication?.clearFeedback()
-                clearPasswordInput()
-                hardwarePending = true
-                hardwareGeneration = VaultSession.generation()
-                hardwareTicket = hardwareAttempt.start(hardwareGeneration, authForeground && !isFinishing())
-                if (hardwareTicket == 0L) { hardwarePending = false; return@setOnClickListener }
-                startActivityForResult(Intent(this, HardwareUnlockActivity::class.java), Constants.INTENT_AUTH_HARDWARE)
-            }
-        }
-        val biometric = requireNotNull(v.findViewById<Button>(R.id.buttonBiometricUnlock))
-        biometricButton = biometric
-        val biometricAllowed = shouldOfferBiometric()
-        biometric.visibility = if (biometricAllowed) View.VISIBLE else View.GONE
-        biometric.setOnClickListener {
-            if (!biometricPending && biometricAllowed) {
-                clearPasswordInput()
-                triggerBiometricUnlock()
-            }
+        biometricAllowed = shouldOfferBiometric()
+    }
+
+    private fun triggerHardwareUnlock() {
+        if (terminalFailureMessage == 0 && !hardwarePending && !biometricPending && !authTaskRunning && authForeground && hardwareAllowed && !isFinishing()) {
+            sharedAuthentication?.clearFeedback()
+            clearPasswordInput()
+            hardwarePending = true
+            hardwareGeneration = VaultSession.generation()
+            hardwareTicket = hardwareAttempt.start(hardwareGeneration, authForeground && !isFinishing())
+            if (hardwareTicket == 0L) { hardwarePending = false; return }
+            startActivityForResult(Intent(this, HardwareUnlockActivity::class.java), Constants.INTENT_AUTH_HARDWARE)
         }
     }
 
@@ -225,7 +153,7 @@ open class AuthenticateActivity : BackgroundTaskActivity<AuthenticationOutcome>(
     }
 
     private fun triggerBiometricUnlock() {
-        if (biometricPending || hardwarePending || authTaskRunning || !authForeground || isFinishing()) return
+        if (terminalFailureMessage != 0 || biometricPending || hardwarePending || authTaskRunning || !authForeground || isFinishing()) return
         sharedAuthentication?.clearFeedback()
         biometricPending = true
         biometricGeneration = VaultSession.generation()
@@ -264,10 +192,10 @@ open class AuthenticateActivity : BackgroundTaskActivity<AuthenticationOutcome>(
             when (error) {
                 BiometricKeyStore.BiometricError.MISSING -> {
                     BiometricKeyStore.clear(this)
-                    biometricButton?.visibility = View.GONE
+                    biometricAllowed = false
                 }
                 BiometricKeyStore.BiometricError.NOT_ENROLLED,
-                BiometricKeyStore.BiometricError.UNAVAILABLE -> biometricButton?.visibility = View.GONE
+                BiometricKeyStore.BiometricError.UNAVAILABLE -> biometricAllowed = false
                 else -> Unit
             }
             // Recoverable biometric status belongs to the shared page, not a native Toast.
@@ -281,28 +209,17 @@ open class AuthenticateActivity : BackgroundTaskActivity<AuthenticationOutcome>(
     }
 
     override fun onReturnToCanceledTask() {
-        val input = passwordInput ?: return
         clearPasswordInput()
-        input.requestFocus()
-        val keyboard = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
-        keyboard.showSoftInput(input, 0)
+        sharedAuthentication?.requestCredentialFocus()
     }
 
     private fun clearPasswordInput() {
-        passwordInput?.setText("")
+        sharedAuthentication?.clearCredential()
     }
 
     override fun setupUiForTaskState(isTaskRunning: Boolean) {
         authTaskRunning = isTaskRunning
         publishAuthentication()
-        val layout = passwordLayout ?: return
-        layout.isEnabled = !isTaskRunning
-        passwordInput?.isEnabled = !isTaskRunning
-        unlockButton?.isEnabled = !isTaskRunning
-        hardwareButton?.isEnabled = !isTaskRunning
-        biometricButton?.isEnabled = !isTaskRunning
-        unlockButton?.visibility = if (isTaskRunning) View.INVISIBLE else View.VISIBLE
-        unlockProgress?.visibility = if (isTaskRunning) View.VISIBLE else View.GONE
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
@@ -315,21 +232,8 @@ open class AuthenticateActivity : BackgroundTaskActivity<AuthenticationOutcome>(
         }
     }
 
-    override fun onClick(view: View) {
-        val text = passwordInput?.text
-        startAuthTask(text?.toString() ?: "")
-    }
-
-    override fun onEditorAction(v: TextView?, actionId: Int, event: KeyEvent?): Boolean {
-        if (EditorActionHelper.isActionDoneOrKeyboardEnter(actionId, event)) {
-            startAuthTask(v?.text?.toString() ?: "")
-            return true
-        }
-        return false
-    }
-
     private fun startAuthTask(plainPassword: String) {
-        if (!authForeground || authTaskRunning || biometricPending || hardwarePending || isFinishing()) return
+        if (terminalFailureMessage != 0 || !authForeground || authTaskRunning || biometricPending || hardwarePending || isFinishing()) return
         sharedAuthentication?.clearFeedback()
         val task = AuthenticationTask(this, isAuthUpgrade, existingAuthCredentials, plainPassword)
         try {
@@ -345,10 +249,14 @@ open class AuthenticateActivity : BackgroundTaskActivity<AuthenticationOutcome>(
     }
 
     override fun onTaskResult(result: AuthenticationOutcome) {
+        if (terminalFailureMessage != 0) {
+            if (result is AuthenticationOutcome.Verified) result.close()
+            return
+        }
         if (result is AuthenticationOutcome.Rejected) {
             if (result.error == AuthenticationError.LEGACY_MIGRATION_FAILED)
-                Toast.makeText(this, R.string.settings_toast_auth_upgrade_failed, Toast.LENGTH_LONG).show()
-            finishWithResult(false, null)
+                showTerminalFailure(R.string.settings_toast_auth_upgrade_failed)
+            else finishWithResult(false, null)
             return
         }
         val verified = result as AuthenticationOutcome.Verified
@@ -358,6 +266,24 @@ open class AuthenticateActivity : BackgroundTaskActivity<AuthenticationOutcome>(
         } finally {
             verified.close()
         }
+    }
+
+    /** Terminal failures have no input/action path back to authentication; only acknowledgement. */
+    private fun showTerminalFailure(message: Int) {
+        terminalFailureMessage = message
+        clearPasswordInput()
+        sharedAuthentication?.close(); sharedAuthentication = null
+        biometricAttempt.cancel(); hardwareAttempt.cancel()
+        biometricPending = false; hardwarePending = false
+        setContentView(com.fairuniversal.offlineotp.ui.host.TerminalFailureComposeView(this,
+            getString(R.string.auth_activity_title), getString(message), getString(R.string.button_ok)) {
+                finishWithResult(false, null)
+            })
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putInt("terminal_auth_failure", terminalFailureMessage)
     }
 
     private fun finishWithResult(success: Boolean, encryptionKey: ByteArray?) {
@@ -390,17 +316,13 @@ open class AuthenticateActivity : BackgroundTaskActivity<AuthenticationOutcome>(
         super.onStart()
         authForeground = true
         publishAuthentication()
-        val input = passwordInput
-        if (input != null && settings!!.getAutoUnlockAfterAutofill()) {
-            input.setAutoFillTextListener(autoFillTextListener)
-        }
+
     }
 
     override fun onStop() {
         authForeground = false
         biometricAttempt.cancel(); biometricPending = false
         publishAuthentication()
-        passwordInput?.setAutoFillTextListener(null)
         super.onStop()
     }
 
@@ -408,7 +330,6 @@ open class AuthenticateActivity : BackgroundTaskActivity<AuthenticationOutcome>(
         biometricAttempt.close(); hardwareAttempt.close()
         clearPasswordInput()
         sharedAuthentication?.close(); sharedAuthentication = null
-        passwordInput?.setAutoFillTextListener(null)
         super.onDestroy()
     }
 

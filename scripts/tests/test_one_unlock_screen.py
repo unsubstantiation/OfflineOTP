@@ -3,9 +3,8 @@
 Android rendered a bare column (`SharedAuthenticationScreen`: title, message, a field moved in as a
 View, then three text actions) while iOS and the desktop drew the centred card in
 `SharedUnlockScreen` — same feature, two layouts, two orders, two sets of words. The column is
-deleted; Android passes its native field through the shared screen's `credentialInput` slot, which
-is the only part of the screen that has to stay platform-bound (autofill hints, the accessibility
-flags, the platform password transformation).
+deleted; Android now renders the common credential field inside a platform-policy container.
+The remaining platform code supplies accessibility/autofill policy, not native input widgets.
 
 These guards keep the seam that way: one unlock layout, hosts supply values and capabilities only.
 """
@@ -52,7 +51,7 @@ class OneUnlockScreenTest(unittest.TestCase):
                        "ForestPalette.backgroundDeep", "const val CARD_MAX_WIDTH_DP = 380"):
             self.assertIn(marker, frame, marker)
         # A host value is a value: the slot draws, it does not decide.
-        self.assertIn("if (hostField != null) hostField() else OutlinedTextField(", screen)
+        self.assertIn("if (hostField != null) hostField() else SharedCredentialField(", screen)
         self.assertIn("val canSubmit = if (hostField != null) {", screen)
 
     def test_android_supplies_only_the_field_and_the_context_line(self):

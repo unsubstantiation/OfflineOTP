@@ -111,4 +111,22 @@ class DesktopFileImportTest {
             else { assertTrue(importer.pending === request); assertTrue(request.failed); assertTrue(request.count == null) }
         }
     }
+
+    @Test fun resultAcknowledgementsAreBoundToIdentityNotEqualCounts() {
+        testImport({ entries -> entries.forEach { it.destroy() }; 1 }) { importer, state ->
+            assertTrue(importer.confirm(ready(importer)) { true })
+            val old = importer.noticeIdentity!!
+            assertTrue(importer.confirm(ready(importer)) { true })
+            val current = importer.noticeIdentity!!
+            assertTrue(old !== current)
+            assertFalse(importer.dismissNotice(old)); assertEquals(1, importer.importedCount)
+            assertTrue(importer.dismissNotice(current)); assertTrue(importer.importedCount == null)
+            assertFalse(importer.dismissNotice(current))
+            assertTrue(importer.confirm(ready(importer)) { true })
+            val beforeLock = importer.noticeIdentity!!
+            state.lock(); assertFalse(importer.dismissNotice(beforeLock))
+            importer.close(); assertTrue(importer.noticeIdentity == null)
+            assertFalse(importer.dismissNotice(beforeLock))
+        }
+    }
 }

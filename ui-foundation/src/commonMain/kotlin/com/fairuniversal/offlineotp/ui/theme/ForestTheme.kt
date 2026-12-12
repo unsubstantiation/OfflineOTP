@@ -37,17 +37,14 @@ import org.jetbrains.compose.resources.Font
  * Resource fonts can be built only inside a composition (`org.jetbrains.compose.resources.Font`
  * is `@Composable`), so the family is created the first time a [ForestTheme] root composes rather
  * than as a top-level value — which also keeps the styles in [ForestType] constructible without
- * one. Until a root composes, [Inter] hands out an empty placeholder; nothing renders outside a
- * composition, so no screen ever draws it. The style definitions are `by lazy` for the same
- * reason: they capture the family at first use, not at class-init time.
+ * one. Reading [Inter] before that registration is a programming error, not a request for an
+ * empty font family (which Compose rejects). The style definitions are `by lazy` so they capture
+ * the family at first use, not at class-init time.
  */
 private var interFamily: FontFamily? = null
 
-/** Read before a root composes, this placeholder stands in; nothing renders outside a composition, so it is never what a screen draws. */
-private val unresolvedInter = FontFamily()
-
-/** The family the shared styles draw with: bundled Inter once a root has composed, else an empty placeholder. */
-internal val Inter: FontFamily get() = interFamily ?: unresolvedInter
+/** The family the shared styles draw with; a theme root must register bundled Inter first. */
+internal val Inter: FontFamily get() = checkNotNull(interFamily)
 
 /**
  * Builds the resource family on first composition and publishes it for [Inter]. The resource

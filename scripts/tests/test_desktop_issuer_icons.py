@@ -101,18 +101,15 @@ class OtpAmberColorTest(unittest.TestCase):
         # The warning color stays distinct from the resting token color.
         self.assertNotEqual(color("forest_otp_amber"), color("expiring_red_dark"))
 
-    def test_theme_attribute_is_defined_wherever_the_expiring_color_is(self):
+    def test_native_otp_theme_attributes_are_retired_in_favour_of_shared_palette(self):
         styles = ET.parse(RES / "values/styles.xml").getroot()
-        definitions = {}
+        self.assertFalse(styles.findall("attr"))
         for style in styles.findall("style"):
-            items = {(item.attrib["name"]): (item.text or "").strip() for item in style.findall("item")}
-            definitions[style.attrib["name"]] = items
-        carriers = [name for name, items in definitions.items() if "colorExpiring" in items]
-        self.assertTrue(carriers)
-        for name in carriers:
-            self.assertEqual("@color/forest_otp_amber", definitions[name].get("colorOtp"), name)
-        attr_names = {attr.attrib["name"] for attr in styles.findall("attr")}
-        self.assertIn("colorOtp", attr_names)
+            for item in style.findall("item"):
+                self.assertNotIn(item.attrib["name"], ("colorOtp", "colorExpiring"))
+        common = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/theme/ForestPalette.kt").read_text()
+        self.assertIn("val otpAmber = Color(0xFFFFC857)", common)
+        self.assertIn("val warning =", common)
 
     def test_the_shared_card_paints_codes_with_the_amber_and_the_expiring_warning(self):
         # The three `component_card_*` layouts that this used to read are retired (P6). The card the app

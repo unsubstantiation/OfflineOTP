@@ -72,7 +72,7 @@ class HardwareTransportStringsTest(unittest.TestCase):
 
     def test_the_ios_host_takes_the_defaults(self):
         host = IOS_HOST.read_text(encoding="utf-8")
-        self.assertIn("HardwareTransportDialog(busy = busy, error = hardwareError", host)
+        self.assertIn("HardwareSurface.Transport(busy = busy, error = hardwareError", host)
         self.assertNotIn("HardwareTransportStrings(", host)
 
 

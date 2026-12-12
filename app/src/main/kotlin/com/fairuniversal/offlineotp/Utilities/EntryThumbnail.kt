@@ -27,30 +27,24 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
-import android.text.TextUtils
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.appcompat.content.res.AppCompatResources
 import com.fairuniversal.offlineotp.R
 import java.util.regex.Pattern
 
-/** Provides bundled brand icons and generated letter tiles. */
+/** Native bitmap backend for bundled brand icons; common Compose owns fallback tiles. */
 open class EntryThumbnail {
     companion object {
-        /** Uses the issuer (or label) for default tiles; failed brand loads fall back to the app icon. */
+        /** No entry identity is needed here. Default/missing marks return null for common fallback UI. */
         @JvmStatic
-        fun getThumbnailGraphic(
+        fun loadBundledMark(
             context: Context,
-            issuer: String?,
-            label: String,
             size: Int,
             thumbnail: EntryThumbnails
         ): Bitmap? {
             AppCompatDelegate.setCompatVectorFromResourcesEnabled(true)
 
-            if (thumbnail == EntryThumbnails.Default && size > 0) {
-                val letterSrc = if (TextUtils.isEmpty(issuer)) label else requireNotNull(issuer)
-                return LetterBitmap(context).getLetterTile(letterSrc, letterSrc, size, size)
-            } else if (thumbnail != EntryThumbnails.Default) {
+            if (thumbnail != EntryThumbnails.Default) {
                 try {
                     if (thumbnail.assetType == AssetType.Vector) {
                         // A missing drawable takes the same fallback path as a failed resource load.
@@ -78,10 +72,10 @@ open class EntryThumbnail {
                         return BitmapFactory.decodeResource(context.resources, thumbnail.resource)
                     }
                 } catch (_: Exception) {
-                    // Fall through to the default icon below.
+                    // A failed mark uses the same common fallback as Default.
                 }
             }
-            return BitmapFactory.decodeResource(context.resources, R.mipmap.ic_launcher_round)
+            return null
         }
     }
 

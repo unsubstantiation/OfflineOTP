@@ -26,6 +26,8 @@ import unittest
 from pathlib import Path
 from host_sources import read_main_activity
 
+from host_sources import read_portable_surface_chain
+
 ROOT = Path(__file__).resolve().parents[2]
 FOUNDATION = ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault"
 STRINGS = FOUNDATION / "EmailDialogStrings.kt"
@@ -178,7 +180,9 @@ class NoLiteralSurvivesTest(unittest.TestCase):
         self.assertIn("listOf(\"true\" to strings.yes, \"false\" to strings.no)", text)
         self.assertIn("unchangedLabel = strings.keepCurrentArtwork", text)
         wrapper = (UI_WRAPPERS / "EmailEditDialog.kt").read_text(encoding="utf-8")
-        self.assertIn("unchangedLabel = strings.keepCurrentArtwork", wrapper)
+        self.assertIn("pickerStrings = pickerStrings", wrapper)
+        owner = (FOUNDATION / "EmailEditorSurface.kt").read_text()
+        self.assertIn("unchangedLabel = surface.strings.keepCurrentArtwork", owner)
 
     def test_the_defaults_are_still_the_english_text(self):
         # A host without resources (desktop, previews, tests) must render exactly what it did before.
@@ -240,12 +244,16 @@ class TheIphoneStillShowsDefaultsTest(unittest.TestCase):
     """
 
     def test_ios_calls_the_three_dialogs_without_a_resolved_value(self):
-        ios = (ROOT / "ui-foundation/src/iosMain/kotlin/com/fairuniversal/offlineotp/ui/vault/"
-                      "PortableVaultViewController.kt").read_text(encoding="utf-8")
-        for name in ("SharedEmailEditDialog(", "SharedEmailPasswordDialog(", "SharedEmailSettingsDialog("):
-            start = ios.index(name)
-            block = ios[start:ios.index("\n            )", start)]
-            self.assertNotIn("strings =", block, name)
+        ios = (FOUNDATION / "SharedPortableSurface.kt").read_text()
+        owner = (FOUNDATION / "EmailEditorSurface.kt").read_text()
+        self.assertEqual(3, owner.count("val strings: EmailDialogStrings = EmailDialogStrings()"))
+        self.assertEqual(3, owner.count("strings = surface.strings"))
+        for key, next_key, kind in (("emailEdit", "emailPasswordEdit", "Account"),
+                                    ("emailPasswordEdit", "emailSettingsEdit", "Credentials"),
+                                    ("emailSettingsEdit", "emailEditor", "Connections")):
+            block = ios.split('"' + key + '" ->', 1)[1].split('"' + next_key + '" ->', 1)[0]
+            self.assertIn("EmailEditorSurfaceContent(EmailEditorSurface." + kind + "(", block)
+            self.assertNotIn("strings =", block, key)
 
 
 class ReusedResourcesTest(unittest.TestCase):

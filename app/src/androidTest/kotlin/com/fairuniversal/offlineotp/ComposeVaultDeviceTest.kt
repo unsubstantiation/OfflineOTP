@@ -6,6 +6,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.fairuniversal.offlineotp.ui.vault.VaultActions
@@ -246,28 +247,30 @@ class ComposeVaultDeviceTest {
     @Test
     fun confirmedSecretShellDismissalReleasesNativeInputAndRejectsReplay() {
         lateinit var view: com.fairuniversal.offlineotp.ui.host.ConfirmedSecretPreferenceComposeView
-        lateinit var input: android.widget.EditText
+        lateinit var state: com.fairuniversal.offlineotp.ui.unlock.CredentialPairState
         var saves = 0
         compose.runOnIdle {
-            input = android.widget.EditText(compose.activity).apply {
-                isSaveEnabled = false
-                inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
-                setText("fixture-not-a-vault-secret")
-            }
             view = com.fairuniversal.offlineotp.ui.host.ConfirmedSecretPreferenceComposeView(
-                compose.activity, input, "Credential fixture", "Native protected field", "Save fixture", "Cancel fixture",
+                compose.activity, "Credential fixture", "Shared protected fields", "Save fixture", "Cancel fixture",
+                passwordLabel = "Password fixture", confirmationLabel = "Confirm fixture",
+                showLabel = "Show fixture", hideLabel = "Hide fixture",
+                blockAccessibility = false, blockAutofill = true,
+                canConfirm = { a, b -> a.isNotEmpty() && a == b },
                 onSave = { saves++ }, onDismiss = { view.dismiss() })
-            view.setOnDismissListener {
-                input.setText("")
-                view.releaseInput()
-            }
-            view.updateValidity(true)
+            view.setOnDismissListener { view.releaseInput() }
+            state = view.javaClass.getDeclaredField("state").apply { isAccessible = true }.get(view) as com.fairuniversal.offlineotp.ui.unlock.CredentialPairState
             view.show()
         }
         compose.onNodeWithText("Credential fixture").assertExists()
+        compose.onNodeWithText("Password fixture").performTextInput("fixture-not-a-vault-secret")
+        compose.onNodeWithText("Confirm fixture").performTextInput("fixture-not-a-vault-secret")
+        compose.onNodeWithText("Show fixture").performClick()
+        compose.runOnIdle { assertEquals(true, state.valid); assertEquals(true, state.revealed) }
         compose.onNodeWithText("Cancel fixture").performClick()
         compose.runOnIdle {
-            assertEquals("", input.text.toString())
+            assertEquals("", state.password)
+            assertEquals("", state.confirmation)
+            assertEquals(false, state.revealed)
             view.confirm()
             assertEquals(0, saves)
         }
@@ -320,12 +323,42 @@ class ComposeVaultDeviceTest {
     }
 
     @Test
+    fun commonAuthenticationTypingDoesNotTriggerAutofillUnlockAndHandoffClears() {
+        lateinit var page: com.fairuniversal.offlineotp.ui.host.AuthenticationComposeView
+        lateinit var state: com.fairuniversal.offlineotp.ui.unlock.CredentialInputState
+        val submitted = mutableListOf<String>()
+        compose.runOnIdle {
+            page = com.fairuniversal.offlineotp.ui.host.AuthenticationComposeView(
+                compose.activity, "Auth fixture", "Fixture detail", "Unlock fixture", "Busy fixture",
+                "Hardware fixture", "Biometric fixture", "Auth password", "Show fixture", "Hide fixture",
+                false, false, onUnlock = { submitted.add(it) }, onAction = {})
+            state = page.javaClass.getDeclaredField("credential").apply { isAccessible = true }.get(page) as com.fairuniversal.offlineotp.ui.unlock.CredentialInputState
+            page.render(false, false, false, true, true)
+            compose.activity.setContentView(page)
+        }
+        compose.onNodeWithText("Auth password").performTextInput("typed-fixture")
+        compose.runOnIdle {
+            assertEquals("typed-fixture", state.value)
+            assertEquals(emptyList<String>(), submitted)
+            assertEquals(true, page.receiveAutofill("autofilled-fixture"))
+            assertEquals(listOf("autofilled-fixture"), submitted)
+            assertEquals("", state.value)
+            assertEquals(false, page.receiveAutofill("duplicate"))
+            page.render(false, false, false, false, true)
+            assertEquals(false, page.receiveAutofill("background"))
+            page.close()
+            assertEquals(true, state.closed)
+        }
+    }
+
+    @Test
     fun authenticationPersistentStatusIsVisibleAndClearsOnRetryAndBackground() {
         lateinit var page: com.fairuniversal.offlineotp.ui.host.AuthenticationComposeView
         compose.runOnIdle {
             page = com.fairuniversal.offlineotp.ui.host.AuthenticationComposeView(
-                compose.activity, android.view.View(compose.activity), "Auth fixture", "Fixture detail",
-                "Fixture unlock", "Fixture busy", "Fixture hardware", "Fixture biometric", onAction = {})
+                compose.activity, "Auth fixture", "Fixture detail",
+                "Fixture unlock", "Fixture busy", "Fixture hardware", "Fixture biometric",
+                "Fixture password", "Show fixture", "Hide fixture", false, false, onUnlock = {}, onAction = {})
             page.render(false, false, true, true)
             compose.activity.setContentView(page)
             page.showFeedback("Fixture biometric failed")

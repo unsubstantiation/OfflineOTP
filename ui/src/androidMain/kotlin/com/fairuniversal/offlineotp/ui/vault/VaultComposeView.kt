@@ -274,7 +274,7 @@ class VaultComposeView(
         }
         val reading = linScpRead
         if (reading != null) ForestTheme {
-            LinScpImportDialog(reading.key, busy = false, count = null, failed = editError != null,
+            ImportSurfaceContent(ImportSurface.LinScp(reading.key, busy = false, count = null, failed = editError != null,
                 keySelected = false, onChooseKey = {}, onClearKey = {}, onConfirm = {}, choices = emptyList(),
                 secretLabel = reading.secretLabel, allowKeyFileSelection = false,
                 strings = linScpImportStrings,
@@ -285,11 +285,11 @@ class VaultComposeView(
                             if (failure == null) clearEntryEditor() else editError = failure
                         }
                     }
-                }, onDismiss = { if (linScpRead === reading) clearEntryEditor() })
+                }, onDismiss = { if (linScpRead === reading) clearEntryEditor() }))
         }
         val importing = linScpImport
         if (importing != null) ForestTheme {
-            LinScpImportDialog(importing.key, busy = false, count = importing.choices.size, failed = editError != null,
+            ImportSurfaceContent(ImportSurface.LinScp(importing.key, busy = false, count = importing.choices.size, failed = editError != null,
                 keySelected = false, onChooseKey = {}, onClearKey = {}, onRead = {}, choices = importing.choices,
                 onConfirm = { selected ->
                     if (ownsLinScpImport(importing.key)) {
@@ -299,11 +299,11 @@ class VaultComposeView(
                         }
                     }
                 }, onDismiss = { if (linScpImport === importing) clearEntryEditor() },
-                strings = linScpImportStrings)
+                strings = linScpImportStrings))
         }
         val export = linScpExport
         if (export != null) ForestTheme {
-            LinScpExportDialog(export.key, export.choices, busy = false, error = editError, strings = linScpStrings,
+            TransferSurfaceContent(TransferSurface.LinScp(export.key, export.choices, busy = false, error = editError, strings = linScpStrings,
                 onSubmit = { selected, plainText, password, confirmation ->
                     if (ownsLinScpExport(export.key)) {
                         val failure = export.submit(selected, plainText, password, confirmation)
@@ -311,7 +311,7 @@ class VaultComposeView(
                             if (failure == null) clearEntryEditor() else editError = failure
                         }
                     }
-                }, onDismiss = { if (linScpExport === export) clearEntryEditor() })
+                }, onDismiss = { if (linScpExport === export) clearEntryEditor() }))
         }
         val creatingEmail = emailCreation
         if (creatingEmail != null) ForestTheme {

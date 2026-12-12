@@ -7,6 +7,7 @@ if [[ "$(uname -s)" != Darwin ]]; then
     exit 1
 fi
 cd "$ROOT"
+python3 scripts/ios/stage-compose-resources.py
 ./gradlew :ui-foundation:assembleOfflineOTPPresentationReleaseXCFramework
 SOURCE="$ROOT/ui-foundation/build/XCFrameworks/release/OfflineOTPPresentation.xcframework"
 [[ -d "$SOURCE" ]] || { echo "Missing Compose framework: $SOURCE" >&2; exit 1; }

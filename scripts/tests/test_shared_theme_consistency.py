@@ -98,19 +98,13 @@ class SharedThemeConsistencyTest(unittest.TestCase):
         for name, value in catalogue.items():
             self.assertIn(f"const val {name}Dp = {value}", shape)
             self.assertIn(f"val {name} = RoundedCornerShape({name}Dp.dp)", shape)
-        dimens = {node.attrib["name"]: (node.text or "").strip()
-                  for node in ET.parse(ROOT / "app/src/main/res/values/forest_dimens.xml").getroot()}
-        self.assertEqual({f"{catalogue['card']}dp", f"{catalogue['dialog']}dp"},
-                         {dimens["forest_card_corner_radius"], dimens["forest_dialog_corner_radius"]})
-        hand_written = source("app/src/main/res/values/dimens.xml")
-        self.assertNotIn('name="forest_card_corner_radius"', hand_written)
-        self.assertNotIn('name="forest_dialog_corner_radius"', hand_written)
+        self.assertFalse((ROOT / "app/src/main/res/values/forest_dimens.xml").exists())
+        self.assertNotIn("ShapeAppearance.OfflineOTP", source("app/src/main/res/values/styles.xml"))
 
-    def test_letter_tile_palette_is_generated_once_for_compose_and_the_legacy_bitmap(self):
+    def test_letter_tile_palette_is_generated_only_for_common_compose(self):
         catalogue = json.loads(source("shared/theme/forest.json"))["letterTileColors"]
-        array = ET.parse(ROOT / "app/src/main/res/values/forest_letter_tile_colors.xml").getroot().find("array")
-        self.assertEqual({"#" + value[2:] for value in catalogue},
-                         {(node.text or "").strip() for node in array})
+        self.assertFalse((ROOT / "app/src/main/res/values/forest_letter_tile_colors.xml").exists())
+        self.assertFalse((ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/LetterBitmap.kt").exists())
         palette = source("ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/theme/ForestPalette.kt")
         for value in catalogue:
             self.assertIn(f"Color(0x{value})", palette)
@@ -125,29 +119,12 @@ class SharedThemeConsistencyTest(unittest.TestCase):
         theme = source("ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/theme/ForestTheme.kt")
         for name in catalogue:
             self.assertIn(f"ForestTypeScale.{name}.sp", theme)
-        # Android textAppearance styles consume only these five; the other five `typeSp` names have no Android `@dimen/` consumer.
-        android_names = {"title", "navAction", "body", "subtitle", "label"}
-        dimens = {node.attrib["name"]: (node.text or "").strip()
-                  for node in ET.parse(ROOT / "app/src/main/res/values/forest_type.xml").getroot()}
-        expected = {f"forest_text_{re.sub(r'(?<!^)(?=[A-Z])', '_', name).lower()}" for name in android_names}
-        self.assertEqual(expected, set(dimens))
-        for name, value in catalogue.items():
-            snake = re.sub(r"(?<!^)(?=[A-Z])", "_", name).lower()
-            key = f"forest_text_{snake}"
-            if name in android_names:
-                self.assertEqual(f"{value}sp", dimens[key])
-            else:
-                self.assertNotIn(key, dimens)
-        # A native text appearance names the scale rather than repeating a number.
+        self.assertFalse((ROOT / "app/src/main/res/values/forest_type.xml").exists())
         styles = source("app/src/main/res/values/styles.xml")
-        appearances = re.findall(
-            r'<style name="TextAppearance\.OfflineOTP\.DarkForest\.[A-Za-z0-9]+"[^>]*>(.*?)</style>', styles, re.S)
-        self.assertGreaterEqual(len(appearances), 8)
-        for body in appearances:
-            sizes = re.findall(r'<item name="android:textSize">(.*?)</item>', body)
-            self.assertEqual(1, len(sizes), body)
-            self.assertTrue(sizes[0].startswith("@dimen/forest_text_"), sizes)
-        self.assertEqual([], re.findall(r'<item name="android:textSize">[0-9.]+sp</item>', styles))
+        self.assertNotIn("TextAppearance.OfflineOTP", styles)
+        self.assertNotIn('name="android:textSize"', styles)
+        generator = source("scripts/generate-theme.py")
+        self.assertNotIn("forest_type.xml", generator)
 
     def test_every_compose_host_mounts_the_shared_theme(self):
         for path, marker in (

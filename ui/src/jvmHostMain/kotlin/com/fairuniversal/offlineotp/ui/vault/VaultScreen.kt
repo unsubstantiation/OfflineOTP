@@ -25,86 +25,44 @@ fun VaultScreen(
     toast: String = "",
     onDismissToast: (() -> Unit)? = null
 ) {
-    val showControls = appearance.showControls
-    SharedVaultScreenRoot(
-        isEmpty = state.isEmpty,
-        policy = SharedVaultHeaderPolicy.of(
-            showControls = showControls,
-            hasTags = state.tags.isNotEmpty(),
-            hideGlobalTimeout = appearance.hideGlobalTimeout,
-            hasEntries = state.totalEntries > 0,
-            globalProgress = state.globalProgress
-        ),
-        modifier = modifier,
-        toast = toast,
-        onDismissToast = onDismissToast,
-        topBar = {
-            VaultTopBar(
-                title = strings.appTitle,
-                countLabel = countLabel(state, strings),
-                lockLabel = strings.lockAction,
-                onLock = actions.onLock
-            )
+    val tools = VaultTool.available(actions)
+    val addLabel = strings.addEntryTitle(state.filter.category)
+    SharedVaultScreenContent(
+        cards = state.cards, key = { it.id }, filterKey = state.filter,
+        canMove = { card, direction -> if (direction < 0) card.canMoveUp && actions.onMoveUp != null else card.canMoveDown && actions.onMoveDown != null },
+        onMove = { card, direction -> if (direction < 0) actions.onMoveUp?.invoke(card) else actions.onMoveDown?.invoke(card) },
+        cardContent = { vaultCardContent(it, strings, appearance, actions) },
+        onCardCommand = { card, command -> dispatchVaultCardCommand(card, command, actions) },
+        title = strings.appTitle, countLabel = countLabel(state, strings),
+        lock = VaultScreenAction(strings.lockAction, invoke = actions.onLock),
+        showControls = appearance.showControls, hasEntries = state.totalEntries > 0,
+        globalProgress = state.globalProgress, globalExpiring = state.globalExpiring,
+        hideGlobalTimeout = appearance.hideGlobalTimeout,
+        toolGroups = vaultToolGroups(actions, strings),
+        add = actions.onAddEntry?.let { VaultScreenAction(strings.addEntry, invoke = it) },
+        toolsLabel = strings.tools, closeToolsLabel = strings.closeTools,
+        onTool = { key -> tools.firstOrNull { it.name == key }?.invoke(actions) },
+        query = state.filter.query, searchHint = strings.searchHint,
+        focusSearchOnStart = appearance.focusSearchOnStart, onQuery = actions.onQueryChange,
+        tabs = state.categories.map { strings.categoryCount(it.category, it.count) to it.selected },
+        onTab = { index -> state.categories.getOrNull(index)?.let { actions.onSelectCategory(it.category) } },
+        tags = state.tags.map { strings.tagCount(it.name, it.count) to it.selected },
+        onTag = { index -> state.tags.getOrNull(index)?.let {
+            if (it.isUntagged) actions.onToggleUntagged() else actions.onToggleTag(it.name)
+        } },
+        tagRule = actions.onCycleTagRule?.let {
+            VaultScreenAction(strings.tagRuleTitle(state.filter.tagFunctionality), strings.tagRuleDescription, it)
         },
-        progress = {
-            SharedVaultGlobalProgressBar(
-                progress = state.globalProgress,
-                expiring = state.globalExpiring
-            )
-        },
-        tools = {
-            VaultToolsBar(actions = actions, strings = strings)
-        },
-        search = {
-            VaultSearchField(
-                value = state.filter.query,
-                hint = strings.searchHint,
-                onValueChange = actions.onQueryChange,
-                focusOnStart = appearance.focusSearchOnStart
-            )
-        },
-        categories = {
-            VaultCategoryTabs(
-                tabs = state.categories,
-                strings = strings,
-                onSelect = actions.onSelectCategory
-            )
-        },
-        tags = {
-            VaultTagChips(
-                chips = state.tags,
-                strings = strings,
-                clearLabel = strings.clearFilters,
-                showClear = state.filter.hasTagFilter || state.filter.hasQuery,
-                tagRuleLabel = strings.tagRuleTitle(state.filter.tagFunctionality),
-                actions = actions
-            )
-        },
-        sort = {
-            VaultSortBar(
-                options = state.sortOptions,
-                label = strings.sortAction,
-                strings = strings,
-                onSelect = actions.onSelectSort
-            )
-        },
-        empty = {
-            val addAction = if (!state.filter.hasQuery && !state.filter.hasTagFilter) actions.onAddEntry else null
-            val addLabel = strings.addEntryTitle(state.filter.category)
-            VaultEmptyState(
-                title = state.emptyTitle,
-                description = state.emptyDescription,
-                actionLabel = if (addAction != null) addLabel else null,
-                actionDescription = addLabel,
-                onAction = addAction
-            )
-        },
-        list = {
-            SharedVaultList(cards = state.cards, key = { it.id }, filterKey = state.filter,
-                canMove = { card, direction -> if (direction < 0) card.canMoveUp && actions.onMoveUp != null else card.canMoveDown && actions.onMoveDown != null },
-                onMove = { card, direction -> if (direction < 0) actions.onMoveUp?.invoke(card) else actions.onMoveDown?.invoke(card) }
-            ) { card -> VaultEntryCard(card, strings, appearance, actions, artwork) }
-        }
+        clearFilters = if (state.filter.hasTagFilter || state.filter.hasQuery)
+            VaultScreenAction(strings.clearFilters, strings.clearFiltersDescription, actions.onClearFilters) else null,
+        sortLabel = strings.sortAction,
+        sortOptions = state.sortOptions.map { strings.sortTitle(it.mode) to it.selected },
+        onSort = { index -> state.sortOptions.getOrNull(index)?.let { actions.onSelectSort(it.mode) } },
+        emptyTitle = state.emptyTitle, emptyMessage = state.emptyDescription,
+        emptyAction = if (!state.filter.hasQuery && !state.filter.hasTagFilter)
+            actions.onAddEntry?.let { VaultScreenAction(addLabel, invoke = it) } else null,
+        modifier = modifier, toast = toast, onDismissToast = onDismissToast, artwork = artwork,
+        codeStrings = vaultCodeAreaStrings(strings)
     )
 }
 

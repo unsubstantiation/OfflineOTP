@@ -31,23 +31,26 @@ class AndroidSharedDialogTest(unittest.TestCase):
     def test_android_hosts_render_the_shared_forms(self):
         host = HOST.read_text(encoding="utf-8")
         for form in (
-            "BiometricEnableDialog(",
-            "EntryConfirmationDialog(",
+            "SettingsSurfaceContent(SettingsSurface.Biometric(",
+            "ConfirmationSurfaceContent(ConfirmationSurface.Message(",
             "SharedEntryPinDialog(",
             "EntryCounterDialog(",
             "ThumbnailPickerDialog(",
             "TagsDialog(",
-            "HideableDialog(",
-            "EntryCopyDialog(",
+            "ConfirmationSurfaceContent(ConfirmationSurface.Hideable(",
+            "ActionChooserSurfaceContent(ActionChooserSurface(",
             "EmailDetailsDialog(",
             "EntryDetailsDialog(",
-            "EmailImportDialog(",
+            "ImportSurfaceContent(ImportSurface.Email(",
             "PasswordImportDialog(",
-            "PasswordExportDialog(",
-            "ArchiveExportDialog(",
-            "PreferencesImportDialog(",
+            "TransferSurface.Password(",
+            "TransferSurface.Archive(",
+            "ImportSurfaceContent(ImportSurface.Preferences(",
         ):
             self.assertIn(form, host)
+        imports = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/ImportSurface.kt").read_text()
+        self.assertIn("EmailImportDialog(", imports)
+        self.assertIn("PreferencesImportDialog(", imports)
         self.assertIn("ForestTheme {", host)
         self.assertIn("ViewCompositionStrategy.DisposeOnDetachedFromWindow", host)
         self.assertIn("fun show()", host)

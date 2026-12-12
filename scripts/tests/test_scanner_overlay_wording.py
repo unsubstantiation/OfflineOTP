@@ -12,6 +12,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SCANNER = ROOT / "ui-foundation/src/iosMain/kotlin/com/fairuniversal/offlineotp/ui/vault/ScannerControlsViewController.kt"
+SHARED = ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedScannerControls.kt"
 STRINGS = ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/CameraCaptureStrings.kt"
 
 
@@ -19,7 +20,8 @@ class ScannerOverlayWordingTest(unittest.TestCase):
     def test_the_overlay_takes_its_word(self):
         text = SCANNER.read_text(encoding="utf-8")
         self.assertIn("private val strings: CameraCaptureStrings", text)
-        self.assertIn("ForestTextAction(strings.cancel,", text)
+        self.assertIn("SharedScannerControls(strings = strings,", text)
+        self.assertIn("ForestTextAction(strings.cancel,", SHARED.read_text())
         self.assertNotIn('"Cancel"', text, "the overlay must not spell its action in English")
 
     def test_the_app_can_construct_it_from_swift(self):
@@ -39,7 +41,12 @@ class ScannerOverlayWordingTest(unittest.TestCase):
         self.assertIn("val cancel: String = \"Cancel\"", text)
 
     def test_the_overlay_inset_is_named_once(self):
-        text = SCANNER.read_text(encoding="utf-8")
+        text = SHARED.read_text(encoding="utf-8")
+        self.assertNotIn("Row(", SCANNER.read_text())
+        swift = (ROOT / "ios/App/Sources/QrCameraScanner.swift").read_text()
+        self.assertNotIn("constant: 12", swift)
+        self.assertNotIn("equalToConstant: 120", swift)
+        self.assertIn("CGFloat(controls.preferredHeightDp)", swift)
         self.assertIn("INSET_DP = 8", text)
         self.assertNotIn("padding(8.dp)", text)
 

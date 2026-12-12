@@ -1,7 +1,21 @@
 # Current migration and verification status
 
+**Current GUI ownership verdict:** the [full production GUI audit](gui-audit.md) finds incomplete convergence: remaining feature-family surface dispatch and native/runtime verification debt. Native Toast delivery, decorated Android scanner chrome, the application widget-style catalogue and the retired bitmap fallback have now been removed. Since the baseline audit, vault assembly converged in `SharedVaultScreenContent`, iOS scanner controls moved to commonMain, iOS resource staging was automated and the retired native grid was removed. The source audit is complete; migration and native/package verification are not. See G1–G8 and the reproducible inventory rather than treating historical shared-widget milestones as proof of one GUI.
+
 This is the current status summary. Dated audits and earlier per-chunk test counts
 are historical snapshots, not competing descriptions of the shipping architecture.
+
+## Shared GUI requirement and confirmed remaining exceptions
+
+The required end state is all application GUI in common Compose, not merely shared
+shells with platform-owned fields. See [confirmed routes and corrective sequence](shared-gui-convergence.md).
+The inspected Android authentication and settings credential routes now render common
+Compose fields inside policy-only Android containers; their native input layouts and
+custom widget helpers are removed. OS accessibility/autofill and IME verification are
+still pending. The desktop AWT startup-error dialog has been replaced locally with a
+common Compose screen (packaged verification pending). Separate host-side render routing
+and resource staging remain open. This source review does not certify packaged font
+rendering or completion on any platform.
 
 ## Current ownership checklist
 
@@ -7304,3 +7318,571 @@ Python guard suite (**1974 tests** — OK standalone; the drop from 1982 is the 
 files and one removed budget-pin test method; **1975** on a tree that also carries the MainActivity
 host split) and source review of the workflow edits. The first confirmation of `:shared-domain:desktopTest`
 on the dispatched lane is the next run of `compose-desktop-validation.yml`.
+
+
+### GUI corrective implementation following the full ownership audit
+
+- One common `SharedVaultScreenContent` now chooses vault widgets, header/empty/list/card
+  assembly for both JVM and portable adapters. The retired JVM composable wrappers are gone.
+  Portable progress uses unfiltered tab counts, with an executable filtered-empty regression.
+- iOS app scanner chrome and metrics moved to common `SharedScannerControls`. Swift embeds
+  the host in the safe area using its common extent; native layout/hit testing is unverified.
+  Android decorated ZXing capture UI remains migration debt.
+- Required framework preparation now stages iOS Compose resource payloads deterministically
+  from the canonical common tree; read-only freshness and repair/removal fixture tests added.
+- Deleted the unused native `ThumbnailSelectionAdapter`; replaced obsolete API-preservation
+  checks with the live common picker's locale-independent search/order checks.
+- Verification: **1996 Python tests passed, no skips**; sandbox, 47 contract checks and
+  466 artwork renders passed; 24 Android instrumentation files stub-compile. No real
+  Gradle/Compose, Xcode, packaged launch or device execution is implied.
+- The [audit disposition table](gui-audit.md#corrective-implementation-status) remains
+  authoritative: surface routing, Toast delivery, Android camera and theme/helper cleanup
+  are not completed by this slice.
+
+
+### GUI feedback and retired-artwork closure
+
+All 22 native Toast call sites are removed from scoped production sources. Controller/copy
+results now use common notices; hardware copies use the shared status slot. Backup callbacks
+capture their original generation/key identity, use an accepted foreground frame or generic
+OS notification fallback, and stay silent on cancellation. Paused backup-result handoffs remain
+pending rather than being consumed invisibly. The unused Toast-owning QR image API is deleted.
+
+Fatal authentication failures now mount common acknowledgement UI after authority revocation.
+The password host closes/clears its common input and revokes pending quick-unlock attempts;
+terminal state rejects late submissions and saves only its allowlisted message identifier.
+MainActivity removes the task on OK/Back rather than immediately after a transient Toast.
+Native lifecycle/notification-permission behavior still needs device verification.
+
+The retired `LetterBitmap`, its private palette XML and scale are removed. The sole native
+artwork consumer loads named marks without entry identity and returns null for common fallback.
+Live common letter tiles now preserve supplementary UTF-16 scalars (including CJK/Deseret),
+handle malformed input safely and retain stable color hashing. Legacy helper/API tests were
+replaced with checks on those live paths, not silently dropped.
+
+Python verification: **2001 tests passed, no skips**. Sandbox/47 contracts/466 artwork renders
+passed. See the audit disposition table for remaining routing, Android scanner and theme work.
+
+
+### Portable surface dispatcher extraction (partial G2)
+
+Moved the former iOS-only `RenderSharedSurface` and action contract to commonMain
+`SharedPortableSurface.kt`. Platform name, library notices and capability-specific
+wording are explicit inputs (`PortableSurfaceRendererStrings`); iOS retains
+page/dialog slots, epochs, frame invalidation and guarded action callbacks. Renderer
+wording tests follow the common owner; host-boundary tests remain on the bridge.
+New ownership guards prevent moving selection back into the Apple bridge.
+
+Verification: full Python suite 2004 tests, no failures/errors/skips; pinned Kotlin
+sandbox all checks, 47 contracts and 466 artwork renders passed. This is not real
+Compose/Gradle/Xcode execution. The earlier 24-source instrumentation stub compile
+preceded this extraction and was not rerun for it. Inventory now contains 639
+production sources and 761 resource/build inputs. Android/JVM dispatch adoption,
+Android scanner chrome, native widget-theme cleanup and platform runtime gates
+remain open; moving this switch alone does not complete G2 or the full issue.
+
+
+### Android scanner, native style cleanup and settings-family dispatch
+
+Replaced decorated `CaptureActivity` with raw QR-only `BarcodeView`. Android owns
+camera/permission/lifecycle effects and the result Intent; common `SharedScannerSurface`
+owns failure/preview selection and calls the same `SharedScannerControls` as Apple.
+The cancel button has a common opaque surface for contrast. Activity epochs reject
+pre-pause callbacks after resume, terminal capture returns once, and permission/camera
+failures never return decoded data or exception details. Secure-window policy remains
+unconditional. No payload/preview is saved in instance state.
+
+Removed the native application widget/text/shape/dialog catalogue (36 -> 12 theme
+names), unused custom attrs, popup/dialog drawables and generated native typography/
+radius dimensions, plus unused direct native Material/CardView dependencies. Remaining names are window/system-prompt/manifest compatibility
+hooks, with one native Inter family binding. AppCompat remains the explicit Activity/
+AndroidX biometric host dependency; a real Android linker/runtime gate is still required.
+
+About pages/dialogs, appearance, auto-lock and storage dialogs now use typed common `SettingsSurface`
+requests and `SettingsSurfaceContent` dispatch from portable, desktop and applicable
+Android adapters. Timeout options and optional-background-checkbox callback assembly
+have one common owner. Android About page/notice-frame assembly is also common (`AboutPage`); the native host only publishes feedback state and callbacks. Translations, request/lifetime guards and URL trust are retained.
+Other feature families still have separate dispatch: G2 and the full issue remain open.
+
+Validation: 2014 Python tests passed, no skips; Kotlin sandbox/47 contracts/466 artwork
+renders passed; shared UI boundary gate passed 411 frame-layer tests and 3 real headless
+AWT scheduler tests, and stub-type-checked common/Apple/desktop/Android presentation.
+All 24 instrumentation sources compile against stubs. Device tests were migrated from
+fabricated native dialogs and stale native Google-import casts to the live shared hosts,
+including delayed confirmation after lock. Native device/emulator/Gradle/Xcode/package
+execution is not claimed. Inventory: 642 sources, 757 resource/build inputs, 193
+syntactically recognized composable declarations (not a distinct-screen count).
+
+
+### Common entry editor routing (partial G2)
+
+Moved JVM `ManualEntryDialog`'s manual/password/email mode selection and picker
+assembly into common `SharedEntryEditorDialog`. The engine adapter now supplies only
+portable initial state, artwork catalog data and guarded callbacks. The common
+`EntryCreationNavigation` holds only mode/epoch/capability state: editing forces the
+manual form, unsupported creation modes fall back to manual, and a callback from a
+removed form cannot switch a newer editor. Switching still clears secret state in
+the existing leaf form before invoking the callback. No drafts or secrets are saved
+or moved into navigation. Email/password direct and routed forms reuse extracted
+lossless conversion helpers instead of maintaining two conversion implementations.
+
+Python guard suite: 2018 tests passed without skips. The source inventory now has
+643 production files, 194 syntactically recognized composables and 757 resource/build
+inputs. Executable Kotlin fixtures cover all initial-mode/editing/capability
+combinations, stale switch rejection and every converted email/password field.
+Native Compose lifecycle/disposal is not proven by sandbox stubs. Full G2 remains
+open: Apple portable entry-family adoption and the other native feature-family
+state/dispatch paths are not silently treated as complete.
+
+Verification of this entry-editor slice: pinned Kotlin sandbox and the refreshed
+conversion/bounds fixtures passed; all 47 contracts and 466 artwork renders passed.
+Shared UI boundary checks passed all 411 frame-layer tests and 3 headless AWT
+scheduler tests and stub-type-checked common, Apple, desktop and Android sources.
+All 24 instrumentation sources stub-compile after the extraction. Native/package
+verification remains unavailable; no commit or push was made.
+
+
+### Typed entry-renderer adoption by portable/Apple routes
+
+Added common `EntryEditorSurface` requests and `EntryEditorSurfaceContent`. It is the
+sole caller of the manual, password/archive and simple-email leaf forms. Both JVM
+creation/direct-edit adapters and portable/Apple create/edit routes now construct the
+same typed values, preserving request keys, busy/error state, guarded callbacks and
+the existing portable submit field protocol. The common dispatcher owns editing/busy
+switch policy and embedded artwork-picker assembly. No callbacks are offered for
+creation switching while editing or busy; no picker is invented for an empty catalogue.
+
+Intentional presentation convergence: the portable path now uses the same embedded
+artwork picker as the JVM forms instead of opening a separate fallback picker modal.
+Picker words still come from the supplied picker value; simple-email creation retains
+its email value's automatic-artwork caption. Drafts remain in existing common leaf
+forms and are cleared there before callbacks. Typed presentation classes do not
+generate credential-bearing diagnostic strings or persist state.
+
+Fixed a remaining portable email title heuristic: creation switches are now based on
+`VaultOperationSurfaces.editingKey`, not a comparison with English “Edit email account”.
+Checks include identical translated create/edit titles, all editing/busy/catalogue
+combinations, caption handoff and redacted diagnostics. Imported-email composite,
+connection/password and other feature-family orchestration are still open G2 work.
+
+Verification: 2020 Python tests passed, no skips. Pinned Kotlin sandbox, 47 contract
+checks and all 466 artwork renders passed. All 24 instrumentation sources stub-compile.
+Inventory: 644 production sources, 196 syntactically recognized composables and 757
+resource/build inputs. Stub checks are not native Compose/AAPT/Xcode/package evidence.
+
+The shared UI boundary gate also passed: 411 frame-layer tests, desktop and Android
+adapter stub compilation, the Apple host seam, and all 3 real headless AWT scheduler
+tests. The desktop engine prerequisite completed successfully. These results do not
+certify a native Compose window, Android resource linking or packaged execution.
+
+
+### Imported-email account/settings/credential renderer convergence
+
+Portable/Apple and JVM imported-email adapters now construct common `EmailEditorSurface`
+requests. `EmailEditorSurfaceContent` is the sole caller of the three imported-email
+leaf forms and owns embedded account artwork assembly. Connections and Credentials
+scrub initial passwords while preserving identity slots. The JVM credential adapter
+no longer owns duplicate draft state or visual-transformation policy; those stay in
+the common credential leaf. Account fields retain every imported JSON field kind and
+identity, rather than rebuilding a reduced account. The obsolete JVM picker-content
+wrapper was deleted after the reachability guard correctly reported it uncalled.
+
+Executable checks prove typed account round trips, ordered multiple identities,
+primary/removal/addition state, secret-free connection initialization, credential slot
+counts, newly entered secret submission and redacted request diagnostics. Three new
+ownership checks enforce shared dispatch across portable and JVM routes, prohibit
+host leaf calls/state, and pin common secret/artwork policy.
+
+Verification: 2023 Python tests passed without skips; pinned Kotlin sandbox plus
+47 contracts and 466 artwork checks passed. UI boundary: 411 frame tests, 3 real
+headless AWT tests and common/Apple/JVM/desktop/Android stub compilation passed.
+All 24 instrumentation sources stub-compile. Inventory: 645 sources, 196 syntactically
+recognized composables, 757 resource/build inputs. Full G2 feature orchestration and
+G8 native/package/device evidence remain open. No commit or push was made.
+
+
+### Common import renderer family (partial G2)
+
+Added ordinary `ImportSurface` requests for Email, LinScp, Uri, Password and
+Preferences. `ImportSurfaceContent` is the sole caller of these five leaf forms.
+Android view seams, desktop effect adapters, the JVM password-mode converter and
+portable/Apple routes now construct the same typed presentation values. Existing
+file picking, byte handling, import previews/install operations and request/session
+checks remain in native adapters; no storage or engine handles moved into common UI.
+
+Preserved inputs include request keys, preview/busy/failure/count state, translated
+strings, selected identity indices, optional key-file/image/camera effects, URI batch
+policy and platform-specific preferences disclosures. Secret drafts remain only in
+existing common leaves and are cleared before read/submit callbacks. Requests do not
+save drafts or generate value-bearing diagnostic strings. Ownership tests reject
+native leaf calls and alternate common selectors. Executable fixtures exercise effect
+handoff, archive mode, preview-state combinations, selection indices, missing native
+capabilities, host wording and safe diagnostics. This is renderer convergence, not
+completion of all import-result/export/restore/hardware orchestration or native proof.
+
+Verification of this import-renderer slice: 2026 Python tests passed with no skips;
+the pinned Kotlin sandbox passed, including the new callback/capability fixtures,
+47 contract checks and all 466 artwork checks. The common/Apple/JVM/desktop/Android
+UI boundary stub gate passed 411 frame tests and 3 real headless AWT scheduler tests.
+The census is current: 646 production sources, 197 syntactically recognized
+composables, 757 resource/build inputs. Theme generation and iOS resource staging
+checks are current. Native Compose, Android SDK/AAPT, Xcode, device and packaged
+execution are not certified by these sandbox checks. No commit or push was made.
+
+All 24 Android instrumentation sources also stub-compile after the import-family
+extraction; no instrumentation ran on a device or emulator.
+
+
+### Transfer/restore and dedicated hardware owners; plaintext notice policy
+
+`TransferSurfaceContent` now owns six export/restore leaves (encrypted backup,
+encrypted restore, archive/password selection, preferences export and LinSCP export)
+and first-run `NewVaultRestoreDialog`. Android, desktop and portable/Apple adapters
+construct the typed requests; desktop/iOS first-run restoration also uses the same
+`NewVault` request. Original callback keys, translated wording, snapshot/migration
+capabilities, source-format effects and known-wizard-password handoff are preserved.
+Requests are ordinary classes, not saveable/value-bearing diagnostic drafts.
+
+`HardwareSurfaceContent` owns dedicated enrollment, unlock, copy and OATH forms plus
+the iOS transport prompt. PIN buffer effects, explicit cancellation, optional code
+copy/delete/rename capabilities, default require-touch policy and nullable translated
+labels are passed unchanged. Native session checks, guarded writes and wiping remain
+with the engine/effect adapters. Portable hardware row workflows still retain extra
+transport/consent semantics; this extraction does not declare them equivalent to the
+dedicated JVM forms or certify actual security-key operations.
+
+The desktop's four plaintext archive/password/email/Thunderbird consent/result
+branches now use common `PlaintextExportNoticeContent`. `PlaintextExportNoticeStrings`
+holds their unchanged confidentiality, overwrite and partial-file warnings. Common
+phase policy chooses Export only for CONFIRM; progress and terminal acknowledgements
+can only close, never invoke another write. Native phase conversion is exhaustive
+and refuses SELECT (which belongs to the chooser). Guarded engine write/dismiss
+callbacks remain native. Selection counts/positions and ALL-vs-selected account scope
+are explicit values; no credential bytes or destination path enter the notice.
+
+Ownership tests prohibit native leaf calls and check forwarding, safe defaults and
+all four guarded plaintext effect paths. Executable fixtures cover format/snapshot
+handoff, first-run restore, PIN-buffer identity/wiping, cancellation, unavailable
+capabilities, diagnostics, every plaintext kind/phase, confidentiality/overwrite/
+partial-file warnings, translated messages and ALL-account scope.
+
+Native verification preflight: Linux host, no installed Gradle distribution, Android
+SDK/ADB/sdkmanager or Xcode/xcrun. Native builds, device/OS-service tests and packaged
+Windows/macOS/Linux/iOS launches remain unavailable, not passed. The full GUI issue
+is not closed: general confirmation/import-result/tool coordinators and portable
+hardware workflow convergence still need work alongside those native release gates.
+
+Verification of the transfer/hardware/plaintext-notice slice: 2032 Python tests
+passed without skips. Pinned Kotlin sandbox (including all new policy/effect
+fixtures), 47 contract checks and 466 artwork checks passed. Shared UI boundary
+validation passed 411 frame tests, 3 real headless AWT tests and common/Apple/JVM/
+desktop/Android stub compilation. All 24 instrumentation sources stub-compile.
+Inventory: 650 production sources, 200 syntactically recognized composables and
+757 resource/build inputs. Census/theme/iOS staging checks and `git diff --check`
+passed. These are not native Compose/AAPT/Xcode/device/package certification.
+No commit or push was made.
+
+
+### Import acknowledgements and Thunderbird readiness
+
+Six desktop import/restore/preferences result routes now enter common
+`ImportResultNoticeContent`. The common value owns titles, counts, duplicate/merge
+explanations and source-file/authentication-isolation disclosures. Both buttons only
+acknowledge; neither owns an install or write effect. Callback effects remain native.
+
+Corrected stale result acknowledgement at the same time: the common file-import
+engine (covering LinSCP/email/Thunderbird/password), encrypted restore and preferences
+import engines now expose an ephemeral result identity independent of the count.
+Each completion creates a fresh identity. Desktop callbacks capture that identity,
+check the live session lifetime, and reject acknowledgements after replacement,
+consumption, lock or close. Equal result counts are explicitly not an identity.
+Three executable engine tests cover equal-count replacements, repeated acknowledgement,
+lock and close. No secret or result identity is serialized or logged.
+
+Desktop and portable/Apple Thunderbird preview routes now construct
+`ImportSurface.Thunderbird` requests. Shared policy owns readiness, read/failure/preview
+messages and confirm-versus-close behavior; busy previews cannot confirm. The count
+is explicit portable metadata rather than inferred from translated prose. Portable
+install errors retain the existing decoded-preview retry behavior via an explicit
+`retryAllowed` capability; desktop read failures remain close-only. Supplied portable
+catalogue labels/messages and safe errors are preserved. Cancel remains available
+while the desktop preview worker is busy (the confirm button is now disabled then).
+
+The host-prose census was remeasured without widening its guard tolerance: Android 78,
+desktop 164 and iOS 113 English-looking distinct host literals. These are scanner
+results, not separate-screen counts or proof of complete presentation convergence.
+General confirmation/tool coordinators and portable hardware workflow convergence
+remain open; native Android/desktop/Xcode/device/package gates remain unavailable.
+
+Android Thunderbird preview adoption is implemented as well: `ThunderbirdImportComposeView`
+constructs the same common request after document decoding. Its `AndroidThunderbirdImportStrings`
+mapper resolves every member through resources. The title and OK/Cancel labels retain their
+existing resources; the formerly hard-coded count sentence is now a formatted base string.
+This makes it localizable; it does not claim new translations for every locale. Existing
+pending-host/preview identity, session-generation and destruction-on-cancel checks remain.
+
+The portable operation's explicit preview count required updating its contract test: it
+still asserts singular/plural and malformed-count fallback, and now additionally asserts
+the exact `info`/`previewCount` row keys, metadata value/kind and absence of interactive
+rows. The original one-row `single()` assertion was not simply dropped.
+
+Verification of the import-result/Thunderbird slice: **2036 Python tests passed,
+no skips**. The pinned Kotlin sandbox passed the new readiness/retry/result-disclosure
+fixtures, 47 contract checks and all 466 artwork checks. Shared UI boundary validation
+passed 411 frame tests and 3 real headless AWT tests; common/Apple/JVM/desktop/Android
+stubs and all 24 instrumentation sources compile. The refreshed desktop engine gate
+passed 490 of 492 tests, with two existing resource-classpath assumption skips. An
+additional run with repository artwork staged on the test classpath passed **all 492,
+zero skips**, including the three new stale-result identity tests. That fixture run
+is not a Gradle packaging claim. Census: 654 sources, 202 syntactically recognized
+composables, 757 resource/build inputs. Census/theme/iOS staging/R-stub consistency
+and whitespace checks passed. No native build/launch, commit or push is claimed.
+
+
+### Shared confirmation ownership and hardware phase policy (2026-11-20)
+
+`ConfirmationSurface` now owns the five generic message, checkbox-option, hideable,
+multiple-choice and single-choice requests and is their only leaf assembly point.
+Android adapters, desktop, portable and Apple Compose routing now enter this owner;
+shared import/result/export and entry-action presentations also use it. Common
+request admission rejects busy message confirmation, busy/invalid/forbidden-empty
+multiple selections, and disabled/out-of-bounds single selections. Accepted index
+sets are copied before effects. Hosts retain session/lifetime checks and writes.
+This closes direct generic-form assembly, not all host-owned tool orchestration.
+
+Desktop hardware removal, copy and enrollment now map engine enums exhaustively
+into common phase requests. `HardwareSurface` owns progress/result wording and
+confirmation-versus-acknowledgement decisions via `HardwareOperationStrings`;
+terminal removal acknowledgement cannot repeat deletion, and copy/enrollment
+submissions outside their input phase erase the supplied PIN buffer without
+calling effects. Existing guarded engine callbacks and uncertain canceled-copy
+warnings remain. Portable hardware remains a separate row workflow: this change
+is not evidence that its complete interaction policy has converged.
+
+Verification: 2040 Python tests pass without skips; pinned Kotlin sandbox passes,
+including new exhaustive phase and selection-admission checks. Stub-based UI gate
+passes 411 frame tests plus 3 real AWT tests; all 24 Android instrumentation source
+files compile against stubs. These are not native Android/iOS builds or launches.
+Current census: 656 production sources, 203 syntactically recognized composables,
+757 resource/build inputs. Native G8 remains blocked by the absent Android SDK,
+Gradle and Xcode toolchains. Other remaining source work includes host tool-flow
+coordination and portable/native hardware workflow convergence. No commit or push.
+
+
+### Hardware interaction admission convergence (2026-11-20)
+
+`HardwareInteractionPolicy` now owns typed rename/delete readiness for both the
+native shared OATH dialogs and portable hardware rows. Portable rename requires a
+nonempty name, the exact RENAME word, a rename-capable account and idle state;
+delete requires the exact DELETE word and idle state. Portable seed-copy NFC/USB
+actions require explicit seed-export consent as well as selection, capability and
+idle state. HOTP calculation requires one-operation counter consent; TOTP does not.
+Local unlock-record removal is no longer offered while hardware work is busy.
+
+These are presentation gates, not replacements for native authorization. Swift
+retains vault/session/generation/entry-identity checks, seed and counter consent
+consumption, hardware-ID rename validation and callback freshness checks. Native
+shared dialogs retain single-use accepting guards and PIN clearing. Hardware busy
+is intentionally per-row, retaining close/cancel; no global busy behavior changed.
+Corrected a contradictory renderer comment about whole-surface busy dismissal.
+
+Validation: 2043 Python tests pass with no skips. Pinned sandbox passes exhaustive
+busy/consent/transport/selection/counter/name/capability/typed-word matrices against
+the actual portable rows, plus existing hardware phase tests, 47 UI contracts and
+466 artwork checks. UI gate: 411 frame + 3 AWT tests pass; all 24 instrumentation
+sources stub-compile. Native builds/launches remain unverified; G8 remains open.
+This closes the inspected portable readiness discrepancies, not the remaining
+portable/native hardware layout/workflow split or host-owned tool coordination.
+Census remains 656 sources, 203 composables and 757 resource/build inputs.
+
+
+### Operation progress/result presentation ownership (2026-11-20)
+
+`VaultOperationNotice` and its shared string catalogue now own transaction
+progress/outcomes, portable-settings export progress/results, pending-write
+warnings, LinSCP/encrypted-backup completion and move-failure acknowledgements.
+Desktop maps engine enums exhaustively to common metadata, supplying only its
+lock/dismiss/cancel effects and counts. Six remaining generic message routes no
+longer assemble their titles, phase-dependent disclosures or button policy in
+`ComposeMain`. Progress and result requests have no export/write callbacks:
+confirmation can only acknowledge through the supplied close effect. Transaction
+progress/results retain lock-only actions and the re-unlock/recovery instructions;
+settings export retains no-secret scope, no-overwrite and partial-file warnings.
+No engine behavior, file writes or native lifecycle checks were moved into UI.
+
+Verification: 2046 Python tests pass without skips; pinned sandbox passes all
+checks, including all transaction outcomes (and in-flight null), settings export
+phases, acknowledgement kinds, translated words and count formatting. UI gate
+passes 411 frame and 3 AWT tests; 24 instrumentation sources stub-compile. Census,
+theme, iOS resource staging, R-stub and whitespace checks pass. This is not native
+Gradle/Android/iOS launch evidence. Native G8 remains open due to absent toolchains.
+
+Current census: 658 production sources, 204 recognized composables, 757 resource/
+build inputs. Re-measured host-literal guard: Android 78, desktop 139, iOS 113;
+the existing tolerance is unchanged. The earlier 164 desktop figure is historical.
+Remaining convergence still includes portable/native hardware layout/workflow,
+host tool coordination and other host-provided operation errors/authentication
+outcomes; moving these six notice routes is not full G2 completion. No commit/push.
+
+
+### Password-change request and phase ownership (2026-11-20)
+
+`PasswordChangeSurface` is now the sole assembly owner of the ephemeral shared
+password-change form. Android and portable settings supply a `Form`; desktop
+exhaustively maps engine phases into a `Workflow`. Common code chooses busy,
+invalid-input and terminal presentation, and `PasswordChangeOutcomeStrings` owns
+the lock-first success/recovery disclosures formerly assembled in desktop.
+In-session and lock-first modes remain distinct; no engine minimum password
+length, Unicode policy, re-encryption semantics or lifecycle checks were changed.
+
+Common submission admission checks busy/terminal status, nonempty/different/matching
+fields and the configured length bound. Both form callbacks and rendered confirm
+callbacks enforce admission (not just button enabled state); busy terminal state
+cannot accidentally acknowledge or resubmit. Common dismiss refuses busy rekey.
+Fields remain masked, input-key-scoped and cleared on handoff/dismiss; requests
+never retain credentials or generate value-bearing diagnostic strings.
+
+The Android direct headless seam deliberately retains busy/result-only admission,
+so tests can still submit malformed fields to exercise the native adapter's
+rejection and invalid-state feedback. An initial stronger seam check prevented
+that existing backend safety test; it was reverted rather than removing the test.
+Rendered UI still submits through shared request admission. Native host/session,
+Unicode and capability validation remain authoritative.
+
+Validation: 2050 Python tests pass, no skips. Pinned sandbox passes all behavioral,
+47 contract and 466 artwork checks, including the original Android malformed-input
+checks and new phase/admission/recovery tests. UI gate passes 411 frame + 3 AWT
+tests; all 24 instrumentation sources stub-compile. Census/theme/iOS staging/R-stub
+and whitespace checks pass. Current census: 660 sources, 205 recognized composables,
+757 resource/build inputs. None of these checks establishes a native launch.
+
+The host-sentence scanner's arbitrary >300 host-prose lower bound reached exactly
+300 after this legitimate extraction. Instead of lowering it, scanner liveness is
+now tested with deterministic Kotlin/Java/Swift fixtures that verify extension,
+comment and test-file handling, plus nonempty coverage of every real host tree.
+Duplicate-sentence prohibitions and the existing host-literal tolerance are intact.
+Remaining source work still includes portable/native hardware workflow/layout
+convergence and host tool coordination. Native G8 remains blocked. No commit/push.
+
+
+### Typed operation-failure presentation (2026-11-20)
+
+`VaultFailureStrings` in the common UI contract owns entry-creation/edit recovery,
+encrypted-backup export failures and vault-open/password/hardware-unlock failure
+presentation. Desktop maps engine enums exhaustively to shared failure kinds;
+common code chooses the creation-versus-editing recovery copy, no-error null
+behavior and operation-specific disclosures. The entry-creation submit notice also
+moves out of host assembly. No writes, exception payloads, credentials or native
+capability/session checks enter this presentation contract.
+
+Preserved semantics include original-entry retention after failed editing, secret
+re-entry requirements, backup no-overwrite/partial-file recovery, hardware password
+fallback and distinct missing/corrupt/I/O/authentication outcomes. Authentication
+and already-existing-vault wording delegate to the existing controller catalogue,
+not duplicated literals. Catalogue injection is executable-tested with translated
+values. This catalogue is currently adopted by desktop; Android's resource-backed
+operation adapters and Apple-specific lifecycle results are not claimed migrated.
+
+Validation: 2052 Python tests pass without skips. Pinned sandbox passes, including
+all typed failure cases, null/no-error behavior, editing/creation distinctions,
+recovery disclosures and translated catalogue delegation, plus existing 47
+contracts and 466 artwork checks. UI gate passes 411 frame + 3 AWT tests; all 24
+instrumentation sources stub-compile. Census/theme/iOS staging/R-stub and whitespace
+checks pass. These are not native Gradle/Android/iOS launch results.
+
+Census: 661 production sources, 205 recognized composables, 757 resource/build
+inputs. Re-measured host-literal guard: Android 78, desktop 124, iOS 113; unchanged
+tolerance. Earlier desktop 139 is historical. Remaining source convergence includes
+portable/native hardware workflow/layout, host tool coordination and remaining
+platform operation outcomes. Native G8 remains blocked by absent toolchains. No
+commit or push made.
+
+
+### OATH account callback admission ownership (2026-11-20)
+
+`HardwareSurface.Oath` now owns admission for the shared native account form's
+read/calculate, rename, delete and copy callbacks rather than forwarding raw effects
+to the leaf. Busy requests, invalid indices, unsupported optional effects and empty
+rename names are refused before invoking host effects. A request hands off at most
+one hardware command; repeated callbacks erase the rejected PIN. Dismissal makes
+that request inert. Rejected inputs do not consume valid retry admission. Accepted
+PIN buffers retain original ownership (no conversion into immutable strings), and
+optional effects remain absent when unsupported. Copy requires an idle, unconsumed
+request with a present code at a valid account index.
+
+Rename readiness reuses `HardwareInteractionPolicy`, already used by portable
+hardware rows and native typed confirmation dialogs. The native HOTP action is
+itself explicitly labelled counter-advance consent; portable HOTP retains its
+separate one-operation consent toggle. This change does not replace native
+session/device/account freshness or expiry checks: host/engine effect validation
+remains authoritative, and arbitrary old requests are not globally invalidated by
+this local request latch. Hardware close/cancel remains callable during work.
+
+Validation: 2055 Python tests pass without skips. Pinned sandbox passes exhaustive
+busy/index/capability/operation combinations, PIN handoff/erasure, consumed/closed
+request rejection, null-code copy refusal and rejected-input retry checks, plus all
+existing checks, 47 contracts and 466 artwork cases. UI gate passes 411 frame + 3
+AWT tests; 24 instrumentation sources stub-compile. Census/theme/iOS staging/R-stub
+and whitespace checks pass. Inventory remains 661 sources, 205 composables and 757
+resource/build inputs. Native builds/launches remain unverified, and G8 is open.
+Portable/native hardware workflow/layout and host tool coordination still require
+convergence; this callback-policy change is not full G2 completion. No commit/push.
+
+
+### Biometric credential-confirmation ownership (2026-11-20)
+
+`SettingsSurface.Biometric` is now the sole assembly owner of the shared biometric
+enrollment password form. Android supplies its resource-resolved wording and
+native verification callbacks; portable settings supplies the same typed request.
+The portable route now passes its busy state (previously omitted) and an input
+identity. The shared leaf keys password/error state to that identity instead of
+unkeyed remember, preventing draft/error carryover between replacement requests.
+
+Request and leaf callbacks enforce idle/nonempty/bounded password admission, not
+just enabled button state. A dismissed request refuses subsequent confirmation;
+synchronous verification-error feedback still permits password retry. Fields stay
+masked and cleared before handoff or dismissal; requests hold no credential fields
+or value-bearing diagnostic strings. Cancel remains available during native work.
+Android's direct capability seam retains its native busy/closed guards and backend
+validation, just as with the password-change seam. No biometric key-store,
+authentication, session or generation logic was moved into UI.
+
+Verification: 2058 Python tests pass without skips. Pinned sandbox passes busy,
+empty, oversized, boundary-length, dismissed-request, synchronous-error-retry and
+error-source preservation checks plus all existing checks, 47 contracts and 466
+artwork tests. UI gate passes 411 frame + 3 AWT tests; all 24 instrumentation sources
+stub-compile. Census/theme/iOS staging/R-stub/whitespace checks pass. Inventory:
+661 production sources, 205 composables, 757 resource/build inputs. This does not
+verify real biometric prompts or native launches. Remaining hardware workflow/
+layout and host tool coordination convergence, and native G8, remain open. No
+commit or push made.
+
+
+### Copy/action chooser ownership (2026-11-20)
+
+`ActionChooserSurface` is now the sole assembly owner for the shared copy-field,
+sort and entry-action chooser. Android, desktop and portable routes enter this
+request. Common admission rejects busy, disabled, out-of-bounds and dismissed
+selections, independently of button enabled state. Labels and enabled-index sets
+are defensively copied, so later caller mutations cannot retarget displayed choices.
+The leaf renders disabled actions as disabled and checks readiness in its callbacks.
+Portable sort and more/copy-selection routing now preserves each row's enabled
+state and whole-dialog busy state instead of dropping those capability flags.
+
+Desktop maps native clipboard-field enums exhaustively to shared `CopyFieldKind`;
+`CopyFieldStrings` owns the labels, including SSH and email password fields.
+Android retains its resource-resolved labels and title/cancel payload. No secret
+values enter chooser requests, and ordinary classes avoid generated value-bearing
+diagnostics. Native clipboard/lifetime checks, password-choice routing, cancellation
+and entry identity remain in the existing effect adapters. Selection is not made
+single-use: a refused host action can still be retried; dismissal deactivates the
+particular presentation request, not arbitrary replacement requests.
+
+Validation: 2061 Python tests pass without skips. Pinned sandbox passes all checks,
+including mutable-input snapshots, busy/enabled/index/dismissal matrices and shared
+field-label translation, plus 47 contracts and 466 artwork checks. UI gate passes
+411 frame + 3 AWT tests; 24 instrumentation sources stub-compile. Census/theme/iOS
+staging/R-stub/whitespace checks pass. Census: 663 production sources, 206 recognized
+composables, 757 resource/build inputs. Native launches and clipboard integration
+are not established by these checks. Hardware workflow/layout convergence, host
+tool coordination and native G8 remain open. No commit or push made.

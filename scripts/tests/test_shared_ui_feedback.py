@@ -6,6 +6,8 @@ from pathlib import Path
 import unittest
 from host_sources import read_main_activity
 
+from host_sources import read_portable_surface_chain
+
 ROOT = Path(__file__).resolve().parents[2]
 UI = ROOT / "ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault"
 FOUNDATION = ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault"
@@ -52,7 +54,7 @@ class SharedUiFeedbackTest(unittest.TestCase):
         self.assertIn("groups.filter { it.items.isNotEmpty() }", bar)
         self.assertNotIn("VaultToolsComposeView", (ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/"
                                                           "offlineotp/ui/host/ComposeDialogViews.kt").read_text())
-        self.assertIn("vaultToolGroups(actions, strings)", (UI / "VaultToolsBar.kt").read_text())
+        self.assertIn("vaultToolGroups(actions, strings)", (UI / "VaultScreen.kt").read_text())
         main = read_main_activity()
         # The hidden toolbar menu and the tools dialog it opened are gone: the shared tools bar is
         # the only tool surface, and it dispatches the same callbacks through the guarded frame.
@@ -100,12 +102,12 @@ class SharedUiFeedbackTest(unittest.TestCase):
         self.assertIn("allowBackupPassword && includeBackupPassword", dialog)
         self.assertIn("includeBackupPassword = false", dialog)
         android = (ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt").read_text()
-        self.assertIn("PreferencesExportDialog(", android)
+        self.assertIn("TransferSurface.Preferences(", android)
         self.assertIn("allowBackupPassword = true", android)
         desktop = (ROOT / "desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt").read_text()
-        self.assertIn("PreferencesExportDialog(", desktop)
-        ios = (ROOT / "ui-foundation/src/iosMain/kotlin/com/fairuniversal/offlineotp/ui/vault/PortableVaultViewController.kt").read_text()
-        self.assertIn('"prefsExportConfirm" -> PreferencesExportDialog(', ios)
+        self.assertIn("TransferSurface.Preferences(", desktop)
+        ios = read_portable_surface_chain()
+        self.assertIn('"prefsExportConfirm" -> TransferSurfaceContent(TransferSurface.Preferences(', ios)
         swift = (ROOT / "ios/App/Sources/ComposeVaultHost.swift").read_text()
         action = swift.split('case "prefsExport":', 1)[1].split('case "biometric":', 1)[0]
         self.assertIn('openSurface("prefsExportConfirm")', action)
@@ -433,18 +435,18 @@ class SharedUiFeedbackTest(unittest.TestCase):
     def test_authentication_has_shared_layout_with_the_existing_native_input_adapter(self):
         import xml.etree.ElementTree as ET
         auth = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/AuthenticateActivity.kt").read_text()
-        for marker in ("AuthenticationComposeView(", "legacy.removeView(field)", "publishAuthentication()",
+        for marker in ("AuthenticationComposeView(", "setContentView(shared)", "publishAuthentication()",
                        "sharedAuthentication?.close()", "result.getOrNull()?.fill(0)",
                        "!authForeground || authTaskRunning || biometricPending || hardwarePending"):
             self.assertIn(marker, auth)
-        for marker in ("input.isSaveEnabled = false", "setAutoFillTextListener(autoFillTextListener)",
-                       "IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS", "IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS"):
+        for marker in ("blockAccessibility = settings!!.getBlockAccessibility()", "blockAutofill = settings!!.getBlockAutofill()",
+                       "settings?.getAutoUnlockAfterAutofill() == true", "onUnlock = ::startAuthTask"):
             self.assertIn(marker, auth)
         common = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/unlock/SharedUnlockScreen.kt").read_text()
         self.assertIn("credentialInput: (@Composable () -> Unit)? = null", common)
         self.assertNotIn("password: String", common)
         host = (ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt").read_text().split("class AuthenticationComposeView(", 1)[1]
-        self.assertIn("AndroidView(factory = { field })", host)
+        self.assertIn("AndroidView(factory = { protectedContent })", host)
         self.assertIn("closed || !foreground || busy", host)
         # The Android screen is the shared one: it supplies the field and the words, and draws no
         # row, button or title of its own.
@@ -453,15 +455,10 @@ class SharedUiFeedbackTest(unittest.TestCase):
         self.assertIn("credentialInput = {", body)
         for own in ("Text(", "Button(", "Column(", "SharedAuthenticationScreen"):
             self.assertNotIn(own, body, own)
-        # The unlock activity still owns one layout, because the password field it moves into the
-        # shared screen is a native view; that layout is the activity's whole content now, with no
-        # frame and no app bar above it.
-        layout = ET.parse(ROOT / "app/src/main/res/layout/content_authenticate.xml").getroot()
-        self.assertEqual("FrameLayout", layout.tag)
-        self.assertEqual("gone", layout[0].get("{http://schemas.android.com/apk/res/android}visibility"))
-        authenticate = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/AuthenticateActivity.kt").read_text()
-        self.assertIn("setContentView(content)", authenticate)
-        self.assertNotIn("activity_container", authenticate)
+        self.assertFalse((ROOT / "app/src/main/res/layout/content_authenticate.xml").exists())
+        self.assertIn("setContentView(shared)", auth)
+        self.assertNotIn("inflate(", auth)
+        self.assertIn("SharedCredentialInput(credential,", host)
 
     def test_backup_password_source_requires_consent_and_atomic_legacy_removal(self):
         settings = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/SettingsActivity.kt").read_text()
@@ -483,9 +480,8 @@ class SharedUiFeedbackTest(unittest.TestCase):
         # The shell, the protected field pair and their dismissal live in the one prompt both
         # preferences delegate to; the separate backup password adds its own write and feedback.
         form = settings.split("private fun showConfirmedSecretPrompt(", 1)[1].split("private fun showSharedBackupPasswordSource", 1)[0]
-        for marker in ("ConfirmedSecretPreferenceComposeView(", "ConfirmedPasswordTransformationHelper.setup",
-                       "password.isSaveEnabled = false", "IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS",
-                       "IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS", "VaultSession.isCurrent(generation)",
+        for marker in ("ConfirmedSecretPreferenceComposeView(", "blockAccessibility = settings!!.getBlockAccessibility()",
+                       "blockAutofill = settings!!.getBlockAutofill()", "VaultSession.isCurrent(generation)",
                        "applySeparateBackupPassword(this, value)", "showTrackedSettingsPrompt(onDismiss = {", "releaseInput()"):
             self.assertIn(marker, form)
         self.assertNotIn("getBackupPasswordEnc()", form)
@@ -710,11 +706,12 @@ class SharedUiFeedbackTest(unittest.TestCase):
         self.assertIn('"export_success" -> R.string.backup_toast_export_success', handoff)
         self.assertIn("else -> return", handoff)
         self.assertIn("composeVaultGeneration != pending.first", handoff)
-        self.assertLess(handoff.index("pendingBackupNotice = null\n        showVaultFeedback"), handoff.index("showVaultFeedback(pending.second)"))
+        self.assertIn("if (!feedbackForeground) return", handoff)
+        self.assertLess(handoff.index("pendingBackupNotice = null // Consume before publishing"), handoff.index("showVaultFeedback(pending.second, pending.first)"))
 
     def test_vault_export_results_use_original_generation_and_shared_feedback(self):
         main = read_main_activity()
-        self.assertIn("if (!VaultSession.isCurrent(expectedGeneration)) return", main)
+        self.assertIn("if (!feedbackForeground || !VaultSession.isCurrent(expectedGeneration)) return false", main)
         for prefix in ("email_export", "thunderbird_export", "linscp_export", "password_export_csv"):
             self.assertIn(f"completePendingExport(uri, bytes, generation, R.string.{prefix}_success, R.string.{prefix}_failed)", main)
             self.assertNotIn(f"Toast.makeText(this, if (saved) R.string.{prefix}_success", main)
@@ -794,7 +791,8 @@ class SharedUiFeedbackTest(unittest.TestCase):
             self.assertNotIn("Toast.makeText", section)
         self.assertIn("showVaultFeedback(R.string.backup_timestamp_save_failed)", main)
         self.assertIn("showVaultFeedback(R.string.password_export_csv_failed, generation)", main)
-        self.assertIn("Toast.makeText(getBaseContext(), R.string.toast_auth_failed_fatal", main)
+        self.assertIn("showTerminalAuthenticationFailure()", main)
+        self.assertNotIn("Toast.makeText", main)
 
     def test_android_hosts_share_one_timed_notice_helper(self):
         helper = (HOST / "TimedNotice.kt").read_text()
@@ -838,7 +836,7 @@ class SharedUiFeedbackTest(unittest.TestCase):
         for marker, end in (("private fun startAuthTask(", "override fun onTaskFailure"), ("private fun triggerBiometricUnlock(", "override fun cancelTaskOnScreenOff")):
             section = auth.split(marker, 1)[1].split(end, 1)[0]
             self.assertIn("sharedAuthentication?.clearFeedback()", section)
-        hardware = auth.split("hardware.setOnClickListener", 1)[1].split("biometricButton =", 1)[0]
+        hardware = auth.split("private fun triggerHardwareUnlock()", 1)[1].split("private fun shouldOfferBiometric", 1)[0]
         self.assertIn("sharedAuthentication?.clearFeedback()", hardware)
 
     def test_hardware_operation_feedback_uses_shared_status_with_live_session(self):

@@ -35,7 +35,7 @@ MAPPER = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/ui/AndroidAuto
 HOST_VIEWS = ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt"
 ACTIVITY = read_main_activity()
 DESKTOP = ROOT / "desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt"
-IOS = ROOT / "ui-foundation/src/iosMain/kotlin/com/fairuniversal/offlineotp/ui/vault/PortableVaultViewController.kt"
+IOS = ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedPortableSurface.kt"
 OPTIONS = ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/AutoLockOptions.kt"
 VALUES = ROOT / "app/src/main/res/values"
 
@@ -138,7 +138,9 @@ class AutoLockDialogTest(unittest.TestCase):
         desktop = DESKTOP.read_text(encoding="utf-8")
         ios = IOS.read_text(encoding="utf-8")
         self.assertIn('relockOnBackgroundLabel = "Lock immediately when window is minimized"', desktop)
-        self.assertIn('relockOnBackgroundLabel = "Lock immediately when app enters background"', ios)
+        self.assertIn("relockOnBackgroundLabel = strings.relockOnBackground", ios)
+        wording = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/PortableSurfaceRendererStrings.kt").read_text()
+        self.assertIn('relockOnBackground = "Lock immediately when app enters background"', wording)
 
     def test_the_dialog_and_the_settings_row_go_through_the_value(self):
         """`AutoLockOptions.label` is the English default, not a path a user-visible surface takes."""

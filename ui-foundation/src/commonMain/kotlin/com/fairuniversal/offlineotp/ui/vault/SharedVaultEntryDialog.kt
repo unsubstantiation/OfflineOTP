@@ -49,7 +49,7 @@ fun SharedVaultEntryDialog(
             error = if (failed) pinFailure ?: strings.pinFailure else null,
             inputKey = inputKey
         )
-        PortableEntryDialogKind.COUNTER -> EntryConfirmationDialog(
+        PortableEntryDialogKind.COUNTER -> ConfirmationSurfaceContent(ConfirmationSurface.Message(
             title = counterTitle ?: strings.counterTitle,
             message = counterMessage ?: strings.counterMessage,
             confirmLabel = counterConfirmLabel ?: strings.counterConfirm,
@@ -57,8 +57,8 @@ fun SharedVaultEntryDialog(
             onConfirm = onConfirm,
             onDismiss = onDismiss,
             error = if (failed) counterFailure ?: strings.counterFailure else null
-        )
-        PortableEntryDialogKind.DELETE -> EntryConfirmationDialog(
+        ))
+        PortableEntryDialogKind.DELETE -> ConfirmationSurfaceContent(ConfirmationSurface.Message(
             title = deleteTitle ?: strings.deleteTitle,
             message = deleteMessage ?: strings.deleteMessage,
             confirmLabel = deleteConfirmLabel ?: strings.deleteConfirm,
@@ -66,6 +66,6 @@ fun SharedVaultEntryDialog(
             onConfirm = onConfirm,
             onDismiss = onDismiss,
             error = if (failed) deleteFailure ?: strings.deleteFailure else null
-        )
+        ))
     }
 }

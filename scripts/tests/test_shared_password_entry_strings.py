@@ -80,7 +80,7 @@ class SharedPasswordEntryStringsTest(unittest.TestCase):
         # The seam may now pass a *picker* value (the artwork picker is a separate shared component);
         # what it still must not do is build or pass wording for the password form itself.
         seam = HOST_SEAM.read_text(encoding="utf-8")
-        self.assertIn("strings = pickerStrings", seam)
+        self.assertIn("pickerStrings = pickerStrings", seam)
         self.assertNotIn("strings = SharedPasswordEntryStrings", seam)
         self.assertNotIn("SharedPasswordEntryStrings(", seam)
 

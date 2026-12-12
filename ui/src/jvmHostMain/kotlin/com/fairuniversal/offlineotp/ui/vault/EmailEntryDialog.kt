@@ -6,7 +6,7 @@ import com.fairuniversal.offlineotp.Utilities.InputPolicy
 import com.fairuniversal.offlineotp.Utilities.ThumbnailCatalog
 import com.fairuniversal.offlineotp.ui.portable.PortableEmailAccountDraft
 
-/** Thin `:ui` adapter mapping [EmailEntryInput] onto [SharedEmailAccountDialog] in `:ui-foundation`. */
+/** Thin `:ui` adapter mapping [EmailEntryInput] onto common [EntryEditorSurface.Email] in `:ui-foundation`. */
 @Composable
 fun EmailEntryDialog(
     inputKey: Any,
@@ -21,7 +21,7 @@ fun EmailEntryDialog(
     onSwitchToUriImport: (() -> Unit)? = null,
     strings: SharedEmailAccountStrings = SharedEmailAccountStrings()
 ) {
-    SharedEmailAccountDialog(
+    EntryEditorSurfaceContent(EntryEditorSurface.Email(
         inputKey = inputKey,
         error = error,
         submitNotice = submitNotice,
@@ -29,43 +29,33 @@ fun EmailEntryDialog(
         maxCredentialChars = EmailMaterial.MAX_CREDENTIAL_CHARS,
         thumbnailNames = ThumbnailCatalog.NAMES,
         artwork = artwork,
-        artworkPicker = { selected, onSelect, onCancel ->
-            ThumbnailPicker(
-                strings = pickerStrings,
-                selected = selected.ifEmpty { null },
-                artwork = artwork,
-                unchangedLabel = strings.automatic,
-                onSelect = { chosen -> onSelect(chosen.orEmpty()) },
-                onCancel = onCancel
-            )
-        },
         onSwitchToManual = onSwitchToManual,
         onSwitchToPassword = onSwitchToPassword,
         onSwitchToUriImport = onSwitchToUriImport,
-        onSubmit = { draft ->
-            onSubmit(
-                EmailEntryInput(
-                    name = draft.name,
-                    address = draft.address,
-                    protocol = draft.protocol,
-                    incomingHost = draft.incomingHost,
-                    incomingPort = draft.incomingPort,
-                    incomingEncryption = draft.incomingEncryption,
-                    incomingAuth = draft.incomingAuth,
-                    incomingUser = draft.incomingUser,
-                    incomingPassword = draft.incomingPassword,
-                    outgoingHost = draft.outgoingHost,
-                    outgoingPort = draft.outgoingPort,
-                    outgoingEncryption = draft.outgoingEncryption,
-                    outgoingAuth = draft.outgoingAuth,
-                    outgoingUser = draft.outgoingUser,
-                    outgoingPassword = draft.outgoingPassword,
-                    tags = draft.tags,
-                    thumbnailName = draft.thumbnail.ifEmpty { null }
-                )
-            )
-        },
+        onSubmit = { draft -> onSubmit(draft.toEntryInput()) },
         onDismiss = onDismiss,
-        strings = strings
-    )
+        strings = strings,
+        pickerStrings = pickerStrings
+    ))
 }
+
+/** Lossless portable-to-engine conversion shared by direct and routed forms. */
+internal fun PortableEmailAccountDraft.toEntryInput(): EmailEntryInput = EmailEntryInput(
+    name = name,
+    address = address,
+    protocol = protocol,
+    incomingHost = incomingHost,
+    incomingPort = incomingPort,
+    incomingEncryption = incomingEncryption,
+    incomingAuth = incomingAuth,
+    incomingUser = incomingUser,
+    incomingPassword = incomingPassword,
+    outgoingHost = outgoingHost,
+    outgoingPort = outgoingPort,
+    outgoingEncryption = outgoingEncryption,
+    outgoingAuth = outgoingAuth,
+    outgoingUser = outgoingUser,
+    outgoingPassword = outgoingPassword,
+    tags = tags,
+    thumbnailName = thumbnail.ifEmpty { null }
+)

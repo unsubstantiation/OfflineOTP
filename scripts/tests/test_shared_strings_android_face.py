@@ -43,6 +43,34 @@ NOT_RENDERED = "not rendered"
 CHROME = ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortablePageChrome.kt"
 
 ANDROID_FACE = {
+    "CopyFieldStrings": (
+        NOT_RENDERED,
+        "Semantic desktop copy-field labels; Android supplies resource-resolved field labels "
+        "from its native clipboard capability projection"),
+    "PasswordChangeOutcomeStrings": (
+        NOT_RENDERED,
+        "Lock-first desktop rekey outcomes; Android in-session rekey resolves its existing "
+        "resource-backed operation messages rather than this lifecycle-specific result"),
+    "VaultOperationNoticeStrings": (
+        NOT_RENDERED,
+        "Shared transaction and desktop file-operation notices; Android still supplies its "
+        "resource-backed operation outcomes through lifecycle adapters"),
+    "HardwareOperationStrings": (
+        NOT_RENDERED,
+        "Desktop operation-phase/result policy; Android hardware effects retain their translated "
+        "operation results and construct the dedicated common forms directly"),
+    "ImportResultNoticeStrings": (
+        NOT_RENDERED,
+        "Desktop import completion acknowledgements; Android keeps its translated result "
+        "messages in the common general confirmation/feedback adapters"),
+    "PlaintextExportNoticeStrings": (
+        NOT_RENDERED,
+        "Desktop write-result/consent coordinator; Android still supplies translated plaintext "
+        "export confirmations through its resource-backed shared confirmation adapter"),
+    "PortableSurfaceRendererStrings": (
+        NOT_RENDERED,
+        "Portable dispatcher capability wording, currently supplied only by the iOS bridge; "
+        "Android still uses its existing shared-component adapters"),
     "SharedCardLayoutStrings": (
         MAPPED, "AndroidSharedCardLayoutStrings",
         "the card-layout dialog, opened from the tools row and from the settings page"),
@@ -78,9 +106,9 @@ ANDROID_FACE = {
         "Android schedules automatic backups from its settings page (mode, folder, retention) and has "
         "no automatic-backup dialog; `VaultActions.onAutomaticBackup` is null on this host"),
     "CameraCaptureStrings": (
-        NOT_RENDERED,
-        "the camera overlay is the iPhone's VisionKit surface; Android scans through zxing's capture "
-        "activity and never composes this overlay"),
+        CONCRETE,
+        "the live scanner surface passes cancelLabel from Android's translated button_cancel; "
+        "the desktop-only one-frame device prompt and all other members remain unreachable"),
     "HardwareTransportStrings": (
         NOT_RENDERED,
         "the hardware unlock dialog on Android draws its own transport rows; the shared transport "

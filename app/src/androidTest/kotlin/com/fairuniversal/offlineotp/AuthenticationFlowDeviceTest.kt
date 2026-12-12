@@ -50,6 +50,11 @@ import javax.crypto.SecretKey
 class AuthenticationFlowDeviceTest {
     private val instrumentation get() = InstrumentationRegistry.getInstrumentation()
 
+    private fun credentialState(activity: AuthenticateActivity): com.fairuniversal.offlineotp.ui.unlock.CredentialInputState {
+        val host = AuthenticateActivity::class.java.getDeclaredField("sharedAuthentication").apply { isAccessible = true }.get(activity)
+        return host.javaClass.getDeclaredField("credential").apply { isAccessible = true }.get(host) as com.fairuniversal.offlineotp.ui.unlock.CredentialInputState
+    }
+
     @Test fun portableSessionAuthorityAndNativeHandoffsRejectStaleResults() {
         val authority = com.fairuniversal.offlineotp.domain.SessionAuthority()
         val pending = authority.beginUnlock()
@@ -189,8 +194,9 @@ class AuthenticationFlowDeviceTest {
             val prompt = DeviceTestSupport.awaitResumed<AuthenticateActivity>()
             assertNotNull("copied vault must request its recovery password instead of setup/device auth", prompt)
             instrumentation.runOnMainSync {
-                requireNotNull(prompt!!.findViewById<EditText>(R.id.passwordEdit)).setText(PASSWORD)
-                requireNotNull(prompt.findViewById<Button>(R.id.buttonUnlock)).performClick()
+                credentialState(prompt!!).change(PASSWORD)
+                (AuthenticateActivity::class.java.getDeclaredField("sharedAuthentication").apply { isAccessible = true }
+                    .get(prompt) as com.fairuniversal.offlineotp.ui.host.AuthenticationComposeView).selectAction("unlock")
             }
             assertTrue("copied vault recovery failed with unrelated settings", awaitVaultKey())
             assertNotNull(DeviceTestSupport.awaitResumed<MainActivity>())
@@ -232,9 +238,9 @@ class AuthenticationFlowDeviceTest {
             assertNotNull("the locked vault did not request authentication", prompt)
 
             instrumentation.runOnMainSync {
-                val input = requireNotNull(prompt!!.findViewById<EditText>(R.id.passwordEdit))
-                input.setText(PASSWORD)
-                requireNotNull(prompt.findViewById<Button>(R.id.buttonUnlock)).performClick()
+                credentialState(prompt!!).change(PASSWORD)
+                (AuthenticateActivity::class.java.getDeclaredField("sharedAuthentication").apply { isAccessible = true }
+                    .get(prompt) as com.fairuniversal.offlineotp.ui.host.AuthenticationComposeView).selectAction("unlock")
             }
 
             assertTrue("the correct password did not restore the vault session", awaitVaultKey())
@@ -269,9 +275,9 @@ class AuthenticationFlowDeviceTest {
             assertNotNull("the legacy vault did not ask for its credential", prompt)
 
             instrumentation.runOnMainSync {
-                val input = requireNotNull(prompt!!.findViewById<EditText>(R.id.passwordEdit))
-                input.setText(LEGACY_PIN)
-                requireNotNull(prompt.findViewById<Button>(R.id.buttonUnlock)).performClick()
+                credentialState(prompt!!).change(LEGACY_PIN)
+                (AuthenticateActivity::class.java.getDeclaredField("sharedAuthentication").apply { isAccessible = true }
+                    .get(prompt) as com.fairuniversal.offlineotp.ui.host.AuthenticationComposeView).selectAction("unlock")
             }
 
             assertTrue("the PIN credential no longer opened its vault", awaitVaultKey())
@@ -292,8 +298,9 @@ class AuthenticationFlowDeviceTest {
             val prompt = DeviceTestSupport.awaitResumed<AuthenticateActivity>()
             assertNotNull("the password prompt was not shown", prompt)
             instrumentation.runOnMainSync {
-                requireNotNull(prompt!!.findViewById<EditText>(R.id.passwordEdit)).setText(PASSWORD)
-                requireNotNull(prompt.findViewById<Button>(R.id.buttonUnlock)).performClick()
+                credentialState(prompt!!).change(PASSWORD)
+                (AuthenticateActivity::class.java.getDeclaredField("sharedAuthentication").apply { isAccessible = true }
+                    .get(prompt) as com.fairuniversal.offlineotp.ui.host.AuthenticationComposeView).selectAction("unlock")
             }
             assertTrue("the correct password did not unlock", awaitVaultKey())
             val lease = VaultSession.copyBackupKey()

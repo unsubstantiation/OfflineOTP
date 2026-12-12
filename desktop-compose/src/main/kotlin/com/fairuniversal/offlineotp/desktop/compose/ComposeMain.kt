@@ -1,26 +1,55 @@
 package com.fairuniversal.offlineotp.desktop.compose
 
+import com.fairuniversal.offlineotp.ui.vault.CopyFieldKind
+import com.fairuniversal.offlineotp.ui.vault.CopyFieldStrings
+
+import com.fairuniversal.offlineotp.ui.vault.ActionChooserSurface
+import com.fairuniversal.offlineotp.ui.vault.ActionChooserSurfaceContent
+
+import com.fairuniversal.offlineotp.ui.portable.VaultFailureStrings
+import com.fairuniversal.offlineotp.ui.portable.EntryFailureKind
+import com.fairuniversal.offlineotp.ui.portable.BackupExportFailureKind
+import com.fairuniversal.offlineotp.ui.portable.VaultOpenFailureKind
+
+import com.fairuniversal.offlineotp.ui.vault.PasswordChangeSurface
+import com.fairuniversal.offlineotp.ui.vault.PasswordChangeSurfaceContent
+import com.fairuniversal.offlineotp.ui.vault.PasswordChangePhase
+
+import com.fairuniversal.offlineotp.ui.vault.VaultOperationNotice
+import com.fairuniversal.offlineotp.ui.vault.VaultOperationNoticeContent
+import com.fairuniversal.offlineotp.ui.vault.VaultTransactionOutcome
+import com.fairuniversal.offlineotp.ui.vault.SettingsExportPhase
+import com.fairuniversal.offlineotp.ui.vault.VaultAcknowledgementKind
+
+import com.fairuniversal.offlineotp.ui.vault.ConfirmationSurface
+import com.fairuniversal.offlineotp.ui.vault.ConfirmationSurfaceContent
+
+import com.fairuniversal.offlineotp.ui.vault.ImportSurface
+import com.fairuniversal.offlineotp.ui.vault.ImportSurfaceContent
+
+import com.fairuniversal.offlineotp.ui.vault.SettingsSurface
+import com.fairuniversal.offlineotp.ui.vault.SettingsSurfaceContent
+
 import com.fairuniversal.offlineotp.desktop.control.PlaintextExportStatus
 
 import com.fairuniversal.offlineotp.desktop.control.DesktopPasswordChange
 import com.fairuniversal.offlineotp.desktop.control.DesktopPasswordChangeFlow
 import com.fairuniversal.offlineotp.ui.vault.PasswordChangeDialog
 import com.fairuniversal.offlineotp.desktop.storage.DesktopStorageLocation
-import com.fairuniversal.offlineotp.ui.vault.StorageLocationDialog
 import com.fairuniversal.offlineotp.desktop.control.DesktopHardwareUnlock
-import com.fairuniversal.offlineotp.ui.unlock.HardwareUnlockDialog
+import com.fairuniversal.offlineotp.ui.vault.PlaintextExportPhase
 import com.fairuniversal.offlineotp.desktop.control.DesktopHardwareEnrollment
-import com.fairuniversal.offlineotp.ui.unlock.HardwareEnrollmentDialog
+import com.fairuniversal.offlineotp.ui.vault.HardwareSurface
 import com.fairuniversal.offlineotp.desktop.control.DesktopEntryTransaction
 import com.fairuniversal.offlineotp.desktop.control.DesktopHardwareRemoval
 import com.fairuniversal.offlineotp.desktop.control.DesktopHardwareCopy
 import com.fairuniversal.offlineotp.ui.vault.DEFAULT_HARDWARE_COPY_REQUIRE_TOUCH
-import com.fairuniversal.offlineotp.ui.vault.HardwareCopyDialog
+import com.fairuniversal.offlineotp.ui.vault.HardwareSurfaceContent
 import com.fairuniversal.offlineotp.desktop.control.DesktopHardwareOath
 import com.fairuniversal.offlineotp.desktop.control.HardwareKeyManager
 import com.fairuniversal.offlineotp.desktop.hardware.PcscHardwareDiscovery
 import com.fairuniversal.offlineotp.desktop.storage.DesktopHardwareUnlockStore
-import com.fairuniversal.offlineotp.ui.vault.HardwareOathDialog
+import com.fairuniversal.offlineotp.ui.vault.PlaintextExportKind
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -32,20 +61,20 @@ import com.fairuniversal.offlineotp.ui.vault.PreferencesImportDialog
 import com.fairuniversal.offlineotp.Utilities.Constants
 import com.fairuniversal.offlineotp.Utilities.PreferencesExport
 import com.fairuniversal.offlineotp.desktop.control.DesktopArchiveExport
-import com.fairuniversal.offlineotp.ui.vault.ArchiveExportDialog
+import com.fairuniversal.offlineotp.ui.vault.PlaintextExportNotice
 import com.fairuniversal.offlineotp.desktop.control.DesktopPasswordExport
-import com.fairuniversal.offlineotp.ui.vault.PasswordExportDialog
+import com.fairuniversal.offlineotp.ui.vault.PlaintextExportNoticeContent
 import com.fairuniversal.offlineotp.desktop.control.DesktopEmailExport
 import com.fairuniversal.offlineotp.desktop.control.DesktopPreferencesExport
 import com.fairuniversal.offlineotp.desktop.control.DesktopLinScpImport
-import com.fairuniversal.offlineotp.ui.vault.LinScpImportDialog
+import com.fairuniversal.offlineotp.ui.vault.ImportResultKind
 import com.fairuniversal.offlineotp.ui.vault.deleteConfirmationMessage
 import com.fairuniversal.offlineotp.desktop.control.DesktopEmailImport
 import com.fairuniversal.offlineotp.desktop.control.DesktopThunderbirdImport
 import com.fairuniversal.offlineotp.desktop.control.DesktopThunderbirdExport
 import com.fairuniversal.offlineotp.desktop.control.DesktopEntryActions
-import com.fairuniversal.offlineotp.ui.vault.EmailImportDialog
-import com.fairuniversal.offlineotp.ui.vault.MultiChoiceSelectionDialog
+import com.fairuniversal.offlineotp.ui.vault.ImportResultNotice
+import com.fairuniversal.offlineotp.ui.vault.HardwareEnrollmentPhase
 import com.fairuniversal.offlineotp.ui.vault.EntryDetailsDialog
 import com.fairuniversal.offlineotp.ui.vault.QrCodeDialog
 import com.fairuniversal.offlineotp.ui.vault.TagsDialog
@@ -57,18 +86,17 @@ import com.fairuniversal.offlineotp.Utilities.ThumbnailCatalog
 import com.fairuniversal.offlineotp.desktop.control.DesktopPasswordImport
 import com.fairuniversal.offlineotp.ui.vault.PasswordImportDialog
 import com.fairuniversal.offlineotp.desktop.control.DesktopUriImport
-import com.fairuniversal.offlineotp.ui.vault.UriImportDialog
+import com.fairuniversal.offlineotp.ui.vault.ImportResultNoticeContent
 import com.fairuniversal.offlineotp.desktop.control.BackupCoordinator
 import com.fairuniversal.offlineotp.desktop.control.DesktopEncryptedRestore
-import com.fairuniversal.offlineotp.ui.vault.EncryptedRestoreDialog
+import com.fairuniversal.offlineotp.ui.vault.TransferSurfaceContent
 import com.fairuniversal.offlineotp.desktop.control.DesktopLinScpExport
 import com.fairuniversal.offlineotp.desktop.control.DesktopEncryptedExport
-import com.fairuniversal.offlineotp.ui.vault.EncryptedExportDialog
+import com.fairuniversal.offlineotp.ui.vault.TransferSurface
 import com.fairuniversal.offlineotp.desktop.control.DesktopLayoutSettings
 import com.fairuniversal.offlineotp.ui.vault.CardLayoutDialog
 import com.fairuniversal.offlineotp.ui.vault.VaultAppearance
 import com.fairuniversal.offlineotp.desktop.control.DesktopAutoLockSettings
-import com.fairuniversal.offlineotp.ui.vault.AutoLockDialog
 import com.fairuniversal.offlineotp.desktop.control.DesktopSessionLifetime
 import com.fairuniversal.offlineotp.Utilities.BoundedInputReader
 import com.fairuniversal.offlineotp.Utilities.EncryptedBackupCodec
@@ -81,11 +109,9 @@ import com.fairuniversal.offlineotp.desktop.control.DesktopUnlockOperation
 import com.fairuniversal.offlineotp.desktop.control.DesktopEntryMove
 import com.fairuniversal.offlineotp.desktop.control.DesktopEntryCopy
 import com.fairuniversal.offlineotp.Utilities.ExpiringClipboard
-import com.fairuniversal.offlineotp.ui.vault.EntryCopyDialog
-import com.fairuniversal.offlineotp.ui.vault.EntryConfirmationDialog
-import com.fairuniversal.offlineotp.ui.vault.HideableDialog
+import com.fairuniversal.offlineotp.ui.vault.HardwareRemovalPhase
+import com.fairuniversal.offlineotp.ui.vault.HardwareCopyPhase
 import com.fairuniversal.offlineotp.ui.vault.VaultEntryKind
-import com.fairuniversal.offlineotp.ui.vault.AppearanceDialog
 import com.fairuniversal.offlineotp.ui.vault.EmailSettingsDialog
 import com.fairuniversal.offlineotp.ui.vault.EmailPasswordDialog
 import com.fairuniversal.offlineotp.ui.vault.PasswordEntryDialog
@@ -157,8 +183,8 @@ fun main() {
     val controller = try {
         VaultController(DesktopStorage.open(directory))
     } catch (error: Exception) {
-        // No log line, and no Swing (the desktop-compose module is Swing-free by guard): a plain
-        // AWT dialog when a graphics environment exists, non-zero exit either way.
+        // The failure screen is common Compose too; only window hosting and exit stay here.
+        // No vault/controller is required to render it. Headless failures still exit nonzero.
         showStartupFailure("OfflineOTP could not open its vault directory: ${error.message ?: error.javaClass.simpleName}")
         System.exit(1)
         return
@@ -236,7 +262,7 @@ private fun ApplicationScope.ComposeVaultApp(controller: VaultController, locati
     ) {
         ForestTheme {
             com.fairuniversal.offlineotp.ui.vault.AboutNavigation(onAbout = { showAbout = true }) {
-                if (showAbout) com.fairuniversal.offlineotp.ui.vault.AboutDialog(
+                if (showAbout) SettingsSurfaceContent(SettingsSurface.About(
                     version = buildVersion, onDismiss = { showAbout = false },
                     libraries = com.fairuniversal.offlineotp.ui.vault.AboutLibraries.desktop, onOpenLink = { url ->
                         // Only a link the catalog itself declares may leave the app. Nothing opens on load.
@@ -246,7 +272,7 @@ private fun ApplicationScope.ComposeVaultApp(controller: VaultController, locati
                             check(desktop.isSupported(java.awt.Desktop.Action.BROWSE))
                             desktop.browse(java.net.URI(url))
                         }.isSuccess
-                    })
+                    }))
                 @Suppress("UNUSED_VARIABLE") val observedRekeyRevision = rekeyRevision
                 val vault = session
                 if (vault == null && rekey.canUnlock && enrollment == null) {
@@ -282,34 +308,24 @@ private fun ApplicationScope.ComposeVaultApp(controller: VaultController, locati
                     )
                 }
                 enrollment?.let { owner ->
-                    HardwareEnrollmentDialog(inputKey = owner, busy = owner.busy,
-                        result = when (owner.status) {
-                            DesktopHardwareEnrollment.Status.ENROLLED -> VaultSentences.hardware.enrollDone
-                            DesktopHardwareEnrollment.Status.FAILED -> VaultSentences.hardware.enrollUncertain
-                            else -> null
-                        }, onSubmit = { pin ->
+                    HardwareSurfaceContent(HardwareSurface.EnrollmentWorkflow(inputKey = owner,
+                        phase = owner.status.toEnrollmentPhase(), onSubmit = { pin ->
                             if (enrollment === owner && !closing && storageAvailable()) owner.submit(pin) { enrollmentActive?.invoke() == true }
                             else pin.fill(' ')
                         }, onDismiss = {
                             if (enrollment === owner && !owner.busy) { owner.close(); enrollment = null; enrollmentActive = null }
-                        })
+                        }))
                 }
-                if (writePendingNotice) EntryConfirmationDialog(
-                    title = "Vault write pending",
-                    message = "Wait for the current vault write and its result to finish, then try again. Closing or unlocking now could conflict with that write. If a write cannot finish, do not force quit unless you accept possible recovery work; keep your backup.",
-                    confirmLabel = "OK", dismissLabel = "Dismiss", onConfirm = { writePendingNotice = false },
-                    onDismiss = { writePendingNotice = false })
+                if (writePendingNotice) VaultOperationNoticeContent(VaultOperationNotice.Acknowledgement(
+                    kind = VaultAcknowledgementKind.WRITE_PENDING,
+                    onDismiss = { writePendingNotice = false }))
                 rekey.operation?.let { owner ->
-                    PasswordChangeDialog(inputKey = owner, maxFieldChars = com.fairuniversal.offlineotp.Utilities.InputPolicy.MAX_TEXT_CHARS, busy = owner.status == DesktopPasswordChange.Status.WORKING,
-                        invalid = owner.status == DesktopPasswordChange.Status.INVALID_INPUT,
-                        result = when (owner.status) {
-                            DesktopPasswordChange.Status.CHANGED -> "Password changed. Unlock with your new password."
-                            DesktopPasswordChange.Status.FAILED -> "Password change did not report success. The vault remains locked. Try your current password, then the new password if necessary. Preserve the vault files if neither works; do not create a replacement vault."
-                            else -> null
-                        }, onSubmit = { current, next, confirmation ->
+                    PasswordChangeSurfaceContent(PasswordChangeSurface.Workflow(
+                        inputKey = owner, maxFieldChars = com.fairuniversal.offlineotp.Utilities.InputPolicy.MAX_TEXT_CHARS,
+                        phase = owner.status.toPasswordChangePhase(), onSubmit = { current, next, confirmation ->
                             if (storageAvailable()) rekey.submit(owner, current, next, confirmation)
                         },
-                        onDismiss = { rekey.dismiss(owner) })
+                        onDismiss = { rekey.dismiss(owner) }))
                 }
             }
         }
@@ -356,7 +372,7 @@ private fun DesktopUnlockContent(controller: VaultController, location: DesktopS
         }, open = controller::unlockWithKey, onBusy = { busy = it }, onResult = { result ->
             when (result) {
                 is VaultController.Session.Loaded -> onLoaded(result)
-                is VaultController.Session.Error -> failure = "Hardware unlock failed. Check the enrolled key, FIDO PIN, connection and touch. A missing, invalid or outdated enrollment also requires password unlock."
+                is VaultController.Session.Error -> failure = VaultFailureStrings().unlock(VaultOpenFailureKind.HARDWARE)
             }
         }) }
     DisposableEffect(operation) {
@@ -394,7 +410,7 @@ private fun DesktopUnlockContent(controller: VaultController, location: DesktopS
         onHardwareUnlock = if (hardwareEnrolled) ({ if (!busy && storageAvailable()) { failure = null; hardwareDialog = true } }) else null,
         onSubmit = { password -> if (!busy && !hardwareDialog && storageAvailable()) { failure = null; operation.submit(password) }; Unit }
     )
-    if (restoreOpen) NewVaultRestoreDialog(
+    if (restoreOpen) TransferSurfaceContent(TransferSurface.NewVault(
         backupName = restoreFile?.name,
         busy = restoreBusy,
         error = restoreError,
@@ -454,8 +470,8 @@ private fun DesktopUnlockContent(controller: VaultController, location: DesktopS
             }
         },
         onDismiss = { if (!restoreBusy) { restoreOpen = false; restoreFile = null; restoreError = null } }
-    )
-    if (hardwareDialog) HardwareUnlockDialog(busy = busy, error = failure,
+    ))
+    if (hardwareDialog) HardwareSurfaceContent(HardwareSurface.Unlock(busy = busy, error = failure,
         onSubmit = { pin -> if (!busy && storageAvailable()) { failure = null; hardwareUnlock.submit(pin) } else pin.fill(' ') },
         onDismiss = { if (!busy) { hardwareDialog = false; failure = null } },
         onCancel = {
@@ -463,7 +479,7 @@ private fun DesktopUnlockContent(controller: VaultController, location: DesktopS
             // transport dialog both allow; anything the worker still recovers is discarded there.
             if (hardwareUnlock.cancel()) { hardwareDialog = false; failure = null }
         },
-        strings = hardwareUnlockStrings)
+        strings = hardwareUnlockStrings))
 }
 
 @Composable
@@ -799,17 +815,8 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
     val clock = remember(vault) { VaultClock(System::currentTimeMillis) }
     val now = rememberNowMillis(clock)
     if (transactionMode) {
-        EntryConfirmationDialog(title = "Saving vault change",
-            message = when (transactionResult) {
-                DesktopEntryTransaction.Result.DELETED -> "The account was deleted and the vault saved. Unlock again to continue."
-                DesktopEntryTransaction.Result.COUNTER_ADVANCED -> "The counter was advanced and the vault saved. Unlock again to continue."
-                DesktopEntryTransaction.Result.REPLACED -> "The changes were saved. Unlock again to continue."
-                DesktopEntryTransaction.Result.ADDED -> "The account was added and the vault saved. Unlock again to continue."
-                DesktopEntryTransaction.Result.PIN_SAVED -> "The PIN was saved. Unlock again to continue."
-                DesktopEntryTransaction.Result.SAVE_FAILED -> "The change did not report success. Unlock again and inspect the vault before retrying; preserve your backup."
-                null -> "Saving the confirmed change in the background. Other edits are paused. Locking now may cancel queued work, but cannot undo a write already started. Unlock again and inspect the vault afterwards."
-            }, confirmLabel = "Lock vault", dismissLabel = "Lock vault",
-            onConfirm = { presenter.lock() }, onDismiss = { presenter.lock() })
+        VaultOperationNoticeContent(VaultOperationNotice.Transaction(
+            outcome = transactionResult?.toNoticeOutcome(), onDismiss = { presenter.lock() }))
         return
     }
     val artwork = remember(vault) {
@@ -1215,38 +1222,26 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
         }, onRunNow = { if (lifetime.checkActive()) automaticBackup.runNow() },
         onDismiss = { showAutomaticBackup = false }, remembered = rememberedAutomaticBackup)
     hardwareRemoval.pending?.let { request ->
-        EntryConfirmationDialog(title = "Remove local hardware unlock",
-            message = when (request.status) {
-                DesktopHardwareRemoval.Status.CONFIRM -> VaultSentences.hardware.removeConfirm
-                DesktopHardwareRemoval.Status.REMOVING -> "Removing the local record… Closing cannot undo a deletion already started."
-                DesktopHardwareRemoval.Status.REMOVED -> VaultSentences.hardware.removeDone
-                DesktopHardwareRemoval.Status.FAILED -> VaultSentences.hardware.removeRecordFailed
-            }, confirmLabel = if (request.status == DesktopHardwareRemoval.Status.CONFIRM) VaultSentences.hardware.removeAction else "Close",
-            dismissLabel = "Cancel", onConfirm = {
-                if (request.status == DesktopHardwareRemoval.Status.CONFIRM) hardwareRemoval.confirm(request, lifetime::checkActive)
-                else hardwareRemoval.dismiss(request)
-            }, onDismiss = { hardwareRemoval.dismiss(request) })
+        HardwareSurfaceContent(HardwareSurface.Removal(
+            phase = request.status.toRemovalPhase(),
+            onRemove = { hardwareRemoval.confirm(request, lifetime::checkActive) },
+            onDismiss = { hardwareRemoval.dismiss(request) }))
     }
     hardwareCopy.pending?.let { request ->
-        HardwareCopyDialog(inputKey = request, labels = request.labels, selected = request.selected,
-            selecting = request.status == DesktopHardwareCopy.Status.SELECT, confirming = request.status == DesktopHardwareCopy.Status.CONFIRM,
-            message = when (request.status) {
-                DesktopHardwareCopy.Status.WRITING -> "Writing to security key… Touch it if prompted."
-                DesktopHardwareCopy.Status.COPIED -> VaultSentences.hardware.seedDone
-                DesktopHardwareCopy.Status.NO_KEY -> VaultSentences.hardware.noKeyFound
-                DesktopHardwareCopy.Status.FAILED -> VaultSentences.hardware.seedUncertain
-                else -> null
-            }, onSelect = { index -> hardwareCopy.select(request, index, lifetime::checkActive) },
+        HardwareSurfaceContent(HardwareSurface.CopyWorkflow(
+            inputKey = request, labels = request.labels, selected = request.selected,
+            phase = request.status.toCopyPhase(),
+            onSelect = { index -> hardwareCopy.select(request, index, lifetime::checkActive) },
             onSubmit = { pin -> hardwareCopy.submit(request, pin, lifetime::checkActive) },
             strings = hardwareCopyStrings,
             onDismiss = {
                 // A canceled copy may already have written the credential to the key.
                 hardwareCopy.dismiss(request)?.let { warning -> copyNotice = warning; revision++ }
-            })
+            }))
     }
     hardwareOath.pending?.let { request ->
         val rows = hardwareOath.rows(request, now)
-        HardwareOathDialog(inputKey = request, labels = rows.map { it.label }, codes = rows.map { it.code }, counters = rows.map { it.counter },
+        HardwareSurfaceContent(HardwareSurface.Oath(inputKey = request, labels = rows.map { it.label }, codes = rows.map { it.code }, counters = rows.map { it.counter },
             busy = request.busy, message = request.message,
             onSubmit = { pin, index -> hardwareOath.submit(request, pin, index, lifetime::checkActive) },
             onRename = { pin, index, issuer, name -> hardwareOath.rename(request, pin, index, issuer, name, lifetime::checkActive) },
@@ -1270,12 +1265,12 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
                     }
                     revision++
                 }
-            })
+            }))
     }
-    if (showStorageLocation) StorageLocationDialog(directory = location.dataDirectory,
+    if (showStorageLocation) SettingsSurfaceContent(SettingsSurface.Storage(directory = location.dataDirectory,
         filenames = listOf(location.vaultFilename, location.backupFilename, location.settingsFilename, location.hardwareFilename),
         onDismiss = { showStorageLocation = false },
-        strings = storageLocationStrings)
+        strings = storageLocationStrings))
     val detailsRequest = emailDetails.pending
     if (detailsRequest != null) {
         val rows = emailDetails.rows(detailsRequest, presenter.isRevealed(detailsRequest.entryId))
@@ -1304,7 +1299,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
     val linScpRequest = linScpImporter.pending
     if (linScpRequest != null) {
         var keyFile by remember(linScpRequest) { mutableStateOf<java.io.File?>(null) }
-        LinScpImportDialog(inputKey = linScpRequest, busy = linScpRequest.busy,
+        ImportSurfaceContent(ImportSurface.LinScp(inputKey = linScpRequest, busy = linScpRequest.busy,
             count = linScpRequest.count, failed = linScpRequest.failed, keySelected = keyFile != null,
             onChooseKey = {
                 if (lifetime.checkActive() && linScpImporter.pending === linScpRequest) {
@@ -1318,47 +1313,41 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
             choices = linScpRequest.choiceLabels,
             onConfirm = { selected ->
                 if (linScpImporter.confirmSelected(linScpRequest, selected, lifetime::checkActive)) revision++
-            }, onDismiss = { keyFile = null; linScpImporter.dismiss(linScpRequest) })
+            }, onDismiss = { keyFile = null; linScpImporter.dismiss(linScpRequest) }))
     }
-    linScpImporter.importedCount?.let { count -> EntryConfirmationDialog(title = "LinSCP import",
-        message = "Imported $count entries. Identical entries were skipped. Original files are unchanged.",
-        confirmLabel = "OK", dismissLabel = "Close", onConfirm = { linScpImporter.dismissNotice() }, onDismiss = { linScpImporter.dismissNotice() }) }
+    linScpImporter.importedCount?.let { count ->
+        val noticeIdentity = linScpImporter.noticeIdentity
+        ImportResultNoticeContent(ImportResultNotice(ImportResultKind.LINSCP, count,
+            onDismiss = { if (lifetime.checkActive()) linScpImporter.dismissNotice(noticeIdentity) }))
+    }
     val emailRequest = emailImporter.pending
-    if (emailRequest != null) EmailImportDialog(inputKey = emailRequest, busy = emailRequest.busy,
+    if (emailRequest != null) ImportSurfaceContent(ImportSurface.Email(inputKey = emailRequest, busy = emailRequest.busy,
         count = emailRequest.count, failed = emailRequest.failed,
         onRead = { password -> emailImporter.submit(emailRequest, password, lifetime::checkActive) },
         onConfirm = {
             if (emailImporter.confirm(emailRequest, lifetime::checkActive)) revision++
-        }, onDismiss = { emailImporter.dismiss(emailRequest) })
-    emailImporter.importedCount?.let { count -> EntryConfirmationDialog(title = "FairEmail import",
-        message = "Imported $count accounts. Identical accounts were skipped. The original file is unchanged.",
-        confirmLabel = "OK", dismissLabel = "Close", onConfirm = { emailImporter.dismissNotice() }, onDismiss = { emailImporter.dismissNotice() }) }
+        }, onDismiss = { emailImporter.dismiss(emailRequest) }))
+    emailImporter.importedCount?.let { count ->
+        val noticeIdentity = emailImporter.noticeIdentity
+        ImportResultNoticeContent(ImportResultNotice(ImportResultKind.EMAIL, count,
+            onDismiss = { if (lifetime.checkActive()) emailImporter.dismissNotice(noticeIdentity) }))
+    }
     val thunderbirdRequest = thunderbirdImporter.pending
-    if (thunderbirdRequest != null) EntryConfirmationDialog(
-        title = "Import Thunderbird CSV",
-        message = when {
-            thunderbirdRequest.busy -> "Reading Thunderbird CSV…"
-            thunderbirdRequest.failed -> "Could not read Thunderbird CSV. Check that the file is a valid Thunderbird or Firefox login export."
-            thunderbirdRequest.count != null -> "Import ${thunderbirdRequest.count} email accounts from this Thunderbird CSV? Existing identical entries will be skipped."
-            else -> "Preparing Thunderbird CSV import…"
-        },
-        confirmLabel = if (thunderbirdRequest.count != null && !thunderbirdRequest.busy && !thunderbirdRequest.failed) "Import" else "Close",
-        dismissLabel = "Cancel",
+    if (thunderbirdRequest != null) ImportSurfaceContent(ImportSurface.Thunderbird(
+        busy = thunderbirdRequest.busy, failed = thunderbirdRequest.failed, count = thunderbirdRequest.count,
         onConfirm = {
-            if (thunderbirdRequest.count != null && !thunderbirdRequest.busy && !thunderbirdRequest.failed) {
-                if (thunderbirdImporter.confirm(thunderbirdRequest, lifetime::checkActive)) revision++
-            } else {
-                thunderbirdImporter.dismiss(thunderbirdRequest)
-            }
+            if (thunderbirdImporter.confirm(thunderbirdRequest, lifetime::checkActive)) revision++
         },
         onDismiss = { thunderbirdImporter.dismiss(thunderbirdRequest) }
-    )
-    thunderbirdImporter.importedCount?.let { count -> EntryConfirmationDialog(title = "Thunderbird import",
-        message = "Imported $count email accounts. Identical entries were skipped. Protect or remove the original plaintext CSV separately.",
-        confirmLabel = "OK", dismissLabel = "Close", onConfirm = { thunderbirdImporter.dismissNotice() }, onDismiss = { thunderbirdImporter.dismissNotice() }) }
+    ))
+    thunderbirdImporter.importedCount?.let { count ->
+        val noticeIdentity = thunderbirdImporter.noticeIdentity
+        ImportResultNoticeContent(ImportResultNotice(ImportResultKind.THUNDERBIRD, count,
+            onDismiss = { if (lifetime.checkActive()) thunderbirdImporter.dismissNotice(noticeIdentity) }))
+    }
     thunderbirdExporter.pending?.let { request ->
         if (request.status == PlaintextExportStatus.SELECT) {
-            MultiChoiceSelectionDialog(
+            ConfirmationSurfaceContent(ConfirmationSurface.MultiChoice(
                 inputKey = request,
                 title = VaultSentences.operations.exportThunderbirdCsv,
                 message = "Select the email or password credentials to export as a Thunderbird-compatible CSV.",
@@ -1379,25 +1368,13 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
                     }
                 },
                 onDismiss = { thunderbirdExporter.dismiss(request) }
-            )
+            ))
         } else {
-            EntryConfirmationDialog(
-                title = "Export Thunderbird CSV (plaintext)",
-                message = when (request.status) {
-                    PlaintextExportStatus.CONFIRM -> "Export ${request.count} selected credential(s)? This unencrypted CSV contains plaintext passwords. Anyone with the file can read them. Store it securely and remove it when no longer needed. Existing files will not be overwritten."
-                    PlaintextExportStatus.WRITING -> "Writing plaintext Thunderbird CSV. Closing cannot stop an already-started write."
-                    PlaintextExportStatus.SAVED -> "Exported ${request.count} credential(s) to Thunderbird CSV. Protect this plaintext file."
-                    PlaintextExportStatus.EXISTS -> "The destination already exists and was not overwritten. Choose a new filename."
-                    else -> "Could not export Thunderbird CSV. A partial plaintext file may remain; inspect and remove it securely."
-                },
-                confirmLabel = if (request.status == PlaintextExportStatus.CONFIRM) "Export plaintext secrets" else "Close",
-                dismissLabel = "Cancel",
-                onConfirm = {
-                    if (request.status == PlaintextExportStatus.CONFIRM) thunderbirdExporter.confirm(request, lifetime::checkActive)
-                    else thunderbirdExporter.dismiss(request)
-                },
-                onDismiss = { thunderbirdExporter.dismiss(request) }
-            )
+            PlaintextExportNoticeContent(PlaintextExportNotice(
+                kind = PlaintextExportKind.THUNDERBIRD, phase = request.status.toNoticePhase(),
+                count = request.count,
+                onExport = { thunderbirdExporter.confirm(request, lifetime::checkActive) },
+                onDismiss = { thunderbirdExporter.dismiss(request) }))
         }
     }
     val passwordRequest = passwordImporter.pending
@@ -1407,9 +1384,11 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
         onConfirm = {
             if (passwordImporter.confirm(passwordRequest, lifetime::checkActive)) revision++
         }, onDismiss = { passwordImporter.dismiss(passwordRequest) })
-    passwordImporter.importedCount?.let { count -> EntryConfirmationDialog(title = "Password import",
-        message = "Imported $count items. Identical entries were skipped. Protect or remove the original plaintext file separately.",
-        confirmLabel = "OK", dismissLabel = "Close", onConfirm = { passwordImporter.dismissNotice() }, onDismiss = { passwordImporter.dismissNotice() }) }
+    passwordImporter.importedCount?.let { count ->
+        val noticeIdentity = passwordImporter.noticeIdentity
+        ImportResultNoticeContent(ImportResultNotice(ImportResultKind.PASSWORDS, count,
+            onDismiss = { if (lifetime.checkActive()) passwordImporter.dismissNotice(noticeIdentity) }))
+    }
     if (showCameraCapture && uriImporter.pending != null) com.fairuniversal.offlineotp.ui.vault.CameraCaptureDialog(
         inputKey = uriImporter.pending!!,
         defaultDevice = com.fairuniversal.offlineotp.desktop.qr.DesktopQrCamera.defaultDevice(),
@@ -1422,7 +1401,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
                 capture = { permitted -> com.fairuniversal.offlineotp.desktop.qr.DesktopQrCamera.capture(device, permitted) })
         }, onDismiss = { showCameraCapture = false })
     val importRequest = uriImporter.pending
-    if (importRequest != null && !showCameraCapture) UriImportDialog(inputKey = importRequest, message = importRequest.message,
+    if (importRequest != null && !showCameraCapture) ImportSurfaceContent(ImportSurface.Uri(inputKey = importRequest, message = importRequest.message,
         collecting = importRequest.collecting,
         onSubmit = { uri, allow ->
             if (uriImporter.submit(importRequest, uri, allow, lifetime::checkActive)) revision++
@@ -1449,9 +1428,9 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
                 }
                 revision++
             }
-        })
+        }))
     val restoreRequest = restorer.pending
-    if (restoreRequest != null) EncryptedRestoreDialog(inputKey = restoreRequest,
+    if (restoreRequest != null) TransferSurfaceContent(TransferSurface.Restore(inputKey = restoreRequest,
         busy = restoreRequest.busy, count = restoreRequest.count, failed = restoreRequest.failed,
         onDecode = { password -> restorer.submit(restoreRequest, password, lifetime::checkActive) },
         onDecodeSelected = { password, format -> restorer.submitSelected(restoreRequest, password, format, lifetime::checkActive) },
@@ -1460,12 +1439,14 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
                 presenter.syncRevealedIds(vault.entries().filter { it.areDetailsVisible() }.map { it.getListId() }.toSet())
                 revision++
             }
-        }, onDismiss = { restorer.dismiss(restoreRequest) }, strings = backupStrings)
-    restorer.restoredCount?.let { count -> EntryConfirmationDialog(title = "Restore complete",
-        message = "$count entries restored or added. Existing accounts are kept unchanged when merging.",
-        confirmLabel = "OK", dismissLabel = "Close", onConfirm = { restorer.dismissNotice() }, onDismiss = { restorer.dismissNotice() }) }
+        }, onDismiss = { restorer.dismiss(restoreRequest) }, strings = backupStrings))
+    restorer.restoredCount?.let { count ->
+        val noticeIdentity = restorer.noticeIdentity
+        ImportResultNoticeContent(ImportResultNotice(ImportResultKind.RESTORE, count,
+            onDismiss = { if (lifetime.checkActive()) restorer.dismissNotice(noticeIdentity) }))
+    }
     val preferencesRequest = preferencesImporter.pending
-    if (preferencesRequest != null) PreferencesImportDialog(busy = preferencesRequest.busy,
+    if (preferencesRequest != null) ImportSurfaceContent(ImportSurface.Preferences(busy = preferencesRequest.busy,
         count = preferencesRequest.plan?.applied,
         skipped = preferencesRequest.plan?.let { it.unknownCount + it.refusedCount } ?: 0,
         failed = preferencesRequest.failed,
@@ -1525,12 +1506,14 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
                 if (plan.contains(PreferencesExport.UI_SORT_MODE)) presenter.applyFilter(presenter.filter.copy(sortMode = controller.savedSortMode()))
                 if (plan.contains(PreferencesExport.UI_SEARCH_INCLUDES)) presenter.applyFilter(presenter.filter.copy(searchIncludes = controller.savedSearchIncludes()))
             }
-        }, onDismiss = { preferencesImporter.dismiss(preferencesRequest) })
-    preferencesImporter.appliedCount?.let { count -> EntryConfirmationDialog(title = "Preferences imported",
-        message = "Applied $count settings. Vault entries and authentication material were not changed.",
-        confirmLabel = "OK", dismissLabel = "Close", onConfirm = { preferencesImporter.dismissNotice() }, onDismiss = { preferencesImporter.dismissNotice() }) }
+        }, onDismiss = { preferencesImporter.dismiss(preferencesRequest) }))
+    preferencesImporter.appliedCount?.let { count ->
+        val noticeIdentity = preferencesImporter.noticeIdentity
+        ImportResultNoticeContent(ImportResultNotice(ImportResultKind.PREFERENCES, count,
+            onDismiss = { if (lifetime.checkActive()) preferencesImporter.dismissNotice(noticeIdentity) }))
+    }
     archiveExporter.pending?.let { request ->
-        if (request.status == PlaintextExportStatus.SELECT) ArchiveExportDialog(
+        if (request.status == PlaintextExportStatus.SELECT) TransferSurfaceContent(TransferSurface.Archive(
             labels = request.labels,
             onSelect = { index ->
                 if (lifetime.checkActive() && archiveExporter.pending === request) {
@@ -1539,22 +1522,15 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
                         if (target != null) archiveExporter.choose(request, index, target, lifetime::checkActive)
                     } catch (_: Exception) { copyNotice = "The password export destination could not be selected." }
                 }
-            }, onDismiss = { archiveExporter.dismiss(request) })
-        else EntryConfirmationDialog(title = "Export password archive (plaintext)",
-            message = when (request.status) {
-                PlaintextExportStatus.CONFIRM -> "Export archive ${request.selected + 1}? This file restores the exact stored bytes and may contain passwords, notes, OTP seeds and other secrets. No encryption is added. Anyone with the file can read them. Store it securely and remove it when no longer needed. Existing files will not be overwritten."
-                PlaintextExportStatus.WRITING -> "Writing the archive. Closing cannot stop an already-started write."
-                PlaintextExportStatus.SAVED -> "Selected archive exported. Protect this plaintext file. Reopen Export for another archive."
-                PlaintextExportStatus.EXISTS -> "Destination already exists and was not overwritten. Reopen Export and choose a new filename."
-                else -> "Export failed. A partial plaintext file may remain; inspect and remove it securely."
-            }, confirmLabel = if (request.status == PlaintextExportStatus.CONFIRM) "Export plaintext secrets" else "Close",
-            dismissLabel = "Cancel", onConfirm = {
-                if (request.status == PlaintextExportStatus.CONFIRM) archiveExporter.confirm(request, lifetime::checkActive)
-                else archiveExporter.dismiss(request)
-            }, onDismiss = { archiveExporter.dismiss(request) })
+            }, onDismiss = { archiveExporter.dismiss(request) }))
+        else PlaintextExportNoticeContent(PlaintextExportNotice(
+            kind = PlaintextExportKind.ARCHIVE, phase = request.status.toNoticePhase(),
+            selectedPosition = request.selected + 1,
+            onExport = { archiveExporter.confirm(request, lifetime::checkActive) },
+            onDismiss = { archiveExporter.dismiss(request) }))
     }
     passwordExporter.pending?.let { request ->
-        if (request.status == PlaintextExportStatus.SELECT) PasswordExportDialog(
+        if (request.status == PlaintextExportStatus.SELECT) TransferSurfaceContent(TransferSurface.Password(
             groups = passwordExportStrings.run {
                 request.groups.mapIndexed { index, group -> groupLabel(index + 1, PasswordCsvExport.browserName(group.dialect), group.count) }
             },
@@ -1567,23 +1543,17 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
                         if (target != null) passwordExporter.choose(request, index, target, lifetime::checkActive)
                     } catch (_: Exception) { copyNotice = "The password export destination could not be selected." }
                 }
-            }, onDismiss = { passwordExporter.dismiss(request) })
-        else EntryConfirmationDialog(title = VaultSentences.export.passwordsTitle,
-            message = when (request.status) {
-                PlaintextExportStatus.CONFIRM -> "Export group ${request.selected + 1} (${request.groups[request.selected].count} records) from the snapshot? This unencrypted CSV contains passwords and may contain notes, OTP seeds and provider-specific secrets. Anyone with the file can read them. Store it securely and remove it when no longer needed. Existing files will not be overwritten."
-                PlaintextExportStatus.WRITING -> "Writing plaintext CSV. Closing cannot stop an already-started write."
-                PlaintextExportStatus.SAVED -> "Selected group exported. Protect this plaintext file. Reopen Export for another group."
-                PlaintextExportStatus.EXISTS -> "Destination already exists and was not overwritten. Reopen Export and choose a new filename."
-                else -> "Export failed. A partial plaintext file may remain; inspect and remove it securely."
-            }, confirmLabel = if (request.status == PlaintextExportStatus.CONFIRM) "Export plaintext secrets" else "Close",
-            dismissLabel = "Cancel", onConfirm = {
-                if (request.status == PlaintextExportStatus.CONFIRM) passwordExporter.confirm(request, lifetime::checkActive)
-                else passwordExporter.dismiss(request)
-            }, onDismiss = { passwordExporter.dismiss(request) })
+            }, onDismiss = { passwordExporter.dismiss(request) }))
+        else PlaintextExportNoticeContent(PlaintextExportNotice(
+            kind = PlaintextExportKind.PASSWORDS, phase = request.status.toNoticePhase(),
+            count = request.groups.getOrNull(request.selected)?.count ?: 0,
+            selectedPosition = request.selected + 1,
+            onExport = { passwordExporter.confirm(request, lifetime::checkActive) },
+            onDismiss = { passwordExporter.dismiss(request) }))
     }
     emailExporter.pending?.let { request ->
         if (request.status == PlaintextExportStatus.SELECT) {
-            MultiChoiceSelectionDialog(
+            ConfirmationSurfaceContent(ConfirmationSurface.MultiChoice(
                 inputKey = request,
                 title = "Export FairEmail accounts",
                 message = "Select the email accounts to export, including hidden or filtered-out accounts.",
@@ -1604,24 +1574,17 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
                     }
                 },
                 onDismiss = { emailExporter.dismiss(request) }
-            )
+            ))
         } else {
-            EntryConfirmationDialog(title = "Export FairEmail accounts (plaintext)",
-                message = when (request.status) {
-                    PlaintextExportStatus.CONFIRM -> "Export ${if (request.selectedIds != null) "${request.count} selected" else "ALL"} email accounts, including hidden or filtered-out accounts? This unencrypted JSON file contains incoming and outgoing passwords or tokens and every stored identity. Anyone with the file can read them. Store it securely and remove it when no longer needed. Existing files will not be overwritten."
-                    PlaintextExportStatus.WRITING -> "Writing plaintext accounts. Closing this dialog cannot stop a write that has already started."
-                    PlaintextExportStatus.SAVED -> "Exported ${request.count} email accounts. The file contains plaintext secrets; protect it."
-                    PlaintextExportStatus.EXISTS -> "The destination already exists and was not overwritten. Choose a new filename."
-                    PlaintextExportStatus.FAILED, PlaintextExportStatus.SELECT -> "Could not export email accounts (none available, invalid account or write failure). A partial plaintext file may remain; inspect and remove it securely."
-                }, confirmLabel = if (request.status == PlaintextExportStatus.CONFIRM) "Export plaintext secrets" else "Close",
-                dismissLabel = "Cancel", onConfirm = {
-                    if (request.status == PlaintextExportStatus.CONFIRM) emailExporter.confirm(request, lifetime::checkActive)
-                    else emailExporter.dismiss(request)
-                }, onDismiss = { emailExporter.dismiss(request) })
+            PlaintextExportNoticeContent(PlaintextExportNotice(
+                kind = PlaintextExportKind.EMAIL, phase = request.status.toNoticePhase(),
+                count = request.count, allAccounts = request.selectedIds == null,
+                onExport = { emailExporter.confirm(request, lifetime::checkActive) },
+                onDismiss = { emailExporter.dismiss(request) }))
         }
     }
     if (showPreferencesExport && lifetime.checkActive() && !vault.isLocked) {
-        com.fairuniversal.offlineotp.ui.vault.PreferencesExportDialog(
+        TransferSurfaceContent(TransferSurface.Preferences(
             inputKey = vault,
             onDismiss = { showPreferencesExport = false },
             onConfirm = {
@@ -1634,22 +1597,15 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
                     } catch (_: Exception) { copyNotice = "The preferences destination could not be selected." }
                 }
             }
-        )
+        ))
     }
-    preferencesExporter.status?.let { status -> EntryConfirmationDialog(title = "Export preferences",
-        message = when (status) {
-            PlaintextExportStatus.WRITING -> "Writing portable settings only—no vault entries, passwords or authentication material. Cancel stops queued work; a write already started may finish."
-            PlaintextExportStatus.SAVED -> "Exported ${preferencesExporter.count} portable settings. No vault entries, passwords or authentication material were included."
-            PlaintextExportStatus.EXISTS -> "That filename already exists. Choose a new filename; nothing was overwritten."
-            PlaintextExportStatus.FAILED -> "Could not export preferences. A partial settings file may remain; choose a new filename before retrying."
-            // The preferences export has no selection step; it starts at WRITING.
-            PlaintextExportStatus.SELECT, PlaintextExportStatus.CONFIRM -> "Preparing the portable settings export…"
-        }, confirmLabel = if (status == PlaintextExportStatus.WRITING) "Cancel" else "OK",
-        dismissLabel = "Close", onConfirm = { preferencesExporter.dismiss() }, onDismiss = { preferencesExporter.dismiss() }) }
+    preferencesExporter.status?.let { status -> VaultOperationNoticeContent(VaultOperationNotice.SettingsExport(
+        phase = status.toSettingsExportPhase(), count = preferencesExporter.count,
+        onDismiss = { preferencesExporter.dismiss() })) }
     val linScpExportRequest = linScpExporter.pending
     if (linScpExportRequest != null) {
         val candidates = remember(linScpExportRequest) { vault.entries().filter { it.isSshKey() || it.isPassword() }.map { it.getListId() to "[${if (it.isSshKey()) "Key" else "Session"}] ${it.getLabel()}" } }
-        com.fairuniversal.offlineotp.ui.vault.LinScpExportDialog(
+        TransferSurfaceContent(TransferSurface.LinScp(
             inputKey = linScpExportRequest, choices = candidates.map { it.second }, busy = linScpExportRequest.busy,
             error = linScpExportRequest.failure?.let { "Export failed ($it). No entries were removed. Check the selection, password and destination; a partial file may remain." },
             onSubmit = { selected, plainText, password, confirmation ->
@@ -1657,30 +1613,25 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
                     linScpSelectedIds = selected.map { candidates[it].first }.toSet()
                     linScpExporter.submit(linScpExportRequest, password, confirmation, plainText)
                 }
-            }, onDismiss = { linScpSelectedIds = emptySet(); linScpExporter.dismiss(linScpExportRequest) })
+            }, onDismiss = { linScpSelectedIds = emptySet(); linScpExporter.dismiss(linScpExportRequest) }))
     }
-    if (linScpExporter.saved) EntryConfirmationDialog(title = "LinSCP export", message = "LinSCP Key/Sessions saved in the selected format.",
-        confirmLabel = "OK", dismissLabel = "Close", onConfirm = { linScpExporter.dismissNotice() }, onDismiss = { linScpExporter.dismissNotice() })
+    if (linScpExporter.saved) VaultOperationNoticeContent(VaultOperationNotice.Acknowledgement(
+        kind = VaultAcknowledgementKind.LINSCP_SAVED, onDismiss = { linScpExporter.dismissNotice() }))
     val exportRequest = exporter.pending
-    if (exportRequest != null) EncryptedExportDialog(inputKey = exportRequest, busy = exportRequest.busy,
+    if (exportRequest != null) TransferSurfaceContent(TransferSurface.BackupExport(inputKey = exportRequest, busy = exportRequest.busy,
         onSnapshot = { if (lifetime.checkActive()) exporter.submitSnapshot(exportRequest) },
         onMigrateAndSnapshot = { password -> if (lifetime.checkActive()) exporter.submitMigration(exportRequest, password) },
-        error = when (exportRequest.failure) {
-            DesktopEncryptedExport.Failure.PASSWORD -> "Enter matching, nonempty passwords."
-            DesktopEncryptedExport.Failure.EXISTS -> "That filename already exists. Cancel and choose a new filename."
-            DesktopEncryptedExport.Failure.EXPORT -> "Backup export failed. Full file copies require the new self-contained vault format; legacy vaults must be migrated first. A partial file may remain; choose a new filename before retrying."
-            null -> null
-        },
+        error = VaultFailureStrings().backup(exportRequest.failure?.toPresentationFailure()),
         onSubmit = { password, confirmation ->
             if (lifetime.checkActive()) exporter.submit(exportRequest, password, confirmation)
         },
-        onDismiss = { exporter.dismiss(exportRequest) }, strings = backupStrings)
-    if (exporter.saved) EntryConfirmationDialog(title = "Encrypted backup", message = "Encrypted backup saved.",
-        confirmLabel = "OK", dismissLabel = "Close", onConfirm = { exporter.dismissNotice() }, onDismiss = { exporter.dismissNotice() })
+        onDismiss = { exporter.dismiss(exportRequest) }, strings = backupStrings))
+    if (exporter.saved) VaultOperationNoticeContent(VaultOperationNotice.Acknowledgement(
+        kind = VaultAcknowledgementKind.BACKUP_SAVED, onDismiss = { exporter.dismissNotice() }))
     if (showSearchFields) {
         val allIncludes = Constants.SearchIncludes.values().toList()
         val initialSelected = allIncludes.indices.filter { allIncludes[it] in presenter.filter.searchIncludes }.toSet()
-        MultiChoiceSelectionDialog(
+        ConfirmationSurfaceContent(ConfirmationSurface.MultiChoice(
             inputKey = presenter.filter.searchIncludes,
             title = "Search fields",
             message = VaultSentences.preferences.searchIntro,
@@ -1707,9 +1658,9 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
                 }
             },
             onDismiss = { showSearchFields = false; revision++ }
-        )
+        ))
     }
-    if (appearanceOpen) AppearanceDialog(
+    if (appearanceOpen) SettingsSurfaceContent(SettingsSurface.Appearance(
         inputKey = "appearance",
         current = controller.savedTheme(),
         blackInAuto = controller.savedThemeBlackAuto(),
@@ -1723,7 +1674,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
             appearanceOpen = false; revision++
         },
         onDismiss = { appearanceOpen = false; revision++ },
-        strings = DesktopStrings.appearance)
+        strings = DesktopStrings.appearance))
     val layoutRequest = layoutSettings.pending
     if (layoutRequest != null) CardLayoutDialog(inputKey = layoutRequest, current = layoutRequest.current,
         failed = layoutRequest.failed,
@@ -1820,7 +1771,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
             revision++
         })
     if (showUsedTokensNotice) {
-        HideableDialog(
+        ConfirmationSurfaceContent(ConfirmationSurface.Hideable(
             inputKey = "usedTokensNotice",
             title = VaultSentences.preferences.tokenUsageTitle,
             message = VaultSentences.preferences.tokenUsageMessage,
@@ -1836,39 +1787,26 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
                 showPreferencesExport = false; showUsedTokensNotice = false
                 revision++
             }
-        )
+        ))
     }
     val timeoutRequest = autoLock.pending
-    if (timeoutRequest != null) AutoLockDialog(inputKey = timeoutRequest,
-        currentSeconds = timeoutRequest.currentSeconds, options = DesktopAutoLockSettings.OPTIONS,
+    if (timeoutRequest != null) SettingsSurfaceContent(SettingsSurface.AutoLock(inputKey = timeoutRequest,
+        currentSeconds = timeoutRequest.currentSeconds,
         failed = timeoutRequest.failed,
-        onSave = { seconds -> autoLock.submit(timeoutRequest, seconds, lifetime); revision++ },
         onDismiss = { autoLock.dismiss(timeoutRequest); revision++ },
         relockOnBackground = timeoutRequest.relockOnBackground,
         relockOnBackgroundLabel = "Lock immediately when window is minimized",
         strings = autoLockStrings,
-        onSaveWithBackground = { seconds, relockBackground ->
+        onSave = { seconds, relockBackground ->
             autoLock.submit(timeoutRequest, seconds, relockBackground, lifetime)
             revision++
-        })
-    if (moveFailed) EntryConfirmationDialog(title = "Move entry",
-        message = "Could not move the entry. Its position or filter changed, or the vault could not be saved.",
-        confirmLabel = "OK", dismissLabel = "Close", onConfirm = { moveFailed = false }, onDismiss = { moveFailed = false })
+        }))
+    if (moveFailed) VaultOperationNoticeContent(VaultOperationNotice.Acknowledgement(
+        kind = VaultAcknowledgementKind.MOVE_FAILED, onDismiss = { moveFailed = false }))
     val copyRequest = copier.pending
-    if (copyRequest != null) EntryCopyDialog(
+    if (copyRequest != null) ActionChooserSurfaceContent(ActionChooserSurface(
         fields = if (copyRequest.passwordChoiceLabels.isNotEmpty()) copyRequest.passwordChoiceLabels
-        else copyRequest.fields.map { field -> when (field) {
-            EntryEditor.CopyField.TOKEN_OR_NOTE -> "Code or note"
-            EntryEditor.CopyField.ACCOUNT -> "Account"
-            EntryEditor.CopyField.ENTRY_PASSWORD -> "Password"
-            EntryEditor.CopyField.PASSWORD -> "Password"
-            EntryEditor.CopyField.PASSWORD_USERNAME -> "Username"
-            EntryEditor.CopyField.SSH_PUBLIC_KEY -> "Public key"
-            EntryEditor.CopyField.SSH_PRIVATE_KEY -> "Private key"
-            EntryEditor.CopyField.SSH_PASSWORD -> "Connection password"
-            EntryEditor.CopyField.EMAIL_INCOMING_PASSWORD -> "Incoming password"
-            EntryEditor.CopyField.EMAIL_OUTGOING_PASSWORD -> "Outgoing password"
-        } },
+        else copyRequest.fields.map { field -> CopyFieldStrings().label(field.toCopyFieldKind()) },
         onSelect = { index ->
             if (copyRequest.passwordChoiceLabels.isNotEmpty()) {
                 reportCopyOutcome(copier.copyPasswordChoice(copyRequest, index, lifetime::checkActive))
@@ -1876,7 +1814,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
                 copyRequest.fields.getOrNull(index)?.let { performCopy(copyRequest, it) }
             }
         },
-        onDismiss = { copier.dismiss(copyRequest); revision++ })
+        onDismiss = { copier.dismiss(copyRequest); revision++ }))
     val addRequest = creation.pending
     if (addRequest != null) {
         val addMode = when (addRequest.initialCategory) {
@@ -1893,7 +1831,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
             inputKey = addRequest, artwork = artwork,
             initial = ManualEntryInput(type = addInitialType),
             initialCreationMode = addMode,
-            submitNotice = "Saving pauses other edits and runs in the background. Unlock again afterwards to continue.",
+            submitNotice = VaultFailureStrings().creationSubmitNotice,
             onModeChanged = { creation.clearFailure(addRequest); revision++ },
             onPasswordSubmit = { input ->
                 creation.preparePassword(addRequest, input, lifetime::checkActive, ::beginCreation)
@@ -1903,11 +1841,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
                 creation.prepareEmail(addRequest, input, lifetime::checkActive, ::beginCreation)
                 revision++
             },
-            error = when (addRequest.failure) {
-                DesktopEntryCreation.Failure.INVALID_INPUT -> "Invalid entry. Check the fields and re-enter secret fields."
-                DesktopEntryCreation.Failure.SAVE_FAILED -> "Could not add the entry (duplicate or save failure). Re-enter secret fields to retry."
-                null -> null
-            },
+            error = VaultFailureStrings().entry(addRequest.failure?.toPresentationFailure(), editing = false),
             onDismiss = { creation.dismiss(addRequest); revision++ },
             onSwitchToUriImport = {
                 creation.dismiss(addRequest)
@@ -2034,11 +1968,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
         val showQr = editing.canShowQr(editRequest)
         if (initial != null) ManualEntryDialog(
             inputKey = editRequest, initial = initial, editing = true, artwork = artwork,
-            error = when (editRequest.failure) {
-                DesktopEntryEditing.Failure.INVALID_INPUT -> "Invalid entry. Check the fields and re-enter any secret changes."
-                DesktopEntryEditing.Failure.SAVE_FAILED -> "Could not save changes. The original entry was retained; re-enter any secret changes to retry."
-                null -> null
-            },
+            error = VaultFailureStrings().entry(editRequest.failure?.toPresentationFailure(), editing = true),
             onDismiss = { entryActions.pending?.let { entryActions.dismiss(it) }; editing.dismiss(editRequest); revision++ },
             onShowQrCode = if (showQr) ({
                 if (lifetime.checkActive()) {
@@ -2204,29 +2134,116 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
     }
 }
 
-/** Shows a fatal-startup message without a log sink: a plain AWT dialog, or silence when headless. */
+/** Hosts the common startup-error surface; no platform-specific application widgets. */
 private fun showStartupFailure(message: String) {
     if (java.awt.GraphicsEnvironment.isHeadless()) return
-    runCatching {
-        val dialog = java.awt.Dialog(null as java.awt.Frame?, "OfflineOTP", java.awt.Dialog.ModalityType.APPLICATION_MODAL)
-        val label = java.awt.Label(message)
-        val ok = java.awt.Button("OK")
-        ok.addActionListener { dialog.dispose() }
-        dialog.layout = java.awt.FlowLayout(java.awt.FlowLayout.CENTER, 16, 16)
-        dialog.add(label)
-        dialog.add(ok)
-        dialog.pack()
-        dialog.setLocationRelativeTo(null)
-        dialog.isVisible = true
+    application(exitProcessOnExit = false) {
+        Window(onCloseRequest = ::exitApplication, title = "OfflineOTP") {
+            com.fairuniversal.offlineotp.ui.unlock.SharedStartupFailureScreen(
+                title = "OfflineOTP", message = message, closeLabel = "OK",
+                onClose = ::exitApplication
+            )
+        }
     }
 }
 
 /** Wording for the controller's failure enum; the controller itself carries no UI strings. */
-private fun failureText(failure: VaultController.Failure): String = when (failure) {
-    VaultController.Failure.MISSING -> "No vault found in this folder."
-    VaultController.Failure.AUTHENTICATION_FAILED -> VaultSentences.controller.authenticationFailed
-    VaultController.Failure.CORRUPT -> "The vault file is damaged."
-    VaultController.Failure.IO_FAILURE -> "The vault file could not be read or written."
-    VaultController.Failure.ALREADY_EXISTS -> VaultSentences.controller.vaultAlreadyExists
-    VaultController.Failure.INVALID_INPUT -> "The password was rejected."
+private fun failureText(failure: VaultController.Failure): String =
+    VaultFailureStrings().unlock(failure.toPresentationFailure())
+
+
+/** Engine lifecycle -> common presentation; SELECT is owned by the chooser, never a notice. */
+private fun PlaintextExportStatus.toNoticePhase(): PlaintextExportPhase = when (this) {
+    PlaintextExportStatus.SELECT -> error("Selection is not an export notice")
+    PlaintextExportStatus.CONFIRM -> PlaintextExportPhase.CONFIRM
+    PlaintextExportStatus.WRITING -> PlaintextExportPhase.WRITING
+    PlaintextExportStatus.SAVED -> PlaintextExportPhase.SAVED
+    PlaintextExportStatus.EXISTS -> PlaintextExportPhase.EXISTS
+    PlaintextExportStatus.FAILED -> PlaintextExportPhase.FAILED
+}
+
+private fun DesktopHardwareRemoval.Status.toRemovalPhase(): HardwareRemovalPhase = when (this) {
+    DesktopHardwareRemoval.Status.CONFIRM -> HardwareRemovalPhase.CONFIRM
+    DesktopHardwareRemoval.Status.REMOVING -> HardwareRemovalPhase.REMOVING
+    DesktopHardwareRemoval.Status.REMOVED -> HardwareRemovalPhase.REMOVED
+    DesktopHardwareRemoval.Status.FAILED -> HardwareRemovalPhase.FAILED
+}
+
+private fun DesktopHardwareCopy.Status.toCopyPhase(): HardwareCopyPhase = when (this) {
+    DesktopHardwareCopy.Status.SELECT -> HardwareCopyPhase.SELECT
+    DesktopHardwareCopy.Status.CONFIRM -> HardwareCopyPhase.CONFIRM
+    DesktopHardwareCopy.Status.WRITING -> HardwareCopyPhase.WRITING
+    DesktopHardwareCopy.Status.COPIED -> HardwareCopyPhase.COPIED
+    DesktopHardwareCopy.Status.FAILED -> HardwareCopyPhase.FAILED
+    DesktopHardwareCopy.Status.NO_KEY -> HardwareCopyPhase.NO_KEY
+}
+
+private fun DesktopHardwareEnrollment.Status.toEnrollmentPhase(): HardwareEnrollmentPhase = when (this) {
+    DesktopHardwareEnrollment.Status.INPUT -> HardwareEnrollmentPhase.INPUT
+    DesktopHardwareEnrollment.Status.WORKING -> HardwareEnrollmentPhase.WORKING
+    DesktopHardwareEnrollment.Status.ENROLLED -> HardwareEnrollmentPhase.ENROLLED
+    DesktopHardwareEnrollment.Status.FAILED -> HardwareEnrollmentPhase.FAILED
+}
+
+private fun DesktopEntryTransaction.Result.toNoticeOutcome(): VaultTransactionOutcome = when (this) {
+    DesktopEntryTransaction.Result.DELETED -> VaultTransactionOutcome.DELETED
+    DesktopEntryTransaction.Result.COUNTER_ADVANCED -> VaultTransactionOutcome.COUNTER_ADVANCED
+    DesktopEntryTransaction.Result.PIN_SAVED -> VaultTransactionOutcome.PIN_SAVED
+    DesktopEntryTransaction.Result.ADDED -> VaultTransactionOutcome.ADDED
+    DesktopEntryTransaction.Result.REPLACED -> VaultTransactionOutcome.REPLACED
+    DesktopEntryTransaction.Result.SAVE_FAILED -> VaultTransactionOutcome.SAVE_FAILED
+}
+
+private fun PlaintextExportStatus.toSettingsExportPhase(): SettingsExportPhase = when (this) {
+    PlaintextExportStatus.SELECT, PlaintextExportStatus.CONFIRM -> SettingsExportPhase.PREPARING
+    PlaintextExportStatus.WRITING -> SettingsExportPhase.WRITING
+    PlaintextExportStatus.SAVED -> SettingsExportPhase.SAVED
+    PlaintextExportStatus.EXISTS -> SettingsExportPhase.EXISTS
+    PlaintextExportStatus.FAILED -> SettingsExportPhase.FAILED
+}
+
+private fun DesktopPasswordChange.Status.toPasswordChangePhase(): PasswordChangePhase = when (this) {
+    DesktopPasswordChange.Status.INPUT -> PasswordChangePhase.INPUT
+    DesktopPasswordChange.Status.INVALID_INPUT -> PasswordChangePhase.INVALID_INPUT
+    DesktopPasswordChange.Status.WORKING -> PasswordChangePhase.WORKING
+    DesktopPasswordChange.Status.CHANGED -> PasswordChangePhase.CHANGED
+    DesktopPasswordChange.Status.FAILED -> PasswordChangePhase.FAILED
+}
+
+private fun DesktopEntryCreation.Failure.toPresentationFailure(): EntryFailureKind = when (this) {
+    DesktopEntryCreation.Failure.INVALID_INPUT -> EntryFailureKind.INVALID_INPUT
+    DesktopEntryCreation.Failure.SAVE_FAILED -> EntryFailureKind.SAVE_FAILED
+}
+
+private fun DesktopEntryEditing.Failure.toPresentationFailure(): EntryFailureKind = when (this) {
+    DesktopEntryEditing.Failure.INVALID_INPUT -> EntryFailureKind.INVALID_INPUT
+    DesktopEntryEditing.Failure.SAVE_FAILED -> EntryFailureKind.SAVE_FAILED
+}
+
+private fun DesktopEncryptedExport.Failure.toPresentationFailure(): BackupExportFailureKind = when (this) {
+    DesktopEncryptedExport.Failure.PASSWORD -> BackupExportFailureKind.PASSWORD
+    DesktopEncryptedExport.Failure.EXISTS -> BackupExportFailureKind.EXISTS
+    DesktopEncryptedExport.Failure.EXPORT -> BackupExportFailureKind.EXPORT
+}
+
+private fun VaultController.Failure.toPresentationFailure(): VaultOpenFailureKind = when (this) {
+    VaultController.Failure.MISSING -> VaultOpenFailureKind.MISSING
+    VaultController.Failure.AUTHENTICATION_FAILED -> VaultOpenFailureKind.AUTHENTICATION_FAILED
+    VaultController.Failure.CORRUPT -> VaultOpenFailureKind.CORRUPT
+    VaultController.Failure.IO_FAILURE -> VaultOpenFailureKind.IO_FAILURE
+    VaultController.Failure.ALREADY_EXISTS -> VaultOpenFailureKind.ALREADY_EXISTS
+    VaultController.Failure.INVALID_INPUT -> VaultOpenFailureKind.INVALID_INPUT
+}
+
+private fun EntryEditor.CopyField.toCopyFieldKind(): CopyFieldKind = when (this) {
+    EntryEditor.CopyField.TOKEN_OR_NOTE -> CopyFieldKind.TOKEN_OR_NOTE
+    EntryEditor.CopyField.ACCOUNT -> CopyFieldKind.ACCOUNT
+    EntryEditor.CopyField.ENTRY_PASSWORD -> CopyFieldKind.ENTRY_PASSWORD
+    EntryEditor.CopyField.PASSWORD -> CopyFieldKind.PASSWORD
+    EntryEditor.CopyField.PASSWORD_USERNAME -> CopyFieldKind.PASSWORD_USERNAME
+    EntryEditor.CopyField.SSH_PUBLIC_KEY -> CopyFieldKind.SSH_PUBLIC_KEY
+    EntryEditor.CopyField.SSH_PRIVATE_KEY -> CopyFieldKind.SSH_PRIVATE_KEY
+    EntryEditor.CopyField.SSH_PASSWORD -> CopyFieldKind.SSH_PASSWORD
+    EntryEditor.CopyField.EMAIL_INCOMING_PASSWORD -> CopyFieldKind.EMAIL_INCOMING_PASSWORD
+    EntryEditor.CopyField.EMAIL_OUTGOING_PASSWORD -> CopyFieldKind.EMAIL_OUTGOING_PASSWORD
 }

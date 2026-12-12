@@ -23,6 +23,8 @@ class DesktopPreferencesImport(private val state: DesktopVaultState, private val
         private set
     var appliedCount: Int? = null
         private set
+    private var resultIdentity: Any = Any()
+    val noticeIdentity: Any? get() = if (appliedCount == null) null else resultIdentity
     private var closed = false
     private class Work { @Volatile var cancelled = false }
     private var work: Work? = null
@@ -30,7 +32,11 @@ class DesktopPreferencesImport(private val state: DesktopVaultState, private val
         if (pending !== request) return
         work?.cancelled = true; work = null; request.plan = null; pending = null; changed()
     }
-    fun dismissNotice() { appliedCount = null; changed() }
+    /** Reject acknowledgements captured by an older result, even if its count was identical. */
+    fun dismissNotice(expectedIdentity: Any? = noticeIdentity): Boolean {
+        if (closed || state.isLocked || expectedIdentity == null || expectedIdentity !== noticeIdentity) return false
+        appliedCount = null; changed(); return true
+    }
     fun close() { closed = true; pending?.let(::dismiss); appliedCount = null }
     fun open(source: File, active: () -> Boolean): Boolean {
         if (closed || state.isLocked || pending != null || !active()) return false
@@ -57,7 +63,7 @@ class DesktopPreferencesImport(private val state: DesktopVaultState, private val
         if (!saved) { request.failed = true; changed(); return false }
         // The old deadline must still hold before any imported timeout can replace it.
         if (!valid(request) || !active()) return false
-        pending = null; request.plan = null; appliedCount = plan.applied
+        pending = null; request.plan = null; appliedCount = plan.applied; resultIdentity = Any()
         refresh(plan); changed(); return true
     }
     private fun valid(request: Request) = !closed && !state.isLocked && pending === request

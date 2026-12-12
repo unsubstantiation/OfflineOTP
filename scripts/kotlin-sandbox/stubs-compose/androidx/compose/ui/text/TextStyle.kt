@@ -17,3 +17,6 @@ class TextStyle(
     val lineHeight: TextUnit = TextUnit.Unspecified,
     val textAlign: TextAlign? = null
 )
+
+// Compile-only text subset used by the autofill semantics callback.
+class AnnotatedString(val text: String) { val length: Int get() = text.length }

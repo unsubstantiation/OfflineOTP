@@ -26,7 +26,7 @@ class BackupPasswordDialogTest(unittest.TestCase):
         form = read("Activities/SettingsActivity.kt").split("private fun showConfirmedSecretPrompt(", 1)[1].split("private fun showSharedBackupPasswordSource", 1)[0]
         self.assertIn("if (!settings!!.applySeparateBackupPassword(this, value))", form)
         self.assertIn("showSettingsFeedback(R.string.settings_save_failed)", form)
-        self.assertIn("owned && matches && canGoBack && overviewSessionReady() && VaultSession.isCurrent(generation)", form)
+        self.assertIn("owned && canGoBack && overviewSessionReady() && VaultSession.isCurrent(generation)", form)
 
 
 class IntroRotationTest(unittest.TestCase):

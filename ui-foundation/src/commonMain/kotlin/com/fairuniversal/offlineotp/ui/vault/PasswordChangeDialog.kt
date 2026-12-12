@@ -25,13 +25,13 @@ fun PasswordChangeDialog(inputKey: Any, busy: Boolean, result: String?, invalid:
         confirmLabel = if (done) (if (requiresUnlock) strings.doneUnlock else strings.done)
             else (if (requiresUnlock) strings.submitLocked else strings.submit),
         onConfirm = {
-            if (done) {
+            if (!busy && done) {
                 clear(); onDismiss()
-            } else {
+            } else if (PasswordChangeAdmission.canSubmit(busy, result, current, next, confirmation, maxFieldChars)) {
                 val a = current; val b = next; val c = confirmation; clear(); onSubmit(a, b, c)
             }
         },
-        confirmEnabled = done || (!busy && current.isNotEmpty() && next.isNotEmpty() && next != current && next == confirmation),
+        confirmEnabled = !busy && (done || PasswordChangeAdmission.canSubmit(busy, result, current, next, confirmation, maxFieldChars)),
         // A finished rekey has one action, Done; a live one offers the way out until it is submitted.
         dismissLabel = if (!busy && !done) strings.cancel else null,
         message = when {

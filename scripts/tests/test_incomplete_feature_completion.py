@@ -29,6 +29,8 @@ import re
 import unittest
 from pathlib import Path
 
+from host_sources import read_portable_surface_chain
+
 ROOT = Path(__file__).resolve().parents[2]
 ADAPTER = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/View/AndroidVaultController.kt"
 ENTRY = ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp/Database/Entry.kt"
@@ -96,7 +98,7 @@ class IosDeletePromptHasNoCopyOfTheRuleTest(unittest.TestCase):
 
     def test_the_host_deletes_through_the_shared_surface(self):
         # The iPhone's dialog is the shared one, and its text is the surface's own sentence.
-        host = (ROOT / "ui-foundation/src/iosMain/kotlin/com/fairuniversal/offlineotp/ui/vault/PortableVaultViewController.kt").read_text(encoding="utf-8")
+        host = read_portable_surface_chain()
         self.assertIn('"delete" -> SharedVaultEntryDialog(', host)
         self.assertIn('deleteMessage = row("info")?.title ?: dialog.message,', host)
         self.assertNotIn("Are you sure you want to remove the account", host)

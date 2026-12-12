@@ -148,7 +148,7 @@ class BrowserPasswordExportTest(unittest.TestCase):
         model = read(ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/PasswordEntryInput.kt")
         self.assertIn('val password: String = ""', model)
         self.assertIn("password = password.ifEmpty { null }", model)
-        self.assertIn("SharedPasswordEntryDialog(", adapter_dialog)
+        self.assertIn("EntryEditorSurfaceContent(EntryEditorSurface.Password(", adapter_dialog)
         self.assertIn("PasswordVisualTransformation()", dialog)
         self.assertIn("strings.showPassword", dialog)
         self.assertIn("text = strings.delete,", dialog)

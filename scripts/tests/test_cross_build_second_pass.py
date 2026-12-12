@@ -258,7 +258,7 @@ class ArtworkParserTest(unittest.TestCase):
         self.assertIn("BundledVectorVaultArtwork(loader)",
                       read(ROOT / "ui-foundation/src/iosMain/kotlin/com/fairuniversal/offlineotp/ui/vault/PortableVaultViewController.kt"))
         self.assertIn("VectorArtwork.render(", read(ROOT / "desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/ui/IssuerIcons.kt"))
-        self.assertIn("EntryThumbnail.getThumbnailGraphic(",
+        self.assertIn("EntryThumbnail.loadBundledMark(",
                       read(ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/View/AndroidIssuerArtwork.kt"))
 
 
