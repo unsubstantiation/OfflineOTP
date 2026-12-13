@@ -66,7 +66,7 @@ class PortableInterchangeCodecTest {
     @Test fun passwordFieldLimitIsUtf8BytesAndRetainsOverallPayloadBound() {
         val material = CredentialMaterialCodec()
         val limit = CredentialMaterialCodec.MAX_PASSWORD_FIELD_BYTES
-        val names = listOf("url", "username", "password", "linscp_tls_key_b64")
+        val names = listOf("url", "username", "password", "sshboss_tls_key_b64")
         val values = listOf("sftp://host", "alice", "secret", "a".repeat(limit))
         val encoded = material.passwordEncode(names, values)!!
         try {
@@ -82,7 +82,7 @@ class PortableInterchangeCodecTest {
         assertNull(material.passwordEncode(names, values.dropLast(1) + "λ".repeat(limit / 2 + 1)))
         val unicode = material.passwordEncode(names, values.dropLast(1) + "λ".repeat(limit / 2))!!
         try { assertNotNull(material.passwordDecode(unicode)) } finally { unicode.fill(0) }
-        val manyNames = listOf("url", "username", "password") + (1..8).map { "linscp_blob_$it" }
+        val manyNames = listOf("url", "username", "password") + (1..8).map { "sshboss_blob_$it" }
         assertNull(material.passwordEncode(manyNames, List(manyNames.size) { "a".repeat(limit) }))
         // CSV has its own deliberately smaller field bound.
         assertEquals(64 * 1024, com.fairuniversal.offlineotp.domain.BrowserCsvCodec.MAX_FIELD_CHARS)
@@ -124,7 +124,7 @@ class PortableInterchangeCodecTest {
         assertFalse(valid.toString().contains("secret"))
     }
     @Test fun iniPreservesUnknownFieldsEscapesAndLastDuplicateSectionInOriginalOrder() {
-        val sections = LinScpSessionCodec().parse("""[First]
+        val sections = SshBossSessionCodec().parse("""[First]
 password=old
 [Second]
 host=server
@@ -136,16 +136,16 @@ unknown=keep\q
         assertEquals("new\nline", sections.first().fields["password"])
         assertEquals("keep\\q", sections.first().fields["unknown"])
         assertFalse(sections.first().toString().contains("new"))
-        assertNull(LinScpSessionCodec().parse("host=orphan"))
+        assertNull(SshBossSessionCodec().parse("host=orphan"))
     }
-    @Test fun linScpRefusesWrongFamilyTruncatedFramingAndMalformedBundles() {
+    @Test fun sshBossRefusesWrongFamilyTruncatedFramingAndMalformedBundles() {
         val policy = CredentialDocumentCodec()
-        assertTrue(policy.encryptedLinScp("LSCPVLT2".encodeToByteArray(), 52))
-        assertFalse(policy.encryptedLinScp("LSCPVLT2".encodeToByteArray(), 51))
-        assertFalse(policy.encryptedLinScp("LSCPVLT1".encodeToByteArray(), 100))
-        assertNull(policy.linScp("[]", false)); assertNull(policy.linScp("""[{"type":"SSH_KEY","label":"bad","secret":"AAAA"}]""", false))
-        assertNull(policy.linScp("""{"version":2,"sessions_ini":"[x]"}""", true))
-        assertNotNull(policy.linScp("""{"version":1,"sessions_ini":"[x]","future":[1,true]}""", true))
+        assertTrue(policy.encryptedSshBoss("SSHBVLT2".encodeToByteArray(), 52))
+        assertFalse(policy.encryptedSshBoss("SSHBVLT2".encodeToByteArray(), 51))
+        assertFalse(policy.encryptedSshBoss("SSHBOSSVLT1".encodeToByteArray(), 100))
+        assertNull(policy.sshBoss("[]", false)); assertNull(policy.sshBoss("""[{"type":"SSH_KEY","label":"bad","secret":"AAAA"}]""", false))
+        assertNull(policy.sshBoss("""{"version":2,"sessions_ini":"[x]"}""", true))
+        assertNotNull(policy.sshBoss("""{"version":1,"sessions_ini":"[x]","future":[1,true]}""", true))
     }
     @Test fun pendingWorkflowAndBatchMetadataCannotCrossSessionsOrDeliverTwice() {
         val preview = InterchangeWorkflow(8)

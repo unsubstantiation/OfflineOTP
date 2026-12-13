@@ -27,7 +27,7 @@ DEAD_DRAWABLES = [
     "ic_arrow_up_accent", "ic_camera_white", "ic_code_gray", "ic_content_copy_gray",
     "ic_copyright_gray", "ic_edit_white", "ic_email_export_white", "ic_email_import_white",
     "ic_email_white", "ic_heart_gray", "ic_help_gray", "ic_history_gray", "ic_image_white",
-    "ic_info_outline_gray", "ic_key_white", "ic_linscp_export_white", "ic_linscp_import_white",
+    "ic_info_outline_gray", "ic_key_white", "ic_sshboss_export_white", "ic_sshboss_import_white",
     "ic_more_vert_gray", "ic_note_white", "ic_password_export_white", "ic_password_import_white",
     "ic_search_white", "ic_sort_inverted_label_white", "ic_sort_inverted_time_white",
     "ic_sort_inverted_white", "ic_visibility_invisible", "ic_visibility_visible",

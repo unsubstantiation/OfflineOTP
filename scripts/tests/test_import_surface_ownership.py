@@ -4,7 +4,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
 COMMON = ROOT / 'ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault'
-FORMS = (('Email', 'EmailImportDialog'), ('LinScp', 'LinScpImportDialog'),
+FORMS = (('Email', 'EmailImportDialog'), ('SshBoss', 'SshBossImportDialog'),
          ('Uri', 'UriImportDialog'), ('Password', 'SharedPasswordImportDialog'),
          ('Preferences', 'PreferencesImportDialog'))
 

@@ -87,7 +87,7 @@ class BackupDocumentOpen(engine: VaultCryptoEngine) {
                         plain = opened.bytes() ?: return failed(BackupDocumentFailure.FRAMING)
                     } finally { opened.destroy() }
                 }
-                // A LinSCP vault is not a portable backup: its reader is the JVM host's.
+                // A SSHBoss vault is not a portable backup: its reader is the JVM host's.
                 else -> return failed(BackupDocumentFailure.FORMAT)
             }
             val document = try { plain.decodeToString(throwOnInvalidSequence = true) }

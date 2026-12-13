@@ -19,8 +19,8 @@
     <string name="compose_backup_mode_title">Obnoviť zálohu</string>
     <!-- compose_backup_confirm_password_field <- settings_hint_password_confirm -->
     <string name="compose_backup_confirm_password_field">Potvrďte heslo</string>
-    <!-- compose_linscp_confirm_field <- settings_hint_password_confirm -->
-    <string name="compose_linscp_confirm_field">Potvrďte heslo</string>
+    <!-- compose_sshboss_confirm_field <- settings_hint_password_confirm -->
+    <string name="compose_sshboss_confirm_field">Potvrďte heslo</string>
     <!-- compose_cancel <- button_cancel -->
     <string name="compose_cancel">Zrušiť</string>
     <!-- compose_auto_lock_save <- button_save -->

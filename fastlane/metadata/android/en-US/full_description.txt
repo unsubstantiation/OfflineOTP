@@ -3,7 +3,7 @@ OfflineOTP is an offline authenticator and encrypted credential vault for Androi
 ONE VAULT, THE THINGS YOU ACTUALLY GUARD
 • One-time passwords: TOTP, HOTP, Steam Guard and mOTP, added by QR scan, image import, manual entry or otpauth:// link. Google Authenticator multipart export import with review before install.
 • Secure notes, encrypted with the same vault.
-• SSH keys (LinSCP key/session interchange).
+• SSH keys (SSHBoss key/session interchange).
 • Passwords — import a browser CSV export.
 • Email accounts — import a FairEmail backup. OfflineOTP is not a mail client and does not send email.
 • Tabs, search, tags and ordering keep large vaults navigable.

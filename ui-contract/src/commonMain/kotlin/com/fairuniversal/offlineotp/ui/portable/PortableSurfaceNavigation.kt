@@ -30,7 +30,7 @@ class PortableSurfaceNavigation {
             clearBackupSecrets = key == VaultSurfaceKeys.AUTOMATIC_BACKUP && leaving,
             cancelHardware = key in VaultSurfaceKeys.HARDWARE && leaving,
             cancelMigrationImport = leaving && key == VaultSurfaceKeys.URI_IMPORT,
-            clearLinScpImport = leaving && key == VaultSurfaceKeys.LIN_SCP_IMPORT,
+            clearSshBossImport = leaving && key == VaultSurfaceKeys.SSHBOSS_IMPORT,
             clearPendingImport = leaving && key in VaultSurfaceKeys.IMPORTS
         )
     }
@@ -42,6 +42,6 @@ class PortableSurfaceCleanup(
     val clearBackupSecrets: Boolean,
     val cancelHardware: Boolean,
     val cancelMigrationImport: Boolean,
-    val clearLinScpImport: Boolean,
+    val clearSshBossImport: Boolean,
     val clearPendingImport: Boolean
 )

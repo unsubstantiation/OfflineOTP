@@ -314,10 +314,10 @@ class SameOrderOnEveryBuildTest(unittest.TestCase):
       SEARCH_FIELDS` and `ENROLL, REMOVE, COPY, OATH`, where every other build read
       `autoLock, passwordChange`, `cardLayout, searchIncludes, …, storageLocation` and
       `oath, copy, enroll, remove` — the same rows, three different orders in one page;
-    * the desktop's backups page put the email exports and the LinSCP import under one "import and
+    * the desktop's backups page put the email exports and the SSHBoss import under one "import and
       export" heading, a section no other build has, and drew three sections where every other build
       draws four;
-    * the inventory itself filed the iPhone's email-client and LinSCP rows under that same heading,
+    * the inventory itself filed the iPhone's email-client and SSHBoss rows under that same heading,
       so the inventory and the page it describes disagreed about the page's own sections.
 
     `VaultSurfaceCatalogue.FEATURES` names each pair and the rows are now ordered together, so this

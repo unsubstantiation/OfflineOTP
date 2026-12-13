@@ -9,7 +9,7 @@ Two tables, because there are two shapes and they are counted differently:
 
 * `SURFACE_PROSE` counts the sentences handed to a row, section or surface — the text a screen shows.
   It is empty now, and that is the result rather than an omission: all five surfaces took a value
-  (`PortableAutomaticBackupStrings`, `VaultLinScpStrings`, `VaultPreferenceStrings`,
+  (`PortableAutomaticBackupStrings`, `VaultSshBossStrings`, `VaultPreferenceStrings`,
   `VaultSettingsStrings`, `VaultOperationStrings`) and a `strings` property, so a host can translate
   them without a Kotlin change. A surface that builds its own sentence again fails below.
 * `FILE_PROSE` counts every three-word literal in the module outside a `*Strings.kt` file, which is how
@@ -179,7 +179,7 @@ class SurfaceProseTest(unittest.TestCase):
     def test_a_cleared_surface_stays_clear(self):
         # A migrated surface must not drift back into literals just because it left the table.
         actual = file_counts()
-        for name in ("PortableAutomaticBackupSettings.kt", "VaultLinScpSurfaces.kt",
+        for name in ("PortableAutomaticBackupSettings.kt", "VaultSshBossSurfaces.kt",
                      "VaultPreferenceSurfaces.kt", "VaultSettingsSurfaces.kt",
                      "VaultOperationSurfaces.kt", "PortableCardText.kt", "PortableCardDetail.kt",
                      "PortableCardPresentation.kt", "PortableCodeFormat.kt", "VaultDeletePrompt.kt"):

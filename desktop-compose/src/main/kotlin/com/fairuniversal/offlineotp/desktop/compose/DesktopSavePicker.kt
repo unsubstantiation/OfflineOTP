@@ -64,9 +64,9 @@ internal object DesktopSavePicker {
         } finally { picker.dispose(); parent.dispose() }
     }
 
-    fun openLinScpBackup(owner: Window): File? {
+    fun openSshBossBackup(owner: Window): File? {
         val parent = Dialog(owner)
-        val picker = FileDialog(parent, "Open LinSCP vault, backup or sessions file", FileDialog.LOAD)
+        val picker = FileDialog(parent, "Open SSHBoss vault, backup or sessions file", FileDialog.LOAD)
         return try {
             picker.isVisible = true
             val name = picker.file ?: return null
@@ -74,9 +74,9 @@ internal object DesktopSavePicker {
         } finally { picker.dispose(); parent.dispose() }
     }
 
-    fun openLinScpKey(owner: Window): File? {
+    fun openSshBossKey(owner: Window): File? {
         val parent = Dialog(owner)
-        val picker = FileDialog(parent, "Select LinSCP sessions.key", FileDialog.LOAD)
+        val picker = FileDialog(parent, "Select SSHBoss sessions.key", FileDialog.LOAD)
         return try {
             picker.isVisible = true
             val name = picker.file ?: return null
@@ -134,11 +134,11 @@ internal object DesktopSavePicker {
         } finally { picker.dispose(); parent.dispose() }
     }
 
-    fun linScpExport(owner: Window): File? {
+    fun sshBossExport(owner: Window): File? {
         val parent = Dialog(owner)
-        val picker = FileDialog(parent, "Export LinSCP Key/Sessions (choose a new filename)", FileDialog.SAVE)
+        val picker = FileDialog(parent, "Export SSHBoss Key/Sessions (choose a new filename)", FileDialog.SAVE)
         return try {
-            picker.file = com.fairuniversal.offlineotp.Utilities.LinScpCredentials.exportFilename()
+            picker.file = com.fairuniversal.offlineotp.Utilities.SshBossCredentials.exportFilename()
             picker.isVisible = true
             val name = picker.file ?: return null
             File(picker.directory, name)

@@ -4,7 +4,7 @@ import com.fairuniversal.offlineotp.ui.portable.PortableRow
 
 import com.fairuniversal.offlineotp.ui.portable.VaultDeletePrompt
 import com.fairuniversal.offlineotp.ui.portable.VaultOperationSurfaces
-import com.fairuniversal.offlineotp.ui.portable.VaultLinScpSurfaces
+import com.fairuniversal.offlineotp.ui.portable.VaultSshBossSurfaces
 import com.fairuniversal.offlineotp.ui.portable.PortableInterchangeCandidate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -13,45 +13,45 @@ import org.junit.Test
 
 class VaultOperationSurfacesTest {
     private val screens = VaultOperationSurfaces()
-    private val linScp = VaultLinScpSurfaces()
+    private val sshBoss = VaultSshBossSurfaces()
 
-    @Test fun linScpImportKeepsReadAvailableBeforeCandidatesAndReportsSelectedKey() {
-        val empty = linScp.importScreen(emptyList(), emptyList(), false, "", "Failure")
+    @Test fun sshBossImportKeepsReadAvailableBeforeCandidatesAndReportsSelectedKey() {
+        val empty = sshBoss.importScreen(emptyList(), emptyList(), false, "", "Failure")
         assertFalse(empty.showConfirm)
         assertEquals("Failure", empty.message)
-        assertTrue(empty.interactiveRows.any { it.key == "linScpRead" })
-        val ready = linScp.importScreen(listOf(PortableInterchangeCandidate(7, "SSH_KEY", "key"),
+        assertTrue(empty.interactiveRows.any { it.key == "sshBossRead" })
+        val ready = sshBoss.importScreen(listOf(PortableInterchangeCandidate(7, "SSH_KEY", "key"),
             PortableInterchangeCandidate(12, "PASSWORD", "session")), listOf("12"), true, "supplied", "")
         assertTrue(ready.showConfirm)
         val rows = ready.sections.single().rows.associateBy { it.key }
-        assertEquals("secure", rows.getValue("linScpPassword").kind)
-        assertEquals("supplied", rows.getValue("linScpPassword").value)
-        assertEquals("Key selected", rows.getValue("linScpKey").detail)
-        assertFalse(rows.getValue("linScpSelect:7").checked)
-        assertTrue(rows.getValue("linScpSelect:12").checked)
-        assertEquals("[Key] key", rows.getValue("linScpSelect:7").title)
+        assertEquals("secure", rows.getValue("sshBossPassword").kind)
+        assertEquals("supplied", rows.getValue("sshBossPassword").value)
+        assertEquals("Key selected", rows.getValue("sshBossKey").detail)
+        assertFalse(rows.getValue("sshBossSelect:7").checked)
+        assertTrue(rows.getValue("sshBossSelect:12").checked)
+        assertEquals("[Key] key", rows.getValue("sshBossSelect:7").title)
     }
 
-    @Test fun linScpExportFiltersKindsWithoutRenumberingOriginalIdentities() {
-        val state = linScp.exportScreen(listOf(PortableInterchangeCandidate(1, "TOTP", "otp"),
+    @Test fun sshBossExportFiltersKindsWithoutRenumberingOriginalIdentities() {
+        val state = sshBoss.exportScreen(listOf(PortableInterchangeCandidate(1, "TOTP", "otp"),
             PortableInterchangeCandidate(4, "SSH_KEY", "key"), PortableInterchangeCandidate(9, "PASSWORD", "session"),
             PortableInterchangeCandidate(11, "PASSWORD_ARCHIVE", "archive")), listOf("4"), emptyMap())
-        val candidates = state.interactiveRows.filter { it.key.startsWith("linScpExportSelect:") }
-        assertEquals(listOf("linScpExportSelect:4", "linScpExportSelect:9"), candidates.map { it.key })
+        val candidates = state.interactiveRows.filter { it.key.startsWith("sshBossExportSelect:") }
+        assertEquals(listOf("sshBossExportSelect:4", "sshBossExportSelect:9"), candidates.map { it.key })
         assertEquals(listOf(true, false), candidates.map { it.checked })
         assertEquals(listOf("[Key] key", "[Session] session"), candidates.map { it.title })
     }
 
-    @Test fun linScpPlaintextRequiresExplicitToggleAndAlwaysShowsWarning() {
+    @Test fun sshBossPlaintextRequiresExplicitToggleAndAlwaysShowsWarning() {
         for (plain in listOf("true", "false", "TRUE", "")) {
-            val state = linScp.exportScreen(emptyList(), emptyList(), mapOf("linScpPlain" to plain,
-                "linScpExportPassword" to "password", "linScpExportConfirm" to "confirmation"))
+            val state = sshBoss.exportScreen(emptyList(), emptyList(), mapOf("sshBossPlain" to plain,
+                "sshBossExportPassword" to "password", "sshBossExportConfirm" to "confirmation"))
             val rows = state.sections.single().rows
-            assertEquals(plain == "true", rows.single { it.key == "linScpPlain" }.checked)
+            assertEquals(plain == "true", rows.single { it.key == "sshBossPlain" }.checked)
             assertTrue(rows.any { it.key == "info" && it.title.startsWith("Warning:") })
             assertEquals(if (plain == "true") 0 else 2, rows.count { it.kind == "secure" })
         }
-        assertTrue(linScp.exportScreen(emptyList(), emptyList(), emptyMap()).interactiveRows
+        assertTrue(sshBoss.exportScreen(emptyList(), emptyList(), emptyMap()).interactiveRows
             .filter { it.kind == "secure" }.all { it.value.isEmpty() })
     }
 

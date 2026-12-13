@@ -16,7 +16,7 @@ package com.fairuniversal.offlineotp.ui.vault
 /**
  * The transfer paragraph. It lives here rather than in the dialog because it *is* a value's default: the census
  * counts prose in shared files outside `*Strings.kt`, and a sentence that only a value can render belongs with
- * the value (same move as `LINSCP_PLAIN_WARNING` in chunk 10ai).
+ * the value (same move as `SSHBOSS_PLAIN_WARNING` in chunk 10ai).
  */
 const val DEFAULT_HARDWARE_COPY_NOTICE =
     "This exports the secret seed to the first connected PC/SC OATH key. Connect only the intended key. Touch is required for future calculations. Existing hardware credentials with the same ID are refused, not overwritten. The vault copy remains. HOTP copies start at the stored counter and can diverge if both copies are used. Cancellation cannot undo an issued device write."

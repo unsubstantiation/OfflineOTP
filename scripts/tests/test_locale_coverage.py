@@ -36,7 +36,7 @@ TRANSLATED_COMPOSE = {
     "compose_cancel",
     "compose_counter_label",
     "compose_email_password_field",
-    "compose_linscp_confirm_field",
+    "compose_sshboss_confirm_field",
 }
 
 # The floor each language directory already clears. A translation may gain names; losing one is a

@@ -11,7 +11,7 @@ platform allows it:
   4. Backup & credential interchange: Argon2id `.json.aes` full encrypted backup/restore, OpenPGP
      `.json.gpg` backup/restore, `otpauth://` + `otpauth-migration://` QR image & text link import,
      Browser password CSV + password file archive, FairEmail `.json`/gzip/`.efb` import & export +
-     manual email account creation, Thunderbird CSV import & export, and LinSCP `LSCPVLT2` /
+     manual email account creation, Thunderbird CSV import & export, and SSHBoss `SSHBVLT2` /
      `BackupBundle` / `sessions.ini` import & export.
 """
 
@@ -53,8 +53,8 @@ class CrossAppFeatureParityTest(unittest.TestCase):
         self.assertTrue((CORE / "Utilities/BrowserPasswordCsv.kt").is_file())
         self.assertTrue((CORE / "Utilities/EmailMaterial.kt").is_file())
         self.assertTrue((CORE / "Utilities/ThunderbirdImport.kt").is_file())
-        self.assertTrue((CORE / "Utilities/LinScpCredentials.kt").is_file())
-        for shard in ("LinScpVault.kt", "LinScpIni.kt", "LinScpRows.kt", "LinScp1Codec.kt", "LinScpText.kt"):
+        self.assertTrue((CORE / "Utilities/SshBossCredentials.kt").is_file())
+        for shard in ("SshBossVault.kt", "SshBossIni.kt", "SshBoss1Codec.kt", "SshBossText.kt"):
             self.assertTrue((CORE / f"Utilities/{shard}").is_file())
 
         # OfflineOTPKit (iOS)
@@ -62,8 +62,8 @@ class CrossAppFeatureParityTest(unittest.TestCase):
         self.assertTrue((ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/SshEntryCodec.kt").is_file())
         self.assertTrue((IOS_KIT / "PasswordCredentials.swift").is_file())
         self.assertTrue((IOS_KIT / "EmailCredentials.swift").is_file())
-        self.assertFalse((IOS_KIT / "LinScpVault.swift").exists())
-        self.assertTrue((ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/LinScpInterchangeCodec.kt").is_file())
+        self.assertFalse((IOS_KIT / "SshBossVault.swift").exists())
+        self.assertTrue((ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/SshBossInterchangeCodec.kt").is_file())
 
     def test_vault_password_change_auto_lock_and_clipboard_expiry_exist_everywhere(self):
         core_vault = (CORE / "Utilities/PasswordVault.kt").read_text(encoding="utf-8")
@@ -125,7 +125,7 @@ class CrossAppFeatureParityTest(unittest.TestCase):
         for text in (android_surface, ios_backup):
             self.assertIn("FairEmail", text)
             self.assertIn("Thunderbird", text)
-            self.assertTrue("LinSCP" in text or "LinScp" in text)
+            self.assertTrue("SSHBoss" in text or "SshBoss" in text)
             self.assertTrue("PasswordImport" in text or "importPasswordsCsv" in text)
 
         # Manual email account creation + SSH key creation + visible note display on iOS

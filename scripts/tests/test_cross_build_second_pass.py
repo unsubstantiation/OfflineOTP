@@ -2,7 +2,7 @@
 
 `docs/cross-build-inconsistency-audit-2026-11-20-second-pass.md` records five things that exist more than
 once for no platform reason: the iPhone's copy of `InputPolicy`, three tables of default export file
-names, two vector-document parsers, the LinSCP rule in two Kotlin modules, and the iPhone's list rule
+names, two vector-document parsers, the SSHBoss rule in two Kotlin modules, and the iPhone's list rule
 twice in Swift. A document about a tree goes stale the moment the tree moves, so each claim is checked
 here instead of trusted.
 
@@ -262,8 +262,8 @@ class ArtworkParserTest(unittest.TestCase):
                       read(ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/View/AndroidIssuerArtwork.kt"))
 
 
-class LinScpRuleTest(unittest.TestCase):
-    def test_the_linscp_rule_is_one_statement_three_builds_call(self):
+class SshBossRuleTest(unittest.TestCase):
+    def test_the_sshboss_rule_is_one_statement_three_builds_call(self):
         """The audit's finding 4, closed: the calendar arithmetic and the name live once.
 
         They were two character-identical copies — one in `:core` behind `java.text`, one in
@@ -271,23 +271,23 @@ class LinScpRuleTest(unittest.TestCase):
         """
         core_dir = ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities"
         core = "".join((core_dir / name).read_text() for name in
-                       ("LinScpCredentials.kt", "LinScpVault.kt", "LinScpIni.kt",
-                        "LinScpRows.kt", "LinScp1Codec.kt", "LinScpText.kt"))
-        shared = read(ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/LinScpInterchangeCodec.kt")
+                       ("SshBossCredentials.kt", "SshBossVault.kt", "SshBossIni.kt",
+                        "SshBoss1Codec.kt", "SshBossText.kt"))
+        shared = read(ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/SshBossInterchangeCodec.kt")
         self.assertIn("fun sessionFilename(epochMillis: Long, plainText: Boolean): String", shared)
         self.assertIn("private fun civilFromDays(", shared)
         self.assertIn("key_session_", shared)
         self.assertNotIn("civilFromDays", core, "the core copy of the calendar rule came back")
         self.assertNotIn("key_session_", core, "the core copy of the name pattern came back")
-        self.assertIn("LinScpInterchangeCodec.sessionFilename(epochMillis, plainText)", core,
+        self.assertIn("SshBossInterchangeCodec.sessionFilename(epochMillis, plainText)", core,
                       "`:core` stopped delegating the session name")
         # All three builds still reach that one statement: the phone and the desktop through `:core`,
         # which is compiled for both, and the iPhone directly.
-        self.assertIn("LinScpInterchangeCodec().filename(",
-                      read(ROOT / "ios/App/Sources/SharedLinScp.swift"))
+        self.assertIn("SshBossInterchangeCodec().filename(",
+                      read(ROOT / "ios/App/Sources/SharedSshBoss.swift"))
         for path in ("desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/DesktopSavePicker.kt",
                      "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/MainActivityImportExport.kt"):
-            self.assertIn("LinScpCredentials.exportFilename(", read(ROOT / path),
+            self.assertIn("SshBossCredentials.exportFilename(", read(ROOT / path),
                           f"{path} stopped naming its session files through `:core`")
 
 

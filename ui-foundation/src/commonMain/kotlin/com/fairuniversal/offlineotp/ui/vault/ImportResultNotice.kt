@@ -2,7 +2,7 @@ package com.fairuniversal.offlineotp.ui.vault
 
 import androidx.compose.runtime.Composable
 
-enum class ImportResultKind { LINSCP, EMAIL, THUNDERBIRD, PASSWORDS, RESTORE, PREFERENCES }
+enum class ImportResultKind { SSHBOSS, EMAIL, THUNDERBIRD, PASSWORDS, RESTORE, PREFERENCES }
 
 /** Acknowledgement metadata, never an import/install effect or credential draft. */
 class ImportResultNotice(

@@ -445,7 +445,7 @@ class AndroidVaultController(
         if (!entry.isPassword() || !composeRevealed(entry)) return false
         val activity = context as? Activity ?: return false
         val fields = entry.getPasswordFields()
-        val text = com.fairuniversal.offlineotp.Utilities.LinScpCredentials.formatPasswordDetails(fields)
+        val text = com.fairuniversal.offlineotp.Utilities.SshBossCredentials.formatPasswordDetails(fields)
         activePasswordDialog?.dismiss()
         activePasswordDialog = null
         val pending = object { var host: ComposeDialogHost? = null }

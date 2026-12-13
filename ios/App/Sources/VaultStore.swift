@@ -371,8 +371,8 @@ public final class VaultStore: ObservableObject {
         let ticket = workflow.start(authority: expected, firstRun: true)
         defer { workflow.cancel() }
         do {
-            let document = try format.map { try EncryptedBackup.openSelected(crypto: SharedVaultCrypto.make(), documents: entryDocuments, password: backupPassword, data: data, format: $0, protocolPolicy: protocolPolicy, interchange: interchange, linScpOpen: SharedLinScp.openDocument) }
-                ?? EncryptedBackup.open(crypto: SharedVaultCrypto.make(), documents: entryDocuments, password: backupPassword, data: data, protocolPolicy: protocolPolicy, interchange: interchange, linScpOpen: SharedLinScp.openDocument)
+            let document = try format.map { try EncryptedBackup.openSelected(crypto: SharedVaultCrypto.make(), documents: entryDocuments, password: backupPassword, data: data, format: $0, protocolPolicy: protocolPolicy, interchange: interchange, sshBossOpen: SharedSshBoss.openDocument) }
+                ?? EncryptedBackup.open(crypto: SharedVaultCrypto.make(), documents: entryDocuments, password: backupPassword, data: data, protocolPolicy: protocolPolicy, interchange: interchange, sshBossOpen: SharedSshBoss.openDocument)
             let restored = adoptVisible(try entryDocuments.decode(document))
             guard workflow.decoded(ticket: ticket, authority: Int64(generation), permitted: !hasVault && !isUnlocked,
                     count: Int32(restored.count), unique: Set(restored).count == restored.count),
@@ -1474,8 +1474,8 @@ public final class VaultStore: ObservableObject {
         let ticket = restoreWorkflow.start(authority: Int64(generation), firstRun: false)
         defer { if pendingRestore == nil { restoreWorkflow.cancel() } }
         do {
-            let document = try format.map { try EncryptedBackup.openSelected(crypto: SharedVaultCrypto.make(), documents: entryDocuments, password: password, data: data, format: $0, protocolPolicy: protocolPolicy, interchange: interchange, linScpOpen: SharedLinScp.openDocument) }
-                ?? EncryptedBackup.open(crypto: SharedVaultCrypto.make(), documents: entryDocuments, password: password, data: data, protocolPolicy: protocolPolicy, interchange: interchange, linScpOpen: SharedLinScp.openDocument)
+            let document = try format.map { try EncryptedBackup.openSelected(crypto: SharedVaultCrypto.make(), documents: entryDocuments, password: password, data: data, format: $0, protocolPolicy: protocolPolicy, interchange: interchange, sshBossOpen: SharedSshBoss.openDocument) }
+                ?? EncryptedBackup.open(crypto: SharedVaultCrypto.make(), documents: entryDocuments, password: password, data: data, protocolPolicy: protocolPolicy, interchange: interchange, sshBossOpen: SharedSshBoss.openDocument)
             let decoded = try entryDocuments.decode(document)
             guard restoreWorkflow.decoded(ticket: ticket, authority: Int64(generation), permitted: isUnlocked,
                     count: Int32(decoded.count), unique: Set(decoded).count == decoded.count) else {
@@ -1527,8 +1527,8 @@ public final class VaultStore: ObservableObject {
         }
     }
 
-    /// Exports SSH keys and login sessions in LinSCP's `LSCPVLT2` encrypted credential-vault format.
-    public func exportLinScpVault(password: String, now: Date = Date(), selected: [Entry]? = nil, plainText: Bool = false) -> ExportedBackup? {
+    /// Exports SSH keys and login sessions in SSHBoss's `SSHBVLT2` encrypted credential-vault format.
+    public func exportSshBossVault(password: String, now: Date = Date(), selected: [Entry]? = nil, plainText: Bool = false) -> ExportedBackup? {
         guard isUnlocked else { return nil }
         guard plainText || (!password.isEmpty && password.count <= InputPolicy.maxVaultPasswordChars) else {
             message = VaultSentences.shared.controllerStrings().backupPasswordInvalid
@@ -1542,22 +1542,22 @@ public final class VaultStore: ObservableObject {
             let chosen = selected ?? entries
             guard selected == nil || chosen.allSatisfy({ candidate in entries.contains { $0.compact() == candidate.compact() } }) else { return nil }
             let data: Data
-            data = try SharedLinScp.export(chosen, password: plainText ? nil : password)
-            return ExportedBackup(name: SharedLinScp.exportFilename(now, plainText: plainText), data: data)
-        } catch SharedLinScp.Failure.emptyCredentials {
+            data = try SharedSshBoss.export(chosen, password: plainText ? nil : password)
+            return ExportedBackup(name: SharedSshBoss.exportFilename(now, plainText: plainText), data: data)
+        } catch SharedSshBoss.Failure.emptyCredentials {
             message = "There are no keys or login sessions to export."
             return nil
         } catch {
-            message = VaultSentences.shared.controllerStrings().linScpExportFailed
+            message = VaultSentences.shared.controllerStrings().sshBossExportFailed
             return nil
         }
     }
 
     /// Selection is staged read-only in the sheet; merge persists before adoption.
-    public func importLinScpSelection(_ selected: [Entry]) -> RestorePlan? {
+    public func importSshBossSelection(_ selected: [Entry]) -> RestorePlan? {
         guard isUnlocked, !selected.isEmpty, selected.allSatisfy({ $0.kind == .sshKey || $0.kind == .password }) else { return nil }
         do { return install(document: try entryDocuments.encode(selected), replace: false) }
-        catch { message = "Invalid LinSCP selection."; return nil }
+        catch { message = "Invalid SSHBoss selection."; return nil }
     }
 
     // MARK: - Browser Passwords, FairEmail & Thunderbird

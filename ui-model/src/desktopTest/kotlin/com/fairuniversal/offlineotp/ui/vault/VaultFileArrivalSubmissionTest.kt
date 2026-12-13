@@ -29,7 +29,7 @@ class VaultFileArrivalSubmissionTest {
     }
     @Test fun routesEverySupportedFileToItsSharedFormWithOnlyRequiredDraft() {
         for ((kind, target) in mapOf("backup" to "restore", "preferences" to "prefsConfirm", "fairEmail" to "fairEmailImport",
-            "passwordsCsv" to "passwordImportChoice", "thunderbird" to "thunderbirdConfirm", "linScp" to "linScpImport")) {
+            "passwordsCsv" to "passwordImportChoice", "thunderbird" to "thunderbirdConfirm", "sshBoss" to "sshBossImport")) {
             val p = Port()
             val result = PortableFileArrivalController().submit(p, kind)
             assertTrue(result.accepted)

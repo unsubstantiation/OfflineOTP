@@ -54,21 +54,21 @@ class PasswordEntryInputTest {
                 "passphrase" to "keep-phrase"
             )
         )
-        val linScpPw = Entry.passwordFields(
+        val sshBossPw = Entry.passwordFields(
             "ops",
             "Service",
             listOf(
                 "url" to "ssh://svc:22",
                 "username" to "ops",
                 "password" to "tok-1",
-                "linscp_session_json" to "{\"port\":22}"
+                "sshboss_session_json" to "{\"port\":22}"
             )
         )
         val archive = Entry.passwordArchive("vault.kdbx", "raw-bytes".toByteArray())
         try {
             assertFalse(PasswordEntryInput.supports(foreignPw))
             assertTrue(PasswordEntryInput.supportsAny(foreignPw))
-            assertTrue(PasswordEntryInput.supportsAny(linScpPw))
+            assertTrue(PasswordEntryInput.supportsAny(sshBossPw))
             assertTrue(PasswordEntryInput.supportsAny(archive))
 
             val foreignInit = PasswordEntryInput.fromAnyEntry(foreignPw)
@@ -84,12 +84,12 @@ class PasswordEntryInputTest {
                 assertEquals("GitHub", foreignSaved.getThumbnailName())
             } finally { foreignSaved.destroy() }
 
-            val customInit = PasswordEntryInput.fromAnyEntry(linScpPw)
+            val customInit = PasswordEntryInput.fromAnyEntry(sshBossPw)
             assertFalse(customInit.customColumnsMode)
-            val customSaved = customInit.copy(tags = "internal", thumbnail = "GitHub").build(linScpPw)
+            val customSaved = customInit.copy(tags = "internal", thumbnail = "GitHub").build(sshBossPw)
             try {
                 assertEquals("tok-1", customSaved.getPasswordFields().value("password"))
-                assertEquals("{\"port\":22}", customSaved.getPasswordFields().value("linscp_session_json"))
+                assertEquals("{\"port\":22}", customSaved.getPasswordFields().value("sshboss_session_json"))
                 assertEquals(listOf("internal"), customSaved.getTags())
             } finally { customSaved.destroy() }
 
@@ -104,7 +104,7 @@ class PasswordEntryInputTest {
             } finally { archSaved.destroy() }
         } finally {
             foreignPw.destroy()
-            linScpPw.destroy()
+            sshBossPw.destroy()
             archive.destroy()
         }
     }

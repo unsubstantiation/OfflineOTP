@@ -27,7 +27,7 @@ USERS = [
     "vault/PreferencesExportDialog.kt",
     "vault/MultiChoiceSelectionDialog.kt",
     "vault/SharedCardLayoutDialog.kt",
-    "vault/LinScpExportDialog.kt",
+    "vault/SshBossExportDialog.kt",
     "vault/TagsDialog.kt",
 ]
 

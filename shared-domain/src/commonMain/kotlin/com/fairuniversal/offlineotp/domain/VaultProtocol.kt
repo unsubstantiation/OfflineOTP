@@ -5,7 +5,7 @@ enum class ProtocolFailure { SIZE, FORMAT, VERSION, PARAMETERS }
 enum class ProtocolKdf { ARGON2ID, PBKDF2_SHA1 }
 /**
  * What a route is: the vault container, this app's own portable backup (`OOTP`, Argon2id), the only
- * andOTP shape this app reads (0.6.3+ encrypted), or a LinSCP vault.
+ * andOTP shape this app reads (0.6.3+ encrypted), or a SSHBoss vault.
  *
  * There is no "older OfflineOTP backup" route. The legacy PBKDF2-HMAC-SHA1 `OOTP` export that older
  * OfflineOTP versions wrote is a dead format here — it was never distinguishable from an andOTP 0.6.3+
@@ -14,7 +14,7 @@ enum class ProtocolKdf { ARGON2ID, PBKDF2_SHA1 }
  * The unencrypted and pre-0.6.3 andOTP files are not routes at all: neither shape is supported, so
  * there is nothing to select, offer or keep a reader for.
  */
-enum class BackupRoute { VAULT_COPY, PORTABLE, ANDOTP_PBKDF2, LINSCP }
+enum class BackupRoute { VAULT_COPY, PORTABLE, ANDOTP_PBKDF2, SSHBOSS }
 
 /** Copies at both boundaries; contains public recovery metadata, never key material. */
 class ProtocolHeader internal constructor(
@@ -55,7 +55,7 @@ object KdfPolicy {
 class VaultProtocol {
     fun isVault(prefix: ByteArray): Boolean = starts(prefix, VAULT_MAGIC)
     fun isBackup(prefix: ByteArray): Boolean = starts(prefix, BACKUP_MAGIC)
-    fun isLinScp(prefix: ByteArray): Boolean = starts(prefix, LINSCP_MAGIC)
+    fun isSshBoss(prefix: ByteArray): Boolean = starts(prefix, SSHBOSS_MAGIC)
 
     fun vaultHeader(prefix: ByteArray, totalBytes: Int): ProtocolHeaderResult {
         if (totalBytes !in OVERHEAD_BYTES + 1..MAX_DOCUMENT_BYTES || prefix.size < HEADER_BYTES) return bad(ProtocolFailure.SIZE)
@@ -110,10 +110,10 @@ class VaultProtocol {
         fun route(value: BackupRoute) = ProtocolRouteResult(value, null)
         fun fail(error: ProtocolFailure) = ProtocolRouteResult(null, error)
         if (totalBytes !in 1..MAX_DOCUMENT_BYTES) return fail(ProtocolFailure.SIZE)
-        val vault = isVault(prefix); val linscp = isLinScp(prefix)
+        val vault = isVault(prefix); val sshboss = isSshBoss(prefix)
         if (format == "auto") {
             if (vault) return route(BackupRoute.VAULT_COPY)
-            if (linscp) return route(BackupRoute.LINSCP)
+            if (sshboss) return route(BackupRoute.SSHBOSS)
             val parsed = backupHeader(prefix, totalBytes)
             val header = parsed.header ?: return fail(parsed.failure!!)
             // No selection means no claim about who wrote the file: the KDF is the only thing the framing
@@ -129,12 +129,12 @@ class VaultProtocol {
             // password is ever tried against the wrong framing. The legacy PBKDF2 `OOTP` header that older
             // OfflineOTP versions wrote is refused here: that export is retired, and its bytes restore only
             // as the andOTP 0.6.3+ backup they are identical to.
-            if (linscp) return fail(ProtocolFailure.FORMAT)
+            if (sshboss) return fail(ProtocolFailure.FORMAT)
             val parsed = backupHeader(prefix, totalBytes)
             val header = parsed.header ?: return fail(parsed.failure!!)
             return if (header.kdf == ProtocolKdf.ARGON2ID) route(BackupRoute.PORTABLE) else fail(ProtocolFailure.FORMAT)
         }
-        if (vault || linscp) return fail(ProtocolFailure.FORMAT)
+        if (vault || sshboss) return fail(ProtocolFailure.FORMAT)
         if (format == "andotp") {
             val parsed = backupHeader(prefix, totalBytes)
             val header = parsed.header ?: return fail(parsed.failure!!)
@@ -152,7 +152,7 @@ class VaultProtocol {
         const val MAX_PLAINTEXT_BYTES = MAX_DOCUMENT_BYTES - OVERHEAD_BYTES
         private val VAULT_MAGIC = byteArrayOf(79, 84, 80, 86, 76, 84, 13, 10)
         private val BACKUP_MAGIC = byteArrayOf(79, 79, 84, 80)
-        private val LINSCP_MAGIC = byteArrayOf(76, 83, 67, 80, 86, 76, 84, 50)
+        private val SSHBOSS_MAGIC = "SSHBVLT2".encodeToByteArray()
         private fun starts(bytes: ByteArray, magic: ByteArray) = bytes.size >= magic.size && magic.indices.all { bytes[it] == magic[it] }
         private fun intAt(bytes: ByteArray, offset: Int): Int = (0..3).fold(0) { value, i -> (value shl 8) or (bytes[offset + i].toInt() and 255) }
         private fun putInt(bytes: ByteArray, offset: Int, value: Int) { for (i in 0..3) bytes[offset + i] = (value ushr (24 - i * 8)).toByte() }

@@ -11,8 +11,8 @@ import com.fairuniversal.offlineotp.ui.vault.HardwarePageAction
 import com.fairuniversal.offlineotp.ui.AndroidEmailDialogStrings
 import com.fairuniversal.offlineotp.ui.AndroidSharedThumbnailPickerStrings
 import com.fairuniversal.offlineotp.ui.AndroidSharedEmailAccountStrings
-import com.fairuniversal.offlineotp.ui.AndroidLinScpExportStrings
-import com.fairuniversal.offlineotp.ui.AndroidLinScpImportStrings
+import com.fairuniversal.offlineotp.ui.AndroidSshBossExportStrings
+import com.fairuniversal.offlineotp.ui.AndroidSshBossImportStrings
 import com.fairuniversal.offlineotp.ui.AndroidVaultStrings
 import android.content.Intent
 import com.fairuniversal.offlineotp.Database.Entry
@@ -60,8 +60,8 @@ import com.fairuniversal.offlineotp.Utilities.VaultSession
             view = VaultComposeView(
                 this, strings, VaultActions(), appearance, AndroidIssuerArtwork(this)::load,
                 emailStrings = AndroidEmailDialogStrings.of(this),
-                linScpStrings = AndroidLinScpExportStrings.of(this),
-                linScpImportStrings = AndroidLinScpImportStrings.of(this),
+                sshBossStrings = AndroidSshBossExportStrings.of(this),
+                sshBossImportStrings = AndroidSshBossImportStrings.of(this),
                 emailAccountStrings = AndroidSharedEmailAccountStrings.of(this),
                 pickerStrings = AndroidSharedThumbnailPickerStrings.of(this)
             )
@@ -78,7 +78,7 @@ import com.fairuniversal.offlineotp.Utilities.VaultSession
             onImportPasswords = { choosePasswordImport() },
             onImportEmail = { chooseEmailImport() },
             onImportThunderbird = { chooseThunderbirdImport() },
-            onImportLinScp = { chooseLinScpImport() },
+            onImportSshBoss = { chooseSshBossImport() },
             onExportEncrypted = { launchBackupTool(Constants.INTENT_BACKUP_SAVE_DOCUMENT_CRYPT) },
             onRestoreEncrypted = { launchBackupTool(Constants.INTENT_BACKUP_OPEN_DOCUMENT_CRYPT) },
             onExportPreferences = { launchPreferencesTool(Constants.INTENT_SETTINGS_PREFERENCES_EXPORT) },
@@ -87,7 +87,7 @@ import com.fairuniversal.offlineotp.Utilities.VaultSession
             onExportPasswords = { requestPasswordCsvExport(null) },
             onExportEmail = { chooseEmailExport() },
             onExportThunderbird = { chooseThunderbirdExport() },
-            onExportLinScp = { chooseLinScpExport() },
+            onExportSshBoss = { chooseSshBossExport() },
             onStorageLocation = { openStorageLocationDialog() },
             onConfigureLayout = { openCardDisplayDialog() },
             onConfigureSearchFields = { openSearchFieldsDialog() },

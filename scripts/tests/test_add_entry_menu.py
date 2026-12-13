@@ -43,8 +43,8 @@ class AddEntrySurfaceTest(unittest.TestCase):
         tools = (UI_MODEL / "VaultTools.kt").read_text(encoding="utf-8")
         # One ordered catalogue feeds the bar on Android and desktop; the add menu duplicated it.
         for tool in ("IMPORT_URI", "IMPORT_PASSWORDS", "IMPORT_EMAIL", "IMPORT_THUNDERBIRD",
-                     "IMPORT_LINSCP", "EXPORT_PASSWORDS", "EXPORT_EMAIL", "EXPORT_THUNDERBIRD",
-                     "EXPORT_LINSCP", "EXPORT_ENCRYPTED", "RESTORE_ENCRYPTED"):
+                     "IMPORT_SSHBOSS", "EXPORT_PASSWORDS", "EXPORT_EMAIL", "EXPORT_THUNDERBIRD",
+                     "EXPORT_SSHBOSS", "EXPORT_ENCRYPTED", "RESTORE_ENCRYPTED"):
             self.assertIn(tool, tools, tool)
         bar = (UI_FOUNDATION / "SharedVaultToolsDialog.kt").read_text(encoding="utf-8")
         self.assertIn("fun SharedVaultToolsBar(", bar)
@@ -58,9 +58,9 @@ class AddEntrySurfaceTest(unittest.TestCase):
         main = MAIN
         frame = main.split("view.render(published.state, VaultActions(", 1)[1].split("fun showEntryCategory", 1)[0]
         for callback in ("onAddEntry", "onImportUri", "onImportPasswords", "onImportEmail",
-                         "onImportThunderbird", "onImportLinScp", "onExportEncrypted",
+                         "onImportThunderbird", "onImportSshBoss", "onExportEncrypted",
                          "onRestoreEncrypted", "onExportArchives", "onExportPasswords",
-                         "onExportEmail", "onExportThunderbird", "onExportLinScp", "onLock"):
+                         "onExportEmail", "onExportThunderbird", "onExportSshBoss", "onLock"):
             self.assertIn(callback + " =", frame, callback)
         self.assertIn(".guarded { VaultSession.isCurrent(generation)", frame)
         # The QR paths survived: both the intent actions and the URI dialog still reach them.

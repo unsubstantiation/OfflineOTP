@@ -15,7 +15,7 @@ class SharedInterchangeWorkflowTest(unittest.TestCase):
     def test_common_codecs_have_no_native_parser_crypto_or_document_access(self):
         for name in ['InterchangeCodec', 'InterchangeEncoding', 'CsvSyntax', 'CsvPrelude', 'BrowserCsvCodec', 'ThunderbirdCsvCodec',
                      'BrowserCsvPolicy', 'ProvisioningCodec', 'PortableOtp', 'MigrationInterchangeCodec',
-                     'CredentialMaterialCodec', 'CredentialDocumentCodec', 'LinScpSessionCodec',
+                     'CredentialMaterialCodec', 'CredentialDocumentCodec', 'SshBossSessionCodec',
                      'PreferencesInterchangeCodec', 'InterchangeWorkflow']:
             source = read(DOMAIN + name + '.kt')
             for forbidden in ['import java.', 'import javax.', 'import android.', 'import platform.', 'org.json.',
@@ -76,25 +76,26 @@ class SharedInterchangeWorkflowTest(unittest.TestCase):
         self.assertIn('EntryModelCodec().decode(text: text)', read(IOS + 'SharedEntryDocumentAdapter.swift'))
         self.assertIn('CredentialMaterialCodec().validateEncoded', read(DOMAIN + 'EntryModelCodec.kt'))
         backup = read(KIT + 'EncryptedBackup.swift')
-        self.assertIn('return try linScpOpen(password, data)', backup)
-        self.assertIn('linScpOpen: SharedLinScp.openDocument', store)
+        self.assertIn('return try sshBossOpen(password, data)', backup)
+        self.assertIn('sshBossOpen: SharedSshBoss.openDocument', store)
         self.assertIn('@Volatile private var publishedGeneration', read(
             'ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultSessionState.kt'))
 
-    def test_linscp_and_email_share_shape_material_and_ini_validation_above_native_crypto(self):
-        vault = read(CORE + 'LinScpVault.kt')
-        ini = read(CORE + 'LinScpIni.kt')
-        self.assertIn('CredentialDocumentCodec().linScp(text, false)', vault)
-        self.assertIn('CredentialDocumentCodec().linScp(jsonText, true)', ini)
-        self.assertIn('LinScpSessionCodec().parse(iniText)', ini)
+    def test_sshboss_and_email_share_shape_material_and_ini_validation_above_native_crypto(self):
+        vault = read(CORE + 'SshBossVault.kt')
+        ini = read(CORE + 'SshBossIni.kt')
+        self.assertIn('SshBossInterchangeCodec().importDocument(text)', vault)
+        self.assertIn('VaultJson.stringToEntries(document)', vault)
+        self.assertIn('CredentialDocumentCodec().sshBoss(jsonText, true)', ini)
+        self.assertIn('SshBossSessionCodec().parse(iniText)', ini)
         self.assertNotIn('for (rawLine in iniText.lineSequence())', ini)
         self.assertIn('CredentialMaterialCodec().emailValid(bytes)', read(CORE + 'EmailMaterial.kt'))
-        self.assertFalse((ROOT / KIT / 'LinScpVault.swift').exists())
-        shared = read(DOMAIN + 'LinScpInterchangeCodec.kt')
-        self.assertIn('LinScpSessionCodec().parse(text)', shared)
+        self.assertFalse((ROOT / KIT / 'SshBossVault.swift').exists())
+        shared = read(DOMAIN + 'SshBossInterchangeCodec.kt')
+        self.assertIn('SshBossSessionCodec().parse(text)', shared)
         self.assertIn('CredentialMaterialCodec().passwordDecode(bytes)', shared)
         self.assertIn('EntryDocumentCodec().decode(text)', shared)
-        apple = read('shared-domain/src/iosMain/kotlin/com/fairuniversal/offlineotp/domain/IosLinScpEngine.kt')
+        apple = read('shared-domain/src/iosMain/kotlin/com/fairuniversal/offlineotp/domain/IosSshBossEngine.kt')
         self.assertIn('PortableArgon2id().deriveFromPassword(password, salt, 65536, 3, 1, 32)', apple)
         self.assertIn('.decryptWithIvBlocking(nonce, ciphertext, aad)', apple)
 
@@ -187,7 +188,7 @@ class SharedSshRetirementTest(unittest.TestCase):
         display = read(IOS + 'SharedSshEntry.swift')
         self.assertIn('SshEntryCodec().connection(document:', display)
         self.assertIn('SshEntryCodec().keys(document:', display)
-        self.assertFalse((ROOT / KIT / 'LinScpVault.swift').exists())
+        self.assertFalse((ROOT / KIT / 'SshBossVault.swift').exists())
         host = read(IOS + 'ComposeVaultHost.swift')
-        self.assertIn('SharedLinScp.importData(', host)
+        self.assertIn('SharedSshBoss.importData(', host)
         self.assertIn('masterKeyData: masterKey', host)

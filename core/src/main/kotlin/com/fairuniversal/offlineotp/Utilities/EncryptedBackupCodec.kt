@@ -64,12 +64,12 @@ object EncryptedBackupCodec {
      * `GeneralSecurityException`); truncated or out-of-bounds framing throws
      * `IllegalArgumentException`.
      *
-     * A LinSCP `.json.aes` vault is not a portable backup — it carries an interoperable header this
+     * A SSHBoss `.json.aes` vault is not a portable backup — it carries an interoperable header this
      * app does not read portably — so it keeps its JVM reader here rather than in the shared domain.
      */
     @JvmStatic
     fun open(password: String, data: ByteArray): String {
-        if (VaultProtocol().isLinScp(data)) return LinScpCredentials.openVaultToJson(data, password)
+        if (VaultProtocol().isSshBoss(data)) return SshBossCredentials.openVaultToJson(data, password)
         val result = shared.open(password, data, "auto")
         return result.take() ?: throw failure(result.failure)
     }

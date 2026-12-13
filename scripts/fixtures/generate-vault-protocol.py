@@ -61,7 +61,7 @@ def route(name, prefix, size, fmt, expected=None):
 # No selection reads the KDF, not the author: Argon2id can only be this app's own export, PBKDF2 only an
 # andOTP 0.6.3+ backup, because the legacy OfflineOTP PBKDF2 export is retired. There is no encoding to
 # choose beyond `andotp`, and the unencrypted and pre-0.6.3 files have no route at all.
-for family,prefix,size,auto in [('vault',vault(),70,'VAULT_COPY'),('argon',backup(),60,'PORTABLE'),('pbkdf2',struct.pack('>i',1)+salt[:12],46,'ANDOTP_PBKDF2'),('linscp',b'LSCPVLT2',70,'LINSCP'),('plain',b'[]',2,None)]:
+for family,prefix,size,auto in [('vault',vault(),70,'VAULT_COPY'),('argon',backup(),60,'PORTABLE'),('pbkdf2',struct.pack('>i',1)+salt[:12],46,'ANDOTP_PBKDF2'),('sshboss',b'SSHBVLT2',70,'SSHBOSS'),('plain',b'[]',2,None)]:
     route(f'{family}-auto',prefix,size,'auto',expected=auto)
     for fmt,want in [('vault-copy','VAULT_COPY' if family=='vault' else 'PORTABLE' if family=='argon' else None),('offlineotp',None),('andotp','ANDOTP_PBKDF2' if family=='pbkdf2' else None),('bad',None)]:
         route(f'{family}-{fmt}',prefix,size,fmt,want)

@@ -1,4 +1,4 @@
-"""Unused engines are retired; LinSCP, vault crypto and fail-closed backup policy remain."""
+"""Unused engines are retired; SSHBoss, vault crypto and fail-closed backup policy remain."""
 from pathlib import Path
 import unittest
 import yaml
@@ -61,24 +61,24 @@ class NoOpenPgpEnginesTest(unittest.TestCase):
         for required in ('connected', 'assemble'):
             self.assertIn(required, android)
 
-    def test_linscp_uses_independent_crypto_and_preserves_expanded_fields(self):
-        swift = (ROOT / 'shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/LinScpInterchangeCodec.kt').read_text() + (ROOT / 'shared-domain/src/iosMain/kotlin/com/fairuniversal/offlineotp/domain/IosLinScpEngine.kt').read_text()
+    def test_sshboss_uses_independent_crypto_and_preserves_expanded_fields(self):
+        swift = (ROOT / 'shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/SshBossInterchangeCodec.kt').read_text() + (ROOT / 'shared-domain/src/iosMain/kotlin/com/fairuniversal/offlineotp/domain/IosSshBossEngine.kt').read_text()
         kotlin_dir = ROOT / 'core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities'
         kotlin = "".join((kotlin_dir / name).read_text() for name in
-                         ("LinScpCredentials.kt", "LinScpVault.kt", "LinScpIni.kt",
-                          "LinScpRows.kt", "LinScp1Codec.kt", "LinScpText.kt"))
+                         ("SshBossCredentials.kt", "SshBossVault.kt", "SshBossIni.kt",
+                          "SshBoss1Codec.kt", "SshBossText.kt"))
         for text in (kotlin, swift):
-            self.assertIn('LSCPVLT2', text)
-            self.assertIn('lscp1$', text)
+            self.assertIn('SSHBVLT2', text)
+            self.assertIn('sshboss1$', text)
             self.assertNotIn('OpenPgp', text)
         for required in ('Argon2id.deriveFromPassword', 'CryptoPrimitives.encryptWithAad',
                          'CryptoPrimitives.decryptWithAad'):
             self.assertIn(required, kotlin)
         for required in ('PortableArgon2id().deriveFromPassword', 'decryptWithIvBlocking', 'encryptWithIvBlocking'):
             self.assertIn(required, swift)
-        fixtures = (ROOT / 'core/src/test/kotlin/com/fairuniversal/offlineotp/Utilities/LinScpCredentialsTest.kt').read_text()
-        for field in ('linscp_session_json', 'linscp_ca_cert_b64', 'linscp_tls_cert_b64',
-                      'linscp_tls_key_b64', 'linscp_cached_hostkeys_b64', 'linscp_transfer_preset_b64'):
+        fixtures = (ROOT / 'core/src/test/kotlin/com/fairuniversal/offlineotp/Utilities/SshBossCredentialsTest.kt').read_text()
+        for field in ('sshboss_session_json', 'sshboss_ca_cert_b64', 'sshboss_tls_cert_b64',
+                      'sshboss_tls_key_b64', 'sshboss_cached_hostkeys_b64', 'sshboss_transfer_preset_b64'):
             self.assertIn(field, fixtures)
         preferences = (ROOT / 'core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/PreferencesExport.kt').read_text()
         self.assertNotIn('Setting("pref_openpgp_', preferences)

@@ -2,7 +2,7 @@
 
 The contract has eight catalogues a host can assign (`VaultControllerStrings` 139 members,
 `PortableAutomaticBackupStrings`, `PortableCardStrings`, `PortableEmptyStateStrings`,
-`VaultLinScpStrings`, `VaultOperationStrings`, `VaultPreferenceStrings`, `VaultSettingsStrings`).
+`VaultSshBossStrings`, `VaultOperationStrings`, `VaultPreferenceStrings`, `VaultSettingsStrings`).
 **The phone assigns all eight now**, through one object (`VaultHostWording` in the contract), which is
 what the first test below holds; the rest of this page records what that leaves — the sentences still
 spelled in Swift:

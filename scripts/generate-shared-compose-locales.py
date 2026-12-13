@@ -50,7 +50,7 @@ EXTRA_KEYS = (
     "compose_hardware_copy", "compose_hardware_oath", "compose_storage_location",
     "menu_main_change_password", "compose_export_archives", "compose_export_passwords",
     "compose_export_email", "compose_export_thunderbird", "compose_export_preferences",
-    "linscp_export", "linscp_import", "email_import", "compose_import_thunderbird",
+    "sshboss_export", "sshboss_import", "email_import", "compose_import_thunderbird",
     "compose_import_passwords", "compose_import_uri", "compose_restore_encrypted",
     "compose_export_encrypted", "menu_popup_edit", "compose_search_hint", "compose_lock_action",
     "menu_main_sort", "compose_clear_filters", "button_all_tags",

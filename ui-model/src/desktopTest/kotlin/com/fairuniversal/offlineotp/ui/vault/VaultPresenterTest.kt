@@ -97,30 +97,30 @@ class VaultPresenterTest {
 
 
     @Test
-    fun linScpExportIsOptionalAndTerminalAfterLock() {
+    fun sshBossExportIsOptionalAndTerminalAfterLock() {
         val list = EntryList()
         val presenter = VaultPresenter(VaultProjection(list, EntryListPresentation(list)), VaultFilter())
-        assertNull(presenter.actions().onExportLinScp)
+        assertNull(presenter.actions().onExportSshBoss)
         var calls = 0
-        val actions = presenter.actions(exportLinScp = { calls++ })
-        actions.onExportLinScp?.invoke()
+        val actions = presenter.actions(exportSshBoss = { calls++ })
+        actions.onExportSshBoss?.invoke()
         assertEquals(1, calls)
         presenter.lock()
-        actions.onExportLinScp?.invoke()
+        actions.onExportSshBoss?.invoke()
         assertEquals(1, calls)
     }
 
     @Test
-    fun linScpImportIsOptionalAndTerminalAfterLock() {
+    fun sshBossImportIsOptionalAndTerminalAfterLock() {
         val list = EntryList()
         val presenter = VaultPresenter(VaultProjection(list, EntryListPresentation(list)), VaultFilter())
-        assertNull(presenter.actions().onImportLinScp)
+        assertNull(presenter.actions().onImportSshBoss)
         var calls = 0
-        val actions = presenter.actions(importLinScp = { calls++ })
-        actions.onImportLinScp?.invoke()
+        val actions = presenter.actions(importSshBoss = { calls++ })
+        actions.onImportSshBoss?.invoke()
         assertEquals(1, calls)
         presenter.lock()
-        actions.onImportLinScp?.invoke()
+        actions.onImportSshBoss?.invoke()
         assertEquals(1, calls)
     }
 

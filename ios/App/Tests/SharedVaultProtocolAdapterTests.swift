@@ -58,7 +58,7 @@ final class SharedVaultProtocolAdapterTests: XCTestCase {
     }
     func testExplicitAndAutomaticRoutesNeverFallBack() throws {
         let names = ["VAULT_COPY": "vault-copy", "PORTABLE": "portable", "ANDOTP_PBKDF2": "andotp-pbkdf2",
-                     "LINSCP": "linscp"]
+                     "SSHBOSS": "sshboss"]
         for row in try corpus().routes {
             let prefix = try hex(row.prefixHex)
             var full = Data(prefix.prefix(row.totalBytes))

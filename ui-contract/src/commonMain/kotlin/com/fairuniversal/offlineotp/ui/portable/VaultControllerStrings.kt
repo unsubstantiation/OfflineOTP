@@ -122,21 +122,21 @@ data class VaultControllerStrings(
     val counterSaveFailed: String = "The counter could not be saved.",
     val counterUpdated: String = "Counter updated.",
 
-    // LinSCP import
-    val linScpImportStale: String = "The vault or file changed. Close and reopen the import.",
-    val linScpOversized: String = "The selected key or password is too large.",
-    val linScpNothingFound: String = "No keys or sessions were found in this LinSCP file.",
-    val linScpReadFailed: String = "Could not read the file. Check the format and password.",
-    val linScpImportSelectionMissing: String = "Read the file and select at least one valid key or session to import.",
-    val linScpImportFailed: String = "The LinSCP selection could not be imported.",
+    // SSHBoss import
+    val sshBossImportStale: String = "The vault or file changed. Close and reopen the import.",
+    val sshBossOversized: String = "The selected key or password is too large.",
+    val sshBossNothingFound: String = "No keys or sessions were found in this SSHBoss file.",
+    val sshBossReadFailed: String = "Could not read the file. Check the format and password.",
+    val sshBossImportSelectionMissing: String = "Read the file and select at least one valid key or session to import.",
+    val sshBossImportFailed: String = "The SSHBoss selection could not be imported.",
 
-    // LinSCP export and shared export rules
-    val linScpExportStaleSelection: String = "The selection changed. Close and reopen the export.",
-    val linScpExportStale: String = "The vault or selection changed. Close and reopen the export.",
-    val linScpExportSelectionMissing: String = "Select at least one valid key or session to export.",
+    // SSHBoss export and shared export rules
+    val sshBossExportStaleSelection: String = "The selection changed. Close and reopen the export.",
+    val sshBossExportStale: String = "The vault or selection changed. Close and reopen the export.",
+    val sshBossExportSelectionMissing: String = "Select at least one valid key or session to export.",
     val exportPasswordMismatch: String = "The export passwords do not match.",
     val exportPasswordInvalid: String = "Enter an export password within the supported length.",
-    val linScpExportFailed: String = "The LinSCP vault could not be written.",
+    val sshBossExportFailed: String = "The SSHBoss vault could not be written.",
 
     // Email export
     val emailExportNoAccounts: String = "Select at least one valid email account to export.",

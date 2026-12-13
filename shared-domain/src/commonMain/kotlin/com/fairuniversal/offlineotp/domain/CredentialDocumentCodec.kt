@@ -1,8 +1,8 @@
 package com.fairuniversal.offlineotp.domain
 
-/** LinSCP public format/shape policy above native AES/Argon2/HMAC providers and key ownership. */
+/** SSHBoss public format/shape policy above native AES/Argon2/HMAC providers and key ownership. */
 class CredentialDocumentCodec {
-    fun linScp(text: String, bundle: Boolean): String? = try {
+    fun sshBoss(text: String, bundle: Boolean): String? = try {
         require(text.length <= EntryDocumentCodec.MAX_BYTES && EntryDocumentCodec.utf8Size(text) <= EntryDocumentCodec.MAX_BYTES)
         val root = EntryJsonText.parse(text)
         if (bundle) {
@@ -27,7 +27,7 @@ class CredentialDocumentCodec {
         }
         root.json()
     } catch (_: Exception) { null }
-    fun encryptedLinScp(prefix: ByteArray, totalBytes: Int): Boolean = totalBytes in 52..EntryDocumentCodec.MAX_BYTES &&
-        prefix.size >= 8 && prefix.take(8) == "LSCPVLT2".encodeToByteArray().toList()
+    fun encryptedSshBoss(prefix: ByteArray, totalBytes: Int): Boolean = totalBytes in 52..EntryDocumentCodec.MAX_BYTES &&
+        prefix.size >= 8 && prefix.take(8) == "SSHBVLT2".encodeToByteArray().toList()
     override fun toString() = "CredentialDocumentCodec(redacted)"
 }

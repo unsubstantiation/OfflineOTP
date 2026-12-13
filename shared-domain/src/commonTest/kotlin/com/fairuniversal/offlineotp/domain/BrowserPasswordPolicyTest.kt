@@ -7,7 +7,7 @@ class BrowserPasswordPolicyTest {
     @Test fun commonEditContract() {
         val policy = BrowserCsvPolicy()
         assertEquals(true, policy.commonEdit(listOf("url", "username", "password")), "canonical")
-        assertEquals(true, policy.commonEdit(listOf("url", "username", "password", "notes", "guid", "linscp_session_json")), "extensions")
+        assertEquals(true, policy.commonEdit(listOf("url", "username", "password", "notes", "guid", "sshboss_session_json")), "extensions")
         assertEquals(true, policy.commonEdit(listOf("URL", "Username", "Password")), "case insensitive")
         assertEquals(false, policy.commonEdit(listOf("url", "password")), "missing username")
         assertEquals(false, policy.commonEdit(listOf("url", "username", "password", "host")), "conflicting host")
