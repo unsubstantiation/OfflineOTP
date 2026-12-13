@@ -96,22 +96,22 @@ fun SharedPasswordEntryDialog(
             } else {
                 Column {
                     if (!editing) {
-                        if (onSwitchToManual != null) {
+                        if (onSwitchToManual != null && EntryEditorActionPolicy.creationNavigation(editing, busy)) {
                             ForestTextAction(
                                 text = strings.switchToManual,
-                                onClick = { clearState(); onSwitchToManual() }
+                                onClick = { if (EntryEditorActionPolicy.creationNavigation(editing, busy)) { clearState(); onSwitchToManual() } }
                             )
                         }
-                        if (onSwitchToEmail != null) {
+                        if (onSwitchToEmail != null && EntryEditorActionPolicy.creationNavigation(editing, busy)) {
                             ForestTextAction(
                                 text = strings.switchToEmail,
-                                onClick = { clearState(); onSwitchToEmail() }
+                                onClick = { if (EntryEditorActionPolicy.creationNavigation(editing, busy)) { clearState(); onSwitchToEmail() } }
                             )
                         }
-                        if (onSwitchToUriImport != null) {
+                        if (onSwitchToUriImport != null && EntryEditorActionPolicy.creationNavigation(editing, busy)) {
                             ForestTextAction(
                                 text = strings.switchToUriImport,
-                                onClick = { clearState(); onSwitchToUriImport() }
+                                onClick = { if (EntryEditorActionPolicy.creationNavigation(editing, busy)) { clearState(); onSwitchToUriImport() } }
                             )
                         }
                         OutlinedTextField(
@@ -271,44 +271,52 @@ fun SharedPasswordEntryDialog(
                             onClick = { pickingThumbnail = true }
                         )
                     }
-                    if (editing && onManageTags != null) {
+                    if (EntryEditorActionPolicy.editActions(editing, busy) && onManageTags != null) {
                         ForestTextAction(
                             text = strings.manageTags,
                             onClick = {
-                                input = PortablePasswordEditDraft()
-                                revealPassword = false
-                                onManageTags()
+                                if (EntryEditorActionPolicy.editActions(editing, busy)) {
+                                    input = PortablePasswordEditDraft()
+                                    revealPassword = false
+                                    onManageTags()
+                                }
                             }
                         )
                     }
-                    if (editing && !input.archiveMode && onViewDetails != null) {
+                    if (EntryEditorActionPolicy.passwordDetails(editing, input.archiveMode, busy) && onViewDetails != null) {
                         ForestTextAction(
                             text = strings.viewDetails,
                             onClick = {
-                                input = PortablePasswordEditDraft()
-                                revealPassword = false
-                                onViewDetails()
+                                if (EntryEditorActionPolicy.passwordDetails(editing, input.archiveMode, busy)) {
+                                    input = PortablePasswordEditDraft()
+                                    revealPassword = false
+                                    onViewDetails()
+                                }
                             }
                         )
                     }
-                    if (editing && input.archiveMode && onExportArchive != null) {
+                    if (EntryEditorActionPolicy.archiveExport(editing, input.archiveMode, busy) && onExportArchive != null) {
                         ForestTextAction(
                             text = strings.exportArchive,
                             onClick = {
-                                input = PortablePasswordEditDraft()
-                                revealPassword = false
-                                onExportArchive()
+                                if (EntryEditorActionPolicy.archiveExport(editing, input.archiveMode, busy)) {
+                                    input = PortablePasswordEditDraft()
+                                    revealPassword = false
+                                    onExportArchive()
+                                }
                             }
                         )
                     }
-                    if (editing && onDelete != null) {
+                    if (EntryEditorActionPolicy.editActions(editing, busy) && onDelete != null) {
                         ForestTextAction(
                             text = strings.delete,
                             color = ForestPalette.warning,
                             onClick = {
-                                input = PortablePasswordEditDraft()
-                                revealPassword = false
-                                onDelete()
+                                if (EntryEditorActionPolicy.editActions(editing, busy)) {
+                                    input = PortablePasswordEditDraft()
+                                    revealPassword = false
+                                    onDelete()
+                                }
                             }
                         )
                     }

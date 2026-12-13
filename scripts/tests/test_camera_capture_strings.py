@@ -64,7 +64,9 @@ class CameraCaptureStringsTest(unittest.TestCase):
         self.assertEqual([], sorted(p.name for p in APP_SOURCES.rglob("AndroidCameraCaptureStrings.kt")))
         self.assertEqual([], sorted(str(p) for p in APP_SOURCES.rglob("*.kt")
                                     if "CameraCaptureStrings(" in p.read_text(encoding="utf-8")))
-        self.assertIn("CameraCaptureDialog(", DESKTOP_HOST.read_text(encoding="utf-8"))
+        self.assertIn("UriImportFlowContent(ImportSurface.Uri(", DESKTOP_HOST.read_text(encoding="utf-8"))
+        self.assertIn("CameraCaptureRequest(", DESKTOP_HOST.read_text(encoding="utf-8"))
+        self.assertIn("CameraCaptureDialog(", (VAULT / "UriImportFlow.kt").read_text())
         self.assertNotIn("CameraCaptureStrings(", DESKTOP_HOST.read_text(encoding="utf-8"))
 
 

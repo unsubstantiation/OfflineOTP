@@ -16,7 +16,10 @@ class ImportedEmailEditorOwnershipTest(unittest.TestCase):
         for form, kind in FORMS:
             call = 'EmailEditorSurfaceContent(EmailEditorSurface.' + kind + '('
             adapter = (JVM / (form + '.kt')).read_text()
-            self.assertIn(call, adapter)
+            factory = {'Account': 'emailEditPresentation', 'Credentials': 'emailPasswordPresentation',
+                       'Connections': 'emailSettingsPresentation'}[kind]
+            self.assertIn('EmailEditorSurfaceContent(' + factory + '(', adapter)
+            self.assertIn('return EmailEditorSurface.' + kind + '(', adapter)
             self.assertIn(call, portable)
             self.assertIn('Shared' + form + '(', owner)
             for forbidden in ('mutableStateOf', 'remember(', 'PasswordVisualTransformation',

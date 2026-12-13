@@ -26,7 +26,64 @@ fun PasswordEntryDialog(
     onExportArchive: (() -> Unit)? = null,
     onDelete: (() -> Unit)? = null
 ) {
-    EntryEditorSurfaceContent(EntryEditorSurface.Password(
+    EntryEditorSurfaceContent(passwordEntryPresentation(
+        inputKey = inputKey,
+        initial = initial,
+        failed = failed,
+        onSubmit = onSubmit,
+        onDismiss = onDismiss,
+        pickerStrings = pickerStrings,
+        editing = editing,
+        errorText = errorText,
+        submitNotice = submitNotice,
+        artwork = artwork,
+        onSwitchToManual = onSwitchToManual,
+        onSwitchToEmail = onSwitchToEmail,
+        onSwitchToUriImport = onSwitchToUriImport,
+        onManageTags = onManageTags,
+        onViewDetails = onViewDetails,
+        onExportArchive = onExportArchive,
+        onDelete = onDelete
+    ))
+}
+
+/** Lossless portable-to-engine conversion shared by direct and routed forms. */
+internal fun PortablePasswordEditDraft.toEntryInput(): PasswordEntryInput = PasswordEntryInput(
+    url = url,
+    username = username,
+    password = password,
+    issuer = issuer,
+    label = label,
+    tags = tags,
+    thumbnail = thumbnail.ifEmpty { null },
+    extraFields = extraFields,
+    customColumnsMode = customColumnsMode,
+    archiveMode = archiveMode,
+    archiveSizeBytes = archiveSizeBytes,
+    note = note
+)
+
+/** Pure JVM value/effect projection; common code selects whether this request is needed. */
+fun passwordEntryPresentation(
+    inputKey: Any,
+    initial: PasswordEntryInput,
+    failed: Boolean,
+    onSubmit: (PasswordEntryInput) -> Unit,
+    onDismiss: () -> Unit,
+    pickerStrings: SharedThumbnailPickerStrings = SharedThumbnailPickerStrings(),
+    editing: Boolean = true,
+    errorText: String? = null,
+    submitNotice: String? = null,
+    artwork: VaultArtwork? = null,
+    onSwitchToManual: (() -> Unit)? = null,
+    onSwitchToEmail: (() -> Unit)? = null,
+    onSwitchToUriImport: (() -> Unit)? = null,
+    onManageTags: (() -> Unit)? = null,
+    onViewDetails: (() -> Unit)? = null,
+    onExportArchive: (() -> Unit)? = null,
+    onDelete: (() -> Unit)? = null
+): EntryEditorSurface.Password {
+    return EntryEditorSurface.Password(
         inputKey = inputKey,
         initial = PortablePasswordEditDraft(
             url = initial.url,
@@ -59,21 +116,5 @@ fun PasswordEntryDialog(
         onSubmit = { draft -> onSubmit(draft.toEntryInput()) },
         onDismiss = onDismiss,
         pickerStrings = pickerStrings
-    ))
+    )
 }
-
-/** Lossless portable-to-engine conversion shared by direct and routed forms. */
-internal fun PortablePasswordEditDraft.toEntryInput(): PasswordEntryInput = PasswordEntryInput(
-    url = url,
-    username = username,
-    password = password,
-    issuer = issuer,
-    label = label,
-    tags = tags,
-    thumbnail = thumbnail.ifEmpty { null },
-    extraFields = extraFields,
-    customColumnsMode = customColumnsMode,
-    archiveMode = archiveMode,
-    archiveSizeBytes = archiveSizeBytes,
-    note = note
-)

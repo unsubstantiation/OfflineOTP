@@ -6,6 +6,7 @@ import com.fairuniversal.offlineotp.Utilities.LinScpCredentials
 import com.fairuniversal.offlineotp.Utilities.ThumbnailCatalog
 import com.fairuniversal.offlineotp.domain.CounterAdvance
 import com.fairuniversal.offlineotp.desktop.qr.QrCodeImage
+import com.fairuniversal.offlineotp.ui.portable.PortableEntryActionKind as Surface
 import com.fairuniversal.offlineotp.ui.portable.VaultSentences
 
 /**
@@ -18,7 +19,6 @@ class DesktopEntryActions(
     private val persist: (ArrayList<Entry>) -> Boolean,
     private val changed: () -> Unit
 ) {
-    enum class Surface { QR, TAGS, THUMBNAIL, COUNTER, PASSWORD_DETAILS, ENTRY_DETAILS }
 
     class Request internal constructor(
         val entryId: Long,

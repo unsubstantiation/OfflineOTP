@@ -434,14 +434,14 @@ class VaultComposeView(
                 onManageTags = request.onManageTags,
                 onViewDetails = request.onViewDetails,
                 onDelete = request.onDelete,
-                onSwitchToUriImport = if (!request.editing) onOpenUriImport?.let { open ->
+                onSwitchToUriImport = onOpenUriImport?.let { open ->
                     {
                         if (!ended && editor === request) {
                             clearEntryEditor()
                             open()
                         }
                     }
-                } else null,
+                },
                 onPasswordSubmit = request.onPasswordSubmit?.let { submitPassword ->
                     { input ->
                         if (!ended && editor === request) {

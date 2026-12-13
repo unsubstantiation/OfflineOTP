@@ -21,7 +21,9 @@ fun AutomaticBackupDialog(inputKey: Any, initialFolder: String, enabled: Boolean
     vaultCopyEnabled: Boolean = false,
     initialVaultCopy: Boolean = true,
     onEnableSnapshots: ((String, Int, Int) -> Boolean)? = null,
-    strings: AutomaticBackupDialogStrings = AutomaticBackupDialogStrings()) {
+    strings: AutomaticBackupDialogStrings = AutomaticBackupDialogStrings(),
+    onChooseFolder: (() -> Unit)? = null,
+    disableEnabled: Boolean = true) {
     var folder by remember(inputKey, initialFolder) { mutableStateOf(initialFolder) }
     var password by remember(inputKey) { mutableStateOf("") }
     var confirmation by remember(inputKey) { mutableStateOf("") }
@@ -39,12 +41,16 @@ fun AutomaticBackupDialog(inputKey: Any, initialFolder: String, enabled: Boolean
                 val interval = minutes.toIntOrNull(); val retention = keep.toIntOrNull()
                 if (useSnapshots && onEnableSnapshots != null) {
                     invalid = interval == null || retention == null || interval !in 1..1440 || retention !in 1..100
-                    if (!invalid) invalid = !onEnableSnapshots(folder, interval!!, retention!!)
-                    clear()
+                    try {
+                        if (!invalid) invalid = !onEnableSnapshots(folder, interval!!, retention!!)
+                    } finally { clear() }
                 } else {
                     invalid = interval == null || retention == null || !PortableAutomaticBackupPolicy.valid(
                         interval, retention, password.length, password == confirmation)
-                    if (!invalid) { invalid = !onEnable(folder, password, confirmation, interval!!, retention!!); clear() }
+                    if (!invalid) {
+                        try { invalid = !onEnable(folder, password, confirmation, interval!!, retention!!) }
+                        finally { clear() }
+                    }
                 }
             }
         } else null,
@@ -55,7 +61,12 @@ fun AutomaticBackupDialog(inputKey: Any, initialFolder: String, enabled: Boolean
             Text(strings.policyNote)
             Text(strings.destinationNote)
             if (!enabled) {
-                OutlinedTextField(enabled = !busy, value = folder, onValueChange = { if (it.length <= 4096) folder = it }, label = { Text(strings.folderField) })
+                if (onChooseFolder == null) {
+                    OutlinedTextField(enabled = !busy, value = folder, onValueChange = { if (it.length <= 4096) folder = it }, label = { Text(strings.folderField) })
+                } else {
+                    Text(strings.destinationLine(initialFolder))
+                    ForestTextAction(strings.chooseDestination, enabled = !busy, onClick = { clear(); onChooseFolder() })
+                }
                 if (onEnableSnapshots != null) {
                     ForestTextAction(if (useSnapshots) strings.useSeparateExport else strings.useFullVaultCopies, enabled = !busy,
                         onClick = { clear(); invalid = false; useSnapshots = !useSnapshots })
@@ -77,7 +88,7 @@ fun AutomaticBackupDialog(inputKey: Any, initialFolder: String, enabled: Boolean
                 Text(strings.intervalLine(initialMinutes, initialRetention))
                 ForestTextAction(strings.backUpNow, enabled = !busy, onClick = onRunNow)
             }
-            if (enabled || remembered) ForestTextAction(strings.disableAndForget, onClick = { clear(); onDisable() })
+            if (enabled || remembered) ForestTextAction(strings.disableAndForget, enabled = disableEnabled, onClick = { clear(); onDisable() })
         }
     )
 }

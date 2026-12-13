@@ -12,6 +12,36 @@ import org.junit.Test
 
 class DesktopLayoutSettingsTest {
     private fun state() = DesktopVaultState(SecretKeySpec(ByteArray(32) { 1 }, "AES"))
+    @Test fun completePortableDisplayProjectionPreservesEveryFieldAndEnumVariant() {
+        val state = state()
+        try {
+            for (layout in CardLayouts.values()) for (label in com.fairuniversal.offlineotp.Utilities.Constants.LabelDisplay.values()) {
+                val settings = DesktopLayoutSettings(state, { layout }, { true },
+                    readHideIssuer = { true }, readShowPreviousToken = { false }, readTokenGroupSize = { 2 },
+                    readShowIndividualTimeouts = { false }, readLabelDisplay = { label }, readShowThumbnails = { false },
+                    readLabelSizeSp = { 20 }, readHighlightToken = { false },
+                    readTapSingle = { com.fairuniversal.offlineotp.ui.portable.PortableTapMode.COPY },
+                    readTapDouble = { com.fairuniversal.offlineotp.ui.portable.PortableTapMode.REVEAL },
+                    readHideGlobalTimeout = { true }, readTapToRevealTimeout = { 30 },
+                    readThumbnailSizeDp = { 64 }, readFocusSearchOnStart = { true }, readMinimizeOnCopy = { true })
+                settings.open()
+                val projected = settings.pending!!.displaySelection
+                assertEquals(layout.name, projected.layout.name)
+                assertEquals(label.name, projected.labelDisplay.name)
+                assertTrue(projected.hideIssuer); assertFalse(projected.showPreviousToken)
+                assertEquals(2, projected.tokenGroupSize); assertFalse(projected.showIndividualCountdowns)
+                assertFalse(projected.showThumbnails); assertEquals(20, projected.labelSizeSp)
+                assertFalse(projected.highlightExpiringTokens)
+                assertEquals(com.fairuniversal.offlineotp.ui.portable.PortableTapMode.COPY, projected.tapSingle)
+                assertEquals(com.fairuniversal.offlineotp.ui.portable.PortableTapMode.REVEAL, projected.tapDouble)
+                assertTrue(projected.hideGlobalTimeout); assertEquals(30, projected.tapToRevealTimeoutSeconds)
+                assertEquals(64, projected.thumbnailSizeDp); assertTrue(projected.focusSearchOnStart)
+                assertTrue(projected.minimizeOnCopy)
+                settings.close()
+            }
+        } finally { state.lock() }
+    }
+
     @Test fun saveAppliesOnlyAfterPersistenceAndCancelDoesNotWrite() {
         val state = state(); var writes = 0; var stored = CardLayouts.DEFAULT; var live = stored
         val settings = DesktopLayoutSettings(state, { stored }, { stored = it; writes++; true })

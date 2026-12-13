@@ -15,7 +15,7 @@ fun EmailDetailsDialog(
     onEditSettings: (() -> Unit)? = null,
     strings: SharedEmailDetailsStrings = SharedEmailDetailsStrings()
 ) {
-    SharedEmailDetailsDialog(
+    EmailEditorSurfaceContent(EmailEditorSurface.Details(
         rows = rows?.map { PortableDetailRow(label = it.label, value = it.value) },
         secretsVisible = secretsVisible,
         onToggleSecrets = onToggleSecrets,
@@ -23,5 +23,5 @@ fun EmailDetailsDialog(
         onEditPasswords = onEditPasswords,
         onEditSettings = onEditSettings,
         strings = strings
-    )
+    ))
 }

@@ -30,10 +30,12 @@ class OneUnlockScreenTest(unittest.TestCase):
             self.assertNotIn("SharedAuthenticationScreen(", path.read_text(encoding="utf-8"), str(path))
 
     def test_every_host_renders_the_shared_unlock_screen(self):
-        self.assertIn("SharedUnlockScreen(", (JVM / "UnlockScreen.kt").read_text(encoding="utf-8"))
-        self.assertIn("SharedUnlockScreen(", (IOS / "UnlockViewController.kt").read_text(encoding="utf-8"))
+        self.assertIn("StartupSurface.Unlock(", (JVM / "UnlockScreen.kt").read_text(encoding="utf-8"))
+        self.assertIn("StartupSurface.Unlock(", (IOS / "UnlockViewController.kt").read_text(encoding="utf-8"))
         host = ANDROID.read_text(encoding="utf-8").split("class AuthenticationComposeView(", 1)[1]
-        self.assertIn("SharedUnlockScreen(", host)
+        self.assertIn("StartupSurfaceContent(", host)
+        self.assertIn("StartupSurface.Unlock(", host)
+        self.assertIn("SharedUnlockScreen(", (FOUNDATION / "StartupSurface.kt").read_text())
         self.assertIn("credentialInput = {", host)
 
     def test_the_shared_screen_owns_the_frame_and_the_actions(self):

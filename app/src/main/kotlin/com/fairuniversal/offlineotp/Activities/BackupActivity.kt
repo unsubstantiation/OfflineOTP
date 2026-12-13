@@ -28,9 +28,8 @@ import com.fairuniversal.offlineotp.Utilities.VaultSession
 import com.fairuniversal.offlineotp.ui.host.BiometricEnableComposeView
 import com.fairuniversal.offlineotp.ui.host.VaultPageComposeView
 import com.fairuniversal.offlineotp.ui.AndroidVaultStrings
-import com.fairuniversal.offlineotp.ui.portable.PortablePageChrome
-import com.fairuniversal.offlineotp.ui.portable.PortableToolGroup
-import com.fairuniversal.offlineotp.ui.portable.PortableToolItem
+import com.fairuniversal.offlineotp.ui.portable.BackupOverviewSnapshot
+import com.fairuniversal.offlineotp.ui.portable.BackupOverviewProjection
 import com.fairuniversal.offlineotp.ui.portable.VaultPageBody
 import com.fairuniversal.offlineotp.ui.AndroidBackupDialogStrings
 import com.fairuniversal.offlineotp.ui.host.ComposeDialogHost
@@ -163,18 +162,11 @@ open class BackupActivity : BackgroundTaskActivity<BackupTaskResult>() {
     private fun publishBackupOverview() {
         val view = backupOverview ?: return
         val ready = canOperate() && allowExit && pendingPickerRequestCode == null
-        // The page body the contract states for this build fixes the sections and the order of the
-        // rows; this page only supplies the words and the state.
-        val body = VaultPageBody.BACKUPS_ANDROID
         val words = AndroidVaultStrings.of(this)
         val locale = com.fairuniversal.offlineotp.ui.AndroidLocale.of(this)
-        val groups = body.sections.map { section ->
-            PortableToolGroup(
-                PortablePageChrome.sectionTitle(section, locale),
-                body.rows().filter { it.section == section }
-                    .mapNotNull { row -> pageRow(row.key, words, ready) }
-            )
-        }.filter { it.items.isNotEmpty() }
+        val groups = BackupOverviewProjection.groups(
+            BackupOverviewSnapshot(ready, backupEnabled, restoreEnabled, HANDED_OFF_TOOLS),
+            locale, { key -> pageLabel(key, words) })
         view.render(
             groups = groups,
             warning = backupWarning.orEmpty(),
@@ -183,10 +175,10 @@ open class BackupActivity : BackgroundTaskActivity<BackupTaskResult>() {
         )
     }
 
-    /** One row of this page: the tool's own translated words, and whether this build may run it now. */
-    private fun pageRow(key: String, words: VaultStrings, ready: Boolean): PortableToolItem? {
-        val tool = VaultTool.values().firstOrNull { it.name == key } ?: return null
-        val label = when (tool) {
+    /** Localized words only; capability, row ordering and grouping belong to common code. */
+    private fun pageLabel(key: String, words: VaultStrings): String {
+        val tool = VaultTool.valueOf(key)
+        return when (tool) {
             // The page's own two actions keep the words this screen has always used — translated
             // in every locale — rather than the tools bar's longer "Export encrypted backup…".
             VaultTool.EXPORT_ENCRYPTED -> getString(R.string.backup_button_backup)
@@ -197,12 +189,6 @@ open class BackupActivity : BackgroundTaskActivity<BackupTaskResult>() {
             )
             else -> tool.label(words)
         }
-        val enabled = ready && when (tool) {
-            VaultTool.EXPORT_ENCRYPTED -> backupEnabled
-            VaultTool.RESTORE_ENCRYPTED -> restoreEnabled
-            else -> key in HANDED_OFF_TOOLS
-        }
-        return PortableToolItem(key = key, label = label, enabled = enabled)
     }
 
     /** Revalidate current session/availability rather than trusting a previously displayed frame. */

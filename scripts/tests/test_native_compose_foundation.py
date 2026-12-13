@@ -48,7 +48,7 @@ class NativeComposeFoundationTest(unittest.TestCase):
         ui = ROOT / 'ui'
         self.assertIn("api project(':ui-foundation')", (ui / 'build.gradle').read_text())
         adapter = (ui / 'src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/unlock/UnlockScreen.kt').read_text()
-        self.assertIn('SharedUnlockScreen(', adapter)
+        self.assertIn('StartupSurface.Unlock(', adapter)
         self.assertNotIn('OutlinedTextField', adapter)
         self.assertNotIn('mutableStateOf', adapter)
         self.assertFalse((ui / 'src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/theme/ForestTheme.kt').exists())
@@ -59,10 +59,12 @@ class NativeComposeFoundationTest(unittest.TestCase):
     def test_ios_bridge_uses_shared_screen_and_revokes_closed_callbacks(self):
         bridge = (MODULE / 'src/iosMain/kotlin/com/fairuniversal/offlineotp/ui/unlock/UnlockViewController.kt').read_text()
         self.assertIn('ComposeUIViewController', bridge)
-        self.assertIn('SharedUnlockScreen(', bridge)
+        self.assertIn('StartupPresentationContent(StartupPresentation(', bridge)
+        self.assertIn('StartupSurface.Unlock(', bridge)
         self.assertIn('if (active && !busy) actions.unlock(password)', bridge)
         # First run mounts the shared wizard; the build has no creating mode of its own.
-        self.assertIn('if (creating) SharedSetupWizardScreen(setup,', bridge)
+        self.assertIn('creating = creating', bridge)
+        self.assertIn('StartupSurface.Setup(setup,', bridge)
         self.assertIn('fun close() { active = false;', bridge)
         self.assertNotIn('SwiftUI', bridge)
 
@@ -247,7 +249,8 @@ class NativeComposeFoundationTest(unittest.TestCase):
         self.assertIn('no merge choice is needed', wording)
         self.assertIn('Text(strings.newVaultPasswordField)', dialog)
         desktop = (ROOT / 'desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt').read_text()
-        self.assertIn('if (!controller.isInitialized()) SharedSetupWizardScreen(', desktop)
+        self.assertIn('creating = !controller.isInitialized()', desktop)
+        self.assertIn('StartupSurface.Setup(', desktop)
         self.assertIn('EncryptedBackupCodec.openSelected(backupPassword, bytes, format)', desktop)
         self.assertNotIn('variant', desktop)
         self.assertIn('controller.createVault(newPassword, imported!!)', desktop)
@@ -499,7 +502,8 @@ class NativeComposeFoundationTest(unittest.TestCase):
         self.assertIn('private var emailSecretsVisible = false', host)
         self.assertIn('fileArrival.cancel()', host)
         self.assertIn('onViewDetails = { onAction("details") }', ios_vc)
-        self.assertIn('onExportArchive = if (rowValue("archiveMode") == "true")', ios_vc)
+        self.assertIn('onExportArchive = { onAction("exportArchive") }', ios_vc)
+        self.assertIn("EntryEditorActionPolicy.archiveExport(surface.editing, surface.initial.archiveMode, surface.busy)", ios_vc)
         self.assertIn('command == "archiveExportSelect" || command == "exportArchive"', host)
         self.assertIn('PortableRow("qrImageFromTools", text.qrImage)', (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultSettingsSurfaces.kt').read_text())
         self.assertIn('count = rowValue("count").toIntOrNull(),', ios_vc)
@@ -551,9 +555,10 @@ class NativeComposeFoundationTest(unittest.TestCase):
         ios_vc = read_portable_surface_chain()
         # Settings and backups are the shared page here too, not a sheet that redrew their rows.
         self.assertNotIn('SharedVaultToolsDialog(', ios_vc)
-        self.assertIn('PAGE_SURFACE_KEYS', ios_vc)
+        self.assertIn('PortableSurfaceStack()', ios_vc)
         self.assertIn('SharedVaultToolsScreen(', ios_vc)
-        self.assertIn('onSwitchToUriImport = if (!editingEntry) {', ios_vc)
+        self.assertIn('onSwitchToUriImport = { onAction("switchToUriImport") }', ios_vc)
+        self.assertIn("onSwitchToUriImport = if (surface.switchesEnabled) surface.onSwitchToUriImport else null", ios_vc)
         self.assertIn("strings.storageDetail", ios_vc)
         wording = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/PortableSurfaceRendererStrings.kt").read_text()
         self.assertIn("private iOS sandbox container", wording)
@@ -575,7 +580,8 @@ class NativeComposeFoundationTest(unittest.TestCase):
 
         android_vault = (ROOT / 'ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultComposeView.kt').read_text(encoding='utf-8')
         self.assertIn('var onOpenUriImport: (() -> Unit)? = null', android_vault)
-        self.assertIn('onSwitchToUriImport = if (!request.editing) onOpenUriImport?.let', android_vault)
+        self.assertIn('onSwitchToUriImport = onOpenUriImport?.let', android_vault)
+        self.assertIn("if (!ended && editor === request)", android_vault)
 
         desktop_main = (ROOT / 'desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt').read_text(encoding='utf-8')
         self.assertIn('onSwitchToUriImport =', desktop_main)
@@ -646,10 +652,14 @@ class NativeComposeFoundationTest(unittest.TestCase):
 
         ios_vc = read_portable_surface_chain()
         self.assertIn('onScanCamera = if (cameraSupported) { { onAction("qrCamera") } } else null', ios_vc)
-        self.assertIn('onSaveCompleteDisplay =', ios_vc)
-        self.assertIn('onSaveSelection =', ios_vc)
+        self.assertIn('SettingsSurfaceContent(SettingsSurface.CardDisplay(', ios_vc)
+        owner = (ROOT / 'ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SettingsSurface.kt').read_text()
+        self.assertIn('onSaveSelection = surface::save', owner)
+        for field in ('labelSizeSp', 'highlightExpiringTokens', 'tapSingle', 'tapDouble'):
+            self.assertIn('selection.' + field, ios_vc)
         self.assertIn('"usedTokensNotice" -> ConfirmationSurfaceContent(ConfirmationSurface.Hideable(', ios_vc)
-        self.assertIn('onViewDetails = if (editingEntry && rowValue("type") != "NOTE") {', ios_vc)
+        self.assertIn('onViewDetails = { onAction("details") }', ios_vc)
+        self.assertIn("EntryEditorActionPolicy.manualDetails(surface.editing, surface.initial.kind, surface.busy)", ios_vc)
         self.assertIn('customPeriodLabel = card.customPeriodLabel.ifEmpty { null }', screen)
         self.assertIn('labelSizeSp = state.labelSizeSp.takeIf { it > 0 }', screen)
         self.assertIn('SharedVaultGlobalProgressBar(', screen)
@@ -734,7 +744,8 @@ class NativeComposeFoundationTest(unittest.TestCase):
         self.assertIn('onAction("switchToManualEditor")', bridge)
 
         host = (ROOT / 'ios/App/Sources/ComposeVaultHost.swift').read_text(encoding='utf-8')
-        self.assertIn('else if store.category == .passwords {\n                openPasswordCreator()\n            }', host)
+        self.assertIn('EntryEditorRouting.shared.creation(category: store.category.rawValue)', host)
+        self.assertIn('case .password: openPasswordCreator()', host)
         self.assertIn('private func submitPasswordEntry() -> String?', host)
         self.assertIn('store.addPasswordEntry(', host)
 

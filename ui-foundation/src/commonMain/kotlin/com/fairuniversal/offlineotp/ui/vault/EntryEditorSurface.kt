@@ -13,7 +13,8 @@ sealed interface EntryEditorSurface {
     val thumbnailNames: List<String>
     val artwork: VaultArtwork?
     val pickerStrings: SharedThumbnailPickerStrings
-    val switchesEnabled: Boolean get() = !editing && !busy
+    val switchesEnabled: Boolean get() = EntryEditorActionPolicy.creationNavigation(editing, busy)
+    val editActionsEnabled: Boolean get() = EntryEditorActionPolicy.editActions(editing, busy)
     val artworkAvailable: Boolean get() = thumbnailNames.isNotEmpty()
     val artworkCaption: String get() = if (editing) pickerStrings.keepCurrentArtwork
         else if (this is Email) strings.automatic else pickerStrings.automatic
@@ -104,11 +105,12 @@ fun EntryEditorSurfaceContent(surface: EntryEditorSurface) {
             submitNotice = surface.submitNotice,
             thumbnailNames = surface.thumbnailNames,
             artwork = surface.artwork,
-            onShowQrCode = surface.onShowQrCode,
-            onShareKeystrokes = surface.onShareKeystrokes,
-            onManageTags = if (surface.editing) surface.onManageTags else null,
-            onViewDetails = if (surface.editing) surface.onViewDetails else null,
-            onDelete = surface.onDelete,
+            onShowQrCode = if (surface.editActionsEnabled) surface.onShowQrCode else null,
+            onShareKeystrokes = if (surface.editActionsEnabled) surface.onShareKeystrokes else null,
+            onManageTags = if (surface.editActionsEnabled) surface.onManageTags else null,
+            onViewDetails = if (EntryEditorActionPolicy.manualDetails(surface.editing, surface.initial.kind, surface.busy))
+                surface.onViewDetails else null,
+            onDelete = if (surface.editActionsEnabled) surface.onDelete else null,
             busy = surface.busy,
             strings = surface.strings,
             artworkPicker = if (!surface.artworkAvailable) null else { selected, onSelect, onCancel ->
@@ -130,10 +132,12 @@ fun EntryEditorSurfaceContent(surface: EntryEditorSurface) {
             onSwitchToManual = if (surface.switchesEnabled) surface.onSwitchToManual else null,
             onSwitchToEmail = if (surface.switchesEnabled) surface.onSwitchToEmail else null,
             onSwitchToUriImport = if (surface.switchesEnabled) surface.onSwitchToUriImport else null,
-            onManageTags = if (surface.editing) surface.onManageTags else null,
-            onViewDetails = if (surface.editing) surface.onViewDetails else null,
-            onExportArchive = if (surface.editing) surface.onExportArchive else null,
-            onDelete = if (surface.editing) surface.onDelete else null,
+            onManageTags = if (surface.editActionsEnabled) surface.onManageTags else null,
+            onViewDetails = if (EntryEditorActionPolicy.passwordDetails(surface.editing, surface.initial.archiveMode, surface.busy))
+                surface.onViewDetails else null,
+            onExportArchive = if (EntryEditorActionPolicy.archiveExport(surface.editing, surface.initial.archiveMode, surface.busy))
+                surface.onExportArchive else null,
+            onDelete = if (surface.editActionsEnabled) surface.onDelete else null,
             busy = surface.busy,
             strings = surface.strings,
             artworkPicker = if (!surface.artworkAvailable) null else { selected, onSelect, onCancel ->

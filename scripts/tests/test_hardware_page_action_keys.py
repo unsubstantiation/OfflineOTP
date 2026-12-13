@@ -11,7 +11,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-MODEL = ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault"
+MODEL = ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault"
 MODEL_TEST = ROOT / "ui-model/src/desktopTest/kotlin/com/fairuniversal/offlineotp/ui/vault"
 APP = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp"
 
@@ -37,11 +37,13 @@ class HardwarePageActionTest(unittest.TestCase):
 
     def test_the_page_renders_and_dispatches_through_that_vocabulary(self):
         self.assertIn("import com.fairuniversal.offlineotp.ui.vault.HardwarePageAction", self.activity)
-        self.assertGreaterEqual(self.activity.count("HardwarePageAction.accountKey(listRevision, index"), 3,
-                                "the account row, delete and rename keys must come from the vocabulary")
+        projection = read(MODEL / "HardwarePageProjection.kt")
+        self.assertIn("HardwarePageProjection.groups(listRevision, accounts, deviceBusy, words)", self.activity)
+        self.assertGreaterEqual(projection.count("HardwarePageAction.accountKey(revision, index"), 3,
+                                "the common account row, delete and rename keys must come from the vocabulary")
         for render in ("HardwarePageAction.LIST", "HardwarePageAction.COPY",
                        "HardwarePageAction.ENROLL", "HardwarePageAction.REMOVE"):
-            self.assertIn(render + ",", self.activity)
+            self.assertIn(render + ",", projection)
         self.assertIn("HardwarePageAction.parseAccountKey(key, listRevision)", self.activity)
         for dispatch in ("HardwarePageAction.LIST ->", "HardwarePageAction.COPY ->",
                          "HardwarePageAction.ENROLL ->", "HardwarePageAction.REMOVE ->"):

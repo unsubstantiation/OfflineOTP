@@ -1,5 +1,9 @@
 package com.fairuniversal.offlineotp.Activities
 
+import com.fairuniversal.offlineotp.ui.vault.HardwarePageAccount
+import com.fairuniversal.offlineotp.ui.vault.HardwarePageStrings
+import com.fairuniversal.offlineotp.ui.vault.HardwarePageProjection
+
 import android.app.Activity
 import android.os.Bundle
 import android.os.Handler
@@ -34,8 +38,6 @@ import com.fairuniversal.offlineotp.ui.host.HardwareEnrollmentComposeView
 import com.fairuniversal.offlineotp.ui.host.HardwareKeysComposeView
 import com.fairuniversal.offlineotp.ui.host.HardwareOathDeleteComposeView
 import com.fairuniversal.offlineotp.ui.host.HardwareOathRenameComposeView
-import com.fairuniversal.offlineotp.ui.portable.PortableToolGroup
-import com.fairuniversal.offlineotp.ui.portable.PortableToolItem
 import com.fairuniversal.offlineotp.ui.vault.HardwarePageAction
 
 /** The vault's hardware page, hosted in its own window until the frame takes it. */
@@ -172,27 +174,25 @@ class HardwarePageController(
     private fun publishHardwarePage() {
         val page = hardwarePage ?: return
         if (!sessionReady()) { page.clear(); return }
-        val enabled = !deviceBusy
-        val accounts = listed?.items?.flatMapIndexed { index, account ->
-            val name = displayName(account.credential.issuer.orEmpty(), account.credential.accountName)
-            val code = account.code?.takeIf { index !in expiredAccounts && account.usableAt(clock()) }
-            buildList {
-                add(PortableToolItem(HardwarePageAction.accountKey(listRevision, index), "$name\n${code ?: activity.getString(R.string.hardware_calculate)}", enabled = enabled))
-                add(PortableToolItem(HardwarePageAction.accountKey(listRevision, index, HardwarePageAction.Account.DELETE), activity.getString(R.string.hardware_delete_account, name), enabled = enabled))
-                add(PortableToolItem(HardwarePageAction.accountKey(listRevision, index, HardwarePageAction.Account.RENAME), activity.getString(R.string.hardware_rename_account, name), enabled = enabled))
-                if (code != null && account.credential.oathType == com.yubico.yubikit.oath.OathType.HOTP)
-                    add(PortableToolItem(HardwarePageAction.accountKey(listRevision, index, HardwarePageAction.Account.NEXT), activity.getString(R.string.hardware_hotp_next), enabled = enabled))
-            }
+        val accounts = listed?.items?.mapIndexed { index, account ->
+            HardwarePageAccount(
+                label = displayName(account.credential.issuer.orEmpty(), account.credential.accountName),
+                code = account.code?.takeIf { index !in expiredAccounts && account.usableAt(clock()) },
+                counterBased = account.credential.oathType == com.yubico.yubikit.oath.OathType.HOTP)
         }.orEmpty()
+        val words = HardwarePageStrings(
+            listAccounts = activity.getString(R.string.hardware_list),
+            copy = activity.getString(R.string.hardware_copy),
+            enroll = activity.getString(R.string.hardware_enroll),
+            remove = activity.getString(R.string.hardware_remove),
+            calculate = activity.getString(R.string.hardware_calculate),
+            deleteAccount = { name -> activity.getString(R.string.hardware_delete_account, name) },
+            renameAccount = { name -> activity.getString(R.string.hardware_rename_account, name) },
+            nextHotp = activity.getString(R.string.hardware_hotp_next))
         page.render(
             title = activity.getString(R.string.hardware_title), introduction = activity.getString(R.string.hardware_intro),
             passwordLabel = activity.getString(R.string.hardware_oath_password_hint),
-            groups = listOf(PortableToolGroup("", listOf(
-                PortableToolItem(HardwarePageAction.LIST, activity.getString(R.string.hardware_list), enabled = enabled),
-                PortableToolItem(HardwarePageAction.COPY, activity.getString(R.string.hardware_copy), enabled = enabled),
-                PortableToolItem(HardwarePageAction.ENROLL, activity.getString(R.string.hardware_enroll), enabled = enabled),
-                PortableToolItem(HardwarePageAction.REMOVE, activity.getString(R.string.hardware_remove), enabled = enabled)
-            )), PortableToolGroup(activity.getString(R.string.hardware_list), accounts)),
+            groups = HardwarePageProjection.groups(listRevision, accounts, deviceBusy, words),
             status = hardwareStatus, busy = deviceBusy)
     }
 

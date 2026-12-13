@@ -67,7 +67,7 @@ class FeedbackLifetimeTest(unittest.TestCase):
         swift = read(SWIFT_HOST)
         self.assertIn("if automaticBackup.failed { automaticBackup.dismissNotice() } else { toast = \"\" }", swift)
         desktop = read(DESKTOP)
-        timer = desktop.split("LaunchedEffect(copyNotice)")[1].split("var secondaryPage")[0]
+        timer = desktop.split("LaunchedEffect(copyNotice)")[1].split("val pageNavigation")[0]
         self.assertNotIn("automaticBackup", timer)
 
 

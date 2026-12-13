@@ -180,7 +180,9 @@ class SharedUiFeedbackTest(unittest.TestCase):
         self.assertIn("!sessionReady() || deviceBusy || composeDialog != null || dialog != null", activity)
         # The per-account keys come from the shared vocabulary (ui-model HardwarePageAction), so the
         # row the page renders and the tap it dispatches cannot disagree about the format.
-        self.assertIn("HardwarePageAction.accountKey(listRevision, index)", activity)
+        projection = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/HardwarePageProjection.kt").read_text()
+        self.assertIn("HardwarePageProjection.groups(listRevision, accounts, deviceBusy, words)", activity)
+        self.assertIn("HardwarePageAction.accountKey(revision, index)", projection)
         self.assertIn("HardwarePageAction.parseAccountKey(key, listRevision)", activity)
         self.assertIn("hardwarePage?.close()", activity)
         self.assertIn("hardwarePage?.clear()", activity)
@@ -245,7 +247,7 @@ class SharedUiFeedbackTest(unittest.TestCase):
         self.assertIn("VaultSession.isCurrent(generation)", section)
         self.assertIn("applyTapAction(this, doubleTap, modes[index])", section)
         for key in ("singleTap", "doubleTap"):
-            self.assertIn('PortableToolItem("' + key + '"', settings)
+            self.assertIn('PortableToolItem("' + key + '"', (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/SettingsOverviewProjection.kt").read_text())
         shared = (FOUNDATION / "MultiChoiceSelectionDialog.kt").read_text()
         self.assertIn("fun SingleChoiceSelectionDialog(", shared)
         self.assertIn("remember(inputKey)", shared)
@@ -277,7 +279,7 @@ class SharedUiFeedbackTest(unittest.TestCase):
             self.assertIn(marker, form)
         self.assertLess(form.index("closeHost()", form.index("onConfirm =")), form.index("applyAppearanceValue"))
         for key in ("language", "themeMode", "theme", "blackAuto"):
-            self.assertIn('PortableToolItem("' + key + '"', settings)
+            self.assertIn('PortableToolItem("' + key + '"', (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/SettingsOverviewProjection.kt").read_text())
         adapter = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/AndroidPreferencesPort.kt").read_text()
         self.assertIn("value !in context.resources.getStringArray(preference.valuesId)", adapter)
         self.assertIn('editor.putBoolean(context.getString(preference.keyId), value == "true")', adapter)
@@ -294,7 +296,8 @@ class SharedUiFeedbackTest(unittest.TestCase):
                        "VaultSession.isCurrent(generation)", "InputProtectionSelection(0 in indices, 1 in indices, 2 in indices)"):
             self.assertIn(marker, protection)
         host = (ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt").read_text().split("class NumericPreferenceComposeView(", 1)[1]
-        self.assertIn("EntryCounterDialog(", host)
+        self.assertIn("EntryActionSurfaceContent(EntryActionSurface.Number(", host)
+        self.assertIn("is EntryActionSurface.Number -> EntryCounterDialog(", (FOUNDATION / "EntryActionSurface.kt").read_text())
         self.assertIn("text.toIntOrNull() ?: return", host)
         self.assertIn("consumed || dismissals > 0 || value !in minimum..maximum", host)
 
@@ -451,7 +454,8 @@ class SharedUiFeedbackTest(unittest.TestCase):
         # The Android screen is the shared one: it supplies the field and the words, and draws no
         # row, button or title of its own.
         body = host.split("@Composable override fun Content()", 1)[1].split("\n}/**", 1)[0]
-        self.assertIn("SharedUnlockScreen(", body)
+        self.assertIn("StartupSurfaceContent(", body)
+        self.assertIn("StartupSurface.Unlock(", body)
         self.assertIn("credentialInput = {", body)
         for own in ("Text(", "Button(", "Column(", "SharedAuthenticationScreen"):
             self.assertNotIn(own, body, own)
@@ -512,7 +516,7 @@ class SharedUiFeedbackTest(unittest.TestCase):
 
     def test_biometric_overview_enrollment_rechecks_ownership_at_persistence(self):
         settings = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/SettingsActivity.kt").read_text()
-        self.assertIn('PortableToolItem("biometricUnlock"', settings)
+        self.assertIn('PortableToolItem("biometricUnlock"', (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/SettingsOverviewProjection.kt").read_text())
         selection = settings.split("private fun showSharedBiometricSelection", 1)[1].split("private fun promptBiometricEnrollment", 1)[0]
         self.assertIn("SingleChoiceSelectionComposeView(", selection)
         self.assertIn("BiometricKeyStore.availability(this)", selection)
@@ -547,7 +551,7 @@ class SharedUiFeedbackTest(unittest.TestCase):
         settings = (base / "SettingsActivity.kt").read_text()
         self.assertNotIn('PortableToolItem("advanced"', settings)
         for key in ("authentication", "encryption"):
-            self.assertIn(f'PortableToolItem("{key}"', settings)
+            self.assertIn(f'PortableToolItem("{key}"', (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/SettingsOverviewProjection.kt").read_text())
         self.assertIn("pendingMigrationImport !== pending", main)
         about = (base / "AboutPageHost.kt").read_text()
         self.assertIn("AboutScreenComposeView(", about)
@@ -778,7 +782,7 @@ class SharedUiFeedbackTest(unittest.TestCase):
         for method, owner in (("chooseEmailExport", "emailExportSelectionDialog"), ("chooseThunderbirdExport", "thunderbirdExportSelectionDialog")):
             section = main.split(f"fun MainActivity.{method}(", 1)[1].split("\n    internal fun ", 1)[0]
             self.assertIn("val owned = isOwned()", section)
-            self.assertIn("if (!owned) return@MultiChoiceSelectionComposeView", section)
+            self.assertIn("if (!owned) return@CredentialExportSelectionComposeView", section)
             self.assertNotIn("Toast.makeText", section)
             self.assertIn(", selectionGeneration)", section)
         linscp = main.split("fun MainActivity.prepareLinScpExport(", 1)[1].split("fun MainActivity.saveLinScpExport(", 1)[0]
@@ -902,9 +906,11 @@ class SharedUiFeedbackTest(unittest.TestCase):
         self.assertNotIn("ActivityContentInsets.install(this)", intro)
     def test_desktop_camera_is_explicit_and_uses_existing_import_review(self):
         host = (ROOT / "desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt").read_text()
-        self.assertIn("CameraCaptureDialog(", host)
+        self.assertIn("UriImportFlowContent(ImportSurface.Uri(", host)
+        self.assertIn("CameraCaptureRequest(", host)
+        self.assertIn("CameraCaptureDialog(", (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/UriImportFlow.kt").read_text())
         self.assertIn("DesktopQrCamera.capture(device, permitted)", host)
-        self.assertIn("uriImporter.pending === request", host)
+        self.assertIn("uriImporter.pending === importRequest", host)
         self.assertIn("cameraInput = cameraInput", host)
         camera = (ROOT / "desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/qr/DesktopQrCamera.kt").read_text()
         self.assertIn("TimeUnit.SECONDS.toNanos(10)", camera)

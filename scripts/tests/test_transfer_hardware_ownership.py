@@ -41,7 +41,9 @@ class TransferHardwareOwnershipTest(unittest.TestCase):
             owner = (COMMON / ('vault/' + family + '.kt')).read_text()
             fields = set(re.findall(r'val (\w+):', owner))
             for field in fields - {'phase', 'progress', 'onRemove'}:
-                if family == 'HardwareSurface' and field in {'onCopyCode', 'onDelete', 'onRename'}:
+                if family == 'HardwareSurface' and field == 'actions':
+                    self.assertIn('transportActions = surface.actions', owner)
+                elif family == 'HardwareSurface' and field in {'onCopyCode', 'onDelete', 'onRename'}:
                     method = {'onCopyCode': 'copy', 'onDelete': 'delete', 'onRename': 'rename'}[field]
                     self.assertIn(field + ' = if (surface.' + field + ' != null) surface::' + method + ' else null', owner)
                 else:

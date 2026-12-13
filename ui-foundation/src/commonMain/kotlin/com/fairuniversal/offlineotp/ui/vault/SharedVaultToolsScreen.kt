@@ -1,6 +1,9 @@
 package com.fairuniversal.offlineotp.ui.vault
 
 import androidx.compose.runtime.Composable
+import com.fairuniversal.offlineotp.ui.portable.PortablePageChrome
+import com.fairuniversal.offlineotp.ui.portable.SurfacePage
+import com.fairuniversal.offlineotp.ui.portable.VaultPageBody
 import com.fairuniversal.offlineotp.ui.portable.PortableRow
 import com.fairuniversal.offlineotp.ui.portable.PortableSurfaceState
 import com.fairuniversal.offlineotp.ui.portable.PortableToolGroup
@@ -73,5 +76,38 @@ fun PortableSurfaceState.asToolGroups(): List<PortableToolGroup> = sections.map 
                 interactive = row.kind != PortableRow.KIND_INFO
             )
         }
+    )
+}
+
+/** The heading a page draws. */
+fun vaultSecondaryTitle(body: VaultPageBody, words: VaultSettingsStrings): String =
+    if (body.page == SurfacePage.SETTINGS) words.title else words.backupsTitle
+
+/** The sentence under the heading. */
+fun vaultSecondaryDescription(body: VaultPageBody, words: VaultSettingsStrings): String =
+    if (body.page == SurfacePage.SETTINGS) words.description else words.backupsDescription
+
+/** The shared page itself, for a host that builds its own rows map instead of the tools vocabulary. */
+@Composable
+fun VaultSecondaryPageContent(
+    body: VaultPageBody,
+    groups: List<PortableToolGroup>,
+    onSelectTool: (String) -> Unit,
+    onBack: () -> Unit,
+    words: VaultSettingsStrings,
+    busy: Boolean = false,
+    locale: String? = null
+) {
+    SharedVaultToolsScreen(
+        title = vaultSecondaryTitle(body, words),
+        description = vaultSecondaryDescription(body, words),
+        groups = groups,
+        warning = "",
+        busy = busy,
+        onSelectTool = onSelectTool,
+        onBack = onBack,
+        navigation = SharedNavigationStrings(
+            back = PortablePageChrome.navigationBack(locale)
+        )
     )
 }

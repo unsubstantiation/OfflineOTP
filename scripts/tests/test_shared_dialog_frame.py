@@ -55,10 +55,16 @@ class SharedDialogFrameTest(unittest.TestCase):
             if "SharedDialogFrame(" in text:
                 continue
             called = set(re.findall(r"\b(\w*Dialog)\(", text))
-            if called - {path.stem} or (path.name == "SharedEntryEditorDialog.kt" and "EntryEditorSurfaceContent(" in text):
+            if called - {path.stem} or (path.name == "SharedEntryEditorDialog.kt" and "EntryEditorSurfaceContent(" in text) or (
+                path.name == "SharedVaultEntryDialog.kt" and "EntryActionSurfaceContent(" in text
+                and "ConfirmationSurfaceContent(" in text
+            ):
                 routers.append(path.name)
                 continue
             self.fail(f"{path.relative_to(ROOT)} draws its own dialog chrome")
+        entry_owner = (VAULT / "EntryActionSurface.kt").read_text()
+        self.assertIn("is EntryActionSurface.Pin -> SharedEntryPinDialog(", entry_owner)
+        self.assertIn("SharedDialogFrame(", (VAULT / "SharedEntryPinDialog.kt").read_text())
         self.assertGreater(len(checked), 30)
         self.assertEqual(["SharedEntryEditorDialog.kt", "SharedVaultEntryDialog.kt"], routers)
 

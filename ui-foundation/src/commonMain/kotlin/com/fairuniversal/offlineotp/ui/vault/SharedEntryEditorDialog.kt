@@ -9,8 +9,6 @@ import com.fairuniversal.offlineotp.ui.portable.PortableEntryDraft
 import com.fairuniversal.offlineotp.ui.portable.PortablePasswordEditDraft
 import com.fairuniversal.offlineotp.ui.portable.PortableEmailAccountDraft
 
-enum class EntryCreationMode { MANUAL, PASSWORD, EMAIL }
-
 /** Credential-free routing state. Epochs revoke callbacks from a form removed by a mode switch. */
 class EntryCreationNavigation(
     initial: EntryCreationMode,
@@ -20,8 +18,8 @@ class EntryCreationNavigation(
 ) {
     private fun available(mode: EntryCreationMode): Boolean = when (mode) {
         EntryCreationMode.MANUAL -> true
-        EntryCreationMode.PASSWORD -> !editing && passwordAvailable
-        EntryCreationMode.EMAIL -> !editing && emailAvailable
+        EntryCreationMode.PASSWORD -> EntryEditorActionPolicy.creationNavigation(editing) && passwordAvailable
+        EntryCreationMode.EMAIL -> EntryEditorActionPolicy.creationNavigation(editing) && emailAvailable
     }
     var mode by mutableStateOf(if (available(initial)) initial else EntryCreationMode.MANUAL)
         private set
@@ -29,7 +27,7 @@ class EntryCreationNavigation(
         private set
 
     fun switchTo(next: EntryCreationMode, expectedEpoch: Long): Boolean {
-        if (expectedEpoch != epoch || editing || !available(next) || next == mode) return false
+        if (expectedEpoch != epoch || !EntryEditorActionPolicy.creationNavigation(editing) || !available(next) || next == mode) return false
         mode = next
         epoch++
         return true
@@ -118,17 +116,17 @@ fun SharedEntryEditorDialog(
         submitNotice = submitNotice,
         thumbnailNames = thumbnailNames,
         artwork = artwork,
-        onSwitchToPassword = if (!editing && onPasswordSubmit != null) {
+        onSwitchToPassword = if (onPasswordSubmit != null) {
             { switchMode(EntryCreationMode.PASSWORD) }
         } else null,
-        onSwitchToEmail = if (!editing && onEmailSubmit != null) {
+        onSwitchToEmail = if (onEmailSubmit != null) {
             { switchMode(EntryCreationMode.EMAIL) }
         } else null,
-        onSwitchToUriImport = if (!editing) onSwitchToUriImport else null,
+        onSwitchToUriImport = onSwitchToUriImport,
         onShowQrCode = onShowQrCode,
         onShareKeystrokes = onShareKeystrokes,
-        onManageTags = if (editing) onManageTags else null,
-        onViewDetails = if (editing) onViewDetails else null,
+        onManageTags = onManageTags,
+        onViewDetails = onViewDetails,
         onDelete = onDelete,
         onSubmit = onSubmit,
         onDismiss = onDismiss,

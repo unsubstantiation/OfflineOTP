@@ -8,7 +8,7 @@ import com.fairuniversal.offlineotp.ui.portable.HardwareInteractionPolicy
  * effects and capability/wording values; secrets remain in the common leaf forms. Ordinary
  * classes deliberately avoid value-bearing generated diagnostic strings.
  */
-enum class HardwareRemovalPhase { CONFIRM, REMOVING, REMOVED, FAILED }
+typealias HardwareRemovalPhase = com.fairuniversal.offlineotp.ui.portable.PortableHardwareRemovalPhase
 enum class HardwareCopyPhase { SELECT, CONFIRM, WRITING, COPIED, FAILED, NO_KEY }
 enum class HardwareEnrollmentPhase { INPUT, WORKING, ENROLLED, FAILED }
 
@@ -28,8 +28,39 @@ sealed interface HardwareSurface {
         val cancelLabel: String? = null,
         val doneLabel: String? = null,
         val hideSecondaryWarning: Boolean = false,
-        val strings: HardwareEnrollmentStrings = HardwareEnrollmentStrings()
+        val strings: HardwareEnrollmentStrings = HardwareEnrollmentStrings(),
+        val transportActions: List<HardwareEnrollmentAction>? = null,
+        val onTransportSubmit: ((String, CharArray) -> Unit)? = null,
+        val cancelWhileBusy: Boolean = false,
+        val message: String? = null
     ) : HardwareSurface
+
+    /** Portable transports share the native enrollment form, not a second PIN/layout owner. */
+    class EnrollmentTransports(
+        val inputKey: Any,
+        val busy: Boolean,
+        val title: String,
+        val primaryWarning: String,
+        val secondaryWarning: String,
+        val pinLabel: String,
+        val busyLabel: String,
+        val cancelLabel: String,
+        val message: String?,
+        actions: List<HardwareEnrollmentAction>,
+        val onSubmit: (String, CharArray) -> Unit,
+        val onDismiss: () -> Unit
+    ) : HardwareSurface {
+        val actions: List<HardwareEnrollmentAction> = actions.toList()
+        private var active = true
+        fun submit(id: String, pin: CharArray) {
+            if (active && !busy && pin.size <= com.fairuniversal.offlineotp.ui.portable.PortableInputBounds.MAX_TEXT_CHARS &&
+                actions.count { it.id == id } == 1 && actions.any { it.id == id && it.enabled }) {
+                active = false
+                onSubmit(id, pin)
+            } else pin.fill('\u0000')
+        }
+        fun dismiss() { active = false; onDismiss() }
+    }
 
     class Unlock(
         val busy: Boolean,
@@ -63,8 +94,43 @@ sealed interface HardwareSurface {
         val confirmLabel: String? = null,
         val dismissLabel: String? = null,
         val onSubmitWithTouch: ((CharArray, Boolean) -> Unit)? = null,
-        val strings: HardwareCopyStrings = HardwareCopyStrings()
+        val strings: HardwareCopyStrings = HardwareCopyStrings(),
+        val busy: Boolean = false,
+        val selectionNotice: String? = null,
+        val consentLabel: String? = null,
+        val transportActions: List<HardwareCopyTransport>? = null,
+        val onTransportSubmit: ((String, CharArray, Boolean, Boolean) -> Unit)? = null
     ) : HardwareSurface
+
+    class SeedCopyTransports(
+        val inputKey: Any,
+        labels: List<String>,
+        val selected: Int,
+        val busy: Boolean,
+        val message: String?,
+        val selectionNotice: String,
+        val requireTouchLabel: String?,
+        val consentLabel: String?,
+        val initialRequireTouch: Boolean,
+        actions: List<HardwareCopyTransport>,
+        val onSelect: (Int) -> Unit,
+        val onSubmit: (String, CharArray, Boolean, Boolean) -> Unit,
+        val onDismiss: () -> Unit,
+        val strings: HardwareCopyStrings
+    ) : HardwareSurface {
+        val labels: List<String> = labels.toList()
+        val actions: List<HardwareCopyTransport> = actions.toList()
+        private var active = true
+        fun select(index: Int) { if (active && !busy && selected < 0 && index in labels.indices) onSelect(index) }
+        fun submit(id: String, pin: CharArray, touch: Boolean, consent: Boolean) {
+            if (active && selected in labels.indices && pin.size <= com.fairuniversal.offlineotp.ui.portable.PortableInputBounds.MAX_TEXT_CHARS &&
+                actions.count { it.id == id } == 1 && HardwareInteractionPolicy.canCopy(busy, true, consent,
+                    actions.any { it.id == id && it.enabled })) {
+                active = false; onSubmit(id, pin, touch, consent)
+            } else pin.fill('\u0000')
+        }
+        fun dismiss() { active = false; onDismiss() }
+    }
 
     class Oath(
         val inputKey: Any,
@@ -78,7 +144,8 @@ sealed interface HardwareSurface {
         val onCopyCode: ((Int) -> Unit)? = null,
         val onDelete: ((CharArray, Int) -> Unit)? = null,
         val onRename: ((CharArray, Int, String, String) -> Unit)? = null,
-        val strings: HardwareOathDialogStrings = HardwareOathDialogStrings()
+        val strings: HardwareOathDialogStrings = HardwareOathDialogStrings(),
+        val transportControls: HardwareOathTransportControls? = null
     ) : HardwareSurface {
         private var accepting = true
 
@@ -133,9 +200,13 @@ sealed interface HardwareSurface {
             HardwareRemovalPhase.REMOVED -> strings.removed
             HardwareRemovalPhase.FAILED -> strings.removalFailed
         }
+        private var accepting = true
         fun confirm() {
+            if (!accepting) return
+            accepting = false
             if (phase == HardwareRemovalPhase.CONFIRM) onRemove() else onDismiss()
         }
+        fun dismiss() { accepting = false; onDismiss() }
     }
 
     class CopyWorkflow(
@@ -192,7 +263,7 @@ fun HardwareSurfaceContent(surface: HardwareSurface) {
         is HardwareSurface.Removal -> ConfirmationSurfaceContent(ConfirmationSurface.Message(
             title = surface.strings.removalTitle, message = surface.message,
             confirmLabel = if (surface.phase == HardwareRemovalPhase.CONFIRM) surface.strings.removeAction else surface.strings.close,
-            dismissLabel = surface.strings.cancel, onConfirm = surface::confirm, onDismiss = surface.onDismiss
+            dismissLabel = surface.strings.cancel, onConfirm = surface::confirm, onDismiss = surface::dismiss
         ))
         is HardwareSurface.CopyWorkflow -> HardwareSurfaceContent(HardwareSurface.Copy(
             inputKey = surface.inputKey, labels = surface.labels, selected = surface.selected,
@@ -213,6 +284,15 @@ fun HardwareSurfaceContent(surface: HardwareSurface) {
             onCancel = surface.onCancel,
             strings = surface.strings
         )
+        is HardwareSurface.EnrollmentTransports -> HardwareSurfaceContent(HardwareSurface.Enrollment(
+            inputKey = surface.inputKey, busy = surface.busy, result = null,
+            onSubmit = { it.fill('\u0000') }, onDismiss = surface::dismiss,
+            title = surface.title, primaryWarning = surface.primaryWarning,
+            secondaryWarning = surface.secondaryWarning, pinLabel = surface.pinLabel,
+            busyLabel = surface.busyLabel, cancelLabel = surface.cancelLabel,
+            transportActions = surface.actions, onTransportSubmit = surface::submit,
+            cancelWhileBusy = true, message = surface.message
+        ))
         is HardwareSurface.Enrollment -> HardwareEnrollmentDialog(
             inputKey = surface.inputKey,
             busy = surface.busy,
@@ -228,7 +308,9 @@ fun HardwareSurfaceContent(surface: HardwareSurface) {
             cancelLabel = surface.cancelLabel,
             doneLabel = surface.doneLabel,
             hideSecondaryWarning = surface.hideSecondaryWarning,
-            strings = surface.strings
+            strings = surface.strings,
+            transportActions = surface.transportActions, onTransportSubmit = surface.onTransportSubmit,
+            cancelWhileBusy = surface.cancelWhileBusy, message = surface.message
         )
         is HardwareSurface.Unlock -> HardwareUnlockDialog(
             busy = surface.busy,
@@ -245,6 +327,15 @@ fun HardwareSurfaceContent(surface: HardwareSurface) {
             busyNotice = surface.busyNotice,
             strings = surface.strings
         )
+        is HardwareSurface.SeedCopyTransports -> HardwareSurfaceContent(HardwareSurface.Copy(
+            inputKey = surface.inputKey, labels = surface.labels, selected = surface.selected,
+            selecting = surface.selected < 0, confirming = surface.selected in surface.labels.indices,
+            busy = surface.busy, message = surface.message, selectionNotice = surface.selectionNotice,
+            requireTouchLabel = surface.requireTouchLabel, consentLabel = surface.consentLabel,
+            initialRequireTouch = surface.initialRequireTouch, transportActions = surface.actions,
+            onSelect = surface::select, onSubmit = { it.fill('\u0000') }, onDismiss = surface::dismiss,
+            onTransportSubmit = surface::submit, strings = surface.strings
+        ))
         is HardwareSurface.Copy -> HardwareCopyDialog(
             inputKey = surface.inputKey,
             labels = surface.labels,
@@ -261,7 +352,9 @@ fun HardwareSurfaceContent(surface: HardwareSurface) {
             confirmLabel = surface.confirmLabel,
             dismissLabel = surface.dismissLabel,
             onSubmitWithTouch = surface.onSubmitWithTouch,
-            strings = surface.strings
+            strings = surface.strings, busy = surface.busy, selectionNotice = surface.selectionNotice,
+            consentLabel = surface.consentLabel, transportActions = surface.transportActions,
+            onTransportSubmit = surface.onTransportSubmit
         )
         is HardwareSurface.Oath -> HardwareOathDialog(
             inputKey = surface.inputKey,
@@ -275,7 +368,7 @@ fun HardwareSurfaceContent(surface: HardwareSurface) {
             onCopyCode = if (surface.onCopyCode != null) surface::copy else null,
             onDelete = if (surface.onDelete != null) surface::delete else null,
             onRename = if (surface.onRename != null) surface::rename else null,
-            strings = surface.strings
+            strings = surface.strings, transportControls = surface.transportControls
         )
     }
 }

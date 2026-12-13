@@ -3,13 +3,13 @@ package com.fairuniversal.offlineotp.ui.vault
 /**
  * The keys the hardware OATH page renders and dispatches.
  *
- * The Android page builds a `PortableToolItem` key per command and parses that same key back when
+ * The shared overview projection builds a `PortableToolItem` key per command and parses that same key back when
  * the user taps it, so the format is a contract between two places in one file. It used to be
  * written twice — `"account:$listRevision:$index"` on the way out, `split(':')` and a `parts.size != 3`
  * test on the way in — and a mismatch between them is invisible: the row renders, the tap does
  * nothing, and nothing logs.
  *
- * The vocabulary lives here, next to the other frame-layer rules, so the round-trip is testable
+ * The vocabulary lives in the common UI contract, next to the overview projection, so the round-trip is testable
  * without a device. [parseAccountKey] also enforces the staleness rule the page relies on: a key
  * minted for an earlier list revision addresses a row that may no longer exist, so it is refused
  * rather than resolved against the new list.

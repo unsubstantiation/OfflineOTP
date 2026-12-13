@@ -83,8 +83,8 @@ class HostsMatchTheInventoryTest(unittest.TestCase):
 
     def test_android_settings_page_rows_are_exactly_the_android_inventory(self):
         settings = SETTINGS.read_text(encoding="utf-8")
-        overview = settings.split("private fun publishSettingsOverview", 1)[1].split(
-            "private fun dispatchSettingsOverviewAction", 1)[0]
+        self.assertIn("SettingsOverviewProjection.groups(state, locale)", settings)
+        overview = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/SettingsOverviewProjection.kt").read_text()
         emitted = set(re.findall(r'PortableToolItem\("(\w+)"', overview)) | {"autoLock"}
         self.assertEqual(set(self.keys_for("SETTINGS", "ANDROID")), emitted,
                          "the Android settings page and the inventory disagree")
@@ -128,14 +128,24 @@ class HostsMatchTheInventoryTest(unittest.TestCase):
 
     def test_android_backups_page_rows_are_exactly_the_android_inventory(self):
         backup = BACKUP.read_text(encoding="utf-8")
-        page = backup.split("private fun publishBackupOverview()", 1)[1].split(
-            "private fun dispatchBackupOverviewAction", 1)[0]
-        # Literal keys, plus the format row, whose key is built from the backup type.
-        emitted = {key for key in re.findall(r'PortableToolItem\(key = "([^"]+)"', page) if not key.endswith(":")}
-        if '"format:" + type.name' in page:
-            emitted |= {key for key in self.keys_for("BACKUPS", "ANDROID") if key.startswith("format:")}
-        self.assertEqual(set(self.keys_for("BACKUPS", "ANDROID")), emitted,
-                         "the Android backups page and the inventory disagree")
+        self.assertIn("BackupOverviewProjection.groups(", backup)
+        projection = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/BackupOverviewProjection.kt").read_text()
+        self.assertIn("val body = VaultPageBody.BACKUPS_ANDROID", projection)
+        self.assertIn("val items = body.rows().associate", projection)
+        self.assertIn("sharedPageGroups(body, items)", projection)
+        # BACKUPS_ANDROID reads TOOLS/ANDROID, not the iOS-only BACKUPS inventory.
+        # Compare the real rows and pin each label's enum resolution, rather than comparing
+        # two empty sets of Android BACKUPS literals in a host that emits none.
+        body = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultPageBody.kt").read_text()
+        self.assertIn("BACKUPS_ANDROID", body)
+        tool_enum = TOOLS.read_text().split("enum class VaultTool", 1)[1].split("enum class Group", 1)[0]
+        tool_keys = set(re.findall(r"\b([A-Z][A-Z_]+)\(", tool_enum))
+        android_backups = {key for key, page, section, hosts in self.rows
+                           if page == "TOOLS" and "ANDROID" in hosts_of(hosts)
+                           and section in {"BACKUP", "TRANSFER", "EMAIL_CLIENTS", "LINKS"}}
+        self.assertGreaterEqual(len(android_backups), 10)
+        self.assertLessEqual(android_backups, tool_keys)
+        self.assertIn("val tool = VaultTool.valueOf(key)", backup)
 
     def test_android_backups_dispatch_answers_every_inventory_row(self):
         backup = BACKUP.read_text(encoding="utf-8")

@@ -3,6 +3,11 @@
 The user reports all non-iOS builds/platform checks verified. The iOS build is
 confirmed failing; later workflow/source fixes have not been validated by a
 successful native run. Local source and stub checks are not native evidence.
+That report concerns the previously tested candidate, not all later uncommitted
+GUI-convergence edits. The current working tree has no candidate-specific native
+build/device evidence; its source/stub results must not be promoted to native
+verification. Do not dispatch a historical remote ref and count it as testing local
+changes that have not been published.
 
 ## Run the workflows
 

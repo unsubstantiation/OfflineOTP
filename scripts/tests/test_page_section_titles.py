@@ -94,12 +94,13 @@ class SectionTitlesTest(unittest.TestCase):
         )
 
     def test_both_pages_read_the_one_when(self):
-        for path in (SETTINGS_ACTIVITY, BACKUP_ACTIVITY):
+        for path, owner in ((SETTINGS_ACTIVITY, "SettingsOverviewProjection"),
+                            (BACKUP_ACTIVITY, "BackupOverviewProjection")):
             text = path.read_text(encoding="utf-8")
-            self.assertIn(
-                "PortablePageChrome.sectionTitle(section, locale)", text,
-                "%s keeps its own section headings" % path.name,
-            )
+            self.assertIn(owner + ".groups(", text)
+            projection = (ROOT / ("ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/" + owner + ".kt")).read_text()
+            self.assertIn("PortablePageChrome.sectionTitle(it, locale)", projection)
+            self.assertIn("sharedPageGroups(", projection)
             self.assertNotIn("settings_category_title_security", text)
 
     def test_the_backups_headings_are_the_shared_pages_words(self):

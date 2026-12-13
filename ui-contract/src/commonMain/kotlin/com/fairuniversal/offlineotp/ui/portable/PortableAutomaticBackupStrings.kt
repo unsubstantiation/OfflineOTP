@@ -42,5 +42,6 @@ data class PortableAutomaticBackupStrings(
     val enable: String = "Enable and remember encrypted",
     val forget: String = "Forget saved configuration",
     val done: String = "Done",
-    val close: String = "Close"
+    val close: String = "Close",
+    val invalidMessage: String = "Check the destination, matching nonempty passwords (exports only), portable-vault migration, interval and retention limits."
 )

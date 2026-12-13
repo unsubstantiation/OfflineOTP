@@ -4,6 +4,8 @@ Use a disposable vault and backups. Do not test destructive key-store reset agai
 The user reports non-iOS builds/platform checks verified. This checklist has no per-scenario
 result log; iOS remains build-blocked. Use it for candidate-specific evidence, not to negate that report.
 Record OS/build/flavor, device, steps and observed result for failures.
+Earlier reports do not certify subsequent local GUI-convergence edits. Record the
+exact candidate hash/artifact as well as each scenario's result.
 
 ## Build and presentation
 - [ ] Real Android Gradle build and instrumentation run; real macOS/Xcode KMP + Swift build.
@@ -143,3 +145,28 @@ See `shared-ui-native-validation.md` for detailed historical scenarios and workf
       warnings, busy admission, picker cancellation and vault relock retain their existing semantics.
       Choose replace/merge, recreate while the picker is open, then verify that exact mode resumes
       after authentication. No hidden Switch or Spinner supplies operation state anymore.
+
+
+## Common startup and portable layer convergence
+- [ ] Fresh setup versus existing-vault unlock enters the same common startup owner
+      on Android, desktop and iOS. Exercise translated labels, wrong password,
+      native hardware/biometric cancellation, password fallback and busy rejection.
+- [ ] Setup create and restore retain their validation, completion/back behavior,
+      secret clearing and late-callback rejection after background/replacement.
+- [ ] Android credential input remains inside its protected container. Independently
+      verify accessibility/autofill opt-outs, IME submission and no duplicate fields.
+- [ ] iOS Settings and Backups open as pages. Open About or a settings dialog over
+      each; dismiss returns to the original page, and page Back returns to the vault.
+      Replace a page/dialog while actions are pending: stale actions neither mutate
+      a replacement surface nor deliver old validation feedback there.
+- [ ] Empty overlays leave no intercepting frame. Long pages, keyboard, safe areas,
+      rotation and large text preserve the common page/dialog stacking and hit targets.
+- [ ] Packaged Windows launch retains the empty-FontFamily startup fix; all five
+      platform packages load the staged static Inter 400/500/600/700 resources
+      generated from InterVariable.ttf, with no silent runtime-font-policy change.
+
+- [ ] Desktop common workspace: Settings/Backups replace the vault body; Back returns
+      to the vault. Reopen the same page, switch pages and lock/replace the session
+      while an old Back callback is pending: it must not close a newer visit or
+      resurrect a disposed workspace. Check translated headings/navigation and
+      available tool rows remain identical to the page catalogue.

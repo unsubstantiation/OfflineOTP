@@ -1,0 +1,60 @@
+"""Expanded settings/backup pages project in common; host code is resource/effect adapters."""
+from pathlib import Path
+import unittest
+
+ROOT = Path(__file__).resolve().parents[2]
+COMMON = ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable'
+APP = ROOT / 'app/src/main/kotlin/com/fairuniversal/offlineotp/Activities'
+
+
+class SettingsBackupOverviewConvergenceTest(unittest.TestCase):
+    def test_settings_host_supplies_snapshot_and_exhaustive_words_not_rows_or_sections(self):
+        source = (APP / 'SettingsActivity.kt').read_text()
+        publish = source.split('private fun publishSettingsOverview()', 1)[1].split('private fun dispatchSettingsOverviewAction', 1)[0]
+        self.assertIn('SettingsOverviewProjection.groups(state, locale)', publish)
+        self.assertIn('if (!overviewSessionReady()) return', publish)
+        self.assertIn('busy = !canGoBack || overviewPickerPending', publish)
+        self.assertIn('getString(when (word)', publish)
+        for forbidden in ('PortableToolItem(', 'PortableToolGroup(', '.sections.map', 'else ->'):
+            self.assertNotIn(forbidden, publish)
+        common = (COMMON / 'SettingsOverviewProjection.kt').read_text()
+        self.assertIn('sharedPageGroups(VaultPageBody.SETTINGS_ANDROID, items)', common)
+        for rule in ('state.authenticationRequired', 'state.passwordEncryption && state.passwordAuthentication',
+                     'state.automaticThemeSupported', 'state.themeMode == "auto"', 'state.specialFeaturesEnabled'):
+            self.assertIn(rule, common)
+        dispatch = source.split('private fun dispatchSettingsOverviewAction', 1)[1].split('private fun showSharedCardDisplay', 1)[0]
+        self.assertIn('!overviewSessionReady() || !canGoBack || overviewPickerPending', dispatch)
+        self.assertIn('settingsConfirmationPrompt != null || biometricPrompt != null', dispatch)
+        self.assertIn('Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q', dispatch)
+
+    def test_backup_host_only_labels_common_rows_and_revalidates_native_dispatch(self):
+        source = (APP / 'BackupActivity.kt').read_text()
+        publish = source.split('private fun publishBackupOverview()', 1)[1].split('private fun dispatchBackupOverviewAction', 1)[0]
+        self.assertIn('BackupOverviewSnapshot(ready, backupEnabled, restoreEnabled, HANDED_OFF_TOOLS)', publish)
+        self.assertIn('BackupOverviewProjection.groups(', publish)
+        self.assertIn('getString(R.string.backup_button_backup)', publish)
+        self.assertIn('getString(R.string.backup_button_restore)', publish)
+        self.assertIn('val tool = VaultTool.valueOf(key)', publish)
+        for forbidden in ('PortableToolItem(', 'PortableToolGroup(', '.sections.map', 'val enabled ='):
+            self.assertNotIn(forbidden, publish)
+        dispatch = source.split('private fun dispatchBackupOverviewAction', 1)[1].split('private fun handOffToVaultScreen', 1)[0]
+        for guard in ('!canOperate() || !allowExit || pendingPickerRequestCode != null',
+                      'if (backupEnabled)', 'if (restoreEnabled)', 'in HANDED_OFF_TOOLS'):
+            self.assertIn(guard, dispatch)
+        common = (COMMON / 'BackupOverviewProjection.kt').read_text()
+        self.assertIn('val handedOffActions: Set<String> = handedOffActions.toSet()', common)
+        self.assertIn('enabled = state.ready && supported', common)
+        self.assertIn('sharedPageGroups(body, items)', common)
+
+    def test_both_common_owners_are_platform_free_and_have_executable_matrices(self):
+        for owner in ('SettingsOverviewProjection', 'BackupOverviewProjection'):
+            source = (COMMON / (owner + '.kt')).read_text()
+            for forbidden in ('import android.', 'import java.', 'androidx.compose', 'System.currentTimeMillis', 'R.string.'):
+                self.assertNotIn(forbidden, source)
+        tests = (ROOT / 'ui-contract/src/commonTest/kotlin/com/fairuniversal/offlineotp/ui/portable/OverviewProjectionTest.kt').read_text()
+        for test in ('expandedSettingsUsesCatalogueOrderSectionsAndExhaustiveLocalizedWords',
+                     'expandedSettingsAdmissionMatrixKeepsCapabilitiesIndependent',
+                     'expandedBackupUsesRealToolsCatalogueAndAllFourSections',
+                     'expandedBackupReadinessAndEncryptedCapabilitiesCannotBeBypassedByHandoff',
+                     'expandedBackupCapabilitiesAreSnapshottedAndUnknownKeysNeverCreateRows'):
+            self.assertIn('fun ' + test, tests)

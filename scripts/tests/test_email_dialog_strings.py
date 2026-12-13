@@ -247,7 +247,8 @@ class TheIphoneStillShowsDefaultsTest(unittest.TestCase):
         ios = (FOUNDATION / "SharedPortableSurface.kt").read_text()
         owner = (FOUNDATION / "EmailEditorSurface.kt").read_text()
         self.assertEqual(3, owner.count("val strings: EmailDialogStrings = EmailDialogStrings()"))
-        self.assertEqual(3, owner.count("strings = surface.strings"))
+        self.assertEqual(4, owner.count("strings = surface.strings"))
+        self.assertIn("val strings: SharedEmailDetailsStrings = SharedEmailDetailsStrings()", owner)
         for key, next_key, kind in (("emailEdit", "emailPasswordEdit", "Account"),
                                     ("emailPasswordEdit", "emailSettingsEdit", "Credentials"),
                                     ("emailSettingsEdit", "emailEditor", "Connections")):

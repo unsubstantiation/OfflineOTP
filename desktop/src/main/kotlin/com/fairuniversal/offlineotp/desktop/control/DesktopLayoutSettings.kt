@@ -3,6 +3,8 @@ package com.fairuniversal.offlineotp.desktop.control
 import com.fairuniversal.offlineotp.Utilities.Constants
 import com.fairuniversal.offlineotp.ui.portable.PortableCardDisplaySelection
 import com.fairuniversal.offlineotp.ui.portable.PortableTapMode
+import com.fairuniversal.offlineotp.ui.portable.PortableCardLayout
+import com.fairuniversal.offlineotp.ui.portable.PortableLabelDisplay
 
 /** Save before applying to the presenter; stale/expired requests cannot change the current view. */
 class DesktopLayoutSettings(
@@ -59,6 +61,16 @@ class DesktopLayoutSettings(
         val focusSearchOnStart: Boolean = false,
         val minimizeOnCopy: Boolean = false
     ) {
+        /** Engine enum conversion only; common SettingsSurface owns form/callback assembly. */
+        val displaySelection: PortableCardDisplaySelection get() = PortableCardDisplaySelection(
+            layout = PortableCardLayout.valueOf(current.name), hideIssuer = hideIssuer,
+            showPreviousToken = showPreviousToken, tokenGroupSize = tokenGroupSize,
+            showIndividualCountdowns = showIndividualTimeouts,
+            labelDisplay = PortableLabelDisplay.valueOf(labelDisplay.name), showThumbnails = showThumbnails,
+            labelSizeSp = labelSizeSp, highlightExpiringTokens = highlightToken,
+            tapSingle = tapSingle, tapDouble = tapDouble, hideGlobalTimeout = hideGlobalTimeout,
+            tapToRevealTimeoutSeconds = tapToRevealTimeoutSeconds, thumbnailSizeDp = thumbnailSizeDp,
+            focusSearchOnStart = focusSearchOnStart, minimizeOnCopy = minimizeOnCopy)
         var failed = false
             internal set
     }

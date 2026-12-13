@@ -88,6 +88,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
     private var automaticMinutes = Int(BackupAutomationPolicy().defaultMinutes)
     private var automaticKeep = Int(BackupAutomationPolicy().defaultRetention)
     private var hardwareBusy = false
+    private var hardwareRemovalPhase = PortableHardwareRemovalPhase.confirm
     private var hardwareAccounts: [HardwareOathReader.Account] = []
     private var hardwareCode: String?
     private var hardwareCodeExpiry: Date?
@@ -420,12 +421,11 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         switch action {
         case "lock": closeSurface(); store.lock()
         case "add":
-            if store.category == .emails {
-                openEmailEditor(index: nil)
-            } else if store.category == .passwords {
-                openPasswordCreator()
-            } else {
-                openEditor(index: nil, kind: categoryKind())
+            let defaults = EntryEditorRouting.shared.creation(category: store.category.rawValue)
+            switch defaults.mode {
+            case .email: openEmailEditor(index: nil)
+            case .password: openPasswordCreator()
+            default: openEditor(index: nil, kind: EntryKind(rawValue: defaults.kind) ?? .totp)
             }
         case "sort": openSurface("sort")
         case "tagRule": toggleTagRule()
@@ -516,15 +516,6 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
 
     func showQrUnavailable() {
         message("The camera is not available here. Import a QR image or paste a link instead.")
-    }
-
-    private func categoryKind() -> EntryKind {
-        switch store.category {
-        case .otp: return .totp
-        case .notes: return .note
-        case .sshKeys: return .sshKey
-        default: return .totp
-        }
     }
 
     private func noteActivity() { store.noteUserActivity() }
@@ -1129,6 +1120,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         summary.supportedNfc = HardwareNativeOperation.supportsNFC
         summary.supportedUsb = HardwareNativeOperation.supportsUSBC
         summary.busy = hardwareBusy
+        summary.removalPhase = hardwareRemovalPhase
         summary.fidoPin = draft["hardwareFidoPIN"] ?? ""
         summary.transportStatus = hardwareTransportStatus
         summary.message = hardwareMessage
@@ -2220,6 +2212,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             }
             return nil
         case "hardwareEnroll", "hardwareRemove":
+            hardwareRemovalPhase = .confirm
             hardwareWriter.cancel(); hardwareCopyIndex = nil; hardwareCopyFields = nil; hardwareFido.cancel(); hardwareReader.cancel(); hardwareBusy = false; hardwareMessage = ""
             openSurface(command)
             return nil
@@ -2244,9 +2237,18 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             } catch { return "The vault key is unavailable. Unlock with its password and try again." }
             return nil
         case "hardwareRemoveConfirm":
-            guard surfaceKey == "hardwareRemove", surfaceEpoch == store.generation else { return "Reopen this operation." }
-            do { try store.removeHardwareUnlockEnvelope(); hardwareMessage = VaultSentences.shared.hardwareStrings().removeDone }
-            catch { return VaultSentences.shared.hardwareStrings().removeRecordFailed }
+            guard surfaceKey == "hardwareRemove", !hardwareBusy, surfaceEpoch == store.generation,
+                  hardwareRemovalPhase == .confirm else { return "Reopen this operation." }
+            hardwareRemovalPhase = .removing
+            do {
+                try store.removeHardwareUnlockEnvelope()
+                hardwareRemovalPhase = .removed
+                hardwareMessage = VaultSentences.shared.hardwareStrings().removeDone
+            } catch {
+                hardwareRemovalPhase = .failed
+                hardwareMessage = VaultSentences.shared.hardwareStrings().removeRecordFailed
+                return hardwareMessage
+            }
             return nil
         case "hardwareOath":
             hardwareWriter.cancel(); hardwareCopyIndex = nil; hardwareCopyFields = nil; hardwareFido.cancel(); hardwareReader.cancel(); hardwareBusy = false; hardwareAccounts = []; hardwareCode = nil; hardwareCodeExpiry = nil; hardwareMessage = ""

@@ -6,6 +6,12 @@ class PortableAutomaticBackupState(val enabled: Boolean, val workerBusy: Boolean
     override fun toString() = "PortableAutomaticBackupState(redacted)"
 }
 
+/** Explicit typed service metadata; never infer scheduling or encryption mode from translated rows. */
+class PortableAutomaticBackupPresentation(val state: PortableAutomaticBackupState,
+                                         val words: PortableAutomaticBackupStrings) {
+    override fun toString(): String = "PortableAutomaticBackupPresentation(redacted)"
+}
+
 class PortableAutomaticBackupSurfaces {
     /**
      * Every word this screen shows. A host assigns its own [PortableAutomaticBackupStrings] to translate
@@ -42,6 +48,7 @@ class PortableAutomaticBackupSurfaces {
             if (state.remembered) rows += PortableRow("automaticDisable", text.forget)
         }
         return PortableSurfaceState("automaticBackup", text.title, listOf(PortableSection("", rows)),
-            confirmLabel = text.done, dismissLabel = text.close, showConfirm = false)
+            confirmLabel = text.done, dismissLabel = text.close, showConfirm = false,
+            automaticBackup = PortableAutomaticBackupPresentation(state, text))
     }
 }

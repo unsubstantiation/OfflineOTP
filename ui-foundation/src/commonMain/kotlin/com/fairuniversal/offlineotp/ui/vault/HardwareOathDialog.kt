@@ -24,32 +24,42 @@ fun HardwareOathDialog(
     onCopyCode: ((Int) -> Unit)? = null,
     onDelete: ((CharArray, Int) -> Unit)? = null,
     onRename: ((CharArray, Int, String, String) -> Unit)? = null,
-    strings: HardwareOathDialogStrings = HardwareOathDialogStrings()
+    strings: HardwareOathDialogStrings = HardwareOathDialogStrings(),
+    transportControls: HardwareOathTransportControls? = null
 ) {
     var renaming by remember(inputKey, labels) { mutableStateOf<Int?>(null) }
     var deleting by remember(inputKey, labels) { mutableStateOf<Int?>(null) }
     var pin by remember(inputKey) { mutableStateOf("") }
-    fun submit(index: Int?) { val value = pin.toCharArray(); pin = ""; onSubmit(value, index) }
+    var counterConsent by remember(inputKey) { mutableStateOf(false) }
+    fun submit(index: Int?) {
+        if (busy || (index != null && index !in labels.indices)) return
+        if (transportControls != null && index != null && !transportControls.canCalculate(index, counterConsent)) return
+        val value = pin.toCharArray(); val consent = counterConsent
+        pin = ""; counterConsent = false
+        if (transportControls != null && index != null) transportControls.calculate(index, value, consent)
+        else if (transportControls == null) onSubmit(value, index)
+        else value.fill('\u0000')
+    }
     val selected = deleting
     if (selected != null && onDelete != null) {
-        HardwareOathDeleteDialog(inputKey = inputKey to selected, label = labels.getOrNull(selected).orEmpty(),
+        HardwareAccountConfirmationSurfaceContent(HardwareAccountConfirmationSurface.Delete(inputKey = inputKey to selected, label = labels.getOrNull(selected).orEmpty(),
             busy = busy, strings = strings,
             onConfirm = { password -> deleting = null; onDelete(password, selected) },
-            onDismiss = { deleting = null; pin = "" })
+            onDismiss = { deleting = null; pin = "" }))
         return
     }
     val renameIndex = renaming
     if (renameIndex != null && onRename != null) {
-        HardwareOathRenameDialog(inputKey = inputKey to renameIndex, label = labels.getOrNull(renameIndex).orEmpty(), busy = busy,
+        HardwareAccountConfirmationSurfaceContent(HardwareAccountConfirmationSurface.Rename(inputKey = inputKey to renameIndex, label = labels.getOrNull(renameIndex).orEmpty(), busy = busy,
             strings = strings,
             onConfirm = { password, issuer, name -> renaming = null; onRename(password, renameIndex, issuer, name) },
-            onDismiss = { renaming = null; pin = "" })
+            onDismiss = { renaming = null; pin = "" }))
         return
     }
     SharedDialogFrame(
         title = strings.title,
-        onDismiss = { pin = ""; onDismiss() },
-        confirmLabel = strings.readRefresh,
+        onDismiss = { pin = ""; counterConsent = false; onDismiss() },
+        confirmLabel = if (transportControls == null) strings.readRefresh else null,
         onConfirm = { submit(null) },
         confirmEnabled = !busy,
         dismissLabel = strings.close,
@@ -58,18 +68,49 @@ fun HardwareOathDialog(
             Text(text = strings.introNote)
             OutlinedTextField(value = pin, onValueChange = { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) pin = it }, enabled = !busy,
                 singleLine = true, label = { Text(text = strings.passwordField) }, visualTransformation = PasswordVisualTransformation())
-            if (busy) Text(text = strings.waiting)
+            if (busy && strings.waiting.isNotEmpty()) Text(text = strings.waiting)
+            if (transportControls != null) {
+                SharedToggleRow(label = transportControls.counterConsentLabel, checked = counterConsent,
+                    enabled = !busy, onCheckedChange = { if (!busy) counterConsent = it })
+                transportControls.reads.forEach { action ->
+                    ForestTextAction(text = action.label, enabled = !busy && action.enabled, onClick = {
+                        if (!busy && action.enabled) {
+                            val value = pin.toCharArray(); val consent = counterConsent
+                            pin = ""; counterConsent = false
+                            transportControls.read(action.id, value, consent)
+                        }
+                    })
+                }
+            }
             labels.forEachIndexed { index, label ->
                 val currentCode = codes.getOrNull(index)
                 Text(text = label)
-                Text(text = currentCode ?: strings.hiddenOrExpired)
+                if (transportControls == null) Text(text = currentCode ?: strings.hiddenOrExpired)
                 if (currentCode != null && onCopyCode != null) {
                     ForestTextAction(text = strings.copyCode, enabled = !busy, onClick = { onCopyCode(index) })
                 }
-                ForestTextAction(text = if (counters.getOrNull(index) == true) strings.advanceHotp else strings.calculate,
-                    enabled = !busy, onClick = { submit(index) })
-                if (onRename != null) ForestTextAction(strings.renameAccount, enabled = !busy, onClick = { renaming = index; pin = "" })
-                if (onDelete != null) ForestTextAction(strings.deleteAccount, enabled = !busy, onClick = { deleting = index; pin = "" })
+                val account = transportControls?.accounts?.getOrNull(index)
+                ForestTextAction(text = account?.calculateLabel ?: if (counters.getOrNull(index) == true) strings.advanceHotp else strings.calculate,
+                    enabled = !busy && (transportControls?.canCalculate(index, counterConsent) ?: true), onClick = { submit(index) })
+                if (account != null) {
+                    if (account.calculateDetail.isNotEmpty()) Text(account.calculateDetail)
+                    ForestTextAction(account.renameLabel, enabled = !busy && account.canRename, onClick = {
+                        if (!busy && account.canRename) { pin = ""; counterConsent = false; transportControls?.selectRename(index) }
+                    })
+                    if (account.renameDetail.isNotEmpty()) Text(account.renameDetail)
+                    ForestTextAction(account.deleteLabel, enabled = !busy && account.canDelete, onClick = {
+                        if (!busy && account.canDelete) { pin = ""; counterConsent = false; transportControls?.selectDelete(index) }
+                    })
+                } else {
+                    if (onRename != null) ForestTextAction(strings.renameAccount, enabled = !busy, onClick = { if (!busy) { renaming = index; pin = "" } })
+                    if (onDelete != null) ForestTextAction(strings.deleteAccount, enabled = !busy, onClick = { if (!busy) { deleting = index; pin = "" } })
+                }
+            }
+            if (transportControls != null && !transportControls.code.isNullOrEmpty()) {
+                if (transportControls.codeLabel.isNotEmpty()) Text(transportControls.codeLabel)
+                Text(transportControls.code)
+                ForestTextAction(transportControls.copyLabel, enabled = !busy && transportControls.copyEnabled,
+                    onClick = { transportControls.copy() })
             }
         }
     )
@@ -79,7 +120,7 @@ fun HardwareOathDialog(
 @Composable
 fun HardwareOathDeleteDialog(inputKey: Any, label: String, busy: Boolean = false,
                              strings: HardwareOathDialogStrings = HardwareOathDialogStrings(),
-                             onConfirm: (CharArray) -> Unit, onDismiss: () -> Unit) {
+                             onConfirm: (CharArray) -> Unit, onDismiss: () -> Unit, errorText: String? = null) {
     var accepting by remember(inputKey) { mutableStateOf(true) }
     var confirmation by remember(inputKey) { mutableStateOf("") }
     var pin by remember(inputKey) { mutableStateOf("") }
@@ -98,6 +139,7 @@ fun HardwareOathDeleteDialog(inputKey: Any, label: String, busy: Boolean = false
         },
         confirmEnabled = HardwareInteractionPolicy.canDelete(busy, confirmation),
         dismissLabel = strings.cancel,
+        message = errorText,
         content = {
             Text(strings.deleteNote(label))
             OutlinedTextField(value = pin, onValueChange = { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) pin = it },
@@ -113,7 +155,7 @@ fun HardwareOathDeleteDialog(inputKey: Any, label: String, busy: Boolean = false
 @Composable
 fun HardwareOathRenameDialog(inputKey: Any, label: String, busy: Boolean = false,
                              strings: HardwareOathDialogStrings = HardwareOathDialogStrings(),
-                             onConfirm: (CharArray, String, String) -> Unit, onDismiss: () -> Unit) {
+                             onConfirm: (CharArray, String, String) -> Unit, onDismiss: () -> Unit, errorText: String? = null) {
     var accepting by remember(inputKey) { mutableStateOf(true) }
     var issuer by remember(inputKey) { mutableStateOf("") }
     var name by remember(inputKey) { mutableStateOf("") }
@@ -134,6 +176,7 @@ fun HardwareOathRenameDialog(inputKey: Any, label: String, busy: Boolean = false
         },
         confirmEnabled = HardwareInteractionPolicy.canRename(busy, true, name, confirmation),
         dismissLabel = strings.cancel,
+        message = errorText,
         content = {
             Text(strings.renameNote(label))
             OutlinedTextField(value = issuer, onValueChange = { if (it.length <= 64) issuer = it }, enabled = !busy,

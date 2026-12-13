@@ -21,15 +21,14 @@ fun EmailEditDialog(
     onDelete: (() -> Unit)? = null,
     strings: EmailDialogStrings = EmailDialogStrings()
 ) {
-    EmailEditorSurfaceContent(EmailEditorSurface.Account(
+    EmailEditorSurfaceContent(emailEditPresentation(
         inputKey = inputKey,
-        initial = initial.toPortable(),
-        thumbnailNames = ThumbnailCatalog.NAMES,
-        artwork = artwork,
-        pickerStrings = pickerStrings,
+        initial = initial,
         error = error,
-        onSubmit = { draft -> onSubmit(draft.toModel()) },
+        onSubmit = onSubmit,
         onDismiss = onDismiss,
+        pickerStrings = pickerStrings,
+        artwork = artwork,
         onManageTags = onManageTags,
         onViewDetails = onViewDetails,
         onDelete = onDelete,
@@ -68,3 +67,33 @@ internal fun PortableEmailEditDraft.toModel(): EmailEditInput = EmailEditInput(
     account = account.map { it.toModel() },
     identities = identities.map { list -> list.map { it.toModel() } }
 )
+
+/** Pure JVM value/effect projection; common code selects whether this request is needed. */
+fun emailEditPresentation(
+    inputKey: Any,
+    initial: EmailEditInput,
+    error: String?,
+    onSubmit: (EmailEditInput) -> Unit,
+    onDismiss: () -> Unit,
+    pickerStrings: SharedThumbnailPickerStrings = SharedThumbnailPickerStrings(),
+    artwork: VaultArtwork? = null,
+    onManageTags: (() -> Unit)? = null,
+    onViewDetails: (() -> Unit)? = null,
+    onDelete: (() -> Unit)? = null,
+    strings: EmailDialogStrings = EmailDialogStrings()
+): EmailEditorSurface.Account {
+    return EmailEditorSurface.Account(
+        inputKey = inputKey,
+        initial = initial.toPortable(),
+        thumbnailNames = ThumbnailCatalog.NAMES,
+        artwork = artwork,
+        pickerStrings = pickerStrings,
+        error = error,
+        onSubmit = { draft -> onSubmit(draft.toModel()) },
+        onDismiss = onDismiss,
+        onManageTags = onManageTags,
+        onViewDetails = onViewDetails,
+        onDelete = onDelete,
+        strings = strings
+    )
+}

@@ -137,17 +137,25 @@ class VaultPageBodyTest(unittest.TestCase):
 
     def test_android_settings_reads_its_sections_from_the_body(self):
         text = SETTINGS_ACTIVITY.read_text(encoding="utf-8")
-        self.assertIn("val body = VaultPageBody.SETTINGS_ANDROID", text)
-        self.assertIn("body.sections.mapNotNull { section ->", text)
-        self.assertIn("body.rows().filter { it.section == section }", text)
+        self.assertIn("SettingsOverviewProjection.groups(state, locale)", text)
+        projection = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/SettingsOverviewProjection.kt").read_text()
+        self.assertIn("sharedPageGroups(VaultPageBody.SETTINGS_ANDROID, items)", projection)
+        grouping = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultPageGrouping.kt").read_text()
+        self.assertIn("body.sections.mapNotNull { section ->", grouping)
+        self.assertIn("body.rows().filter { it.section == section }", grouping)
         self.assertNotIn("VaultSurfaceCatalogue.SECURITY to getString", text)
         self.assertNotIn("mapOf(\n            VaultSurfaceCatalogue.SECURITY", text)
 
     def test_android_backups_reads_its_rows_from_the_body(self):
         text = BACKUP_ACTIVITY.read_text(encoding="utf-8")
-        self.assertIn("val body = VaultPageBody.BACKUPS_ANDROID", text)
-        self.assertIn("body.rows().filter { it.section == section }", text)
-        self.assertIn("body.sections.map { section ->", text)
+        self.assertIn("BackupOverviewProjection.groups(", text)
+        projection = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/BackupOverviewProjection.kt").read_text()
+        self.assertIn("val body = VaultPageBody.BACKUPS_ANDROID", projection)
+        self.assertIn("val items = body.rows().associate", projection)
+        self.assertIn("sharedPageGroups(body, items)", projection)
+        grouping = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultPageGrouping.kt").read_text()
+        self.assertIn("body.rows().filter { it.section == section }", grouping)
+        self.assertIn("body.sections.mapNotNull { section ->", grouping)
         # The page draws sections, not one hand-picked section of them: the `section == BACKUP`
         # filter this had drawn two rows and left the transfers on the tools bar.
         self.assertNotIn("it.section == VaultSurfaceCatalogue.BACKUP", text)
@@ -203,11 +211,12 @@ class VaultPageBodyTest(unittest.TestCase):
 
     def test_the_shared_page_delegates_to_the_body(self):
         text = SHARED_PAGE.read_text(encoding="utf-8")
-        self.assertIn("SETTINGS(VaultPageBody.SETTINGS_DESKTOP)", text)
-        self.assertIn("BACKUPS(VaultPageBody.BACKUPS_DESKTOP)", text)
+        navigation = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultWorkspace.kt").read_text()
+        self.assertIn("SETTINGS(VaultPageBody.SETTINGS_DESKTOP)", navigation)
+        self.assertIn("BACKUPS(VaultPageBody.BACKUPS_DESKTOP)", navigation)
         grouping = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultPageGrouping.kt").read_text(encoding="utf-8")
         self.assertIn("body.rows().filter { it.section == section }", grouping)
-        self.assertIn("val sections: List<String> get() = body.sections", text)
+        self.assertIn("val sections: List<String> get() = body.sections", navigation)
         self.assertIn("sharedPageGroups(body, items)", text)
         self.assertNotIn("VaultSurfaceCatalogue.rows(SurfacePage", text)
 
