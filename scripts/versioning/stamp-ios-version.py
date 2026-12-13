@@ -16,7 +16,7 @@ def versions(epoch=None):
     if not 1 <= day <= 9999:
         raise ValueError("Build timestamp is outside the supported native package version range")
     return {
-        "OfflineOTPBuildVersion": local.strftime("V%Y-%m-%d-%H-%M"),
+        "OfflineOTPBuildVersion": local.strftime("%y-%m-%d-%H"),
         "CFBundleShortVersionString": f"{local.year}.{local.month}.{local.day}",
         "CFBundleVersion": f"{day}.{local.hour}.{local.minute}",
     }

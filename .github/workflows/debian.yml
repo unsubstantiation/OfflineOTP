@@ -39,6 +39,10 @@ jobs:
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      - name: Freeze build version
+        shell: bash
+        run: python3 scripts/versioning/prepare-build-version.py
+
       - name: Verify build inputs
         run: python3 scripts/check_build_inputs.py
 
@@ -68,17 +72,20 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p artifacts
-          tar -C desktop-compose/build/release -czf artifacts/OfflineOTP-debian12-x64.tar.gz OfflineOTP
-          (cd artifacts && sha256sum OfflineOTP-debian12-x64.tar.gz > SHA256SUMS.txt)
+          (cd desktop-compose/build/release && zip -r -y "$GITHUB_WORKSPACE/artifacts/offlineotp-debian12-x64-${BUILD_VERSION}.zip" OfflineOTP)
+          (cd artifacts && sha256sum offlineotp-debian12-x64-${BUILD_VERSION}.zip > SHA256SUMS.txt)
+          mkdir -p build/unpacked
+          unzip -q "artifacts/offlineotp-debian12-x64-${BUILD_VERSION}.zip" -d build/unpacked
+          test -x build/unpacked/OfflineOTP/bin/OfflineOTP
 
       # archive: false publishes a single raw file, not an outer archive, and SHA256SUMS.txt beside the
-      # tar.gz proves its integrity, so each file is uploaded on its own; a multi-path upload would be rejected.
+      # zip proves its integrity, so each file is uploaded on its own; a multi-path upload would be rejected.
       - name: Upload the Debian app image
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: OfflineOTP-debian12-x64
+          name: offlineotp-debian12-x64-${{ env.BUILD_VERSION }}
           archive: false
-          path: artifacts/OfflineOTP-debian12-x64.tar.gz
+          path: artifacts/offlineotp-debian12-x64-${{ env.BUILD_VERSION }}.zip
           if-no-files-found: error
           retention-days: 14
       - name: Upload the checksums

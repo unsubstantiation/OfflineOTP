@@ -31,6 +31,10 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      - name: Freeze build version
+        shell: bash
+        run: python3 scripts/versioning/prepare-build-version.py
+
       - name: Verify build inputs
         run: python3 scripts/check_build_inputs.py
 

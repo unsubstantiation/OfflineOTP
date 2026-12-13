@@ -30,7 +30,7 @@ class BuildVersionTest(unittest.TestCase):
         script = (ROOT / "gradle/build-version.gradle").read_text()
         self.assertIn("environmentVariable('SOURCE_DATE_EPOCH')", script)
         self.assertIn("java.time.Instant.now()", script)
-        self.assertIn('ofPattern("\'V\'uuuu-MM-dd-HH-mm")', script)
+        self.assertIn('ofPattern("uu-MM-dd-HH")', script)
         self.assertIn("withZone(java.time.ZoneOffset.ofHours(-9))", script)
         self.assertIn("2020-01-01T00:00:00Z", script)
         self.assertIn("minuteCode <= 39 || minuteCode > 2100000000L", script)
@@ -79,9 +79,9 @@ class BuildVersionTest(unittest.TestCase):
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
         examples = [
-            ("2026-11-16T20:38:00+00:00", "V2026-11-16-11-38"),
-            ("2026-07-01T08:30:00+00:00", "V2026-06-30-23-30"),
-            ("2027-01-01T08:59:00+00:00", "V2026-12-31-23-59"),
+            ("2026-11-16T20:38:00+00:00", "26-11-16-11"),
+            ("2026-07-01T08:30:00+00:00", "26-06-30-23"),
+            ("2027-01-01T08:59:00+00:00", "26-12-31-23"),
         ]
         for iso, expected in examples:
             epoch = str(int(dt.datetime.fromisoformat(iso).timestamp()))
@@ -112,7 +112,7 @@ class BuildVersionTest(unittest.TestCase):
             subprocess.run([sys.executable, str(ROOT / "scripts/versioning/stamp-ios-version.py"), "--generate"],
                            env=env, check=True, capture_output=True)
             info = plistlib.loads(destination.read_bytes())
-            self.assertEqual("V2026-11-16-11-38", info["OfflineOTPBuildVersion"])
+            self.assertEqual("26-11-16-11", info["OfflineOTPBuildVersion"])
             self.assertEqual("$(PRODUCT_BUNDLE_IDENTIFIER)", info["CFBundleIdentifier"])
             self.assertEqual("$(EXECUTABLE_NAME)", info["CFBundleExecutable"])
             self.assertIn("NSFaceIDUsageDescription", info)

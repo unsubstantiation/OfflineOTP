@@ -5,7 +5,7 @@
 reads the archive that CI uploads — not the directory it was made from — and reports its contents
 as a single run annotation, so the answer is on the run page instead of behind a download:
 
-    python3 scripts/ios/report-ipa-contents.py --ipa artifacts/OfflineOTP-ios-unsigned.ipa \
+    python3 scripts/ios/report-ipa-contents.py --ipa artifacts/offlineotp-ios-unsigned-YY-MM-DD-HH.ipa \
         --link-map-dir ios/build/DerivedData --annotate
 
 It refuses missing app icons, malformed bundles, wrong platforms and non-device architectures.
