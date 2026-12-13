@@ -1,7 +1,7 @@
 package com.fairuniversal.offlineotp.Utilities
 
 
-/** Bounded PWD1 credential payload retaining source CSV columns and opaque LinSCP metadata. */
+/** Bounded PWD1 credential payload retaining source CSV columns and opaque SSHBoss metadata. */
 object PasswordMaterial {
     const val MAX_BYTES = BrowserPasswordCsv.MAX_FILE_BYTES
 

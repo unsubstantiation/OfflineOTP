@@ -157,8 +157,8 @@ object VaultSurfaceCatalogue {
         row("fairEmailImport", SurfacePage.BACKUPS, EMAIL_CLIENTS, setOf(SurfaceHost.IOS)),
         row("thunderbirdExport", SurfacePage.BACKUPS, EMAIL_CLIENTS, setOf(SurfaceHost.IOS)),
         row("thunderbirdImport", SurfacePage.BACKUPS, EMAIL_CLIENTS, setOf(SurfaceHost.IOS)),
-        row("linScpExport", SurfacePage.BACKUPS, LINKS, setOf(SurfaceHost.IOS)),
-        row("linScpImport", SurfacePage.BACKUPS, LINKS, setOf(SurfaceHost.IOS)),
+        row("sshBossExport", SurfacePage.BACKUPS, LINKS, setOf(SurfaceHost.IOS)),
+        row("sshBossImport", SurfacePage.BACKUPS, LINKS, setOf(SurfaceHost.IOS)),
 
         // ---- the Android/desktop tools list (VaultTool), in the order the shared settings and
         // backups pages show the same features. One vocabulary per presentation, but one *order*
@@ -178,8 +178,8 @@ object VaultSurfaceCatalogue {
         row("IMPORT_EMAIL", SurfacePage.TOOLS, EMAIL_CLIENTS, JVM),
         row("EXPORT_THUNDERBIRD", SurfacePage.TOOLS, EMAIL_CLIENTS, JVM),
         row("IMPORT_THUNDERBIRD", SurfacePage.TOOLS, EMAIL_CLIENTS, JVM),
-        row("EXPORT_LINSCP", SurfacePage.TOOLS, LINKS, JVM),
-        row("IMPORT_LINSCP", SurfacePage.TOOLS, LINKS, JVM),
+        row("EXPORT_SSHBOSS", SurfacePage.TOOLS, LINKS, JVM),
+        row("IMPORT_SSHBOSS", SurfacePage.TOOLS, LINKS, JVM),
         row("AUTO_LOCK", SurfacePage.TOOLS, SECURITY, JVM),
         row("CHANGE_PASSWORD", SurfacePage.TOOLS, SECURITY, JVM),
         row("CARD_LAYOUT", SurfacePage.TOOLS, VAULT, JVM),
@@ -244,8 +244,8 @@ object VaultSurfaceCatalogue {
         "IMPORT_EMAIL" to "fairEmailImport",
         "EXPORT_THUNDERBIRD" to "thunderbirdExport",
         "IMPORT_THUNDERBIRD" to "thunderbirdImport",
-        "EXPORT_LINSCP" to "linScpExport",
-        "IMPORT_LINSCP" to "linScpImport"
+        "EXPORT_SSHBOSS" to "sshBossExport",
+        "IMPORT_SSHBOSS" to "sshBossImport"
     )
 
     private fun row(key: String, page: SurfacePage, section: String, hosts: Set<SurfaceHost>) =

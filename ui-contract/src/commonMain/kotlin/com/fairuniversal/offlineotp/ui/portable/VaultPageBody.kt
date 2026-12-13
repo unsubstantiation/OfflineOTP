@@ -118,7 +118,7 @@ enum class VaultPageBody(
      * The shared backups page, from the same rows, grouped the way every build groups it: the
      * encrypted-backup rows, the other formats, the email clients, then the OfflineOTP links.
      *
-     * It used to be three sections, with the email exports and the LinSCP import sharing one "import
+     * It used to be three sections, with the email exports and the SSHBoss import sharing one "import
      * and export" heading — the only page where the same rows sat under a heading no other build had.
      */
     BACKUPS_DESKTOP(

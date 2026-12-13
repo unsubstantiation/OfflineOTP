@@ -18,8 +18,8 @@ class VaultToolsTest {
         onExportThunderbird = { calls.add("thunderbird-export") },
         onAddEntry = { calls.add("add") },
         onImportUri = { calls.add("uri") }, onImportPasswords = { calls.add("passwords") },
-        onImportEmail = { calls.add("email") }, onImportThunderbird = { calls.add("thunderbird") }, onImportLinScp = { calls.add("linscp") },
-        onImportPreferences = { calls.add("preferences-import") }, onExportPreferences = { calls.add("preferences") }, onExportLinScp = { calls.add("linscp-export") }, onExportEncrypted = { calls.add("export") }, onRestoreEncrypted = { calls.add("restore") },
+        onImportEmail = { calls.add("email") }, onImportThunderbird = { calls.add("thunderbird") }, onImportSshBoss = { calls.add("sshboss") },
+        onImportPreferences = { calls.add("preferences-import") }, onExportPreferences = { calls.add("preferences") }, onExportSshBoss = { calls.add("sshboss-export") }, onExportEncrypted = { calls.add("export") }, onRestoreEncrypted = { calls.add("restore") },
         onConfigureLayout = { calls.add("layout") }, onConfigureSearchFields = { calls.add("search-fields") },
         onToggleHideIssuer = { calls.add("hide-issuer") }, onConfigureAutoLock = { calls.add("lock") },
         onAutomaticBackup = { calls.add("automatic-backup") },
@@ -40,7 +40,7 @@ class VaultToolsTest {
         val tools = VaultTool.available(actions)
         assertEquals(VaultTool.values().toList(), tools)
         tools.forEach { it.invoke(actions) }
-        assertEquals(listOf("backups", "uri", "passwords", "email", "thunderbird", "linscp", "automatic-backup", "archive-export", "password-export", "email-export", "thunderbird-export", "export", "restore", "linscp-export", "hardware-enroll", "hardware-remove", "hardware-copy", "hardware", "storage", "rekey", "layout", "search-fields", "hide-issuer", "lock", "backup-timestamp", "preferences", "preferences-import", "appearance", "language", "settings", "about"), calls)
+        assertEquals(listOf("backups", "uri", "passwords", "email", "thunderbird", "sshboss", "automatic-backup", "archive-export", "password-export", "email-export", "thunderbird-export", "export", "restore", "sshboss-export", "hardware-enroll", "hardware-remove", "hardware-copy", "hardware", "storage", "rekey", "layout", "search-fields", "hide-issuer", "lock", "backup-timestamp", "preferences", "preferences-import", "appearance", "language", "settings", "about"), calls)
         assertTrue(tools.all { it.label(VaultStrings.English).isNotBlank() })
     }
     @Test fun storedToolIdsDoNotRetainCallbacksAndRespectTerminalGuards() {

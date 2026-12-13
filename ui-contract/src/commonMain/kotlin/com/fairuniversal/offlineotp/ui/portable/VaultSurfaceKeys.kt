@@ -65,8 +65,8 @@ object VaultSurfaceKeys {
     // Interchange and hardware.
     const val URI_IMPORT = "uriImport"
     const val RESTORE = "restore"
-    const val LIN_SCP_IMPORT = "linScpImport"
-    const val LIN_SCP_EXPORT = "linScpExport"
+    const val SSHBOSS_IMPORT = "sshBossImport"
+    const val SSHBOSS_EXPORT = "sshBossExport"
     const val HARDWARE_ENROLL = "hardwareEnroll"
     const val HARDWARE_REMOVE = "hardwareRemove"
     const val HARDWARE_OATH = "hardwareOath"
@@ -86,7 +86,7 @@ object VaultSurfaceKeys {
         BIOMETRIC_ENABLE,
         EMAIL_EDIT, EMAIL_PASSWORD_EDIT, EMAIL_SETTINGS_EDIT, EMAIL_EDITOR,
         FAIR_EMAIL_IMPORT, FAIR_EMAIL_EXPORT_SELECT, THUNDERBIRD_CONFIRM, THUNDERBIRD_EXPORT_SELECT,
-        URI_IMPORT, RESTORE, LIN_SCP_IMPORT, LIN_SCP_EXPORT,
+        URI_IMPORT, RESTORE, SSHBOSS_IMPORT, SSHBOSS_EXPORT,
         HARDWARE_ENROLL, HARDWARE_REMOVE, HARDWARE_OATH, HARDWARE_SEED_COPY,
         PREFS_EXPORT_CONFIRM, PREFS_CONFIRM, ABOUT,
     )

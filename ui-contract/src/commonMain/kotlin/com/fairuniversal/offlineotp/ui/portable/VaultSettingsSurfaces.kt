@@ -80,7 +80,7 @@ class VaultSettingsSurfaces {
                     PortableRow("fairEmailExport", text.fairEmailExport), PortableRow("fairEmailImport", text.fairEmailImport),
                     PortableRow("thunderbirdExport", text.thunderbirdExport), PortableRow("thunderbirdImport", text.thunderbirdImport))),
                 PortableSection(text.linksSection, listOf(
-                    PortableRow("linScpExport", text.linScpExport), PortableRow("linScpImport", text.linScpImport)))
+                    PortableRow("sshBossExport", text.sshBossExport), PortableRow("sshBossImport", text.sshBossImport)))
             ), confirmLabel = text.done, dismissLabel = text.close, showConfirm = false, message = message
         )
     }

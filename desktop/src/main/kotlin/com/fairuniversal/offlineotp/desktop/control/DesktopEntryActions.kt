@@ -2,7 +2,7 @@ package com.fairuniversal.offlineotp.desktop.control
 
 import com.fairuniversal.offlineotp.Database.Entry
 import com.fairuniversal.offlineotp.Utilities.EntryMetadataDetails
-import com.fairuniversal.offlineotp.Utilities.LinScpCredentials
+import com.fairuniversal.offlineotp.Utilities.SshBossCredentials
 import com.fairuniversal.offlineotp.Utilities.ThumbnailCatalog
 import com.fairuniversal.offlineotp.domain.CounterAdvance
 import com.fairuniversal.offlineotp.desktop.qr.QrCodeImage
@@ -102,7 +102,7 @@ class DesktopEntryActions(
         val entry = liveEntry(entryId) ?: return false
         if (!entry.isPassword()) return false
         val details = runCatching {
-            LinScpCredentials.formatPasswordDetails(entry.getPasswordFields())
+            SshBossCredentials.formatPasswordDetails(entry.getPasswordFields())
         }.getOrNull()?.takeIf { it.isNotBlank() } ?: return false
         pending = Request(
             entryId = entryId,

@@ -4,7 +4,7 @@ package com.fairuniversal.offlineotp.ui.portable
  * Every catalogue the contract's surfaces read, in one value.
  *
  * Each surface already accepts its own words through a `var strings` property, and `:ui-contract` builds
- * those surfaces itself — `PortableVaultController` constructs the operation, preference and LinSCP
+ * those surfaces itself — `PortableVaultController` constructs the operation, preference and SSHBoss
  * surfaces twenty times over. So a host could translate a surface it rendered, but not the ones the
  * controller built on its way to handing it a `PortableSurfaceState`, and every dialog fell back to the
  * English default. On a phone whose resources are translated, that is the difference between a German
@@ -21,7 +21,7 @@ package com.fairuniversal.offlineotp.ui.portable
 data class VaultSurfaceStrings(
     val operations: VaultOperationStrings = VaultOperationStrings(),
     val preferences: VaultPreferenceStrings = VaultPreferenceStrings(),
-    val linScp: VaultLinScpStrings = VaultLinScpStrings(),
+    val sshBoss: VaultSshBossStrings = VaultSshBossStrings(),
     val hardware: VaultHardwareStrings = VaultHardwareStrings(),
     val exports: VaultExportStrings = VaultExportStrings(),
     /** Read by the settings and automatic-backup surfaces a host builds outside the controller. */

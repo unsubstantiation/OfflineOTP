@@ -217,7 +217,7 @@ class IosAppTest(unittest.TestCase):
 
     def test_card_display_form_commits_once_before_publishing_on_both_native_hosts(self):
         sources = app_sources()
-        action = sources["ComposeVaultHost.swift"].split("private func submitPreferences()", 1)[1].split("private func exportLinScpSelection()", 1)[0]
+        action = sources["ComposeVaultHost.swift"].split("private func submitPreferences()", 1)[1].split("private func exportSshBossSelection()", 1)[0]
         self.assertIn("try store.saveCardDisplaySettings(request.values)", action)
         self.assertNotIn("store.setCardLayout", action)
         controller = contract_wording()

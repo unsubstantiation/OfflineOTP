@@ -109,7 +109,7 @@ DORMANT = {
 # Only in the base catalogue, read by nothing.
 #
 # Fifty-two names stood here until the R7 slice. Thirty-seven were deleted: the legacy email-form
-# labels, the password-editor labels, the LinSCP export prompt, the three orphaned preference keys and the
+# labels, the password-editor labels, the SSHBoss export prompt, the three orphaned preference keys and the
 # string-inventory names nothing had read since the shared screens replaced them. Four more turned out to
 # be read by the Android device suite and moved to `DEVICE_SUITE_ONLY`.
 #

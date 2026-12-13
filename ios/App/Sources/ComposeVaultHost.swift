@@ -98,9 +98,9 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
     private var openedFields: String?
     private var openedGeneration: Int?
     private var emailSecretsVisible = false
-    private var linScpCandidates: [Entry] = []
-    private var linScpPendingData = Data()
-    private var linScpMasterKeyData = Data()
+    private var sshBossCandidates: [Entry] = []
+    private var sshBossPendingData = Data()
+    private var sshBossMasterKeyData = Data()
     private var editorIndex: Int?
     private var editorKind: EntryKind = .totp
     private var active = true
@@ -609,10 +609,10 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             store.cancelMigrationImport()
             payloadImport.cancel()
         }
-        if cleanup.clearLinScpImport {
-            linScpPendingData = Data()
-            linScpMasterKeyData = Data()
-            linScpCandidates = []
+        if cleanup.clearSshBossImport {
+            sshBossPendingData = Data()
+            sshBossMasterKeyData = Data()
+            sshBossCandidates = []
         }
         if cleanup.clearPendingImport {
             fileArrival.cancel()
@@ -640,10 +640,10 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             store.cancelMigrationImport()
             payloadImport.cancel()
         }
-        if cleanup.clearLinScpImport {
-            linScpPendingData = Data()
-            linScpMasterKeyData = Data()
-            linScpCandidates = []
+        if cleanup.clearSshBossImport {
+            sshBossPendingData = Data()
+            sshBossMasterKeyData = Data()
+            sshBossCandidates = []
         }
         if cleanup.clearPendingImport {
             pendingImport = Data()
@@ -896,11 +896,11 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             let position = Int(String(key.dropFirst("copySelect:".count))) ?? -1
             return selectCopySurface(at: position)
         }
-        if key == "linScpImport" {
-            return controller.linScpImportSurface(keySelected: !linScpMasterKeyData.isEmpty)
+        if key == "sshBossImport" {
+            return controller.sshBossImportSurface(keySelected: !sshBossMasterKeyData.isEmpty)
         }
-        if key == "linScpExport" {
-            return controller.linScpExportSurface()
+        if key == "sshBossExport" {
+            return controller.sshBossExportSurface()
         }
         if key.hasPrefix("passwordEdit:") {
             let position = Int(String(key.dropFirst("passwordEdit:".count))) ?? -1
@@ -1440,10 +1440,10 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             return submitPasswordEntry()
         case "fairEmailImport":
             return submitFileImport()
-        case "linScpImport":
-            return submitLinScpImport()
-        case "linScpExport":
-            return exportLinScpSelection()
+        case "sshBossImport":
+            return submitSshBossImport()
+        case "sshBossExport":
+            return exportSshBossSelection()
         case "fairEmailExportSelect", "thunderbirdExportSelect":
             return submitEmailExport()
         case "backupExportDialog":
@@ -1632,52 +1632,52 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         return completion.message
     }
 
-    private func readLinScpImport() -> String? {
-        guard let request = controller.beginLinScpRead(hasFile: !linScpPendingData.isEmpty, keyByteCount: Int64(linScpMasterKeyData.count),
+    private func readSshBossImport() -> String? {
+        guard let request = controller.beginSshBossRead(hasFile: !sshBossPendingData.isEmpty, keyByteCount: Int64(sshBossMasterKeyData.count),
             sessionGeneration: Int64(store.generation), authorized: active && foreground && store.isUnlocked) else {
-            linScpCandidates = []
+            sshBossCandidates = []
             return controller.submitError.isEmpty ? nil : controller.submitError
         }
-        linScpCandidates = []
-        presentation.updateSurface(state: controller.linScpImportSurface(keySelected: !linScpMasterKeyData.isEmpty))
+        sshBossCandidates = []
+        presentation.updateSurface(state: controller.sshBossImportSurface(keySelected: !sshBossMasterKeyData.isEmpty))
         var candidates: [Entry] = []
         var decoded = false
         if let password = request.takePassword(), active && foreground && store.isUnlocked && request.authority == Int64(store.generation) {
             let typedPassword = password.isEmpty ? nil : password
-            let masterKey: Data? = SharedLinScp.needsSessionMasterKey(linScpPendingData)
-                ? (!linScpMasterKeyData.isEmpty ? linScpMasterKeyData : typedPassword.map { Data($0.utf8) }) : nil
+            let masterKey: Data? = SharedSshBoss.needsSessionMasterKey(sshBossPendingData)
+                ? (!sshBossMasterKeyData.isEmpty ? sshBossMasterKeyData : typedPassword.map { Data($0.utf8) }) : nil
             do {
-                candidates = try SharedLinScp.importData(linScpPendingData, password: typedPassword, masterKeyData: masterKey)
+                candidates = try SharedSshBoss.importData(sshBossPendingData, password: typedPassword, masterKeyData: masterKey)
                 decoded = true
             } catch { /* Common controller publishes a sanitized decode error. */ }
         }
-        let completion = controller.completeLinScpRead(request: request, candidates: candidates.enumerated().map {
+        let completion = controller.completeSshBossRead(request: request, candidates: candidates.enumerated().map {
             PortableInterchangeCandidate(index: Int32($0.offset), kind: $0.element.kind?.rawValue ?? "", label: $0.element.label)
         }, decoded: decoded, sessionGeneration: Int64(store.generation), authorized: active && foreground && store.isUnlocked)
         guard completion.accepted else { return nil }
-        if completion.message.isEmpty { linScpCandidates = candidates }
+        if completion.message.isEmpty { sshBossCandidates = candidates }
         return completion.message.isEmpty ? nil : completion.message
     }
 
-    private func submitLinScpImport() -> String? {
-        guard let request = controller.beginLinScpImport(candidateCount: Int64(linScpCandidates.count),
+    private func submitSshBossImport() -> String? {
+        guard let request = controller.beginSshBossImport(candidateCount: Int64(sshBossCandidates.count),
             sessionGeneration: Int64(store.generation), authorized: active && foreground && store.isUnlocked) else {
             return controller.submitError.isEmpty ? nil : controller.submitError
         }
-        presentation.updateSurface(state: controller.linScpImportSurface(keySelected: !linScpMasterKeyData.isEmpty))
+        presentation.updateSurface(state: controller.sshBossImportSurface(keySelected: !sshBossMasterKeyData.isEmpty))
         let indices = request.indices.compactMap { Int($0) }
         var plan: RestorePlan?
         if active && foreground && store.isUnlocked && request.authority == Int64(store.generation) &&
-            indices.count == request.indices.count && indices.allSatisfy({ linScpCandidates.indices.contains($0) }) {
-            plan = store.importLinScpSelection(indices.map { linScpCandidates[$0] })
+            indices.count == request.indices.count && indices.allSatisfy({ sshBossCandidates.indices.contains($0) }) {
+            plan = store.importSshBossSelection(indices.map { sshBossCandidates[$0] })
         }
-        let completion = controller.completeLinScpImport(request: request, saved: plan != nil, addedCount: Int64(plan?.added ?? -1),
+        let completion = controller.completeSshBossImport(request: request, saved: plan != nil, addedCount: Int64(plan?.added ?? -1),
             safeError: store.message, sessionGeneration: Int64(store.generation), authorized: active && foreground && store.isUnlocked)
         guard completion.accepted else { return nil }
         if completion.closeSurface {
-            linScpCandidates = []
-            linScpPendingData = Data()
-            linScpMasterKeyData = Data()
+            sshBossCandidates = []
+            sshBossPendingData = Data()
+            sshBossMasterKeyData = Data()
             closeSurface()
             message(completion.message)
             return nil
@@ -1685,21 +1685,21 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         return completion.message
     }
 
-    private func exportLinScpSelection() -> String? {
+    private func exportSshBossSelection() -> String? {
         let eligible = store.entries.indices.filter { store.entries[$0].kind == .sshKey || store.entries[$0].kind == .password }.map(String.init)
-        guard let request = controller.beginLinScpExport(currentRevision: Int64(store.persistedRevision), eligibleIndices: eligible,
+        guard let request = controller.beginSshBossExport(currentRevision: Int64(store.persistedRevision), eligibleIndices: eligible,
             sessionGeneration: Int64(store.generation), authorized: active && foreground && store.isUnlocked) else {
             return controller.submitError.isEmpty ? nil : controller.submitError
         }
-        presentation.updateSurface(state: controller.linScpExportSurface())
+        presentation.updateSurface(state: controller.sshBossExportSurface())
         let indices = request.indices.compactMap { Int($0) }
         var result: VaultStore.ExportedBackup?
         if let password = request.takePassword(), active && foreground && store.isUnlocked &&
             request.authority == Int64(store.generation) && request.revision == Int64(store.persistedRevision) &&
             indices.count == request.indices.count && indices.allSatisfy({ store.entries.indices.contains($0) && eligible.contains(String($0)) }) {
-            result = store.exportLinScpVault(password: password, selected: indices.map { store.entries[$0] }, plainText: request.plainText)
+            result = store.exportSshBossVault(password: password, selected: indices.map { store.entries[$0] }, plainText: request.plainText)
         }
-        let completion = controller.completeLinScpExport(request: request, generated: result != nil, safeError: store.message,
+        let completion = controller.completeSshBossExport(request: request, generated: result != nil, safeError: store.message,
             currentRevision: Int64(store.persistedRevision), sessionGeneration: Int64(store.generation),
             authorized: active && foreground && store.isUnlocked)
         guard completion.accepted else { return nil }
@@ -2047,8 +2047,8 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         let parts = key.split(separator: ":", maxSplits: 1).map(String.init)
         guard let command = parts.first else { return nil }
         let index = parts.count > 1 ? Int(parts[1]) : (editorIndex ?? passwordEditIndex)
-        if command == "linScpExportSelect", let index {
-            _ = controller.toggleLinScpExport(index: Int64(index))
+        if command == "sshBossExportSelect", let index {
+            _ = controller.toggleSshBossExport(index: Int64(index))
             return nil
         }
         if command == "copyPasswordChoice", parts.count > 1 {
@@ -2363,31 +2363,31 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         case "aboutLink":
             return nil
 
-        case "linScpImport":
-            closeSurface(); onImport("linScp"); return nil
-        case "linScpExport":
+        case "sshBossImport":
+            closeSurface(); onImport("sshBoss"); return nil
+        case "sshBossExport":
             guard store.entries.contains(where: { $0.kind == .sshKey || $0.kind == .password }) else {
                 return "There are no SSH keys or password entries in this vault."
             }
             closeSurface()
-            controller.openLinScpExport(candidates: store.entries.enumerated().map {
+            controller.openSshBossExport(candidates: store.entries.enumerated().map {
                 PortableInterchangeCandidate(index: Int32($0.offset), kind: $0.element.kind?.rawValue ?? "", label: $0.element.label)
             }, revision: Int64(store.persistedRevision), generation: Int64(store.generation))
-            presentation.updateSurface(state: controller.linScpExportSurface())
+            presentation.updateSurface(state: controller.sshBossExportSurface())
             return nil
-        case "linScpKey":
-            guard controller.acceptsLinScpSource(sessionGeneration: Int64(store.generation), authorized: active && foreground && store.isUnlocked) else { return nil }
-            onImport("linScpKey")
+        case "sshBossKey":
+            guard controller.acceptsSshBossSource(sessionGeneration: Int64(store.generation), authorized: active && foreground && store.isUnlocked) else { return nil }
+            onImport("sshBossKey")
             return nil
-        case "linScpClearKey":
-            guard controller.invalidateLinScpRead() else { return nil }
-            linScpMasterKeyData = Data()
-            linScpCandidates = []
+        case "sshBossClearKey":
+            guard controller.invalidateSshBossRead() else { return nil }
+            sshBossMasterKeyData = Data()
+            sshBossCandidates = []
             return nil
-        case "linScpRead":
-            return readLinScpImport()
-        case "linScpPlain":
-            _ = controller.change(field: "linScpPlain", value: draft["linScpPlain"] == "true" ? "false" : "true",
+        case "sshBossRead":
+            return readSshBossImport()
+        case "sshBossPlain":
+            _ = controller.change(field: "sshBossPlain", value: draft["sshBossPlain"] == "true" ? "false" : "true",
                 active: active && foreground && store.isUnlocked, hardwareBusy: hardwareBusy)
             return nil
         case "restorePreview":
@@ -2647,12 +2647,12 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
     /// Native document pickers hand bytes to the shared restore dialog. Nothing is applied here.
     func imported(data: Data, kind: String) {
         guard active, foreground, store.isUnlocked, !data.isEmpty else { return }
-        if kind == "linScpKey" {
-            guard controller.acceptsLinScpSource(sessionGeneration: Int64(store.generation), authorized: active && foreground && store.isUnlocked),
-                controller.invalidateLinScpRead() else { return }
+        if kind == "sshBossKey" {
+            guard controller.acceptsSshBossSource(sessionGeneration: Int64(store.generation), authorized: active && foreground && store.isUnlocked),
+                controller.invalidateSshBossRead() else { return }
             noteActivity()
-            linScpCandidates = []
-            linScpMasterKeyData = data
+            sshBossCandidates = []
+            sshBossMasterKeyData = data
             refresh()
             return
         }
@@ -2664,13 +2664,13 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         guard nativeRequestID == source else { return }
         guard result.accepted else { pendingImport = Data(); return }
         if result.clearSource { pendingImport = Data() }
-        if result.destination == "linScpImport" {
-            linScpPendingData = pendingImport
+        if result.destination == "sshBossImport" {
+            sshBossPendingData = pendingImport
             pendingImport = Data()
-            linScpMasterKeyData = Data()
-            linScpCandidates = []
-            controller.openLinScpImport(generation: Int64(store.generation))
-            presentation.updateSurface(state: controller.linScpImportSurface(keySelected: false))
+            sshBossMasterKeyData = Data()
+            sshBossCandidates = []
+            controller.openSshBossImport(generation: Int64(store.generation))
+            presentation.updateSurface(state: controller.sshBossImportSurface(keySelected: false))
         } else if !result.destination.isEmpty {
             draft = result.draft
             openSurface(result.destination, keepDraft: true)
@@ -2894,9 +2894,9 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         timer?.invalidate()
         pendingImport = Data()
         payloadImport.cancel()
-        linScpPendingData = Data()
-        linScpMasterKeyData = Data()
-        linScpCandidates = []
+        sshBossPendingData = Data()
+        sshBossMasterKeyData = Data()
+        sshBossCandidates = []
         presentation.close()
     }
 

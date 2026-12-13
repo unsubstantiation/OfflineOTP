@@ -57,7 +57,7 @@ class RetiredOfflineOtpBackupTest(unittest.TestCase):
     def test_the_current_source_opens_both_shapes_this_app_writes(self):
         # vault container and this app's own Argon2id export, decided by magic bytes, one selection.
         source = PROTOCOL.read_text()
-        block = source[source.index('if (format == "vault-copy")'):source.index('if (vault || linscp)', source.index('if (format == "vault-copy")'))]
+        block = source[source.index('if (format == "vault-copy")'):source.index('if (vault || sshboss)', source.index('if (format == "vault-copy")'))]
         self.assertIn("BackupRoute.VAULT_COPY", block)
         self.assertIn("BackupRoute.PORTABLE", block)
         self.assertIn("ProtocolKdf.ARGON2ID", block)
@@ -81,7 +81,7 @@ class RetiredOfflineOtpBackupTest(unittest.TestCase):
         # app reads, so nothing selects them, and headerless bytes are refused even unselected.
         for name in ("plain-andotp", "plain-auto", "headerless-andotp", "headerless-auto"):
             self.assertIsNone(rows[name]["route"], name)
-        for family in ("vault", "linscp"):
+        for family in ("vault", "sshboss"):
             self.assertIsNone(rows[f"{family}-andotp"]["route"])
 
     def test_the_picker_offers_detection_and_the_two_remaining_sources(self):

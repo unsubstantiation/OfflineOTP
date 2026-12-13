@@ -716,7 +716,7 @@ class SharedUiFeedbackTest(unittest.TestCase):
     def test_vault_export_results_use_original_generation_and_shared_feedback(self):
         main = read_main_activity()
         self.assertIn("if (!feedbackForeground || !VaultSession.isCurrent(expectedGeneration)) return false", main)
-        for prefix in ("email_export", "thunderbird_export", "linscp_export", "password_export_csv"):
+        for prefix in ("email_export", "thunderbird_export", "sshboss_export", "password_export_csv"):
             self.assertIn(f"completePendingExport(uri, bytes, generation, R.string.{prefix}_success, R.string.{prefix}_failed)", main)
             self.assertNotIn(f"Toast.makeText(this, if (saved) R.string.{prefix}_success", main)
         self.assertIn("showVaultFeedback(if (saved) successToast else failureToast, generation)", main)
@@ -724,7 +724,7 @@ class SharedUiFeedbackTest(unittest.TestCase):
 
     def test_import_completion_notices_and_email_retry_keep_original_session(self):
         main = read_main_activity()
-        for kind in ("email", "password", "thunderbird", "linscp"):
+        for kind in ("email", "password", "thunderbird", "sshboss"):
             self.assertIn(f"showVaultFeedback(R.string.{kind}_import_success, generation)", main)
             self.assertNotIn(f"Toast.makeText(this, R.string.{kind}_import_success", main)
         email = main.split("fun MainActivity.importEmailDocument(", 1)[1].split("fun MainActivity.saveEmailExport(", 1)[0]
@@ -740,7 +740,7 @@ class SharedUiFeedbackTest(unittest.TestCase):
         self.assertNotIn("Toast.makeText", confirmation)
         self.assertIn("showVaultFeedback(R.string.google_import_save_failed, epoch)", confirmation)
         self.assertIn("outcome.added, outcome.skipped), epoch)", confirmation)
-        for prefix in ("email", "thunderbird", "linscp"):
+        for prefix in ("email", "thunderbird", "sshboss"):
             self.assertIn(f"showVaultFeedback(R.string.{prefix}_export_empty)", main)
             self.assertNotIn(f"Toast.makeText(this, R.string.{prefix}_export_empty", main)
 
@@ -785,12 +785,12 @@ class SharedUiFeedbackTest(unittest.TestCase):
             self.assertIn("if (!owned) return@CredentialExportSelectionComposeView", section)
             self.assertNotIn("Toast.makeText", section)
             self.assertIn(", selectionGeneration)", section)
-        linscp = main.split("fun MainActivity.prepareLinScpExport(", 1)[1].split("fun MainActivity.saveLinScpExport(", 1)[0]
-        self.assertNotIn("Toast.makeText", linscp)
+        sshboss = main.split("fun MainActivity.prepareSshBossExport(", 1)[1].split("fun MainActivity.saveSshBossExport(", 1)[0]
+        self.assertNotIn("Toast.makeText", sshboss)
 
     def test_remaining_transfer_read_and_csv_preparation_notices_are_shared(self):
         main = read_main_activity()
-        for marker in ("fun MainActivity.requestPasswordCsvExport(", "fun MainActivity.importEmailDocument(", "fun MainActivity.openPasswordImportDialog(", "fun MainActivity.importThunderbirdDocument(", "fun MainActivity.importLinScpDocument("):
+        for marker in ("fun MainActivity.requestPasswordCsvExport(", "fun MainActivity.importEmailDocument(", "fun MainActivity.openPasswordImportDialog(", "fun MainActivity.importThunderbirdDocument(", "fun MainActivity.importSshBossDocument("):
             section = main.split(marker, 1)[1].split("\n    internal fun ", 1)[0]
             self.assertNotIn("Toast.makeText", section)
         self.assertIn("showVaultFeedback(R.string.backup_timestamp_save_failed)", main)
@@ -873,7 +873,7 @@ class SharedUiFeedbackTest(unittest.TestCase):
         names = ("TagsDialog", "SharedPasswordImportDialog", "SharedPasswordEntryDialog", "SharedEntryPinDialog",
             "SharedManualEntryDialog", "SharedEmailSettingsDialog", "SharedEmailPasswordDialog", "SharedEmailEditDialog",
             "SharedEmailAccountDialog", "SharedCardLayoutDialog", "PreferencesImportDialog", "PreferencesExportDialog",
-            "PasswordChangeDialog", "LinScpImportDialog", "LinScpExportDialog",
+            "PasswordChangeDialog", "SshBossImportDialog", "SshBossExportDialog",
             "EntryConfirmationDialog", "EncryptedRestoreDialog", "EmailImportDialog", "AutoLockDialog", "EncryptedExportDialog")
         for name in names:
             body = (FOUNDATION / f"{name}.kt").read_text()

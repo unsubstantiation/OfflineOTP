@@ -92,7 +92,7 @@ import com.fairuniversal.offlineotp.desktop.control.DesktopPasswordExport
 import com.fairuniversal.offlineotp.ui.vault.PlaintextExportNoticeContent
 import com.fairuniversal.offlineotp.desktop.control.DesktopEmailExport
 import com.fairuniversal.offlineotp.desktop.control.DesktopPreferencesExport
-import com.fairuniversal.offlineotp.desktop.control.DesktopLinScpImport
+import com.fairuniversal.offlineotp.desktop.control.DesktopSshBossImport
 import com.fairuniversal.offlineotp.ui.vault.ImportResultKind
 import com.fairuniversal.offlineotp.ui.vault.deleteConfirmationMessage
 import com.fairuniversal.offlineotp.desktop.control.DesktopEmailImport
@@ -111,7 +111,7 @@ import com.fairuniversal.offlineotp.ui.vault.ImportResultNoticeContent
 import com.fairuniversal.offlineotp.desktop.control.BackupCoordinator
 import com.fairuniversal.offlineotp.desktop.control.DesktopEncryptedRestore
 import com.fairuniversal.offlineotp.ui.vault.TransferSurfaceContent
-import com.fairuniversal.offlineotp.desktop.control.DesktopLinScpExport
+import com.fairuniversal.offlineotp.desktop.control.DesktopSshBossExport
 import com.fairuniversal.offlineotp.desktop.control.DesktopEncryptedExport
 import com.fairuniversal.offlineotp.ui.vault.TransferSurface
 import com.fairuniversal.offlineotp.desktop.control.DesktopLayoutSettings
@@ -537,10 +537,10 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
         }, migrateSnapshot = { password, key, permitted ->
             controller.migrateAndSnapshot(password, key, permitted) ?: error("Migration unavailable")
         }) }
-    var linScpSelectedIds by remember(vault) { mutableStateOf<Set<Long>>(emptySet()) }
-    val linScpExporter = remember(vault) { DesktopEncryptedExport(vault, exportWorker,
-        { task -> EventQueue.invokeLater(task) }, { revision++ }, seal = DesktopLinScpExport::seal,
-        snapshot = { DesktopLinScpExport.snapshot(vault, linScpSelectedIds) }, plainSeal = DesktopLinScpExport::plain) }
+    var sshBossSelectedIds by remember(vault) { mutableStateOf<Set<Long>>(emptySet()) }
+    val sshBossExporter = remember(vault) { DesktopEncryptedExport(vault, exportWorker,
+        { task -> EventQueue.invokeLater(task) }, { revision++ }, seal = DesktopSshBossExport::seal,
+        snapshot = { DesktopSshBossExport.snapshot(vault, sshBossSelectedIds) }, plainSeal = DesktopSshBossExport::plain) }
     val hardwareRemoval = remember(vault) { DesktopHardwareRemoval(vault, exportWorker,
         { task -> EventQueue.invokeLater(task) },
         { DesktopHardwareUnlockStore(java.io.File(location.dataDirectory)).removeEnvelope() }, { revision++ }) }
@@ -587,7 +587,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
         { task -> EventQueue.invokeLater(task) }, { revision++ }, EntryEditor(controller, vault)::importEntries) }
     val thunderbirdImporter = remember(vault) { DesktopThunderbirdImport(vault, exportWorker,
         { task -> EventQueue.invokeLater(task) }, { revision++ }, EntryEditor(controller, vault)::importEntries) }
-    val linScpImporter = remember(vault) { DesktopLinScpImport(vault, exportWorker,
+    val sshBossImporter = remember(vault) { DesktopSshBossImport(vault, exportWorker,
         { task -> EventQueue.invokeLater(task) }, { revision++ }, EntryEditor(controller, vault)::importEntries) }
     val uriImporter = remember(vault) { DesktopUriImport(vault, BackupCoordinator(controller, vault)) }
     val imageReader = remember(vault) { DesktopQrImageRead(exportWorker,
@@ -708,7 +708,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
                 transactionHolder[0]?.close()
                 entryActions.close()
                 emailDetails.close()
-                linScpImporter.close()
+                sshBossImporter.close()
                 emailImporter.close()
                 thunderbirdImporter.close()
                 passwordImporter.close()
@@ -717,7 +717,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
                 restorer.close()
                 preferencesImporter.close()
                 hardwareRemoval.close(); hardwareCopy.close(); hardwareOath.close(); archiveExporter.close(); passwordExporter.close(); emailExporter.close(); thunderbirdExporter.close(); preferencesExporter.close()
-                linScpExporter.close()
+                sshBossExporter.close()
                 exporter.close()
                 layoutSettings.close()
                 autoLock.close()
@@ -778,11 +778,11 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
         usedTokensHideForever = false
         layoutSettings.close(); autoLock.close(); copier.close(); mover.close(); entryActions.close()
         creation.close(); editing.close(); emailDetails.close(); dialogs.close()
-        linScpImporter.close(); emailImporter.close(); thunderbirdImporter.close(); passwordImporter.close()
+        sshBossImporter.close(); emailImporter.close(); thunderbirdImporter.close(); passwordImporter.close()
         imageReader.close(); uriImporter.close(); restorer.close(); preferencesImporter.close()
         hardwareRemoval.close(); hardwareCopy.close(); hardwareOath.close()
         archiveExporter.close(); passwordExporter.close(); emailExporter.close(); thunderbirdExporter.close(); preferencesExporter.close()
-        linScpExporter.close(); exporter.close()
+        sshBossExporter.close(); exporter.close()
     }
     fun beginCreation(draft: com.fairuniversal.offlineotp.Database.Entry) {
         transactionMode = true
@@ -829,7 +829,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
             window.removeWindowListener(windowListener)
             automaticBackup.close()
             transaction.close()
-            entryActions.close(); layoutSettings.close(); emailDetails.close(); linScpImporter.close(); emailImporter.close(); thunderbirdImporter.close(); passwordImporter.close(); imageReader.close(); uriImporter.close(); restorer.close(); preferencesImporter.close(); hardwareRemoval.close(); hardwareCopy.close(); hardwareOath.close(); archiveExporter.close(); passwordExporter.close(); emailExporter.close(); thunderbirdExporter.close(); preferencesExporter.close(); linScpExporter.close(); exporter.close()
+            entryActions.close(); layoutSettings.close(); emailDetails.close(); sshBossImporter.close(); emailImporter.close(); thunderbirdImporter.close(); passwordImporter.close(); imageReader.close(); uriImporter.close(); restorer.close(); preferencesImporter.close(); hardwareRemoval.close(); hardwareCopy.close(); hardwareOath.close(); archiveExporter.close(); passwordExporter.close(); emailExporter.close(); thunderbirdExporter.close(); preferencesExporter.close(); sshBossExporter.close(); exporter.close()
             toolkit.removeAWTEventListener(listener)
             try { lifetime.close() } finally { scheduler.close(); exportWorker.shutdown() }
         }
@@ -940,7 +940,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
         if (lifetime.checkActive()) autoLock.open()
         revision++
     }, exportEncrypted = {
-        if (!vault.isLocked && exporter.pending == null && linScpExporter.pending == null && restorer.pending == null && uriImporter.pending == null && passwordImporter.pending == null && emailImporter.pending == null && thunderbirdImporter.pending == null && linScpImporter.pending == null && lifetime.checkActive()) {
+        if (!vault.isLocked && exporter.pending == null && sshBossExporter.pending == null && restorer.pending == null && uriImporter.pending == null && passwordImporter.pending == null && emailImporter.pending == null && thunderbirdImporter.pending == null && sshBossImporter.pending == null && lifetime.checkActive()) {
             creation.pending?.let { creation.dismiss(it) }
             emailDetails.pending?.let { emailDetails.dismiss(it) }; editing.pending?.let { editing.dismiss(it) }
             entryActions.pending?.let { entryActions.dismiss(it) }
@@ -955,8 +955,8 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
             } catch (_: Exception) { copyNotice = "The backup destination could not be selected." }
             revision++
         }
-    }, exportLinScp = {
-        if (!vault.isLocked && exporter.pending == null && linScpExporter.pending == null && restorer.pending == null && uriImporter.pending == null && passwordImporter.pending == null && emailImporter.pending == null && thunderbirdImporter.pending == null && linScpImporter.pending == null && lifetime.checkActive()) {
+    }, exportSshBoss = {
+        if (!vault.isLocked && exporter.pending == null && sshBossExporter.pending == null && restorer.pending == null && uriImporter.pending == null && passwordImporter.pending == null && emailImporter.pending == null && thunderbirdImporter.pending == null && sshBossImporter.pending == null && lifetime.checkActive()) {
             creation.pending?.let { creation.dismiss(it) }
             emailDetails.pending?.let { emailDetails.dismiss(it) }; editing.pending?.let { editing.dismiss(it) }
             entryActions.pending?.let { entryActions.dismiss(it) }
@@ -965,18 +965,18 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
             autoLock.pending?.let { autoLock.dismiss(it) }
             copyNotice = null; moveFailed = false
             if (vault.entries().none { it.isSshKey() || it.isPassword() }) {
-                copyNotice = "No SSH keys or password entries are available to export as a LinSCP vault."
+                copyNotice = "No SSH keys or password entries are available to export as a SSHBoss vault."
             } else {
                 try {
-                    val target = DesktopSavePicker.linScpExport(window)
+                    val target = DesktopSavePicker.sshBossExport(window)
                     // Native modal pickers run a nested event loop: auto-lock may fire while open.
-                    if (target != null && lifetime.checkActive() && !vault.isLocked) { linScpSelectedIds = emptySet(); linScpExporter.open(target) }
+                    if (target != null && lifetime.checkActive() && !vault.isLocked) { sshBossSelectedIds = emptySet(); sshBossExporter.open(target) }
                 } catch (_: Exception) { copyNotice = "The backup destination could not be selected." }
             }
             revision++
         }
     }, restoreEncrypted = {
-        if (restorer.pending == null && exporter.pending == null && linScpExporter.pending == null && uriImporter.pending == null && passwordImporter.pending == null && emailImporter.pending == null && thunderbirdImporter.pending == null && linScpImporter.pending == null && lifetime.checkActive()) {
+        if (restorer.pending == null && exporter.pending == null && sshBossExporter.pending == null && uriImporter.pending == null && passwordImporter.pending == null && emailImporter.pending == null && thunderbirdImporter.pending == null && sshBossImporter.pending == null && lifetime.checkActive()) {
             creation.pending?.let { creation.dismiss(it) }
             emailDetails.pending?.let { emailDetails.dismiss(it) }; editing.pending?.let { editing.dismiss(it) }
             entryActions.pending?.let { entryActions.dismiss(it) }
@@ -991,7 +991,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
             revision++
         }
     }, importUri = {
-        if (restorer.pending == null && exporter.pending == null && linScpExporter.pending == null && passwordImporter.pending == null && emailImporter.pending == null && thunderbirdImporter.pending == null && linScpImporter.pending == null && lifetime.checkActive()) {
+        if (restorer.pending == null && exporter.pending == null && sshBossExporter.pending == null && passwordImporter.pending == null && emailImporter.pending == null && thunderbirdImporter.pending == null && sshBossImporter.pending == null && lifetime.checkActive()) {
             creation.pending?.let { creation.dismiss(it) }
             emailDetails.pending?.let { emailDetails.dismiss(it) }; editing.pending?.let { editing.dismiss(it) }
             entryActions.pending?.let { entryActions.dismiss(it) }
@@ -1002,7 +1002,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
             uriImporter.open(); revision++
         }
     }, importPasswords = {
-        if (passwordImporter.pending == null && uriImporter.pending == null && restorer.pending == null && exporter.pending == null && linScpExporter.pending == null && emailImporter.pending == null && thunderbirdImporter.pending == null && linScpImporter.pending == null && lifetime.checkActive()) {
+        if (passwordImporter.pending == null && uriImporter.pending == null && restorer.pending == null && exporter.pending == null && sshBossExporter.pending == null && emailImporter.pending == null && thunderbirdImporter.pending == null && sshBossImporter.pending == null && lifetime.checkActive()) {
             creation.pending?.let { creation.dismiss(it) }
             emailDetails.pending?.let { emailDetails.dismiss(it) }; editing.pending?.let { editing.dismiss(it) }
             entryActions.pending?.let { entryActions.dismiss(it) }
@@ -1017,7 +1017,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
             revision++
         }
     }, importEmail = {
-        if (passwordImporter.pending == null && uriImporter.pending == null && restorer.pending == null && exporter.pending == null && linScpExporter.pending == null && emailImporter.pending == null && thunderbirdImporter.pending == null && linScpImporter.pending == null && lifetime.checkActive()) {
+        if (passwordImporter.pending == null && uriImporter.pending == null && restorer.pending == null && exporter.pending == null && sshBossExporter.pending == null && emailImporter.pending == null && thunderbirdImporter.pending == null && sshBossImporter.pending == null && lifetime.checkActive()) {
             creation.pending?.let { creation.dismiss(it) }
             emailDetails.pending?.let { emailDetails.dismiss(it) }; editing.pending?.let { editing.dismiss(it) }
             entryActions.pending?.let { entryActions.dismiss(it) }
@@ -1032,7 +1032,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
             revision++
         }
     }, importThunderbird = {
-        if (passwordImporter.pending == null && uriImporter.pending == null && restorer.pending == null && exporter.pending == null && linScpExporter.pending == null && emailImporter.pending == null && thunderbirdImporter.pending == null && linScpImporter.pending == null && lifetime.checkActive()) {
+        if (passwordImporter.pending == null && uriImporter.pending == null && restorer.pending == null && exporter.pending == null && sshBossExporter.pending == null && emailImporter.pending == null && thunderbirdImporter.pending == null && sshBossImporter.pending == null && lifetime.checkActive()) {
             creation.pending?.let { creation.dismiss(it) }
             emailDetails.pending?.let { emailDetails.dismiss(it) }; editing.pending?.let { editing.dismiss(it) }
             entryActions.pending?.let { entryActions.dismiss(it) }
@@ -1048,8 +1048,8 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
             } catch (_: Exception) { copyNotice = "The Thunderbird CSV file could not be selected." }
             revision++
         }
-    }, importLinScp = {
-        if (passwordImporter.pending == null && uriImporter.pending == null && restorer.pending == null && exporter.pending == null && linScpExporter.pending == null && emailImporter.pending == null && thunderbirdImporter.pending == null && linScpImporter.pending == null && lifetime.checkActive()) {
+    }, importSshBoss = {
+        if (passwordImporter.pending == null && uriImporter.pending == null && restorer.pending == null && exporter.pending == null && sshBossExporter.pending == null && emailImporter.pending == null && thunderbirdImporter.pending == null && sshBossImporter.pending == null && lifetime.checkActive()) {
             creation.pending?.let { creation.dismiss(it) }
             emailDetails.pending?.let { emailDetails.dismiss(it) }; editing.pending?.let { editing.dismiss(it) }
             entryActions.pending?.let { entryActions.dismiss(it) }
@@ -1058,9 +1058,9 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
             autoLock.pending?.let { autoLock.dismiss(it) }
             copyNotice = null; moveFailed = false
             try {
-                val file = DesktopSavePicker.openLinScpBackup(window)
-                if (file != null && lifetime.checkActive() && !vault.isLocked) linScpImporter.open(file)
-            } catch (_: Exception) { copyNotice = "The LinSCP file could not be selected." }
+                val file = DesktopSavePicker.openSshBossBackup(window)
+                if (file != null && lifetime.checkActive() && !vault.isLocked) sshBossImporter.open(file)
+            } catch (_: Exception) { copyNotice = "The SSHBoss file could not be selected." }
             revision++
         }
 
@@ -1319,29 +1319,29 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
                 revision++
             }, onDismiss = { emailDetails.dismiss(detailsRequest); revision++ })
     }
-    val linScpRequest = linScpImporter.pending
-    if (linScpRequest != null) {
-        var keyFile by remember(linScpRequest) { mutableStateOf<java.io.File?>(null) }
-        ImportSurfaceContent(ImportSurface.LinScp(inputKey = linScpRequest, busy = linScpRequest.busy,
-            count = linScpRequest.count, failed = linScpRequest.failed, keySelected = keyFile != null,
+    val sshBossRequest = sshBossImporter.pending
+    if (sshBossRequest != null) {
+        var keyFile by remember(sshBossRequest) { mutableStateOf<java.io.File?>(null) }
+        ImportSurfaceContent(ImportSurface.SshBoss(inputKey = sshBossRequest, busy = sshBossRequest.busy,
+            count = sshBossRequest.count, failed = sshBossRequest.failed, keySelected = keyFile != null,
             onChooseKey = {
-                if (lifetime.checkActive() && linScpImporter.pending === linScpRequest) {
+                if (lifetime.checkActive() && sshBossImporter.pending === sshBossRequest) {
                     try {
-                        val selected = DesktopSavePicker.openLinScpKey(window)
-                        if (lifetime.checkActive() && linScpImporter.pending === linScpRequest && selected != null) keyFile = selected
+                        val selected = DesktopSavePicker.openSshBossKey(window)
+                        if (lifetime.checkActive() && sshBossImporter.pending === sshBossRequest && selected != null) keyFile = selected
                     } catch (_: Exception) { copyNotice = "The session key file could not be selected." }
                 }
             }, onClearKey = { keyFile = null },
-            onRead = { password -> linScpImporter.submit(linScpRequest, DesktopLinScpImport.Input(password, keyFile), lifetime::checkActive) },
-            choices = linScpRequest.choiceLabels,
+            onRead = { password -> sshBossImporter.submit(sshBossRequest, DesktopSshBossImport.Input(password, keyFile), lifetime::checkActive) },
+            choices = sshBossRequest.choiceLabels,
             onConfirm = { selected ->
-                if (linScpImporter.confirmSelected(linScpRequest, selected, lifetime::checkActive)) revision++
-            }, onDismiss = { keyFile = null; linScpImporter.dismiss(linScpRequest) }))
+                if (sshBossImporter.confirmSelected(sshBossRequest, selected, lifetime::checkActive)) revision++
+            }, onDismiss = { keyFile = null; sshBossImporter.dismiss(sshBossRequest) }))
     }
-    linScpImporter.importedCount?.let { count ->
-        val noticeIdentity = linScpImporter.noticeIdentity
-        ImportResultNoticeContent(ImportResultNotice(ImportResultKind.LINSCP, count,
-            onDismiss = { if (lifetime.checkActive()) linScpImporter.dismissNotice(noticeIdentity) }))
+    sshBossImporter.importedCount?.let { count ->
+        val noticeIdentity = sshBossImporter.noticeIdentity
+        ImportResultNoticeContent(ImportResultNotice(ImportResultKind.SSHBOSS, count,
+            onDismiss = { if (lifetime.checkActive()) sshBossImporter.dismissNotice(noticeIdentity) }))
     }
     val emailRequest = emailImporter.pending
     if (emailRequest != null) ImportSurfaceContent(ImportSurface.Email(inputKey = emailRequest, busy = emailRequest.busy,
@@ -1640,21 +1640,21 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
     preferencesExporter.status?.let { status -> VaultOperationNoticeContent(VaultOperationNotice.SettingsExport(
         phase = status.toSettingsExportPhase(), count = preferencesExporter.count,
         onDismiss = { preferencesExporter.dismiss() })) }
-    val linScpExportRequest = linScpExporter.pending
-    if (linScpExportRequest != null) {
-        val candidates = remember(linScpExportRequest) { vault.entries().filter { it.isSshKey() || it.isPassword() }.map { it.getListId() to "[${if (it.isSshKey()) "Key" else "Session"}] ${it.getLabel()}" } }
-        TransferSurfaceContent(TransferSurface.LinScp(
-            inputKey = linScpExportRequest, choices = candidates.map { it.second }, busy = linScpExportRequest.busy,
-            error = linScpExportRequest.failure?.let { "Export failed ($it). No entries were removed. Check the selection, password and destination; a partial file may remain." },
+    val sshBossExportRequest = sshBossExporter.pending
+    if (sshBossExportRequest != null) {
+        val candidates = remember(sshBossExportRequest) { vault.entries().filter { it.isSshKey() || it.isPassword() }.map { it.getListId() to "[${if (it.isSshKey()) "Key" else "Session"}] ${it.getLabel()}" } }
+        TransferSurfaceContent(TransferSurface.SshBoss(
+            inputKey = sshBossExportRequest, choices = candidates.map { it.second }, busy = sshBossExportRequest.busy,
+            error = sshBossExportRequest.failure?.let { "Export failed ($it). No entries were removed. Check the selection, password and destination; a partial file may remain." },
             onSubmit = { selected, plainText, password, confirmation ->
                 if (lifetime.checkActive()) {
-                    linScpSelectedIds = selected.map { candidates[it].first }.toSet()
-                    linScpExporter.submit(linScpExportRequest, password, confirmation, plainText)
+                    sshBossSelectedIds = selected.map { candidates[it].first }.toSet()
+                    sshBossExporter.submit(sshBossExportRequest, password, confirmation, plainText)
                 }
-            }, onDismiss = { linScpSelectedIds = emptySet(); linScpExporter.dismiss(linScpExportRequest) }))
+            }, onDismiss = { sshBossSelectedIds = emptySet(); sshBossExporter.dismiss(sshBossExportRequest) }))
     }
-    if (linScpExporter.saved) VaultOperationNoticeContent(VaultOperationNotice.Acknowledgement(
-        kind = VaultAcknowledgementKind.LINSCP_SAVED, onDismiss = { linScpExporter.dismissNotice() }))
+    if (sshBossExporter.saved) VaultOperationNoticeContent(VaultOperationNotice.Acknowledgement(
+        kind = VaultAcknowledgementKind.SSHBOSS_SAVED, onDismiss = { sshBossExporter.dismissNotice() }))
     val exportRequest = exporter.pending
     if (exportRequest != null) TransferSurfaceContent(TransferSurface.BackupExport(inputKey = exportRequest, busy = exportRequest.busy,
         onSnapshot = { if (lifetime.checkActive()) exporter.submitSnapshot(exportRequest) },

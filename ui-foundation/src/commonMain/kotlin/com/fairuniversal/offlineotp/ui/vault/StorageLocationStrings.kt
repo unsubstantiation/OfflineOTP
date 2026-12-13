@@ -18,7 +18,7 @@ package com.fairuniversal.offlineotp.ui.vault
 /**
  * The three paragraphs a portable install shows when it has no host-supplied guidance. They live here rather than in
  * the dialog because they are this value's default: the desktop paragraphs, the portable-folder ones and the
- * host-specific text are one list with one English source (same move as `LINSCP_PLAIN_WARNING` in chunk 10ai).
+ * host-specific text are one list with one English source (same move as `SSHBOSS_PLAIN_WARNING` in chunk 10ai).
  */
 val DEFAULT_STORAGE_LOCATION_GUIDANCE = listOf(
     "The data folder contains the encrypted vault and backup, preferences, and any hardware-unlock record. Keep the folder private. External exports may contain plaintext secrets and are not listed here.",

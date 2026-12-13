@@ -50,8 +50,8 @@ class SharedRestoreWorkflowTest(unittest.TestCase):
 
     def test_apple_confirmation_consumes_the_preview_without_a_second_decryption(self):
         store = source('ios/App/Sources/VaultStore.swift')
-        # The confirmation body ends where the LinSCP export doc comment begins (the removed
-        # LinSCP `/// True when `data`` markers used to bound it before the file-import entry was deleted).
+        # The confirmation body ends where the SSHBoss export doc comment begins (the removed
+        # SSHBoss `/// True when `data`` markers used to bound it before the file-import entry was deleted).
         confirmation = store.split('public func restore(encrypted', 1)[1].split('\n    /// Exports SSH keys', 1)[0]
         self.assertNotIn('EncryptedBackup.open', confirmation)
         for marker in ['pending.source == data', 'pending.format == format', 'restoreWorkflow.confirm(', 'pendingRestore = nil', 'restoreWorkflow.beginInstall(', 'commit(plan.entries)']:

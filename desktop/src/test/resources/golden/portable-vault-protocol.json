@@ -611,36 +611,36 @@
       "route": null
     },
     {
-      "name": "linscp-auto",
-      "prefixHex": "4c534350564c5432",
+      "name": "sshboss-auto",
+      "prefixHex": "53534842564c5432",
       "totalBytes": 70,
       "format": "auto",
-      "route": "LINSCP"
+      "route": "SSHBOSS"
     },
     {
-      "name": "linscp-vault-copy",
-      "prefixHex": "4c534350564c5432",
+      "name": "sshboss-vault-copy",
+      "prefixHex": "53534842564c5432",
       "totalBytes": 70,
       "format": "vault-copy",
       "route": null
     },
     {
-      "name": "linscp-offlineotp",
-      "prefixHex": "4c534350564c5432",
+      "name": "sshboss-offlineotp",
+      "prefixHex": "53534842564c5432",
       "totalBytes": 70,
       "format": "offlineotp",
       "route": null
     },
     {
-      "name": "linscp-andotp",
-      "prefixHex": "4c534350564c5432",
+      "name": "sshboss-andotp",
+      "prefixHex": "53534842564c5432",
       "totalBytes": 70,
       "format": "andotp",
       "route": null
     },
     {
-      "name": "linscp-bad",
-      "prefixHex": "4c534350564c5432",
+      "name": "sshboss-bad",
+      "prefixHex": "53534842564c5432",
       "totalBytes": 70,
       "format": "bad",
       "route": null

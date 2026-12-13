@@ -6,7 +6,7 @@ class ImportResultNoticeStrings(
     val close: String = "Close",
     val title: (ImportResultKind) -> String = { kind ->
         when (kind) {
-            ImportResultKind.LINSCP -> "LinSCP import"
+            ImportResultKind.SSHBOSS -> "SSHBoss import"
             ImportResultKind.EMAIL -> "FairEmail import"
             ImportResultKind.THUNDERBIRD -> "Thunderbird import"
             ImportResultKind.PASSWORDS -> "Password import"
@@ -16,7 +16,7 @@ class ImportResultNoticeStrings(
     },
     val message: (ImportResultKind, Int) -> String = { kind, count ->
         when (kind) {
-            ImportResultKind.LINSCP -> "Imported $count entries. Identical entries were skipped. Original files are unchanged."
+            ImportResultKind.SSHBOSS -> "Imported $count entries. Identical entries were skipped. Original files are unchanged."
             ImportResultKind.EMAIL -> "Imported $count accounts. Identical accounts were skipped. The original file is unchanged."
             ImportResultKind.THUNDERBIRD -> "Imported $count email accounts. Identical entries were skipped. Protect or remove the original plaintext CSV separately."
             ImportResultKind.PASSWORDS -> "Imported $count items. Identical entries were skipped. Protect or remove the original plaintext file separately."

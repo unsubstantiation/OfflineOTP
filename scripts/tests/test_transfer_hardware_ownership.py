@@ -8,7 +8,7 @@ COMMON = ROOT / 'ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineot
 FAMILIES = {
     'TransferSurface': {'BackupExport': 'EncryptedExportDialog', 'Restore': 'EncryptedRestoreDialog',
                         'Archive': 'ArchiveExportDialog', 'Password': 'PasswordExportDialog',
-                        'Preferences': 'PreferencesExportDialog', 'LinScp': 'LinScpExportDialog', 'NewVault': 'NewVaultRestoreDialog'},
+                        'Preferences': 'PreferencesExportDialog', 'SshBoss': 'SshBossExportDialog', 'NewVault': 'NewVaultRestoreDialog'},
     'HardwareSurface': {'Enrollment': 'HardwareEnrollmentDialog', 'Unlock': 'HardwareUnlockDialog',
                         'Copy': 'HardwareCopyDialog', 'Oath': 'HardwareOathDialog', 'Transport': 'HardwareTransportDialog'},
 }

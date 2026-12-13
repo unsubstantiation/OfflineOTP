@@ -25,10 +25,10 @@ class OperationNoticeOwnershipTest(unittest.TestCase):
             self.assertIn('PlaintextExportStatus.' + phase + ' -> SettingsExportPhase.' + phase, host)
         self.assertIn('PlaintextExportStatus.SELECT, PlaintextExportStatus.CONFIRM -> SettingsExportPhase.PREPARING', host)
         self.assertIn('outcome = transactionResult?.toNoticeOutcome(), onDismiss = { presenter.lock() }', host)
-        for kind in ('WRITE_PENDING', 'LINSCP_SAVED', 'BACKUP_SAVED', 'MOVE_FAILED'):
+        for kind in ('WRITE_PENDING', 'SSHBOSS_SAVED', 'BACKUP_SAVED', 'MOVE_FAILED'):
             self.assertIn('kind = VaultAcknowledgementKind.' + kind, host)
         for prose in ('Saving the confirmed change in the background', 'No vault entries, passwords or authentication material',
-                      'LinSCP Key/Sessions saved in the selected format.', 'Could not move the entry. Its position or filter changed'):
+                      'SSHBoss Key/Sessions saved in the selected format.', 'Could not move the entry. Its position or filter changed'):
             self.assertNotIn(prose, host)
             self.assertIn(prose, (COMMON / 'VaultOperationNoticeStrings.kt').read_text())
 

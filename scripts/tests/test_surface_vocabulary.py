@@ -113,7 +113,7 @@ class SurfaceVocabularyTest(unittest.TestCase):
         self.assertNotIn('setOf("', navigation,
                          "a surface key is spelled again in the navigation instead of named")
         for name in ("VaultSurfaceKeys.RESTORE", "VaultSurfaceKeys.AUTOMATIC_BACKUP",
-                     "VaultSurfaceKeys.URI_IMPORT", "VaultSurfaceKeys.LIN_SCP_IMPORT",
+                     "VaultSurfaceKeys.URI_IMPORT", "VaultSurfaceKeys.SSHBOSS_IMPORT",
                      "VaultSurfaceKeys.HARDWARE", "VaultSurfaceKeys.IMPORTS"):
             self.assertIn(name, navigation)
 

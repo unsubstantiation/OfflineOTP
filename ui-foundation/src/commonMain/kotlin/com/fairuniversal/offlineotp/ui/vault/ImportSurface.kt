@@ -20,7 +20,7 @@ sealed interface ImportSurface {
         val strings: EmailImportStrings = EmailImportStrings()
     ) : ImportSurface
 
-    class LinScp(
+    class SshBoss(
         val inputKey: Any,
         val busy: Boolean,
         val count: Int?,
@@ -34,7 +34,7 @@ sealed interface ImportSurface {
         val choices: List<String>,
         val secretLabel: String? = null,
         val allowKeyFileSelection: Boolean = true,
-        val strings: LinScpImportStrings = LinScpImportStrings()
+        val strings: SshBossImportStrings = SshBossImportStrings()
     ) : ImportSurface
 
     class Uri(
@@ -139,7 +139,7 @@ fun ImportSurfaceContent(surface: ImportSurface) {
             onDismiss = surface.onDismiss,
             strings = surface.strings
         )
-        is ImportSurface.LinScp -> LinScpImportDialog(
+        is ImportSurface.SshBoss -> SshBossImportDialog(
             inputKey = surface.inputKey,
             busy = surface.busy,
             count = surface.count,

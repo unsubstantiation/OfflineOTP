@@ -19,10 +19,10 @@
   ],
   "limits": "Syntactic census, not resolved imports/call graph, liveness proof, dependency UI census or runtime verification. Signals can match declarations. Brace-only trailing lambda calls are not all captured. See gui-audit.md for manual review.",
   "summary": {
-    "source_files": 680,
+    "source_files": 679,
     "modules": {
       "app": 100,
-      "core": 79,
+      "core": 78,
       "desktop": 66,
       "desktop-compose": 5,
       "ios": 53,
@@ -32,7 +32,7 @@
       "ui-foundation": 166,
       "ui-model": 21
     },
-    "resource_and_build_inputs": 757,
+    "resource_and_build_inputs": 758,
     "composable_declarations": 216,
     "signal_counts": {
       "common_composable_name": 714,
@@ -216,7 +216,7 @@
   "resource_and_build_inputs": [
     {
       "path": ".github/workflows/android.yml",
-      "sha256": "64d886c9933467cf5f647ca3726d0ebebe760a595171f082661d7d05ec3e30c0"
+      "sha256": "3fa32dce6efc22ce03d9ab03183bdb5d69d8a5d54760af9a7ad4bc93b37065df"
     },
     {
       "path": ".github/workflows/compose-desktop-validation.yml",
@@ -224,19 +224,23 @@
     },
     {
       "path": ".github/workflows/debian.yml",
-      "sha256": "458c990e40553033a19ff4adb7120d1e4eb8f4b58b2ae8a41e9f4bdba20051bb"
+      "sha256": "43c3b4793e3801406238a139e951cce409a646af7d305969c1c792671923da4e"
+    },
+    {
+      "path": ".github/workflows/ios-simulator.yml",
+      "sha256": "e2601621492aa6a2f2550762dee65006e0e2384112de7d5ee7b529d6bc8f0c93"
     },
     {
       "path": ".github/workflows/ios.yml",
-      "sha256": "b67afd2ede647d2a72b3b53827d428e3962b852977ca87f6b1751a33425b5e92"
+      "sha256": "e6e7933ba41e8057d762833d1a1f68af01c838694babb7f8d060016c82718059"
     },
     {
       "path": ".github/workflows/macos.yml",
-      "sha256": "b89c4b81f52229b65bf3c4fbf97dfed81b5a67e19055c049a49722db288cf41f"
+      "sha256": "1a4e60a9b8b20ef9896fcc62b15607c44f8f99aab176fbe7f673a6119ab82493"
     },
     {
       "path": ".github/workflows/windows.yml",
-      "sha256": "b45b94e5356962185f5564d601f98f0f9ab725ac4fea2931e92dbd1bf1140340"
+      "sha256": "64adf193b51a4973405e84e0b59d2774a62e0861c68bd974cbfa468d1435f995"
     },
     {
       "path": "app/build.gradle",
@@ -2248,7 +2252,7 @@
     },
     {
       "path": "app/src/main/res/values/strings_compose.xml",
-      "sha256": "9a7bfa0079e4cbd78d38bc23f65080c190fee3b61df6f493ade23ab7ad4164ef"
+      "sha256": "5be802ba1a95f774e4ab6321995f6a66800b0146482a9dc3e655ab6d66764611"
     },
     {
       "path": "app/src/main/res/values/strings_hardware.xml",
@@ -2260,7 +2264,7 @@
     },
     {
       "path": "app/src/main/res/values/strings_main.xml",
-      "sha256": "ab85a929f6c6c58f91e7d88a74a5fb378ce12f586492d0186c88f047bce4f1ff"
+      "sha256": "0716308ad2450f0ebac6d52e9a00ebe6a4c02592ed36dd220799076078c1ce6f"
     },
     {
       "path": "app/src/main/res/values/strings_settings.xml",
@@ -2284,7 +2288,7 @@
     },
     {
       "path": "app/src/main/res/values-ar/strings_compose.xml",
-      "sha256": "de817eb72086c515253913d5eabc50e994afcb1864a704e9d0dd5730ffbbaf00"
+      "sha256": "3082b2e881dc20851089c2d91ae2b07f9d0b031bce297515f3bf25035c4d6885"
     },
     {
       "path": "app/src/main/res/values-ar/strings_intro.xml",
@@ -2312,7 +2316,7 @@
     },
     {
       "path": "app/src/main/res/values-ast/strings_compose.xml",
-      "sha256": "6ca6a5857fb37dc35141f8d081859e8b263581bc924642a4e000c06df7e01dc8"
+      "sha256": "e20942269cc2fe39265414c5f57062c64d768bc22231da0630dd93d8f2a514cf"
     },
     {
       "path": "app/src/main/res/values-ast/strings_intro.xml",
@@ -2340,7 +2344,7 @@
     },
     {
       "path": "app/src/main/res/values-bg/strings_compose.xml",
-      "sha256": "e28bada70c4a23fa9d6217d73bb9906b848b13c35f49244b1779c0fc174d3b1a"
+      "sha256": "66d4ff632ae047909df4e9c6939a83b97c935c4cef303f94ab7954e71a7f8dbf"
     },
     {
       "path": "app/src/main/res/values-bg/strings_intro.xml",
@@ -2368,7 +2372,7 @@
     },
     {
       "path": "app/src/main/res/values-ca/strings_compose.xml",
-      "sha256": "4f60c944a5cb33219b804a1059e5cf63755886ac4b8a40e44f278bb9042db37c"
+      "sha256": "59a69e9f1bb70ab11ad5481339485143646ee95744d0c15d8d1ca9a4988a3ae4"
     },
     {
       "path": "app/src/main/res/values-ca/strings_intro.xml",
@@ -2396,7 +2400,7 @@
     },
     {
       "path": "app/src/main/res/values-cs/strings_compose.xml",
-      "sha256": "806e072ff496c176d3feea2ba745125e76f37effa5b8266616d966514fc706cf"
+      "sha256": "f791e2c5c7dc146efd840d245c93b55bdd86b4a62fa08ad4821d7927ee0d5017"
     },
     {
       "path": "app/src/main/res/values-cs/strings_intro.xml",
@@ -2424,7 +2428,7 @@
     },
     {
       "path": "app/src/main/res/values-de/strings_compose.xml",
-      "sha256": "f7a9217bd6e1390223e0bce3572d1d90da5b76122eb2232d6dad40c693db3d4d"
+      "sha256": "4a324ed5f2ba704f17569710e05ecb11b416448d732955d417520326621db5c8"
     },
     {
       "path": "app/src/main/res/values-de/strings_intro.xml",
@@ -2452,7 +2456,7 @@
     },
     {
       "path": "app/src/main/res/values-el/strings_compose.xml",
-      "sha256": "80b36035c2cf610a4228713bdec862c564265a9def0860149ea7e53876c191b6"
+      "sha256": "9248513e2711c18c3ebe1371eb5de5a1af51aadb2a05f6f4300e782276e1de7e"
     },
     {
       "path": "app/src/main/res/values-el/strings_intro.xml",
@@ -2480,7 +2484,7 @@
     },
     {
       "path": "app/src/main/res/values-es/strings_compose.xml",
-      "sha256": "200f6cf8df8d9ec9f99ac0065894292e84cd4a44f485a7e0adba2b51967712eb"
+      "sha256": "39896959f09f076dccc3a98262e982df091771dd25586c031f43b882a5b7b874"
     },
     {
       "path": "app/src/main/res/values-es/strings_intro.xml",
@@ -2508,7 +2512,7 @@
     },
     {
       "path": "app/src/main/res/values-eu/strings_compose.xml",
-      "sha256": "0087af3e6ac97816a2c59e4ef71bf22921abdd097d5e124773de76b4583e6870"
+      "sha256": "762a887b7b4793899a39f639580da6c0587e9cf5aae62c3d0c31550381e926ea"
     },
     {
       "path": "app/src/main/res/values-eu/strings_intro.xml",
@@ -2536,7 +2540,7 @@
     },
     {
       "path": "app/src/main/res/values-fa/strings_compose.xml",
-      "sha256": "35fca5a0e96f69406e3043c47ccd05aef780a4aec309f4c058da0cf4f32adfbc"
+      "sha256": "055f621d258081876b7720ac082a640fc60685b51b19c94da18482dc5ca8f129"
     },
     {
       "path": "app/src/main/res/values-fa/strings_intro.xml",
@@ -2564,7 +2568,7 @@
     },
     {
       "path": "app/src/main/res/values-fr/strings_compose.xml",
-      "sha256": "5409f83cc3b8b6287a5003a1e0b579f6b4a204441be2b8daed73456f85243bc1"
+      "sha256": "51a7d29654abfc0c40f6c70e571f0a646bafe95ef07bee380ff47394e1819e28"
     },
     {
       "path": "app/src/main/res/values-fr/strings_intro.xml",
@@ -2592,7 +2596,7 @@
     },
     {
       "path": "app/src/main/res/values-gl/strings_compose.xml",
-      "sha256": "249f551426707cd2ace3fae95b95f2e295e0451afb0ee2811504a4e7e809cd46"
+      "sha256": "97c642c68b93ba94dd71f79d0a1cc7c65abe3b26619a48653ac9e8bb5b7fe919"
     },
     {
       "path": "app/src/main/res/values-gl/strings_intro.xml",
@@ -2620,7 +2624,7 @@
     },
     {
       "path": "app/src/main/res/values-hi/strings_compose.xml",
-      "sha256": "f6442509fe2bf45d9ce4ea027ba7db6df33a4ed4a08c96377c40f632527e2d7c"
+      "sha256": "17a790d5d3085fd9c365c7b5a1521eae30379f5854d7e1269201a04af27e14b2"
     },
     {
       "path": "app/src/main/res/values-hi/strings_intro.xml",
@@ -2648,7 +2652,7 @@
     },
     {
       "path": "app/src/main/res/values-hu/strings_compose.xml",
-      "sha256": "a69358d5c999c6bbdd50e2221844189c3f9005815cfa2936539a876f032ce08b"
+      "sha256": "0d34f907651bb2c13cd09fbafa7f124b4d4a9b294c5eade3cb1bc01c93f67360"
     },
     {
       "path": "app/src/main/res/values-hu/strings_intro.xml",
@@ -2676,7 +2680,7 @@
     },
     {
       "path": "app/src/main/res/values-in/strings_compose.xml",
-      "sha256": "24b9f591145c28cda8bf0079cfcac9d42d79a3ec1572c7191fc72d3769c8257b"
+      "sha256": "ac6eb4781ed573b3e35f4d618f6627e3669c2f98863c6691cd44c00f8bc1418a"
     },
     {
       "path": "app/src/main/res/values-in/strings_intro.xml",
@@ -2704,7 +2708,7 @@
     },
     {
       "path": "app/src/main/res/values-it/strings_compose.xml",
-      "sha256": "86db926dcb341393c286b7d4be1a9329e815cef3bcefbb23c5080ce36033960a"
+      "sha256": "48cb0bd1eff002fe1f0ba463e849041a0357151390d8cff03e2498860c6a19a1"
     },
     {
       "path": "app/src/main/res/values-it/strings_intro.xml",
@@ -2732,7 +2736,7 @@
     },
     {
       "path": "app/src/main/res/values-iw/strings_compose.xml",
-      "sha256": "cf4c5878a3098c88bc4cb84a2c25cb47e158bf162a4fec93afd6d7c51dea57be"
+      "sha256": "6a226003c79025823632e9fab172cad6cb24a7be101c6a98b0da636baf9e8ea7"
     },
     {
       "path": "app/src/main/res/values-iw/strings_intro.xml",
@@ -2760,7 +2764,7 @@
     },
     {
       "path": "app/src/main/res/values-ja/strings_compose.xml",
-      "sha256": "e33a0a9645043388d897656f4afcae7fca7ec46220986631eb08db5723073d5f"
+      "sha256": "7c403e37b87820f1a9865cd12bdedfee53eaa0af3f1b928ede86475cb30c65db"
     },
     {
       "path": "app/src/main/res/values-ja/strings_intro.xml",
@@ -2788,7 +2792,7 @@
     },
     {
       "path": "app/src/main/res/values-nl/strings_compose.xml",
-      "sha256": "053c2a430fa0465861af4b19a264f25657577f42d3d513b838f9c6a65ff2b497"
+      "sha256": "f1e2699aad4495ea586c128c480515dfe54457122195301a92a22178abcab453"
     },
     {
       "path": "app/src/main/res/values-nl/strings_intro.xml",
@@ -2816,7 +2820,7 @@
     },
     {
       "path": "app/src/main/res/values-pl/strings_compose.xml",
-      "sha256": "5b379a089e8887d4274b9c7519cdd682e9d0e5eee24395c49734a495f37a4817"
+      "sha256": "c4d0e30c9d0156606813d285fb4a2748eab46e9546e72ccebb2f82b3157e9d6c"
     },
     {
       "path": "app/src/main/res/values-pl/strings_intro.xml",
@@ -2844,7 +2848,7 @@
     },
     {
       "path": "app/src/main/res/values-pt-rBR/strings_compose.xml",
-      "sha256": "15b2dc1003115185173a95f458353f2827fe3101beab5f5c89debf7c257095c4"
+      "sha256": "1dfe2ca141d67c0723c10df2856925a912dead48204c10c1f0e17d7c060090fb"
     },
     {
       "path": "app/src/main/res/values-pt-rBR/strings_intro.xml",
@@ -2872,7 +2876,7 @@
     },
     {
       "path": "app/src/main/res/values-ru/strings_compose.xml",
-      "sha256": "1aa909940272b7b98b6061206482ab7350f294ac870e2e20a490231f181d1347"
+      "sha256": "1f9a7cefafb997d577a3ee952bfd9d45d7317ef05bf9e924ce0f93f1dacd6d15"
     },
     {
       "path": "app/src/main/res/values-ru/strings_intro.xml",
@@ -2900,7 +2904,7 @@
     },
     {
       "path": "app/src/main/res/values-sk/strings_compose.xml",
-      "sha256": "b7390e8057e9094027649b8aa42c5172b298b6541bdf01b5da79c6eec764d655"
+      "sha256": "34e4060c123b3e124058cf248b137e1ca5e07fe276fc27c9802cfae3cd31df07"
     },
     {
       "path": "app/src/main/res/values-sk/strings_intro.xml",
@@ -2928,7 +2932,7 @@
     },
     {
       "path": "app/src/main/res/values-sl/strings_compose.xml",
-      "sha256": "22274fc48f59bbc13bc32a1759a7362cd8c9eb5d59bd9ec656f5a517cb53b738"
+      "sha256": "09803cde2869ad1e3e363437d3f2aaea3aabba82192caeb6d1fa39723ffdd3a1"
     },
     {
       "path": "app/src/main/res/values-sl/strings_intro.xml",
@@ -2956,7 +2960,7 @@
     },
     {
       "path": "app/src/main/res/values-sr/strings_compose.xml",
-      "sha256": "0b5ae5183bd424fea559f272c0666f931adf0ad0a33fc0b92a44524cabae758d"
+      "sha256": "2a6192f5a5b78c37f01891777f4133b4cd0fa0dadd4547c61e247000e86b3b8d"
     },
     {
       "path": "app/src/main/res/values-sr/strings_intro.xml",
@@ -2984,7 +2988,7 @@
     },
     {
       "path": "app/src/main/res/values-sv/strings_compose.xml",
-      "sha256": "34dd9575850ad1a42a4a32ef124f802b74ea6705d09a07ec0948a7efd541cf09"
+      "sha256": "af4bf9c71b1227c2377931afe1a082587cfdcb45b79c93b8e624917de9a7e0ec"
     },
     {
       "path": "app/src/main/res/values-sv/strings_intro.xml",
@@ -3012,7 +3016,7 @@
     },
     {
       "path": "app/src/main/res/values-tr/strings_compose.xml",
-      "sha256": "c272f9ace7524e2e836a4ecc807c28c8556c06c1c9c2b2e964c59d50c131ba8d"
+      "sha256": "ffb7707a3c165f1a649e55c48cb14b812cfcee4137a54d6190ed921b97890607"
     },
     {
       "path": "app/src/main/res/values-tr/strings_intro.xml",
@@ -3040,7 +3044,7 @@
     },
     {
       "path": "app/src/main/res/values-uk/strings_compose.xml",
-      "sha256": "12278069a52a569732b3faaaed73ee9fb0e73c4215ad9e63735d19b510afb21b"
+      "sha256": "fc6d20defc06f6ac26b0302e08c712c9b41005f8efe702de8339ee7dcc3b8be9"
     },
     {
       "path": "app/src/main/res/values-uk/strings_intro.xml",
@@ -3068,7 +3072,7 @@
     },
     {
       "path": "app/src/main/res/values-zh-rCN/strings_compose.xml",
-      "sha256": "480c80bd77a1542c3d7e52a80280293d07238b788371f393936d339e4933b8df"
+      "sha256": "011b9b260109fe788a6d045f0dfe1fe269f7f154e55910f38ea957c4367d41fd"
     },
     {
       "path": "app/src/main/res/values-zh-rCN/strings_intro.xml",
@@ -3096,7 +3100,7 @@
     },
     {
       "path": "app/src/main/res/values-zh-rTW/strings_compose.xml",
-      "sha256": "802000a894fb651466b1e61b69c12458bbe494b9fb06bf71f7614a734b5c3dd6"
+      "sha256": "d0a96eaed953f3ec1a94141517448f11d42612e017861846418ee37d29139914"
     },
     {
       "path": "app/src/main/res/values-zh-rTW/strings_intro.xml",
@@ -3192,7 +3196,7 @@
     },
     {
       "path": "ios/project.yml",
-      "sha256": "dfb2af8be3a3b19158b7b15a28121a502a70e14ba3f463aefee78cf203848f4a"
+      "sha256": "1bea8c879bc06b57e8b71f739ae5fa381ca696aab84ef71ef4cc115e8689f076"
     },
     {
       "path": "settings.gradle",
@@ -3281,7 +3285,7 @@
     },
     {
       "path": "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/BackupActivity.kt",
-      "sha256": "ab2f279455748dc7194196db7096a6b20d464d32e2902257e533125343df9a03",
+      "sha256": "f8e2eb6549d17d75ef72c75f09a027fa35aae1489f508ac85f1cad16cb243bd9",
       "composables": [],
       "signals": [
         {
@@ -3346,7 +3350,7 @@
     },
     {
       "path": "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/MainActivity.kt",
-      "sha256": "b5dc8718d66beda371e76f41a9ac41ec6804a7086f35745ab58f9b7ab2f332fd",
+      "sha256": "4d9fe26b83ae0509ebd9fbdd7b1ac8ff205aa69df12e28a42de9b87969390fce",
       "composables": [],
       "signals": [
         {
@@ -3374,13 +3378,13 @@
     },
     {
       "path": "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/MainActivityImportExport.kt",
-      "sha256": "65ec74c156f97ba2bf4278312ed3873182131672f516d25a1fa1a0e58242ff4b",
+      "sha256": "ccc9f9d0711af449ced0058d4ce50bd56eaf293b6414a7e1b7a72704aee59806",
       "composables": [],
       "signals": []
     },
     {
       "path": "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/MainActivityVaultView.kt",
-      "sha256": "2cdd6a1348a6a776e14d33064440336e99dab6bd855d2fa8f89f44c3b63765db",
+      "sha256": "1d714380aa9957fea74e71ae8a498dc29c92c4f169152494dfca0ecaca56f48e",
       "composables": [],
       "signals": []
     },
@@ -3737,7 +3741,7 @@
     },
     {
       "path": "app/src/main/kotlin/com/fairuniversal/offlineotp/View/AndroidVaultController.kt",
-      "sha256": "c472850874a02f04b591d449d81d70b5978c80e5ae5aa7d267f07817f32cf62a",
+      "sha256": "78b94087106ea45aa6bca043eaa98431f7930d5adce0e248289843aa5e7008af",
       "composables": [],
       "signals": []
     },
@@ -3832,18 +3836,6 @@
       "signals": []
     },
     {
-      "path": "app/src/main/kotlin/com/fairuniversal/offlineotp/ui/AndroidLinScpExportStrings.kt",
-      "sha256": "a674d55e3c3818e8f6c8a7c420b52bac3e12708db834ffd5931e85e4253eeb79",
-      "composables": [],
-      "signals": []
-    },
-    {
-      "path": "app/src/main/kotlin/com/fairuniversal/offlineotp/ui/AndroidLinScpImportStrings.kt",
-      "sha256": "3f5dfa3ddfebed4be14533c4697197272367d2ed87ad0d5821b843efdc0419be",
-      "composables": [],
-      "signals": []
-    },
-    {
       "path": "app/src/main/kotlin/com/fairuniversal/offlineotp/ui/AndroidLocale.kt",
       "sha256": "bbab32cac4a8b54e6056476ffd6cca0d4e884f86e065dc8018d27106f62eac4e",
       "composables": [],
@@ -3922,6 +3914,18 @@
       "signals": []
     },
     {
+      "path": "app/src/main/kotlin/com/fairuniversal/offlineotp/ui/AndroidSshBossExportStrings.kt",
+      "sha256": "2012b01c787ef6c6016cb51856a194e41a7c41734c06d5a9638f7bdbf53179ef",
+      "composables": [],
+      "signals": []
+    },
+    {
+      "path": "app/src/main/kotlin/com/fairuniversal/offlineotp/ui/AndroidSshBossImportStrings.kt",
+      "sha256": "7a455bd1dadcd6eaa1b52e19cd435ed35e58a1a43553baa244c150d38a9e16a3",
+      "composables": [],
+      "signals": []
+    },
+    {
       "path": "app/src/main/kotlin/com/fairuniversal/offlineotp/ui/AndroidStorageLocationStrings.kt",
       "sha256": "da2f4dee86146f9a769c8d50377df93f1631d70e6879ad838cf6819542f18cbc",
       "composables": [],
@@ -3953,7 +3957,7 @@
     },
     {
       "path": "core/src/main/kotlin/com/fairuniversal/offlineotp/Database/Entry.kt",
-      "sha256": "8a72691d709339176ea295ea41d5d1403fd788e5bba82705b72eda774ab0ea79",
+      "sha256": "58bf11a89804ae97fad29a7664843ed2226a863ee547fc9f7f47e718f704ae5f",
       "composables": [],
       "signals": []
     },
@@ -4073,7 +4077,7 @@
     },
     {
       "path": "core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/Constants.kt",
-      "sha256": "60ccf7ba11c66e8bc8277402ae4e0324df390b566f3bd71a043de89c38d9caab",
+      "sha256": "085fc0f2c7d89c402ff7f2bb05e4f1bfca5339c528f5031bf1b4741fb989d5cd",
       "composables": [],
       "signals": []
     },
@@ -4109,7 +4113,7 @@
     },
     {
       "path": "core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/EncryptedBackupCodec.kt",
-      "sha256": "6a61395b1f8748fd774c04f662dca0c27db49edf25945359e4a7267ccf9b1467",
+      "sha256": "6e1ef56c25cbd88dcd7fe663606c30ac3441f9b79bc0519b44b220fa2c857cc9",
       "composables": [],
       "signals": []
     },
@@ -4186,42 +4190,6 @@
       "signals": []
     },
     {
-      "path": "core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/LinScp1Codec.kt",
-      "sha256": "4ffea0b2ca73c197a4dbf7e3891ce871d838a7ab3ea8a5b6385b625045de3256",
-      "composables": [],
-      "signals": []
-    },
-    {
-      "path": "core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/LinScpCredentials.kt",
-      "sha256": "5a7da992b0da98db2c4b2f8c9125cd2bffa4f81c865827be0281de204d87f0b0",
-      "composables": [],
-      "signals": []
-    },
-    {
-      "path": "core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/LinScpIni.kt",
-      "sha256": "00918dd8e07e03ebb29179f7e52624de11e72a075f7814d84dcea8e5a998ecfb",
-      "composables": [],
-      "signals": []
-    },
-    {
-      "path": "core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/LinScpRows.kt",
-      "sha256": "cadb811cd2aaab501e5f009b900a123098160b98bd42c0e86fbd66187d3e4ea0",
-      "composables": [],
-      "signals": []
-    },
-    {
-      "path": "core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/LinScpText.kt",
-      "sha256": "ec8d5c2195899f0238e39141e3e8b4a2b0b7d262cf913efd9c4d01de329fb685",
-      "composables": [],
-      "signals": []
-    },
-    {
-      "path": "core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/LinScpVault.kt",
-      "sha256": "7caff320326df403c8197b5ebf1989504a38f7bb09e47947c18c560e2bdb5cb1",
-      "composables": [],
-      "signals": []
-    },
-    {
       "path": "core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/LoginBackupKey.kt",
       "sha256": "bcc98bc64ef50fabdf89179d056b57b9571c57b396877287c0a415d4c42daf1b",
       "composables": [],
@@ -4241,7 +4209,7 @@
     },
     {
       "path": "core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/PasswordCsvExport.kt",
-      "sha256": "563dadd618b022d4158240cec5a1c40102a29dd7b8319e3277230ef450a41ff6",
+      "sha256": "66beeaf50a4c13c85a1f50ad57c471d4de477879395ce5cc9f2ef7d932268018",
       "composables": [],
       "signals": []
     },
@@ -4253,7 +4221,7 @@
     },
     {
       "path": "core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/PasswordMaterial.kt",
-      "sha256": "b81dbe2311f658bfdb7b7c46a452981ab52c80ce71fa4959cc61e77a568fff7a",
+      "sha256": "b2ba393cdce6f69f9d8a6d2c83919d639235079b54bf3e0cfc3cce3f72937d7b",
       "composables": [],
       "signals": []
     },
@@ -4342,6 +4310,36 @@
     {
       "path": "core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/SessionContracts.kt",
       "sha256": "17753124b372a72df2ad09285f819bc22e89c657e31ccb26a6d21c38112dabb8",
+      "composables": [],
+      "signals": []
+    },
+    {
+      "path": "core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/SshBoss1Codec.kt",
+      "sha256": "1bb4be1d841022ea8834185448e89d2e8efa3e32dbd1dc7ac19c16258914f82b",
+      "composables": [],
+      "signals": []
+    },
+    {
+      "path": "core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/SshBossCredentials.kt",
+      "sha256": "1b46f89a3988dd9ec562ae6ee9fe18d41f1e0048b9ed2be69db4bc7ced3cd31a",
+      "composables": [],
+      "signals": []
+    },
+    {
+      "path": "core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/SshBossIni.kt",
+      "sha256": "d1bf7ef846ff5c91630e8cabff01cf05ac70dbb4d3f0d393b6e26db8aa2ed778",
+      "composables": [],
+      "signals": []
+    },
+    {
+      "path": "core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/SshBossText.kt",
+      "sha256": "6d47511a054880d9ebac669c76271ee33910d6562c77e11f8d0c0a0e1d97f2a2",
+      "composables": [],
+      "signals": []
+    },
+    {
+      "path": "core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/SshBossVault.kt",
+      "sha256": "21817c21be6aecd6ba66c179737599273776e7341d630eeafa14d31da581fa0e",
       "composables": [],
       "signals": []
     },
@@ -4515,7 +4513,7 @@
     },
     {
       "path": "desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/control/DesktopEntryActions.kt",
-      "sha256": "7023f7ec63451cc1532df3f28a4c6eaa701831bf5a148715be9252212738ff54",
+      "sha256": "163a8f2444a7ff2e58cca927f08ed29a9ad5f428fab84dfdb80ad567a7d51e53",
       "composables": [],
       "signals": []
     },
@@ -4603,18 +4601,6 @@
       "signals": []
     },
     {
-      "path": "desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/control/DesktopLinScpExport.kt",
-      "sha256": "feff6c8bfd324252662327b9098a3cc961852abddb04781f5c7eb1870b6368b9",
-      "composables": [],
-      "signals": []
-    },
-    {
-      "path": "desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/control/DesktopLinScpImport.kt",
-      "sha256": "71deb2fcd6e2261a9b25c1e46eedd39c64ba632b4eb456d64848e4e417f37f58",
-      "composables": [],
-      "signals": []
-    },
-    {
       "path": "desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/control/DesktopPasswordChange.kt",
       "sha256": "4aa27c2093e05472f9d13499831855706536c422bd97db0db7378fb8c7c38ae8",
       "composables": [],
@@ -4665,6 +4651,18 @@
     {
       "path": "desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/control/DesktopSessionLifetime.kt",
       "sha256": "417c9e109b55ac3d9e62c746e224296225c2b7f38ac286cc7845f91f743497a7",
+      "composables": [],
+      "signals": []
+    },
+    {
+      "path": "desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/control/DesktopSshBossExport.kt",
+      "sha256": "fa951da92b81a4fa0e3336f196283635352ae90ca4deaef18934212790dd8c10",
+      "composables": [],
+      "signals": []
+    },
+    {
+      "path": "desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/control/DesktopSshBossImport.kt",
+      "sha256": "ced0ad061e9ab890a40f6b35328bacc770d74dae23a097e4e13aae8d7a4fbc23",
       "composables": [],
       "signals": []
     },
@@ -4880,7 +4878,7 @@
     },
     {
       "path": "desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt",
-      "sha256": "5021d798f0853e1a97057a2cc06d55f1a05cfb8bdbc457673f1f7bb415412b13",
+      "sha256": "206a4870b8e9a2949f06150ed76ff5df8121929be081f2ddfb7a7a1e46270075",
       "composables": [
         "ComposeVaultApp",
         "DesktopUnlockContent",
@@ -5126,7 +5124,7 @@
     },
     {
       "path": "desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/DesktopSavePicker.kt",
-      "sha256": "760576032e50e539e4c8a88aa62ea4e8adb5d5199d4c3717889d9f7ca72fbf7c",
+      "sha256": "89081f32d7a3b976b0d6e934941a48c0d4b94b03b45ef6ef7effb74e6565a39c",
       "composables": [],
       "signals": [
         {
@@ -5319,7 +5317,7 @@
     },
     {
       "path": "ios/App/Sources/ComposeVaultHost.swift",
-      "sha256": "a2061dd0cfbbd7bf8df378bfe3d641c2a4e9002e1cdfaa8dbb0af07a1a7fe513",
+      "sha256": "5f74ec9b943bbdbc4bc8fb5659854572c729e40dc3628b862c820c2ef59003cb",
       "composables": [],
       "signals": []
     },
@@ -5428,12 +5426,6 @@
       "signals": []
     },
     {
-      "path": "ios/App/Sources/SharedLinScp.swift",
-      "sha256": "90c4d965db3377a4361b5f8572b6037fcec304d7493a2fd3b54a443a82817111",
-      "composables": [],
-      "signals": []
-    },
-    {
       "path": "ios/App/Sources/SharedPasswordEntryAdapter.swift",
       "sha256": "a8afe1d22e3f67be21b2e71a4549ace6ea31a01599c110ef698c1a7cea504db2",
       "composables": [],
@@ -5458,6 +5450,12 @@
       "signals": []
     },
     {
+      "path": "ios/App/Sources/SharedSshBoss.swift",
+      "sha256": "df0f8e0c5cbd7e21e8317163210836406602808af66329f5b16399a502aab5ee",
+      "composables": [],
+      "signals": []
+    },
+    {
       "path": "ios/App/Sources/SharedSshEntry.swift",
       "sha256": "7ad4f0a7e27a63bba5ec157e218da83ae0cd5271508c8cd90ade51a3ccdc87e2",
       "composables": [],
@@ -5477,13 +5475,13 @@
     },
     {
       "path": "ios/App/Sources/SharedVaultProtocolAdapter.swift",
-      "sha256": "99cb48aa3d60e21cd6cdfee817e5b06417cbe438467777da14c9ca80c7356d3f",
+      "sha256": "f0fbdb26b8972eb0574efb683bf36ff3a235900fc04a2d20ab9517e347b191bf",
       "composables": [],
       "signals": []
     },
     {
       "path": "ios/App/Sources/VaultStore.swift",
-      "sha256": "06788af42fbbbcd7c19d5d7233b427fe27c5f315b7fee52cf11ccaef7b6b8df2",
+      "sha256": "cd6aa0a9199c1238100c300cfde2f339377d97c4514e5b298dfd02a3cfb3b8c4",
       "composables": [],
       "signals": []
     },
@@ -5513,7 +5511,7 @@
     },
     {
       "path": "ios/Sources/OfflineOTPKit/EncryptedBackup.swift",
-      "sha256": "3355c492ed2c0784a6b626e890ac8a688a32674dee5e18e1efcae70c824131cd",
+      "sha256": "42e43ac442ae60ccd75b8d31d963afa9403a710e8428b2d4889afc7211d1674c",
       "composables": [],
       "signals": []
     },
@@ -5705,7 +5703,7 @@
     },
     {
       "path": "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/BackupDocumentOpen.kt",
-      "sha256": "6cc8f3e4bb70ce05777a907c117f8ace5130a88cd75f711f796a492916e629a8",
+      "sha256": "0e229d3cd6ed1271beeeac2df6c352574ea1b5d7eb15b3b9628e6880361df51d",
       "composables": [],
       "signals": []
     },
@@ -5717,7 +5715,7 @@
     },
     {
       "path": "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/BackupPasswordOpen.kt",
-      "sha256": "1cea8b2c1c05c22ff4dca715ecc6995f5cb5abcc062f9dd071b80264543c2a8b",
+      "sha256": "4456215df03503776f7f703c4aa274ab340d69a228774dee86a53868456170f5",
       "composables": [],
       "signals": []
     },
@@ -5759,13 +5757,13 @@
     },
     {
       "path": "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/CredentialDocumentCodec.kt",
-      "sha256": "ee6a92df65f37f2707daa73b51aa4c7d99c087e1d8ca7eccea771b482b5d9645",
+      "sha256": "75cf39ffe8c4b45245e62824f6aab7e88b689853c2fd643b174a9398a88fe80c",
       "composables": [],
       "signals": []
     },
     {
       "path": "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/CredentialMaterialCodec.kt",
-      "sha256": "eaab074621c27f78153ced7c1184981ef61c1749c6b295a96038202b827fca02",
+      "sha256": "426619486205318043fcba9d71f7bfcbb77497b38e05ac4df6a4529cdba8ffa4",
       "composables": [],
       "signals": []
     },
@@ -5932,24 +5930,6 @@
       "signals": []
     },
     {
-      "path": "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/LinScpInterchangeCodec.kt",
-      "sha256": "aaff06ce62686f047a4e40a51c7e0deb71d7a521193894b4ef384e6eb51a080d",
-      "composables": [],
-      "signals": []
-    },
-    {
-      "path": "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/LinScpSessionCodec.kt",
-      "sha256": "c9702f319a76fe6a4fa3c38bea1e3d66636c8f357c557dbca8e68e97dcea58e7",
-      "composables": [],
-      "signals": []
-    },
-    {
-      "path": "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/LinScpTransport.kt",
-      "sha256": "b0205c167358e81a2fd43c078e058713283901b6a45f9d395e12cc9f2a9799f4",
-      "composables": [],
-      "signals": []
-    },
-    {
       "path": "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/MigrationAccountCollector.kt",
       "sha256": "a5cdfe8248e44fbab711370739ab7ae2643ff216460dcf95592e877778b135c2",
       "composables": [],
@@ -6082,6 +6062,24 @@
       "signals": []
     },
     {
+      "path": "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/SshBossInterchangeCodec.kt",
+      "sha256": "da456c548fbea4fdc7e3e9eccf0859063cab0824ba4dee9160bda9d9839ebcfb",
+      "composables": [],
+      "signals": []
+    },
+    {
+      "path": "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/SshBossSessionCodec.kt",
+      "sha256": "a12001817b3deb1e729cedf9230d9b12cfbe94e226e07e731a1990c971ba1cf3",
+      "composables": [],
+      "signals": []
+    },
+    {
+      "path": "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/SshBossTransport.kt",
+      "sha256": "a5e2fd569704f863096334812f9d59ca9778badfafbbe9fb4a8516af2ed4a1c2",
+      "composables": [],
+      "signals": []
+    },
+    {
       "path": "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/SshEntryCodec.kt",
       "sha256": "c120798ae4f7000ddfff5b60294a0fa55bf1cc87bd6087735d151594427cb4c2",
       "composables": [],
@@ -6173,7 +6171,7 @@
     },
     {
       "path": "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/VaultProtocol.kt",
-      "sha256": "ceb584a50d81dc6c67c5ffb333bb7d0be324715ee59ba972dda1606c64a9b420",
+      "sha256": "086c8729dc51aa9da05fcf8194a1eafa5794d077539cdb675be2b4692a25c788",
       "composables": [],
       "signals": []
     },
@@ -6250,12 +6248,6 @@
       "signals": []
     },
     {
-      "path": "shared-domain/src/iosMain/kotlin/com/fairuniversal/offlineotp/domain/IosLinScpEngine.kt",
-      "sha256": "fc821ccc568db46ce9be0b3e6ba3b09d5a996ec0c6bcb79aff45e575c2f5628a",
-      "composables": [],
-      "signals": []
-    },
-    {
       "path": "shared-domain/src/iosMain/kotlin/com/fairuniversal/offlineotp/domain/IosManagedBackupDirectory.kt",
       "sha256": "80a1e3cb97088d3c8ee0d1d7b6114556ddb9b9e4f8ea20261d69c2757b054f1d",
       "composables": [],
@@ -6276,6 +6268,12 @@
     {
       "path": "shared-domain/src/iosMain/kotlin/com/fairuniversal/offlineotp/domain/IosSessionAutomaticBackup.kt",
       "sha256": "ecf619cc8e08fbd4074950cdcc1d1e86ea9b92b3eef86e82492ccf981b727a7f",
+      "composables": [],
+      "signals": []
+    },
+    {
+      "path": "shared-domain/src/iosMain/kotlin/com/fairuniversal/offlineotp/domain/IosSshBossEngine.kt",
+      "sha256": "229aef1c0585c8294adc0d499c171a579f73cd2db337d5390062b0e59abaebe8",
       "composables": [],
       "signals": []
     },
@@ -6592,7 +6590,7 @@
     },
     {
       "path": "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultComposeView.kt",
-      "sha256": "87195482ade6b4041c9795f306456d9519d3226a43951a8db3ac4732b5fa5771",
+      "sha256": "154940edcbeb5af5f4ddbb2947f2a22d9943fdd2cc680fe5b0f5c972049116c0",
       "composables": [
         "Content",
         "VaultScreenHost"
@@ -6808,7 +6806,7 @@
     },
     {
       "path": "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/ComposeLocales.kt",
-      "sha256": "cc8b554c30694300d6ab69452c09a098c359a185143e02856dcfc5d114fb046c",
+      "sha256": "6c1c8a2ac91c429432974d59caecc6483e7f3ab1730974e31117d1de156c0764",
       "composables": [],
       "signals": []
     },
@@ -6916,7 +6914,7 @@
     },
     {
       "path": "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableFileArrivalController.kt",
-      "sha256": "102244e0595cab0634ab9c226a64849aee744587cb51fcdccfbc31c0779a1b81",
+      "sha256": "c02494dd530d631d14470778a03b0f72a03d4f94274578bdc7a142600347a54c",
       "composables": [],
       "signals": []
     },
@@ -6976,7 +6974,7 @@
     },
     {
       "path": "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableSurfaceNavigation.kt",
-      "sha256": "6a5bedd4be074503a847fdb8ab44c03580d1263583d194a1f807c124c2a5e918",
+      "sha256": "f7e3eb8af04f41d865b7ac3cf2a845bc9f4ab6b8e39093eff8e17cd095fbd524",
       "composables": [],
       "signals": []
     },
@@ -6988,7 +6986,7 @@
     },
     {
       "path": "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableVaultController.kt",
-      "sha256": "4cd63dd73aa0ae602b09d10d67bb806799c4e1255f5a66a6075c05eca78b20ed",
+      "sha256": "0dee92144e3f3260259a51b17b852d9c474efc3aadcd41e104708e9a936d04b2",
       "composables": [],
       "signals": []
     },
@@ -7018,7 +7016,7 @@
     },
     {
       "path": "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultControllerStrings.kt",
-      "sha256": "d7798b7101da026dbacae8614e4b548f360a8ba73e59c4e5104f39593b598756",
+      "sha256": "e40ab42fc3f28c55334c8467747a2d7e69e1bfdd25859b99309dea49aff2ad47",
       "composables": [],
       "signals": []
     },
@@ -7071,18 +7069,6 @@
       "signals": []
     },
     {
-      "path": "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultLinScpStrings.kt",
-      "sha256": "f4f6788dc3c65ee4e2a75c0179efd71bb62f0acab9fc186c771b2a1c2718870d",
-      "composables": [],
-      "signals": []
-    },
-    {
-      "path": "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultLinScpSurfaces.kt",
-      "sha256": "214bd46b81b0a4d6acf8e48451772fa7d7a22660121558ccbd13418522f755ff",
-      "composables": [],
-      "signals": []
-    },
-    {
       "path": "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultOperationStrings.kt",
       "sha256": "19730102d910477b94b96e05b0d75b225ff2800fc624534e661cbb10132b6dde",
       "composables": [],
@@ -7096,7 +7082,7 @@
     },
     {
       "path": "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultPageBody.kt",
-      "sha256": "24952ffc87ae723ab87c15ac0c9719e90548f360e55af16ce1f204e7faae40f7",
+      "sha256": "0d7ee85d3d5ed1a32e84b510128c6d552b8961f3a0dafaf12427a4574e2cec50",
       "composables": [],
       "signals": []
     },
@@ -7132,31 +7118,43 @@
     },
     {
       "path": "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultSettingsStrings.kt",
-      "sha256": "2f64f1944e635653b57dfd9e5815d5dea034ac12ee32a751d355d7a04084ebbf",
+      "sha256": "77a29708a0e6fee44dceb476a6372477cb471243de80d4068c33150ec03de6e5",
       "composables": [],
       "signals": []
     },
     {
       "path": "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultSettingsSurfaces.kt",
-      "sha256": "f54b03929df1e2f397cf8b791bf27270ca8fe9cbab189ee6c87c1f765892a6d5",
+      "sha256": "2bea4662b2eb1ecc2a603c8c4683930ce877e3acc9ae769e2fd9155635589f68",
+      "composables": [],
+      "signals": []
+    },
+    {
+      "path": "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultSshBossStrings.kt",
+      "sha256": "40e0bfb02a5e818fb6f04964e7833574f6743fd7252fa3e545a0bd3d7cf6bc42",
+      "composables": [],
+      "signals": []
+    },
+    {
+      "path": "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultSshBossSurfaces.kt",
+      "sha256": "e7841d9a3abdb6eab85719aec1ebdf0903c5cc55bdf5f296d3200de34d1e44be",
       "composables": [],
       "signals": []
     },
     {
       "path": "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultSurfaceCatalogue.kt",
-      "sha256": "5c468c7fa6aa74657d94df472fba88d9ba9510900cdefb537012275a8b60a483",
+      "sha256": "404866e48caf15da3d5cb31ce60e3e130fc182dc3d8d4171e80166508e5b6d02",
       "composables": [],
       "signals": []
     },
     {
       "path": "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultSurfaceKeys.kt",
-      "sha256": "33b9ab804e673e1e95b08b2b78bea540e96a9ce79ea277fea93ef2bb441e1f5e",
+      "sha256": "5063339e6eda2fe8b290bdaccb850a85a70aaba75e231159271391fd54a8a21a",
       "composables": [],
       "signals": []
     },
     {
       "path": "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultSurfaceStrings.kt",
-      "sha256": "81a192aeea2a4dcc62108283c760ad5d57ce3d543a189d8993010317c9ba53df",
+      "sha256": "717ac3779a692776e7fa9b4e225beeb64ed2384e6ebefe6e4fbcbd03f98ef20a",
       "composables": [],
       "signals": []
     },
@@ -9394,7 +9392,7 @@
     },
     {
       "path": "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/HardwareCopyStrings.kt",
-      "sha256": "0c6f70667bead3116bc7da844733499accfcd5377d9cb115558d7b726ad97bfc",
+      "sha256": "4813683c53ee60a0ee9b3dfcc6d1235e483782e37bdd06b0f59417b16849c78d",
       "composables": [],
       "signals": []
     },
@@ -9727,7 +9725,7 @@
     },
     {
       "path": "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/ImportResultNotice.kt",
-      "sha256": "e24606863c8f1645eb1c4afcbd59e6f15f623cfa1fa743db2c400d7a65b0d6f0",
+      "sha256": "4bf395d7c19aa731d037ac5056fa32b14ebff6294c82333420318579e5083bb7",
       "composables": [
         "ImportResultNoticeContent"
       ],
@@ -9746,13 +9744,13 @@
     },
     {
       "path": "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/ImportResultNoticeStrings.kt",
-      "sha256": "14384bbe70a4f791b2ec508b92bec4c7f37aea736885603127f0edbec4d44d8a",
+      "sha256": "970925d3c03cf176661a6ea6280cfafaeb577952920d1907b80c60968738492f",
       "composables": [],
       "signals": []
     },
     {
       "path": "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/ImportSurface.kt",
-      "sha256": "e5504bc94ed594d5acd5db07dde4d76efb02e622c8f7fdddcf9c2d87833633f6",
+      "sha256": "d027e2126edc31eb0801f3e6baf53bcf5b1144d3a1038c4691f9626ad768088e",
       "composables": [
         "ImportSurfaceContent"
       ],
@@ -9773,7 +9771,7 @@
           "line": 132
         },
         {
-          "name": "LinScpImportDialog",
+          "name": "SshBossImportDialog",
           "kind": "common_composable_name",
           "line": 142
         },
@@ -9793,167 +9791,6 @@
           "line": 184
         }
       ]
-    },
-    {
-      "path": "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/LinScpExportDialog.kt",
-      "sha256": "b0fc383a09ef9c543ff8b2eaafb89abbb08ddd19279d9e1233b66a76128afc3e",
-      "composables": [
-        "LinScpChoices",
-        "LinScpExportDialog"
-      ],
-      "signals": [
-        {
-          "name": "LinScpChoices",
-          "kind": "common_composable_name",
-          "line": 11
-        },
-        {
-          "name": "Text",
-          "kind": "primitive_name_candidate",
-          "line": 13
-        },
-        {
-          "name": "SharedToggleRow",
-          "kind": "common_composable_name",
-          "line": 15
-        },
-        {
-          "name": "LinScpExportDialog",
-          "kind": "common_composable_name",
-          "line": 25
-        },
-        {
-          "name": "SharedDialogFrame",
-          "kind": "common_composable_name",
-          "line": 37
-        },
-        {
-          "name": "Text",
-          "kind": "primitive_name_candidate",
-          "line": 50
-        },
-        {
-          "name": "LinScpChoices",
-          "kind": "common_composable_name",
-          "line": 51
-        },
-        {
-          "name": "SharedToggleRow",
-          "kind": "common_composable_name",
-          "line": 52
-        },
-        {
-          "name": "Text",
-          "kind": "primitive_name_candidate",
-          "line": 58
-        },
-        {
-          "name": "Text",
-          "kind": "primitive_name_candidate",
-          "line": 59
-        },
-        {
-          "name": "OutlinedTextField",
-          "kind": "primitive_name_candidate",
-          "line": 61
-        },
-        {
-          "name": "Text",
-          "kind": "primitive_name_candidate",
-          "line": 62
-        },
-        {
-          "name": "OutlinedTextField",
-          "kind": "primitive_name_candidate",
-          "line": 63
-        },
-        {
-          "name": "Text",
-          "kind": "primitive_name_candidate",
-          "line": 64
-        },
-        {
-          "name": "Text",
-          "kind": "primitive_name_candidate",
-          "line": 66
-        }
-      ]
-    },
-    {
-      "path": "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/LinScpExportStrings.kt",
-      "sha256": "db7f3cb12d598f992eda4c79d77ada1c028bcc47c050b2f7e456c5da345f17c0",
-      "composables": [],
-      "signals": []
-    },
-    {
-      "path": "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/LinScpImportDialog.kt",
-      "sha256": "d4fd948116902a7ca20dbd1a46f9b212d88621f8f468106916730af42f44412a",
-      "composables": [
-        "LinScpImportDialog"
-      ],
-      "signals": [
-        {
-          "name": "LinScpImportDialog",
-          "kind": "common_composable_name",
-          "line": 14
-        },
-        {
-          "name": "SharedDialogFrame",
-          "kind": "common_composable_name",
-          "line": 23
-        },
-        {
-          "name": "Text",
-          "kind": "primitive_name_candidate",
-          "line": 35
-        },
-        {
-          "name": "OutlinedTextField",
-          "kind": "primitive_name_candidate",
-          "line": 37
-        },
-        {
-          "name": "Text",
-          "kind": "primitive_name_candidate",
-          "line": 39
-        },
-        {
-          "name": "Text",
-          "kind": "primitive_name_candidate",
-          "line": 42
-        },
-        {
-          "name": "ForestTextAction",
-          "kind": "common_composable_name",
-          "line": 43
-        },
-        {
-          "name": "ForestTextAction",
-          "kind": "common_composable_name",
-          "line": 44
-        },
-        {
-          "name": "Text",
-          "kind": "primitive_name_candidate",
-          "line": 47
-        },
-        {
-          "name": "LinScpChoices",
-          "kind": "common_composable_name",
-          "line": 48
-        },
-        {
-          "name": "Text",
-          "kind": "primitive_name_candidate",
-          "line": 49
-        }
-      ]
-    },
-    {
-      "path": "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/LinScpImportStrings.kt",
-      "sha256": "26cf09e4a67bfe6e226440fa55e399b3dc4bbe9005a82cc0c4443b40f181a255",
-      "composables": [],
-      "signals": []
     },
     {
       "path": "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/MultiChoiceSelectionDialog.kt",
@@ -11952,7 +11789,7 @@
     },
     {
       "path": "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedPortableSurface.kt",
-      "sha256": "efb853daed3bc304aacc426b178745c4e25a269a66edefa9803a370f9b9d971f",
+      "sha256": "6319a429684e07e5dfaf3d1c5d9600d9ae4e966db169f04f5bc591800c9ed1f9",
       "composables": [
         "PortableSurfaceLayersContent",
         "RenderSharedSurface"
@@ -13344,6 +13181,167 @@
       ]
     },
     {
+      "path": "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SshBossExportDialog.kt",
+      "sha256": "762d722ca74243310bfe485cb7bda1f79d83933e88ae335d183764305cfbe608",
+      "composables": [
+        "SshBossChoices",
+        "SshBossExportDialog"
+      ],
+      "signals": [
+        {
+          "name": "SshBossChoices",
+          "kind": "common_composable_name",
+          "line": 11
+        },
+        {
+          "name": "Text",
+          "kind": "primitive_name_candidate",
+          "line": 13
+        },
+        {
+          "name": "SharedToggleRow",
+          "kind": "common_composable_name",
+          "line": 15
+        },
+        {
+          "name": "SshBossExportDialog",
+          "kind": "common_composable_name",
+          "line": 25
+        },
+        {
+          "name": "SharedDialogFrame",
+          "kind": "common_composable_name",
+          "line": 37
+        },
+        {
+          "name": "Text",
+          "kind": "primitive_name_candidate",
+          "line": 50
+        },
+        {
+          "name": "SshBossChoices",
+          "kind": "common_composable_name",
+          "line": 51
+        },
+        {
+          "name": "SharedToggleRow",
+          "kind": "common_composable_name",
+          "line": 52
+        },
+        {
+          "name": "Text",
+          "kind": "primitive_name_candidate",
+          "line": 58
+        },
+        {
+          "name": "Text",
+          "kind": "primitive_name_candidate",
+          "line": 59
+        },
+        {
+          "name": "OutlinedTextField",
+          "kind": "primitive_name_candidate",
+          "line": 61
+        },
+        {
+          "name": "Text",
+          "kind": "primitive_name_candidate",
+          "line": 62
+        },
+        {
+          "name": "OutlinedTextField",
+          "kind": "primitive_name_candidate",
+          "line": 63
+        },
+        {
+          "name": "Text",
+          "kind": "primitive_name_candidate",
+          "line": 64
+        },
+        {
+          "name": "Text",
+          "kind": "primitive_name_candidate",
+          "line": 66
+        }
+      ]
+    },
+    {
+      "path": "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SshBossExportStrings.kt",
+      "sha256": "a46234d9e64a0c8a0864e72be438004cbdabfa8b1811b440bd4083cf3d9ecb6e",
+      "composables": [],
+      "signals": []
+    },
+    {
+      "path": "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SshBossImportDialog.kt",
+      "sha256": "8f5586668054e069aedd0f24c52ab3582d25db249592ce7734ed7976ae1146ba",
+      "composables": [
+        "SshBossImportDialog"
+      ],
+      "signals": [
+        {
+          "name": "SshBossImportDialog",
+          "kind": "common_composable_name",
+          "line": 14
+        },
+        {
+          "name": "SharedDialogFrame",
+          "kind": "common_composable_name",
+          "line": 23
+        },
+        {
+          "name": "Text",
+          "kind": "primitive_name_candidate",
+          "line": 35
+        },
+        {
+          "name": "OutlinedTextField",
+          "kind": "primitive_name_candidate",
+          "line": 37
+        },
+        {
+          "name": "Text",
+          "kind": "primitive_name_candidate",
+          "line": 39
+        },
+        {
+          "name": "Text",
+          "kind": "primitive_name_candidate",
+          "line": 42
+        },
+        {
+          "name": "ForestTextAction",
+          "kind": "common_composable_name",
+          "line": 43
+        },
+        {
+          "name": "ForestTextAction",
+          "kind": "common_composable_name",
+          "line": 44
+        },
+        {
+          "name": "Text",
+          "kind": "primitive_name_candidate",
+          "line": 47
+        },
+        {
+          "name": "SshBossChoices",
+          "kind": "common_composable_name",
+          "line": 48
+        },
+        {
+          "name": "Text",
+          "kind": "primitive_name_candidate",
+          "line": 49
+        }
+      ]
+    },
+    {
+      "path": "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SshBossImportStrings.kt",
+      "sha256": "65300b98520a11c130f7ca476c42c56c901e42a11ad56b67df2f6e94ebf0cc74",
+      "composables": [],
+      "signals": []
+    },
+    {
       "path": "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/StorageLocationDialog.kt",
       "sha256": "892334c1e2c263be8f580752579d9d368c81c38daa2f52cd73ce110626eac33c",
       "composables": [
@@ -13389,7 +13387,7 @@
     },
     {
       "path": "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/StorageLocationStrings.kt",
-      "sha256": "195a7322ece2736ef9448c7451a2b9387a400a0de57fc8c2a4178c26e0eb6640",
+      "sha256": "cc7cc336181d9e61910e21677e464041a3eb9cf27f9380979b1d43dc14c6e5ea",
       "composables": [],
       "signals": []
     },
@@ -13440,7 +13438,7 @@
     },
     {
       "path": "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/TransferSurface.kt",
-      "sha256": "48b338716bbbb9c9c673942fa74511f403465b6636a81f4647a3c49970efdb68",
+      "sha256": "937aa30a6adde276362f5a23fb0f443285f75f2d865c2c1f8008ea0dc4af02dd",
       "composables": [
         "TransferSurfaceContent"
       ],
@@ -13481,7 +13479,7 @@
           "line": 145
         },
         {
-          "name": "LinScpExportDialog",
+          "name": "SshBossExportDialog",
           "kind": "common_composable_name",
           "line": 156
         }
@@ -13638,7 +13636,7 @@
     },
     {
       "path": "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultOperationNotice.kt",
-      "sha256": "eba464f38a419d200979a92bba4efce748e4b40b53fd0071b210160cefef22cb",
+      "sha256": "9ae9d834c0efca05224f68431b99ad2c4bf6773b165217362cc7e3f3d70cbbd8",
       "composables": [
         "VaultOperationNoticeContent"
       ],
@@ -13657,7 +13655,7 @@
     },
     {
       "path": "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultOperationNoticeStrings.kt",
-      "sha256": "d26d06d0d4dca54feff1566d47231e47ced0f34082fd6f9feb46d3f4ab3f36e7",
+      "sha256": "4846363ffae1bf5aacae10a42dbae996a276f41415aa475f986546b153f2036f",
       "composables": [],
       "signals": []
     },
@@ -13817,7 +13815,7 @@
     },
     {
       "path": "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedVaultStrings.kt",
-      "sha256": "d22166d992e2fda69bccdffef3ad63fa0d32f105bb85e913b68c7818c486b863",
+      "sha256": "87a13884a174c54574cb39d0b53912ad3a3c253525f2a9791aa9fd44f893706a",
       "composables": [],
       "signals": []
     },
@@ -13829,7 +13827,7 @@
     },
     {
       "path": "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultActions.kt",
-      "sha256": "b3288c4621984f6e572132813a8aa46672afdcf07d9122e998ee372c0f15aba1",
+      "sha256": "2075716f16234f0849aa083d46fccbe7d6e3c58c83a5edcaea7de2946b4194c9",
       "composables": [],
       "signals": []
     },
@@ -13871,7 +13869,7 @@
     },
     {
       "path": "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultPresenter.kt",
-      "sha256": "2c83b16d5851d1ef1a72cda51c09713d8c2d1c75f135152d861e870bff4cc89a",
+      "sha256": "9826192b60f8e654e0e3d30fdb10f537d71266629ed331c0f76c4f237c61a1cc",
       "composables": [],
       "signals": []
     },
@@ -13889,13 +13887,13 @@
     },
     {
       "path": "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultStrings.kt",
-      "sha256": "2de4c18128848f4afa08771bac7c10309ffe8e97bab7da6728271e2138a3e98c",
+      "sha256": "9b6001557df74c0638bba13d5fd79ff20ab25fce562d448b9d25e20d38558570",
       "composables": [],
       "signals": []
     },
     {
       "path": "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultTools.kt",
-      "sha256": "e117d57a0a4d3d801a554d9774d3b14bcef4a0980900c4689fcbd094bcbc3ad5",
+      "sha256": "30de1e6f5c5d544cafb93744bb167e06e17ad7ca0ed3b94a5b8d02bb1c652cbd",
       "composables": [],
       "signals": []
     },

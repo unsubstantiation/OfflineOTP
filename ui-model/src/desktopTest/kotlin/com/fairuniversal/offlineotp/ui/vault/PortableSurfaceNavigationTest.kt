@@ -547,8 +547,8 @@ class PortableSurfaceNavigationTest {
         controller.replaceDraft(mapOf("automaticPassword" to "secret", "automaticConfirmation" to "secret", "minutes" to "15"))
         controller.change("automaticVaultCopy", "true", true, false)
         assertEquals(mapOf("minutes" to "15", "automaticVaultCopy" to "true"), controller.draftSnapshot())
-        controller.open("linScpImport", 1, false)
-        controller.change("linScpImportSelected", "1,2", true, false)
+        controller.open("sshBossImport", 1, false)
+        controller.change("sshBossImportSelected", "1,2", true, false)
         assertEquals("1,2", controller.draftSnapshot()["selectedIndices"])
     }
 
@@ -578,11 +578,11 @@ class PortableSurfaceNavigationTest {
 
     @Test fun controllerRetainsRawSelectionForWholeInputValidationWithoutLosingWideIndices() {
         val controller = PortableVaultController()
-        controller.openLinScpImport(1)
+        controller.openSshBossImport(1)
         val raw = "1,1,invalid,4294967296,-2,"
-        assertTrue(controller.change("linScpImportSelected", raw, true, false).accepted)
+        assertTrue(controller.change("sshBossImportSelected", raw, true, false).accepted)
         assertEquals(raw, controller.draftSnapshot()["selectedIndices"])
-        assertTrue(controller.change("linScpImportSelected", "", true, false).accepted)
+        assertTrue(controller.change("sshBossImportSelected", "", true, false).accepted)
         assertEquals("", controller.draftSnapshot()["selectedIndices"])
         controller.open("passwordEdit:stable-id", 2, false)
         assertTrue(controller.change("password", "", true, false).accepted)
@@ -638,10 +638,10 @@ class PortableSurfaceNavigationTest {
         assertFalse(navigation.cleanup("uriImport", false).cancelMigrationImport)
         assertTrue(navigation.cleanup("next", false).cancelMigrationImport)
         assertTrue(navigation.cleanup("", true).cancelMigrationImport)
-        navigation.open("linScpImport", 1)
-        assertFalse(navigation.cleanup("linScpImport", false).clearLinScpImport)
-        assertTrue(navigation.cleanup("next", false).clearLinScpImport)
-        assertTrue(navigation.cleanup("", true).clearLinScpImport)
+        navigation.open("sshBossImport", 1)
+        assertFalse(navigation.cleanup("sshBossImport", false).clearSshBossImport)
+        assertTrue(navigation.cleanup("next", false).clearSshBossImport)
+        assertTrue(navigation.cleanup("", true).clearSshBossImport)
     }
 
     @Test fun ordinaryAndClosedSurfacesDoNotRequestUnrelatedCleanup() {
@@ -653,7 +653,7 @@ class PortableSurfaceNavigationTest {
             assertFalse(cleanup.clearBackupSecrets)
             assertFalse(cleanup.cancelHardware)
             assertFalse(cleanup.cancelMigrationImport)
-            assertFalse(cleanup.clearLinScpImport)
+            assertFalse(cleanup.clearSshBossImport)
             assertFalse(cleanup.clearPendingImport)
         }
     }

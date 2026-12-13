@@ -109,7 +109,7 @@ class PortableSurfaceNavigationTest(unittest.TestCase):
 
     def test_preference_submissions_delegate_validation_and_completion_effects_to_kotlin(self):
         host = (ROOT / 'ios/App/Sources/ComposeVaultHost.swift').read_text()
-        submit = host.split('private func submitPreferences()', 1)[1].split('private func exportLinScpSelection()', 1)[0]
+        submit = host.split('private func submitPreferences()', 1)[1].split('private func exportSshBossSelection()', 1)[0]
         for marker in ['controller.beginPreferences(', 'controller.completePreferences(', 'guard completion.accepted',
                        'if completion.refreshDisplay', 'if completion.clearImport', 'if completion.offerExport',
                        'request.exportFilename', 'try store.saveCardDisplaySettings(request.values)']:
@@ -217,7 +217,7 @@ class PortableSurfaceNavigationTest(unittest.TestCase):
         for name in ['cancelRestore', 'clearBackupSecrets', 'cancelHardware']:
             self.assertIn('cleanup.' + name, opening)
             self.assertIn('cleanup.' + name, closing)
-        for name in ['cancelMigrationImport', 'clearLinScpImport', 'clearPendingImport']:
+        for name in ['cancelMigrationImport', 'clearSshBossImport', 'clearPendingImport']:
             self.assertIn('cleanup.' + name, opening)
             self.assertIn('cleanup.' + name, closing)
         self.assertLess(opening.index('hardwareWriter.cancel()'), opening.index('controller.open('))

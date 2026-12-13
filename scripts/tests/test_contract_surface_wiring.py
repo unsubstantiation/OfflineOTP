@@ -1,7 +1,7 @@
 """The controller builds the surfaces, so the controller has to carry their words.
 
 Each surface accepts its own wording through `var strings`, and `:ui-contract` builds those surfaces
-itself: `PortableVaultController` constructs the operation, preference and LinSCP surfaces twenty times
+itself: `PortableVaultController` constructs the operation, preference and SSHBoss surfaces twenty times
 on its way to handing a host a `PortableSurfaceState`. Until this wiring existed, a host could translate
 a surface it rendered and not the ones the controller built — so a phone with translated resources still
 showed English dialogs, and nothing failed, because the default *is* English.
@@ -22,8 +22,8 @@ CONTRACT = ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineot
 CONTROLLER = CONTRACT / "PortableVaultController.kt"
 HOLDER = CONTRACT / "VaultSurfaceStrings.kt"
 
-SURFACES = ("VaultOperationSurfaces", "VaultPreferenceSurfaces", "VaultLinScpSurfaces")
-CATALOGUES = ("operations", "preferences", "linScp", "settings", "automaticBackup", "card", "emptyState")
+SURFACES = ("VaultOperationSurfaces", "VaultPreferenceSurfaces", "VaultSshBossSurfaces")
+CATALOGUES = ("operations", "preferences", "sshBoss", "settings", "automaticBackup", "card", "emptyState")
 
 
 class ControllerCarriesTheSurfaceWordsTest(unittest.TestCase):
@@ -51,7 +51,7 @@ class ControllerCarriesTheSurfaceWordsTest(unittest.TestCase):
         # be assignable and this value would be decorative.
         for name, catalogue in (("VaultOperationSurfaces", "VaultOperationStrings"),
                                 ("VaultPreferenceSurfaces", "VaultPreferenceStrings"),
-                                ("VaultLinScpSurfaces", "VaultLinScpStrings")):
+                                ("VaultSshBossSurfaces", "VaultSshBossStrings")):
             text = (CONTRACT / f"{name}.kt").read_text(encoding="utf-8")
             self.assertIn(f"var strings: {catalogue} = {catalogue}()", text, name)
 

@@ -1184,7 +1184,7 @@ final class VaultStoreTests: XCTestCase {
     }
 
     @MainActor
-    func testEditorKeepsStoredSecretWhenBlankAndGuardsTypeChangesAndEmptyLinScpExport() throws {
+    func testEditorKeepsStoredSecretWhenBlankAndGuardsTypeChangesAndEmptySshBossExport() throws {
         let store = unlockedStore()
         XCTAssertTrue(store.add(try draft("alice@example.com", issuer: "GitHub")))
         let originalSecret = store.entries[0].secretBase32
@@ -1193,7 +1193,7 @@ final class VaultStoreTests: XCTestCase {
         let adapter = vaultAdapter(store)
         defer { adapter.invalidate() }
 
-        XCTAssertEqual(adapter.action(key: "linScpExport"),
+        XCTAssertEqual(adapter.action(key: "sshBossExport"),
                        "There are no SSH keys or password entries in this vault.")
 
         adapter.refresh()

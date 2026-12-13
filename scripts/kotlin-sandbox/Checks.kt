@@ -5083,15 +5083,15 @@ fun main() {
         }
     }
 
-    check("Android LinSCP read uses the shared form with retry and secret cleanup") {
+    check("Android SSHBoss read uses the shared form with retry and secret cleanup") {
         val fixture = SettingsFixture()
         val activity = MainActivity()
         val view = com.fairuniversal.offlineotp.ui.vault.VaultComposeView(fixture.context,
             com.fairuniversal.offlineotp.ui.vault.VaultStrings.English, com.fairuniversal.offlineotp.ui.vault.VaultActions())
         MainActivity::class.java.getDeclaredField("composeVaultView").apply { isAccessible = true }.set(activity, view)
-        val prompt = findHostMethod("promptLinScpSecret", ByteArray::class.java,
+        val prompt = findHostMethod("promptSshBossSecret", ByteArray::class.java,
             INT_TYPE, Function1::class.java).apply { isAccessible = true }
-        val getter = view.javaClass.getDeclaredMethod("getLinScpRead").apply { isAccessible = true }
+        val getter = view.javaClass.getDeclaredMethod("getSshBossRead").apply { isAccessible = true }
         val key = SecretKeySpec(ByteArray(32) { 4 }, "AES")
         val unlock = VaultSession.beginUnlock()
         expect(VaultSession.activate(key, unlock.generation) is SessionCommandResult.Applied, { "unlock" })
@@ -5102,24 +5102,24 @@ fun main() {
             val callback: (String) -> Unit = { value ->
                 calls++
                 if (value != "right") throw IllegalArgumentException("invalid secret")
-                view.showLinScpImport(selection, listOf("Session"), {}) { null }
+                view.showSshBossImport(selection, listOf("Session"), {}) { null }
             }
-            prompt.invokeFor(activity, bytes, R.string.linscp_backup_password, callback)
+            prompt.invokeFor(activity, bytes, R.string.sshboss_backup_password, callback)
             val request = requireNotNull(getter.invoke(view))
             @Suppress("UNCHECKED_CAST")
             val submit = request.javaClass.getDeclaredField("submit").apply { isAccessible = true }.get(request)
                 as (String) -> String?
             expect(submit("wrong") != null && bytes.contentEquals(byteArrayOf(1, 2, 3)), { "failed read lost retry data" })
             expect(submit("right") == null, { "correct secret failed" })
-            expect(bytes.all { it == 0.toByte() } && view.ownsLinScpImport(selection), { "transition did not release bytes or preserve next stage" })
+            expect(bytes.all { it == 0.toByte() } && view.ownsSshBossImport(selection), { "transition did not release bytes or preserve next stage" })
             expect(submit("late") != null && calls == 2, { "old reader retained authority" })
             val master = byteArrayOf(4, 5)
-            prompt.invokeFor(activity, master, R.string.linscp_master_key_prompt, callback)
+            prompt.invokeFor(activity, master, R.string.sshboss_master_key_prompt, callback)
             expect(getter.invoke(view) != null, { "master-key prompt not shared" })
             view.clearEntryEditor()
             expect(master.all { it == 0.toByte() }, { "cancel retained master-key source" })
             val locked = byteArrayOf(6, 7)
-            prompt.invokeFor(activity, locked, R.string.linscp_backup_password, callback)
+            prompt.invokeFor(activity, locked, R.string.sshboss_backup_password, callback)
             val pending = requireNotNull(getter.invoke(view))
             @Suppress("UNCHECKED_CAST")
             val stale = pending.javaClass.getDeclaredField("submit").apply { isAccessible = true }.get(pending)
@@ -5129,12 +5129,12 @@ fun main() {
             view.clear()
             expect(locked.all { it == 0.toByte() }, { "host close retained bytes" })
             val late = byteArrayOf(8)
-            prompt.invokeFor(activity, late, R.string.linscp_backup_password, callback)
+            prompt.invokeFor(activity, late, R.string.sshboss_backup_password, callback)
             expect(late[0] == 0.toByte(), { "late prompt retained bytes" })
         } finally { view.clear(); VaultSession.lock() }
     }
 
-    check("Android LinSCP import shares selection and releases staged secrets on dismissal and lock") {
+    check("Android SSHBoss import shares selection and releases staged secrets on dismissal and lock") {
         val fixture = SettingsFixture()
         val activity = MainActivity()
         val controller = SandboxHarness(fixture.context, TagsAdapter(hashMapOf())).controller
@@ -5142,8 +5142,8 @@ fun main() {
             com.fairuniversal.offlineotp.ui.vault.VaultStrings.English, com.fairuniversal.offlineotp.ui.vault.VaultActions())
         MainActivity::class.java.getDeclaredField("adapter").apply { isAccessible = true }.set(activity, controller)
         MainActivity::class.java.getDeclaredField("composeVaultView").apply { isAccessible = true }.set(activity, view)
-        val open = findHostMethod("finishLinScpImport", ArrayList::class.java).apply { isAccessible = true }
-        val getter = view.javaClass.getDeclaredMethod("getLinScpImport").apply { isAccessible = true }
+        val open = findHostMethod("finishSshBossImport", ArrayList::class.java).apply { isAccessible = true }
+        val getter = view.javaClass.getDeclaredMethod("getSshBossImport").apply { isAccessible = true }
         fun incoming() = arrayListOf(Entry.passwordFields("alice", "site", listOf("url" to "site", "username" to "alice", "password" to "secret")))
         val key = SecretKeySpec(ByteArray(32) { 5 }, "AES")
         val unlock = VaultSession.beginUnlock()
@@ -5181,7 +5181,7 @@ fun main() {
         } finally { view.clear(); controller.lockEntries(); VaultSession.lock() }
     }
 
-    check("Android LinSCP export uses the shared form and rejects stale or invalid submissions") {
+    check("Android SSHBoss export uses the shared form and rejects stale or invalid submissions") {
         val fixture = SettingsFixture()
         val activity = MainActivity()
         val controller = SandboxHarness(fixture.context, TagsAdapter(hashMapOf())).controller
@@ -5192,8 +5192,8 @@ fun main() {
             com.fairuniversal.offlineotp.ui.vault.VaultStrings.English, com.fairuniversal.offlineotp.ui.vault.VaultActions())
         MainActivity::class.java.getDeclaredField("adapter").apply { isAccessible = true }.set(activity, controller)
         MainActivity::class.java.getDeclaredField("composeVaultView").apply { isAccessible = true }.set(activity, view)
-        val open = findHostMethod("chooseLinScpExport").apply { isAccessible = true }
-        val getter = view.javaClass.getDeclaredMethod("getLinScpExport").apply { isAccessible = true }
+        val open = findHostMethod("chooseSshBossExport").apply { isAccessible = true }
+        val getter = view.javaClass.getDeclaredMethod("getSshBossExport").apply { isAccessible = true }
         val key = SecretKeySpec(ByteArray(32) { 8 }, "AES")
         val unlock = VaultSession.beginUnlock()
         expect(VaultSession.activate(key, unlock.generation) is SessionCommandResult.Applied, { "unlock" })
@@ -5218,10 +5218,10 @@ fun main() {
             val currentSubmit = current.javaClass.getDeclaredField("submit").apply { isAccessible = true }.get(current)
                 as (Set<Int>, Boolean, String, String) -> String?
             expect(currentSubmit(setOf(0), true, "", "") == null, { "explicit plain export failed" })
-            val pending = MainActivity::class.java.getDeclaredField("linScpExportPending").apply { isAccessible = true }
+            val pending = MainActivity::class.java.getDeclaredField("sshBossExportPending").apply { isAccessible = true }
             val bytes = pending.get(activity) as ByteArray
-            expect(!com.fairuniversal.offlineotp.Utilities.LinScpCredentials.isEncryptedVault(bytes), { "plain selection emitted encrypted bytes" })
-            val imported = com.fairuniversal.offlineotp.Utilities.LinScpCredentials.importBytes(bytes)
+            expect(!com.fairuniversal.offlineotp.Utilities.SshBossCredentials.isEncryptedVault(bytes), { "plain selection emitted encrypted bytes" })
+            val imported = com.fairuniversal.offlineotp.Utilities.SshBossCredentials.importBytes(bytes)
             expect(imported.size == 1, { "wrong selection exported" })
             imported.forEach { it.destroy() }; bytes.fill(0); pending.set(activity, null)
             val removed = source.getEntries().single()
@@ -6954,29 +6954,29 @@ fun main() {
             { "andotp accepted a vault container" })
     }
 
-    check("LinSCP LSCPVLT2 vault, BackupBundle lscp1$, and sessions.ini round-trip cleanly") {
+    check("SSHBoss SSHBVLT2 vault, BackupBundle sshboss1$, and sessions.ini round-trip cleanly") {
         val masterKey = ByteArray(32) { it.toByte() }
-        val lscp1Token =
-            "lscp1\$EBESExQVFhcYGRobHB0eH2O4ezzmYH370G39JNEWV3UKmNy5iaxBwNro1exoTvVdvdwtDnFxSYetybMyM3aAIA=="
-        expect(com.fairuniversal.offlineotp.Utilities.LinScpCredentials.decryptLscp1Password(lscp1Token, masterKey) == "S3cr3t!Pass#2026",
-            { "lscp1$ decryption disagreed with LinSCP reference vector" })
+        val sshboss1Token =
+            "sshboss1\$EBESExQVFhcYGRobHB0eHzfSflhWKtrxw7CWXQ0tev2ZLbtAnV4q7VdVGwhxs1mlFY7+Uj/fcrlOxw/OFYgAoQ=="
+        expect(com.fairuniversal.offlineotp.Utilities.SshBossCredentials.decryptSshBoss1Password(sshboss1Token, masterKey) == "S3cr3t!Pass#2026",
+            { "sshboss1$ decryption disagreed with SSHBoss reference vector" })
 
-        val ini = "[Edge Node]\nprotocol=sftp\nhost=edge.example\nport=2222\nusername=root\npassword=$lscp1Token\n"
+        val ini = "[Edge Node]\nprotocol=sftp\nhost=edge.example\nport=2222\nusername=root\npassword=$sshboss1Token\n"
         val bundle = org.json.JSONObject()
             .put("version", 1)
             .put("sessions_ini", ini)
             .put("sessions_key_b64", java.util.Base64.getEncoder().encodeToString(masterKey))
             .toString()
             .toByteArray(java.nio.charset.StandardCharsets.UTF_8)
-        val fromBundle = com.fairuniversal.offlineotp.Utilities.LinScpCredentials.importBytes(bundle)
+        val fromBundle = com.fairuniversal.offlineotp.Utilities.SshBossCredentials.importBytes(bundle)
         expect(fromBundle.size == 1 && fromBundle[0].getPasswordFields().value("password") == "S3cr3t!Pass#2026",
-            { "BackupBundle import did not decrypt lscp1$ session password" })
+            { "BackupBundle import did not decrypt sshboss1$ session password" })
 
         val sshKey = Entry.sshKey(
             "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEdge root@edge.example",
             "-----BEGIN OPENSSH PRIVATE KEY-----\nZWRnZS1rZXk=\n-----END OPENSSH PRIVATE KEY-----\n",
             "",
-            "Edge Node [LinSCP SSH key]",
+            "Edge Node [SSHBoss SSH key]",
             arrayListOf("infra"),
             com.fairuniversal.offlineotp.Utilities.SshConnection.of("edge.example", 2222, "root", "")
         )
@@ -6987,20 +6987,20 @@ fun main() {
                 "url" to "sftp://edge.example:2222",
                 "username" to "root",
                 "password" to "S3cr3t!Pass#2026",
-                com.fairuniversal.offlineotp.Utilities.LinScpCredentials.SESSION_JSON_COLUMN to
+                com.fairuniversal.offlineotp.Utilities.SshBossCredentials.SESSION_JSON_COLUMN to
                     "{\"name\":\"Edge Node\",\"protocol\":\"sftp\",\"host\":\"edge.example\",\"port\":2222,\"username\":\"root\"}",
-                com.fairuniversal.offlineotp.Utilities.LinScpCredentials.SSH_KEY_LABEL_COLUMN to "Edge Node [LinSCP SSH key]"
+                com.fairuniversal.offlineotp.Utilities.SshBossCredentials.SSH_KEY_LABEL_COLUMN to "Edge Node [SSHBoss SSH key]"
             )
         )
-        val vaultBlob = com.fairuniversal.offlineotp.Utilities.LinScpCredentials.exportVault(
+        val vaultBlob = com.fairuniversal.offlineotp.Utilities.SshBossCredentials.exportVault(
             listOf(sshKey, linkedSession),
-            "linscp-test-pass"
+            "sshboss-test-pass"
         )
-        val reopened = com.fairuniversal.offlineotp.Utilities.LinScpCredentials.openVault(vaultBlob, "linscp-test-pass")
+        val reopened = com.fairuniversal.offlineotp.Utilities.SshBossCredentials.openVault(vaultBlob, "sshboss-test-pass")
         expect(reopened.size == 2 && reopened[0].getSshConnection()?.password == "S3cr3t!Pass#2026",
-            { "LSCPVLT2 openVault did not enrich linked SSH key password" })
-        val viaBackupOpen = com.fairuniversal.offlineotp.Utilities.EncryptedBackupCodec.open("linscp-test-pass", vaultBlob)
-        expect(viaBackupOpen.contains("Edge Node"), { "EncryptedBackupCodec.open did not open LSCPVLT2 vault" })
+            { "SSHBVLT2 openVault did not enrich linked SSH key password" })
+        val viaBackupOpen = com.fairuniversal.offlineotp.Utilities.EncryptedBackupCodec.open("sshboss-test-pass", vaultBlob)
+        expect(viaBackupOpen.contains("Edge Node"), { "EncryptedBackupCodec.open did not open SSHBVLT2 vault" })
 
         fromBundle.forEach { it.destroy() }
         reopened.forEach { it.destroy() }
@@ -7156,9 +7156,9 @@ fun main() {
         val safariEntry = entry(safari)
         val session = Entry.passwordFields("alice@host", "host",
             listOf("url" to "ssh://host:22", "username" to "alice", "password" to "pw",
-                "linscp_session_json" to "{}"))
+                "sshboss_session_json" to "{}"))
         try {
-            // Only browser-shaped column sets may leave as a browser CSV: a LinSCP session would
+            // Only browser-shaped column sets may leave as a browser CSV: a SSHBoss session would
             // lose its session JSON, so it is refused instead of silently flattened.
             val chromeSupport = PasswordCsvExport.support(chromeEntry)
             expect(chromeSupport is PasswordCsvExport.Support.Exportable &&
@@ -7169,7 +7169,7 @@ fun main() {
             expect((PasswordCsvExport.support(safariEntry) as PasswordCsvExport.Support.Exportable).dialect ==
                 PasswordCsvExport.Dialect.SAFARI, { "a Safari import lost its dialect" })
             expect(PasswordCsvExport.support(session) is PasswordCsvExport.Support.Foreign,
-                { "a LinSCP session claimed a browser CSV form" })
+                { "a SSHBoss session claimed a browser CSV form" })
             try {
                 PasswordCsvExport.exportCsv(listOf(session), PasswordCsvExport.Dialect.FIREFOX)
                 throw AssertionError("a foreign column set was exported")
@@ -8475,7 +8475,7 @@ fun main() {
             expect(!rendered.flatMap { it.items }.single { it.key == "EXPORT_ENCRYPTED" }.enabled,
                 { "native provider availability must reach shared frame" })
             expect(rendered.map { it.items.firstOrNull()?.key } == listOf(
-                "EXPORT_ENCRYPTED", "EXPORT_PASSWORDS", "EXPORT_EMAIL", "EXPORT_LINSCP"),
+                "EXPORT_ENCRYPTED", "EXPORT_PASSWORDS", "EXPORT_EMAIL", "EXPORT_SSHBOSS"),
                 { "the page draws the four sections the body states, in its order" })
             expect(rendered.flatMap { it.items }.map { it.key } ==
                 com.fairuniversal.offlineotp.ui.portable.VaultPageBody.BACKUPS_ANDROID.rows().map { it.key },
@@ -10125,12 +10125,12 @@ fun main() {
                 { "transfer diagnostics leaked callback inputs" })
         }
         expect(snapshots == 6, { "snapshot callback handoff changed" })
-        val linScp = com.fairuniversal.offlineotp.ui.vault.TransferSurface.LinScp(
+        val sshBoss = com.fairuniversal.offlineotp.ui.vault.TransferSurface.SshBoss(
             key, listOf("first", "second"), false, null,
             { indices, plaintext, a, b -> selection = indices; plain = plaintext; first = a; second = b }, {})
-        linScp.onSubmit(setOf(1), true, "", "")
+        sshBoss.onSubmit(setOf(1), true, "", "")
         expect(selection == setOf(1) && plain && first.isEmpty() && second.isEmpty(),
-            { "LinSCP selection/plaintext policy changed" })
+            { "SSHBoss selection/plaintext policy changed" })
         val archive = com.fairuniversal.offlineotp.ui.vault.TransferSurface.Archive(
             listOf("first", "second"), { selectedIndex = it }, {})
         archive.onSelect(1)
@@ -11394,13 +11394,13 @@ fun main() {
             password.onRead(com.fairuniversal.offlineotp.ui.portable.PortablePasswordImportMode.ARCHIVE)
             expect(mode == com.fairuniversal.offlineotp.ui.portable.PortablePasswordImportMode.ARCHIVE,
                 { "password archive import mode was dropped" })
-            val linScp = com.fairuniversal.offlineotp.ui.vault.ImportSurface.LinScp(
+            val sshBoss = com.fairuniversal.offlineotp.ui.vault.ImportSurface.SshBoss(
                 key, busy, count, failed, false, {}, {}, { submitted = it }, { selected = it }, {},
                 listOf("first", "second"), allowKeyFileSelection = false)
-            linScp.onConfirm(setOf(1))
-            expect(selected == setOf(1) && !linScp.allowKeyFileSelection && linScp.choices.size == 2,
-                { "LinSCP import changed selected indices or invented key-file capability" })
-            for (request in listOf(email, password, linScp)) {
+            sshBoss.onConfirm(setOf(1))
+            expect(selected == setOf(1) && !sshBoss.allowKeyFileSelection && sshBoss.choices.size == 2,
+                { "SSHBoss import changed selected indices or invented key-file capability" })
+            for (request in listOf(email, password, sshBoss)) {
                 expect(!request.toString().contains("new-secret"), { "import request diagnostics leaked a secret" })
             }
         }

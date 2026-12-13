@@ -27,8 +27,8 @@ import com.fairuniversal.offlineotp.ui.AndroidPasswordChangeStrings
 import com.fairuniversal.offlineotp.ui.AndroidSharedThumbnailPickerStrings
 import com.fairuniversal.offlineotp.ui.AndroidSharedEmailAccountStrings
 import com.fairuniversal.offlineotp.ui.AndroidSharedPasswordImportStrings
-import com.fairuniversal.offlineotp.ui.AndroidLinScpExportStrings
-import com.fairuniversal.offlineotp.ui.AndroidLinScpImportStrings
+import com.fairuniversal.offlineotp.ui.AndroidSshBossExportStrings
+import com.fairuniversal.offlineotp.ui.AndroidSshBossImportStrings
 import com.fairuniversal.offlineotp.ui.AndroidVaultStrings
 import com.fairuniversal.offlineotp.ui.host.StorageLocationComposeView
 import com.fairuniversal.offlineotp.ui.host.ArchiveExportComposeView
@@ -77,7 +77,7 @@ import com.fairuniversal.offlineotp.Utilities.Constants.SortMode
 import com.fairuniversal.offlineotp.Utilities.AuthenticationResultPolicy
 import com.fairuniversal.offlineotp.Utilities.BrowserPasswordCsv
 import com.fairuniversal.offlineotp.Utilities.EmailMaterial
-import com.fairuniversal.offlineotp.Utilities.LinScpCredentials
+import com.fairuniversal.offlineotp.Utilities.SshBossCredentials
 import com.fairuniversal.offlineotp.Utilities.PasswordCsvExport
 import com.fairuniversal.offlineotp.Utilities.PasswordImport
 import com.fairuniversal.offlineotp.Utilities.ThunderbirdCsv
@@ -154,9 +154,9 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
     internal var autoLockPrompt: ComposeDialogHost? = null
     internal var passwordChangePrompt: ComposeDialogHost? = null
     internal var activePasswordChangeTask: UiBasedBackgroundTask<*>? = null
-    internal var linScpPendingUri: Uri? = null
-    internal var linScpExportPending: ByteArray? = null
-    internal var linScpExportGeneration: Long = -1L
+    internal var sshBossPendingUri: Uri? = null
+    internal var sshBossExportPending: ByteArray? = null
+    internal var sshBossExportGeneration: Long = -1L
     internal var composeVaultView: VaultComposeView? = null
     /** The hardware page, drawn over this frame instead of in a window of its own. */
     private var hardwarePageHost: HardwarePageHost? = null
@@ -356,11 +356,11 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
         passwordCsvExportPending?.fill(0)
         passwordCsvExportPending = null
         passwordCsvExportGeneration = -1L
-        composeVaultView?.clearLinScpImport()
-        linScpPendingUri = null
-        linScpExportPending?.fill(0)
-        linScpExportPending = null
-        linScpExportGeneration = -1L
+        composeVaultView?.clearSshBossImport()
+        sshBossPendingUri = null
+        sshBossExportPending?.fill(0)
+        sshBossExportPending = null
+        sshBossExportGeneration = -1L
         emailExportPending?.fill(0)
         emailExportPending = null
         emailExportGeneration = -1L
@@ -386,7 +386,7 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
             resumePasswordOperation()
             resumeEmailImport()
             resumeThunderbirdOperation()
-            resumeLinScpOperation()
+            resumeSshBossOperation()
         }
     }
 
@@ -495,7 +495,7 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
             passwordExportDigest = savedInstanceState.getString("password_export_digest")
             passwordPendingUri = savedInstanceState.getParcelable("password_pending_uri")
             thunderbirdPendingUri = savedInstanceState.getParcelable("thunderbird_pending_uri")
-            linScpPendingUri = savedInstanceState.getParcelable("linscp_pending_uri")
+            sshBossPendingUri = savedInstanceState.getParcelable("sshboss_pending_uri")
             pendingBackupActionCode = savedInstanceState.getInt(STATE_PENDING_BACKUP_ACTION, INVALID_BACKUP_ACTION)
                 .takeIf { it != INVALID_BACKUP_ACTION }
             pendingBackupUri = savedInstanceState.getParcelable(STATE_PENDING_BACKUP_URI)
@@ -724,7 +724,7 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
         outState.putString("password_export_digest", passwordExportDigest)
         outState.putParcelable("password_pending_uri", passwordPendingUri)
         outState.putParcelable("thunderbird_pending_uri", thunderbirdPendingUri)
-        outState.putParcelable("linscp_pending_uri", linScpPendingUri)
+        outState.putParcelable("sshboss_pending_uri", sshBossPendingUri)
         outState.putInt(STATE_PENDING_BACKUP_ACTION, pendingBackupActionCode ?: INVALID_BACKUP_ACTION)
         outState.putParcelable(STATE_PENDING_BACKUP_URI, pendingBackupUri)
         outState.putBoolean(STATE_PENDING_BACKUP_REPLACE, pendingBackupReplace)
@@ -881,14 +881,14 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
         } else if (requestCode == Constants.INTENT_MAIN_THUNDERBIRD_EXPORT) {
             if (resultCode == RESULT_OK && intent?.data?.getScheme() == "content") saveThunderbirdExport(intent.data!!)
             else { thunderbirdExportPending?.fill(0); thunderbirdExportPending = null; thunderbirdExportGeneration = -1L }
-        } else if (requestCode == Constants.INTENT_MAIN_LINSCP_IMPORT) {
+        } else if (requestCode == Constants.INTENT_MAIN_SSHBOSS_IMPORT) {
             if (resultCode == RESULT_OK && intent?.data?.getScheme() == "content") {
-                linScpPendingUri = intent.data
-                resumeLinScpOperation()
+                sshBossPendingUri = intent.data
+                resumeSshBossOperation()
             }
-        } else if (requestCode == Constants.INTENT_MAIN_LINSCP_EXPORT) {
-            if (resultCode == RESULT_OK && intent?.data?.getScheme() == "content") saveLinScpExport(intent.data!!)
-            else { linScpExportPending?.fill(0); linScpExportPending = null; linScpExportGeneration = -1L }
+        } else if (requestCode == Constants.INTENT_MAIN_SSHBOSS_EXPORT) {
+            if (resultCode == RESULT_OK && intent?.data?.getScheme() == "content") saveSshBossExport(intent.data!!)
+            else { sshBossExportPending?.fill(0); sshBossExportPending = null; sshBossExportGeneration = -1L }
         } else if (requestCode == Constants.INTENT_MAIN_QR_OPEN_IMAGE) {
             val wasAwaiting = awaitingMigrationQr
             awaitingMigrationQr = false
@@ -1023,12 +1023,12 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
             VaultTool.EXPORT_PASSWORDS.name -> requestPasswordCsvExport(null)
             VaultTool.EXPORT_EMAIL.name -> chooseEmailExport()
             VaultTool.EXPORT_THUNDERBIRD.name -> chooseThunderbirdExport()
-            VaultTool.EXPORT_LINSCP.name -> chooseLinScpExport()
+            VaultTool.EXPORT_SSHBOSS.name -> chooseSshBossExport()
             VaultTool.IMPORT_URI.name -> openUriImportDialog()
             VaultTool.IMPORT_PASSWORDS.name -> choosePasswordImport()
             VaultTool.IMPORT_EMAIL.name -> chooseEmailImport()
             VaultTool.IMPORT_THUNDERBIRD.name -> chooseThunderbirdImport()
-            VaultTool.IMPORT_LINSCP.name -> chooseLinScpImport()
+            VaultTool.IMPORT_SSHBOSS.name -> chooseSshBossImport()
             VaultTool.BACKUP_TIMESTAMP.name -> toggleBackupTimestamp()
         }
     }
@@ -1172,8 +1172,8 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
                 StorageAccessHelper.deleteContentFile(this, passwordPendingUri)
             if (thunderbirdExportPending != null && thunderbirdPendingUri != null)
                 StorageAccessHelper.deleteContentFile(this, thunderbirdPendingUri)
-            composeVaultView?.clearLinScpImport()
-            linScpExportPending?.fill(0)
+            composeVaultView?.clearSshBossImport()
+            sshBossExportPending?.fill(0)
             VaultSession.lock()
         }
         super.onDestroy()

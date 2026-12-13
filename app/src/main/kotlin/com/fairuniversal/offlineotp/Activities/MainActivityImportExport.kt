@@ -25,7 +25,7 @@ import com.fairuniversal.offlineotp.Utilities.Constants
 import com.fairuniversal.offlineotp.Utilities.EntryUsage
 import com.fairuniversal.offlineotp.Utilities.BrowserPasswordCsv
 import com.fairuniversal.offlineotp.Utilities.EmailMaterial
-import com.fairuniversal.offlineotp.Utilities.LinScpCredentials
+import com.fairuniversal.offlineotp.Utilities.SshBossCredentials
 import com.fairuniversal.offlineotp.Utilities.PasswordCsvExport
 import com.fairuniversal.offlineotp.Utilities.PasswordImport
 import com.fairuniversal.offlineotp.Utilities.ThunderbirdCsv
@@ -514,50 +514,50 @@ import com.fairuniversal.offlineotp.domain.ExportFileNames
     }
 
 
-    internal fun MainActivity.chooseLinScpImport() {
+    internal fun MainActivity.chooseSshBossImport() {
         if (VaultSession.getKey() == null) return
         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
-        try { startActivityForResult(intent, Constants.INTENT_MAIN_LINSCP_IMPORT) }
-        catch (_: Exception) { showVaultFeedback(R.string.linscp_import_failed) }
+        try { startActivityForResult(intent, Constants.INTENT_MAIN_SSHBOSS_IMPORT) }
+        catch (_: Exception) { showVaultFeedback(R.string.sshboss_import_failed) }
     }
 
 
-    internal fun MainActivity.resumeLinScpOperation() {
-        val uri = linScpPendingUri ?: return
+    internal fun MainActivity.resumeSshBossOperation() {
+        val uri = sshBossPendingUri ?: return
         if (!vaultResumeReady(adapter)) return
-        linScpPendingUri = null
-        importLinScpDocument(uri)
+        sshBossPendingUri = null
+        importSshBossDocument(uri)
     }
 
 
-    internal fun MainActivity.importLinScpDocument(uri: Uri) {
+    internal fun MainActivity.importSshBossDocument(uri: Uri) {
         val promptGeneration = VaultSession.generation()
         val bytes = try {
-            getContentResolver().openInputStream(uri).use { BoundedInputReader.read(it, LinScpCredentials.MAX_FILE_BYTES) }
+            getContentResolver().openInputStream(uri).use { BoundedInputReader.read(it, SshBossCredentials.MAX_FILE_BYTES) }
         } catch (_: Exception) {
-            showVaultFeedback(R.string.linscp_import_failed, promptGeneration)
+            showVaultFeedback(R.string.sshboss_import_failed, promptGeneration)
             return
         }
-        if (LinScpCredentials.isEncryptedVault(bytes)) {
-            promptLinScpSecret(bytes, R.string.linscp_backup_password) { secretText ->
-                if (!VaultSession.isCurrent(promptGeneration) || VaultSession.getKey() == null) return@promptLinScpSecret
-                finishLinScpImport(LinScpCredentials.importBytes(bytes, password = secretText))
+        if (SshBossCredentials.isEncryptedVault(bytes)) {
+            promptSshBossSecret(bytes, R.string.sshboss_backup_password) { secretText ->
+                if (!VaultSession.isCurrent(promptGeneration) || VaultSession.getKey() == null) return@promptSshBossSecret
+                finishSshBossImport(SshBossCredentials.importBytes(bytes, password = secretText))
             }
-        } else if (LinScpCredentials.needsSessionMasterKey(bytes)) {
-            promptLinScpSecret(bytes, R.string.linscp_master_key_prompt) { keyText ->
-                if (!VaultSession.isCurrent(promptGeneration) || VaultSession.getKey() == null) return@promptLinScpSecret
+        } else if (SshBossCredentials.needsSessionMasterKey(bytes)) {
+            promptSshBossSecret(bytes, R.string.sshboss_master_key_prompt) { keyText ->
+                if (!VaultSession.isCurrent(promptGeneration) || VaultSession.getKey() == null) return@promptSshBossSecret
                 val keyBytes = keyText.toByteArray(java.nio.charset.StandardCharsets.US_ASCII)
                 try {
-                    finishLinScpImport(LinScpCredentials.importBytes(bytes, masterKeyBytes = keyBytes))
+                    finishSshBossImport(SshBossCredentials.importBytes(bytes, masterKeyBytes = keyBytes))
                 } finally {
                     keyBytes.fill(0)
                 }
             }
         } else {
             try {
-                finishLinScpImport(LinScpCredentials.importBytes(bytes))
+                finishSshBossImport(SshBossCredentials.importBytes(bytes))
             } catch (_: Exception) {
-                showVaultFeedback(R.string.linscp_import_failed, promptGeneration)
+                showVaultFeedback(R.string.sshboss_import_failed, promptGeneration)
             } finally {
                 bytes.fill(0)
             }
@@ -565,13 +565,13 @@ import com.fairuniversal.offlineotp.domain.ExportFileNames
     }
 
 
-    internal fun MainActivity.promptLinScpSecret(bytes: ByteArray, titleRes: Int, onSubmitted: (String) -> Unit) {
+    internal fun MainActivity.promptSshBossSecret(bytes: ByteArray, titleRes: Int, onSubmitted: (String) -> Unit) {
         val view = composeVaultView
         val generation = VaultSession.generation()
         if (view == null || VaultSession.getKey() == null) { bytes.fill(0); return }
         val request = Any()
-        view.showLinScpRead(request, getString(titleRes), dispose = { bytes.fill(0) }) { secret ->
-            if (!view.ownsLinScpRead(request) || composeVaultView !== view ||
+        view.showSshBossRead(request, getString(titleRes), dispose = { bytes.fill(0) }) { secret ->
+            if (!view.ownsSshBossRead(request) || composeVaultView !== view ||
                 !VaultSession.isCurrent(generation) || VaultSession.getKey() == null) {
                 "The session changed. Close and reopen import."
             } else try {
@@ -585,7 +585,7 @@ import com.fairuniversal.offlineotp.domain.ExportFileNames
     }
 
 
-    internal fun MainActivity.finishLinScpImport(incoming: ArrayList<Entry>) {
+    internal fun MainActivity.finishSshBossImport(incoming: ArrayList<Entry>) {
         val view = composeVaultView
         val current = adapter
         val generation = VaultSession.generation()
@@ -600,8 +600,8 @@ import com.fairuniversal.offlineotp.domain.ExportFileNames
         }
         val request = Any()
         val labels = incoming.map { "[${if (it.isSshKey()) "Key" else "Session"}] ${it.getLabel()}" }
-        view.showLinScpImport(request, labels, dispose) { selected ->
-            if (!view.ownsLinScpImport(request) || composeVaultView !== view || adapter !== current ||
+        view.showSshBossImport(request, labels, dispose) { selected ->
+            if (!view.ownsSshBossImport(request) || composeVaultView !== view || adapter !== current ||
                 !VaultSession.isCurrent(generation) || VaultSession.getKey() == null ||
                 current.encryptionKey !== VaultSession.getKey()) {
                 "The session changed. Close and reopen import."
@@ -620,7 +620,7 @@ import com.fairuniversal.offlineotp.domain.ExportFileNames
                     val hasKeys = chosen.any { it.isSshKey() }
                     val result = try { current.importEntries(chosen) } catch (_: Exception) { null }
                     if (result != null) {
-                        showVaultFeedback(R.string.linscp_import_success, generation)
+                        showVaultFeedback(R.string.sshboss_import_success, generation)
                         val category = if (hasKeys) EntryListPresentation.Category.SSH_KEYS else EntryListPresentation.Category.PASSWORDS
                         adapter?.setCategory(category)
                         null
@@ -631,10 +631,10 @@ import com.fairuniversal.offlineotp.domain.ExportFileNames
     }
 
 
-    internal fun MainActivity.chooseLinScpExport() {
+    internal fun MainActivity.chooseSshBossExport() {
         val entries = adapter?.getEntries()?.filter { it.isSshKey() || it.isPassword() } ?: emptyList()
         if (entries.isEmpty()) {
-            showVaultFeedback(R.string.linscp_export_empty)
+            showVaultFeedback(R.string.sshboss_export_empty)
             return
         }
         val view = composeVaultView ?: return
@@ -646,8 +646,8 @@ import com.fairuniversal.offlineotp.domain.ExportFileNames
             val host = entry.getIssuer()
             if (host.isNotBlank()) "[$kind] ${entry.getLabel()} ($host)" else "[$kind] ${entry.getLabel()}"
         }
-        view.showLinScpExport(request, labels) { selected, plainText, password, confirmation ->
-            if (!view.ownsLinScpExport(request) || composeVaultView !== view ||
+        view.showSshBossExport(request, labels) { selected, plainText, password, confirmation ->
+            if (!view.ownsSshBossExport(request) || composeVaultView !== view ||
                 !VaultSession.isCurrent(selectionGeneration) || VaultSession.getKey() == null) {
                 "The session changed. Close and reopen export."
             } else if (selected.isEmpty() || selected.any { it !in entries.indices } ||
@@ -655,44 +655,44 @@ import com.fairuniversal.offlineotp.domain.ExportFileNames
                 "Select entries and enter matching passwords, or explicitly choose plain text."
             } else {
                 val chosen = entries.filterIndexed { index, _ -> index in selected }
-                if (prepareLinScpExport(chosen, selectionGeneration, if (plainText) null else password)) null
+                if (prepareSshBossExport(chosen, selectionGeneration, if (plainText) null else password)) null
                 else "Could not prepare the export. Check the entries and try again."
             }
         }
     }
 
 
-    internal fun MainActivity.prepareLinScpExport(chosen: List<Entry>, generation: Long, password: String?): Boolean {
+    internal fun MainActivity.prepareSshBossExport(chosen: List<Entry>, generation: Long, password: String?): Boolean {
         if (!VaultSession.isCurrent(generation) || VaultSession.getKey() == null) return false
         val current = adapter?.getEntries() ?: return false
         if (chosen.isEmpty() || chosen.any { selected -> current.none { it === selected } }) return false
         val plainText = password == null // Only explicit plain-text selection passes null; blank is not opt-in.
         val bytes = try {
-            if (plainText) LinScpCredentials.exportPlain(chosen) else LinScpCredentials.exportVault(chosen, password!!)
+            if (plainText) SshBossCredentials.exportPlain(chosen) else SshBossCredentials.exportVault(chosen, password!!)
         } catch (_: Exception) {
             return false // The shared export form renders the retry failure.
         }
         val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
             .setType(if (plainText) "application/json" else "application/octet-stream")
-            .putExtra(Intent.EXTRA_TITLE, LinScpCredentials.exportFilename(plainText = plainText))
+            .putExtra(Intent.EXTRA_TITLE, SshBossCredentials.exportFilename(plainText = plainText))
         try {
-            linScpExportPending?.fill(0); linScpExportPending = bytes
-            linScpExportGeneration = generation
-            startActivityForResult(intent, Constants.INTENT_MAIN_LINSCP_EXPORT)
+            sshBossExportPending?.fill(0); sshBossExportPending = bytes
+            sshBossExportGeneration = generation
+            startActivityForResult(intent, Constants.INTENT_MAIN_SSHBOSS_EXPORT)
             return true
         } catch (_: Exception) {
-            bytes.fill(0); linScpExportPending = null; linScpExportGeneration = -1L
+            bytes.fill(0); sshBossExportPending = null; sshBossExportGeneration = -1L
             return false
         }
     }
 
 
-    internal fun MainActivity.saveLinScpExport(uri: Uri) {
-        val bytes = linScpExportPending ?: return
-        linScpExportPending = null
-        val generation = linScpExportGeneration
-        linScpExportGeneration = -1L
-        completePendingExport(uri, bytes, generation, R.string.linscp_export_success, R.string.linscp_export_failed)
+    internal fun MainActivity.saveSshBossExport(uri: Uri) {
+        val bytes = sshBossExportPending ?: return
+        sshBossExportPending = null
+        val generation = sshBossExportGeneration
+        sshBossExportGeneration = -1L
+        completePendingExport(uri, bytes, generation, R.string.sshboss_export_success, R.string.sshboss_export_failed)
     }
 
 

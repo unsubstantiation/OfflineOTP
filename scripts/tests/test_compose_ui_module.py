@@ -424,7 +424,7 @@ class FrameLayerBoundaryTest(unittest.TestCase):
     def test_projection_tests_live_with_the_frame_layer(self):
         names = {path.name for path in kotlin_files(MODEL_TEST)}
         self.assertEqual(
-            {"EntryDragTargetTest.kt", "TokenDisplayTest.kt", "PortableCodeFormatTest.kt", "PortableSurfaceNavigationTest.kt", "VaultPreferenceSurfacesTest.kt", "VaultOperationSurfacesTest.kt", "VaultPreferenceSubmissionTest.kt", "VaultFileImportSubmissionTest.kt", "VaultOtpFieldSubmissionTest.kt", "VaultPasswordSubmissionTest.kt", "VaultEmailPasswordsSubmissionTest.kt", "VaultEmailEditSubmissionTest.kt", "VaultEmailSettingsSubmissionTest.kt", "VaultEmailAccountSubmissionTest.kt", "VaultEntrySubmissionTest.kt", "VaultRekeySubmissionTest.kt", "VaultRestoreSubmissionTest.kt", "NewVaultRestoreSubmissionTest.kt", "VaultEmailExportSubmissionTest.kt", "VaultLinScpExportSubmissionTest.kt", "VaultLinScpImportSubmissionTest.kt", "VaultPayloadImportSubmissionTest.kt", "VaultFileArrivalSubmissionTest.kt", "VaultFilePreviewSubmissionTest.kt", "VaultAutomaticBackupSubmissionTest.kt", "VaultAutomaticBackupResumeSubmissionTest.kt", "VaultProjectionTest.kt", "VaultSessionStateTest.kt", "VaultFilterTest.kt",
+            {"EntryDragTargetTest.kt", "TokenDisplayTest.kt", "PortableCodeFormatTest.kt", "PortableSurfaceNavigationTest.kt", "VaultPreferenceSurfacesTest.kt", "VaultOperationSurfacesTest.kt", "VaultPreferenceSubmissionTest.kt", "VaultFileImportSubmissionTest.kt", "VaultOtpFieldSubmissionTest.kt", "VaultPasswordSubmissionTest.kt", "VaultEmailPasswordsSubmissionTest.kt", "VaultEmailEditSubmissionTest.kt", "VaultEmailSettingsSubmissionTest.kt", "VaultEmailAccountSubmissionTest.kt", "VaultEntrySubmissionTest.kt", "VaultRekeySubmissionTest.kt", "VaultRestoreSubmissionTest.kt", "NewVaultRestoreSubmissionTest.kt", "VaultEmailExportSubmissionTest.kt", "VaultSshBossExportSubmissionTest.kt", "VaultSshBossImportSubmissionTest.kt", "VaultPayloadImportSubmissionTest.kt", "VaultFileArrivalSubmissionTest.kt", "VaultFilePreviewSubmissionTest.kt", "VaultAutomaticBackupSubmissionTest.kt", "VaultAutomaticBackupResumeSubmissionTest.kt", "VaultProjectionTest.kt", "VaultSessionStateTest.kt", "VaultFilterTest.kt",
              "VaultCardsTest.kt", "VaultPresenterTest.kt", "VaultDialogsTest.kt", "VaultFrameHostTest.kt", "VaultClockTest.kt", "VaultAppearanceTest.kt", "ManualEntryInputTest.kt", "EmailEntryInputTest.kt", "EmailEditInputTest.kt", "EmailPasswordInputTest.kt", "EmailSettingsInputTest.kt", "PasswordEntryInputTest.kt", "VaultToolsTest.kt", "PortablePresentationTest.kt", "VaultRenderContractTest.kt", "HardwarePageActionTest.kt", "AccountNameTest.kt", "PortableCardDetailTest.kt"}, names
         )
         # A host that paints one row at a time (the Swing table) asks for a single card; the same
@@ -932,18 +932,18 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertIn("return", host[busy:host.index("    val artwork", busy)])
 
 
-    def test_linscp_export_uses_detached_worker_path_and_explains_scope(self):
+    def test_sshboss_export_uses_detached_worker_path_and_explains_scope(self):
         host = (COMPOSE_HOST / "ComposeMain.kt").read_text()
-        self.assertIn("seal = DesktopLinScpExport::seal", host)
-        self.assertIn("snapshot = { DesktopLinScpExport.snapshot(vault, linScpSelectedIds) }", host)
-        self.assertIn("plainSeal = DesktopLinScpExport::plain", host)
-        self.assertIn("linScpExporter.close()", host)
-        self.assertIn("linScpExporter.submit(linScpExportRequest, password, confirmation, plainText)", host)
+        self.assertIn("seal = DesktopSshBossExport::seal", host)
+        self.assertIn("snapshot = { DesktopSshBossExport.snapshot(vault, sshBossSelectedIds) }", host)
+        self.assertIn("plainSeal = DesktopSshBossExport::plain", host)
+        self.assertIn("sshBossExporter.close()", host)
+        self.assertIn("sshBossExporter.submit(sshBossExportRequest, password, confirmation, plainText)", host)
 
     def test_secondary_tools_are_grouped_scrolled_and_closed_before_dispatch(self):
         screen = (UI_MAIN / "vault/VaultScreen.kt").read_text() + card_render_chain()
         self.assertIn("toolGroups = vaultToolGroups(actions, strings)", screen)
-        self.assertNotIn("actions.onImportLinScp", screen)
+        self.assertNotIn("actions.onImportSshBoss", screen)
         tools = (UI_MAIN / "vault/VaultToolsBar.kt").read_text()
         shared_tools = (UI_FOUNDATION / "vault/SharedVaultToolsDialog.kt").read_text()
         self.assertIn("VaultTool.available(actions)", tools)
@@ -955,13 +955,13 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertNotIn("rememberSaveable", tools)
         self.assertNotIn("rememberSaveable", shared_tools)
 
-    def test_linscp_import_guards_native_key_selection_and_confirmation(self):
+    def test_sshboss_import_guards_native_key_selection_and_confirmation(self):
         host = (COMPOSE_HOST / "ComposeMain.kt").read_text()
-        self.assertIn("DesktopLinScpImport(vault, exportWorker", host)
-        self.assertIn("linScpImporter.confirmSelected(linScpRequest, selected, lifetime::checkActive)", host)
-        self.assertIn("lifetime.checkActive() && linScpImporter.pending === linScpRequest && selected != null", host)
-        self.assertIn("linScpImporter.close()", host)
-        form = (UI_FOUNDATION / "vault/LinScpImportDialog.kt").read_text()
+        self.assertIn("DesktopSshBossImport(vault, exportWorker", host)
+        self.assertIn("sshBossImporter.confirmSelected(sshBossRequest, selected, lifetime::checkActive)", host)
+        self.assertIn("lifetime.checkActive() && sshBossImporter.pending === sshBossRequest && selected != null", host)
+        self.assertIn("sshBossImporter.close()", host)
+        form = (UI_FOUNDATION / "vault/SshBossImportDialog.kt").read_text()
         self.assertIn("PasswordVisualTransformation()", form)
         self.assertNotIn("rememberSaveable", form)
         self.assertIn('password = ""; onRead(submitted)', form)

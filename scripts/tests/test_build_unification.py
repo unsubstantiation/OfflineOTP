@@ -90,19 +90,19 @@ class BuildUnificationTest(unittest.TestCase):
         for path in ('desktop/src/test/kotlin/com/fairuniversal/offlineotp/desktop/control/AutoLockOptionsContractTest.kt',):
             self.assertIn('auto-lock-options.json', (ROOT / path).read_text())
 
-    def test_android_linscp_read_does_not_reimplement_desktop_dialog(self):
+    def test_android_sshboss_read_does_not_reimplement_desktop_dialog(self):
         main = read_main_activity()
-        read = main[main.index('fun MainActivity.promptLinScpSecret('):main.index('fun MainActivity.finishLinScpImport(')]
-        self.assertIn('view.showLinScpRead(', read)
-        self.assertIn('view.ownsLinScpRead(request)', read)
+        read = main[main.index('fun MainActivity.promptSshBossSecret('):main.index('fun MainActivity.finishSshBossImport(')]
+        self.assertIn('view.showSshBossRead(', read)
+        self.assertIn('view.ownsSshBossRead(request)', read)
         self.assertIn('dispose = { bytes.fill(0) }', read)
         self.assertNotIn('AlertDialog', read)
         self.assertNotIn('EditText', read)
-        self.assertNotIn('linScpImportPrompt', main)
+        self.assertNotIn('sshBossImportPrompt', main)
         host = (ROOT / 'ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultComposeView.kt').read_text()
-        self.assertIn('ImportSurfaceContent(ImportSurface.LinScp(reading.key', host)
-        self.assertIn('ImportSurfaceContent(ImportSurface.LinScp(importing.key', host)
-        form = (ROOT / 'ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/LinScpImportDialog.kt').read_text()
+        self.assertIn('ImportSurfaceContent(ImportSurface.SshBoss(reading.key', host)
+        self.assertIn('ImportSurfaceContent(ImportSurface.SshBoss(importing.key', host)
+        form = (ROOT / 'ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SshBossImportDialog.kt').read_text()
         self.assertIn('allowKeyFileSelection: Boolean = true', form)
         self.assertIn('val submitted = password; password = ""; onRead(submitted)', form)
         self.assertNotIn('rememberSaveable', form)

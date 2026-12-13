@@ -7,7 +7,7 @@ class CredentialFields(val names: List<String>, val values: List<String>) {
 /** Shared credential framing and validation. Platform engines retain only crypto and OS access. */
 class CredentialMaterialCodec {
     companion object {
-        // LinSCP embeds Base64 TLS blobs up to 384 KiB in PWD1 fields.
+        // SSHBoss embeds Base64 TLS blobs up to 384 KiB in PWD1 fields.
         const val MAX_PASSWORD_FIELD_BYTES = 512 * 1024
     }
     fun passwordEncode(names: List<String>, values: List<String>): ByteArray? = safely {

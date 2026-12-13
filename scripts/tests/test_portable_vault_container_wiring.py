@@ -74,7 +74,7 @@ class PortableVaultContainerWiringTest(unittest.TestCase):
         # The container magic is checked before any other framing, in the automatic reader and in the
         # explicit current-backup selection alike.
         self.assertLess(policy.index("if (vault) return route(BackupRoute.VAULT_COPY)"),
-                        policy.index("if (linscp) return route(BackupRoute.LINSCP)"))
+                        policy.index("if (sshboss) return route(BackupRoute.SSHBOSS)"))
         selection = policy[policy.index('if (format == "vault-copy")'):]
         self.assertLess(selection.index("if (vault) return route(BackupRoute.VAULT_COPY)"),
                         selection.index("backupHeader(prefix, totalBytes)"))

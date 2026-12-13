@@ -42,10 +42,10 @@ class VaultComposeView(
     artworkLoader: ((String) -> Bitmap?)? = null,
     /** Wording for the shared email editor this view opens; a host with translations passes its own. */
     private val emailStrings: EmailDialogStrings = EmailDialogStrings(),
-    /** Wording for the shared LinSCP export prompt; the same rule as [emailStrings]. */
-    private val linScpStrings: LinScpExportStrings = LinScpExportStrings(),
-    /** Wording for the shared LinSCP import prompt; the same rule as [emailStrings]. */
-    private val linScpImportStrings: LinScpImportStrings = LinScpImportStrings(),
+    /** Wording for the shared SSHBoss export prompt; the same rule as [emailStrings]. */
+    private val sshBossStrings: SshBossExportStrings = SshBossExportStrings(),
+    /** Wording for the shared SSHBoss import prompt; the same rule as [emailStrings]. */
+    private val sshBossImportStrings: SshBossImportStrings = SshBossImportStrings(),
     /** Wording for the shared email-account form; the same rule as [emailStrings]. */
     private val emailAccountStrings: SharedEmailAccountStrings = SharedEmailAccountStrings(),
     /** Wording for the shared artwork picker every entry form embeds; the same rule again. */
@@ -157,46 +157,46 @@ class VaultComposeView(
     }
     fun ownsPasswordEditor(initial: PasswordEntryInput) = !ended && passwordEditor?.initial === initial
 
-    private class LinScpExport(val key: Any, val choices: List<String>,
+    private class SshBossExport(val key: Any, val choices: List<String>,
         val submit: (Set<Int>, Boolean, String, String) -> String?)
-    private var linScpExport by mutableStateOf<LinScpExport?>(null)
+    private var sshBossExport by mutableStateOf<SshBossExport?>(null)
 
-    fun showLinScpExport(key: Any, choices: List<String>, submit: (Set<Int>, Boolean, String, String) -> String?) {
+    fun showSshBossExport(key: Any, choices: List<String>, submit: (Set<Int>, Boolean, String, String) -> String?) {
         if (ended) return
         clearEntryEditor()
-        linScpExport = LinScpExport(key, choices.toList(), submit)
+        sshBossExport = SshBossExport(key, choices.toList(), submit)
     }
-    fun ownsLinScpExport(key: Any) = !ended && linScpExport?.key === key
+    fun ownsSshBossExport(key: Any) = !ended && sshBossExport?.key === key
 
-    private class LinScpRead(val key: Any, val secretLabel: String,
+    private class SshBossRead(val key: Any, val secretLabel: String,
         val submit: (String) -> String?, val dispose: () -> Unit)
-    private var linScpRead by mutableStateOf<LinScpRead?>(null)
+    private var sshBossRead by mutableStateOf<SshBossRead?>(null)
 
     /** The read/decrypt stage uses the desktop form; file IO and decoding remain host-owned. */
-    fun showLinScpRead(key: Any, secretLabel: String, dispose: () -> Unit, submit: (String) -> String?) {
+    fun showSshBossRead(key: Any, secretLabel: String, dispose: () -> Unit, submit: (String) -> String?) {
         if (ended) { dispose(); return }
         clearEntryEditor()
-        linScpRead = LinScpRead(key, secretLabel, submit, dispose)
+        sshBossRead = SshBossRead(key, secretLabel, submit, dispose)
     }
-    fun ownsLinScpRead(key: Any) = !ended && linScpRead?.key === key
+    fun ownsSshBossRead(key: Any) = !ended && sshBossRead?.key === key
 
-    private class LinScpImport(val key: Any, val choices: List<String>,
+    private class SshBossImport(val key: Any, val choices: List<String>,
         val submit: (Set<Int>) -> String?, val dispose: () -> Unit)
-    private var linScpImport by mutableStateOf<LinScpImport?>(null)
+    private var sshBossImport by mutableStateOf<SshBossImport?>(null)
 
     /** Takes ownership of the staged import until confirmation, replacement, cancellation or lock. */
-    fun showLinScpImport(key: Any, choices: List<String>, dispose: () -> Unit, submit: (Set<Int>) -> String?) {
+    fun showSshBossImport(key: Any, choices: List<String>, dispose: () -> Unit, submit: (Set<Int>) -> String?) {
         if (ended) { dispose(); return }
         clearEntryEditor()
-        linScpImport = LinScpImport(key, choices.toList(), submit, dispose)
+        sshBossImport = SshBossImport(key, choices.toList(), submit, dispose)
     }
-    fun ownsLinScpImport(key: Any) = !ended && linScpImport?.key === key
-    fun clearLinScpImport() {
-        val reading = linScpRead
-        linScpRead = null
+    fun ownsSshBossImport(key: Any) = !ended && sshBossImport?.key === key
+    fun clearSshBossImport() {
+        val reading = sshBossRead
+        sshBossRead = null
         reading?.dispose?.invoke()
-        val previous = linScpImport
-        linScpImport = null // Revoke callbacks before releasing secret material.
+        val previous = sshBossImport
+        sshBossImport = null // Revoke callbacks before releasing secret material.
         previous?.dispose?.invoke()
     }
 
@@ -249,7 +249,7 @@ class VaultComposeView(
 
     fun ownsEntryEditor(initial: ManualEntryInput): Boolean = !ended && editor?.initial === initial
 
-    fun clearEntryEditor() { clearLinScpImport(); editor = null; emailEditor = null; emailCreation = null; passwordCreation = null; passwordEditor = null; linScpExport = null; editError = null }
+    fun clearEntryEditor() { clearSshBossImport(); editor = null; emailEditor = null; emailCreation = null; passwordCreation = null; passwordEditor = null; sshBossExport = null; editError = null }
 
     init {
         // The Activity's lifecycle destroys the composition; a view left in a detached hierarchy
@@ -272,46 +272,46 @@ class VaultComposeView(
                 )
             }
         }
-        val reading = linScpRead
+        val reading = sshBossRead
         if (reading != null) ForestTheme {
-            ImportSurfaceContent(ImportSurface.LinScp(reading.key, busy = false, count = null, failed = editError != null,
+            ImportSurfaceContent(ImportSurface.SshBoss(reading.key, busy = false, count = null, failed = editError != null,
                 keySelected = false, onChooseKey = {}, onClearKey = {}, onConfirm = {}, choices = emptyList(),
                 secretLabel = reading.secretLabel, allowKeyFileSelection = false,
-                strings = linScpImportStrings,
+                strings = sshBossImportStrings,
                 onRead = { secret ->
-                    if (ownsLinScpRead(reading.key)) {
+                    if (ownsSshBossRead(reading.key)) {
                         val failure = reading.submit(secret)
-                        if (linScpRead === reading) {
+                        if (sshBossRead === reading) {
                             if (failure == null) clearEntryEditor() else editError = failure
                         }
                     }
-                }, onDismiss = { if (linScpRead === reading) clearEntryEditor() }))
+                }, onDismiss = { if (sshBossRead === reading) clearEntryEditor() }))
         }
-        val importing = linScpImport
+        val importing = sshBossImport
         if (importing != null) ForestTheme {
-            ImportSurfaceContent(ImportSurface.LinScp(importing.key, busy = false, count = importing.choices.size, failed = editError != null,
+            ImportSurfaceContent(ImportSurface.SshBoss(importing.key, busy = false, count = importing.choices.size, failed = editError != null,
                 keySelected = false, onChooseKey = {}, onClearKey = {}, onRead = {}, choices = importing.choices,
                 onConfirm = { selected ->
-                    if (ownsLinScpImport(importing.key)) {
+                    if (ownsSshBossImport(importing.key)) {
                         val failure = importing.submit(selected)
-                        if (linScpImport === importing) {
+                        if (sshBossImport === importing) {
                             if (failure == null) clearEntryEditor() else editError = failure
                         }
                     }
-                }, onDismiss = { if (linScpImport === importing) clearEntryEditor() },
-                strings = linScpImportStrings))
+                }, onDismiss = { if (sshBossImport === importing) clearEntryEditor() },
+                strings = sshBossImportStrings))
         }
-        val export = linScpExport
+        val export = sshBossExport
         if (export != null) ForestTheme {
-            TransferSurfaceContent(TransferSurface.LinScp(export.key, export.choices, busy = false, error = editError, strings = linScpStrings,
+            TransferSurfaceContent(TransferSurface.SshBoss(export.key, export.choices, busy = false, error = editError, strings = sshBossStrings,
                 onSubmit = { selected, plainText, password, confirmation ->
-                    if (ownsLinScpExport(export.key)) {
+                    if (ownsSshBossExport(export.key)) {
                         val failure = export.submit(selected, plainText, password, confirmation)
-                        if (linScpExport === export) {
+                        if (sshBossExport === export) {
                             if (failure == null) clearEntryEditor() else editError = failure
                         }
                     }
-                }, onDismiss = { if (linScpExport === export) clearEntryEditor() }))
+                }, onDismiss = { if (sshBossExport === export) clearEntryEditor() }))
         }
         val creatingEmail = emailCreation
         if (creatingEmail != null) ForestTheme {

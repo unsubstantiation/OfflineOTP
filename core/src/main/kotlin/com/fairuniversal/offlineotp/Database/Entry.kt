@@ -817,7 +817,7 @@ open class Entry {
             } finally { material.fill(0) }
         }
 
-        /** Creates one encrypted Password entry from explicit named columns (e.g. LinSCP sessions). */
+        /** Creates one encrypted Password entry from explicit named columns (e.g. SSHBoss sessions). */
         @JvmStatic
         @JvmOverloads
         fun passwordFields(

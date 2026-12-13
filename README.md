@@ -27,7 +27,7 @@ one active vault. Keep a tested backup before upgrading or migrating.
 - Google Authenticator multipart export import with review before installation.
 - Separate OTP, Notes, SSH Keys, Passwords and Email tabs; search, tags and ordering.
 - Password-recoverable encrypted vaults, exact saved-vault copies, password-encrypted
-  exports. Unused OpenPGP engines are removed; LinSCP interchange does not depend on them.
+  exports. Unused OpenPGP engines are removed; SSHBoss interchange does not depend on them.
 - Optional local biometric/security-key unlock and automatic backups while unlocked.
 - Bundled issuer artwork. Brand names/logos identify their owners and imply no endorsement.
 - The UI uses the Dark Forest theme, with amber one-time codes.
@@ -42,10 +42,10 @@ content or copy actions. A note is encrypted with the vault, not stored as a sep
 
 ### Passwords and Email tabs
 
-Import browser CSV credentials, LinSCP keys/sessions, FairEmail backups or Thunderbird
+Import browser CSV credentials, SSHBoss keys/sessions, FairEmail backups or Thunderbird
 login credentials through the relevant import action. CSV and QR exports can contain
 plaintext secrets: transfer them privately and remove temporary copies when no longer needed.
-See [LinSCP interoperability](docs/linscp-key-session-interchange.md) and
+See [SSHBoss interoperability](docs/sshboss-key-session-interchange.md) and
 [email compatibility](docs/email-parity-audit.md).
 
 ### Email accounts (FairEmail)
@@ -95,7 +95,7 @@ See [iOS hardware](docs/ios-hardware.md) for SDK and transport limitations.
 All JVM/Android modules target Java 11 bytecode. Run Gradle and packaging with
 JDK 17 and Android SDK platform 37/build-tools 37.0.0; Android modules are configured
 even for desktop/Apple tasks. Dependency resolution requires network access.
-OpenPGP engines and their Rust/UniFFI build steps are removed. LinSCP key/session
+OpenPGP engines and their Rust/UniFFI build steps are removed. SSHBoss key/session
 interchange uses the retained Argon2id/AES and SSH material codecs.
 
 ```sh

@@ -77,7 +77,7 @@ class VaultPreferenceSurfacesTest {
             assertEquals(rows.size, rows.map { it.key }.distinct().size)
             assertTrue(rows.single { it.key == "backupTimestamp" }.title.endsWith(if (timestamp) "On" else "Off"))
             assertFalse(rows.any { it.title.contains("OpenPGP") || it.detail.contains(".gpg") })
-            assertTrue(rows.any { it.key == "linScpImport" })
+            assertTrue(rows.any { it.key == "sshBossImport" })
             assertTrue(rows.any { it.key == "qrCamera" })
         }
     }

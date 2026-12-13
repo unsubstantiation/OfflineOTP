@@ -17,7 +17,7 @@ class BackupPasswordOpen(private val crypto: VaultCryptoEngine) {
     fun open(password: String, bytes: ByteArray): BackupPasswordOpenResult {
         if (password.length !in 1..EntryMetadata.MAX_TEXT_CHARS) return failed(BackupPasswordOpenFailure.PASSWORD)
         if (bytes.size > VaultProtocol.MAX_DOCUMENT_BYTES) return failed(BackupPasswordOpenFailure.TOO_LARGE)
-        if (protocol.isVault(bytes) || protocol.isLinScp(bytes)) return failed(BackupPasswordOpenFailure.PARAMETERS)
+        if (protocol.isVault(bytes) || protocol.isSshBoss(bytes)) return failed(BackupPasswordOpenFailure.PARAMETERS)
         val parsed = protocol.backupHeader(bytes, bytes.size)
         val header = parsed.header ?: return failed(when (parsed.failure) {
             ProtocolFailure.SIZE -> BackupPasswordOpenFailure.TRUNCATED

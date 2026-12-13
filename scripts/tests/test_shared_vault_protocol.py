@@ -15,7 +15,7 @@ class SharedVaultProtocolTest(unittest.TestCase):
         subprocess.run([sys.executable, str(ROOT / 'scripts/fixtures/generate-vault-protocol.py'), '--check'], check=True)
         corpus = json.loads(source('desktop/src/test/resources/golden/portable-vault-protocol.json'))
         self.assertGreater(len(corpus['headers']), 50)
-        self.assertEqual({'VAULT_COPY', 'PORTABLE', 'ANDOTP_PBKDF2', 'LINSCP'}, {row['route'] for row in corpus['routes'] if row['route']})
+        self.assertEqual({'VAULT_COPY', 'PORTABLE', 'ANDOTP_PBKDF2', 'SSHBOSS'}, {row['route'] for row in corpus['routes'] if row['route']})
         self.assertFalse([row for row in corpus['routes'] if 'variant' in row], 'an encoding choice survives in the corpus')
         # The retired legacy OfflineOTP export: a PBKDF2 `OOTP` file is no longer an OfflineOTP backup,
         # it is an andOTP 0.6.3+ backup, and that is the only route that still reads it.
@@ -75,7 +75,7 @@ class SharedVaultProtocolTest(unittest.TestCase):
         self.assertIn('self.protocolPolicy = SharedVaultProtocolAdapter()', store)
         self.assertIn('settings: settings, protocolPolicy: protocolPolicy, persistence: SharedPersistenceAdapter())', store)
         self.assertEqual(4, store.count('documents: entryDocuments,'))
-        self.assertEqual(4, store.count('linScpOpen: SharedLinScp.openDocument'))
+        self.assertEqual(4, store.count('sshBossOpen: SharedSshBoss.openDocument'))
         self.assertIn('IosSessionAutomaticBackup()', source('ios/App/Sources/ComposeVaultHost.swift'))
         self.assertIn('VaultBackupEncryption(VaultCryptoEngine(AppleVaultCryptoPrimitives()))', source('shared-domain/src/iosMain/kotlin/com/fairuniversal/offlineotp/domain/IosSessionAutomaticBackup.kt'))
         adapter = source('ios/App/Sources/SharedVaultProtocolAdapter.swift')

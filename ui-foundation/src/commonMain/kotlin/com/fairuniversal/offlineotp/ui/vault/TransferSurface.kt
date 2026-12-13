@@ -63,14 +63,14 @@ sealed interface TransferSurface {
         val progress: SharedProgressStrings = SharedProgressStrings()
     ) : TransferSurface
 
-    class LinScp(
+    class SshBoss(
         val inputKey: Any,
         val choices: List<String>,
         val busy: Boolean,
         val error: String?,
         val onSubmit: (Set<Int>, Boolean, String, String) -> Unit,
         val onDismiss: () -> Unit,
-        val strings: LinScpExportStrings = LinScpExportStrings()
+        val strings: SshBossExportStrings = SshBossExportStrings()
     ) : TransferSurface
     class NewVault(
         val backupName: String?,
@@ -153,7 +153,7 @@ fun TransferSurfaceContent(surface: TransferSurface) {
             strings = surface.strings,
             progress = surface.progress
         )
-        is TransferSurface.LinScp -> LinScpExportDialog(
+        is TransferSurface.SshBoss -> SshBossExportDialog(
             inputKey = surface.inputKey,
             choices = surface.choices,
             busy = surface.busy,

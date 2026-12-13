@@ -36,7 +36,7 @@ REUSED = {
     "compose_email_password_field": "auth_hint_password",
     "compose_backup_mode_title": "backup_button_restore",
     "compose_backup_confirm_password_field": "settings_hint_password_confirm",
-    "compose_linscp_confirm_field": "settings_hint_password_confirm",
+    "compose_sshboss_confirm_field": "settings_hint_password_confirm",
     "compose_cancel": "button_cancel",
     "compose_auto_lock_save": "button_save",
 }

@@ -48,10 +48,10 @@ public enum EncryptedBackup {
         try crypto.sealFreshBackup(password: password, document: plain)
     }
 
-    /// Decrypts an Argon2id or legacy PBKDF2 backup (or a LinSCP `LSCPVLT2` vault), or fails.
+    /// Decrypts an Argon2id or legacy PBKDF2 backup (or a SSHBoss `SSHBVLT2` vault), or fails.
     public static func open(crypto: VaultCrypto, documents: EntryDocumentAdapter, password: String, data: Data, protocolPolicy: VaultProtocolAdapter,
                             interchange: InterchangeAdapter? = nil,
-                            linScpOpen: ((String, Data) throws -> String)? = nil) throws -> String {
+                            sshBossOpen: ((String, Data) throws -> String)? = nil) throws -> String {
         let route = try protocolPolicy.route(data, format: "auto")
         if route == "vault-copy" {
             var plaintext = try VaultContainer.open(crypto: crypto, password: password, data: data)
@@ -59,9 +59,9 @@ public enum EncryptedBackup {
             guard let text = String(data: plaintext, encoding: .utf8) else { throw EncryptedBackupError.invalidUTF8 }
             return text
         }
-        if route == "linscp" {
-            guard let linScpOpen else { throw EncryptedBackupError.invalidParameters }
-            return try linScpOpen(password, data)
+        if route == "sshboss" {
+            guard let sshBossOpen else { throw EncryptedBackupError.invalidParameters }
+            return try sshBossOpen(password, data)
         }
         var plain = try crypto.openBackupPassword(password: password, bytes: data)
         defer { plain.resetBytes(in: 0..<plain.count) }
@@ -75,15 +75,15 @@ public enum EncryptedBackup {
     public static func openSelected(crypto: VaultCrypto, documents: EntryDocumentAdapter, password: String, data: Data, format: String,
                                     protocolPolicy: VaultProtocolAdapter,
                                     interchange: InterchangeAdapter? = nil,
-                                    linScpOpen: ((String, Data) throws -> String)? = nil) throws -> String {
+                                    sshBossOpen: ((String, Data) throws -> String)? = nil) throws -> String {
         let route = try protocolPolicy.route(data, format: format)
         var plain: Data
         switch route {
         case "vault-copy":
             plain = try VaultContainer.open(crypto: crypto, password: password, data: data)
-        case "linscp":
-            guard let linScpOpen else { throw EncryptedBackupError.invalidParameters }
-            plain = Data(try linScpOpen(password, data).utf8)
+        case "sshboss":
+            guard let sshBossOpen else { throw EncryptedBackupError.invalidParameters }
+            plain = Data(try sshBossOpen(password, data).utf8)
         case "portable", "andotp-pbkdf2":
             plain = Data(try open(crypto: crypto, documents: documents, password: password, data: data, protocolPolicy: protocolPolicy, interchange: interchange).utf8)
         default: throw EncryptedBackupError.invalidParameters

@@ -6,7 +6,7 @@ rows — so the defaults were unreachable from a translated host and invisible t
 sites and literals in a body, not default arguments.
 
 `EntryCopyStrings` now holds them and the parameters are nullable: null means "use the value", nothing else. That
-is the same shape the auto-lock dialog's background label and the LinSCP import's field label use.
+is the same shape the auto-lock dialog's background label and the SSHBoss import's field label use.
 
 What this does not prove: no Android build, no device, no desktop window. The desktop's default title is checked as
 text; how it reads above a list of field names is unmeasured.

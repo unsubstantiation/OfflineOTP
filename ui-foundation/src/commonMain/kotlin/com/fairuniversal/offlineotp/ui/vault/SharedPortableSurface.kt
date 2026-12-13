@@ -704,44 +704,44 @@ fun RenderSharedSurface(
                 onDismiss = onDismiss
             ))
         }
-        "linScpExport" -> {
-            val choiceRows = rows.filter { it.key.startsWith("linScpExportSelect:") }
-            TransferSurfaceContent(TransferSurface.LinScp(
+        "sshBossExport" -> {
+            val choiceRows = rows.filter { it.key.startsWith("sshBossExportSelect:") }
+            TransferSurfaceContent(TransferSurface.SshBoss(
                 inputKey = dialogKey,
                 choices = choiceRows.map { it.title },
                 busy = dialog.busy,
                 error = dialog.message.ifEmpty { null },
                 onSubmit = { selected, plainText, first, second ->
                     val entryIndices = selected.sorted().mapNotNull { idx ->
-                        choiceRows.getOrNull(idx)?.key?.removePrefix("linScpExportSelect:")
+                        choiceRows.getOrNull(idx)?.key?.removePrefix("sshBossExportSelect:")
                     }.joinToString(",")
-                    surfaceActions.change("linScpSelectedIndices", entryIndices)
-                    surfaceActions.change("linScpPlain", if (plainText) "true" else "false")
-                    surfaceActions.change("linScpExportPassword", first)
-                    surfaceActions.change("linScpExportConfirm", second)
+                    surfaceActions.change("sshBossSelectedIndices", entryIndices)
+                    surfaceActions.change("sshBossPlain", if (plainText) "true" else "false")
+                    surfaceActions.change("sshBossExportPassword", first)
+                    surfaceActions.change("sshBossExportConfirm", second)
                     confirm()
                 },
                 onDismiss = onDismiss
             ))
         }
-        "linScpImport" -> {
-            val choiceRows = rows.filter { it.key.startsWith("linScpSelect:") }
+        "sshBossImport" -> {
+            val choiceRows = rows.filter { it.key.startsWith("sshBossSelect:") }
             val count = choiceRows.size.takeIf { it > 0 }
-            val keySelected = rowDetail("linScpKey") == "Key selected"
-            ImportSurfaceContent(ImportSurface.LinScp(
+            val keySelected = rowDetail("sshBossKey") == "Key selected"
+            ImportSurfaceContent(ImportSurface.SshBoss(
                 inputKey = dialogKey,
                 busy = dialog.busy,
                 count = count,
                 failed = dialog.message.isNotEmpty(),
                 keySelected = keySelected,
-                onChooseKey = { onAction("linScpKey") },
-                onClearKey = { onAction("linScpClearKey") },
+                onChooseKey = { onAction("sshBossKey") },
+                onClearKey = { onAction("sshBossClearKey") },
                 onRead = { password ->
-                    surfaceActions.change("linScpPassword", password)
-                    onAction("linScpRead")
+                    surfaceActions.change("sshBossPassword", password)
+                    onAction("sshBossRead")
                 },
                 onConfirm = { selected ->
-                    surfaceActions.change("linScpImportSelected", selected.sorted().joinToString(","))
+                    surfaceActions.change("sshBossImportSelected", selected.sorted().joinToString(","))
                     confirm()
                 },
                 onDismiss = onDismiss,

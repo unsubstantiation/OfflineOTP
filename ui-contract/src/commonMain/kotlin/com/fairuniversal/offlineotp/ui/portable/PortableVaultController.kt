@@ -27,8 +27,8 @@ class PortableVaultController {
     private fun preferences(): VaultPreferenceSurfaces =
         VaultPreferenceSurfaces().also { it.strings = surfaceStrings.preferences }
 
-    private fun linScp(): VaultLinScpSurfaces =
-        VaultLinScpSurfaces().also { it.strings = surfaceStrings.linScp }
+    private fun sshBoss(): VaultSshBossSurfaces =
+        VaultSshBossSurfaces().also { it.strings = surfaceStrings.sshBoss }
 
     val navigation = PortableSurfaceNavigation()
     private var draft: Map<String, String> = emptyMap()
@@ -36,8 +36,8 @@ class PortableVaultController {
     private var filePreviewPassword: String? = null
     private var filePreviewReady = false
     private var fileSource: String? = null
-    private var linScpImportCandidates: List<PortableInterchangeCandidate>? = null
-    private var linScpExport: PortableLinScpExportSnapshot? = null
+    private var sshBossImportCandidates: List<PortableInterchangeCandidate>? = null
+    private var sshBossExport: PortableSshBossExportSnapshot? = null
     private var emailExport: PortableEmailExportSnapshot? = null
     var submitError: String = ""
         private set
@@ -291,7 +291,7 @@ class PortableVaultController {
     /** Rendering snapshots are decorated by the same submit owner, not platform-local flags. */
     fun withSubmissionState(state: PortableSurfaceState): PortableSurfaceState {
         if (state.key !in PREFERENCE_OPERATIONS && state.key !in FILE_IMPORT_OPERATIONS && state.key !in EMAIL_EXPORT_OPERATIONS &&
-            state.key != "automaticBackup" && state.key != "linScpImport" && state.key != "linScpExport" && state.key != "restore" && state.key != "passwordChange" && state.key != "editor" && state.key != "appearance" && state.key != "emailEditor" && state.key != "emailSettingsEdit" && state.key != "emailEdit" && state.key != "emailPasswordEdit" && state.key != "passwordCreate" && !state.key.startsWith("passwordEdit:")) return state
+            state.key != "automaticBackup" && state.key != "sshBossImport" && state.key != "sshBossExport" && state.key != "restore" && state.key != "passwordChange" && state.key != "editor" && state.key != "appearance" && state.key != "emailEditor" && state.key != "emailSettingsEdit" && state.key != "emailEdit" && state.key != "emailPasswordEdit" && state.key != "passwordCreate" && !state.key.startsWith("passwordEdit:")) return state
         return state.copy(busy = submitting && navigation.key == state.key,
             message = if (navigation.key == state.key && submitError.isNotEmpty()) submitError else state.message)
     }
@@ -563,75 +563,75 @@ class PortableVaultController {
         return PortableSubmitCompletion(true, true, message)
     }
 
-    fun openLinScpImport(generation: Long) {
-        open("linScpImport", generation, false)
+    fun openSshBossImport(generation: Long) {
+        open("sshBossImport", generation, false)
     }
 
-    fun linScpImportSurface(keySelected: Boolean): PortableSurfaceState = withSubmissionState(linScp().importScreen(
-        linScpImportCandidates.orEmpty(), draft["selectedIndices"].orEmpty().split(','), keySelected,
-        draft["linScpPassword"].orEmpty(), ""))
+    fun sshBossImportSurface(keySelected: Boolean): PortableSurfaceState = withSubmissionState(sshBoss().importScreen(
+        sshBossImportCandidates.orEmpty(), draft["selectedIndices"].orEmpty().split(','), keySelected,
+        draft["sshBossPassword"].orEmpty(), ""))
 
-    fun acceptsLinScpSource(sessionGeneration: Long, authorized: Boolean): Boolean = authorized && !submitting &&
-        navigation.key == "linScpImport" && navigation.generation == sessionGeneration
+    fun acceptsSshBossSource(sessionGeneration: Long, authorized: Boolean): Boolean = authorized && !submitting &&
+        navigation.key == "sshBossImport" && navigation.generation == sessionGeneration
 
-    fun invalidateLinScpRead(): Boolean {
-        if (navigation.key != "linScpImport" || submitting) return false
-        linScpImportCandidates = null
+    fun invalidateSshBossRead(): Boolean {
+        if (navigation.key != "sshBossImport" || submitting) return false
+        sshBossImportCandidates = null
         draft = draft - "selectedIndices"
         submitError = ""
         return true
     }
 
-    fun beginLinScpRead(hasFile: Boolean, keyByteCount: Long, sessionGeneration: Long,
-                        authorized: Boolean): PortableLinScpReadRequest? {
+    fun beginSshBossRead(hasFile: Boolean, keyByteCount: Long, sessionGeneration: Long,
+                        authorized: Boolean): PortableSshBossReadRequest? {
         if (submitting) return null
-        val password = draft["linScpPassword"].orEmpty()
-        draft = draft - setOf("linScpPassword", "selectedIndices")
-        linScpImportCandidates = null
+        val password = draft["sshBossPassword"].orEmpty()
+        draft = draft - setOf("sshBossPassword", "selectedIndices")
+        sshBossImportCandidates = null
         submitError = ""
-        if (!acceptsLinScpSource(sessionGeneration, authorized) || !hasFile) {
-            submitError = strings.linScpImportStale
+        if (!acceptsSshBossSource(sessionGeneration, authorized) || !hasFile) {
+            submitError = strings.sshBossImportStale
             return null
         }
         if (keyByteCount !in 0..4096 || password.length > PortableInputBounds.MAX_TEXT_CHARS) {
-            submitError = strings.linScpOversized
+            submitError = strings.sshBossOversized
             return null
         }
-        return PortableLinScpReadRequest(password, sessionGeneration).also { pending = it }
+        return PortableSshBossReadRequest(password, sessionGeneration).also { pending = it }
     }
 
-    fun completeLinScpRead(request: PortableLinScpReadRequest, candidates: List<PortableInterchangeCandidate>,
+    fun completeSshBossRead(request: PortableSshBossReadRequest, candidates: List<PortableInterchangeCandidate>,
                            decoded: Boolean, sessionGeneration: Long, authorized: Boolean): PortableSubmitCompletion {
         if (!acceptCompletion(request, sessionGeneration, authorized)) return PortableSubmitCompletion(false, false, "")
         if (!decoded || candidates.isEmpty() || candidates.withIndex().any { (index, candidate) ->
                 candidate.index != index || candidate.kind !in setOf("SSH_KEY", "PASSWORD") }) {
-            linScpImportCandidates = null
-            submitError = if (decoded && candidates.isEmpty()) strings.linScpNothingFound
-                else strings.linScpReadFailed
+            sshBossImportCandidates = null
+            submitError = if (decoded && candidates.isEmpty()) strings.sshBossNothingFound
+                else strings.sshBossReadFailed
             return PortableSubmitCompletion(true, false, submitError)
         }
-        linScpImportCandidates = candidates.toList()
+        sshBossImportCandidates = candidates.toList()
         return PortableSubmitCompletion(true, false, "")
     }
 
-    fun beginLinScpImport(candidateCount: Long, sessionGeneration: Long, authorized: Boolean): PortableLinScpImportRequest? {
+    fun beginSshBossImport(candidateCount: Long, sessionGeneration: Long, authorized: Boolean): PortableSshBossImportRequest? {
         if (submitting) return null
         submitError = ""
-        val candidates = linScpImportCandidates
+        val candidates = sshBossImportCandidates
         val indices = draft["selectedIndices"].orEmpty().split(',').map { it.toIntOrNull() }
-        if (!acceptsLinScpSource(sessionGeneration, authorized) || candidates == null || candidateCount != candidates.size.toLong() ||
+        if (!acceptsSshBossSource(sessionGeneration, authorized) || candidates == null || candidateCount != candidates.size.toLong() ||
             indices.any { it == null || it !in candidates.indices } || indices.distinct().size != indices.size) {
-            submitError = strings.linScpImportSelectionMissing
+            submitError = strings.sshBossImportSelectionMissing
             return null
         }
-        return PortableLinScpImportRequest(indices.map { it.toString() }, sessionGeneration).also { pending = it }
+        return PortableSshBossImportRequest(indices.map { it.toString() }, sessionGeneration).also { pending = it }
     }
 
-    fun completeLinScpImport(request: PortableLinScpImportRequest, saved: Boolean, addedCount: Long, safeError: String?,
+    fun completeSshBossImport(request: PortableSshBossImportRequest, saved: Boolean, addedCount: Long, safeError: String?,
                              sessionGeneration: Long, authorized: Boolean): PortableSubmitCompletion {
         if (!acceptCompletion(request, sessionGeneration, authorized)) return PortableSubmitCompletion(false, false, "")
         if (!saved || addedCount < 0) {
-            submitError = safeError?.takeIf { it.isNotBlank() } ?: strings.linScpImportFailed
+            submitError = safeError?.takeIf { it.isNotBlank() } ?: strings.sshBossImportFailed
             return PortableSubmitCompletion(true, false, submitError)
         }
         val summary = if (addedCount == 0L) strings.importNoNewEntries
@@ -640,17 +640,17 @@ class PortableVaultController {
         return PortableSubmitCompletion(true, true, summary)
     }
 
-    fun openLinScpExport(candidates: List<PortableInterchangeCandidate>, revision: Long, generation: Long) {
+    fun openSshBossExport(candidates: List<PortableInterchangeCandidate>, revision: Long, generation: Long) {
         require(candidates.all { it.index >= 0 } && candidates.map { it.index }.distinct().size == candidates.size)
-        open("linScpExport", generation, false)
-        linScpExport = PortableLinScpExportSnapshot(candidates.filter { it.kind == "SSH_KEY" || it.kind == "PASSWORD" }, revision)
+        open("sshBossExport", generation, false)
+        sshBossExport = PortableSshBossExportSnapshot(candidates.filter { it.kind == "SSH_KEY" || it.kind == "PASSWORD" }, revision)
     }
 
-    fun linScpExportSurface(): PortableSurfaceState = withSubmissionState(linScp().exportScreen(
-        linScpExport?.candidates.orEmpty(), draft["selectedIndices"].orEmpty().split(','), draft))
+    fun sshBossExportSurface(): PortableSurfaceState = withSubmissionState(sshBoss().exportScreen(
+        sshBossExport?.candidates.orEmpty(), draft["selectedIndices"].orEmpty().split(','), draft))
 
-    fun toggleLinScpExport(index: Long): Boolean {
-        if (submitting || navigation.key != "linScpExport" || linScpExport?.candidates?.any { it.index.toLong() == index } != true) return false
+    fun toggleSshBossExport(index: Long): Boolean {
+        if (submitting || navigation.key != "sshBossExport" || sshBossExport?.candidates?.any { it.index.toLong() == index } != true) return false
         val selected = draft["selectedIndices"].orEmpty().split(',').filter { it.isNotEmpty() }.toMutableSet()
         if (!selected.remove(index.toString())) selected.add(index.toString())
         draft = draft + ("selectedIndices" to selected.joinToString(","))
@@ -658,40 +658,40 @@ class PortableVaultController {
         return true
     }
 
-    fun beginLinScpExport(currentRevision: Long, eligibleIndices: List<String>, sessionGeneration: Long,
-                          authorized: Boolean): PortableLinScpExportRequest? {
+    fun beginSshBossExport(currentRevision: Long, eligibleIndices: List<String>, sessionGeneration: Long,
+                          authorized: Boolean): PortableSshBossExportRequest? {
         if (submitting) return null
         submitError = ""
-        val password = draft["linScpExportPassword"].orEmpty()
-        val confirmation = draft["linScpExportConfirm"].orEmpty()
-        draft = draft - setOf("linScpExportPassword", "linScpExportConfirm")
-        val snapshot = linScpExport
-        if (!authorized || snapshot == null || navigation.key != "linScpExport" || navigation.generation != sessionGeneration ||
+        val password = draft["sshBossExportPassword"].orEmpty()
+        val confirmation = draft["sshBossExportConfirm"].orEmpty()
+        draft = draft - setOf("sshBossExportPassword", "sshBossExportConfirm")
+        val snapshot = sshBossExport
+        if (!authorized || snapshot == null || navigation.key != "sshBossExport" || navigation.generation != sessionGeneration ||
             snapshot.revision != currentRevision) {
-            submitError = strings.linScpExportStaleSelection
+            submitError = strings.sshBossExportStaleSelection
             return null
         }
         val indices = draft["selectedIndices"].orEmpty().split(',').map { it.toIntOrNull() }
         if (indices.any { it == null || snapshot.candidates.none { candidate -> candidate.index == it } || it.toString() !in eligibleIndices } ||
             indices.distinct().size != indices.size) {
-            submitError = strings.linScpExportSelectionMissing
+            submitError = strings.sshBossExportSelectionMissing
             return null
         }
-        val plain = draft["linScpPlain"] == "true"
+        val plain = draft["sshBossPlain"] == "true"
         if (!plain && (password.isEmpty() || password.length > PortableInputBounds.MAX_TEXT_CHARS || password != confirmation)) {
             submitError = if (password != confirmation) strings.exportPasswordMismatch else strings.exportPasswordInvalid
             return null
         }
-        return PortableLinScpExportRequest(indices.map { it.toString() }, currentRevision, sessionGeneration, plain,
+        return PortableSshBossExportRequest(indices.map { it.toString() }, currentRevision, sessionGeneration, plain,
             if (plain) "" else password).also { pending = it }
     }
 
-    fun completeLinScpExport(request: PortableLinScpExportRequest, generated: Boolean, safeError: String?, currentRevision: Long,
+    fun completeSshBossExport(request: PortableSshBossExportRequest, generated: Boolean, safeError: String?, currentRevision: Long,
                              sessionGeneration: Long, authorized: Boolean): PortableSubmitCompletion {
         if (!acceptCompletion(request, sessionGeneration, authorized)) return PortableSubmitCompletion(false, false, "")
         if (currentRevision != request.revision || !generated) {
-            submitError = if (currentRevision != request.revision) strings.linScpExportStaleSelection
-                else safeError?.takeIf { it.isNotBlank() } ?: strings.linScpExportFailed
+            submitError = if (currentRevision != request.revision) strings.sshBossExportStaleSelection
+                else safeError?.takeIf { it.isNotBlank() } ?: strings.sshBossExportFailed
             return PortableSubmitCompletion(true, false, submitError)
         }
         close()
@@ -719,7 +719,7 @@ class PortableVaultController {
         val snapshot = emailExport
         if (!authorized || snapshot == null || navigation.key != snapshot.operation || navigation.generation != sessionGeneration ||
             currentRevision != snapshot.revision) {
-            submitError = strings.linScpExportStale
+            submitError = strings.sshBossExportStale
             return null
         }
         val raw = draft["selectedIndices"].orEmpty()
@@ -739,7 +739,7 @@ class PortableVaultController {
                             sessionGeneration: Long, authorized: Boolean): PortableSubmitCompletion {
         if (!acceptCompletion(request, sessionGeneration, authorized)) return PortableSubmitCompletion(false, false, "")
         if (currentRevision != request.revision) {
-            submitError = strings.linScpExportStale
+            submitError = strings.sshBossExportStale
             return PortableSubmitCompletion(true, false, submitError)
         }
         if (!generated) {
@@ -1235,8 +1235,8 @@ class PortableVaultController {
         filePreviewReady = false
         fileSource = null
         emailExport = null
-        linScpExport = null
-        linScpImportCandidates = null
+        sshBossExport = null
+        sshBossImportCandidates = null
         if (!keepDraft) draft = emptyMap()
         navigation.open(key, generation)
     }
@@ -1247,8 +1247,8 @@ class PortableVaultController {
         filePreviewReady = false
         fileSource = null
         emailExport = null
-        linScpExport = null
-        linScpImportCandidates = null
+        sshBossExport = null
+        sshBossImportCandidates = null
         draft = emptyMap()
         navigation.close()
     }
@@ -1256,8 +1256,8 @@ class PortableVaultController {
     fun change(field: String, value: String, active: Boolean, hardwareBusy: Boolean): PortableFormChange {
         val surface = navigation.key
         if (!active || (pending?.surface == surface)) return PortableFormChange(false, false)
-        if ((surface == "linScpExport" && field == "linScpSelectedIndices") ||
-            (surface == "linScpImport" && field == "linScpImportSelected")) {
+        if ((surface == "sshBossExport" && field == "sshBossSelectedIndices") ||
+            (surface == "sshBossImport" && field == "sshBossImportSelected")) {
             draft = draft + ("selectedIndices" to value)
             submitError = ""
             return PortableFormChange(true, false)
@@ -1285,9 +1285,9 @@ class PortableVaultController {
                 filePreviewReady = false
                 draft = draft - "previewCount"
             }
-            if (surface == "linScpImport" && field == "linScpPassword") invalidateLinScpRead()
+            if (surface == "sshBossImport" && field == "sshBossPassword") invalidateSshBossRead()
             if (surface == "restore" && field in setOf("restoreFormat", "password")) draft = draft - "previewCount"
-            if (surface == "linScpExport" && field == "linScpPlain") draft = draft - setOf("linScpExportPassword", "linScpExportConfirm")
+            if (surface == "sshBossExport" && field == "sshBossPlain") draft = draft - setOf("sshBossExportPassword", "sshBossExportConfirm")
             draft = draft + (field to value)
         }
         return PortableFormChange(accepted, invalidate,
@@ -1306,7 +1306,7 @@ class PortableVaultController {
             "editor", "appearance", "emailEditor", "emailEdit", "passwordCreate", "emailPasswordEdit", "emailSettingsEdit",
             "backups", "backupExportDialog", "biometricEnable", "restore", "hardwareOath", "hardwareSeedCopy",
             "hardwareEnroll", "automaticBackup", "autoLock", "passwordChange", "tagEdit", "pinEdit", "counterEdit",
-            "uriImport", "linScpImport", "linScpExport", "fairEmailImport", "fairEmailExportSelect",
+            "uriImport", "sshBossImport", "sshBossExport", "fairEmailImport", "fairEmailExportSelect",
             "thunderbirdExportSelect", "cardLayout", "searchIncludes", "passwordImportChoice", "thumbnailEdit", "usedTokensNotice"
         )
     }
@@ -1443,20 +1443,20 @@ private class PortableEmailExportSnapshot(val operation: String, val choices: Li
 class PortableEmailExportRequest internal constructor(val operation: String, val indices: List<String>, val revision: Long,
     val authority: Long) : PortableSubmitRequest(operation, authority)
 
-private class PortableLinScpExportSnapshot(val candidates: List<PortableInterchangeCandidate>, val revision: Long)
-class PortableLinScpExportRequest internal constructor(val indices: List<String>, val revision: Long,
-    val authority: Long, val plainText: Boolean, password: String) : PortableSubmitRequest("linScpExport", authority) {
+private class PortableSshBossExportSnapshot(val candidates: List<PortableInterchangeCandidate>, val revision: Long)
+class PortableSshBossExportRequest internal constructor(val indices: List<String>, val revision: Long,
+    val authority: Long, val plainText: Boolean, password: String) : PortableSubmitRequest("sshBossExport", authority) {
     private var password: String? = password
     fun takePassword(): String? = password.also { password = null }
     internal override fun discard() { password = null }
 }
 
-class PortableLinScpReadRequest internal constructor(password: String, val authority: Long) : PortableSubmitRequest("linScpImport", authority) {
+class PortableSshBossReadRequest internal constructor(password: String, val authority: Long) : PortableSubmitRequest("sshBossImport", authority) {
     private var password: String? = password
     fun takePassword(): String? = password.also { password = null }
     internal override fun discard() { password = null }
 }
-class PortableLinScpImportRequest internal constructor(val indices: List<String>, val authority: Long) : PortableSubmitRequest("linScpImport", authority)
+class PortableSshBossImportRequest internal constructor(val indices: List<String>, val authority: Long) : PortableSubmitRequest("sshBossImport", authority)
 
 class PortableFilePreviewRequest internal constructor(val operation: String, val source: String, val archive: Boolean,
     password: String?, val authority: Long) : PortableSubmitRequest(operation, authority) {

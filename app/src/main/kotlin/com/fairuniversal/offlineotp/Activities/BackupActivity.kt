@@ -900,10 +900,10 @@ open class BackupActivity : BackgroundTaskActivity<BackupTaskResult>() {
         private val HANDED_OFF_TOOLS = setOf(
             VaultTool.EXPORT_ARCHIVES.name, VaultTool.EXPORT_PASSWORDS.name,
             VaultTool.EXPORT_EMAIL.name, VaultTool.EXPORT_THUNDERBIRD.name,
-            VaultTool.EXPORT_LINSCP.name, VaultTool.BACKUP_TIMESTAMP.name,
+            VaultTool.EXPORT_SSHBOSS.name, VaultTool.BACKUP_TIMESTAMP.name,
             VaultTool.IMPORT_URI.name, VaultTool.IMPORT_PASSWORDS.name,
             VaultTool.IMPORT_EMAIL.name, VaultTool.IMPORT_THUNDERBIRD.name,
-            VaultTool.IMPORT_LINSCP.name
+            VaultTool.IMPORT_SSHBOSS.name
         )
     }
 }

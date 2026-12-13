@@ -11,7 +11,7 @@ class ImportResultOwnershipTest(unittest.TestCase):
     def test_six_result_routes_share_acknowledgement_only_content(self):
         host = (ROOT / 'desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt').read_text()
         self.assertEqual(6, host.count('ImportResultNoticeContent(ImportResultNotice('))
-        for kind in ('LINSCP', 'EMAIL', 'THUNDERBIRD', 'PASSWORDS', 'RESTORE', 'PREFERENCES'):
+        for kind in ('SSHBOSS', 'EMAIL', 'THUNDERBIRD', 'PASSWORDS', 'RESTORE', 'PREFERENCES'):
             self.assertIn('ImportResultKind.' + kind, host)
         self.assertEqual(6, host.count('.dismissNotice(noticeIdentity)'))
         self.assertEqual(6, host.count('onDismiss = { if (lifetime.checkActive())'))

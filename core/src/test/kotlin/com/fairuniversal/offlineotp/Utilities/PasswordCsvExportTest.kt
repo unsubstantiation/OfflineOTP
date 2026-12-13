@@ -76,7 +76,7 @@ class PasswordCsvExportTest {
     @Test fun foreignAndNonPasswordEntriesAreRefused() {
         val session = Entry.passwordFields(
             "alice@host", "host",
-            listOf("url" to "ssh://host:22", "username" to "alice", "password" to "pw", "linscp_session_json" to "{}"))
+            listOf("url" to "ssh://host:22", "username" to "alice", "password" to "pw", "sshboss_session_json" to "{}"))
         val archive = Entry.passwordArchive("browser.csv", chrome)
         val note = EntryDraft.create(
             Entry.OTPType.NOTE, "", "title", "some text", "6", "30", TokenCalculator.HashAlgorithm.SHA1)

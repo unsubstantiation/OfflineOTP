@@ -61,7 +61,7 @@ struct SharedVaultProtocolAdapter: VaultProtocolAdapter {
         case .vaultCopy: return "vault-copy"
         case .portable: return "portable"
         case .andotpPbkdf2: return "andotp-pbkdf2"
-        case .linscp: return "linscp"
+        case .sshboss: return "sshboss"
         default: throw EncryptedBackupError.invalidParameters
         }
     }

@@ -101,8 +101,8 @@ data class VaultSettingsStrings(
     val thunderbirdImport: String = "Import Thunderbird CSV…",
 
     val linksSection: String = "OfflineOTP links",
-    val linScpExport: String = "Export to LinSCP vault…",
-    val linScpImport: String = "Import from LinSCP vault…",
+    val sshBossExport: String = "Export to SSHBoss vault…",
+    val sshBossImport: String = "Import from SSHBoss vault…",
 
     val done: String = "Done",
     val close: String = "Close"

@@ -28,7 +28,7 @@ class PortableFileArrivalController {
     fun cancel() { pending = null }
     fun submit(port: PortableFileArrivalPort, kind: String): PortableFileArrivalCompletion {
         if (busy) return rejected()
-        if (kind !in setOf("backup", "preferences", "fairEmail", "passwordsCsv", "thunderbird", "linScp"))
+        if (kind !in setOf("backup", "preferences", "fairEmail", "passwordsCsv", "thunderbird", "sshBoss"))
             return PortableFileArrivalCompletion(true, "", emptyMap(), true, strings.importFormatUnsupported)
         val context = try { port.fileArrivalContext() } catch (_: Exception) { null }
         if (context == null || !context.permitted || !context.hasFile || context.source.isEmpty()) return rejected()
@@ -61,7 +61,7 @@ class PortableFileArrivalController {
                 "fairEmail" -> "fairEmailImport"
                 "passwordsCsv" -> "passwordImportChoice"
                 "thunderbird" -> "thunderbirdConfirm"
-                "linScp" -> "linScpImport"
+                "sshBoss" -> "sshBossImport"
                 "preferences" -> "prefsConfirm"
                 else -> "restore"
             }

@@ -20,8 +20,8 @@ class VaultOperationNoticeStrings(
     val settingsPreparing: String = "Preparing the portable settings export…",
     val writePendingTitle: String = "Vault write pending",
     val writePending: String = "Wait for the current vault write and its result to finish, then try again. Closing or unlocking now could conflict with that write. If a write cannot finish, do not force quit unless you accept possible recovery work; keep your backup.",
-    val linScpTitle: String = "LinSCP export",
-    val linScpSaved: String = "LinSCP Key/Sessions saved in the selected format.",
+    val sshBossTitle: String = "SSHBoss export",
+    val sshBossSaved: String = "SSHBoss Key/Sessions saved in the selected format.",
     val backupTitle: String = "Encrypted backup",
     val backupSaved: String = "Encrypted backup saved.",
     val moveTitle: String = "Move entry",
@@ -36,7 +36,7 @@ class VaultOperationNoticeStrings(
         is VaultOperationNotice.SettingsExport -> settingsTitle
         is VaultOperationNotice.Acknowledgement -> when (notice.kind) {
             VaultAcknowledgementKind.WRITE_PENDING -> writePendingTitle
-            VaultAcknowledgementKind.LINSCP_SAVED -> linScpTitle
+            VaultAcknowledgementKind.SSHBOSS_SAVED -> sshBossTitle
             VaultAcknowledgementKind.BACKUP_SAVED -> backupTitle
             VaultAcknowledgementKind.MOVE_FAILED -> moveTitle
         }
@@ -61,7 +61,7 @@ class VaultOperationNoticeStrings(
         }
         is VaultOperationNotice.Acknowledgement -> when (notice.kind) {
             VaultAcknowledgementKind.WRITE_PENDING -> writePending
-            VaultAcknowledgementKind.LINSCP_SAVED -> linScpSaved
+            VaultAcknowledgementKind.SSHBOSS_SAVED -> sshBossSaved
             VaultAcknowledgementKind.BACKUP_SAVED -> backupSaved
             VaultAcknowledgementKind.MOVE_FAILED -> moveFailed
         }

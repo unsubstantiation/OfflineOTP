@@ -12,10 +12,10 @@ import java.util.Locale
  * header of that dialect, though, so what can be written back is narrower than what can be read:
  * this object only understands the headers it knows it round-trips.
  *
- * An entry that came from a LinSCP session, a legacy Thunderbird row or any other import carries
+ * An entry that came from a SSHBoss session, a legacy Thunderbird row or any other import carries
  * the same [PasswordMaterial] payload but a column set no browser understands, and exporting it as
  * a browser CSV would hand the user a file that silently drops columns. Those entries are reported
- * as [Support.NONE] instead, and the client offers the LinSCP/Thunderbird export instead.
+ * as [Support.NONE] instead, and the client offers the SSHBoss/Thunderbird export instead.
  *
  * Callers must protect the returned bytes: they are a plaintext password export.
  */
