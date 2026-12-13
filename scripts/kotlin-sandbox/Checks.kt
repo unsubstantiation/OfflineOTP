@@ -1897,8 +1897,11 @@ fun main() {
         fun state(view: com.fairuniversal.offlineotp.ui.host.AuthenticationComposeView) =
             view.javaClass.getDeclaredField("credential").apply { isAccessible = true }.get(view) as com.fairuniversal.offlineotp.ui.unlock.CredentialInputState
         val view = host()
-        expect(!view.receiveAutofill("background"), { "background autofill accepted" })
+        // A real Android View.foreground is a drawable, independent of lifecycle admission.
+        view.foreground = object : android.graphics.drawable.Drawable() {}
+        expect(!view.receiveAutofill("background"), { "drawable foreground bypassed background autofill rejection" })
         view.render(false, false, false, true, true)
+        view.foreground = null
         state(view).change("typed")
         expect(submitted.isEmpty(), { "ordinary typing triggered autofill unlock" })
         expect(view.receiveAutofill("filled"), { "foreground autofill refused" })

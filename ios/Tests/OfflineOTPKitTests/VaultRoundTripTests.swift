@@ -257,6 +257,6 @@ final class VaultRoundTripTests: XCTestCase {
         let reopened = try second.open(password: "correct horse battery")
         XCTAssertEqual(reopened.entries.count, 1)
         // The stored seed still produces the expected code after a relaunch through real files.
-        XCTAssertEqual(try reopened.entries[0].code(unixTime: 1700000000), "324550")
+        XCTAssertEqual(try SharedTokenAdapter().code(for: reopened.entries[0], unixTime: 1700000000), "324550")
     }
 }

@@ -1,13 +1,12 @@
 # Native validation handoff
 
-The user reports all non-iOS builds/platform checks verified. The iOS build is
-confirmed failing; later workflow/source fixes have not been validated by a
-successful native run. Local source and stub checks are not native evidence.
-That report concerns the previously tested candidate, not the later GUI-convergence
-candidate published below. The current candidate has no candidate-specific native
-build/device evidence; its source/stub results must not be promoted to native
-verification. Do not dispatch a historical remote ref and count it as testing
-later source changes.
+The native workflows have now completed for merged candidate
+`011d1902643591534b3c0803c4a477a1227961e0`. Windows, Debian and macOS report success.
+Android fails during Kotlin compilation; iOS builds the framework and app but its
+app-test target does not compile. See the candidate-specific evidence and fixes
+below. These successful build steps are native evidence, not packaged-launch or
+physical-device certification. Local source/stub results do not replace a native
+rerun of the fixes on `arena/daaec3f4-offlineotp`.
 
 ## Run the workflows
 
@@ -19,18 +18,20 @@ gh workflow run compose-desktop-validation.yml --ref <branch>
 gh workflow run android.yml --ref <branch>
 ```
 
-- **iOS build:** provisions Java/Android dependencies, checks Xcode/Swift 6.1+,
+- **iOS build:** provisions Java/Android dependencies, checks Xcode/Swift 6.2+,
   builds the Compose XCFramework, runs shared Kotlin presentation tests,
-  builds the unsigned ARM64 device app and checks the IPA. No standalone legacy
-  SwiftPM tests, simulator XCTest, signing or publishing.
+  builds the unsigned ARM64 device app, runs shared-domain simulator tests and the
+  app's XCTest target against the real Kotlin framework, then checks the IPA.
+  It does not use standalone legacy SwiftPM tests, signing or publishing.
 - **Compose desktop validation:** real Gradle tests/distribution checks on the
   workflow's configured Linux, Windows and macOS runners.
-- **Android build:** manual migration validation selects 51 tests across eight
-  classes on F-Droid/API 28 and Play/API 36. The report checker rejects missing,
+- **Android build:** manual migration validation selects the configured ten device-
+  test classes on F-Droid/API 28 and Play/API 36. The report checker rejects missing,
   skipped, failed and errored cases. Release signing remains separately gated.
 
-The integration's last dispatch attempt returned HTTP 403; it did not start a run.
-An authorized user can dispatch manually. Never add tokens to the repository or
+Earlier integration dispatch attempts returned HTTP 403 and did not start runs;
+that historical limitation must not erase the completed native workflows below.
+An authorized user can dispatch the fix candidate manually. Never add tokens to the repository or
 weaken permissions to bypass missing Actions access.
 
 ## Record evidence
@@ -85,3 +86,57 @@ already-authorized repository user can run the commands above against this exact
 branch. Use the current branch head when recording results; do not count the
 failed dispatches as failed builds or native test results. Real packaged/device
 scenarios remain open even after future build workflows pass.
+
+
+## G8 native workflow failures at 011d190
+
+The following observed run results supersede earlier statements that no candidate-
+specific native workflows had run. All links refer to the same merged commit
+`011d1902643591534b3c0803c4a477a1227961e0`, the base of the current repair branch.
+
+| Workflow | Observed result |
+| --- | --- |
+| [Windows 49074360422](https://github.com/unsubstantiation/OfflineOTP/actions/runs/49074360422) | Completed, success. |
+| [Debian 49074360448](https://github.com/unsubstantiation/OfflineOTP/actions/runs/49074360448) | Completed, success. |
+| [macOS 49074373951](https://github.com/unsubstantiation/OfflineOTP/actions/runs/49074373951) | Completed, success. |
+| [CodeQL 49074359900](https://github.com/unsubstantiation/OfflineOTP/actions/runs/49074359900) | Completed, success; no configuration change made. |
+| [Android 49074360439](https://github.com/unsubstantiation/OfflineOTP/actions/runs/49074360439) | Debug compile failed at `:ui:compileAndroidMain`, condition inferred as `Drawable` rather than `Boolean`. Release build step also failed; its available annotations do not identify a more specific cause. Manual-only Compose/backup validation jobs were skipped, not run. |
+| [iOS 49074378801](https://github.com/unsubstantiation/OfflineOTP/actions/runs/49074378801) | XCFramework build/install, simulator app build, unsigned device app build and shared-domain simulator-test steps succeeded. App unit-test compilation failed on removed Swift APIs; unsigned IPA packaging was skipped. |
+
+Run/job metadata and check-run annotations were retrieved through the GitHub API.
+Full log downloads failed at the Actions results-receiver host in this sandbox;
+the annotations, not an assumed runner shortage, identify the failures. iOS's
+capacity notice and ICU deployment-target linker warnings are not the reported
+cause of the app-test compilation failure. They are not silently reclassified as
+runtime/deployment certification either.
+
+### Repairs on arena/daaec3f4-offlineotp
+
+- Android's protected credential child inherits `View.foreground`, a drawable.
+  Unqualified `foreground` inside that child therefore shadowed the host Boolean.
+  Rename the private lifecycle state to `hostForeground` throughout authentication
+  admission/rendering/clearing, preserving the public `render(... foreground:)`
+  argument, common field and OS policy container. Add the missing drawable property
+  to the sandbox `View` stub so a future name collision is visible there too.
+- A minimal mixed Java/Kotlin compiler reproduction with a Java `getForeground()`
+  returning `Drawable` produces the same Boolean-condition error with the original
+  nested name and compiles with `hostForeground`. This confirms the resolution issue
+  without claiming an Android SDK build.
+- Replace two obsolete Swift `Entry.code(unixTime:)` test calls with the real app's
+  `SharedTokenAdapter().code(for:unixTime:)`. Both retain the exact expected code
+  `324550`, and hidden-display assertions remain separate. Do not restore a parallel
+  Swift OTP calculator or weaken the shared-engine checks.
+- Replace two obsolete `displayedIndices` search assertions with the live
+  `visibleIndices` projection, retaining the empty/nonempty search expectations.
+- Add source regression guards and extend the sandbox authentication checks so a
+  non-null drawable cannot authorize background autofill and a null drawable cannot
+  suppress authorized foreground autofill.
+
+Local validation: 2132 Python tests pass without skips, repeated after the final
+edits. Sandbox passes all checks, 65 contracts and 466 artwork checks with the
+corrected View stub; desktop passes 491/493 tests with the same two existing
+packaged-artwork assumption skips; UI passes 411 frame + 3 AWT tests; all 24 Android
+instrumentation source files stub-compile. GUI inventory/theme/iOS resource/R-stub
+and whitespace checks pass. Real Android and Xcode app-test reruns are still required before declaring the
+native failures resolved. No device assertions, signing-policy change, workflow
+relaxation, publication or native rerun is claimed for these local repairs.
