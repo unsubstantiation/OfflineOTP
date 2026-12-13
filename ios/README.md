@@ -44,28 +44,60 @@ Build the Compose framework before generating the Xcode project. The app support
 ARM64 iPhones and Apple Silicon simulators only; the pinned Compose libraries do
 not publish Intel iOS simulator variants. No Rust framework or SwiftUI fallback is required.
 
-## GitHub workflow
+## GitHub workflows
 
-Run **iOS build** (`.github/workflows/ios.yml`) manually on the branch being tested.
-The runner input selects a supported macOS image; the workflow:
+Both workflows are manual (`workflow_dispatch`), use the selected branch and accept
+an independent macOS runner input. Neither dispatches or waits on the other.
 
-1. Installs JDK 17 and Android SDK 37, and checks Xcode/Swift/iPhoneOS SDK availability.
-2. Checks generated vectors/catalog and generates the icon.
-3. Runs `:ui-model:desktopTest` and `:shared-domain:desktopTest`, then builds/stages the Compose XCFramework.
-4. Generates the Xcode project and builds an unsigned ARM64 Release device app.
-5. Selects an installed, available iPhone simulator and runs
-   `:shared-domain:iosSimulatorArm64Test --device <UDID>` (common and Apple-specific tests).
-6. Runs the `OfflineOTP` scheme's complete app XCTest target in Debug against the real framework.
-7. Packages and inspects `OfflineOTP-ios-unsigned.ipa` before uploading it.
+### IPA delivery: `iOS build` (`.github/workflows/ios.yml`)
 
-The job limit is 210 minutes; individual long steps are also bounded. This is a
-ceiling, not expected runtime. Gradle and Xcode output shares `ios/build-log.txt`.
-The always-attempted `OfflineOTP-apple-validation` artifact retains that log,
-simulator inventory, Kotlin/Native test results and the XCTest `.xcresult` bundle
-when produced, including on failure. Missing simulators fail the gate rather than
-skipping tests. The workflow does **not** run standalone `swift test`, signing,
-notarization or release publishing. Remaining Swift production dependencies still
-compile as part of the Xcode app build.
+1. Provisions JDK/Android SDK (required by root Gradle configuration), checks the
+   selected Apple toolchain and generated vectors/catalog, and generates the icon.
+2. Restores a matching **Release device-only** Compose framework, or runs
+   `:ui-foundation:linkReleaseFrameworkIosArm64` on a cache miss. Packages that one
+   slice as an XCFramework so the Xcode dependency remains unchanged.
+3. Generates the Xcode project and builds the unsigned ARM64 Release device app.
+4. Packages, inspects and uploads `OfflineOTP-ios-unsigned.ipa`.
+
+No simulator is built or booted on this delivery path. A successful delivery run
+establishes device compilation/packaging, **not** successful integration tests.
+The `OfflineOTP-apple-validation` evidence artifact retains the device build log
+and Gradle profile when produced, including on failure.
+
+### Integration coverage: `iOS simulator validation` (`.github/workflows/ios-simulator.yml`)
+
+Dispatch this separately on the same SHA when native integration evidence is needed.
+It builds only `:ui-foundation:linkDebugFrameworkIosSimulatorArm64`, packages the
+simulator-only framework, compiles the app in Debug, selects/boots an available
+simulator, runs `:shared-domain:iosSimulatorArm64Test --device <UDID>`, then runs
+the complete app XCTest target against the real Kotlin framework. It does not
+produce an IPA and does not build the Release device framework. Test failure still
+fails this validation workflow; there is no test filtering or failure suppression.
+Its `OfflineOTP-simulator-validation` artifact retains logs, simulator inventory,
+Kotlin test results and `.xcresult` when produced. The workflows can run concurrently
+if explicitly dispatched, without slice-assembly dependencies on the delivery path.
+
+### Cache and timing policy
+
+Each mode has a separate, exact cache key covering production Apple/common source
+sets and resources in `ui-foundation`, `ui-contract` and `shared-domain`, Gradle
+configuration/wrapper, framework helper scripts, architecture, Java, Xcode and SDK
+versions. Android-only Kotlin, sandbox checks and tests do not invalidate a compiled
+production framework. No fallback to a differently fingerprinted binary is allowed.
+A restored package is checked for the expected platform, ARM64 binary, plist,
+headers and module map before use. New packages are checked before caching.
+
+Gradle build caching remains enabled. Manual branch runs may save Gradle caches;
+the Kotlin/Native cache is saved even if a later Swift test fails. `--info --profile`
+logs cache outcomes and produces task timing reports for subsequent evidence-based
+tuning. A cache action succeeding alone does not prove compiler output reuse.
+The first run with these new keys is cold; no specific runtime improvement is yet
+measured. Device Release optimization is unchanged.
+
+The job limit remains a ceiling, not expected runtime. Neither workflow runs
+standalone `swift test`, signing, notarization or release publishing. Local
+`scripts/ios/build-compose-framework.sh` still builds both Release slices for
+people who need a combined development XCFramework.
 
 ## What the IPA check establishes
 
@@ -97,7 +129,7 @@ emits duplicate Swift palette or link dictionaries.
 
 `ios/Tests` retains legacy Swift package tests during engine replacement; they are
 not the Kotlin/Compose CI gate. `App/Tests` still contains integration/bridge tests,
-including readers of shared golden fixtures. The workflow now explicitly executes
+including readers of shared golden fixtures. The separate simulator-validation workflow explicitly executes
 them; a device app build alone does not. The new gates require a successful Apple
 run on the same commit before claiming a verified native baseline. Physical-device
 services still need separate verification.

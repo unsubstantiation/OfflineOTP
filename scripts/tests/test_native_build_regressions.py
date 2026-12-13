@@ -68,3 +68,11 @@ class NativeBuildRegressionTest(unittest.TestCase):
         self.assertIn('fixtureEntry(kind: .email)', persistence)
         self.assertIn('XCTAssertEqual(reopened.entries[0].compact(), preserved.compact())', persistence)
         self.assertNotIn('"MZXW6==="', persistence)
+
+    def test_atomic_settings_checks_swift_set_emptiness_as_a_property(self):
+        source = (ROOT / 'ios/Tests/OfflineOTPKitTests/PropertyListSettingsAtomicTests.swift').read_text()
+        self.assertIn('XCTAssertTrue(settings.keys().isEmpty)', source)
+        self.assertNotIn('settings.keys().isEmpty()', source)
+        # Keep the failed-write/reopen checks; do not bypass the persistence failure.
+        self.assertIn('XCTAssertThrowsError(try settings.mergeAtomic', source)
+        self.assertIn('try recovered.mergeAtomic', source)

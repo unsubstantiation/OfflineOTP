@@ -26,7 +26,7 @@ final class PropertyListSettingsAtomicTests: XCTestCase {
         let settings = PropertyListSettings(url: blocker.appendingPathComponent("settings.plist"))
         try Data([1]).write(to: blocker)
         XCTAssertThrowsError(try settings.mergeAtomic(["ui_sort_mode": "LABEL"]))
-        XCTAssertTrue(settings.keys().isEmpty())
+        XCTAssertTrue(settings.keys().isEmpty)
         try FileManager.default.removeItem(at: blocker)
         XCTAssertThrowsError(try settings.mergeAtomic(["ui_sort_mode": "LABEL"]))
         let recovered = PropertyListSettings(url: blocker.appendingPathComponent("settings.plist"))

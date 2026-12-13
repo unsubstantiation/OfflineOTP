@@ -955,30 +955,24 @@ class IosAppTest(unittest.TestCase):
     def test_the_ios_job_builds_framework_device_app_and_native_tests(self):
         """Native tests supplement, never replace, the release app/framework build."""
         self.assertIn("timeout-minutes: 20", WORKFLOW)
-        compose = WORKFLOW.split("- name: Build required Compose presentation XCFramework", 1)[1].split(
-            "- name: Generate the Xcode project", 1)[0]
-        self.assertIn("assembleOfflineOTPPresentationReleaseXCFramework", compose)
-        self.assertIn("ditto ui-foundation/build/XCFrameworks/release/OfflineOTPPresentation.xcframework", compose)
-        self.assertIn(": \"${ANDROID_HOME:?", compose)
-        self.assertIn("simctl bootstatus", WORKFLOW)
-        # A Debug simulator compile may run first — it is the cheap way to find a Swift mistake — but
-        # the Release device build is what the run exists for, and it still produces the artifact.
+        simulator = (ROOT / '.github/workflows/ios-simulator.yml').read_text()
+        self.assertIn('build-ci-framework.sh device-release', WORKFLOW)
+        self.assertIn('build-ci-framework.sh simulator-debug', simulator)
         self.assertIn("-destination 'generic/platform=iOS'", WORKFLOW)
-        self.assertLess(WORKFLOW.index("generic/platform=iOS Simulator"),
-                        WORKFLOW.index("generic/platform=iOS'"),
-                        "the simulator compile has to come before the device link it front-runs")
         self.assertIn("test -d build/DerivedData/Build/Products/Release-iphoneos/OfflineOTP.app", WORKFLOW)
-        self.assertNotIn("Build the app for the simulator", WORKFLOW)
-        self.assertNotIn("Boot the app test simulator", WORKFLOW)
-        self.assertIn("Run the app unit tests against the real Kotlin framework", WORKFLOW)
-        self.assertIn("-resultBundlePath", WORKFLOW)
-        self.assertNotIn("ENABLE_TESTABILITY=YES", WORKFLOW)
-        self.assertNotIn("openpgp-host:", WORKFLOW)
-        self.assertNotIn("cargo test", WORKFLOW)
-        self.assertNotIn("build-ios-xcframework.sh", WORKFLOW)
-        self.assertIn("ARCHS=arm64", WORKFLOW)
-        self.assertIn(":shared-domain:iosSimulatorArm64Test", WORKFLOW)
-        self.assertNotIn("-scheme OfflineOTPKit", WORKFLOW)
+        self.assertNotIn('simctl', WORKFLOW)
+        self.assertNotIn('Run the app unit tests', WORKFLOW)
+        self.assertIn('simctl bootstatus', simulator)
+        self.assertIn('Run the app unit tests against the real Kotlin framework', simulator)
+        self.assertIn('-resultBundlePath', simulator)
+        self.assertIn(':shared-domain:iosSimulatorArm64Test', simulator)
+        for workflow in (WORKFLOW, simulator):
+            self.assertNotIn('ENABLE_TESTABILITY=YES', workflow)
+            self.assertNotIn('openpgp-host:', workflow)
+            self.assertNotIn('cargo test', workflow)
+            self.assertNotIn('build-ios-xcframework.sh', workflow)
+            self.assertIn('ARCHS=arm64', workflow)
+            self.assertNotIn('-scheme OfflineOTPKit', workflow)
 
     def test_the_password_edit_sheet_matches_its_initializer(self):
         """Credential editing is one shared portable form with one guarded native save."""

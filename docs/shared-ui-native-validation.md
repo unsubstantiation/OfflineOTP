@@ -197,3 +197,48 @@ compiled; earlier local pass counts do not validate them.
 The overall iOS result remains a failed workflow with no IPA artifact. Native
 packaging/upload must not be described as completed based on intermediate compile
 steps. No workflow dispatch is requested while builds are paused.
+
+### Follow-up failure on merged candidate `3e6d526`
+
+[iOS run 49090589997](https://github.com/unsubstantiation/OfflineOTP/actions/runs/49090589997)
+failed in app unit-test compilation. The reported concrete error was
+`PropertyListSettingsAtomicTests.swift:29:39: cannot call value of non-function type 'Bool'`:
+`settings.keys()` returns a Swift `Set<String>`, whose `isEmpty` is a property,
+not a function. The test now reads `XCTAssertTrue(settings.keys().isEmpty)`;
+the failed-write, cache-preservation and reopen-before-retry assertions remain.
+A source guard records this regression. No tests or builds were run for this fix.
+
+Framework compilation, simulator/device app compilation and shared-domain
+simulator tests were successful intermediate steps. The overall workflow failed;
+IPA packaging/upload were skipped and no IPA artifact was produced. Full logs
+were inaccessible through the sandbox log endpoint (EOF); the compiler diagnostic
+was retrieved from the job's check annotations. A separate linker warning reports
+an ICU object built for simulator 18.5 while the app targets 17.0; this is not the
+reported compilation failure and remains a compatibility concern to investigate.
+
+### iOS delivery/validation separation (source changes, not yet executed)
+
+The user approved moving simulator coverage off the IPA critical path. `ios.yml`
+now links only the optimized device framework and builds/packages the device app.
+`ios-simulator.yml` is a separate manual lane preserving simulator selection,
+shared-domain tests, the complete app XCTest target, destination recovery and
+failure evidence, using a Debug simulator framework instead of a Release slice.
+The lanes are independently dispatchable and do not wait on each other. This is
+an explicit validation-policy change, not evidence that simulator tests passed.
+
+The framework fingerprint now scopes production common/Apple sources and resources
+to the three actual framework modules; it retains Gradle/build configuration and
+adds Apple SDK/Xcode, architecture and Java identity. Exact per-mode cache keys
+replace repository-wide Kotlin hashing and broad restore behavior. A package is
+validated before reuse and before saving. Android-only/sandbox/test changes no
+longer force an Apple production-framework relink. Gradle cache writes are enabled
+for manual branch runs and the Native cache can save despite later test failure.
+Gradle `--info --profile` and uploaded profiles expose future task timings/cache
+outcomes. Actual compiler-cache reuse is not yet verified.
+
+No Release-device optimization, signing policy or IPA content/platform inspection
+was removed. No speculative compiler flags or concurrent links on the same runner
+were introduced: independent platform lanes remove the need to build/assemble both
+slices on the IPA path. Cold device builds can still be slow; the new cache namespace
+will miss on its first use. No builds/tests were executed for these changes and no
+workflow was dispatched. Earlier test counts are not validation of this patch.
