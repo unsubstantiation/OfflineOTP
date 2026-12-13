@@ -68,3 +68,18 @@ class NativeBuildRegressionTest(unittest.TestCase):
         self.assertIn('fixtureEntry(kind: .email)', persistence)
         self.assertIn('XCTAssertEqual(reopened.entries[0].compact(), preserved.compact())', persistence)
         self.assertNotIn('"MZXW6==="', persistence)
+
+    def test_atomic_settings_checks_swift_set_emptiness_as_a_property(self):
+        source = (ROOT / 'ios/Tests/OfflineOTPKitTests/PropertyListSettingsAtomicTests.swift').read_text()
+        self.assertIn('XCTAssertTrue(settings.keys().isEmpty)', source)
+        self.assertNotIn('settings.keys().isEmpty()', source)
+        # Keep the failed-write/reopen checks; do not bypass the persistence failure.
+        self.assertIn('XCTAssertThrowsError(try settings.mergeAtomic', source)
+        self.assertIn('try recovered.mergeAtomic', source)
+
+    def test_debian_installs_gpg_before_java_signature_verification(self):
+        workflow = (ROOT / '.github/workflows/debian.yml').read_text()
+        prerequisites = workflow.split('- name: Install build prerequisites', 1)[1].split('- uses: actions/checkout@', 1)[0]
+        self.assertRegex(prerequisites, r'python3\s+gpg\s+\\')
+        self.assertLess(workflow.index('apt-get install'), workflow.index('uses: actions/setup-java@'))
+        self.assertNotIn('verify-signature: false', workflow)

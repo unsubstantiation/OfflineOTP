@@ -223,7 +223,7 @@ class IosKotlinCutoverTest(unittest.TestCase):
 
     def test_ci_validates_shared_kotlin_and_the_app_not_retired_package_tests(self):
         workflow = (ROOT / ".github/workflows/ios.yml").read_text()
-        self.assertIn(":ui-foundation:assembleOfflineOTPPresentationReleaseXCFramework", workflow)
+        self.assertIn("build-ci-framework.sh device-release", workflow)
         # The JVM half of the same policy runs in the workflow that is not on a scarce runner; the
         # dispatched iOS build spends its runner on the app. The Kotlin/Native iOS validation lane was
         # deleted: it reported green while the iOS builds kept failing and consumed a macOS runner.

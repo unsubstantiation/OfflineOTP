@@ -18,9 +18,11 @@ class IosWorkflowTest(unittest.TestCase):
         cls.workflow = yaml.safe_load(cls.text)
         cls.job = cls.workflow["jobs"]["build"]
         cls.steps = cls.job["steps"]
+        cls.simulator = yaml.safe_load((ROOT / '.github/workflows/ios-simulator.yml').read_text())
+        cls.sim_steps = cls.simulator['jobs']['build']['steps']
 
     def step(self, name):
-        return next(step for step in self.steps if step.get("name") == name)
+        return next(step for step in self.steps + self.sim_steps if step.get("name") == name)
 
     def test_apple_artifact_has_no_retired_engine_job(self):
         self.assertNotIn("openpgp-host", self.workflow["jobs"])
@@ -37,7 +39,7 @@ class IosWorkflowTest(unittest.TestCase):
         self.assertEqual("15859902", android["with"]["cmdline-tools-version"])
         self.assertIn("platforms;android-37.0", android["with"]["packages"])
         self.assertIn("build-tools;37.0.0", android["with"]["packages"])
-        compile_step = self.step("Build required Compose presentation XCFramework")
+        compile_step = self.step("Build the device-release presentation framework")
         self.assertLess(self.steps.index(java), self.steps.index(compile_step))
         self.assertLess(self.steps.index(android), self.steps.index(compile_step))
 
@@ -55,15 +57,14 @@ class IosWorkflowTest(unittest.TestCase):
                     exec(compile(python, "<ios-toolchain-preflight>", "exec"), {})
 
     def test_frameworks_are_built_and_checked_before_package_resolution(self):
-        compose = self.step("Build required Compose presentation XCFramework")
-        install = self.step("Install the Compose presentation XCFramework into the app")
+        compose = self.step("Build the device-release presentation framework")
         generate = self.step("Generate the Xcode project")
-        self.assertLess(self.steps.index(compose), self.steps.index(install))
-        self.assertLess(self.steps.index(install), self.steps.index(generate))
-        self.assertIn("test -f ui-foundation/build/XCFrameworks/release/OfflineOTPPresentation.xcframework/Info.plist",
-                      compose["run"])
-        self.assertIn(":ui-foundation:assembleOfflineOTPPresentationReleaseXCFramework", compose["run"])
-        self.assertIn("test -f ios/Frameworks/OfflineOTPPresentation.xcframework/Info.plist", install["run"])
+        self.assertLess(self.steps.index(compose), self.steps.index(generate))
+        self.assertIn('build-ci-framework.sh device-release', compose['run'])
+        builder = (ROOT / 'scripts/ios/build-ci-framework.sh').read_text()
+        self.assertIn('linkReleaseFrameworkIosArm64', builder)
+        self.assertIn('xcodebuild -create-xcframework', builder)
+        self.assertIn('check-ci-framework.py', builder)
         self.assertNotIn("swift test", self.text)
         self.assertNotIn("swift build -c release --build-tests", self.text)
         self.assertNotIn("path: ios/.build", self.text)
@@ -76,7 +77,7 @@ class IosWorkflowTest(unittest.TestCase):
         xcframework written — and the step was killed eleven seconds later, so the run failed after
         succeeding and the tests that had passed in that step were lost with it.
         """
-        compose = self.step("Build required Compose presentation XCFramework")
+        compose = self.step("Build the device-release presentation framework")
         self.assertGreaterEqual(compose["timeout-minutes"], 45,
                                 "the framework link's budget no longer clears a thirty-minute cold link")
         self.assertNotIn("desktopTest", compose["run"],
@@ -96,47 +97,28 @@ class IosWorkflowTest(unittest.TestCase):
                      ":ui-foundation:desktopTest", ":shared-domain:desktopTest"):
             self.assertIn(task, desktop, f"{task} is now run by no workflow that is not scarce")
 
-    def test_the_thirty_minute_link_is_reused_between_runs(self):
-        """The link is a pure function of the Kotlin, so a second run with the same Kotlin reuses it.
-
-        Apple runners are scarce, and every dispatch used to pay the whole link whatever changed.
-        The cache is trusted only through the checker: a restored framework is linked against only
-        when it holds the Info.plist and both Release slices, and nothing is saved unless the link
-        that produced it succeeded.
-        """
-        restore = self.step("Restore the Compose presentation XCFramework")
-        check = self.step("Check the restored Compose presentation XCFramework")
-        compose = self.step("Build required Compose presentation XCFramework")
-        save = self.step("Save the Compose presentation XCFramework")
-        key = self.step("Compute the framework cache key")
-
-        self.assertTrue(restore["uses"].startswith("actions/cache/restore@"), restore["uses"])
-        self.assertTrue(save["uses"].startswith("actions/cache/save@"), save["uses"])
-        self.assertEqual("ui-foundation/build/XCFrameworks/release", restore["with"]["path"])
-        self.assertEqual("ui-foundation/build/XCFrameworks/release", save["with"]["path"])
-        # A key that does not cover every Kotlin input would serve a framework nobody wrote.
-        digest = key["run"]
-        for glob in ("'**/*.kt'", "'**/*.kts'", "'**/*.gradle'", "'gradle/**'"):
-            self.assertIn(glob, digest, f"the cache key ignores {glob}")
-        self.assertIn("hashFiles(", digest)
-        # The run id keeps a save from racing another run; the restore key drops it so earlier
-        # entries with the same Kotlin still match.
-        self.assertIn("${{ github.run_id }}", restore["with"]["key"])
-        self.assertIn("${{ github.run_id }}", save["with"]["key"])
-        self.assertNotIn("${{ github.run_id }}", restore["with"]["restore-keys"])
-
+    def test_framework_cache_is_exact_platform_specific_and_checked(self):
+        restore = self.step('Restore the device-release presentation framework')
+        check = self.step('Check the restored presentation framework')
+        compose = self.step('Build the device-release presentation framework')
+        save = self.step('Save the device-release presentation framework')
+        key = self.step('Compute the framework cache key')
+        self.assertTrue(restore['uses'].startswith('actions/cache/restore@'))
+        self.assertTrue(save['uses'].startswith('actions/cache/save@'))
+        self.assertEqual(restore['with']['key'], save['with']['key'])
+        self.assertNotIn('restore-keys', restore['with'])
+        self.assertIn('runner.arch', restore['with']['key'])
+        self.assertIn('device-release', key['run'])
+        for step in (restore, save):
+            self.assertEqual('ios/Frameworks/OfflineOTPPresentation.xcframework', step['with']['path'])
+        self.assertIn('check-ci-framework.py device-release', check['run'])
         self.assertLess(self.steps.index(key), self.steps.index(restore))
         self.assertLess(self.steps.index(restore), self.steps.index(check))
         self.assertLess(self.steps.index(check), self.steps.index(compose))
         self.assertLess(self.steps.index(compose), self.steps.index(save))
-        # The link runs only when the checker could not vouch for a restored framework...
-        self.assertIn("steps.framework-check.outputs.usable != 'true'", compose["if"])
-        # ...and never saves the product of a failed or partial link.
-        self.assertIn("success()", save["if"])
-        self.assertIn("steps.framework-check.outputs.usable != 'true'", save["if"])
-        self.assertIn('echo "usable=false"', check["run"])
-        self.assertIn('echo "usable=true"', check["run"])
-        self.assertIn("AvailableLibraries", check["run"])
+        self.assertIn("steps.framework-check.outputs.usable != 'true'", compose['if'])
+        self.assertIn('success()', save['if'])
+        self.assertIn("steps.framework-check.outputs.usable != 'true'", save['if'])
 
     def test_the_kotlin_native_toolchain_is_cached(self):
         cache = self.step("Cache the Kotlin/Native toolchain")
@@ -144,25 +126,19 @@ class IosWorkflowTest(unittest.TestCase):
         self.assertEqual("~/.konan", cache["with"]["path"])
         self.assertIn("hashFiles(", cache["with"]["key"])
 
-    def test_a_swift_error_costs_a_simulator_compile_not_the_device_link(self):
-        """The app is compiled for the simulator before the device Release link runs.
-
-        `'init()' is unavailable` was found by the first Swift compile of the run, and that compile
-        was the device Release link — twenty-seven minutes in, after nineteen green steps. A Debug
-        simulator compile of the same sources answers the same question far earlier, and its objects
-        are the ones the test step reuses, so it costs no second compile.
-        """
-        compile_step = self.step("Compile the app for the simulator before the device link")
-        device = self.step("Build the unsigned Release app for iOS devices")
-        app = self.step("Run the app unit tests against the real Kotlin framework")
-        self.assertLess(self.steps.index(compile_step), self.steps.index(device))
-        self.assertIn("-configuration Debug", compile_step["run"])
-        self.assertIn("-destination 'generic/platform=iOS Simulator'", compile_step["run"])
-        self.assertIn("-derivedDataPath build/SimulatorDerivedData", compile_step["run"])
-        self.assertIn("-derivedDataPath build/SimulatorDerivedData", app["run"],
-                      "the compile step and the test step build into different trees, so nothing is reused")
-        self.assertIn("build 2>&1", compile_step["run"])
-        self.assertIn('tee -a "$IOS_BUILD_LOG"', compile_step["run"])
+    def test_debug_simulator_compile_is_reused_by_separate_validation(self):
+        compile_step = self.step('Compile the app for the simulator')
+        app = self.step('Run the app unit tests against the real Kotlin framework')
+        self.assertLess(self.sim_steps.index(compile_step), self.sim_steps.index(app))
+        self.assertIn('-configuration Debug', compile_step['run'])
+        self.assertIn("-destination 'generic/platform=iOS Simulator'", compile_step['run'])
+        for step in (compile_step, app):
+            self.assertIn('-derivedDataPath build/SimulatorDerivedData', step['run'])
+            self.assertIn('tee -a "$IOS_BUILD_LOG"', step['run'])
+        self.assertNotIn('simctl', self.text)
+        self.assertNotIn('iosSimulatorArm64Test', self.text)
+        self.assertNotIn('needs:', self.text)
+        self.assertIn('workflow_dispatch:', (ROOT / '.github/workflows/ios-simulator.yml').read_text())
 
     def test_both_builds_resolve_packages_once(self):
         device = self.step("Build the unsigned Release app for iOS devices")
@@ -178,7 +154,7 @@ class IosWorkflowTest(unittest.TestCase):
 
     def test_long_builds_share_the_failure_diagnostic_log(self):
         self.assertEqual("${{ github.workspace }}/ios/build-log.txt", self.job["env"]["IOS_BUILD_LOG"])
-        for name in ("Build required Compose presentation XCFramework",
+        for name in ("Build the device-release presentation framework",
                      "Build the unsigned Release app for iOS devices"):
             script = self.step(name)["run"]
             self.assertIn("set -euo pipefail", script)
@@ -189,7 +165,7 @@ class IosWorkflowTest(unittest.TestCase):
         self.assertIn("FAILURE:", diagnostics)
 
     def test_every_embedded_bash_script_parses(self):
-        for job in self.workflow["jobs"].values():
+        for job in list(self.workflow["jobs"].values()) + list(self.simulator["jobs"].values()):
             for step in job["steps"]:
                 if "run" not in step:
                     continue
@@ -202,9 +178,10 @@ class IosWorkflowTest(unittest.TestCase):
         boot = self.step("Select and boot the native test simulator")
         domain = self.step("Run shared-domain tests on iOS simulator")
         app = self.step("Run the app unit tests against the real Kotlin framework")
-        self.assertLess(self.steps.index(device), self.steps.index(boot))
-        self.assertLess(self.steps.index(boot), self.steps.index(domain))
-        self.assertLess(self.steps.index(domain), self.steps.index(app))
+        self.assertIn(device, self.steps)
+        self.assertNotIn(boot, self.steps)
+        self.assertLess(self.sim_steps.index(boot), self.sim_steps.index(domain))
+        self.assertLess(self.sim_steps.index(domain), self.sim_steps.index(app))
         self.assertIn('simctl bootstatus "$device" -b', boot['run'])
         self.assertIn(':shared-domain:iosSimulatorArm64Test --device "$IOS_TEST_DEVICE"', domain['run'])
         self.assertNotIn('deviceId', domain['run'])

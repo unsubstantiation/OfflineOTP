@@ -1,0 +1,314 @@
+name: iOS simulator validation
+
+on:
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: 'macOS runner image (Swift 6.2+ required)'
+        required: true
+        default: 'macos-26'
+        type: choice
+        options:
+          - macos-latest
+          - macos-26
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ${{ inputs.runner || 'macos-26' }}
+    # Gradle/Kotlin Native and Xcode builds have separate bounded steps below. The job budget is the
+    # sum of those bounds plus the unchecked steps, so a run that is slow everywhere still finishes
+    # instead of dying after every step has passed.
+    timeout-minutes: 210
+    env:
+      IOS_BUILD_LOG: ${{ github.workspace }}/ios/build-log.txt
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Verify build inputs
+        run: python3 scripts/check_build_inputs.py
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          cmdline-tools-version: '15859902'
+          packages: 'platform-tools platforms;android-37.0 build-tools;37.0.0'
+
+      - name: Cache Gradle packages and build cache
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-read-only: false
+
+      - name: Cache the Kotlin/Native toolchain
+        # Nothing on the runner image ships Kotlin/Native: a cold run downloads the prebuilt
+        # distribution and its dependencies into ~/.konan before it can compile a line of Kotlin.
+        # Apple runners are the scarce resource here, so that download is paid once per Kotlin
+        # version instead of once per run.
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          save-always: true
+          path: ~/.konan
+          key: konan-v2-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/*.gradle', 'gradle.properties', 'gradle/wrapper/gradle-wrapper.properties') }}
+
+      - name: Show the toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          {
+            uname -m
+            java -version
+            xcode-select -p
+            xcodebuild -version
+            xcrun --sdk iphoneos --show-sdk-version
+            xcrun swift --version
+          } 2>&1 | tee -a "$IOS_BUILD_LOG"
+          # The pinned SwiftLog package requires Swift tools 6.2, even while the app uses Swift 5 mode.
+          python3 - <<'PYTHON'
+          import re
+          import subprocess
+          import sys
+          version = subprocess.check_output(["xcrun", "swift", "--version"], text=True)
+          match = re.search(r"Swift version (\d+)\.(\d+)", version)
+          if not match or tuple(map(int, match.groups())) < (6, 2):
+              sys.exit("Select an Xcode toolchain with Swift 6.2 or later for the pinned YubiKit/SwiftLog packages.")
+          PYTHON
+
+      - name: Verify the token vectors are not stale
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/ios/generate-token-vectors.py
+
+      - name: Check the generated thumbnail catalog is current
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/ios/generate-thumbnail-catalog.py
+
+      - name: Install XcodeGen
+        timeout-minutes: 20
+        shell: bash
+        run: |
+          set -euo pipefail
+          HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 brew install xcodegen \
+            2>&1 | tee -a "$IOS_BUILD_LOG"
+          xcodegen --version
+
+      - name: Generate the app icon
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/ios/generate-app-icon.py
+          python3 scripts/ios/generate-app-icon.py --check
+
+      - name: Compute the framework cache key
+        id: framework-key
+        shell: bash
+        run: python3 scripts/ios/framework-cache-key.py simulator-debug >> "$GITHUB_OUTPUT"
+
+      - name: Restore the simulator-debug presentation framework
+        id: framework-restore
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          key: apple-framework-v2-simulator-debug-${{ runner.os }}-${{ runner.arch }}-${{ steps.framework-key.outputs.digest }}
+          path: ios/Frameworks/OfflineOTPPresentation.xcframework
+
+      - name: Check the restored presentation framework
+        id: framework-check
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/ios/check-ci-framework.py simulator-debug >> "$GITHUB_OUTPUT"
+
+      - name: Build the simulator-debug presentation framework
+        if: steps.framework-check.outputs.usable != 'true'
+        timeout-minutes: 60
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash scripts/ios/build-ci-framework.sh simulator-debug 2>&1 | tee -a "$IOS_BUILD_LOG"
+
+      - name: Save the simulator-debug presentation framework
+        if: success() && steps.framework-check.outputs.usable != 'true' && steps.framework-restore.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          key: apple-framework-v2-simulator-debug-${{ runner.os }}-${{ runner.arch }}-${{ steps.framework-key.outputs.digest }}
+          path: ios/Frameworks/OfflineOTPPresentation.xcframework
+
+      - name: Generate the Xcode project
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd ios
+          annotate() {
+            local title="$1"
+            while IFS= read -r line; do
+              [ -n "$line" ] || continue
+              echo "::error title=${title}::${line}"
+            done
+          }
+
+          echo "--- xcodegen $(command -v xcodegen || echo missing) ---" >> build-log.txt
+          xcodegen --version >> build-log.txt 2>&1 || true
+
+          status=0
+          output=$(xcodegen generate 2>&1) || status=$?
+          printf '%s\n' "$output" >> build-log.txt
+          echo "--- xcodegen exit status: $status ---" >> build-log.txt
+          if [ "$status" -ne 0 ] || [ ! -d OfflineOTP.xcodeproj ]; then
+            printf '%s\n' "$output" | annotate XcodeGen
+            ls -la >> build-log.txt 2>&1
+            exit 1
+          fi
+
+          status=0
+          listing=$(xcodebuild -list -project OfflineOTP.xcodeproj 2>&1) || status=$?
+          printf '%s\n' "$listing" >> build-log.txt
+          if [ "$status" -ne 0 ]; then
+            printf '%s\n' "$listing" | annotate xcodebuild
+            exit 1
+          fi
+          printf '%s\n' "$listing" | grep -q OfflineOTPAppTests
+
+      - name: Compile the app for the simulator
+        # Debug simulator objects are reused by the app test step below.
+        timeout-minutes: 15
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd ios
+          xcodebuild -project OfflineOTP.xcodeproj -scheme OfflineOTP \
+            -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/SimulatorDerivedData \
+            -clonedSourcePackagesDirPath build/SourcePackages \
+            ARCHS=arm64 \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            build 2>&1 | tee -a "$IOS_BUILD_LOG"
+
+      - name: Select and boot the native test simulator
+        timeout-minutes: 10
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = arm64
+          xcrun simctl list devices available --json > ios/build/simulators.json
+          device=$(python3 scripts/ios/select-test-simulator.py < ios/build/simulators.json)
+          # `simctl` and `xcodebuild` do not always offer the same devices, and the app tests run
+          # through `-destination`. Ask xcodebuild what it can actually use, keep the answer in the
+          # uploaded evidence, and keep the device the domain tests will use whenever it is on that
+          # list — otherwise name the one xcodebuild offered.
+          xcodebuild -project ios/OfflineOTP.xcodeproj -scheme OfflineOTP -showdestinations \
+            > ios/build/xcode-destinations.txt 2>&1 || true
+          cat ios/build/xcode-destinations.txt | tee -a "$IOS_BUILD_LOG"
+          if chosen=$(python3 scripts/ios/select-xcode-destination.py --prefer "$device" \
+              < ios/build/xcode-destinations.txt); then
+            device="$chosen"
+          else
+            echo "xcodebuild listed no usable iOS Simulator destination; keeping $device" | tee -a "$IOS_BUILD_LOG"
+          fi
+          echo "IOS_TEST_DEVICE=$device" >> "$GITHUB_ENV"
+          xcrun simctl bootstatus "$device" -b 2>&1 | tee -a "$IOS_BUILD_LOG"
+
+      - name: Run shared-domain tests on iOS simulator
+        timeout-minutes: 20
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./gradlew --no-daemon --init-script gradle/ci-maven-mirror.init.gradle :shared-domain:iosSimulatorArm64Test --device "$IOS_TEST_DEVICE" \
+            2>&1 | tee -a "$IOS_BUILD_LOG"
+
+      - name: Run the app unit tests against the real Kotlin framework
+        timeout-minutes: 25
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd ios
+          run_app_tests() {
+            xcodebuild -project OfflineOTP.xcodeproj -scheme OfflineOTP \
+              -configuration Debug \
+              -destination "platform=iOS Simulator,id=$IOS_TEST_DEVICE" \
+              -destination-timeout 120 \
+              -derivedDataPath build/SimulatorDerivedData \
+              -clonedSourcePackagesDirPath build/SourcePackages \
+              -resultBundlePath build/OfflineOTPAppTests.xcresult \
+              -parallel-testing-enabled NO \
+              ARCHS=arm64 \
+              CODE_SIGN_IDENTITY="" \
+              CODE_SIGNING_REQUIRED=NO \
+              CODE_SIGNING_ALLOWED=NO \
+              test 2>&1 | tee -a "$IOS_BUILD_LOG"
+          }
+          status=0
+          run_app_tests || status=$?
+          # CoreSimulator can drop a booted device between steps. That failure names the destination
+          # and never reaches a test, so a reboot and one retry states nothing extra — while any
+          # other failure is reported exactly as it happened.
+          if [ "$status" -ne 0 ] &&
+             grep -q "Unable to find a device matching the provided destination specifier" "$IOS_BUILD_LOG"; then
+            echo "xcodebuild could not resolve $IOS_TEST_DEVICE; rebooting a listed simulator and retrying once" | tee -a "$IOS_BUILD_LOG"
+            xcrun simctl shutdown all 2>&1 | tee -a "$IOS_BUILD_LOG" || true
+            if ! xcrun simctl bootstatus "$IOS_TEST_DEVICE" -b 2>&1 | tee -a "$IOS_BUILD_LOG"; then
+              # The device went away entirely rather than merely stopping: take another one that
+              # xcodebuild offered, chosen exactly as the boot step chose it.
+              IOS_TEST_DEVICE=$(python3 ../scripts/ios/select-xcode-destination.py \
+                --prefer "$IOS_TEST_DEVICE" < build/xcode-destinations.txt)
+              xcrun simctl bootstatus "$IOS_TEST_DEVICE" -b 2>&1 | tee -a "$IOS_BUILD_LOG"
+            fi
+            rm -rf build/OfflineOTPAppTests.xcresult
+            status=0
+            run_app_tests || status=$?
+          fi
+          exit "$status"
+
+      - name: Report diagnostics
+        if: ${{ !success() }}
+        shell: bash
+        run: |
+          set -uo pipefail
+          if [ ! -f ios/build-log.txt ]; then
+            echo "::notice::No build log was produced."
+            exit 0
+          fi
+          pattern=': (error|warning): |error:|^e: |FAILURE:|spec validation|damaged|cannot be opened|'
+          pattern="${pattern}unable to (read|write|parse)|invalid (value|type)|not found"
+          matches=$(grep -E -i "$pattern" ios/build-log.txt || true)
+          if [ -z "$matches" ] && grep -E -qi '\b(error|failed|cannot|unable)\b' ios/build-log.txt; then
+            matches=$(tail -30 ios/build-log.txt)
+          fi
+          count=0
+          while IFS= read -r line; do
+            count=$((count + 1))
+            [ "$count" -le 40 ] || break
+            [ -n "$line" ] || continue
+            echo "::notice title=Build log::${line}"
+          done <<< "$matches"
+          exit 0
+
+      - name: Upload Apple build and test evidence
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: OfflineOTP-simulator-validation
+          path: |
+            ios/build-log.txt
+            build/reports/profile
+            ios/build/simulators.json
+            ios/build/xcode-destinations.txt
+            ios/build/OfflineOTPAppTests.xcresult
+            shared-domain/build/test-results/iosSimulatorArm64Test
+            shared-domain/build/reports/tests/iosSimulatorArm64Test
+          if-no-files-found: warn
+          retention-days: 14
