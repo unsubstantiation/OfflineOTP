@@ -50,13 +50,11 @@ jobs:
           cache-read-only: false
 
       - name: Cache the Kotlin/Native toolchain
-        # Nothing on the runner image ships Kotlin/Native: a cold run downloads the prebuilt
-        # distribution and its dependencies into ~/.konan before it can compile a line of Kotlin.
-        # Apple runners are the scarce resource here, so that download is paid once per Kotlin
-        # version instead of once per run.
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: konan-restore
+        # Restore separately: save explicitly after a successful framework link, before
+        # subsequent Swift compilation/tests can fail. Do not use deprecated save-always.
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          save-always: true
           path: ~/.konan
           key: konan-v2-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/*.gradle', 'gradle.properties', 'gradle/wrapper/gradle-wrapper.properties') }}
 
@@ -131,12 +129,20 @@ jobs:
           python3 scripts/ios/check-ci-framework.py simulator-debug >> "$GITHUB_OUTPUT"
 
       - name: Build the simulator-debug presentation framework
+        id: framework-build
         if: steps.framework-check.outputs.usable != 'true'
         timeout-minutes: 60
         shell: bash
         run: |
           set -euo pipefail
           bash scripts/ios/build-ci-framework.sh simulator-debug 2>&1 | tee -a "$IOS_BUILD_LOG"
+
+      - name: Save the Kotlin/Native toolchain
+        if: success() && steps.framework-build.outcome == 'success' && steps.konan-restore.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.konan
+          key: ${{ steps.konan-restore.outputs.cache-primary-key }}
 
       - name: Save the simulator-debug presentation framework
         if: success() && steps.framework-check.outputs.usable != 'true' && steps.framework-restore.outputs.cache-hit != 'true'

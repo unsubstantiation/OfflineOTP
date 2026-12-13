@@ -242,3 +242,26 @@ were introduced: independent platform lanes remove the need to build/assemble bo
 slices on the IPA path. Cold device builds can still be slow; the new cache namespace
 will miss on its first use. No builds/tests were executed for these changes and no
 workflow was dispatched. Earlier test counts are not validation of this patch.
+
+### First device-only delivery result: `b8618a8`
+
+[iOS run 49097046536](https://github.com/unsubstantiation/OfflineOTP/actions/runs/49097046536)
+completed successfully and uploaded `OfflineOTP-ios-unsigned.ipa` (22,991,044 bytes)
+and `OfflineOTP-apple-validation`. This establishes delivery, not simulator-test
+success. The job took 21m39s: framework build 15m19s, project generation 1m18s,
+device app build 2m28s. The framework build ran rather than being skipped; the new
+cache namespace was cold on its first use. Its save step succeeded. A future
+identical-input cache hit has not yet been measured. Full logs remain inaccessible
+through the sandbox log endpoint (EOF); timings and annotations came from the API.
+
+Annotations contained a deprecated `actions/cache` `save-always` warning, the
+informational bundle report, and a macOS ARM64 capacity notice. The job started
+four seconds after dispatch, so queuing does not explain this run's long duration.
+The bundle report states 21.9 MB compressed, 70.9 MB installed, ARM64/iphoneos and
+an app icon; zero embedded frameworks is expected for static linkage.
+
+Both Apple lanes now use explicit Kotlin/Native cache restore/save actions instead
+of the deprecated input. Save happens after a successful framework build and
+before Swift app compilation/tests, avoiding loss of that newly populated cache
+when a later step fails. Existing exact toolchain cache keys are retained. No tests,
+builds or workflow dispatches were run for this follow-up source change.
