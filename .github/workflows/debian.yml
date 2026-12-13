@@ -30,8 +30,9 @@ jobs:
           # from debian:bookworm-slim and otherwise fails the app-image build.
           # python3: scripts/check_build_inputs.py runs on the runner image; debian:bookworm-slim
           # does not ship it.
+          # gpg: setup-java verifies Temurin download signatures; slim does not include GPG.
           DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
-            ca-certificates curl git unzip zip binutils libstdc++6 python3 \
+            ca-certificates curl git unzip zip binutils libstdc++6 python3 gpg \
             libfreetype6 libfontconfig1 libx11-6 libxext6 libxrender1 libxtst6 libxi6 libasound2 libpcsclite1 libgl1 libegl1 libxrandr2 \
             build-essential pkg-config
           rm -rf /var/lib/apt/lists/*
