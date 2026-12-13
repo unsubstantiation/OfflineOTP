@@ -122,7 +122,8 @@ class PortableSurfaceNavigationTest(unittest.TestCase):
         bridge = read_portable_surface_chain()
         for section, end in [('"prefsExportConfirm" ->', '"prefsConfirm" ->'),
                              ('"cardLayout" ->', '"usedTokensNotice" ->'),
-                             ('"fairEmailExportSelect", "thunderbirdExportSelect", "searchIncludes" ->', '"backupExportDialog" ->')]:
+                             ('"fairEmailExportSelect", "thunderbirdExportSelect" ->', '"searchIncludes" ->'),
+                             ('"searchIncludes" ->', '"backupExportDialog" ->')]:
             self.assertIn('busy = dialog.busy', bridge.split(section, 1)[1].split(end, 1)[0])
 
     def test_backup_export_handoff_only_occurs_after_common_completion_admission(self):

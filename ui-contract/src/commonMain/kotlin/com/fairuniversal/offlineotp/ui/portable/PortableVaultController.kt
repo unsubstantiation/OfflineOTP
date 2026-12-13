@@ -363,7 +363,7 @@ class PortableVaultController {
     }
 
     fun automaticBackupSurface(state: PortableAutomaticBackupState): PortableSurfaceState =
-        withSubmissionState(PortableAutomaticBackupSurfaces().settings(state, draft))
+        withSubmissionState(PortableAutomaticBackupSurfaces().also { it.strings = surfaceStrings.automaticBackup }.settings(state, draft))
 
     fun automaticBackupActionAllowed(action: String, state: PortableAutomaticBackupState, sessionGeneration: Long,
                                      authorized: Boolean): Boolean = !submitting && authorized && navigation.key == "automaticBackup" &&

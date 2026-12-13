@@ -37,7 +37,7 @@ fun SharedVaultEntryDialog(
 ) {
     val cancel = cancelLabel ?: strings.cancel
     when (kind) {
-        PortableEntryDialogKind.PIN -> SharedEntryPinDialog(
+        PortableEntryDialogKind.PIN -> EntryActionSurfaceContent(EntryActionSurface.Pin(
             entryId = entryId,
             title = pinTitle ?: strings.pinTitle,
             inputLabel = pinLabel ?: strings.pinLabel,
@@ -48,7 +48,7 @@ fun SharedVaultEntryDialog(
             onDismiss = onDismiss,
             error = if (failed) pinFailure ?: strings.pinFailure else null,
             inputKey = inputKey
-        )
+        ))
         PortableEntryDialogKind.COUNTER -> ConfirmationSurfaceContent(ConfirmationSurface.Message(
             title = counterTitle ?: strings.counterTitle,
             message = counterMessage ?: strings.counterMessage,

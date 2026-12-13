@@ -23,6 +23,9 @@ import com.fairuniversal.offlineotp.ui.portable.PortableInputBounds
  */
 const val DEFAULT_HARDWARE_COPY_REQUIRE_TOUCH = true
 
+/** Transport capability metadata, never a hardware handle or credential. */
+class HardwareCopyTransport(val id: String, val label: String, val enabled: Boolean)
+
 @Composable
 fun HardwareCopyDialog(
     inputKey: Any,
@@ -40,27 +43,37 @@ fun HardwareCopyDialog(
     confirmLabel: String? = null,
     dismissLabel: String? = null,
     onSubmitWithTouch: ((CharArray, Boolean) -> Unit)? = null,
-    strings: HardwareCopyStrings = HardwareCopyStrings()
+    strings: HardwareCopyStrings = HardwareCopyStrings(),
+    busy: Boolean = false,
+    selectionNotice: String? = null,
+    consentLabel: String? = null,
+    transportActions: List<HardwareCopyTransport>? = null,
+    onTransportSubmit: ((String, CharArray, Boolean, Boolean) -> Unit)? = null
 ) {
     var pin by remember(inputKey) { mutableStateOf("") }
     var requireTouch by remember(inputKey, selected) { mutableStateOf(initialRequireTouch) }
+    var consent by remember(inputKey, selected) { mutableStateOf(false) }
     SharedDialogFrame(
         title = strings.title,
-        onDismiss = { pin = ""; onDismiss() },
-        confirmLabel = if (confirming) confirmLabel ?: strings.confirm else null,
+        onDismiss = { pin = ""; consent = false; onDismiss() },
+        confirmLabel = if (confirming && transportActions == null) confirmLabel ?: strings.confirm else null,
         onConfirm = if (confirming) {
             {
-                val value = pin.toCharArray(); pin = ""
-                if (onSubmitWithTouch != null) onSubmitWithTouch(value, requireTouch) else onSubmit(value)
+                if (!busy && transportActions == null && selected in labels.indices && (consentLabel == null || consent)) {
+                    val value = pin.toCharArray(); pin = ""; consent = false
+                    if (onSubmitWithTouch != null) onSubmitWithTouch(value, requireTouch) else onSubmit(value)
+                }
             }
         } else null,
+        confirmEnabled = !busy && (consentLabel == null || consent),
         dismissLabel = dismissLabel ?: strings.dismiss,
         message = message,
         content = {
             if (selecting) {
                 Text(text = strings.chooseNote)
+                if (!selectionNotice.isNullOrEmpty()) Text(text = selectionNotice)
                 if (labels.isEmpty()) Text(text = strings.empty)
-                labels.forEachIndexed { index, label -> ForestTextAction(text = label, onClick = { onSelect(index) }) }
+                labels.forEachIndexed { index, label -> ForestTextAction(text = label, enabled = !busy, onClick = { if (!busy) onSelect(index) }) }
             } else {
                 Text(text = labels.getOrNull(selected).orEmpty())
                 Text(text = transportNotice ?: strings.transportNotice)
@@ -68,11 +81,27 @@ fun HardwareCopyDialog(
                     SharedToggleRow(
                         label = requireTouchLabel,
                         checked = requireTouch,
-                        onCheckedChange = { requireTouch = it }
+                        enabled = !busy,
+                        onCheckedChange = { if (!busy) requireTouch = it }
                     )
                 }
+                if (confirming && consentLabel != null) SharedToggleRow(
+                    label = consentLabel, checked = consent, enabled = !busy,
+                    onCheckedChange = { if (!busy) consent = it }
+                )
                 if (confirming) OutlinedTextField(value = pin, onValueChange = { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) pin = it },
-                    singleLine = true, label = { Text(text = strings.passwordLabel) }, visualTransformation = PasswordVisualTransformation())
+                    enabled = !busy, singleLine = true, label = { Text(text = strings.passwordLabel) }, visualTransformation = PasswordVisualTransformation())
+                if (confirming) transportActions?.forEach { action ->
+                    ForestTextAction(text = action.label,
+                        enabled = !busy && action.enabled && (consentLabel == null || consent), onClick = {
+                            if (!busy && action.enabled && (consentLabel == null || consent) &&
+                                selected in labels.indices && onTransportSubmit != null) {
+                                val value = pin.toCharArray(); val authorized = consent
+                                pin = ""; consent = false
+                                onTransportSubmit(action.id, value, requireTouch, authorized)
+                            }
+                        })
+                }
             }
         }
     )

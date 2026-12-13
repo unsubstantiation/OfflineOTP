@@ -1,5 +1,31 @@
 package com.fairuniversal.offlineotp.desktop.compose
 
+import com.fairuniversal.offlineotp.ui.unlock.StartupPresentation
+import com.fairuniversal.offlineotp.ui.unlock.StartupPresentationContent
+import com.fairuniversal.offlineotp.ui.unlock.StartupSurface
+import com.fairuniversal.offlineotp.ui.unlock.unlockPresentation
+
+import com.fairuniversal.offlineotp.ui.vault.CameraCaptureRequest
+import com.fairuniversal.offlineotp.ui.vault.UriImportFlowContent
+
+import com.fairuniversal.offlineotp.ui.vault.PlaintextExportPresentation
+import com.fairuniversal.offlineotp.ui.vault.PlaintextExportPresentationContent
+import com.fairuniversal.offlineotp.ui.vault.CredentialExportSelection
+
+import com.fairuniversal.offlineotp.ui.vault.EntryEditPresentation
+import com.fairuniversal.offlineotp.ui.vault.EntryEditPresentationContent
+import com.fairuniversal.offlineotp.ui.vault.emailSettingsPresentation
+import com.fairuniversal.offlineotp.ui.vault.emailPasswordPresentation
+import com.fairuniversal.offlineotp.ui.vault.emailEditPresentation
+import com.fairuniversal.offlineotp.ui.vault.passwordEntryPresentation
+import com.fairuniversal.offlineotp.ui.vault.manualEditPresentation
+
+import com.fairuniversal.offlineotp.ui.portable.EntryEditorRouting
+
+import com.fairuniversal.offlineotp.ui.vault.EntryActionPresentation
+import com.fairuniversal.offlineotp.ui.vault.EntryActionPresentationContent
+
+
 import com.fairuniversal.offlineotp.ui.vault.CopyFieldKind
 import com.fairuniversal.offlineotp.ui.vault.CopyFieldStrings
 
@@ -75,11 +101,6 @@ import com.fairuniversal.offlineotp.desktop.control.DesktopThunderbirdExport
 import com.fairuniversal.offlineotp.desktop.control.DesktopEntryActions
 import com.fairuniversal.offlineotp.ui.vault.ImportResultNotice
 import com.fairuniversal.offlineotp.ui.vault.HardwareEnrollmentPhase
-import com.fairuniversal.offlineotp.ui.vault.EntryDetailsDialog
-import com.fairuniversal.offlineotp.ui.vault.QrCodeDialog
-import com.fairuniversal.offlineotp.ui.vault.TagsDialog
-import com.fairuniversal.offlineotp.ui.vault.ThumbnailPickerDialog
-import com.fairuniversal.offlineotp.ui.vault.EntryCounterDialog
 import com.fairuniversal.offlineotp.Utilities.InputPolicy
 import com.fairuniversal.offlineotp.Utilities.PasswordCsvExport
 import com.fairuniversal.offlineotp.Utilities.ThumbnailCatalog
@@ -94,7 +115,6 @@ import com.fairuniversal.offlineotp.desktop.control.DesktopLinScpExport
 import com.fairuniversal.offlineotp.desktop.control.DesktopEncryptedExport
 import com.fairuniversal.offlineotp.ui.vault.TransferSurface
 import com.fairuniversal.offlineotp.desktop.control.DesktopLayoutSettings
-import com.fairuniversal.offlineotp.ui.vault.CardLayoutDialog
 import com.fairuniversal.offlineotp.ui.vault.VaultAppearance
 import com.fairuniversal.offlineotp.desktop.control.DesktopAutoLockSettings
 import com.fairuniversal.offlineotp.desktop.control.DesktopSessionLifetime
@@ -112,9 +132,6 @@ import com.fairuniversal.offlineotp.Utilities.ExpiringClipboard
 import com.fairuniversal.offlineotp.ui.vault.HardwareRemovalPhase
 import com.fairuniversal.offlineotp.ui.vault.HardwareCopyPhase
 import com.fairuniversal.offlineotp.ui.vault.VaultEntryKind
-import com.fairuniversal.offlineotp.ui.vault.EmailSettingsDialog
-import com.fairuniversal.offlineotp.ui.vault.EmailPasswordDialog
-import com.fairuniversal.offlineotp.ui.vault.PasswordEntryDialog
 import com.fairuniversal.offlineotp.ui.vault.EntryCreationMode
 import com.fairuniversal.offlineotp.ui.vault.ManualEntryDialog
 import com.fairuniversal.offlineotp.ui.vault.ManualEntryInput
@@ -141,7 +158,6 @@ import com.fairuniversal.offlineotp.desktop.storage.DesktopStorage
 import com.fairuniversal.offlineotp.ui.theme.ForestTheme
 import com.fairuniversal.offlineotp.ui.unlock.SetupWizardState
 import com.fairuniversal.offlineotp.ui.unlock.SharedSetupWizardScreen
-import com.fairuniversal.offlineotp.ui.unlock.UnlockScreen
 import com.fairuniversal.offlineotp.ui.vault.VaultDialogs
 import com.fairuniversal.offlineotp.ui.vault.VaultDialogKind
 import com.fairuniversal.offlineotp.ui.vault.VaultEntryDialog
@@ -152,7 +168,9 @@ import com.fairuniversal.offlineotp.ui.vault.VaultFilterCombination
 import com.fairuniversal.offlineotp.ui.vault.VaultProjection
 import com.fairuniversal.offlineotp.ui.vault.VaultScreen
 import com.fairuniversal.offlineotp.ui.vault.VaultSecondaryPage
-import com.fairuniversal.offlineotp.ui.vault.VaultSecondaryScreen
+import com.fairuniversal.offlineotp.ui.vault.vaultSecondaryPresentation
+import com.fairuniversal.offlineotp.ui.vault.VaultPageNavigation
+import com.fairuniversal.offlineotp.ui.vault.VaultWorkspaceContent
 import com.fairuniversal.offlineotp.ui.vault.rememberNowMillis
 
 import java.util.concurrent.Executors
@@ -389,27 +407,32 @@ private fun DesktopUnlockContent(controller: VaultController, location: DesktopS
         setup.renderRestore(restoring = busy || restoreBusy || hardwareDialog,
             notice = if (busy || restoreBusy || hardwareDialog) "" else (failure ?: restoreError ?: ""))
     }
-    if (!controller.isInitialized()) SharedSetupWizardScreen(
-        state = setup,
-        onCreate = { password, _ ->
-            if (!busy && !hardwareDialog && storageAvailable()) {
-                failure = null
-                operation.submit(password)
-            }
+    StartupPresentationContent(StartupPresentation(
+        creating = !controller.isInitialized(),
+        setup = {
+            StartupSurface.Setup(
+                state = setup,
+                onCreate = { password, _ ->
+                    if (!busy && !hardwareDialog && storageAvailable()) {
+                        failure = null
+                        operation.submit(password)
+                    }
+                },
+                onRestore = {
+                    if (!busy && !restoreBusy && storageAvailable()) {
+                        restoreError = null; restoreFile = null; restoreOpen = true
+                    }
+                },
+                onFinish = {})
         },
-        onRestore = {
-            if (!busy && !restoreBusy && storageAvailable()) {
-                restoreError = null; restoreFile = null; restoreOpen = true
-            }
-        },
-        onFinish = {})
-    else UnlockScreen(
-        strings = DesktopStrings.vault,
-        error = if (hardwareDialog) null else failure,
-        busy = busy || hardwareDialog,
-        onHardwareUnlock = if (hardwareEnrolled) ({ if (!busy && storageAvailable()) { failure = null; hardwareDialog = true } }) else null,
-        onSubmit = { password -> if (!busy && !hardwareDialog && storageAvailable()) { failure = null; operation.submit(password) }; Unit }
-    )
+        unlock = {
+            unlockPresentation(strings = DesktopStrings.vault,
+                error = if (hardwareDialog) null else failure,
+                busy = busy || hardwareDialog,
+                onHardwareUnlock = if (hardwareEnrolled) ({ if (!busy && storageAvailable()) { failure = null; hardwareDialog = true } }) else null,
+                onSubmit = { password -> if (!busy && !hardwareDialog && storageAvailable()) { failure = null; operation.submit(password) }; Unit })
+        }
+    ))
     if (restoreOpen) TransferSurfaceContent(TransferSurface.NewVault(
         backupName = restoreFile?.name,
         busy = restoreBusy,
@@ -594,7 +617,6 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
     val mover = remember(vault) { DesktopEntryMove(vault, EntryEditor(controller, vault)::move) }
     var showStorageLocation by remember(vault) { mutableStateOf(false) }
     var cameraInput by remember(vault) { mutableStateOf(false) }
-    var showCameraCapture by remember(vault) { mutableStateOf(false) }
     var showSearchFields by remember(vault) { mutableStateOf(false) }
     var showPreferencesExport by remember(vault) { mutableStateOf(false) }
     var showUsedTokensNotice by remember(vault) { mutableStateOf(false) }
@@ -609,7 +631,8 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
             copyNotice = null
         }
     }
-    var secondaryPage by remember(vault) { mutableStateOf<VaultSecondaryPage?>(null) }
+    val pageNavigation = remember(vault) { VaultPageNavigation() }
+    DisposableEffect(pageNavigation) { onDispose { pageNavigation.close() } }
     var appearanceOpen by remember(vault) { mutableStateOf(false) }
     val creation = remember(vault) { DesktopEntryCreation(vault) }
     val emailDetails = remember(vault) { DesktopEmailDetails(vault) }
@@ -750,7 +773,6 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
     // unlock is required afterwards; none of these terminal owners is reused for editing.
     fun quiesceForTransaction() {
         automaticBackup.disable()
-        showCameraCapture = false
         showSearchFields = false
         showPreferencesExport = false; showUsedTokensNotice = false
         usedTokensHideForever = false
@@ -1164,19 +1186,19 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
             revision++
         }
     }, automaticBackup = { if (lifetime.checkActive() && !vault.isLocked) showAutomaticBackup = true }, openSettings = {
-        if (lifetime.checkActive() && !vault.isLocked) secondaryPage = VaultSecondaryPage.SETTINGS
+        if (lifetime.checkActive() && !vault.isLocked) pageNavigation.open(VaultSecondaryPage.SETTINGS)
     }, openBackups = {
-        if (lifetime.checkActive() && !vault.isLocked) secondaryPage = VaultSecondaryPage.BACKUPS
+        if (lifetime.checkActive() && !vault.isLocked) pageNavigation.open(VaultSecondaryPage.BACKUPS)
     }, openAbout = {
         if (lifetime.checkActive() && !vault.isLocked) {
             onOpenAbout()
         }
     })
-    val page = secondaryPage
-    if (page != null) {
-        VaultSecondaryScreen(body = page.body, actions = vaultActions, strings = effectiveStrings,
-            onBack = { secondaryPage = null })
-    } else {
+    VaultWorkspaceContent(
+        navigation = pageNavigation,
+        page = { page, onBack -> vaultSecondaryPresentation(
+            body = page.body, actions = vaultActions, strings = effectiveStrings, onBack = onBack) }
+    ) {
         VaultScreen(
             state = state,
             strings = effectiveStrings,
@@ -1187,7 +1209,8 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
             onDismissToast = { if (automaticBackup.failed) automaticBackup.dismissNotice() else copyNotice = null }
         )
     }
-    if (showAutomaticBackup) com.fairuniversal.offlineotp.ui.vault.AutomaticBackupDialog(
+    if (showAutomaticBackup) com.fairuniversal.offlineotp.ui.vault.AutomaticBackupSurfaceContent(
+        com.fairuniversal.offlineotp.ui.vault.AutomaticBackupSurface(
         inputKey = automaticBackup, initialFolder = automaticBackupFolder,
         vaultCopyEnabled = automaticBackup.vaultCopy, initialVaultCopy = automaticVaultCopyMode,
         onEnableSnapshots = { folder, minutes, keep ->
@@ -1220,7 +1243,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
             }
             catch (_: Exception) { automaticBackup.reportRestoreFailure() }
         }, onRunNow = { if (lifetime.checkActive()) automaticBackup.runNow() },
-        onDismiss = { showAutomaticBackup = false }, remembered = rememberedAutomaticBackup)
+        onDismiss = { showAutomaticBackup = false }, remembered = rememberedAutomaticBackup))
     hardwareRemoval.pending?.let { request ->
         HardwareSurfaceContent(HardwareSurface.Removal(
             phase = request.status.toRemovalPhase(),
@@ -1346,36 +1369,39 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
             onDismiss = { if (lifetime.checkActive()) thunderbirdImporter.dismissNotice(noticeIdentity) }))
     }
     thunderbirdExporter.pending?.let { request ->
-        if (request.status == PlaintextExportStatus.SELECT) {
-            ConfirmationSurfaceContent(ConfirmationSurface.MultiChoice(
-                inputKey = request,
-                title = VaultSentences.operations.exportThunderbirdCsv,
-                message = "Select the email or password credentials to export as a Thunderbird-compatible CSV.",
-                items = request.candidates.map { it.label },
-                confirmLabel = "Choose file…",
-                dismissLabel = "Cancel",
-                initialSelected = request.candidates.indices.toSet(),
-                onConfirm = { selected ->
-                    if (lifetime.checkActive() && thunderbirdExporter.pending === request) {
-                        try {
-                            val target = DesktopSavePicker.thunderbirdExport(window)
-                            if (target != null && lifetime.checkActive() && !vault.isLocked) {
-                                thunderbirdExporter.choose(request, selected, target, lifetime::checkActive)
+        PlaintextExportPresentationContent(PlaintextExportPresentation(
+            notice = request.status.takeUnless { it == PlaintextExportStatus.SELECT }?.let { phase ->
+                PlaintextExportNotice(
+                    kind = PlaintextExportKind.THUNDERBIRD, phase = phase.toNoticePhase(),
+                    count = request.count,
+                    onExport = { thunderbirdExporter.confirm(request, lifetime::checkActive) },
+                    onDismiss = { thunderbirdExporter.dismiss(request) })
+            },
+            selection = {
+                PlaintextExportPresentation.Selection.Credentials(CredentialExportSelection(
+                    inputKey = request,
+                    title = VaultSentences.operations.exportThunderbirdCsv,
+                    message = "Select the email or password credentials to export as a Thunderbird-compatible CSV.",
+                    items = request.candidates.map { it.label },
+                    confirmLabel = "Choose file…",
+                    dismissLabel = "Cancel",
+                    initialSelected = request.candidates.indices.toSet(),
+                    onConfirm = { selected ->
+                        if (lifetime.checkActive() && thunderbirdExporter.pending === request) {
+                            try {
+                                val target = DesktopSavePicker.thunderbirdExport(window)
+                                if (target != null && lifetime.checkActive() && !vault.isLocked) {
+                                    thunderbirdExporter.choose(request, selected, target, lifetime::checkActive)
+                                }
+                            } catch (_: Exception) {
+                                copyNotice = "The Thunderbird export destination could not be selected."
                             }
-                        } catch (_: Exception) {
-                            copyNotice = "The Thunderbird export destination could not be selected."
                         }
-                    }
-                },
-                onDismiss = { thunderbirdExporter.dismiss(request) }
-            ))
-        } else {
-            PlaintextExportNoticeContent(PlaintextExportNotice(
-                kind = PlaintextExportKind.THUNDERBIRD, phase = request.status.toNoticePhase(),
-                count = request.count,
-                onExport = { thunderbirdExporter.confirm(request, lifetime::checkActive) },
-                onDismiss = { thunderbirdExporter.dismiss(request) }))
-        }
+                    },
+                    onDismiss = { thunderbirdExporter.dismiss(request) }
+                ))
+            }
+        ))
     }
     val passwordRequest = passwordImporter.pending
     if (passwordRequest != null) PasswordImportDialog(inputKey = passwordRequest, busy = passwordRequest.busy,
@@ -1389,19 +1415,8 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
         ImportResultNoticeContent(ImportResultNotice(ImportResultKind.PASSWORDS, count,
             onDismiss = { if (lifetime.checkActive()) passwordImporter.dismissNotice(noticeIdentity) }))
     }
-    if (showCameraCapture && uriImporter.pending != null) com.fairuniversal.offlineotp.ui.vault.CameraCaptureDialog(
-        inputKey = uriImporter.pending!!,
-        defaultDevice = com.fairuniversal.offlineotp.desktop.qr.DesktopQrCamera.defaultDevice(),
-        onCapture = { device ->
-            showCameraCapture = false
-            cameraInput = true
-            val request = uriImporter.pending
-            if (request != null && lifetime.checkActive()) imageReader.submitCapture(
-                active = { lifetime.checkActive() && !vault.isLocked && uriImporter.pending === request },
-                capture = { permitted -> com.fairuniversal.offlineotp.desktop.qr.DesktopQrCamera.capture(device, permitted) })
-        }, onDismiss = { showCameraCapture = false })
     val importRequest = uriImporter.pending
-    if (importRequest != null && !showCameraCapture) ImportSurfaceContent(ImportSurface.Uri(inputKey = importRequest, message = importRequest.message,
+    if (importRequest != null) UriImportFlowContent(ImportSurface.Uri(inputKey = importRequest, message = importRequest.message,
         collecting = importRequest.collecting,
         onSubmit = { uri, allow ->
             if (uriImporter.submit(importRequest, uri, allow, lifetime::checkActive)) revision++
@@ -1419,7 +1434,6 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
                 } catch (_: Exception) { copyNotice = "The QR image could not be selected." }
             }
         },
-        onScanCamera = { if (lifetime.checkActive() && uriImporter.pending === importRequest) showCameraCapture = true },
         onDiscardImage = { imageReader.clear() },
         onImportImage = { allow ->
             if (lifetime.checkActive() && uriImporter.pending === importRequest) {
@@ -1428,7 +1442,16 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
                 }
                 revision++
             }
-        }))
+        }), camera = CameraCaptureRequest(
+            defaultDevice = com.fairuniversal.offlineotp.desktop.qr.DesktopQrCamera.defaultDevice(),
+            active = { lifetime.checkActive() && !vault.isLocked && uriImporter.pending === importRequest },
+            onCapture = { device ->
+                cameraInput = true
+                imageReader.submitCapture(
+                    active = { lifetime.checkActive() && !vault.isLocked && uriImporter.pending === importRequest },
+                    capture = { permitted -> com.fairuniversal.offlineotp.desktop.qr.DesktopQrCamera.capture(device, permitted) })
+            }
+        ))
     val restoreRequest = restorer.pending
     if (restoreRequest != null) TransferSurfaceContent(TransferSurface.Restore(inputKey = restoreRequest,
         busy = restoreRequest.busy, count = restoreRequest.count, failed = restoreRequest.failed,
@@ -1513,75 +1536,90 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
             onDismiss = { if (lifetime.checkActive()) preferencesImporter.dismissNotice(noticeIdentity) }))
     }
     archiveExporter.pending?.let { request ->
-        if (request.status == PlaintextExportStatus.SELECT) TransferSurfaceContent(TransferSurface.Archive(
-            labels = request.labels,
-            onSelect = { index ->
-                if (lifetime.checkActive() && archiveExporter.pending === request) {
-                    try {
-                        val target = DesktopSavePicker.archiveExport(window)
-                        if (target != null) archiveExporter.choose(request, index, target, lifetime::checkActive)
-                    } catch (_: Exception) { copyNotice = "The password export destination could not be selected." }
-                }
-            }, onDismiss = { archiveExporter.dismiss(request) }))
-        else PlaintextExportNoticeContent(PlaintextExportNotice(
-            kind = PlaintextExportKind.ARCHIVE, phase = request.status.toNoticePhase(),
-            selectedPosition = request.selected + 1,
-            onExport = { archiveExporter.confirm(request, lifetime::checkActive) },
-            onDismiss = { archiveExporter.dismiss(request) }))
+        PlaintextExportPresentationContent(PlaintextExportPresentation(
+            notice = request.status.takeUnless { it == PlaintextExportStatus.SELECT }?.let { phase ->
+                PlaintextExportNotice(
+                    kind = PlaintextExportKind.ARCHIVE, phase = phase.toNoticePhase(),
+                    selectedPosition = request.selected + 1,
+                    onExport = { archiveExporter.confirm(request, lifetime::checkActive) },
+                    onDismiss = { archiveExporter.dismiss(request) })
+            },
+            selection = {
+                PlaintextExportPresentation.Selection.Archive(TransferSurface.Archive(
+                    labels = request.labels,
+                    onSelect = { index ->
+                        if (lifetime.checkActive() && archiveExporter.pending === request) {
+                            try {
+                                val target = DesktopSavePicker.archiveExport(window)
+                                if (target != null) archiveExporter.choose(request, index, target, lifetime::checkActive)
+                            } catch (_: Exception) { copyNotice = "The password export destination could not be selected." }
+                        }
+                    }, onDismiss = { archiveExporter.dismiss(request) }))
+            }
+        ))
     }
     passwordExporter.pending?.let { request ->
-        if (request.status == PlaintextExportStatus.SELECT) TransferSurfaceContent(TransferSurface.Password(
-            groups = passwordExportStrings.run {
-                request.groups.mapIndexed { index, group -> groupLabel(index + 1, PasswordCsvExport.browserName(group.dialect), group.count) }
+        PlaintextExportPresentationContent(PlaintextExportPresentation(
+            notice = request.status.takeUnless { it == PlaintextExportStatus.SELECT }?.let { phase ->
+                PlaintextExportNotice(
+                    kind = PlaintextExportKind.PASSWORDS, phase = phase.toNoticePhase(),
+                    count = request.groups.getOrNull(request.selected)?.count ?: 0,
+                    selectedPosition = request.selected + 1,
+                    onExport = { passwordExporter.confirm(request, lifetime::checkActive) },
+                    onDismiss = { passwordExporter.dismiss(request) })
             },
-            foreign = request.foreignPasswords, archives = request.archives,
-            strings = passwordExportStrings,
-            onSelect = { index ->
-                if (lifetime.checkActive() && passwordExporter.pending === request) {
-                    try {
-                        val target = DesktopSavePicker.passwordExport(window)
-                        if (target != null) passwordExporter.choose(request, index, target, lifetime::checkActive)
-                    } catch (_: Exception) { copyNotice = "The password export destination could not be selected." }
-                }
-            }, onDismiss = { passwordExporter.dismiss(request) }))
-        else PlaintextExportNoticeContent(PlaintextExportNotice(
-            kind = PlaintextExportKind.PASSWORDS, phase = request.status.toNoticePhase(),
-            count = request.groups.getOrNull(request.selected)?.count ?: 0,
-            selectedPosition = request.selected + 1,
-            onExport = { passwordExporter.confirm(request, lifetime::checkActive) },
-            onDismiss = { passwordExporter.dismiss(request) }))
+            selection = {
+                PlaintextExportPresentation.Selection.Password(TransferSurface.Password(
+                    groups = passwordExportStrings.run {
+                        request.groups.mapIndexed { index, group -> groupLabel(index + 1, PasswordCsvExport.browserName(group.dialect), group.count) }
+                    },
+                    foreign = request.foreignPasswords, archives = request.archives,
+                    strings = passwordExportStrings,
+                    onSelect = { index ->
+                        if (lifetime.checkActive() && passwordExporter.pending === request) {
+                            try {
+                                val target = DesktopSavePicker.passwordExport(window)
+                                if (target != null) passwordExporter.choose(request, index, target, lifetime::checkActive)
+                            } catch (_: Exception) { copyNotice = "The password export destination could not be selected." }
+                        }
+                    }, onDismiss = { passwordExporter.dismiss(request) }))
+            }
+        ))
     }
     emailExporter.pending?.let { request ->
-        if (request.status == PlaintextExportStatus.SELECT) {
-            ConfirmationSurfaceContent(ConfirmationSurface.MultiChoice(
-                inputKey = request,
-                title = "Export FairEmail accounts",
-                message = "Select the email accounts to export, including hidden or filtered-out accounts.",
-                items = request.candidates.map { it.label },
-                confirmLabel = "Choose file…",
-                dismissLabel = "Cancel",
-                initialSelected = request.candidates.indices.toSet(),
-                onConfirm = { selected ->
-                    if (lifetime.checkActive() && emailExporter.pending === request) {
-                        try {
-                            val target = DesktopSavePicker.emailExport(window)
-                            if (target != null && lifetime.checkActive() && !vault.isLocked) {
-                                emailExporter.choose(request, selected, target, lifetime::checkActive)
+        PlaintextExportPresentationContent(PlaintextExportPresentation(
+            notice = request.status.takeUnless { it == PlaintextExportStatus.SELECT }?.let { phase ->
+                PlaintextExportNotice(
+                    kind = PlaintextExportKind.EMAIL, phase = phase.toNoticePhase(),
+                    count = request.count, allAccounts = request.selectedIds == null,
+                    onExport = { emailExporter.confirm(request, lifetime::checkActive) },
+                    onDismiss = { emailExporter.dismiss(request) })
+            },
+            selection = {
+                PlaintextExportPresentation.Selection.Credentials(CredentialExportSelection(
+                    inputKey = request,
+                    title = "Export FairEmail accounts",
+                    message = "Select the email accounts to export, including hidden or filtered-out accounts.",
+                    items = request.candidates.map { it.label },
+                    confirmLabel = "Choose file…",
+                    dismissLabel = "Cancel",
+                    initialSelected = request.candidates.indices.toSet(),
+                    onConfirm = { selected ->
+                        if (lifetime.checkActive() && emailExporter.pending === request) {
+                            try {
+                                val target = DesktopSavePicker.emailExport(window)
+                                if (target != null && lifetime.checkActive() && !vault.isLocked) {
+                                    emailExporter.choose(request, selected, target, lifetime::checkActive)
+                                }
+                            } catch (_: Exception) {
+                                copyNotice = "The email export destination could not be selected."
                             }
-                        } catch (_: Exception) {
-                            copyNotice = "The email export destination could not be selected."
                         }
-                    }
-                },
-                onDismiss = { emailExporter.dismiss(request) }
-            ))
-        } else {
-            PlaintextExportNoticeContent(PlaintextExportNotice(
-                kind = PlaintextExportKind.EMAIL, phase = request.status.toNoticePhase(),
-                count = request.count, allAccounts = request.selectedIds == null,
-                onExport = { emailExporter.confirm(request, lifetime::checkActive) },
-                onDismiss = { emailExporter.dismiss(request) }))
-        }
+                    },
+                    onDismiss = { emailExporter.dismiss(request) }
+                ))
+            }
+        ))
     }
     if (showPreferencesExport && lifetime.checkActive() && !vault.isLocked) {
         TransferSurfaceContent(TransferSurface.Preferences(
@@ -1676,92 +1714,11 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
         onDismiss = { appearanceOpen = false; revision++ },
         strings = DesktopStrings.appearance))
     val layoutRequest = layoutSettings.pending
-    if (layoutRequest != null) CardLayoutDialog(inputKey = layoutRequest, current = layoutRequest.current,
-        failed = layoutRequest.failed,
-        onSave = { layout ->
-            layoutSettings.submit(layoutRequest, layout, lifetime::checkActive, presenter::setCardLayout)
-            revision++
-        },
+    if (layoutRequest != null) SettingsSurfaceContent(SettingsSurface.CardDisplay(
+        inputKey = layoutRequest, current = layoutRequest.displaySelection, failed = layoutRequest.failed,
+        minimizeOnCopySupported = true,
         onDismiss = { layoutSettings.dismiss(layoutRequest); revision++ },
-        hideIssuer = layoutRequest.hideIssuer,
-        onSaveAppearance = { layout, hideIssuer ->
-            layoutSettings.submit(layoutRequest, layout, hideIssuer, lifetime::checkActive, presenter::setAppearance)
-            revision++
-        },
-        showPreviousToken = layoutRequest.showPreviousToken,
-        tokenGroupSize = layoutRequest.tokenGroupSize,
-        onSaveDisplay = { layout, hideIssuer, showPreviousToken, tokenGroupSize ->
-            layoutSettings.submit(
-                layoutRequest,
-                layout,
-                hideIssuer,
-                showPreviousToken,
-                tokenGroupSize,
-                lifetime::checkActive,
-                presenter::setDisplaySettings
-            )
-            revision++
-        },
-        showIndividualCountdowns = layoutRequest.showIndividualTimeouts,
-        onSaveCardDisplay = { layout, hideIssuer, showPreviousToken, tokenGroupSize, showIndividual ->
-            layoutSettings.submit(
-                layoutRequest,
-                layout,
-                hideIssuer,
-                showPreviousToken,
-                tokenGroupSize,
-                showIndividual,
-                lifetime::checkActive,
-                presenter::setDisplaySettings
-            )
-            revision++
-        },
-        labelDisplay = layoutRequest.labelDisplay,
-        showThumbnails = layoutRequest.showThumbnails,
-        onSaveFullDisplay = { layout, hideIssuer, showPreviousToken, tokenGroupSize, showIndividual, labelDisplay, showThumbnails ->
-            layoutSettings.submit(
-                layoutRequest,
-                layout,
-                hideIssuer,
-                showPreviousToken,
-                tokenGroupSize,
-                showIndividual,
-                labelDisplay,
-                showThumbnails,
-                lifetime::checkActive,
-                presenter::setDisplaySettings
-            )
-            revision++
-        },
-        labelSizeSp = layoutRequest.labelSizeSp,
-        highlightExpiringTokens = layoutRequest.highlightToken,
-        tapSingle = layoutRequest.tapSingle,
-        tapDouble = layoutRequest.tapDouble,
-        onSaveCompleteDisplay = { layout, hideIssuer, showPreviousToken, tokenGroupSize, showIndividual, labelDisplay, showThumbnails, labelSizeSp, highlightToken, tapSingle, tapDouble ->
-            layoutSettings.submit(
-                layoutRequest,
-                layout,
-                hideIssuer,
-                showPreviousToken,
-                tokenGroupSize,
-                showIndividual,
-                labelDisplay,
-                showThumbnails,
-                labelSizeSp,
-                highlightToken,
-                tapSingle,
-                tapDouble,
-                lifetime::checkActive,
-                presenter::setDisplaySettings
-            )
-            revision++
-        },
-        hideGlobalTimeout = layoutRequest.hideGlobalTimeout,
-        tapToRevealTimeoutSeconds = layoutRequest.tapToRevealTimeoutSeconds,
-        thumbnailSizeDp = layoutRequest.thumbnailSizeDp,
-        focusSearchOnStart = layoutRequest.focusSearchOnStart,
-        minimizeOnCopy = layoutRequest.minimizeOnCopy,
-        onSaveSelection = { selection ->
+        onSave = { selection ->
             layoutSettings.submit(
                 layoutRequest,
                 selection,
@@ -1769,7 +1726,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
                 presenter::setDisplaySelection
             )
             revision++
-        })
+        }))
     if (showUsedTokensNotice) {
         ConfirmationSurfaceContent(ConfirmationSurface.Hideable(
             inputKey = "usedTokensNotice",
@@ -1817,16 +1774,9 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
         onDismiss = { copier.dismiss(copyRequest); revision++ }))
     val addRequest = creation.pending
     if (addRequest != null) {
-        val addMode = when (addRequest.initialCategory) {
-            com.fairuniversal.offlineotp.View.EntryListPresentation.Category.PASSWORDS -> EntryCreationMode.PASSWORD
-            com.fairuniversal.offlineotp.View.EntryListPresentation.Category.EMAILS -> EntryCreationMode.EMAIL
-            else -> EntryCreationMode.MANUAL
-        }
-        val addInitialType = when (addRequest.initialCategory) {
-            com.fairuniversal.offlineotp.View.EntryListPresentation.Category.NOTES -> com.fairuniversal.offlineotp.Database.Entry.OTPType.NOTE
-            com.fairuniversal.offlineotp.View.EntryListPresentation.Category.SSH_KEYS -> com.fairuniversal.offlineotp.Database.Entry.OTPType.SSH_KEY
-            else -> com.fairuniversal.offlineotp.Database.Entry.OTPType.TOTP
-        }
+        val defaults = EntryEditorRouting.creation(addRequest.initialCategory?.name.orEmpty())
+        val addMode = defaults.mode
+        val addInitialType = com.fairuniversal.offlineotp.Database.Entry.OTPType.valueOf(defaults.kind)
         ManualEntryDialog(
             inputKey = addRequest, artwork = artwork,
             initial = ManualEntryInput(type = addInitialType),
@@ -1857,235 +1807,195 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
         )
     }
     val editRequest = editing.pending
-    if (editRequest != null && editRequest.isEmail && editRequest.emailSettings) {
-        val initial = remember(editRequest) { editing.initialEmailSettings(editRequest) }
-        if (initial != null) EmailSettingsDialog(
-            inputKey = editRequest, initial = initial,
-            failed = editRequest.failure != null,
-            errorText = if (editRequest.failure != null) "Could not save email entry. Check the fields and storage; original retained." else null,
-            onDismiss = { editing.dismiss(editRequest); revision++ },
-            onSubmit = { input ->
-                if (editing.submitEmailSettings(editRequest, input, presenter.isRevealed(editRequest.entryId), lifetime::checkActive)) {
-                    revision++
-                }
-                revision++
-            })
-    }
-    if (editRequest != null && editRequest.isEmail && editRequest.emailPasswords) {
-        val initial = remember(editRequest) { editing.initialEmailPasswords(editRequest) }
-        if (initial != null) EmailPasswordDialog(
-            inputKey = editRequest, initial = initial,
-            failed = editRequest.failure != null,
-            errorText = if (editRequest.failure != null) "Could not save email entry. Check the fields and storage; original retained." else null,
-            onDismiss = { editing.dismiss(editRequest); revision++ },
-            onSubmit = { input ->
-                if (editing.submitEmailPasswords(editRequest, input, presenter.isRevealed(editRequest.entryId), lifetime::checkActive)) {
-                    revision++
-                }
-                revision++
-            })
-    }
-    if (editRequest != null && editRequest.isEmail && !editRequest.emailSettings && !editRequest.emailPasswords) {
-        val initial = remember(editRequest) { editing.initialEmailEdit(editRequest) }
-        if (initial != null) com.fairuniversal.offlineotp.ui.vault.EmailEditDialog(
-            inputKey = editRequest, initial = initial,
-            error = if (editRequest.failure != null) "Could not save email entry. Check the fields and storage; original retained." else null,
-            artwork = artwork,
-            onDismiss = { editing.dismiss(editRequest); revision++ },
-            onManageTags = {
-                val entryId = editRequest.entryId
-                editing.dismiss(editRequest)
-                if (lifetime.checkActive()) entryActions.openTags(entryId, lifetime::checkActive)
-                revision++
-            },
-            onViewDetails = {
-                val entryId = editRequest.entryId
-                editing.dismiss(editRequest)
-                if (lifetime.checkActive()) emailDetails.open(entryId, presenter.isRevealed(entryId))
-                revision++
-            },
-            onDelete = {
-                val entryId = editRequest.entryId
-                editing.dismiss(editRequest)
-                if (lifetime.checkActive()) dialogs.open(VaultDialogKind.DELETE, entryId)
-                revision++
-            },
-            onSubmit = { input ->
-                if (editing.submitEmailEdit(editRequest, input, presenter.isRevealed(editRequest.entryId), lifetime::checkActive)) {
-                    revision++
-                }
-                revision++
-            })
-    }
-    if (editRequest != null && editRequest.isPassword) {
-        val initial = remember(editRequest) { editing.initialPasswordInput(editRequest) }
-        if (initial != null) PasswordEntryDialog(inputKey = editRequest, initial = initial,
-            failed = editRequest.failure != null,
-            artwork = artwork,
-            onDismiss = { editing.dismiss(editRequest); revision++ },
-            onManageTags = {
-                val entryId = editRequest.entryId
-                editing.dismiss(editRequest)
-                if (lifetime.checkActive()) entryActions.openTags(entryId, lifetime::checkActive)
-                revision++
-            },
-            onViewDetails = if (!initial.archiveMode) ({
-                val entryId = editRequest.entryId
-                editing.dismiss(editRequest)
-                if (lifetime.checkActive()) {
-                    entryActions.openPasswordDetails(entryId, presenter.isRevealed(entryId), lifetime::checkActive)
-                }
-                revision++
-            }) else null,
-            onExportArchive = if (initial.archiveMode) ({
-                val entryId = editRequest.entryId
-                editing.dismiss(editRequest)
-                if (lifetime.checkActive() && archiveExporter.pending == null) {
-                    try {
-                        val target = DesktopSavePicker.archiveExport(window)
-                        if (target != null && lifetime.checkActive() && !vault.isLocked) {
-                            archiveExporter.openForEntry(entryId, target, lifetime::checkActive)
-                        }
-                    } catch (_: Exception) { copyNotice = "The password export destination could not be selected." }
-                }
-                revision++
-            }) else null,
-            onDelete = {
-                val entryId = editRequest.entryId
-                editing.dismiss(editRequest)
-                if (lifetime.checkActive()) dialogs.open(VaultDialogKind.DELETE, entryId)
-                revision++
-            },
-            onSubmit = { input ->
-                if (lifetime.checkActive() && editing.submitPassword(editRequest, input, presenter.isRevealed(editRequest.entryId), lifetime::checkActive)) {
-                    revision++
-                }
-                revision++
-            })
-    }
-    if (editRequest != null && !editRequest.isPassword && !editRequest.isEmail) {
-        val initial = remember(editRequest) { editing.initialInput(editRequest) }
-        val showQr = editing.canShowQr(editRequest)
-        if (initial != null) ManualEntryDialog(
-            inputKey = editRequest, initial = initial, editing = true, artwork = artwork,
-            error = VaultFailureStrings().entry(editRequest.failure?.toPresentationFailure(), editing = true),
-            onDismiss = { entryActions.pending?.let { entryActions.dismiss(it) }; editing.dismiss(editRequest); revision++ },
-            onShowQrCode = if (showQr) ({
-                if (lifetime.checkActive()) {
-                    entryActions.openQr(editRequest.entryId, presenter.isRevealed(editRequest.entryId), lifetime::checkActive)
-                    revision++
-                }
-            }) else null,
-            onManageTags = {
-                val entryId = editRequest.entryId
-                entryActions.pending?.let { entryActions.dismiss(it) }
-                editing.dismiss(editRequest)
-                if (lifetime.checkActive()) entryActions.openTags(entryId, lifetime::checkActive)
-                revision++
-            },
-            onViewDetails = if (initial.type != com.fairuniversal.offlineotp.Database.Entry.OTPType.NOTE) ({
-                if (lifetime.checkActive()) {
-                    entryActions.openEntryDetails(editRequest.entryId, presenter.isRevealed(editRequest.entryId), lifetime::checkActive)
-                    revision++
-                }
-            }) else null,
-            onDelete = {
-                val entryId = editRequest.entryId
-                entryActions.pending?.let { entryActions.dismiss(it) }
-                editing.dismiss(editRequest)
-                if (lifetime.checkActive()) dialogs.open(VaultDialogKind.DELETE, entryId)
-                revision++
-            },
-            onSubmit = { input ->
-                if (editing.submit(editRequest, input, presenter.isRevealed(editRequest.entryId), lifetime::checkActive)) {
-                    entryActions.pending?.let { entryActions.dismiss(it) }
-                    revision++
-                }
-                revision++
-            }
-        )
-    }
-    entryActions.pending?.let { actionRequest ->
-        when (actionRequest.surface) {
-            DesktopEntryActions.Surface.QR -> {
-                val matrix = actionRequest.qrMatrix
-                if (matrix != null && presenter.isRevealed(actionRequest.entryId)) {
-                    QrCodeDialog(
-                        title = actionRequest.title,
-                        matrixSize = matrix.size,
-                        matrixBits = matrix.bits,
-                        confirmLabel = "Close",
-                        onDismiss = { entryActions.dismiss(actionRequest) }
-                    )
-                } else {
-                    entryActions.dismiss(actionRequest)
-                }
-            }
-            DesktopEntryActions.Surface.TAGS -> TagsDialog(
-                inputKey = actionRequest,
-                initialStates = actionRequest.tagStates,
-                tagCounts = actionRequest.tagCounts,
-                maxTagChars = InputPolicy.MAX_TAG_CHARS,
-                title = actionRequest.title,
-                onTagCreated = {},
-                onSelectionConfirmed = { selectedStates ->
-                    if (entryActions.submitTags(actionRequest, selectedStates, lifetime::checkActive)) {
+    if (editRequest != null) EntryEditPresentationContent(EntryEditPresentation(
+        kind = EntryEditorRouting.edit(editRequest.isEmail, editRequest.isPassword,
+            editRequest.emailSettings, editRequest.emailPasswords),
+        connections = {
+            val initial = editing.initialEmailSettings(editRequest)
+            if (initial != null) emailSettingsPresentation(
+                inputKey = editRequest, initial = initial,
+                failed = editRequest.failure != null,
+                errorText = if (editRequest.failure != null) "Could not save email entry. Check the fields and storage; original retained." else null,
+                onDismiss = { editing.dismiss(editRequest); revision++ },
+                onSubmit = { input ->
+                    if (editing.submitEmailSettings(editRequest, input, presenter.isRevealed(editRequest.entryId), lifetime::checkActive)) {
                         revision++
-                    } else if (lifetime.checkActive()) {
-                        copyNotice = "Could not save tags."
                     }
                     revision++
-                },
-                onDismiss = { entryActions.dismiss(actionRequest) }
-            )
-            DesktopEntryActions.Surface.THUMBNAIL -> ThumbnailPickerDialog(
-                title = actionRequest.title,
-                selected = actionRequest.selectedThumbnail,
+                }) else null
+        },
+        credentials = {
+            val initial = editing.initialEmailPasswords(editRequest)
+            if (initial != null) emailPasswordPresentation(
+                inputKey = editRequest, initial = initial,
+                failed = editRequest.failure != null,
+                errorText = if (editRequest.failure != null) "Could not save email entry. Check the fields and storage; original retained." else null,
+                onDismiss = { editing.dismiss(editRequest); revision++ },
+                onSubmit = { input ->
+                    if (editing.submitEmailPasswords(editRequest, input, presenter.isRevealed(editRequest.entryId), lifetime::checkActive)) {
+                        revision++
+                    }
+                    revision++
+                }) else null
+        },
+        account = {
+            val initial = editing.initialEmailEdit(editRequest)
+            if (initial != null) emailEditPresentation(
+                inputKey = editRequest, initial = initial,
+                error = if (editRequest.failure != null) "Could not save email entry. Check the fields and storage; original retained." else null,
                 artwork = artwork,
-                unchangedLabel = "Reset to ${ThumbnailCatalog.DEFAULT_NAME}",
-                onSelect = { chosen ->
-                    if (entryActions.submitThumbnail(actionRequest, chosen, lifetime::checkActive)) {
+                onDismiss = { editing.dismiss(editRequest); revision++ },
+                onManageTags = {
+                    val entryId = editRequest.entryId
+                    editing.dismiss(editRequest)
+                    if (lifetime.checkActive()) entryActions.openTags(entryId, lifetime::checkActive)
+                    revision++
+                },
+                onViewDetails = {
+                    val entryId = editRequest.entryId
+                    editing.dismiss(editRequest)
+                    if (lifetime.checkActive()) emailDetails.open(entryId, presenter.isRevealed(entryId))
+                    revision++
+                },
+                onDelete = {
+                    val entryId = editRequest.entryId
+                    editing.dismiss(editRequest)
+                    if (lifetime.checkActive()) dialogs.open(VaultDialogKind.DELETE, entryId)
+                    revision++
+                },
+                onSubmit = { input ->
+                    if (editing.submitEmailEdit(editRequest, input, presenter.isRevealed(editRequest.entryId), lifetime::checkActive)) {
                         revision++
-                    } else if (lifetime.checkActive()) {
-                        copyNotice = "Could not save artwork."
+                    }
+                    revision++
+                }) else null
+        },
+        password = {
+            val initial = editing.initialPasswordInput(editRequest)
+            if (initial != null) passwordEntryPresentation(inputKey = editRequest, initial = initial,
+                failed = editRequest.failure != null,
+                artwork = artwork,
+                onDismiss = { editing.dismiss(editRequest); revision++ },
+                onManageTags = {
+                    val entryId = editRequest.entryId
+                    editing.dismiss(editRequest)
+                    if (lifetime.checkActive()) entryActions.openTags(entryId, lifetime::checkActive)
+                    revision++
+                },
+                onViewDetails = {
+                    val entryId = editRequest.entryId
+                    editing.dismiss(editRequest)
+                    if (lifetime.checkActive()) {
+                        entryActions.openPasswordDetails(entryId, presenter.isRevealed(entryId), lifetime::checkActive)
                     }
                     revision++
                 },
-                onDismiss = { entryActions.dismiss(actionRequest) }
-            )
-            DesktopEntryActions.Surface.COUNTER -> EntryCounterDialog(
-                inputKey = actionRequest,
-                initialCounter = actionRequest.initialCounter,
-                title = actionRequest.title,
-                inputLabel = "Counter",
-                confirmLabel = "Save",
-                dismissLabel = "Cancel",
-                isValid = DesktopEntryActions::isValidCounter,
-                onSubmit = { value ->
-                    if (entryActions.submitCounter(actionRequest, value, presenter.isRevealed(actionRequest.entryId), lifetime::checkActive)) {
-                        revision++
-                    } else if (lifetime.checkActive()) {
-                        copyNotice = "Could not update HOTP counter."
+                onExportArchive = {
+                    val entryId = editRequest.entryId
+                    editing.dismiss(editRequest)
+                    if (lifetime.checkActive() && archiveExporter.pending == null) {
+                        try {
+                            val target = DesktopSavePicker.archiveExport(window)
+                            if (target != null && lifetime.checkActive() && !vault.isLocked) {
+                                archiveExporter.openForEntry(entryId, target, lifetime::checkActive)
+                            }
+                        } catch (_: Exception) { copyNotice = "The password export destination could not be selected." }
                     }
                     revision++
                 },
-                onDismiss = { entryActions.dismiss(actionRequest) }
-            )
-            DesktopEntryActions.Surface.PASSWORD_DETAILS,
-            DesktopEntryActions.Surface.ENTRY_DETAILS -> {
-                val details = actionRequest.detailsText
-                if (details != null && presenter.isRevealed(actionRequest.entryId)) {
-                    EntryDetailsDialog(
-                        title = actionRequest.title,
-                        body = details,
-                        confirmLabel = "Close",
-                        onDismiss = { entryActions.dismiss(actionRequest) }
-                    )
-                } else {
-                    entryActions.dismiss(actionRequest)
+                onDelete = {
+                    val entryId = editRequest.entryId
+                    editing.dismiss(editRequest)
+                    if (lifetime.checkActive()) dialogs.open(VaultDialogKind.DELETE, entryId)
+                    revision++
+                },
+                onSubmit = { input ->
+                    if (lifetime.checkActive() && editing.submitPassword(editRequest, input, presenter.isRevealed(editRequest.entryId), lifetime::checkActive)) {
+                        revision++
+                    }
+                    revision++
+                }) else null
+        },
+        manual = {
+            val initial = editing.initialInput(editRequest)
+            val showQr = editing.canShowQr(editRequest)
+            if (initial != null) manualEditPresentation(
+                inputKey = editRequest, initial = initial, artwork = artwork,
+                error = VaultFailureStrings().entry(editRequest.failure?.toPresentationFailure(), editing = true),
+                onDismiss = { entryActions.pending?.let { entryActions.dismiss(it) }; editing.dismiss(editRequest); revision++ },
+                onShowQrCode = if (showQr) ({
+                    if (lifetime.checkActive()) {
+                        entryActions.openQr(editRequest.entryId, presenter.isRevealed(editRequest.entryId), lifetime::checkActive)
+                        revision++
+                    }
+                }) else null,
+                onManageTags = {
+                    val entryId = editRequest.entryId
+                    entryActions.pending?.let { entryActions.dismiss(it) }
+                    editing.dismiss(editRequest)
+                    if (lifetime.checkActive()) entryActions.openTags(entryId, lifetime::checkActive)
+                    revision++
+                },
+                onViewDetails = {
+                    if (lifetime.checkActive()) {
+                        entryActions.openEntryDetails(editRequest.entryId, presenter.isRevealed(editRequest.entryId), lifetime::checkActive)
+                        revision++
+                    }
+                },
+                onDelete = {
+                    val entryId = editRequest.entryId
+                    entryActions.pending?.let { entryActions.dismiss(it) }
+                    editing.dismiss(editRequest)
+                    if (lifetime.checkActive()) dialogs.open(VaultDialogKind.DELETE, entryId)
+                    revision++
+                },
+                onSubmit = { input ->
+                    if (editing.submit(editRequest, input, presenter.isRevealed(editRequest.entryId), lifetime::checkActive)) {
+                        entryActions.pending?.let { entryActions.dismiss(it) }
+                        revision++
+                    }
+                    revision++
                 }
-            }
+            ) else null
         }
+    ))
+    entryActions.pending?.let { actionRequest ->
+        // Current reveal authority filters data before it reaches the common presentation owner.
+        val revealed = presenter.isRevealed(actionRequest.entryId)
+        EntryActionPresentationContent(EntryActionPresentation(
+            kind = actionRequest.surface, inputKey = actionRequest, title = actionRequest.title,
+            matrixSize = if (revealed) actionRequest.qrMatrix?.size ?: 0 else 0,
+            matrixBits = if (revealed) actionRequest.qrMatrix?.bits.orEmpty() else "",
+            tagStates = actionRequest.tagStates, tagCounts = actionRequest.tagCounts,
+            selectedThumbnail = actionRequest.selectedThumbnail, initialCounter = actionRequest.initialCounter,
+            detailsText = actionRequest.detailsText.takeIf { revealed },
+            catalogNames = ThumbnailCatalog.NAMES, artwork = artwork,
+            unchangedLabel = "Reset to ${ThumbnailCatalog.DEFAULT_NAME}",
+            isCounterValid = DesktopEntryActions::isValidCounter,
+            onTags = { selectedStates ->
+                if (entryActions.submitTags(actionRequest, selectedStates, lifetime::checkActive)) {
+                    revision++
+                } else if (lifetime.checkActive()) {
+                    copyNotice = "Could not save tags."
+                }
+                revision++
+            },
+            onArtwork = { chosen ->
+                if (entryActions.submitThumbnail(actionRequest, chosen, lifetime::checkActive)) {
+                    revision++
+                } else if (lifetime.checkActive()) {
+                    copyNotice = "Could not save artwork."
+                }
+                revision++
+            },
+            onCounter = { value ->
+                if (entryActions.submitCounter(actionRequest, value, presenter.isRevealed(actionRequest.entryId), lifetime::checkActive)) {
+                    revision++
+                } else if (lifetime.checkActive()) {
+                    copyNotice = "Could not update HOTP counter."
+                }
+                revision++
+            }, onDismiss = { entryActions.dismiss(actionRequest) }))
     }
     val request = dialogs.pending
     if (request != null) {

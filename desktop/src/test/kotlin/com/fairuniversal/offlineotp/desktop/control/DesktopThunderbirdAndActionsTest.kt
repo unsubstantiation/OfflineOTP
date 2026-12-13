@@ -211,7 +211,7 @@ class DesktopThunderbirdAndActionsTest {
         assertFalse(actions.openPasswordDetails(updatedPw.getListId(), revealed = false) { true })
         assertFalse(actions.openPasswordDetails(updatedArch.getListId(), revealed = true) { true })
         assertTrue(actions.openPasswordDetails(updatedPw.getListId(), revealed = true) { true })
-        assertEquals(DesktopEntryActions.Surface.PASSWORD_DETAILS, actions.pending!!.surface)
+        assertEquals(com.fairuniversal.offlineotp.ui.portable.PortableEntryActionKind.PASSWORD_DETAILS, actions.pending!!.surface)
         assertTrue(actions.pending!!.detailsText!!.contains("https://github.com"))
         assertTrue(actions.pending!!.detailsText!!.contains("updated note"))
         actions.dismiss(actions.pending!!)

@@ -15,8 +15,9 @@ class ImportSurfaceOwnershipTest(unittest.TestCase):
         native = '\n'.join(p.read_text() for directory in ('ui/src', 'desktop-compose/src')
                            for p in (ROOT / directory).rglob('*.kt') if 'Test' not in p.parts)
         owner = (COMMON / 'ImportSurface.kt').read_text()
+        self.assertIn('ImportSurfaceContent(if (camera == null) surface else surface.withCameraAction', (COMMON / 'UriImportFlow.kt').read_text())
         for kind, leaf in FORMS:
-            request = 'ImportSurfaceContent(ImportSurface.' + kind + '('
+            request = ('UriImportFlowContent(' if kind == 'Uri' else 'ImportSurfaceContent(') + 'ImportSurface.' + kind + '('
             self.assertIn(request, portable)
             self.assertIn(request, native)
             self.assertEqual(1, owner.count(leaf + '('))

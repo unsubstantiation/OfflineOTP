@@ -1,7 +1,15 @@
 package com.fairuniversal.offlineotp.ui.vault
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import com.fairuniversal.offlineotp.ui.portable.*
+import com.fairuniversal.offlineotp.ui.unlock.HardwareEnrollmentAction
 
 /**
  * Native dialog actions. [action] returns null on success, or a safe user-facing message when the
@@ -10,6 +18,60 @@ import com.fairuniversal.offlineotp.ui.portable.*
 interface PortableSurfaceActions {
     fun change(key: String, value: String)
     fun action(key: String): String?
+}
+
+/** Page/dialog projection only. Native adapters retain slot lifetimes and validate every action. */
+class PortablePageRequest(val state: PortableSurfaceState, val onAction: (String) -> Unit) {
+    override fun toString(): String = "PortablePageRequest(redacted)"
+}
+
+/** Platform metadata is explicit; the shared owner never guesses a host from a title or key. */
+class PortableDialogRequest(
+    val state: PortableSurfaceState,
+    val platformName: String,
+    val libraries: List<PortableLibraryNotice>,
+    val strings: PortableSurfaceRendererStrings,
+    val dialogKey: String,
+    val artwork: VaultArtwork?,
+    val surfaceActions: PortableSurfaceActions,
+    val onAction: (String) -> String?,
+    val onDismiss: () -> Unit
+) {
+    override fun toString(): String = "PortableDialogRequest(redacted)"
+}
+
+/**
+ * Common page/dialog stacking and leaf assembly. A dialog overlays the originating page; an empty
+ * projection emits no frame. Requests carry guarded callbacks, not native session authority.
+ */
+@Composable
+fun PortableSurfaceLayersContent(page: PortablePageRequest?, dialog: PortableDialogRequest?) {
+    if (page == null && dialog == null) return
+    Box(Modifier.fillMaxSize()) {
+        if (page != null) {
+            val openPage = page.state
+            SharedVaultToolsScreen(
+                title = openPage.title,
+                description = sharedToolsDescription(openPage.key),
+                groups = openPage.asToolGroups(),
+                warning = openPage.message,
+                busy = openPage.busy,
+                onSelectTool = page.onAction,
+                onBack = { page.onAction("dismiss") }
+            )
+        }
+        if (dialog != null) RenderSharedSurface(
+            dialog = dialog.state,
+            platformName = dialog.platformName,
+            libraries = dialog.libraries,
+            strings = dialog.strings,
+            dialogKey = dialog.dialogKey,
+            artwork = dialog.artwork,
+            surfaceActions = dialog.surfaceActions,
+            onAction = dialog.onAction,
+            onDismiss = dialog.onDismiss
+        )
+    }
 }
 
 /**
@@ -52,6 +114,233 @@ fun RenderSharedSurface(
     fun confirm() { onAction("confirm") }
 
     when (dialog.key) {
+        "automaticBackup" -> {
+            val presentation = dialog.automaticBackup
+            if (presentation == null) {
+                // Missing typed metadata never falls back to actionable generic rows.
+                ConfirmationSurfaceContent(ConfirmationSurface.Message(
+                    title = dialog.title, message = dialog.message,
+                    confirmLabel = dialog.dismissLabel, dismissLabel = dialog.dismissLabel,
+                    onConfirm = onDismiss, onDismiss = onDismiss))
+            } else {
+                val state = presentation.state
+                val words = presentation.words
+                fun enable(copy: Boolean, password: String, confirmation: String, minutes: Int, keep: Int): Boolean {
+                    return try {
+                        surfaceActions.change("automaticVaultCopy", copy.toString())
+                        surfaceActions.change("automaticMinutes", minutes.toString())
+                        surfaceActions.change("automaticKeep", keep.toString())
+                        surfaceActions.change("automaticPassword", password)
+                        surfaceActions.change("automaticConfirmation", confirmation)
+                        onAction("automaticEnable") == null
+                    } finally {
+                        surfaceActions.change("automaticPassword", "")
+                        surfaceActions.change("automaticConfirmation", "")
+                    }
+                }
+                AutomaticBackupSurfaceContent(AutomaticBackupSurface(
+                    inputKey = dialogKey, initialFolder = state.folder,
+                    enabled = state.enabled, busy = state.workerBusy, submitting = dialog.busy,
+                    status = listOf(state.status, dialog.message).filter { it.isNotEmpty() }.distinct().joinToString("\n"),
+                    remembered = state.remembered,
+                    initialMinutes = rowValue("automaticMinutes").toIntOrNull() ?: state.minutes.coerceIn(1, 1440).toInt(),
+                    initialRetention = rowValue("automaticKeep").toIntOrNull() ?: state.keep.coerceIn(1, 100).toInt(),
+                    vaultCopyEnabled = state.vaultCopy,
+                    initialVaultCopy = row("automaticVaultCopy")?.checked ?: state.vaultCopy,
+                    onEnable = { _, password, confirmation, minutes, keep -> enable(false, password, confirmation, minutes, keep) },
+                    onEnableSnapshots = { _, minutes, keep -> enable(true, "", "", minutes, keep) },
+                    onChooseFolder = { onAction("automaticChooseFolder") },
+                    onDisable = { onAction("automaticDisable") },
+                    onRunNow = { onAction("automaticRun") }, onDismiss = onDismiss,
+                    strings = AutomaticBackupDialogStrings(
+                        title = dialog.title, policyNote = words.overview, destinationNote = words.detail,
+                        folderField = words.destination, chooseDestination = words.chooseFolder,
+                        useSeparateExport = words.backupPasswordEncryption, useFullVaultCopies = words.vaultCopyToggle,
+                        vaultCopyNote = words.copyInfo, passwordField = words.password, confirmPasswordField = words.confirmation,
+                        intervalField = words.minutes, retentionField = words.keep,
+                        invalidMessage = words.invalidMessage,
+                        encryptionLine = { kind -> words.encryption + ": " + kind },
+                        encryptionVaultCopy = words.vaultCopyEncryption, encryptionPassword = words.backupPasswordEncryption,
+                        destinationLine = { folder -> words.destination + ": " + folder },
+                        intervalLine = { minutes, keep -> words.policy + ": " + words.intervalValue(minutes.toLong(), keep.toLong()) },
+                        backUpNow = words.backUpNow,
+                        disableAndForget = if (state.enabled) words.disableAndForget else words.forget,
+                        enableAndRemember = words.enable, close = words.close)))
+            }
+        }
+
+        "hardwareRemove" -> HardwareSurfaceContent(HardwareSurface.Removal(
+            phase = HardwareRemovalPhase.values().firstOrNull { it.name == rowValue("hardwareRemoveInfo") }
+                ?: HardwareRemovalPhase.FAILED,
+            onRemove = { onAction("hardwareRemoveConfirm") }, onDismiss = onDismiss,
+            strings = HardwareOperationStrings(
+                removalTitle = dialog.title, removeQuestion = row("hardwareRemoveInfo")?.title.orEmpty(),
+                removeAction = row("hardwareRemoveConfirm")?.title.orEmpty(),
+                removed = dialog.message.ifEmpty { VaultSentences.hardware.removeDone },
+                removalFailed = dialog.message.ifEmpty { VaultSentences.hardware.removeRecordFailed },
+                close = dialog.confirmLabel, cancel = dialog.dismissLabel)
+        ))
+        "hardwareOath" -> {
+            val renameWarning = row("hardwareRenameWarning")
+            val deleteWarning = row("hardwareDeleteWarning")
+            val busy = row("hardwarePassword")?.enabled == false
+            var attempt by remember(dialogKey, renameWarning?.value, deleteWarning?.value) { mutableStateOf(0) }
+            var refusal by remember(dialogKey, renameWarning?.value, deleteWarning?.value) { mutableStateOf<String?>(null) }
+            // A host-side validation refusal starts a clean shared form, not a stuck consumed
+            // confirmation. No PIN/draft survives this retry identity change.
+            fun complete(message: String?) {
+                if (message != null) { refusal = message; attempt++ }
+            }
+            when {
+                renameWarning != null -> HardwareAccountConfirmationSurfaceContent(
+                    HardwareAccountConfirmationSurface.Rename(
+                        inputKey = listOf(dialogKey, "rename", renameWarning.value, attempt), label = "", busy = busy, capable = renameWarning.enabled,
+                        onConfirm = { pin, issuer, name ->
+                            try {
+                                surfaceActions.change("hardwarePassword", pin.concatToString())
+                                surfaceActions.change("hardwareRenameIssuer", issuer)
+                                surfaceActions.change("hardwareRenameName", name)
+                                surfaceActions.change("hardwareRenameConfirmation", "RENAME")
+                                complete(onAction("hardwareRenameConfirm"))
+                            } finally {
+                                pin.fill('\u0000')
+                                surfaceActions.change("hardwarePassword", "")
+                            }
+                        }, onDismiss = onDismiss, errorText = refusal ?: dialog.message.ifEmpty { null },
+                        strings = HardwareOathDialogStrings(
+                            renameNote = { renameWarning.title },
+                            newIssuerField = row("hardwareRenameIssuer")?.title.orEmpty(),
+                            newNameField = row("hardwareRenameName")?.title.orEmpty(),
+                            renamePasswordField = row("hardwarePassword")?.title.orEmpty(),
+                            renameConfirmField = row("hardwareRenameConfirmation")?.title.orEmpty(),
+                            renameAction = row("hardwareRenameConfirm")?.title.orEmpty(), cancel = dialog.dismissLabel)
+                    ))
+                deleteWarning != null -> HardwareAccountConfirmationSurfaceContent(
+                    HardwareAccountConfirmationSurface.Delete(
+                        inputKey = listOf(dialogKey, "delete", deleteWarning.value, attempt), label = "", busy = busy,
+                        onConfirm = { pin ->
+                            try {
+                                surfaceActions.change("hardwarePassword", pin.concatToString())
+                                surfaceActions.change("hardwareDeleteConfirmation", "DELETE")
+                                complete(onAction("hardwareDeleteConfirm"))
+                            } finally {
+                                pin.fill('\u0000')
+                                surfaceActions.change("hardwarePassword", "")
+                            }
+                        }, onDismiss = onDismiss, errorText = refusal ?: dialog.message.ifEmpty { null },
+                        strings = HardwareOathDialogStrings(
+                            deleteNote = { deleteWarning.title },
+                            deletePasswordField = row("hardwarePassword")?.title.orEmpty(),
+                            deleteConfirmField = row("hardwareDeleteConfirmation")?.title.orEmpty(),
+                            deleteAction = row("hardwareDeleteConfirm")?.title.orEmpty(), cancel = dialog.dismissLabel)
+                    ))
+                else -> {
+                    val accounts = rows.filter { it.key.startsWith("hardwareAccount:") }.mapNotNull { account ->
+                        val index = account.key.substringAfter(':').toIntOrNull() ?: return@mapNotNull null
+                        val calculate = row("hardwareCalculate:$index") ?: return@mapNotNull null
+                        val rename = row("hardwareRenameSelect:$index")
+                        val delete = row("hardwareDeleteSelect:$index")
+                        HardwareOathAccountAction(index, account.title, account.value != "false",
+                            calculate.title, calculate.detail, calculate.enabled,
+                            rename?.title.orEmpty(), rename?.enabled == true,
+                            delete?.title.orEmpty(), delete?.enabled == true, renameDetail = rename?.detail.orEmpty())
+                    }
+                    val controls = HardwareOathTransportControls(
+                        busy = busy,
+                        reads = rows.filter { it.key == "hardwareNFC" || it.key == "hardwareUSB" }.map {
+                            HardwareOathReadAction(it.key, it.title, it.enabled)
+                        }, accounts = accounts,
+                        counterConsentLabel = row("hardwareCounterConsent")?.title.orEmpty(),
+                        code = row("hardwareCode")?.value?.ifEmpty { null },
+                        copyLabel = row("hardwareCopy")?.title.orEmpty(), copyEnabled = row("hardwareCopy")?.enabled == true,
+                        onRead = { transport, pin, consent ->
+                            try {
+                                surfaceActions.change("hardwarePassword", pin.concatToString())
+                                surfaceActions.change("hardwareCounterConsent", consent.toString())
+                                complete(onAction(transport))
+                            } finally {
+                                pin.fill('\u0000'); surfaceActions.change("hardwarePassword", "")
+                                surfaceActions.change("hardwareCounterConsent", "false")
+                            }
+                        },
+                        onCalculate = { index, pin, consent ->
+                            try {
+                                surfaceActions.change("hardwarePassword", pin.concatToString())
+                                surfaceActions.change("hardwareCounterConsent", consent.toString())
+                                complete(onAction("hardwareCalculate:$index"))
+                            } finally {
+                                pin.fill('\u0000'); surfaceActions.change("hardwarePassword", "")
+                                surfaceActions.change("hardwareCounterConsent", "false")
+                            }
+                        },
+                        onSelectRename = { complete(onAction("hardwareRenameSelect:$it")) },
+                        onSelectDelete = { complete(onAction("hardwareDeleteSelect:$it")) },
+                        onCopy = { complete(onAction("hardwareCopy")) }, onDismiss = onDismiss,
+                        codeLabel = row("hardwareCode")?.title.orEmpty())
+                    HardwareSurfaceContent(HardwareSurface.Oath(
+                        inputKey = listOf(dialogKey, "reader", attempt), labels = accounts.map { it.label },
+                        codes = accounts.map { null }, counters = accounts.map { it.counterBased }, busy = busy,
+                        message = refusal ?: if (busy) null else dialog.message.ifEmpty { null },
+                        onSubmit = { pin, _ -> pin.fill('\u0000') }, onDismiss = controls::dismiss,
+                        transportControls = controls,
+                        strings = HardwareOathDialogStrings(title = dialog.title,
+                            introNote = listOf(row("hardwareInfo")?.title.orEmpty(), rowDetail("hardwareInfo"))
+                                .filter { it.isNotEmpty() }.joinToString("\n\n"),
+                            passwordField = row("hardwarePassword")?.title.orEmpty(),
+                            waiting = if (busy) dialog.message else "", close = dialog.dismissLabel)
+                    ))
+                }
+            }
+        }
+        "hardwareSeedCopy" -> {
+            val candidates = rows.filter { it.key.startsWith("hardwareSeedSelect:") }
+            val selected = row("hardwareSeedSelected")
+            HardwareSurfaceContent(HardwareSurface.SeedCopyTransports(
+                inputKey = dialogKey, labels = if (selected == null) candidates.map { it.title } else listOf(selected.detail),
+                selected = if (selected == null) -1 else 0, busy = dialog.busy,
+                message = dialog.message.ifEmpty { null }, selectionNotice = rowDetail("hardwareSeedInfo"),
+                requireTouchLabel = row("hardwareSeedTouch")?.title,
+                consentLabel = row("hardwareSeedConsent")?.title,
+                initialRequireTouch = row("hardwareSeedTouch")?.checked ?: DEFAULT_HARDWARE_COPY_REQUIRE_TOUCH,
+                actions = rows.filter { it.key == "hardwareSeedNFC" || it.key == "hardwareSeedUSB" }.map {
+                    // Consent is local to the shared form, not the old row toggle. Native effects
+                    // still verify and consume explicit one-operation consent before writing.
+                    HardwareCopyTransport(it.key, it.title, it.enabled)
+                },
+                onSelect = { index -> candidates.getOrNull(index)?.takeIf { it.enabled }?.let { onAction(it.key) } },
+                onSubmit = { transport, pin, touch, consent ->
+                    try {
+                        surfaceActions.change("hardwareSeedPassword", pin.concatToString())
+                        surfaceActions.change("hardwareSeedTouch", touch.toString())
+                        surfaceActions.change("hardwareSeedConsent", consent.toString())
+                        onAction(transport)
+                    } finally { pin.fill('\u0000') }
+                }, onDismiss = onDismiss,
+                strings = HardwareCopyStrings(title = dialog.title,
+                    chooseNote = row("hardwareSeedInfo")?.title.orEmpty(),
+                    empty = row("hardwareSeedEmpty")?.title.orEmpty(),
+                    passwordLabel = row("hardwareSeedPassword")?.title.orEmpty(),
+                    transportNotice = rowDetail("hardwareSeedInfo"), dismiss = dialog.dismissLabel)
+            ))
+        }
+        "hardwareEnroll" -> HardwareSurfaceContent(HardwareSurface.EnrollmentTransports(
+            inputKey = dialogKey, busy = dialog.busy, title = dialog.title,
+            primaryWarning = row("hardwareEnrollInfo")?.title.orEmpty(),
+            secondaryWarning = rowDetail("hardwareEnrollInfo"),
+            pinLabel = row("hardwareFidoPIN")?.title.orEmpty(),
+            busyLabel = dialog.message, cancelLabel = dialog.dismissLabel,
+            message = if (dialog.busy) null else dialog.message.ifEmpty { null },
+            actions = rows.filter { it.key == "hardwareEnrollNFC" || it.key == "hardwareEnrollUSB" }.map {
+                HardwareEnrollmentAction(it.key, it.title, it.enabled)
+            },
+            onSubmit = { transport, pin ->
+                try {
+                    surfaceActions.change("hardwareFidoPIN", pin.concatToString())
+                    onAction(transport)
+                } finally { pin.fill('\u0000') }
+            }, onDismiss = onDismiss
+        ))
+
         "appearance" -> SettingsSurfaceContent(SettingsSurface.Appearance(
             inputKey = dialogKey,
             current = rowValue("theme"),
@@ -164,7 +453,7 @@ fun RenderSharedSurface(
             onConfirm = ::confirm,
             onDismiss = onDismiss
         ))
-        "pinEdit" -> SharedEntryPinDialog(
+        "pinEdit" -> EntryActionSurfaceContent(EntryActionSurface.Pin(
             entryId = rowValue("entryId").toLongOrNull() ?: -1L,
             title = dialog.title,
             inputLabel = row("pin")?.title ?: "PIN",
@@ -180,8 +469,8 @@ fun RenderSharedSurface(
                 confirm()
             },
             onDismiss = onDismiss
-        )
-        "counterEdit" -> EntryCounterDialog(
+        ))
+        "counterEdit" -> EntryActionSurfaceContent(EntryActionSurface.Number(
             inputKey = dialogKey,
             initialCounter = rowValue("counter").ifEmpty { "0" },
             title = dialog.title,
@@ -196,7 +485,7 @@ fun RenderSharedSurface(
                 confirm()
             },
             onDismiss = onDismiss
-        )
+        ))
         "tagEdit" -> {
             val tagRows = rows.filter { it.key.startsWith("tag:") }
             val currentCsv = rowValue("tags")
@@ -211,9 +500,9 @@ fun RenderSharedSurface(
             for (tag in currentSet) {
                 if (tag !in states) states[tag] = true
             }
-            TagsDialog(
+            EntryActionSurfaceContent(EntryActionSurface.Tags(
                 inputKey = dialogKey,
-                initialStates = states,
+                initialStates = states, busy = dialog.busy,
                 title = dialog.title,
                 confirmLabel = dialog.confirmLabel,
                 dismissLabel = dialog.dismissLabel,
@@ -228,7 +517,7 @@ fun RenderSharedSurface(
                     confirm()
                 },
                 onDismiss = onDismiss
-            )
+            ))
         }
         "sort" -> {
             val sortRows = rows.filter { it.key.startsWith("sort:") }
@@ -249,76 +538,26 @@ fun RenderSharedSurface(
                 ?: PortableCardLayout.DEFAULT
             val currentLabelDisplay = PortableLabelDisplay.values().firstOrNull { it.name == rowValue("labelDisplay") }
                 ?: PortableLabelDisplay.TRUNCATE
-            SharedCardLayoutDialog(
+            SettingsSurfaceContent(SettingsSurface.CardDisplay(
                 inputKey = dialogKey,
-                current = current,
-                failed = dialog.message.isNotEmpty(),
-                busy = dialog.busy,
-                error = dialog.message.ifEmpty { null },
-                onSave = { selected ->
-                    surfaceActions.change("layout", selected.name)
-                    confirm()
-                },
+                current = PortableCardDisplaySelection(
+                    layout = current, hideIssuer = rowValue("hideIssuer") == "true",
+                    showPreviousToken = rowValue("showPreviousToken") != "false",
+                    tokenGroupSize = rowValue("tokenGroupSize").toIntOrNull()?.takeIf { it == 0 || it == 2 || it == 3 } ?: 3,
+                    showIndividualCountdowns = rowValue("showIndividualTimeouts") != "false",
+                    labelDisplay = currentLabelDisplay, showThumbnails = rowValue("showThumbnails") != "false",
+                    labelSizeSp = PortableTapMode.normalizeLabelSizeSp(rowValue("labelSizeSp").toIntOrNull() ?: 0),
+                    highlightExpiringTokens = rowValue("highlightToken") != "false",
+                    tapSingle = PortableTapMode.fromName(rowValue("tapSingle"), PortableTapMode.REVEAL),
+                    tapDouble = PortableTapMode.fromName(rowValue("tapDouble"), PortableTapMode.NOTHING),
+                    hideGlobalTimeout = rowValue("hideGlobalTimeout") == "true",
+                    tapToRevealTimeoutSeconds = PortableTapMode.normalizeRevealTimeoutSeconds(rowValue("tapToRevealTimeoutSeconds").toIntOrNull() ?: 0),
+                    thumbnailSizeDp = PortableCardLayout.normalizeThumbnailSizeDp(rowValue("thumbnailSizeDp").toIntOrNull() ?: 0),
+                    focusSearchOnStart = rowValue("focusSearchOnStart") == "true"),
+                failed = dialog.message.isNotEmpty(), busy = dialog.busy,
+                error = dialog.message.ifEmpty { null }, allowDefaultGrouping = false,
                 onDismiss = onDismiss,
-                hideIssuer = rowValue("hideIssuer") == "true",
-                showPreviousToken = rowValue("showPreviousToken") != "false",
-                tokenGroupSize = rowValue("tokenGroupSize").toIntOrNull()?.takeIf { it == 0 || it == 2 || it == 3 } ?: 3,
-                allowDefaultGrouping = false,
-                onSaveDisplay = { selected, hideIssuer, showPreviousToken, tokenGroupSize ->
-                    surfaceActions.change("layout", selected.name)
-                    surfaceActions.change("hideIssuer", if (hideIssuer) "true" else "false")
-                    surfaceActions.change("showPreviousToken", if (showPreviousToken) "true" else "false")
-                    surfaceActions.change("tokenGroupSize", (tokenGroupSize ?: 3).toString())
-                    confirm()
-                },
-                showIndividualCountdowns = rowValue("showIndividualTimeouts") != "false",
-                onSaveCardDisplay = { selected, hideIssuer, showPreviousToken, tokenGroupSize, showIndividual ->
-                    surfaceActions.change("layout", selected.name)
-                    surfaceActions.change("hideIssuer", if (hideIssuer) "true" else "false")
-                    surfaceActions.change("showPreviousToken", if (showPreviousToken) "true" else "false")
-                    surfaceActions.change("tokenGroupSize", (tokenGroupSize ?: 3).toString())
-                    surfaceActions.change("showIndividualTimeouts", if (showIndividual) "true" else "false")
-                    confirm()
-                },
-                labelDisplay = currentLabelDisplay,
-                showThumbnails = rowValue("showThumbnails") != "false",
-                onSaveFullDisplay = { selected, hideIssuer, showPreviousToken, tokenGroupSize, showIndividual, chosenLabelDisplay, showThumbnails ->
-                    surfaceActions.change("layout", selected.name)
-                    surfaceActions.change("hideIssuer", if (hideIssuer) "true" else "false")
-                    surfaceActions.change("showPreviousToken", if (showPreviousToken) "true" else "false")
-                    surfaceActions.change("tokenGroupSize", (tokenGroupSize ?: 3).toString())
-                    surfaceActions.change("showIndividualTimeouts", if (showIndividual) "true" else "false")
-                    surfaceActions.change("labelDisplay", chosenLabelDisplay.name)
-                    surfaceActions.change("showThumbnails", if (showThumbnails) "true" else "false")
-                    confirm()
-                },
-                labelSizeSp = PortableTapMode.normalizeLabelSizeSp(rowValue("labelSizeSp").toIntOrNull() ?: 0),
-                highlightExpiringTokens = rowValue("highlightToken") != "false",
-                tapSingle = PortableTapMode.fromName(rowValue("tapSingle"), PortableTapMode.REVEAL),
-                tapDouble = PortableTapMode.fromName(rowValue("tapDouble"), PortableTapMode.NOTHING),
-                onSaveCompleteDisplay = { selected, hideIssuer, showPreviousToken, tokenGroupSize, showIndividual, chosenLabelDisplay, showThumbnails, chosenLabelSize, highlightToken, chosenTapSingle, chosenTapDouble ->
-                    surfaceActions.change("layout", selected.name)
-                    surfaceActions.change("hideIssuer", if (hideIssuer) "true" else "false")
-                    surfaceActions.change("showPreviousToken", if (showPreviousToken) "true" else "false")
-                    surfaceActions.change("tokenGroupSize", (tokenGroupSize ?: 3).toString())
-                    surfaceActions.change("showIndividualTimeouts", if (showIndividual) "true" else "false")
-                    surfaceActions.change("labelDisplay", chosenLabelDisplay.name)
-                    surfaceActions.change("showThumbnails", if (showThumbnails) "true" else "false")
-                    surfaceActions.change("labelSizeSp", chosenLabelSize.toString())
-                    surfaceActions.change("highlightToken", if (highlightToken) "true" else "false")
-                    surfaceActions.change("tapSingle", chosenTapSingle.name)
-                    surfaceActions.change("tapDouble", chosenTapDouble.name)
-                    confirm()
-                },
-                hideGlobalTimeout = rowValue("hideGlobalTimeout") == "true",
-                tapToRevealTimeoutSeconds = PortableTapMode.normalizeRevealTimeoutSeconds(
-                    rowValue("tapToRevealTimeoutSeconds").toIntOrNull() ?: 0
-                ),
-                thumbnailSizeDp = PortableCardLayout.normalizeThumbnailSizeDp(
-                    rowValue("thumbnailSizeDp").toIntOrNull() ?: 0
-                ),
-                focusSearchOnStart = rowValue("focusSearchOnStart") == "true",
-                onSaveSelection = { selection ->
+                onSave = { selection ->
                     surfaceActions.change("layout", selection.layout.name)
                     surfaceActions.change("hideIssuer", if (selection.hideIssuer) "true" else "false")
                     surfaceActions.change("showPreviousToken", if (selection.showPreviousToken) "true" else "false")
@@ -336,8 +575,9 @@ fun RenderSharedSurface(
                     surfaceActions.change("focusSearchOnStart", if (selection.focusSearchOnStart) "true" else "false")
                     confirm()
                 }
-            )
+            ))
         }
+
         "usedTokensNotice" -> ConfirmationSurfaceContent(ConfirmationSurface.Hideable(
             inputKey = dialogKey,
             title = dialog.title,
@@ -368,7 +608,30 @@ fun RenderSharedSurface(
                 onDismiss = onDismiss
             ))
         }
-        "fairEmailExportSelect", "thunderbirdExportSelect", "searchIncludes" -> {
+        "fairEmailExportSelect", "thunderbirdExportSelect" -> {
+            val choiceRows = rows.filter { it.key.startsWith("choice:") }
+            val initialSelected = choiceRows.indices.filter { choiceRows[it].checked }.toSet()
+            CredentialExportSelectionContent(CredentialExportSelection(
+                inputKey = dialogKey,
+                title = dialog.title,
+                message = dialog.sections.firstOrNull()?.title.orEmpty(),
+                items = choiceRows.map { it.title },
+                confirmLabel = dialog.confirmLabel,
+                dismissLabel = dialog.dismissLabel,
+                initialSelected = initialSelected,
+                busy = dialog.busy,
+                error = dialog.message.ifEmpty { null },
+                onConfirm = { selected ->
+                    val mapped = selected.sorted().mapNotNull { idx ->
+                        choiceRows.getOrNull(idx)?.key?.removePrefix("choice:")
+                    }.joinToString(",")
+                    surfaceActions.change("selectedIndices", mapped)
+                    confirm()
+                },
+                onDismiss = onDismiss
+            ))
+        }
+        "searchIncludes" -> {
             val choiceRows = rows.filter { it.key.startsWith("choice:") }
             val initialSelected = choiceRows.indices.filter { choiceRows[it].checked }.toSet()
             ConfirmationSurfaceContent(ConfirmationSurface.MultiChoice(
@@ -493,7 +756,7 @@ fun RenderSharedSurface(
             val imageReady = rowValue("imageReady") == "true"
             val imageFailed = rowValue("imageFailed") == "true"
             val cameraSupported = rowValue("cameraSupported") == "true"
-            ImportSurfaceContent(ImportSurface.Uri(
+            UriImportFlowContent(ImportSurface.Uri(
                 inputKey = dialogKey,
                 message = dialog.message.ifEmpty { rowValue("migrationNotice").ifEmpty { null } },
                 collecting = collecting,
@@ -518,23 +781,14 @@ fun RenderSharedSurface(
         "qr", "qrFromEdit" -> {
             val matrixSize = rowValue("matrixSize").toIntOrNull() ?: 0
             val matrixBits = rowValue("matrixBits")
-            if (matrixSize > 0 && matrixBits.length >= matrixSize * matrixSize) {
-                QrCodeDialog(
-                    title = dialog.title,
-                    matrixSize = matrixSize,
-                    matrixBits = matrixBits,
-                    confirmLabel = dialog.confirmLabel,
-                    onDismiss = onDismiss
-                )
-            } else {
-                PortableSurfaceDialog(
-                    state = dialog,
-                    onChange = { key, value -> surfaceActions.change(key, value) },
-                    onAction = { key -> onAction(key) },
-                    onDismiss = onDismiss
-                )
-            }
+            EntryActionSurfaceContent(EntryActionSurface.QrMatrix(
+                title = dialog.title, matrixSize = matrixSize, matrixBits = matrixBits,
+                confirmLabel = dialog.confirmLabel, onDismiss = onDismiss,
+                unavailableMessage = (listOf(dialog.message) + rows.filter {
+                    it.kind == PortableRow.KIND_INFO && it.key !in setOf("matrixSize", "matrixBits")
+                }.map { it.title }).filter { it.isNotEmpty() }.joinToString("\n")))
         }
+
         "archiveExport" -> {
             val archiveRows = rows.filter { it.key.startsWith("archiveExportSelect:") }
             TransferSurfaceContent(TransferSurface.Archive(
@@ -559,7 +813,7 @@ fun RenderSharedSurface(
         }
         "thumbnailEdit" -> {
             val names = rowValue("catalog").split(",").map { it.trim() }.filter { it.isNotEmpty() }
-            SharedThumbnailPickerDialog(
+            EntryActionSurfaceContent(EntryActionSurface.Artwork(
                 title = dialog.title,
                 selected = rowValue("selected"),
                 catalogNames = names,
@@ -572,7 +826,7 @@ fun RenderSharedSurface(
                     confirm()
                 },
                 onDismiss = onDismiss
-            )
+            ))
         }
         "storageLocation" -> SettingsSurfaceContent(SettingsSurface.Storage(
             directory = rowValue("directory"),
@@ -784,21 +1038,9 @@ fun RenderSharedSurface(
             error = dialog.message.ifEmpty { null },
             thumbnailNames = rowValue("thumbnailCatalog").split(",").filter { it.isNotEmpty() },
             artwork = artwork,
-            onSwitchToManual = if (rowValue(VaultOperationSurfaces.editingKey) != "true") {
-                { onAction("switchToManualEditor") }
-            } else {
-                null
-            },
-            onSwitchToPassword = if (rowValue(VaultOperationSurfaces.editingKey) != "true") {
-                { onAction("switchToPasswordEditor") }
-            } else {
-                null
-            },
-            onSwitchToUriImport = if (rowValue(VaultOperationSurfaces.editingKey) != "true") {
-                { onAction("switchToUriImport") }
-            } else {
-                null
-            },
+            onSwitchToManual = { onAction("switchToManualEditor") },
+            onSwitchToPassword = { onAction("switchToPasswordEditor") },
+            onSwitchToUriImport = { onAction("switchToUriImport") },
             onSubmit = { draft ->
                 surfaceActions.change("name", draft.name)
                 surfaceActions.change("address", draft.address)
@@ -881,43 +1123,19 @@ fun RenderSharedSurface(
                 ),
                 editing = editingEntry,
                 error = dialog.message.ifEmpty { null },
-                onSwitchToPassword = if (!editingEntry) {
-                    { onAction("switchToPasswordEditor") }
-                } else {
-                    null
-                },
-                onSwitchToEmail = if (!editingEntry) {
-                    { onAction("switchToEmailEditor") }
-                } else {
-                    null
-                },
-                onSwitchToUriImport = if (!editingEntry) {
-                    { onAction("switchToUriImport") }
-                } else {
-                    null
-                },
+                onSwitchToPassword = { onAction("switchToPasswordEditor") },
+                onSwitchToEmail = { onAction("switchToEmailEditor") },
+                onSwitchToUriImport = { onAction("switchToUriImport") },
                 thumbnailNames = rowValue("thumbnailCatalog").split(",").filter { it.isNotEmpty() },
                 artwork = artwork,
-                onShowQrCode = if (editingEntry && rowValue("canShowQr") == "true") {
+                onShowQrCode = if (rowValue("canShowQr") == "true") {
                     { onAction("qrFromEdit") }
                 } else {
                     null
                 },
-                onManageTags = if (editingEntry) {
-                    { onAction("tags") }
-                } else {
-                    null
-                },
-                onViewDetails = if (editingEntry && rowValue("type") != "NOTE") {
-                    { onAction("details") }
-                } else {
-                    null
-                },
-                onDelete = if (editingEntry) {
-                    { onAction("delete") }
-                } else {
-                    null
-                },
+                onManageTags = { onAction("tags") },
+                onViewDetails = { onAction("details") },
+                onDelete = { onAction("delete") },
                 onSubmit = { draft ->
                     surfaceActions.change("type", draft.kind)
                     surfaceActions.change("issuer", draft.issuer)
@@ -947,15 +1165,10 @@ fun RenderSharedSurface(
             if (rowValue("showingQr") == "true") {
                 val qrSize = rowValue("qrMatrixSize").toIntOrNull() ?: 0
                 val qrBits = rowValue("qrMatrixBits")
-                if (qrSize > 0 && qrBits.length >= qrSize * qrSize) {
-                    QrCodeDialog(
-                        title = manualEntryStrings.qrTitle,
-                        matrixSize = qrSize,
-                        matrixBits = qrBits,
-                        confirmLabel = manualEntryStrings.close,
-                        onDismiss = { onAction("closeQrFromEdit") }
-                    )
-                }
+                EntryActionSurfaceContent(EntryActionSurface.QrMatrix(
+                    title = manualEntryStrings.qrTitle, matrixSize = qrSize, matrixBits = qrBits,
+                    confirmLabel = manualEntryStrings.close,
+                    onDismiss = { onAction("closeQrFromEdit") }))
             }
         }
         else -> when {
@@ -988,16 +1201,8 @@ fun RenderSharedSurface(
                     thumbnailNames = rowValue("thumbnailCatalog").split(",").filter { it.isNotEmpty() },
                     artwork = artwork,
                     onManageTags = { onAction("tags") },
-                    onViewDetails = if (rowValue("archiveMode") != "true") {
-                        { onAction("details") }
-                    } else {
-                        null
-                    },
-                    onExportArchive = if (rowValue("archiveMode") == "true") {
-                        { onAction("exportArchive") }
-                    } else {
-                        null
-                    },
+                    onViewDetails = { onAction("details") },
+                    onExportArchive = { onAction("exportArchive") },
                     onDelete = { onAction("delete") },
                     onSubmit = { draft ->
                         surfaceActions.change("url", draft.url)
@@ -1015,22 +1220,22 @@ fun RenderSharedSurface(
                     onDismiss = onDismiss
                 ))
             }
-            dialog.key.startsWith("details:") && rows.any { it.key.startsWith("emailDetail:") } -> {
+            dialog.key.startsWith("details:") && rows.any { it.key.startsWith("emailDetail:") || it.key.startsWith("toggleEmailSecrets:") } -> {
                 val entryIdx = dialog.key.removePrefix("details:")
                 // The rows the email surface supplies are the whole list: no build shows a tags row here, and
                 // the "info:Tags" key this used to look for is emitted by nothing.
                 val detailRows = rows.filter { it.key.startsWith("emailDetail:") }
                     .map { detail -> PortableDetailRow(label = detail.title, value = detail.value) }
                 val toggleRow = rows.firstOrNull { it.key.startsWith("toggleEmailSecrets:") }
-                SharedEmailDetailsDialog(
-                    rows = detailRows,
-                    secretsVisible = toggleRow?.title == emailDetailsStrings.hideSecrets,
-                    onToggleSecrets = { onAction(toggleRow?.key ?: "toggleEmailSecrets:$entryIdx") },
+                EmailEditorSurfaceContent(EmailEditorSurface.Details(
+                    rows = detailRows, busy = dialog.busy,
+                    secretsVisible = toggleRow?.checked == true,
+                    onToggleSecrets = toggleRow?.takeIf { it.enabled }?.let { toggle -> { onAction(toggle.key); Unit } },
                     onEditSettings = { onAction("editEmailSettings:$entryIdx") },
                     onEditPasswords = { onAction("editEmailPasswords:$entryIdx") },
                     onDismiss = onDismiss,
                     strings = emailDetailsStrings
-                )
+                ))
             }
             (dialog.key.startsWith("more:") || dialog.key.startsWith("copySelect:")) && rows.isNotEmpty() -> ActionChooserSurfaceContent(ActionChooserSurface(
                 fields = rows.map { it.title },
@@ -1048,9 +1253,9 @@ fun RenderSharedSurface(
                     if (row.value.isNotEmpty()) "${row.title}: ${row.value}" else row.title
                 }
                 val actionRows = rows.filter { it.kind != PortableRow.KIND_INFO && it.enabled }
-                EntryDetailsDialog(
+                EntryActionSurfaceContent(EntryActionSurface.Details(
                     title = dialog.title,
-                    body = infoLines.joinToString("\n"),
+                    body = infoLines.joinToString("\n"), busy = dialog.busy,
                     confirmLabel = dialog.dismissLabel,
                     actions = actionRows.map { row ->
                         if (row.detail.isNotEmpty()) "${row.title} (${row.detail})" else row.title
@@ -1059,7 +1264,7 @@ fun RenderSharedSurface(
                         actionRows.getOrNull(index)?.let { onAction(it.key) }
                     },
                     onDismiss = onDismiss
-                )
+                ))
             }
             else -> PortableSurfaceDialog(
                 state = dialog,

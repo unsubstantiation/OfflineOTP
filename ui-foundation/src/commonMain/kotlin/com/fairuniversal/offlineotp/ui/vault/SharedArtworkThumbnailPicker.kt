@@ -27,7 +27,7 @@ fun SharedArtworkThumbnailPicker(
     onDismiss: () -> Unit
 ) {
     if (!visible) return
-    SharedThumbnailPickerDialog(
+    EntryActionSurfaceContent(EntryActionSurface.Artwork(
         selected = selected,
         catalogNames = catalogNames,
         unchangedLabel = unchangedLabel,
@@ -36,5 +36,5 @@ fun SharedArtworkThumbnailPicker(
             onSelect(if (keepOnBlank) chosen.ifEmpty { initial } else chosen)
         },
         onDismiss = onDismiss
-    )
+    ))
 }

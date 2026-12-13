@@ -102,22 +102,28 @@ fun SharedManualEntryDialog(
                             }
                         )
                     }
-                    if (onSwitchToPassword != null) {
+                    if (onSwitchToPassword != null && EntryEditorActionPolicy.creationNavigation(editing, busy)) {
                         ForestTextAction(text = strings.switchToPassword, onClick = {
-                            input = PortableEntryDraft()
-                            onSwitchToPassword()
+                            if (EntryEditorActionPolicy.creationNavigation(editing, busy)) {
+                                input = PortableEntryDraft()
+                                onSwitchToPassword()
+                            }
                         })
                     }
-                    if (onSwitchToEmail != null) {
+                    if (onSwitchToEmail != null && EntryEditorActionPolicy.creationNavigation(editing, busy)) {
                         ForestTextAction(text = strings.switchToEmail, onClick = {
-                            input = PortableEntryDraft()
-                            onSwitchToEmail()
+                            if (EntryEditorActionPolicy.creationNavigation(editing, busy)) {
+                                input = PortableEntryDraft()
+                                onSwitchToEmail()
+                            }
                         })
                     }
-                    if (onSwitchToUriImport != null) {
+                    if (onSwitchToUriImport != null && EntryEditorActionPolicy.creationNavigation(editing, busy)) {
                         ForestTextAction(text = strings.switchToUriImport, onClick = {
-                            input = PortableEntryDraft()
-                            onSwitchToUriImport()
+                            if (EntryEditorActionPolicy.creationNavigation(editing, busy)) {
+                                input = PortableEntryDraft()
+                                onSwitchToUriImport()
+                            }
                         })
                     }
                 } else if (initial.kind in PORTABLE_OTP_KINDS) {
@@ -253,32 +259,38 @@ fun SharedManualEntryDialog(
                 ) {
                     input = input.copy(tags = it)
                 }
-                if (editing) {
+                if (EntryEditorActionPolicy.editActions(editing, busy)) {
                     onManageTags?.let { manageTags ->
                         ForestTextAction(
                             text = strings.manageTags,
                             onClick = {
-                                input = PortableEntryDraft()
-                                manageTags()
+                                if (EntryEditorActionPolicy.editActions(editing, busy)) {
+                                    input = PortableEntryDraft()
+                                    manageTags()
+                                }
                             }
                         )
                     }
                     onShowQrCode?.let { showQr ->
-                        ForestTextAction(text = strings.showQrCode, onClick = showQr)
+                        ForestTextAction(text = strings.showQrCode, onClick = { if (EntryEditorActionPolicy.editActions(editing, busy)) showQr() })
                     }
                     onShareKeystrokes?.let { shareKeys ->
-                        ForestTextAction(text = strings.shareKeystrokes, onClick = shareKeys)
+                        ForestTextAction(text = strings.shareKeystrokes, onClick = { if (EntryEditorActionPolicy.editActions(editing, busy)) shareKeys() })
                     }
-                    onViewDetails?.let { viewDetails ->
-                        ForestTextAction(text = strings.viewDetails, onClick = viewDetails)
+                    onViewDetails?.takeIf { EntryEditorActionPolicy.manualDetails(editing, input.kind, busy) }?.let { viewDetails ->
+                        ForestTextAction(text = strings.viewDetails, onClick = {
+                            if (EntryEditorActionPolicy.manualDetails(editing, input.kind, busy)) viewDetails()
+                        })
                     }
                     onDelete?.let { deleteEntry ->
                         ForestTextAction(
                             text = strings.delete,
                             color = ForestPalette.warning,
                             onClick = {
-                                input = PortableEntryDraft()
-                                deleteEntry()
+                                if (EntryEditorActionPolicy.editActions(editing, busy)) {
+                                    input = PortableEntryDraft()
+                                    deleteEntry()
+                                }
                             }
                         )
                     }

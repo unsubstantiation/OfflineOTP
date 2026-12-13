@@ -2,28 +2,13 @@
 
 package com.fairuniversal.offlineotp.ui.vault
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.window.ComposeUIViewController
 import com.fairuniversal.offlineotp.ui.portable.*
 import com.fairuniversal.offlineotp.ui.theme.ForestTheme
 import platform.UIKit.UIViewController
-
-/**
- * The surfaces that are pages rather than dialogs.
- *
- * Settings and backups are a whole screen on Android and the desktop, and they are the same screen
- * here now: the shared page composable, with the shared Back row, rather than a sheet that redrew
- * their sections. A dialog opened from one of these pages stays over the page.
- */
-private val PAGE_SURFACE_KEYS = setOf(VaultSurfaceKeys.SETTINGS, VaultSurfaceKeys.BACKUPS)
-
-/** Which shared surface a refusal came from, so its message lands on that surface. */
-private enum class SurfaceSlot { PAGE, DIALOG }
 
 /** Native vault actions. Every value here is re-checked by the host against its live session. */
 interface PortableVaultActions {
@@ -47,20 +32,11 @@ class PortableVaultPresentation {
     private var vault by mutableStateOf(PortableVaultState.EMPTY)
     private var cardLayout by mutableStateOf(PortableCardLayout.DEFAULT)
     private var artwork by mutableStateOf<VaultArtwork?>(null)
-    /**
-     * The page on this build, and the dialog over it.
-     *
-     * Settings and backups are pages, not sheets: Android and the desktop draw
-     * `SharedVaultToolsScreen` inside their own frame and iOS draws the same composable here, so the
-     * three builds show one page rather than two pages and a dialog that copied their rows. Keeping
-     * the page in its own slot is what lets a dialog opened from it — About, auto-lock, the hardware
-     * pages — close back onto the page instead of onto the vault, which is what the other two builds
-     * do and what a sheet could not express.
-     */
-    private var page by mutableStateOf<PortableSurfaceState?>(null)
-    private var pageEpoch by mutableStateOf(0)
-    private var dialog by mutableStateOf<PortableSurfaceState?>(null)
-    private var dialogEpoch by mutableStateOf(0)
+    private val surfaces = PortableSurfaceStack()
+    private val page get() = surfaces.page
+    private val dialog get() = surfaces.dialog
+    private val pageEpoch get() = surfaces.pageEpoch
+    private val dialogEpoch get() = surfaces.dialogEpoch
 
     /** Registers a read-only bundle XML loader for shared `thumb_*.xml` vector artwork. */
     fun registerArtworkXmlLoader(loader: (String) -> String?) {
@@ -90,36 +66,14 @@ class PortableVaultPresentation {
      */
     fun updateSurface(state: PortableSurfaceState?) {
         if (!active) return
-        when {
-            state == null && dialog != null -> dialog = null
-            state == null -> { page = null; dialog = null }
-            state.key in PAGE_SURFACE_KEYS -> {
-                if (state.key != page?.key) pageEpoch++
-                page = state.keepingMessage(from = page)
-                dialog = null
-            }
-            else -> {
-                if (state.key != dialog?.key) dialogEpoch++
-                dialog = state.keepingMessage(from = dialog)
-            }
-        }
+        surfaces.update(state)
     }
-
-    /**
-     * The host rebuilds its frame every second; a validation message from the last action must
-     * survive that rebuild until the draft changes or the surface closes.
-     */
-    private fun PortableSurfaceState.keepingMessage(from: PortableSurfaceState?): PortableSurfaceState =
-        if (from?.key == key && message.isEmpty()) copy(message = from.message) else this
 
     /** Hide/revoke a session/background frame without making the reusable composition terminal. */
     fun clearFrame() {
         delivery.invalidate()
         vault = PortableVaultState.EMPTY
-        page = null
-        dialog = null
-        pageEpoch++
-        dialogEpoch++
+        surfaces.clear()
     }
 
     fun close() {
@@ -127,29 +81,22 @@ class PortableVaultPresentation {
         delivery.close()
         vault = PortableVaultState.EMPTY
         artwork = null
-        page = null
-        dialog = null
-        pageEpoch++
-        dialogEpoch++
+        surfaces.clear()
     }
 
     private fun invokeSurfaceAction(
         surfaceActions: PortableSurfaceActions,
         key: String,
-        slot: SurfaceSlot = SurfaceSlot.DIALOG
+        slot: PortableSurfaceSlot = PortableSurfaceSlot.DIALOG
     ): String? {
+        val origin = surfaces.ticket(slot)
         val failure = try {
             surfaceActions.action(key)
         } catch (_: Exception) {
             "The action could not be completed. Nothing was changed."
         }
         // A refusal belongs to the surface that asked, not to whichever one is on top.
-        if (active && failure != null) {
-            when (slot) {
-                SurfaceSlot.PAGE -> page = page?.copy(message = failure)
-                SurfaceSlot.DIALOG -> dialog = dialog?.copy(message = failure)
-            }
-        }
+        if (active && failure != null) surfaces.reportFailure(origin, failure)
         return failure
     }
 
@@ -175,47 +122,36 @@ class PortableVaultPresentation {
                 )
                 val openPage = page
                 val openDialog = dialog
-                if (openPage != null || openDialog != null) {
-                    Box(Modifier.fillMaxSize()) {
-                        if (openPage != null) {
-                            val epoch = pageEpoch
-                            fun pageCurrent() = active && epoch == pageEpoch && page?.key == openPage.key
-                            val guarded = object : PortableSurfaceActions {
-                                override fun change(key: String, value: String) { if (pageCurrent()) surfaceActions.change(key, value) }
-                                override fun action(key: String): String? = if (pageCurrent()) surfaceActions.action(key) else "Reopen this page."
-                            }
-                            // The same page composable Android and the desktop draw in their frames.
-                            SharedVaultToolsScreen(
-                                title = openPage.title,
-                                description = sharedToolsDescription(openPage.key),
-                                groups = openPage.asToolGroups(),
-                                warning = openPage.message,
-                                busy = openPage.busy,
-                                onSelectTool = { key -> if (pageCurrent()) invokeSurfaceAction(guarded, key, SurfaceSlot.PAGE) },
-                                onBack = { if (pageCurrent()) invokeSurfaceAction(guarded, "dismiss", SurfaceSlot.PAGE) }
-                            )
-                        }
-                        if (openDialog != null) {
-                            val epoch = dialogEpoch
-                            fun dialogCurrent() = active && epoch == dialogEpoch && dialog?.key == openDialog.key
-                            val guarded = object : PortableSurfaceActions {
-                                override fun change(key: String, value: String) { if (dialogCurrent()) surfaceActions.change(key, value) }
-                                override fun action(key: String): String? = if (dialogCurrent()) surfaceActions.action(key) else "Reopen this dialog."
-                            }
-                            RenderSharedSurface(
-                                dialog = openDialog,
-                                platformName = "iOS",
-                                libraries = AboutLibraries.ios,
-                                strings = PortableSurfaceRendererStrings.Ios,
-                                dialogKey = "${openDialog.key}:$dialogEpoch",
-                                artwork = artwork,
-                                surfaceActions = guarded,
-                                onAction = { key -> if (dialogCurrent()) invokeSurfaceAction(guarded, key) else "Reopen this dialog." },
-                                onDismiss = { if (dialogCurrent()) invokeSurfaceAction(guarded, "dismiss") }
-                            )
-                        }
+                val pageRequest = openPage?.let {
+                    val epoch = pageEpoch
+                    fun pageCurrent() = active && epoch == pageEpoch && page?.key == openPage.key
+                    val guarded = object : PortableSurfaceActions {
+                        override fun change(key: String, value: String) { if (pageCurrent()) surfaceActions.change(key, value) }
+                        override fun action(key: String): String? = if (pageCurrent()) surfaceActions.action(key) else "Reopen this page."
                     }
+                    PortablePageRequest(openPage,
+                        onAction = { key -> if (pageCurrent()) invokeSurfaceAction(guarded, key, PortableSurfaceSlot.PAGE) })
                 }
+                val dialogRequest = openDialog?.let {
+                    val epoch = dialogEpoch
+                    fun dialogCurrent() = active && epoch == dialogEpoch && dialog?.key == openDialog.key
+                    val guarded = object : PortableSurfaceActions {
+                        override fun change(key: String, value: String) { if (dialogCurrent()) surfaceActions.change(key, value) }
+                        override fun action(key: String): String? = if (dialogCurrent()) surfaceActions.action(key) else "Reopen this dialog."
+                    }
+                    PortableDialogRequest(
+                        state = openDialog,
+                        platformName = "iOS",
+                        libraries = AboutLibraries.ios,
+                        strings = PortableSurfaceRendererStrings.Ios,
+                        dialogKey = "${openDialog.key}:$dialogEpoch",
+                        artwork = artwork,
+                        surfaceActions = guarded,
+                        onAction = { key -> if (dialogCurrent()) invokeSurfaceAction(guarded, key) else "Reopen this dialog." },
+                        onDismiss = { if (dialogCurrent()) invokeSurfaceAction(guarded, "dismiss") }
+                    )
+                }
+                PortableSurfaceLayersContent(pageRequest, dialogRequest)
             }
         }
     }

@@ -22,13 +22,23 @@ class HardwareInteractionPolicyTest(unittest.TestCase):
 
     def test_portable_seed_and_hotp_rows_require_one_operation_consent(self):
         rows = (PORTABLE / 'VaultHardwareSurfaces.kt').read_text()
-        self.assertEqual(2, rows.count('enabled = HardwareInteractionPolicy.canCopy('))
+        # Transport rows now project capability; the shared form owns local per-operation
+        # consent. Both request and rendered callback must enforce it, not just row metadata.
         for capability in ('supportedNfc', 'supportedUsb'):
-            self.assertIn('summary.busy, summary.copyIndex >= 0, summary.copyConsent, summary.' + capability, rows)
-        self.assertIn('HardwareInteractionPolicy.canCalculate(summary.busy, account.counterBased, summary.counterConsent)', rows)
-        self.assertIn('PortableRow("hardwareRemoveConfirm", text.removeAction, enabled = !summary.busy)', rows)
-        # Busy is deliberately per-row: turning on surface.busy also disables cancellation.
-        self.assertNotIn('busy = summary.busy', rows)
+            self.assertIn('enabled = enabled && summary.' + capability, rows)
+        request = (FOUNDATION / 'HardwareSurface.kt').read_text()
+        self.assertIn('HardwareInteractionPolicy.canCopy(busy, true, consent,', request)
+        leaf = (FOUNDATION / 'HardwareCopyDialog.kt').read_text()
+        self.assertIn('(consentLabel == null || consent)', leaf)
+        self.assertIn('pin = ""; consent = false', leaf)
+        controls = (FOUNDATION / 'HardwareOathTransportControls.kt').read_text()
+        self.assertIn('HardwareInteractionPolicy.canCalculate(busy, account.counterBased, consent)', controls)
+        self.assertIn('transportControls?.canCalculate(index, counterConsent)', (FOUNDATION / 'HardwareOathDialog.kt').read_text())
+        self.assertIn('PortableRow("hardwareRemoveConfirm", text.removeAction, enabled = !summary.busy && phase == PortableHardwareRemovalPhase.CONFIRM)', rows)
+        # Row-based OATH retains per-row busy; enrollment/copy have dedicated renderers
+        # that explicitly permits cancellation while surface.busy is set.
+        self.assertNotIn('busy = summary.busy', rows[rows.index('    fun oath('):])
+        self.assertIn('busy = summary.busy', rows[:rows.index('    fun remove(')])
 
     def test_swift_keeps_session_consent_and_device_side_validation(self):
         host = (ROOT / 'ios/App/Sources/ComposeVaultHost.swift').read_text()

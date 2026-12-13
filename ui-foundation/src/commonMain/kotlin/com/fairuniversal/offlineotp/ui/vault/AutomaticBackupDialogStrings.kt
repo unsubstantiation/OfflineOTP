@@ -5,9 +5,9 @@ package com.fairuniversal.offlineotp.ui.vault
  *
  * Same rule as the other shared wording values: `:ui-foundation` may not depend on `:ui-model`, so the
  * messages sit beside the dialog with the English text as the default, and a host that has translations
- * resolves them. Today only the desktop shows this dialog, and the desktop has no resource bundle, so
- * it renders these defaults unchanged — the value exists so the dialog is ready when it does, and so the
- * module has one rule instead of a rule per dialog.
+ * resolves them. Desktop and portable/Apple use the same leaf through AutomaticBackupSurface;
+ * the portable adapter maps its localized catalogue explicitly. Android's OS-backed backup policy
+ * remains a distinct platform capability, not this unlocked-session scheduling form.
  *
  * Three messages carry a value: the encryption kind, the destination and the interval line. The interval
  * sentence is the reason they are formatters — `Retain up to 12 automatic backups` puts two numbers in
@@ -38,5 +38,6 @@ data class AutomaticBackupDialogStrings(
     val backUpNow: String = "Back up now",
     val disableAndForget: String = "Disable and forget saved configuration",
     val enableAndRemember: String = "Enable and remember encrypted",
-    val close: String = "Close"
+    val close: String = "Close",
+    val chooseDestination: String = "Choose destination folder…"
 )

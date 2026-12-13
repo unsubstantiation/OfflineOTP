@@ -300,12 +300,13 @@ class AndroidVaultController(
 
     fun openCreationForCategory(
         category: EntryListPresentation.Category? = presentation.selection().category
-    ): Boolean = when (category ?: EntryListPresentation.Category.OTP) {
-        EntryListPresentation.Category.PASSWORDS -> openPasswordCreation()
-        EntryListPresentation.Category.EMAILS -> openEmailCreation()
-        EntryListPresentation.Category.NOTES -> openSharedCreation(Entry.OTPType.NOTE)
-        EntryListPresentation.Category.SSH_KEYS -> openSharedCreation(Entry.OTPType.SSH_KEY)
-        EntryListPresentation.Category.OTP -> openSharedCreation(Entry.OTPType.TOTP)
+    ): Boolean {
+        val defaults = com.fairuniversal.offlineotp.ui.portable.EntryEditorRouting.creation(category?.name.orEmpty())
+        return when (defaults.mode) {
+            com.fairuniversal.offlineotp.ui.vault.EntryCreationMode.PASSWORD -> openPasswordCreation()
+            com.fairuniversal.offlineotp.ui.vault.EntryCreationMode.EMAIL -> openEmailCreation()
+            com.fairuniversal.offlineotp.ui.vault.EntryCreationMode.MANUAL -> openSharedCreation(Entry.OTPType.valueOf(defaults.kind))
+        }
     }
 
     fun openPasswordCreation(): Boolean {
@@ -700,7 +701,7 @@ class AndroidVaultController(
         view.showPasswordEditor(
             initial = initial,
             onManageTags = { manageTagsFromComposeEditor(view, target) },
-            onViewDetails = if (!entry.isPasswordArchive()) ({
+            onViewDetails = {
                 synchronized(VaultSession.MutationLock) {
                     val actual = target.resolve(entries, VaultSession.generation())
                     view.clearEntryEditor()
@@ -710,8 +711,8 @@ class AndroidVaultController(
                         openPasswordDetailsDialog(actual)
                     }
                 }
-            }) else null,
-            onExportArchive = if (entry.isPasswordArchive()) ({
+            },
+            onExportArchive = {
                 synchronized(VaultSession.MutationLock) {
                     val actual = target.resolve(entries, VaultSession.generation())
                     view.clearEntryEditor()
@@ -721,7 +722,7 @@ class AndroidVaultController(
                         (context as? MainActivity)?.requestPasswordArchiveExport(actual)
                     }
                 }
-            }) else null,
+            },
             onDelete = { deleteFromComposeEditor(view, target) }
         ) { input ->
             synchronized(VaultSession.MutationLock) {
@@ -773,7 +774,7 @@ class AndroidVaultController(
                 }
             }) else null,
             onManageTags = { manageTagsFromComposeEditor(view, target) },
-            onViewDetails = if (com.fairuniversal.offlineotp.Utilities.EntryMetadataDetails.supports(entry)) ({
+            onViewDetails = {
                 synchronized(VaultSession.MutationLock) {
                     val actual = target.resolve(entries, VaultSession.generation())
                     if (actual != null && encryptionKey != null &&
@@ -781,7 +782,7 @@ class AndroidVaultController(
                         openManualEntryDetailsDialog(actual)
                     }
                 }
-            }) else null,
+            },
             onDelete = { deleteFromComposeEditor(view, target) }
         ) { input ->
             synchronized(VaultSession.MutationLock) {

@@ -14,7 +14,7 @@ fun ThumbnailPickerDialog(
     onDismiss: () -> Unit,
     strings: SharedThumbnailPickerStrings = SharedThumbnailPickerStrings()
 ) {
-    SharedThumbnailPickerDialog(
+    EntryActionSurfaceContent(EntryActionSurface.Artwork(
         title = title,
         selected = selected.orEmpty(),
         catalogNames = ThumbnailCatalog.NAMES,
@@ -24,5 +24,5 @@ fun ThumbnailPickerDialog(
         onDismiss = onDismiss,
         artwork = artwork,
         strings = strings
-    )
+    ))
 }

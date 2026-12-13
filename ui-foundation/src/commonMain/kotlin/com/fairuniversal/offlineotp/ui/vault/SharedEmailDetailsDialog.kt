@@ -13,7 +13,7 @@ import com.fairuniversal.offlineotp.ui.portable.PortableDetailRow
 fun SharedEmailDetailsDialog(
     rows: List<PortableDetailRow>?,
     secretsVisible: Boolean,
-    onToggleSecrets: () -> Unit,
+    onToggleSecrets: (() -> Unit)?,
     onDismiss: () -> Unit,
     onEditPasswords: (() -> Unit)? = null,
     onEditSettings: (() -> Unit)? = null,
@@ -39,10 +39,12 @@ fun SharedEmailDetailsDialog(
                 if (onEditPasswords != null) {
                     ForestTextAction(text = strings.changePasswords, onClick = onEditPasswords)
                 }
-                ForestTextAction(
-                    text = if (secretsVisible) strings.hideSecrets else strings.showSecrets,
-                    onClick = onToggleSecrets
-                )
+                if (onToggleSecrets != null) {
+                    ForestTextAction(
+                        text = if (secretsVisible) strings.hideSecrets else strings.showSecrets,
+                        onClick = onToggleSecrets
+                    )
+                }
             }
         }
     )

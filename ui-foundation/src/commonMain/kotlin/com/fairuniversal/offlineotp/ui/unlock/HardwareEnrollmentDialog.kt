@@ -10,6 +10,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import com.fairuniversal.offlineotp.ui.portable.PortableInputBounds
 import com.fairuniversal.offlineotp.ui.vault.SharedDialogFrame
+import com.fairuniversal.offlineotp.ui.vault.ForestTextAction
+
+/** A host capability, not a device handle or enrollment authority. */
+class HardwareEnrollmentAction(val id: String, val label: String, val enabled: Boolean)
 
 @Composable
 fun HardwareEnrollmentDialog(
@@ -27,7 +31,11 @@ fun HardwareEnrollmentDialog(
     cancelLabel: String? = null,
     doneLabel: String? = null,
     hideSecondaryWarning: Boolean = false,
-    strings: HardwareEnrollmentStrings = HardwareEnrollmentStrings()
+    strings: HardwareEnrollmentStrings = HardwareEnrollmentStrings(),
+    transportActions: List<HardwareEnrollmentAction>? = null,
+    onTransportSubmit: ((String, CharArray) -> Unit)? = null,
+    cancelWhileBusy: Boolean = false,
+    message: String? = null
 ) {
     var pin by remember(inputKey) { mutableStateOf("") }
     val secondary = when {
@@ -36,7 +44,7 @@ fun HardwareEnrollmentDialog(
         else -> strings.secondaryWarning
     }
     fun close() {
-        if (busy) return
+        if (busy && !cancelWhileBusy) return
         pin = ""
         onDismiss()
     }
@@ -44,21 +52,23 @@ fun HardwareEnrollmentDialog(
     SharedDialogFrame(
         title = title ?: strings.title,
         onDismiss = { close() },
-        confirmLabel = if (enrolled) doneLabel ?: strings.doneLabel else submitLabel ?: strings.submitLabel,
+        confirmLabel = if (enrolled) doneLabel ?: strings.doneLabel
+            else if (transportActions == null) submitLabel ?: strings.submitLabel else null,
         onConfirm = {
-            if (enrolled) {
+            if (!busy && enrolled) {
                 pin = ""
                 onDismiss()
-            } else {
+            } else if (!busy && transportActions == null) {
                 val submitted = pin.toCharArray()
                 pin = ""
                 onSubmit(submitted)
             }
         },
-        confirmEnabled = enrolled || !busy,
+        confirmEnabled = !busy,
         // Once the key is enrolled the only way out is Done, as it was before the frame.
         dismissLabel = if (enrolled) null else cancelLabel ?: strings.cancelLabel,
-        dismissEnabled = !busy,
+        dismissEnabled = !busy || cancelWhileBusy,
+        message = message,
         content = {
             Text(text = primaryWarning ?: strings.primaryWarning)
             if (!secondary.isNullOrEmpty()) Text(text = secondary)
@@ -66,6 +76,14 @@ fun HardwareEnrollmentDialog(
             else if (enrolled) Text(text = result)
             else OutlinedTextField(value = pin, onValueChange = { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) pin = it },
                 singleLine = true, label = { Text(text = pinLabel ?: strings.pinLabel) }, visualTransformation = PasswordVisualTransformation())
+            if (!enrolled) transportActions?.forEach { action ->
+                ForestTextAction(text = action.label, enabled = !busy && action.enabled, onClick = {
+                    if (!busy && action.enabled && onTransportSubmit != null) {
+                        val submitted = pin.toCharArray(); pin = ""
+                        onTransportSubmit(action.id, submitted)
+                    }
+                })
+            }
         }
     )
 }

@@ -11,7 +11,7 @@ import com.fairuniversal.offlineotp.ui.host.ArchiveExportComposeView
 import com.fairuniversal.offlineotp.ui.host.ComposeDialogHost
 import com.fairuniversal.offlineotp.ui.host.DeleteConfirmationComposeView
 import com.fairuniversal.offlineotp.ui.host.EmailImportPasswordComposeView
-import com.fairuniversal.offlineotp.ui.host.MultiChoiceSelectionComposeView
+import com.fairuniversal.offlineotp.ui.host.CredentialExportSelectionComposeView
 import com.fairuniversal.offlineotp.ui.host.PasswordExportComposeView
 import com.fairuniversal.offlineotp.ui.host.PasswordImportComposeView
 import com.fairuniversal.offlineotp.ui.host.UriImportComposeView
@@ -80,7 +80,7 @@ import com.fairuniversal.offlineotp.domain.ExportFileNames
         val selectionGeneration = VaultSession.generation()
         val labels = emailEntries.map { "${it.getLabel()} (${it.getIssuer()})" }
         showTrackedPrompt({ emailExportSelectionDialog }, { emailExportSelectionDialog = it }) { closeHost, isOwned ->
-            MultiChoiceSelectionComposeView(
+            CredentialExportSelectionComposeView(
             activity = this,
             title = getString(R.string.email_export_select),
             message = getString(R.string.email_export_warning),
@@ -90,14 +90,14 @@ import com.fairuniversal.offlineotp.domain.ExportFileNames
             onConfirm = { selectedIndices ->
                 val owned = isOwned()
                 closeHost()
-                if (!owned) return@MultiChoiceSelectionComposeView
-                if (!VaultSession.isCurrent(selectionGeneration) || VaultSession.getKey() == null) return@MultiChoiceSelectionComposeView
+                if (!owned) return@CredentialExportSelectionComposeView
+                if (!VaultSession.isCurrent(selectionGeneration) || VaultSession.getKey() == null) return@CredentialExportSelectionComposeView
                 val chosen = emailEntries.filterIndexed { index, _ -> index in selectedIndices }
-                if (chosen.isEmpty()) return@MultiChoiceSelectionComposeView
+                if (chosen.isEmpty()) return@CredentialExportSelectionComposeView
                 val accounts = try { chosen.map { it.getEmailAccount() } }
-                    catch (_: Exception) { showVaultFeedback(R.string.email_export_failed, selectionGeneration); return@MultiChoiceSelectionComposeView }
+                    catch (_: Exception) { showVaultFeedback(R.string.email_export_failed, selectionGeneration); return@CredentialExportSelectionComposeView }
                 val file = try { EmailMaterial.exportBackup(accounts) }
-                    catch (_: Exception) { showVaultFeedback(R.string.email_export_failed, selectionGeneration); return@MultiChoiceSelectionComposeView }
+                    catch (_: Exception) { showVaultFeedback(R.string.email_export_failed, selectionGeneration); return@CredentialExportSelectionComposeView }
                 val uriIntent = Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
                     .setType("application/json").putExtra(Intent.EXTRA_TITLE, ExportFileNames.FAIR_EMAIL_ACCOUNTS)
                 try {
@@ -471,7 +471,7 @@ import com.fairuniversal.offlineotp.domain.ExportFileNames
         val selectionGeneration = VaultSession.generation()
         val labels = entries.map { "${it.getLabel()} (${it.getIssuer()})" }
         showTrackedPrompt({ thunderbirdExportSelectionDialog }, { thunderbirdExportSelectionDialog = it }) { closeHost, isOwned ->
-            MultiChoiceSelectionComposeView(
+            CredentialExportSelectionComposeView(
             activity = this,
             title = getString(R.string.thunderbird_export_select),
             message = getString(R.string.thunderbird_export_warning),
@@ -481,12 +481,12 @@ import com.fairuniversal.offlineotp.domain.ExportFileNames
             onConfirm = { selectedIndices ->
                 val owned = isOwned()
                 closeHost()
-                if (!owned) return@MultiChoiceSelectionComposeView
-                if (!VaultSession.isCurrent(selectionGeneration) || VaultSession.getKey() == null) return@MultiChoiceSelectionComposeView
+                if (!owned) return@CredentialExportSelectionComposeView
+                if (!VaultSession.isCurrent(selectionGeneration) || VaultSession.getKey() == null) return@CredentialExportSelectionComposeView
                 val chosen = entries.filterIndexed { index, _ -> index in selectedIndices }
-                if (chosen.isEmpty()) return@MultiChoiceSelectionComposeView
+                if (chosen.isEmpty()) return@CredentialExportSelectionComposeView
                 val file = try { ThunderbirdImport.exportCsv(chosen) }
-                    catch (_: Exception) { showVaultFeedback(R.string.thunderbird_export_failed, selectionGeneration); return@MultiChoiceSelectionComposeView }
+                    catch (_: Exception) { showVaultFeedback(R.string.thunderbird_export_failed, selectionGeneration); return@CredentialExportSelectionComposeView }
                 val uriIntent = Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
                     .setType("text/csv").putExtra(Intent.EXTRA_TITLE, ExportFileNames.THUNDERBIRD_CREDENTIALS)
                 try {

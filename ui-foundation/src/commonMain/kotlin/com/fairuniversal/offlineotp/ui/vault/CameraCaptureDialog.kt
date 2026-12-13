@@ -17,8 +17,8 @@ fun CameraCaptureDialog(inputKey: Any, defaultDevice: String, onCapture: (String
         title = strings.title,
         onDismiss = onDismiss,
         confirmLabel = strings.captureAction,
-        onConfirm = { onCapture(device) },
-        confirmEnabled = device.isNotBlank(),
+        onConfirm = { if (CameraCapturePolicy.validDevice(device)) onCapture(device) },
+        confirmEnabled = CameraCapturePolicy.validDevice(device),
         dismissLabel = strings.cancel,
         content = {
             Text(strings.note)

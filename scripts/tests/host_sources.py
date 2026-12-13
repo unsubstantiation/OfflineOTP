@@ -37,8 +37,12 @@ def read_portable_surface_chain() -> str:
         "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/EntryEditorSurface.kt",
         "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/EmailEditorSurface.kt",
         "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/ImportSurface.kt",
+        "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/UriImportFlow.kt",
         "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/ConfirmationSurface.kt",
+        "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/CredentialExportSelection.kt",
+        "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/PlaintextExportPresentation.kt",
         "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/ActionChooserSurface.kt",
+        "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/EntryActionSurface.kt",
         "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/HardwareSurface.kt",
         "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/TransferSurface.kt",
     ))

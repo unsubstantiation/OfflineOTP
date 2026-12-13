@@ -9400,13 +9400,13 @@ fun main() {
                 summary.supportedNfc = supported; summary.supportedUsb = supported
                 val page = surfaces.seedCopy(summary)
                 val actions = page.sections.flatMap { it.rows }.filter { it.key in listOf("hardwareSeedNFC", "hardwareSeedUSB") }
-                expect(actions.all { it.enabled == policy.canCopy(busy, selected, consent, supported) }, { "copy rows bypassed common readiness" })
-                expect(!page.busy, { "row busy state accidentally disabled close/cancel" })
+                expect(actions.all { it.enabled == (!busy && supported) }, { "copy rows lost transport capability projection" })
+                expect(page.busy == busy, { "dedicated copy form lost busy projection" })
                 for (counterBased in listOf(false, true)) {
                     summary.counterConsent = consent
                     summary.accounts = listOf(com.fairuniversal.offlineotp.ui.portable.PortableHardwareAccount("account", counterBased, supported))
                     val calculate = surfaces.oath(summary).sections.flatMap { it.rows }.first { it.key == "hardwareCalculate:0" }
-                    expect(calculate.enabled == (!busy && (!counterBased || consent)), { "HOTP consent or TOTP admission changed" })
+                    expect(calculate.enabled == !busy, { "OATH capability projection changed; consent belongs to shared form" })
                 }
                 val remove = surfaces.remove(summary).sections.flatMap { it.rows }.first { it.key == "hardwareRemoveConfirm" }
                 expect(remove.enabled == !busy, { "removal offered during work" })
@@ -9510,8 +9510,8 @@ fun main() {
             "hardwareSeedNFC", "hardwareSeedUSB"), { "chosen rows: ${chosen.map { it.key }}" })
         expect(chosen.first { it.key == "hardwareSeedConsent" }.checked == false,
             { "consent was pre-granted" })
-        expect(!chosen.first { it.key == "hardwareSeedNFC" }.enabled && !chosen.first { it.key == "hardwareSeedUSB" }.enabled,
-            { "seed copy offered without explicit consent" })
+        expect(!chosen.first { it.key == "hardwareSeedNFC" }.enabled && chosen.first { it.key == "hardwareSeedUSB" }.enabled,
+            { "copy transport capability projection changed; consent is enforced by the shared form" })
         summary.copyConsent = true
         val consented = surfaces.seedCopy(summary).sections.flatMap { it.rows }
         expect(!consented.first { it.key == "hardwareSeedNFC" }.enabled && consented.first { it.key == "hardwareSeedUSB" }.enabled,
@@ -10044,6 +10044,7 @@ fun main() {
                     thumbnailNames = catalog, pickerStrings = picker, strings = emailWords))
             for (surface in surfaces) {
                 expect(surface.switchesEnabled == (!editing && !busy), { "edit/busy form offered creation switches" })
+                expect(surface.editActionsEnabled == (editing && !busy), { "create/busy form offered edit tools" })
                 expect(surface.artworkAvailable == catalog.isNotEmpty(), { "empty catalogue invented an artwork capability" })
                 val expected = if (editing) "keep-caption" else if (surface is com.fairuniversal.offlineotp.ui.vault.EntryEditorSurface.Email) "email-caption" else "auto-caption"
                 expect(surface.artworkCaption == expected, { "editor/picker wording handoff changed" })
@@ -10179,6 +10180,206 @@ fun main() {
         expect(received!!.all { it == '\u0000' }, { "PIN buffer was retained in an unerasable copy" })
     }
 
+    check("OATH transport reader shares account consent, native indices, capability and PIN handoff guards") {
+        fun account(index: Int = 7, counter: Boolean = false, rename: Boolean = true, delete: Boolean = true) =
+            com.fairuniversal.offlineotp.ui.vault.HardwareOathAccountAction(index, "account", counter,
+                "calculate", "detail", true, "rename", rename, "delete", delete)
+        for (busy in listOf(false, true)) for (counter in listOf(false, true)) for (consent in listOf(false, true)) {
+            var commands = 0; var copies = 0; var closed = 0; var received: CharArray? = null
+            val controls = com.fairuniversal.offlineotp.ui.vault.HardwareOathTransportControls(
+                busy, listOf(com.fairuniversal.offlineotp.ui.vault.HardwareOathReadAction("nfc", "NFC", true)),
+                listOf(account(counter = counter)), "consent", "private-code", "copy", true,
+                { _, _, _ -> error("calculate used read effect") },
+                { index, pin, authorized -> expect(index == 7 && authorized == consent, { "native account index/consent changed" }); commands++; received = pin },
+                {}, {}, { copies++ }, { closed++ })
+            expect(controls.canCalculate(0, consent) == (!busy && (!counter || consent)), { "HOTP consent/TOTP readiness changed" })
+            val invalid = charArrayOf('0'); controls.calculate(-1, invalid, true)
+            expect(commands == 0 && invalid.all { it == '\u0000' }, { "invalid account reached effect" })
+            controls.copy()
+            expect(copies == if (busy) 0 else 1, { "copy busy gate changed" })
+            val pin = charArrayOf('1'); controls.calculate(0, pin, consent)
+            val admitted = !busy && (!counter || consent)
+            expect(commands == if (admitted) 1 else 0, { "OATH calculation bypassed consent/busy" })
+            if (admitted) expect(received === pin, { "OATH reader lost PIN ownership" })
+            else expect(pin.all { it == '\u0000' }, { "rejected OATH calculation retained PIN" })
+            if (admitted) {
+                val duplicate = charArrayOf('2'); controls.calculate(0, duplicate, true)
+                expect(commands == 1 && duplicate.all { it == '\u0000' }, { "OATH reader repeated command" })
+            }
+            controls.dismiss(); val after = charArrayOf('3'); controls.calculate(0, after, true)
+            expect(closed == 1 && after.all { it == '\u0000' }, { "dismissed reader remained actionable" })
+            expect(!controls.toString().contains("private-code"), { "reader diagnostic exposed code" })
+            pin.fill('\u0000')
+        }
+        for (busy in listOf(false, true)) for (supported in listOf(false, true)) for (consent in listOf(false, true)) {
+            var reads = 0
+            val controls = com.fairuniversal.offlineotp.ui.vault.HardwareOathTransportControls(
+                busy, listOf(com.fairuniversal.offlineotp.ui.vault.HardwareOathReadAction("usb", "USB", supported)),
+                emptyList(), "consent", null, "copy", false,
+                { id, pin, authorized -> expect(id == "usb" && authorized == consent, { "reader transport/consent changed" }); reads++; pin.fill('\u0000') },
+                { _, _, _ -> error("read used calculation effect") }, {}, {}, {}, {})
+            val unknown = charArrayOf('0'); controls.read("unknown", unknown, consent)
+            expect(reads == 0 && unknown.all { it == '\u0000' }, { "unknown OATH transport admitted" })
+            controls.read("usb", charArrayOf(), consent)
+            expect(reads == if (!busy && supported) 1 else 0, { "transport capability or optional password changed" })
+        }
+        var renames = 0; var deletes = 0
+        fun selection(rename: Boolean, delete: Boolean, duplicate: Boolean = false) = com.fairuniversal.offlineotp.ui.vault.HardwareOathTransportControls(
+            false, emptyList(), if (duplicate) listOf(account(), account()) else listOf(account(rename = rename, delete = delete)),
+            "consent", null, "copy", true, { _, _, _ -> }, { _, _, _ -> },
+            { index -> expect(index == 7, { "rename native index changed" }); renames++ },
+            { index -> expect(index == 7, { "delete native index changed" }); deletes++ }, { error("missing code copied") }, {})
+        selection(false, false).apply { selectRename(0); selectDelete(0); copy() }
+        selection(true, true, true).apply { selectRename(0); selectDelete(0) }
+        expect(renames == 0 && deletes == 0, { "unsupported or ambiguous account mutation admitted" })
+        selection(true, true).selectRename(0); selection(true, true).selectDelete(0)
+        expect(renames == 1 && deletes == 1, { "native mutation selection lost" })
+    }
+
+    check("hardware removal projects typed outcomes and never repeats a completed or dismissed deletion") {
+        val surfaces = com.fairuniversal.offlineotp.ui.portable.VaultHardwareSurfaces()
+        for (phase in com.fairuniversal.offlineotp.ui.portable.PortableHardwareRemovalPhase.values()) for (busy in listOf(false, true)) {
+            val summary = com.fairuniversal.offlineotp.ui.portable.PortableHardwareSummary()
+            summary.removalPhase = phase; summary.busy = busy
+            // Misleading/equal result text cannot change command admission.
+            summary.message = "same translated status"
+            val page = surfaces.remove(summary)
+            val rows = page.sections.flatMap { it.rows }
+            val projected = if (busy && phase == com.fairuniversal.offlineotp.ui.portable.PortableHardwareRemovalPhase.CONFIRM)
+                com.fairuniversal.offlineotp.ui.portable.PortableHardwareRemovalPhase.REMOVING else phase
+            expect(rows.first { it.key == "hardwareRemoveInfo" }.value == projected.name, { "removal inferred phase from prose" })
+            expect(rows.first { it.key == "hardwareRemoveConfirm" }.enabled ==
+                (!busy && phase == com.fairuniversal.offlineotp.ui.portable.PortableHardwareRemovalPhase.CONFIRM),
+                { "result/working removal still offered deletion" })
+            var commands = 0; var acknowledgements = 0
+            val request = com.fairuniversal.offlineotp.ui.vault.HardwareSurface.Removal(projected, { commands++ }, { acknowledgements++ })
+            request.confirm(); request.confirm()
+            val input = projected == com.fairuniversal.offlineotp.ui.portable.PortableHardwareRemovalPhase.CONFIRM
+            expect(commands == if (input) 1 else 0, { "removal progress/result/duplicate callback deleted again" })
+            expect(acknowledgements == if (input) 0 else 1, { "removal result acknowledged more than once" })
+            val closed = com.fairuniversal.offlineotp.ui.vault.HardwareSurface.Removal(projected, { commands++ }, { acknowledgements++ })
+            closed.dismiss(); val before = commands; val beforeAcks = acknowledgements
+            closed.confirm()
+            expect(commands == before && acknowledgements == beforeAcks, { "dismissed removal remained actionable" })
+        }
+    }
+
+    check("OATH typed confirmation requests share busy, capability, bounds, one-shot and erasure policy") {
+        for (busy in listOf(false, true)) for (capable in listOf(false, true)) for (validName in listOf(false, true)) {
+            var commands = 0; var closed = 0; var received: CharArray? = null
+            val request = com.fairuniversal.offlineotp.ui.vault.HardwareAccountConfirmationSurface.Rename(
+                Unit, "account", busy, { pin, _, _ -> commands++; received = pin }, { closed++ }, capable = capable)
+            val invalid = CharArray(1025) { '1' }; request.confirm(invalid, "issuer", "name")
+            expect(commands == 0 && invalid.all { it == '\u0000' }, { "oversized confirmation PIN admitted" })
+            val pin = charArrayOf('2'); request.confirm(pin, "issuer", if (validName) "name" else "")
+            val admitted = !busy && capable && validName
+            expect(commands == if (admitted) 1 else 0, { "rename readiness changed" })
+            if (admitted) {
+                expect(received === pin, { "rename confirmation changed PIN ownership" })
+                val repeated = charArrayOf('3'); request.confirm(repeated, "issuer", "name")
+                expect(commands == 1 && repeated.all { it == '\u0000' }, { "rename repeated device command" })
+            } else expect(pin.all { it == '\u0000' }, { "refused rename PIN retained" })
+            request.dismiss()
+            val after = charArrayOf('4'); request.confirm(after, "issuer", "name")
+            expect(closed == 1 && after.all { it == '\u0000' }, { "rename close blocked or dismissed request submitted" })
+            pin.fill('\u0000')
+        }
+        for (busy in listOf(false, true)) {
+            var commands = 0; var closes = 0
+            val request = com.fairuniversal.offlineotp.ui.vault.HardwareAccountConfirmationSurface.Delete(
+                Unit, "account", busy, { pin -> commands++; pin.fill('\u0000') }, { closes++ })
+            val invalid = CharArray(1025) { '1' }; request.confirm(invalid)
+            expect(commands == 0 && invalid.all { it == '\u0000' }, { "oversized deletion PIN admitted" })
+            request.confirm(charArrayOf())
+            expect(commands == if (busy) 0 else 1, { "delete busy admission or optional password changed" })
+            val repeated = charArrayOf('1'); request.confirm(repeated)
+            expect(commands == if (busy) 0 else 1, { "deletion repeated device command" })
+            expect(repeated.all { it == '\u0000' }, { "rejected delete PIN retained" })
+            request.dismiss(); val after = charArrayOf('2'); request.confirm(after)
+            expect(closes == 1 && after.all { it == '\u0000' }, { "dismissed delete remained actionable" })
+        }
+        val summary = com.fairuniversal.offlineotp.ui.portable.PortableHardwareSummary()
+        summary.accounts = listOf(com.fairuniversal.offlineotp.ui.portable.PortableHardwareAccount("same-label", false, false),
+            com.fairuniversal.offlineotp.ui.portable.PortableHardwareAccount("same-label", false, true))
+        val surfaces = com.fairuniversal.offlineotp.ui.portable.VaultHardwareSurfaces()
+        for (index in 0..1) {
+            summary.renameIndex = index; summary.deleteIndex = index
+            val rows = surfaces.oath(summary).sections.flatMap { it.rows }
+            val rename = rows.first { it.key == "hardwareRenameWarning" }
+            val delete = rows.first { it.key == "hardwareDeleteWarning" }
+            expect(rename.value == index.toString() && delete.value == index.toString(), { "equal-label account confirmation lost selected identity" })
+            expect(rename.enabled == (index == 1), { "selected rename capability lost" })
+        }
+    }
+
+    check("shared seed-copy transports preserve explicit consent, touch, candidate identity and PIN ownership") {
+        for (busy in listOf(false, true)) for (supported in listOf(false, true)) for (consent in listOf(false, true))
+            for (touch in listOf(false, true)) for (selected in listOf(-1, 0, 1)) {
+                var commands = 0; var selections = 0; var closed = 0
+                var received: CharArray? = null
+                val request = com.fairuniversal.offlineotp.ui.vault.HardwareSurface.SeedCopyTransports(
+                    Unit, listOf("account"), selected, busy, null, "notice", "touch", "consent", true,
+                    listOf(com.fairuniversal.offlineotp.ui.vault.HardwareCopyTransport("nfc", "NFC", supported)),
+                    { selections++ }, { id, pin, required, authorized ->
+                        expect(id == "nfc" && required == touch && authorized, { "seed transport/consent/touch handoff changed" })
+                        commands++; received = pin
+                    }, { closed++ }, com.fairuniversal.offlineotp.ui.vault.HardwareCopyStrings())
+                request.select(-1); request.select(1); request.select(0)
+                expect(selections == if (!busy && selected < 0) 1 else 0, { "candidate selection bypassed readiness" })
+                val invalid = charArrayOf('0'); request.submit("unknown", invalid, touch, consent)
+                expect(invalid.all { it == '\u0000' } && commands == 0, { "unknown seed transport reached effect" })
+                val pin = charArrayOf('1'); request.submit("nfc", pin, touch, consent)
+                val admitted = !busy && supported && consent && selected == 0
+                expect(commands == if (admitted) 1 else 0, { "seed write bypassed selection/consent/capability/busy" })
+                if (admitted) {
+                    expect(received === pin, { "seed-copy PIN ownership was converted" })
+                    val repeated = charArrayOf('2'); request.submit("nfc", repeated, touch, true)
+                    expect(commands == 1 && repeated.all { it == '\u0000' }, { "seed-copy repeated a device write" })
+                } else expect(pin.all { it == '\u0000' }, { "refused seed-copy PIN retained" })
+                request.dismiss()
+                val after = charArrayOf('3'); request.submit("nfc", after, touch, true)
+                expect(closed == 1 && after.all { it == '\u0000' }, { "seed-copy cancellation blocked or request remained active" })
+                pin.fill('\u0000')
+            }
+    }
+
+    check("transport enrollment shares the native form contract and guards capability, PIN ownership and cancellation") {
+        for (busy in listOf(false, true)) for (enabled in listOf(false, true)) for (id in listOf("nfc", "usb", "unknown")) {
+            var commands = 0; var closed = 0; var received: CharArray? = null
+            val actions = mutableListOf(com.fairuniversal.offlineotp.ui.unlock.HardwareEnrollmentAction("nfc", "NFC", enabled),
+                com.fairuniversal.offlineotp.ui.unlock.HardwareEnrollmentAction("usb", "USB", false))
+            val request = com.fairuniversal.offlineotp.ui.vault.HardwareSurface.EnrollmentTransports(
+                Unit, busy, "title", "warning", "recovery", "PIN", "waiting", "cancel", null, actions,
+                { _, pin -> commands++; received = pin }, { closed++ })
+            actions.clear()
+            val pin = charArrayOf('1', '2'); request.submit(id, pin)
+            val admitted = !busy && enabled && id == "nfc"
+            expect(commands == if (admitted) 1 else 0, { "transport enrollment capability/busy/identity gate changed" })
+            if (admitted) {
+                expect(received === pin, { "transport enrollment lost original PIN ownership" })
+                val duplicate = charArrayOf('3'); request.submit(id, duplicate)
+                expect(commands == 1 && duplicate.all { it == '\u0000' }, { "enrollment transport request repeated command" })
+            } else expect(pin.all { it == '\u0000' }, { "rejected transport enrollment PIN retained" })
+            request.dismiss()
+            val afterClose = charArrayOf('4'); request.submit("nfc", afterClose)
+            expect(closed == 1 && afterClose.all { it == '\u0000' }, { "enrollment cancellation blocked or request remained actionable" })
+            pin.fill('\u0000')
+        }
+        var commands = 0
+        val request = com.fairuniversal.offlineotp.ui.vault.HardwareSurface.EnrollmentTransports(
+            Unit, false, "title", "warning", "recovery", "PIN", "waiting", "cancel", null,
+            listOf(com.fairuniversal.offlineotp.ui.unlock.HardwareEnrollmentAction("nfc", "NFC", true)),
+            { _, pin -> commands++; pin.fill('\u0000') }, {})
+        val oversized = CharArray(1025) { '1' }; request.submit("nfc", oversized)
+        expect(commands == 0 && oversized.all { it == '\u0000' }, { "oversized PIN reached transport effect" })
+        request.submit("nfc", charArrayOf())
+        expect(commands == 1, { "empty PIN for built-in UV rejected or invalid input consumed retry" })
+        val summary = com.fairuniversal.offlineotp.ui.portable.PortableHardwareSummary()
+        summary.busy = true
+        expect(com.fairuniversal.offlineotp.ui.portable.VaultHardwareSurfaces().enroll(summary).busy,
+            { "portable enrollment lost typed busy projection" })
+    }
+
     check("shared action chooser snapshots labels and admits only live idle enabled indices") {
         for (busy in listOf(false, true)) for (restricted in listOf(false, true)) {
             val labels = mutableListOf("first", "second")
@@ -10208,6 +10409,649 @@ fun main() {
         val translated = com.fairuniversal.offlineotp.ui.vault.CopyFieldStrings(tokenOrNote = "translated-token", privateKey = "translated-key")
         expect(translated.label(com.fairuniversal.offlineotp.ui.vault.CopyFieldKind.TOKEN_OR_NOTE) == "translated-token" &&
             translated.label(com.fairuniversal.offlineotp.ui.vault.CopyFieldKind.SSH_PRIVATE_KEY) == "translated-key", { "copy-field translation ignored" })
+    }
+
+    check("common workspace navigation projects lazily and rejects stale back callbacks") {
+        val navigation = com.fairuniversal.offlineotp.ui.vault.VaultPageNavigation()
+        val words = com.fairuniversal.offlineotp.ui.portable.VaultSettingsStrings(title = "translated settings")
+        var reads = 0; var effects = 0
+        val project: (com.fairuniversal.offlineotp.ui.vault.VaultSecondaryPage, () -> Unit) -> com.fairuniversal.offlineotp.ui.vault.VaultSecondaryPresentation? = { selected, back ->
+            reads++
+            com.fairuniversal.offlineotp.ui.vault.VaultSecondaryPresentation(selected.body, emptyList(),
+                { effects++ }, back, words, busy = true, locale = "translated locale")
+        }
+        expect(navigation.active && navigation.page == null && navigation.request(project) == null && reads == 0,
+            { "vault root eagerly built secondary page rows" })
+        for (page in com.fairuniversal.offlineotp.ui.vault.VaultSecondaryPage.values()) {
+            val beforeEffects = effects
+            navigation.open(page)
+            val request = navigation.request(project)!!
+            expect(request.body === page.body && request.words === words && request.busy && request.locale == "translated locale" && effects == beforeEffects,
+                { "workspace changed selected page payload or issued effects on projection" })
+            expect(page.sections === page.body.sections && request.toString() == "VaultSecondaryPresentation(redacted)",
+                { "page catalogue or redacted presentation diagnostics changed" })
+            // A second explicit opening of even the same page is a different navigation lifetime.
+            navigation.open(page)
+            request.onBack()
+            expect(navigation.page === page, { "stale back closed a later visit to the same page" })
+            val current = navigation.request(project)!!
+            val other = com.fairuniversal.offlineotp.ui.vault.VaultSecondaryPage.values().first { it != page }
+            navigation.open(other)
+            current.onBack()
+            expect(navigation.page === other, { "old page back closed a different page" })
+            expect(navigation.request { _, _ -> null } == null && navigation.page === other,
+                { "unavailable page projection invented a root fallback" })
+            val live = navigation.request(project)!!
+            live.onSelectTool("test")
+            expect(effects > 0, { "workspace dropped native tool callback" })
+            live.onBack(); live.onBack()
+            val before = reads
+            expect(navigation.page == null && navigation.request(project) == null && before == reads,
+                { "back did not return to the vault without projecting page values" })
+        }
+        navigation.open(com.fairuniversal.offlineotp.ui.vault.VaultSecondaryPage.SETTINGS)
+        val stale = navigation.request(project)!!
+        navigation.close()
+        stale.onBack()
+        navigation.open(com.fairuniversal.offlineotp.ui.vault.VaultSecondaryPage.BACKUPS)
+        expect(!navigation.active && navigation.page == null && navigation.request(project) == null && navigation.toString() == "VaultPageNavigation(redacted)",
+            { "closed workspace resurrected a page or exposed route diagnostics" })
+        val reentrant = com.fairuniversal.offlineotp.ui.vault.VaultPageNavigation()
+        reentrant.open(com.fairuniversal.offlineotp.ui.vault.VaultSecondaryPage.SETTINGS)
+        expect(reentrant.request { page, back ->
+            reentrant.open(com.fairuniversal.offlineotp.ui.vault.VaultSecondaryPage.BACKUPS)
+            com.fairuniversal.offlineotp.ui.vault.VaultSecondaryPresentation(page.body, emptyList(), {}, back, words)
+        } == null, { "projection that replaced its own route returned a stale page" })
+        val actions = com.fairuniversal.offlineotp.ui.vault.VaultActions(onChangePassword = { effects++ })
+        val back: () -> Unit = { effects++ }
+        val jvm = com.fairuniversal.offlineotp.ui.vault.vaultSecondaryPresentation(
+            com.fairuniversal.offlineotp.ui.portable.VaultPageBody.SETTINGS_DESKTOP, actions,
+            com.fairuniversal.offlineotp.ui.vault.VaultStrings(), back, words, "fr")
+        expect(jvm.onBack === back && jvm.words === words && jvm.locale == "fr" &&
+            jvm.groups == com.fairuniversal.offlineotp.ui.vault.vaultSecondaryGroups(jvm.body, actions,
+                com.fairuniversal.offlineotp.ui.vault.VaultStrings(), words, "fr"), { "JVM route projection changed rows or native callback identity" })
+        val before = effects
+        jvm.onSelectTool("CHANGE_PASSWORD"); jvm.onSelectTool("UNKNOWN_TOOL")
+        expect(effects == before + 1, { "JVM tool projection invoked an unknown effect or lost a real effect" })
+    }
+
+    check("portable surface stack owns page dialog transitions, refreshes and origin-bound refusals") {
+        fun surface(key: String, message: String = "") = com.fairuniversal.offlineotp.ui.portable.PortableSurfaceState(
+            key, "translated-$key", emptyList(), message = message)
+        val pageSlot = com.fairuniversal.offlineotp.ui.vault.PortableSurfaceSlot.PAGE
+        val dialogSlot = com.fairuniversal.offlineotp.ui.vault.PortableSurfaceSlot.DIALOG
+        // Every page kind must behave the same with every non-page dialog family.
+        for (pageKey in listOf("settings", "backups")) for (dialogKey in listOf("about", "autoLock", "hardware", "unknown")) {
+            val stack = com.fairuniversal.offlineotp.ui.vault.PortableSurfaceStack()
+            expect(stack.page == null && stack.dialog == null && stack.ticket(pageSlot) == null && stack.ticket(dialogSlot) == null,
+                { "empty stack invented a frame or ticket" })
+            stack.update(null)
+            val page = surface(pageKey)
+            stack.update(page)
+            val pageTicket = stack.ticket(pageSlot)!!
+            expect(stack.page === page && stack.dialog == null && stack.current(pageTicket), { "page was copied or routed as a dialog" })
+            stack.reportFailure(pageTicket, "page refusal")
+            stack.update(surface(pageKey))
+            expect(stack.page?.message == "page refusal" && stack.current(pageTicket), { "same-key refresh cleared page refusal or identity" })
+            stack.update(surface(pageKey, "new page message"))
+            expect(stack.page?.message == "new page message", { "incoming page message was replaced with old feedback" })
+            val dialog = surface(dialogKey)
+            stack.update(dialog)
+            val dialogTicket = stack.ticket(dialogSlot)!!
+            expect(stack.dialog === dialog && stack.page?.key == pageKey && stack.current(pageTicket), { "dialog replaced its underlying page" })
+            stack.reportFailure(dialogTicket, "dialog refusal")
+            stack.update(surface(dialogKey))
+            expect(stack.dialog?.message == "dialog refusal" && stack.page?.message == "new page message" && stack.current(dialogTicket),
+                { "dialog refresh crossed page feedback or revoked the live dialog" })
+            stack.update(surface(dialogKey, "new dialog message"))
+            expect(stack.dialog?.message == "new dialog message", { "dialog explicit message lost" })
+            stack.update(null)
+            expect(stack.dialog == null && stack.page?.key == pageKey && !stack.current(dialogTicket) && stack.current(pageTicket),
+                { "top-slot dismiss closed or revoked the underlying page" })
+            stack.update(surface(dialogKey))
+            expect(!stack.current(dialogTicket), { "same-key reopened dialog accepted a closed ticket" })
+            stack.reportFailure(dialogTicket, "stale dialog refusal")
+            expect(stack.dialog?.message == "", { "old refusal reached a reopened dialog" })
+            stack.update(surface(if (pageKey == "settings") "backups" else "settings"))
+            expect(stack.dialog == null && !stack.current(pageTicket), { "new page failed to clear dialog or revoke old page" })
+            stack.reportFailure(pageTicket, "stale page refusal")
+            expect(stack.page?.message == "", { "old page effect delivered feedback to its replacement" })
+            val replacement = stack.ticket(pageSlot)!!
+            stack.update(null)
+            expect(stack.page == null && !stack.current(replacement), { "page back did not empty the stack" })
+            stack.update(page)
+            val beforeClear = stack.ticket(pageSlot)!!
+            stack.clear(); stack.update(page)
+            expect(!stack.current(beforeClear) && !stack.current(replacement), { "frame clear revived an old callback" })
+            val other = com.fairuniversal.offlineotp.ui.vault.PortableSurfaceStack()
+            other.update(page)
+            other.reportFailure(stack.ticket(pageSlot), "foreign stack refusal")
+            expect(other.page === page, { "one presentation could change another stack with a foreign ticket" })
+            expect(stack.toString() == "PortableSurfaceStack(redacted)" && beforeClear.toString() == "PortableSurfaceTicket(redacted)",
+                { "stack diagnostics leaked rows, messages or keys" })
+        }
+        val stack = com.fairuniversal.offlineotp.ui.vault.PortableSurfaceStack()
+        stack.update(surface("about"))
+        val firstDialog = stack.ticket(dialogSlot)!!
+        stack.update(surface("autoLock"))
+        stack.reportFailure(firstDialog, "late refusal")
+        stack.reportFailure(null, "missing origin")
+        expect(!stack.current(firstDialog) && stack.dialog?.key == "autoLock" && stack.dialog?.message == "" && stack.page == null,
+            { "standalone dialog replacement accepted another dialog's feedback" })
+        stack.clear()
+        expect(stack.dialog == null && stack.page == null, { "clear left a dialog intercepting the vault" })
+    }
+
+    check("common secondary page heading policy uses page identity and translated wording") {
+        val words = com.fairuniversal.offlineotp.ui.portable.VaultSettingsStrings(
+            title = "translated settings", description = "settings description",
+            backupsTitle = "translated backups", backupsDescription = "backups description")
+        for (body in com.fairuniversal.offlineotp.ui.portable.VaultPageBody.values()) {
+            val settings = body.page == com.fairuniversal.offlineotp.ui.portable.SurfacePage.SETTINGS
+            expect(com.fairuniversal.offlineotp.ui.vault.vaultSecondaryTitle(body, words) == if (settings) words.title else words.backupsTitle,
+                { "common heading policy changed across page hosts" })
+            expect(com.fairuniversal.offlineotp.ui.vault.vaultSecondaryDescription(body, words) == if (settings) words.description else words.backupsDescription,
+                { "common page description used a host-specific title comparison" })
+        }
+    }
+
+    check("portable page and dialog requests preserve independent payloads and guarded effects") {
+        val pageState = com.fairuniversal.offlineotp.ui.portable.PortableSurfaceState(
+            "settings", "translated page", emptyList(), message = "page refusal", busy = true)
+        val dialogState = com.fairuniversal.offlineotp.ui.portable.PortableSurfaceState(
+            "about", "translated dialog", emptyList(), message = "dialog refusal")
+        val events = mutableListOf<String>()
+        var active = true
+        val pageAction: (String) -> Unit = { if (active) events.add("page:$it") }
+        val dialogAction: (String) -> String? = { if (active) { events.add("dialog:$it"); "refused" } else "closed" }
+        val dismiss: () -> Unit = { if (active) events.add("dismiss") }
+        val actions = object : com.fairuniversal.offlineotp.ui.vault.PortableSurfaceActions {
+            override fun change(key: String, value: String) { if (active) events.add("change:$key:$value") }
+            override fun action(key: String): String? = dialogAction(key)
+        }
+        val words = com.fairuniversal.offlineotp.ui.vault.PortableSurfaceRendererStrings.Ios
+        val libraries = com.fairuniversal.offlineotp.ui.vault.AboutLibraries.ios
+        val page = com.fairuniversal.offlineotp.ui.vault.PortablePageRequest(pageState, pageAction)
+        val dialog = com.fairuniversal.offlineotp.ui.vault.PortableDialogRequest(
+            dialogState, "native platform", libraries, words, "about:17", null, actions, dialogAction, dismiss)
+        expect(events.isEmpty() && page.state === pageState && page.onAction === pageAction &&
+            dialog.state === dialogState && dialog.platformName == "native platform" &&
+            dialog.libraries === libraries && dialog.strings === words && dialog.dialogKey == "about:17" &&
+            dialog.artwork == null && dialog.surfaceActions === actions && dialog.onAction === dialogAction && dialog.onDismiss === dismiss,
+            { "layer request changed metadata, callback identity or issued a native effect" })
+        expect(page.toString() == "PortablePageRequest(redacted)" && dialog.toString() == "PortableDialogRequest(redacted)",
+            { "layer diagnostics exposed the page/dialog payload" })
+        page.onAction("dismiss"); dialog.surfaceActions.change("draft", "changed")
+        expect(dialog.onAction("confirm") == "refused", { "dialog refusal was lost" })
+        dialog.onDismiss()
+        expect(events == listOf("page:dismiss", "change:draft:changed", "dialog:confirm", "dismiss"),
+            { "page and dialog callback routing mixed slots" })
+        active = false
+        page.onAction("dismiss"); dialog.surfaceActions.change("draft", "stale"); dialog.onDismiss()
+        expect(dialog.onAction("confirm") == "closed" && events.size == 4,
+            { "request projection bypassed the native lifetime guard" })
+    }
+
+    check("common startup selects only the requested typed surface without credentials or native effects") {
+        var effects = 0; var setupReads = 0; var unlockReads = 0
+        val state = com.fairuniversal.offlineotp.ui.unlock.SetupWizardState()
+        state.changePassword("private-startup-sentinel"); state.changeConfirmation("private-startup-sentinel")
+        val setupWords = com.fairuniversal.offlineotp.ui.unlock.SharedSetupWizardStrings(welcomeTitle = "translated welcome")
+        val setup = com.fairuniversal.offlineotp.ui.unlock.StartupSurface.Setup(state, setupWords,
+            onCreate = { _, _ -> effects++ }, onRestore = { effects++ }, onFinish = { effects++ })
+        val words = com.fairuniversal.offlineotp.ui.unlock.UnlockStrings(appTitle = "translated app", passwordLabel = "translated password")
+        val unlock = com.fairuniversal.offlineotp.ui.unlock.StartupSurface.Unlock(
+            words, { effects++ }, error = "translated error", busy = true, hint = "translated hint",
+            onHardwareUnlock = { effects++ }, quickUnlockLabel = "translated quick",
+            onSecurityKeyUnlock = { effects++ }, title = "translated title", message = "translated message",
+            credentialInput = { effects++ }, hostCanSubmit = false, onBiometric = { effects++ }, biometricLabel = "translated biometric")
+        for (creating in listOf(false, true)) {
+            val beforeSetup = setupReads; val beforeUnlock = unlockReads
+            val request = com.fairuniversal.offlineotp.ui.unlock.StartupPresentation(creating,
+                setup = { setupReads++; setup }, unlock = { unlockReads++; unlock })
+            expect(effects == 0 && setupReads == beforeSetup && unlockReads == beforeUnlock, { "startup constructor evaluated an unrelated projection" })
+            val selected = request.request()
+            expect(selected === if (creating) setup else unlock, { "startup selected or copied the wrong form" })
+            expect(setupReads == beforeSetup + (if (creating) 1 else 0) && unlockReads == beforeUnlock + (if (creating) 0 else 1),
+                { "startup loaded both credential projections" })
+            expect(effects == 0 && request.toString() == "StartupPresentation(redacted)" && selected.toString() == "StartupSurface(redacted)",
+                { "startup selection issued an effect or exposed diagnostics" })
+            expect(com.fairuniversal.offlineotp.ui.unlock.StartupPresentation(creating, { null }, { null }).request() == null,
+                { "unavailable startup projection invented an alternate credential form" })
+        }
+        expect(setup.state === state && setup.strings === setupWords && unlock.strings === words &&
+            unlock.busy && unlock.error == "translated error" && unlock.hint == "translated hint" &&
+            unlock.credentialInput != null && !unlock.hostCanSubmit && unlock.biometricLabel == "translated biometric",
+            { "startup lost wizard state, native credential policy or translated context" })
+        state.close()
+        val jvmWords = com.fairuniversal.offlineotp.ui.vault.VaultStrings(
+            appTitle = "native title", passwordLabel = "native password", unlockAction = "native unlock", unlocking = "native busy")
+        val projected = com.fairuniversal.offlineotp.ui.unlock.unlockPresentation(jvmWords, { effects++ },
+            error = "native error", busy = true, hint = "native hint", onHardwareUnlock = { effects++ })
+        expect(projected.strings == com.fairuniversal.offlineotp.ui.unlock.UnlockStrings("native title", "native password", "native unlock", "native busy") &&
+            projected.error == "native error" && projected.busy && projected.hint == "native hint" && effects == 0,
+            { "JVM startup value/effect conversion changed" })
+    }
+
+    check("common URI camera navigation revokes old epochs and capture validates device and native authority") {
+        val navigation = com.fairuniversal.offlineotp.ui.vault.UriImportNavigation()
+        expect(!navigation.showingCamera && navigation.epoch == 0L, { "URI flow started in a camera prompt" })
+        expect(!navigation.openCamera(0, false) && navigation.epoch == 0L, { "unavailable camera changed forms" })
+        expect(navigation.openCamera(0, true) && navigation.showingCamera && navigation.epoch == 1L, { "camera prompt not selected" })
+        var effects = 0
+        expect(!navigation.openCamera(0, true) && !navigation.capture(0, true) { effects++ }, { "old URI/camera epoch retained authority" })
+        expect(!navigation.capture(1, false) { effects++ } && navigation.showingCamera && effects == 0, { "invalid device dismissed camera or captured" })
+        expect(navigation.cancelCamera(1) && !navigation.showingCamera && navigation.epoch == 2L, { "camera cancellation did not return to URI form" })
+        expect(!navigation.capture(1, true) { effects++ } && !navigation.cancelCamera(1), { "cancelled camera retained callbacks" })
+        expect(navigation.openCamera(2, true), { "camera could not be retried" })
+        expect(navigation.capture(3, true) {
+            expect(!navigation.showingCamera && navigation.epoch == 4L, { "capture effect ran before its UI epoch was revoked" })
+            effects++
+        }, { "valid capture not accepted" })
+        expect(effects == 1 && !navigation.capture(3, true) { effects++ }, { "duplicate capture effect admitted" })
+        navigation.close(); val closedEpoch = navigation.epoch; navigation.close()
+        expect(navigation.epoch == closedEpoch && !navigation.openCamera(closedEpoch, true) &&
+            !navigation.capture(closedEpoch, true) { effects++ }, { "disposed URI flow retained effects" })
+        var active = true; val devices = mutableListOf<String>()
+        val request = com.fairuniversal.offlineotp.ui.vault.CameraCaptureRequest("private-device", { active }, { devices.add(it) })
+        val valid = listOf("/dev/video0", "0", "DirectShow camera name", "x".repeat(256))
+        val invalid = listOf("", "  ", "line\nfeed", "tab\tdevice", "control\u0000", "x".repeat(257))
+        for (device in valid) { expect(com.fairuniversal.offlineotp.ui.vault.CameraCapturePolicy.validDevice(device), { "valid camera device rejected" }); request.capture(device) }
+        for (device in invalid) { expect(!com.fairuniversal.offlineotp.ui.vault.CameraCapturePolicy.validDevice(device), { "invalid camera device admitted" }); request.capture(device) }
+        expect(devices == valid, { "camera capture bypassed shared validation" })
+        active = false; request.capture("0")
+        expect(devices == valid && !request.available() && request.toString() == "CameraCaptureRequest(redacted)", { "inactive capture leaked authority or diagnostics" })
+    }
+
+    check("URI camera handoff preserves every native review field and replaces only the scan action") {
+        var oldScans = 0; var newScans = 0; var submits = 0; var dismissals = 0; var images = 0
+        val strings = com.fairuniversal.offlineotp.ui.vault.UriImportStrings()
+        val surface = com.fairuniversal.offlineotp.ui.vault.ImportSurface.Uri(
+            inputKey = Any(), message = "translated-message", collecting = true,
+            onSubmit = { _, _ -> submits++ }, onDismiss = { dismissals++ },
+            imageBusy = true, imageReady = true, imageFailed = true,
+            onChooseImage = { images++ }, onDiscardImage = { images++ }, onImportImage = { images++ },
+            onScanCamera = { oldScans++ }, cameraInput = true, strings = strings)
+        val projected = surface.withCameraAction { newScans++ }
+        expect(projected.inputKey === surface.inputKey && projected.message == surface.message &&
+            projected.collecting && projected.imageBusy && projected.imageReady && projected.imageFailed &&
+            projected.cameraInput && projected.strings === strings, { "URI handoff lost review status, identity or words" })
+        expect(projected.onSubmit === surface.onSubmit && projected.onDismiss === surface.onDismiss &&
+            projected.onChooseImage === surface.onChooseImage && projected.onDiscardImage === surface.onDiscardImage &&
+            projected.onImportImage === surface.onImportImage, { "URI handoff rewrote an effect callback" })
+        projected.onScanCamera?.invoke()
+        expect(newScans == 1 && oldScans == 0 && submits == 0 && dismissals == 0 && images == 0, { "URI handoff issued an unrelated effect" })
+        surface.onScanCamera?.invoke()
+        expect(oldScans == 1, { "native scanner capability callback mutated" })
+    }
+
+    check("credential export selection snapshots and rejects invalid busy or dismissed submissions") {
+        for (busy in listOf(false, true)) {
+            val labels = mutableListOf("translated first", "translated second")
+            val initial = mutableSetOf(-1, 0, 9); val submitted = mutableListOf<Set<Int>>(); var dismissed = 0
+            val request = com.fairuniversal.offlineotp.ui.vault.CredentialExportSelection(
+                Unit, "translated title", "translated message", labels, "translated export", "translated cancel",
+                { submitted.add(it) }, { dismissed++ }, initial, busy, "translated error")
+            labels.clear(); initial.clear()
+            expect(request.items.size == 2 && request.initialSelected == setOf(0), { "export selection retained mutable native collections" })
+            for (selection in listOf(emptySet(), setOf(-1), setOf(2), setOf(0, 9))) request.confirm(selection)
+            val selection = mutableSetOf(0, 1); request.confirm(selection); selection.clear()
+            expect(submitted == if (busy) emptyList<Set<Int>>() else listOf(setOf(0, 1)), { "invalid/busy export admitted or selection snapshot lost" })
+            request.confirm(setOf(1))
+            expect(submitted.size == if (busy) 0 else 2, { "export selection lost retry semantics" })
+            request.dismiss(); request.dismiss(); request.confirm(setOf(0))
+            expect(dismissed == 1 && submitted.size == if (busy) 0 else 2, { "dismissed export retained effects" })
+            expect(request.title == "translated title" && request.error == "translated error" && request.toString() == "CredentialExportSelection(redacted)",
+                { "export localization or safe diagnostics changed" })
+        }
+        var projections = 0
+        fun selection(): com.fairuniversal.offlineotp.ui.vault.PlaintextExportPresentation.Selection {
+            projections++
+            return com.fairuniversal.offlineotp.ui.vault.PlaintextExportPresentation.Selection.Credentials(
+                com.fairuniversal.offlineotp.ui.vault.CredentialExportSelection(Unit, "title", "message", listOf("first"), "export", "cancel", {}, {}))
+        }
+        val selecting = com.fairuniversal.offlineotp.ui.vault.PlaintextExportPresentation(null, ::selection)
+        expect(projections == 0 && selecting.selectedForm() != null && projections == 1, { "export candidate projection was eager or lost" })
+        for (phase in com.fairuniversal.offlineotp.ui.vault.PlaintextExportPhase.entries) {
+            val notice = com.fairuniversal.offlineotp.ui.vault.PlaintextExportNotice(
+                com.fairuniversal.offlineotp.ui.vault.PlaintextExportKind.THUNDERBIRD, phase, {}, {})
+            val request = com.fairuniversal.offlineotp.ui.vault.PlaintextExportPresentation(notice, ::selection)
+            expect(request.notice === notice && request.selectedForm() == null && projections == 1,
+                { "export consent/progress/result reopened selection or rewrote native effects" })
+            expect(request.toString() == "PlaintextExportPresentation(redacted)", { "export phase diagnostics exposed native values" })
+        }
+    }
+
+    check("all plaintext export families share lazy phase selection without rewriting requests or issuing effects") {
+        var effects = 0; var projections = 0
+        val archive = com.fairuniversal.offlineotp.ui.vault.TransferSurface.Archive(listOf("translated archive"), { effects++ }, { effects++ })
+        val password = com.fairuniversal.offlineotp.ui.vault.TransferSurface.Password(listOf("translated group"), 2, 3, { effects++ }, { effects++ })
+        val credentials = com.fairuniversal.offlineotp.ui.vault.CredentialExportSelection(Unit, "title", "message", listOf("translated account"), "export", "cancel", { effects++ }, { effects++ })
+        val selections = listOf(
+            com.fairuniversal.offlineotp.ui.vault.PlaintextExportPresentation.Selection.Archive(archive),
+            com.fairuniversal.offlineotp.ui.vault.PlaintextExportPresentation.Selection.Password(password),
+            com.fairuniversal.offlineotp.ui.vault.PlaintextExportPresentation.Selection.Credentials(credentials))
+        for (selection in selections) {
+            val presentation = com.fairuniversal.offlineotp.ui.vault.PlaintextExportPresentation(null) { projections++; selection }
+            val before = projections
+            expect(presentation.selectedForm() === selection && projections == before + 1 && effects == 0,
+                { "plaintext selection owner rewrote a request, evaluated twice or issued an effect" })
+            when (selection) {
+                is com.fairuniversal.offlineotp.ui.vault.PlaintextExportPresentation.Selection.Archive -> expect(selection.request === archive, { "archive request lost" })
+                is com.fairuniversal.offlineotp.ui.vault.PlaintextExportPresentation.Selection.Password -> expect(selection.request === password, { "password group request lost" })
+                is com.fairuniversal.offlineotp.ui.vault.PlaintextExportPresentation.Selection.Credentials -> expect(selection.request === credentials, { "credential request lost" })
+            }
+            expect(selection.toString() == "PlaintextExportSelection(redacted)", { "plaintext selection diagnostics exposed labels" })
+            for (kind in com.fairuniversal.offlineotp.ui.vault.PlaintextExportKind.entries)
+                for (phase in com.fairuniversal.offlineotp.ui.vault.PlaintextExportPhase.entries) {
+                    val notice = com.fairuniversal.offlineotp.ui.vault.PlaintextExportNotice(kind, phase, { effects++ }, { effects++ })
+                    val request = com.fairuniversal.offlineotp.ui.vault.PlaintextExportPresentation(notice) { throw AssertionError("result read candidate projection") }
+                    expect(request.notice === notice && request.selectedForm() == null && effects == 0,
+                        { "consent/progress/result changed its metadata or issued an effect" })
+                }
+        }
+        expect(com.fairuniversal.offlineotp.ui.vault.PlaintextExportPresentation(null) { null }.selectedForm() == null,
+            { "expired export selection invented a fallback" })
+    }
+
+    check("common edit presentation evaluates only its selected typed projection and never falls back") {
+        for (kind in com.fairuniversal.offlineotp.ui.portable.EntryEditKind.entries) {
+            val evaluated = mutableListOf<String>(); val submitted = mutableListOf<String>(); var dismissed = 0
+            val manual = com.fairuniversal.offlineotp.ui.vault.EntryEditorSurface.Manual(
+                Unit, com.fairuniversal.offlineotp.ui.portable.PortableEntryDraft(), true, "translated-error",
+                { submitted.add("manual") }, { dismissed++ })
+            val password = com.fairuniversal.offlineotp.ui.vault.EntryEditorSurface.Password(
+                Unit, com.fairuniversal.offlineotp.ui.portable.PortablePasswordEditDraft(), false,
+                { submitted.add("password") }, { dismissed++ })
+            val account = com.fairuniversal.offlineotp.ui.vault.EmailEditorSurface.Account(
+                Unit, com.fairuniversal.offlineotp.ui.portable.PortableEmailEditDraft(), emptyList(), null,
+                { submitted.add("account") }, { dismissed++ })
+            val connections = com.fairuniversal.offlineotp.ui.vault.EmailEditorSurface.Connections(
+                Unit, com.fairuniversal.offlineotp.ui.portable.PortableEmailSettingsDraft(), false,
+                onSubmit = { submitted.add("connections") }, onDismiss = { dismissed++ })
+            val credentials = com.fairuniversal.offlineotp.ui.vault.EmailEditorSurface.Credentials(
+                Unit, com.fairuniversal.offlineotp.ui.portable.PortableEmailPasswordDraft(), false,
+                onSubmit = { submitted.add("credentials") }, onDismiss = { dismissed++ })
+            val presentation = com.fairuniversal.offlineotp.ui.vault.EntryEditPresentation(kind,
+                manual = { evaluated.add("manual"); manual }, password = { evaluated.add("password"); password },
+                account = { evaluated.add("account"); account }, connections = { evaluated.add("connections"); connections },
+                credentials = { evaluated.add("credentials"); credentials })
+            expect(evaluated.isEmpty() && submitted.isEmpty() && dismissed == 0, { "edit constructor read a native draft or issued effects" })
+            val expected = when (kind) {
+                com.fairuniversal.offlineotp.ui.portable.EntryEditKind.MANUAL -> "manual"
+                com.fairuniversal.offlineotp.ui.portable.EntryEditKind.PASSWORD -> "password"
+                com.fairuniversal.offlineotp.ui.portable.EntryEditKind.EMAIL_ACCOUNT -> "account"
+                com.fairuniversal.offlineotp.ui.portable.EntryEditKind.EMAIL_CONNECTIONS -> "connections"
+                com.fairuniversal.offlineotp.ui.portable.EntryEditKind.EMAIL_CREDENTIALS -> "credentials"
+            }
+            val request = presentation.request() ?: throw AssertionError("edit projection lost")
+            expect(evaluated == listOf(expected), { "edit owner evaluated unrelated credentials" })
+            val surface: Any = when (request) {
+                is com.fairuniversal.offlineotp.ui.vault.EntryEditPresentation.Request.Entry -> request.surface
+                is com.fairuniversal.offlineotp.ui.vault.EntryEditPresentation.Request.Email -> request.surface
+            }
+            expect(surface === when (expected) {
+                "manual" -> manual; "password" -> password; "account" -> account
+                "connections" -> connections; else -> credentials
+            }, { "edit owner rewrote the projected draft or callbacks" })
+            expect(submitted.isEmpty() && dismissed == 0, { "render selection submitted or dismissed the native request" })
+            expect(presentation.toString() == "EntryEditPresentation(redacted)" && request.toString() == "EntryEditRequest(redacted)",
+                { "edit diagnostics exposed a draft" })
+            expect(com.fairuniversal.offlineotp.ui.vault.EntryEditPresentation(kind).request() == null,
+                { "unavailable/expired edit fell back to an unrelated editor" })
+        }
+    }
+
+    check("entry action requests share bounds, busy admission, snapshots, dismissal and safe diagnostics") {
+        for (busy in listOf(false, true)) {
+            val pins = mutableListOf<String>(); val numbers = mutableListOf<String>()
+            var dismissals = 0
+            val pin = com.fairuniversal.offlineotp.ui.vault.EntryActionSurface.Pin(
+                3, "translated-title", "translated-pin", "translated-save", "translated-cancel", 4,
+                { pins.add(it) }, { dismissals++ }, initialValue = "1234", busy = busy)
+            for (text in listOf("", "1", "1234", "12345")) pin.submit(text)
+            expect(pins == if (busy) emptyList<String>() else listOf("1", "1234"), { "PIN bounds or busy gate changed" })
+            val number = com.fairuniversal.offlineotp.ui.vault.EntryActionSurface.Number(
+                Unit, "7", "translated-title", "translated-counter", "translated-save", "translated-cancel",
+                { it == "7" || it.length == 21 }, { numbers.add(it) }, {}, busy = busy)
+            for (text in listOf("", "7", "8", "1".repeat(21))) number.submit(text)
+            expect(numbers == if (busy) emptyList<String>() else listOf("7"), { "numeric host validation or input bounds changed" })
+            expect(pin.title == "translated-title" && pin.initialValue == "1234" && number.initialCounter == "7",
+                { "entry words or initial values changed" })
+            pin.dismiss(); pin.dismiss(); number.dismiss()
+            val before = pins.size + numbers.size
+            pin.submit("1"); number.submit("7")
+            expect(pins.size + numbers.size == before && dismissals == 1, { "dismissed entry editor retained an effect" })
+            val initial = linkedMapOf("old tag" to true, "legacy".repeat(30) to false)
+            val counts = linkedMapOf("old tag" to 3)
+            val submitted = mutableListOf<Map<String, Boolean>>(); val created = mutableListOf<String>()
+            val tags = com.fairuniversal.offlineotp.ui.vault.EntryActionSurface.Tags(
+                Unit, initial, { created.add(it) }, { submitted.add(it) }, {}, tagCounts = counts, busy = busy)
+            initial.clear(); counts.clear()
+            expect(tags.initialStates.size == 2 && tags.tagCounts["old tag"] == 3, { "tag request aliased native maps" })
+            for (tag in listOf("", " ", " new ", "new", "x".repeat(129))) tags.create(tag)
+            expect(created == if (busy) emptyList<String>() else listOf("new"), { "tag creation bounds changed" })
+            val selection = linkedMapOf("old tag" to true, "new" to true)
+            tags.submit(selection); selection.clear()
+            tags.submit(mapOf(" invalid " to true))
+            // A legacy stored label is not silently rewritten by presentation validation.
+            tags.submit(tags.initialStates)
+            expect(submitted.size == if (busy) 0 else 2, { "tags accepted a malformed new label or lost a legacy one" })
+            if (!busy) expect(submitted.first()["new"] == true, { "submitted tag map aliased a mutable draft" })
+            tags.dismiss(); val saved = submitted.size
+            tags.create("next"); tags.submit(mapOf("next" to true))
+            expect(submitted.size == saved, { "dismissed tags retained effects" })
+            val catalog = mutableListOf("first", "first", "second"); val selected = mutableListOf<String>()
+            val artwork = com.fairuniversal.offlineotp.ui.vault.EntryActionSurface.Artwork(
+                catalogNames = catalog, onSelect = { selected.add(it) }, onDismiss = {}, busy = busy)
+            catalog.clear()
+            expect(artwork.catalogNames == listOf("first", "second"), { "artwork catalog changed or kept duplicate lazy keys" })
+            for (name in listOf("", "first", "unknown")) artwork.select(name)
+            expect(selected == if (busy) emptyList<String>() else listOf("", "first"), { "artwork accepted unknown/busy selection" })
+            artwork.dismiss(); artwork.select("second")
+            expect(selected.size == if (busy) 0 else 2, { "dismissed artwork retained effects" })
+            val labels = mutableListOf("first", "second"); val actions = mutableListOf<Int>()
+            val details = com.fairuniversal.offlineotp.ui.vault.EntryActionSurface.Details(
+                "title", "private-body", "close", {}, labels, { actions.add(it) }, busy)
+            labels.clear()
+            for (index in -1..2) details.select(index)
+            expect(actions == if (busy) emptyList<Int>() else listOf(0, 1), { "detail action bounds or snapshots changed" })
+            details.dismiss(); details.select(0)
+            expect(actions.size == if (busy) 0 else 2, { "dismissed details retained effects" })
+            expect(listOf(pin, number, tags, artwork, details).all { it.toString() == "EntryActionSurface(redacted)" },
+                { "entry request diagnostics expose values" })
+        }
+        fun qr(size: Int, bits: String) = com.fairuniversal.offlineotp.ui.vault.EntryActionSurface.QrMatrix("title", size, bits, "close", {})
+        for ((size, bits) in listOf(0 to "", -1 to "1", Int.MAX_VALUE to "1", 1025 to "1", 2 to "111", 1 to "x"))
+            expect(!qr(size, bits).valid, { "malformed or overflowed QR metadata admitted" })
+        expect(qr(1, "1").valid && qr(2, "0101").valid && qr(2, "01010").valid,
+            { "valid QR grid or previously supported trailing modules rejected" })
+    }
+
+    check("entry tool selection lives in common and preserves native callbacks and filtered unavailable values") {
+        val kinds = com.fairuniversal.offlineotp.ui.portable.PortableEntryActionKind.entries
+        for (kind in kinds) {
+            var tags = 0; var artwork = 0; var counters = 0; var dismissals = 0
+            var chosen: String? = "not-reset"
+            val states = linkedMapOf("tag" to true); val catalog = mutableListOf("brand")
+            val presentation = com.fairuniversal.offlineotp.ui.vault.EntryActionPresentation(kind, Unit, "translated-title", { dismissals++ },
+                { tags++ }, { chosen = it; artwork++ }, { counters++ }, { it == "7" },
+                matrixSize = 1, matrixBits = "1", tagStates = states, catalogNames = catalog,
+                initialCounter = "7", detailsText = "private-body", closeLabel = "translated-close", saveLabel = "translated-save")
+            states.clear(); catalog.clear()
+            val request = presentation.request() ?: throw AssertionError("supported entry kind lost its request")
+            when (kind) {
+                com.fairuniversal.offlineotp.ui.portable.PortableEntryActionKind.QR -> {
+                    expect(request is com.fairuniversal.offlineotp.ui.vault.EntryActionSurface.QrMatrix && request.valid, { "QR selected wrong form" })
+                }
+                com.fairuniversal.offlineotp.ui.portable.PortableEntryActionKind.TAGS -> {
+                    val form = request as com.fairuniversal.offlineotp.ui.vault.EntryActionSurface.Tags
+                    expect(form.initialStates["tag"] == true, { "tool tag snapshot lost" }); form.submit(mapOf("tag" to true))
+                }
+                com.fairuniversal.offlineotp.ui.portable.PortableEntryActionKind.THUMBNAIL -> {
+                    val form = request as com.fairuniversal.offlineotp.ui.vault.EntryActionSurface.Artwork
+                    expect(form.catalogNames == listOf("brand"), { "tool artwork snapshot lost" }); form.select("")
+                    expect(chosen == null, { "artwork reset no longer maps to native null" })
+                }
+                com.fairuniversal.offlineotp.ui.portable.PortableEntryActionKind.COUNTER -> {
+                    val form = request as com.fairuniversal.offlineotp.ui.vault.EntryActionSurface.Number
+                    expect(form.confirmLabel == "translated-save" && form.initialCounter == "7", { "numeric words/state lost" }); form.submit("7")
+                }
+                com.fairuniversal.offlineotp.ui.portable.PortableEntryActionKind.PASSWORD_DETAILS,
+                com.fairuniversal.offlineotp.ui.portable.PortableEntryActionKind.ENTRY_DETAILS -> {
+                    val form = request as com.fairuniversal.offlineotp.ui.vault.EntryActionSurface.Details
+                    expect(form.body == "private-body" && form.confirmLabel == "translated-close", { "detail words/body lost" })
+                }
+            }
+            expect(tags == if (kind == com.fairuniversal.offlineotp.ui.portable.PortableEntryActionKind.TAGS) 1 else 0, { "tool routed wrong tags effect" })
+            expect(artwork == if (kind == com.fairuniversal.offlineotp.ui.portable.PortableEntryActionKind.THUMBNAIL) 1 else 0, { "tool routed wrong artwork effect" })
+            expect(counters == if (kind == com.fairuniversal.offlineotp.ui.portable.PortableEntryActionKind.COUNTER) 1 else 0, { "tool routed wrong counter effect" })
+            request.dismiss(); expect(dismissals == 1, { "tool lost native dismissal" })
+            expect(presentation.toString() == "EntryActionPresentation(redacted)", { "tool diagnostics expose values" })
+            val unavailable = com.fairuniversal.offlineotp.ui.vault.EntryActionPresentation(kind, Unit, "title", {}, {}, {}, {}, { false })
+            expect((unavailable.request() == null) == (kind in listOf(
+                com.fairuniversal.offlineotp.ui.portable.PortableEntryActionKind.QR,
+                com.fairuniversal.offlineotp.ui.portable.PortableEntryActionKind.PASSWORD_DETAILS,
+                com.fairuniversal.offlineotp.ui.portable.PortableEntryActionKind.ENTRY_DETAILS)), { "missing/reveal-filtered metadata selected a secret form" })
+        }
+    }
+
+    check("shared email details snapshots rows, admits only available idle actions and retires callbacks") {
+        for (available in listOf(false, true)) for (busy in listOf(false, true))
+            for (toggle in listOf(false, true)) for (passwords in listOf(false, true))
+                for (settings in listOf(false, true)) {
+                    val input = mutableListOf(com.fairuniversal.offlineotp.ui.portable.PortableDetailRow("private-label", "private-value"))
+                    var toggles = 0; var passwordEdits = 0; var settingsEdits = 0; var dismissals = 0
+                    val words = com.fairuniversal.offlineotp.ui.vault.SharedEmailDetailsStrings(showSecrets = "same", hideSecrets = "same")
+                    val request = com.fairuniversal.offlineotp.ui.vault.EmailEditorSurface.Details(
+                        rows = input.takeIf { available }, secretsVisible = true, busy = busy, strings = words,
+                        onToggleSecrets = if (toggle) ({ toggles++ }) else null,
+                        onEditPasswords = if (passwords) ({ passwordEdits++ }) else null,
+                        onEditSettings = if (settings) ({ settingsEdits++ }) else null,
+                        onDismiss = { dismissals++ })
+                    input.clear()
+                    expect(request.rows?.size == if (available) 1 else null, { "email details aliased mutable rows" })
+                    expect(request.canToggle == (available && !busy && toggle) &&
+                        request.canEditPasswords == (available && !busy && passwords) &&
+                        request.canEditSettings == (available && !busy && settings), { "email detail capabilities changed" })
+                    request.toggle(); request.editPasswords(); request.editSettings()
+                    expect(toggles == if (available && !busy && toggle) 1 else 0, { "unavailable email toggle ran" })
+                    expect(passwordEdits == if (available && !busy && passwords) 1 else 0, { "unavailable email password edit ran" })
+                    expect(settingsEdits == if (available && !busy && settings) 1 else 0, { "unavailable email settings edit ran" })
+                    val before = listOf(toggles, passwordEdits, settingsEdits)
+                    request.dismiss(); request.dismiss(); request.toggle(); request.editPasswords(); request.editSettings()
+                    expect(before == listOf(toggles, passwordEdits, settingsEdits) && dismissals == 1,
+                        { "dismissed email details kept callbacks" })
+                    expect(request.secretsVisible && request.strings === words, { "email visibility inferred from identical words" })
+                    expect(!request.toString().contains("private-value") && !request.toString().contains("private-label"),
+                        { "email details diagnostic leaked credentials" })
+                }
+    }
+
+    check("shared automatic backup form guards mode, service readiness, folder authority and configuration retries") {
+        for (enabled in listOf(false, true)) for (busy in listOf(false, true))
+            for (submitting in listOf(false, true)) for (remembered in listOf(false, true))
+                for (capable in listOf(false, true)) {
+                    var exports = 0; var snapshots = 0; var runs = 0; var disables = 0; var folders = 0; var dismissed = 0
+                    fun request() = com.fairuniversal.offlineotp.ui.vault.AutomaticBackupSurface(
+                        inputKey = Unit, initialFolder = "private-folder", enabled = enabled, busy = busy,
+                        submitting = submitting, remembered = remembered, status = "status",
+                        onEnable = { folder, password, confirmation, minutes, keep ->
+                            expect(folder == "chosen" && password == confirmation && minutes == 15 && keep == 10,
+                                { "backup configuration values changed before native effect" })
+                            exports++; true
+                        },
+                        onEnableSnapshots = if (capable) ({ _, _, _ -> snapshots++; true }) else null,
+                        onChooseFolder = if (capable) ({ folders++ }) else null,
+                        onRunNow = { runs++ }, onDisable = { disables++ }, onDismiss = { dismissed++ })
+                    val export = request()
+                    val idleConfiguration = !enabled && !busy && !submitting
+                    expect(export.enable("chosen", "secret", "secret", 15, 10) == idleConfiguration,
+                        { "backup export admission changed" })
+                    expect(!export.enable("chosen", "secret", "secret", 15, 10),
+                        { "accepted export configured twice or busy export became active" })
+                    val snapshot = request()
+                    expect(snapshot.enableSnapshots("chosen", 15, 10) == (idleConfiguration && capable),
+                        { "backup snapshot admission changed" })
+                    expect(exports == if (idleConfiguration) 1 else 0, { "wrong backup export callback" })
+                    expect(snapshots == if (idleConfiguration && capable) 1 else 0, { "wrong backup snapshot callback" })
+                    val actions = request()
+                    actions.runNow(); actions.disable(); actions.chooseFolder()
+                    expect(runs == if (enabled && !busy && !submitting) 1 else 0, { "run-now admitted an unavailable worker" })
+                    expect(disables == if (!submitting && (enabled || remembered)) 1 else 0,
+                        { "disable lost worker cancellation or overlapped configuration" })
+                    expect(folders == if (idleConfiguration && capable) 1 else 0, { "folder picker capability ignored" })
+                    actions.dismiss(); actions.dismiss()
+                    val before = listOf(exports, snapshots, runs, disables, folders)
+                    actions.enable("chosen", "secret", "secret", 15, 10)
+                    actions.enableSnapshots("chosen", 15, 10); actions.runNow(); actions.disable(); actions.chooseFolder()
+                    expect(before == listOf(exports, snapshots, runs, disables, folders) && dismissed == 1,
+                        { "dismissed automatic backup retained an effect or dismissed twice" })
+                    expect(!actions.toString().contains("private-folder"), { "backup request leaked destination" })
+                }
+        var effects = 0
+        val request = com.fairuniversal.offlineotp.ui.vault.AutomaticBackupSurface(
+            Unit, "private-folder", false, false, "",
+            onEnable = { _, _, _, _, _ -> effects++; false },
+            onDisable = {}, onRunNow = {}, onDismiss = {},
+            onEnableSnapshots = { _, _, _ -> effects++; false })
+        for (folder in listOf("", " ", "x".repeat(4097))) {
+            expect(!request.enable(folder, "p", "p", 15, 10) && !request.enableSnapshots(folder, 15, 10),
+                { "backup accepted a blank or unbounded destination" })
+        }
+        for (minutes in listOf(0, 1441)) for (keep in listOf(0, 101)) {
+            expect(!request.enable("chosen", "p", "p", minutes, keep) && !request.enableSnapshots("chosen", minutes, keep),
+                { "backup accepted out-of-bounds policy" })
+        }
+        for ((password, confirmation) in listOf("" to "", "p" to "q", "x".repeat(4097) to "x".repeat(4097)))
+            expect(!request.enable("chosen", password, confirmation, 15, 10), { "backup accepted invalid passwords" })
+        expect(effects == 0, { "invalid backup configuration reached native effect" })
+        request.enable("chosen", "p", "p", 15, 10); request.enable("chosen", "p", "p", 15, 10)
+        expect(effects == 2, { "refused backup configuration cannot retry" })
+        lateinit var reentrant: com.fairuniversal.offlineotp.ui.vault.AutomaticBackupSurface
+        reentrant = com.fairuniversal.offlineotp.ui.vault.AutomaticBackupSurface(Unit, "folder", false, false, "",
+            onEnable = { _, _, _, _, _ ->
+                expect(!reentrant.enable("chosen", "p", "p", 15, 10), { "reentrant backup configured twice" }); true
+            }, onDisable = {}, onRunNow = {}, onDismiss = {})
+        expect(reentrant.enable("chosen", "p", "p", 15, 10), { "initial backup configuration refused" })
+    }
+
+    check("shared card display owns canonical saves, capability grouping, busy admission and retry") {
+        val initial = com.fairuniversal.offlineotp.ui.portable.PortableCardDisplaySelection(
+            layout = com.fairuniversal.offlineotp.ui.portable.PortableCardLayout.FULL,
+            hideIssuer = true, showPreviousToken = false, tokenGroupSize = 3,
+            showIndividualCountdowns = false,
+            labelDisplay = com.fairuniversal.offlineotp.ui.portable.PortableLabelDisplay.MULTILINE,
+            showThumbnails = false, labelSizeSp = 20, highlightExpiringTokens = false,
+            tapSingle = com.fairuniversal.offlineotp.ui.portable.PortableTapMode.COPY,
+            tapDouble = com.fairuniversal.offlineotp.ui.portable.PortableTapMode.REVEAL,
+            hideGlobalTimeout = true, tapToRevealTimeoutSeconds = 30,
+            thumbnailSizeDp = 64, focusSearchOnStart = true, minimizeOnCopy = true)
+        for (busy in listOf(false, true)) for (defaults in listOf(false, true))
+            for (minimizeSupported in listOf(false, true)) for (group in listOf(null, -1, 0, 1, 2, 3, 4)) {
+                val saved = mutableListOf<com.fairuniversal.offlineotp.ui.portable.PortableCardDisplaySelection>()
+                var dismissed = 0
+                val words = com.fairuniversal.offlineotp.ui.vault.SharedCardLayoutStrings(save = "localized-save")
+                val request = com.fairuniversal.offlineotp.ui.vault.SettingsSurface.CardDisplay(
+                    inputKey = initial, current = initial, onSave = { saved.add(it) }, onDismiss = { dismissed++ },
+                    allowDefaultGrouping = defaults, minimizeOnCopySupported = minimizeSupported,
+                    failed = true, error = "localized-error", busy = busy, strings = words)
+                val changed = initial.copy(tokenGroupSize = group, minimizeOnCopy = false)
+                request.save(changed)
+                val admitted = !busy && (group in listOf(0, 2, 3) || (defaults && group == null))
+                expect(saved.size == if (admitted) 1 else 0, { "display admitted busy/unsupported grouping" })
+                if (admitted) {
+                    expect(saved.single() == changed.copy(minimizeOnCopy = !minimizeSupported),
+                        { "display lost fields or allowed a hidden minimize preference to change" })
+                    request.save(changed)
+                    expect(saved.size == 2, { "display failure cannot be retried" })
+                }
+                val count = saved.size
+                request.dismiss(); request.save(changed)
+                expect(saved.size == count && dismissed == 1, { "dismissed display remained actionable" })
+                expect(request.current === initial && request.strings === words && request.error == "localized-error" && request.failed,
+                    { "display changed input identity or translated failure metadata" })
+            }
     }
 
     check("shared biometric confirmation gates busy, empty, oversized and dismissed submissions while allowing error retry") {

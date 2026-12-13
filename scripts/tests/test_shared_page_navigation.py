@@ -32,6 +32,7 @@ IOS_HOST = ROOT / "ui-foundation/src/iosMain/kotlin/com/fairuniversal/offlineotp
 ANDROID_VIEWS = ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt"
 DESKTOP = ROOT / "ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultSecondaryScreen.kt"
 PAGE = FOUNDATION / "SharedVaultToolsScreen.kt"
+STACK = FOUNDATION / "PortableSurfaceStack.kt"
 
 
 def read(path):
@@ -41,11 +42,12 @@ def read(path):
 class OnePageTest(unittest.TestCase):
     def test_every_build_draws_the_page_and_not_a_sheet_of_its_rows(self):
         ios = read(IOS_HOST)
-        self.assertIn("SharedVaultToolsScreen(", ios)
+        self.assertIn("PortableSurfaceLayersContent(pageRequest, dialogRequest)", ios)
+        self.assertIn("SharedVaultToolsScreen(", read(FOUNDATION / "SharedPortableSurface.kt"))
         # The sheet is still the tools menu's dialog; it is not how settings or backups are shown.
         self.assertNotIn('"settings", "backups" ->', ios)
-        self.assertIn("PAGE_SURFACE_KEYS", ios)
-        self.assertIn("setOf(VaultSurfaceKeys.SETTINGS, VaultSurfaceKeys.BACKUPS)", ios)
+        self.assertIn("surfaces.update(state)", ios)
+        self.assertIn("state.key == VaultSurfaceKeys.SETTINGS || state.key == VaultSurfaceKeys.BACKUPS", read(STACK))
 
         views = read(ANDROID_VIEWS)
         self.assertIn("class VaultPageComposeView(", views)
@@ -58,25 +60,28 @@ class OnePageTest(unittest.TestCase):
             self.assertIn("VaultPageComposeView(this", body, activity)
             self.assertIn("setContentView(overview)", body, activity)
 
-        self.assertIn("SharedVaultToolsScreen(", read(DESKTOP))
+        self.assertIn("fun vaultSecondaryPresentation(", read(DESKTOP))
+        self.assertIn("VaultSecondaryPageContent(", read(FOUNDATION / "VaultWorkspace.kt"))
+        self.assertIn("SharedVaultToolsScreen(", read(PAGE))
 
     def test_the_page_and_the_dialog_over_it_are_separate_slots(self):
-        ios = read(IOS_HOST)
-        for marker in ("private var page by mutableStateOf<PortableSurfaceState?>(null)",
-                       "private var dialog by mutableStateOf<PortableSurfaceState?>(null)",
-                       "private var pageEpoch by mutableStateOf(0)",
-                       "private var dialogEpoch by mutableStateOf(0)"):
-            self.assertIn(marker, ios, marker)
+        stack = read(STACK)
+        for marker in ("var page by mutableStateOf<PortableSurfaceState?>(null)",
+                       "var dialog by mutableStateOf<PortableSurfaceState?>(null)",
+                       "var pageEpoch by mutableStateOf(0L)",
+                       "var dialogEpoch by mutableStateOf(0L)"):
+            self.assertIn(marker, stack, marker)
+        self.assertIn("private val surfaces = PortableSurfaceStack()", read(IOS_HOST))
 
     def test_a_dialog_closes_back_onto_the_page_it_covered(self):
         # This is the Android/desktop behaviour the sheet could not have: dismissing About from the
         # settings page returns to the settings page, and Back on the page itself returns to the vault.
         ios = read(IOS_HOST)
-        rule = ios.split("fun updateSurface(state: PortableSurfaceState?)", 1)[1]
+        rule = read(STACK).split("fun update(state: PortableSurfaceState?)", 1)[1]
         rule = rule.split("private fun PortableSurfaceState.keepingMessage", 1)[0]
         self.assertIn("state == null && dialog != null -> dialog = null", rule)
         self.assertIn("state == null -> { page = null; dialog = null }", rule)
-        self.assertIn("state.key in PAGE_SURFACE_KEYS -> {", rule)
+        self.assertIn("state.key == VaultSurfaceKeys.SETTINGS || state.key == VaultSurfaceKeys.BACKUPS -> {", rule)
         self.assertIn("page = state.keepingMessage(from = page)", rule)
         self.assertIn("dialog = state.keepingMessage(from = dialog)", rule)
 
@@ -84,17 +89,18 @@ class OnePageTest(unittest.TestCase):
         ios = read(IOS_HOST)
         for marker in ("fun pageCurrent() = active && epoch == pageEpoch && page?.key == openPage.key",
                        "fun dialogCurrent() = active && epoch == dialogEpoch && dialog?.key == openDialog.key",
-                       "SurfaceSlot.PAGE -> page = page?.copy(message = failure)",
-                       "SurfaceSlot.DIALOG -> dialog = dialog?.copy(message = failure)"):
+                       "val origin = surfaces.ticket(slot)",
+                       "if (active && failure != null) surfaces.reportFailure(origin, failure)"):
             self.assertIn(marker, ios, marker)
         # The page's Back is the same dismissal every other build sends from the same row.
-        self.assertIn('onBack = { if (pageCurrent()) invokeSurfaceAction(guarded, "dismiss", SurfaceSlot.PAGE) }', ios)
+        self.assertIn('onAction = { key -> if (pageCurrent()) invokeSurfaceAction(guarded, key, PortableSurfaceSlot.PAGE) }', ios)
+        self.assertIn('onBack = { page.onAction("dismiss") }', read(FOUNDATION / "SharedPortableSurface.kt"))
 
     def test_the_host_does_not_respell_the_pages_rows_or_words(self):
         ios = read(IOS_HOST)
         # The conversion and the description sentence are the shared layer's.
-        self.assertIn("groups = openPage.asToolGroups()", ios)
-        self.assertIn("description = sharedToolsDescription(openPage.key)", ios)
+        self.assertIn("groups = openPage.asToolGroups()", read(FOUNDATION / "SharedPortableSurface.kt"))
+        self.assertIn("description = sharedToolsDescription(openPage.key)", read(FOUNDATION / "SharedPortableSurface.kt"))
         self.assertNotIn("PortableToolItem(", ios)
         self.assertNotIn("PortableToolGroup(", ios)
 

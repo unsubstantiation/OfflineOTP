@@ -74,7 +74,8 @@ class UiFeatureReachabilityTest(unittest.TestCase):
 
     def test_android_settings_catalog_entries_have_dispatch_handlers(self):
         settings = (ANDROID / 'SettingsActivity.kt').read_text()
-        overview = settings.split('PortableToolItem(', 1)[1].split('private fun dispatchSettingsOverviewAction', 1)[0]
+        self.assertIn('SettingsOverviewProjection.groups(state, locale)', settings)
+        overview = (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/SettingsOverviewProjection.kt').read_text()
         keys = set(re.findall(r'PortableToolItem\("(\w+)"', overview)) | {'autoLock'}
         handler = settings.split('private fun dispatchSettingsOverviewAction', 1)[1].split('private fun showSharedCardDisplay', 1)[0]
         handled = set(re.findall(r'"(\w+)"\s*->', handler))
@@ -91,13 +92,14 @@ class UiFeatureReachabilityTest(unittest.TestCase):
     def test_desktop_opens_a_real_settings_page_over_the_vault(self):
         desktop = (ROOT / 'desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt').read_text()
         self.assertIn('openSettings = {', desktop)
-        self.assertIn('secondaryPage = VaultSecondaryPage.SETTINGS', desktop)
-        self.assertIn('VaultSecondaryScreen(body = page.body, actions = vaultActions, strings = effectiveStrings', desktop)
-        self.assertIn('onBack = { secondaryPage = null }', desktop)
+        self.assertIn('pageNavigation.open(VaultSecondaryPage.SETTINGS)', desktop)
+        self.assertIn('VaultWorkspaceContent(', desktop)
+        self.assertIn('body = page.body, actions = vaultActions, strings = effectiveStrings, onBack = onBack', desktop)
+        self.assertIn('navigation = pageNavigation', desktop)
         for row, page in (('openBackups = {', 'VaultSecondaryPage.BACKUPS'),
                           ('openSettings = {', 'VaultSecondaryPage.SETTINGS')):
             self.assertIn(row, desktop)
-            self.assertIn('secondaryPage = ' + page, desktop)
+            self.assertIn('pageNavigation.open(' + page + ')', desktop)
         # Android answers the same row with the page it already has, from its overview.
         main = read_main_activity()
         self.assertRegex(main, r'onOpenBackups = \{ startActivityForResult\(Intent\(this, BackupActivity::class\.java\), Constants\.INTENT_MAIN_BACKUP\) \}')
@@ -107,8 +109,9 @@ class UiFeatureReachabilityTest(unittest.TestCase):
         # this file's, and the grouping/order rule is `sharedPageGroups` — the one every page uses.
         self.assertIn('sharedPageGroups(body, items)', page)
         self.assertIn('VaultTool.available(actions)', page)
-        self.assertIn('BACKUPS(VaultPageBody.BACKUPS_DESKTOP)', page)
-        self.assertIn('val sections: List<String> get() = body.sections', page)
+        navigation = (ROOT / 'ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultWorkspace.kt').read_text()
+        self.assertIn('BACKUPS(VaultPageBody.BACKUPS_DESKTOP)', navigation)
+        self.assertIn('val sections: List<String> get() = body.sections', navigation)
         body = (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultPageBody.kt').read_text()
         self.assertIn('VaultSurfaceCatalogue.BACKUP,', body)
         self.assertNotIn('PortableToolItem(key = "', page)
@@ -163,7 +166,7 @@ class UiFeatureReachabilityTest(unittest.TestCase):
 
     def test_nested_import_and_backup_features_remain_visible(self):
         desktop = (ROOT / 'desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt').read_text()
-        for route in ('CameraCaptureDialog(', 'onSnapshot =', 'onMigrateAndSnapshot =',
+        for route in ('UriImportFlowContent(', 'CameraCaptureRequest(', 'onSnapshot =', 'onMigrateAndSnapshot =',
                       'onEnableSnapshots =', 'HardwareSurface.CopyWorkflow(', 'HardwareSurface.Oath('):
             self.assertIn(route, desktop)
         host = (ROOT / 'ios/App/Sources/ComposeVaultHost.swift').read_text()

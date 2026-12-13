@@ -3,12 +3,38 @@ package com.fairuniversal.offlineotp.ui.vault
 import androidx.compose.runtime.Composable
 import com.fairuniversal.offlineotp.ui.portable.PortableLibraryNotice
 import com.fairuniversal.offlineotp.ui.portable.PortableInputBounds
+import com.fairuniversal.offlineotp.ui.portable.PortableCardDisplaySelection
 
 /** Ephemeral common settings/navigation presentation. Hosts project engine state and provide
  * guarded effects; this family owns widget selection and all optional field/callback assembly.
  * Never serialize these values: callbacks and request identity belong to the current host lifetime.
  */
 sealed interface SettingsSurface {
+    /** Complete display configuration, with one canonical save callback on every host.
+     * Native effects still validate request lifetime and persistence authority.
+     */
+    class CardDisplay(
+        val inputKey: Any,
+        val current: PortableCardDisplaySelection,
+        val onSave: (PortableCardDisplaySelection) -> Unit,
+        val onDismiss: () -> Unit,
+        val allowDefaultGrouping: Boolean = true,
+        val minimizeOnCopySupported: Boolean = false,
+        val failed: Boolean = false,
+        val busy: Boolean = false,
+        val error: String? = null,
+        val strings: SharedCardLayoutStrings = SharedCardLayoutStrings()
+    ) : SettingsSurface {
+        private var active = true
+        fun save(selection: PortableCardDisplaySelection) {
+            if (!active || busy) return
+            if (selection.tokenGroupSize !in listOf(0, 2, 3) &&
+                !(allowDefaultGrouping && selection.tokenGroupSize == null)) return
+            onSave(if (minimizeOnCopySupported) selection else selection.copy(minimizeOnCopy = current.minimizeOnCopy))
+        }
+        fun dismiss() { active = false; onDismiss() }
+    }
+
     class Biometric(
         val inputKey: Any,
         val title: String,
@@ -86,6 +112,26 @@ sealed interface SettingsSurface {
 @Composable
 fun SettingsSurfaceContent(surface: SettingsSurface) {
     when (surface) {
+        is SettingsSurface.CardDisplay -> SharedCardLayoutDialog(
+            inputKey = surface.inputKey, current = surface.current.layout,
+            failed = surface.failed, busy = surface.busy, error = surface.error,
+            onSave = {}, onDismiss = surface::dismiss,
+            hideIssuer = surface.current.hideIssuer,
+            showPreviousToken = surface.current.showPreviousToken,
+            tokenGroupSize = surface.current.tokenGroupSize,
+            allowDefaultGrouping = surface.allowDefaultGrouping,
+            showIndividualCountdowns = surface.current.showIndividualCountdowns,
+            labelDisplay = surface.current.labelDisplay,
+            showThumbnails = surface.current.showThumbnails,
+            labelSizeSp = surface.current.labelSizeSp,
+            highlightExpiringTokens = surface.current.highlightExpiringTokens,
+            tapSingle = surface.current.tapSingle, tapDouble = surface.current.tapDouble,
+            hideGlobalTimeout = surface.current.hideGlobalTimeout,
+            tapToRevealTimeoutSeconds = surface.current.tapToRevealTimeoutSeconds,
+            thumbnailSizeDp = surface.current.thumbnailSizeDp,
+            focusSearchOnStart = surface.current.focusSearchOnStart,
+            minimizeOnCopy = surface.current.minimizeOnCopy.takeIf { surface.minimizeOnCopySupported },
+            onSaveSelection = surface::save, strings = surface.strings)
         is SettingsSurface.Biometric -> BiometricEnableDialog(
             inputKey = surface.inputKey, title = surface.title, detail = surface.detail,
             passwordLabel = surface.passwordLabel, confirmLabel = surface.confirmLabel,

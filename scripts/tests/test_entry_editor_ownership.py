@@ -28,7 +28,7 @@ class EntryEditorOwnershipTest(unittest.TestCase):
             self.assertIn('EntryEditorSurfaceContent(EntryEditorSurface.' + kind + '(', router)
         self.assertIn('SharedThumbnailPickerContent(', owner)
         self.assertIn('strings = surface.pickerStrings', owner)
-        self.assertIn('onManageTags = if (surface.editing) surface.onManageTags else null', owner)
+        self.assertIn('onManageTags = if (surface.editActionsEnabled) surface.onManageTags else null', owner)
         self.assertIn('onSwitchToUriImport = if (surface.switchesEnabled) surface.onSwitchToUriImport else null', owner)
         for platform in ('import android.', 'import java.', 'import com.fairuniversal.offlineotp.Utilities.'):
             self.assertNotIn(platform, owner)
@@ -55,10 +55,15 @@ class EntryEditorOwnershipTest(unittest.TestCase):
             self.assertIn('EntryEditorSurfaceContent(EntryEditorSurface.' + kind + '(', portable)
         for name, kind in (('EmailEntryDialog.kt', 'Email'), ('PasswordEntryDialog.kt', 'Password')):
             source = (JVM / name).read_text()
-            self.assertIn('EntryEditorSurfaceContent(EntryEditorSurface.' + kind + '(', source)
+            if kind == 'Password':
+                self.assertIn('EntryEditorSurfaceContent(passwordEntryPresentation(', source)
+                self.assertIn('return EntryEditorSurface.Password(', source)
+            else:
+                self.assertIn('EntryEditorSurfaceContent(EntryEditorSurface.' + kind + '(', source)
         # No title is an editor-mode identifier, including translated/customized email titles.
         self.assertNotIn('dialog.title != strings.editEmailAccount', portable)
-        self.assertIn('rowValue(VaultOperationSurfaces.editingKey) != "true"', portable)
+        self.assertIn('editing = rowValue(VaultOperationSurfaces.editingKey) == "true"', portable)
+        self.assertNotIn('rowValue(VaultOperationSurfaces.editingKey) != "true"', portable)
 
     def test_entry_leaf_calls_have_one_common_owner(self):
         names = ('SharedManualEntryDialog', 'SharedPasswordEntryDialog', 'SharedEmailAccountDialog')

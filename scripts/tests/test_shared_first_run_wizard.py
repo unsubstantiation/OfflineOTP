@@ -77,11 +77,13 @@ class TheFlowIsSharedTest(unittest.TestCase):
 
     def test_every_host_mounts_the_shared_screen(self):
         android = text(ANDROID_HOST).split("class SetupWizardComposeView(", 1)[1]
-        self.assertIn("SharedSetupWizardScreen(state, strings, chrome,", android)
+        self.assertIn("StartupSurface.Setup(state, strings, chrome,", android)
         desktop = text(DESKTOP_HOST)
-        self.assertIn("if (!controller.isInitialized()) SharedSetupWizardScreen(", desktop)
+        self.assertIn("creating = !controller.isInitialized()", desktop)
+        self.assertIn("StartupSurface.Setup(", desktop)
         ios = text(IOS_BRIDGE)
-        self.assertIn("if (creating) SharedSetupWizardScreen(setup,", ios)
+        self.assertIn("StartupSurface.Setup(setup,", ios)
+        self.assertIn("StartupPresentationContent(StartupPresentation(", ios)
 
     def test_the_hosts_keep_only_their_own_half(self):
         # Android: the picker and the storage contract stay in the activity; the view is a lifetime.

@@ -71,14 +71,14 @@ fun SharedEmailAccountDialog(
                 )
             } else {
                 if (!editing) {
-                    if (onSwitchToManual != null) {
-                        ForestTextAction(text = strings.switchManual, enabled = !busy, onClick = { clearState(); onSwitchToManual() })
+                    if (onSwitchToManual != null && EntryEditorActionPolicy.creationNavigation(editing, busy)) {
+                        ForestTextAction(text = strings.switchManual, enabled = !busy, onClick = { if (EntryEditorActionPolicy.creationNavigation(editing, busy)) { clearState(); onSwitchToManual() } })
                     }
-                    if (onSwitchToPassword != null) {
-                        ForestTextAction(text = strings.switchPassword, enabled = !busy, onClick = { clearState(); onSwitchToPassword() })
+                    if (onSwitchToPassword != null && EntryEditorActionPolicy.creationNavigation(editing, busy)) {
+                        ForestTextAction(text = strings.switchPassword, enabled = !busy, onClick = { if (EntryEditorActionPolicy.creationNavigation(editing, busy)) { clearState(); onSwitchToPassword() } })
                     }
-                    if (onSwitchToUriImport != null) {
-                        ForestTextAction(text = strings.switchUriImport, enabled = !busy, onClick = { clearState(); onSwitchToUriImport() })
+                    if (onSwitchToUriImport != null && EntryEditorActionPolicy.creationNavigation(editing, busy)) {
+                        ForestTextAction(text = strings.switchUriImport, enabled = !busy, onClick = { if (EntryEditorActionPolicy.creationNavigation(editing, busy)) { clearState(); onSwitchToUriImport() } })
                     }
                 }
                 Text(text = strings.warning)

@@ -46,8 +46,9 @@ import com.fairuniversal.offlineotp.ui.AndroidAutoLockStrings
 import com.fairuniversal.offlineotp.ui.AndroidSharedCardLayoutStrings
 import com.fairuniversal.offlineotp.ui.AndroidStorageLocationStrings
 import com.fairuniversal.offlineotp.ui.host.MultiChoiceSelectionComposeView
-import com.fairuniversal.offlineotp.ui.portable.PortableToolGroup
-import com.fairuniversal.offlineotp.ui.portable.PortableToolItem
+import com.fairuniversal.offlineotp.ui.portable.SettingsOverviewSnapshot
+import com.fairuniversal.offlineotp.ui.portable.SettingsOverviewProjection
+import com.fairuniversal.offlineotp.ui.portable.SettingsOverviewWord
 import com.fairuniversal.offlineotp.ui.portable.VaultPageBody
 import com.fairuniversal.offlineotp.Utilities.currentCardDisplaySelection
 import com.fairuniversal.offlineotp.Utilities.applyCardDisplaySelection
@@ -289,77 +290,55 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
         if (!overviewSessionReady()) return
         val s = settings ?: return
         val display = s.currentCardDisplaySelection(this)
-        val items = linkedMapOf<String, PortableToolItem>()
-        if (s.getAuthMethod() != AuthMethod.NONE) items["autoLock"] = PortableToolItem(
-            key = "autoLock", label = getString(R.string.menu_main_auto_lock),
-            value = AndroidAutoLockStrings.of(this).durationLabel(s.currentAutoLockSeconds())
-        )
-        items["authentication"] = PortableToolItem("authentication", getString(R.string.settings_title_auth))
-        items["encryption"] = PortableToolItem("encryption", getString(R.string.settings_title_encryption))
-        items["biometricUnlock"] = PortableToolItem("biometricUnlock", getString(R.string.settings_title_biometric),
-            enabled = s.getEncryption() == EncryptionType.PASSWORD && s.getAuthMethod() == AuthMethod.PASSWORD)
-        items["panicActions"] = PortableToolItem("panicActions", getString(R.string.settings_title_panic))
-        items["screenPrivacy"] = PortableToolItem("screenPrivacy", getString(R.string.settings_title_screen_privacy))
-        items["inputProtection"] = PortableToolItem("inputProtection", getString(R.string.settings_title_input_protection))
-        items["revealTimeout"] = PortableToolItem("revealTimeout", getString(R.string.settings_title_tap_to_reveal_timeout),
-            value = "${s.getTapToRevealTimeout()} s")
-        items["language"] = PortableToolItem("language", getString(R.string.settings_title_lang))
-        items["themeMode"] = PortableToolItem("themeMode", getString(R.string.settings_title_theme_mode),
-            enabled = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
-        items["blackAuto"] = PortableToolItem("blackAuto", getString(R.string.settings_title_theme_black_auto),
-            enabled = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
-                s.currentAppearanceValue(this, AppearancePreference.THEME_MODE) == "auto")
-        items["theme"] = PortableToolItem("theme", getString(R.string.settings_title_theme),
-            enabled = Build.VERSION.SDK_INT < Build.VERSION_CODES.Q ||
-                s.currentAppearanceValue(this, AppearancePreference.THEME_MODE) != "auto")
-        // The shared keys, not this page's own: `cardLayout`, `searchIncludes` and `storageLocation` are
-        // the rows every other build draws, so the setting sits in the same section under the same name
-        // here, on the desktop and on the iPhone. These were `display`, `search` and `storage`.
-        items["cardLayout"] = PortableToolItem("cardLayout", getString(R.string.settings_title_card_layout),
-            value = display.layout.name)
-        items["vaultBehavior"] = PortableToolItem("vaultBehavior", getString(R.string.settings_title_vault_behavior))
-        items["tagBehavior"] = PortableToolItem("tagBehavior", getString(R.string.settings_title_tag_functionality))
-        items["singleTap"] = PortableToolItem("singleTap", getString(R.string.settings_title_tap_single))
-        items["doubleTap"] = PortableToolItem("doubleTap", getString(R.string.settings_title_tap_double))
-        items["searchIncludes"] = PortableToolItem("searchIncludes",
-            getString(R.string.settings_title_search_includes),
-            value = s.getSearchValues().joinToString { it.name.lowercase(Locale.ROOT) })
-        items["backupBroadcasts"] = PortableToolItem("backupBroadcasts", getString(R.string.settings_title_backup_broadcasts))
-        items["separateBackupPassword"] = PortableToolItem("separateBackupPassword",
-            getString(R.string.settings_title_backup_password))
-        items["backupPasswordSource"] = PortableToolItem("backupPasswordSource",
-            getString(R.string.settings_title_backup_password_source))
-        items["autoBackupMode"] = PortableToolItem("autoBackupMode",
-            getString(R.string.settings_title_auto_backup_password_enc))
-        items["backupFiles"] = PortableToolItem("backupFiles", getString(R.string.settings_title_backup_files))
-        items["backupRetention"] = PortableToolItem("backupRetention", getString(R.string.settings_title_auto_backup_keep))
-        items["backupFolder"] = PortableToolItem("backupFolder", getString(R.string.settings_title_backup_location))
-        items["storageLocation"] = PortableToolItem("storageLocation",
-            getString(R.string.settings_title_storage_location))
-        items["prefsExport"] = PortableToolItem("prefsExport",
-            getString(R.string.settings_title_preferences_export))
-        items["prefsImport"] = PortableToolItem("prefsImport",
-            getString(R.string.settings_title_preferences_import))
-        // The same four commands the tools bar offers, on the page the other builds call settings.
-        // They open `HardwareKeyActivity` on the action it already answers; nothing about the key
-        // protocol, the PIN or the account list moves into this activity.
-        items["hardwareOath"] = PortableToolItem("hardwareOath", getString(R.string.hardware_list))
-        items["hardwareSeedCopy"] = PortableToolItem("hardwareSeedCopy", getString(R.string.hardware_copy))
-        items["hardwareEnroll"] = PortableToolItem("hardwareEnroll", getString(R.string.hardware_enroll))
-        items["hardwareRemove"] = PortableToolItem("hardwareRemove", getString(R.string.hardware_remove))
-        items["specialFeatures"] = PortableToolItem("specialFeatures", getString(R.string.settings_title_special_features))
-        items["resetKeyStore"] = PortableToolItem("resetKeyStore", getString(R.string.settings_title_clear_keystore),
-            enabled = s.getSpecialFeatures())
-        // Order and grouping come from the page body the contract states for this build, so a row cannot
-        // sit in a different place (or a different section) here than the catalogue says it does.
-        val body = VaultPageBody.SETTINGS_ANDROID
         val locale = com.fairuniversal.offlineotp.ui.AndroidLocale.of(this)
-        val groups = body.sections.mapNotNull { section ->
-            val members = body.rows().filter { it.section == section }.mapNotNull { items[it.key] }
-            if (members.isEmpty()) null else PortableToolGroup(
-                com.fairuniversal.offlineotp.ui.portable.PortablePageChrome.sectionTitle(section, locale),
-                members
-            )
+        val state = SettingsOverviewSnapshot(
+            authenticationRequired = s.getAuthMethod() != AuthMethod.NONE,
+            passwordEncryption = s.getEncryption() == EncryptionType.PASSWORD,
+            passwordAuthentication = s.getAuthMethod() == AuthMethod.PASSWORD,
+            automaticThemeSupported = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q,
+            themeMode = s.currentAppearanceValue(this, AppearancePreference.THEME_MODE),
+            specialFeaturesEnabled = s.getSpecialFeatures(),
+            autoLockLabel = AndroidAutoLockStrings.of(this).durationLabel(s.currentAutoLockSeconds()),
+            revealTimeoutSeconds = s.getTapToRevealTimeout(),
+            cardLayout = display.layout.name,
+            searchFieldsLabel = s.getSearchValues().joinToString { it.name.lowercase(Locale.ROOT) })
+        val groups = SettingsOverviewProjection.groups(state, locale) { word ->
+            getString(when (word) {
+                SettingsOverviewWord.AUTO_LOCK -> R.string.menu_main_auto_lock
+                SettingsOverviewWord.AUTH -> R.string.settings_title_auth
+                SettingsOverviewWord.ENCRYPTION -> R.string.settings_title_encryption
+                SettingsOverviewWord.BIOMETRIC -> R.string.settings_title_biometric
+                SettingsOverviewWord.PANIC -> R.string.settings_title_panic
+                SettingsOverviewWord.SCREEN_PRIVACY -> R.string.settings_title_screen_privacy
+                SettingsOverviewWord.INPUT_PROTECTION -> R.string.settings_title_input_protection
+                SettingsOverviewWord.TAP_TO_REVEAL_TIMEOUT -> R.string.settings_title_tap_to_reveal_timeout
+                SettingsOverviewWord.LANG -> R.string.settings_title_lang
+                SettingsOverviewWord.THEME_MODE -> R.string.settings_title_theme_mode
+                SettingsOverviewWord.THEME_BLACK_AUTO -> R.string.settings_title_theme_black_auto
+                SettingsOverviewWord.THEME -> R.string.settings_title_theme
+                SettingsOverviewWord.CARD_LAYOUT -> R.string.settings_title_card_layout
+                SettingsOverviewWord.VAULT_BEHAVIOR -> R.string.settings_title_vault_behavior
+                SettingsOverviewWord.TAG_FUNCTIONALITY -> R.string.settings_title_tag_functionality
+                SettingsOverviewWord.TAP_SINGLE -> R.string.settings_title_tap_single
+                SettingsOverviewWord.TAP_DOUBLE -> R.string.settings_title_tap_double
+                SettingsOverviewWord.SEARCH_INCLUDES -> R.string.settings_title_search_includes
+                SettingsOverviewWord.BACKUP_BROADCASTS -> R.string.settings_title_backup_broadcasts
+                SettingsOverviewWord.BACKUP_PASSWORD -> R.string.settings_title_backup_password
+                SettingsOverviewWord.BACKUP_PASSWORD_SOURCE -> R.string.settings_title_backup_password_source
+                SettingsOverviewWord.AUTO_BACKUP_PASSWORD_ENC -> R.string.settings_title_auto_backup_password_enc
+                SettingsOverviewWord.BACKUP_FILES -> R.string.settings_title_backup_files
+                SettingsOverviewWord.AUTO_BACKUP_KEEP -> R.string.settings_title_auto_backup_keep
+                SettingsOverviewWord.BACKUP_LOCATION -> R.string.settings_title_backup_location
+                SettingsOverviewWord.STORAGE_LOCATION -> R.string.settings_title_storage_location
+                SettingsOverviewWord.PREFERENCES_EXPORT -> R.string.settings_title_preferences_export
+                SettingsOverviewWord.PREFERENCES_IMPORT -> R.string.settings_title_preferences_import
+                SettingsOverviewWord.LIST -> R.string.hardware_list
+                SettingsOverviewWord.COPY -> R.string.hardware_copy
+                SettingsOverviewWord.ENROLL -> R.string.hardware_enroll
+                SettingsOverviewWord.REMOVE -> R.string.hardware_remove
+                SettingsOverviewWord.SPECIAL_FEATURES -> R.string.settings_title_special_features
+                SettingsOverviewWord.CLEAR_KEYSTORE -> R.string.settings_title_clear_keystore
+            })
         }
         overview.render(
             groups = groups,

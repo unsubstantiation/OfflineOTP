@@ -14,8 +14,29 @@ fun EmailPasswordDialog(
     errorText: String? = null,
     strings: EmailDialogStrings = EmailDialogStrings()
 ) {
+    EmailEditorSurfaceContent(emailPasswordPresentation(
+        inputKey = inputKey,
+        initial = initial,
+        failed = failed,
+        onSubmit = onSubmit,
+        onDismiss = onDismiss,
+        errorText = errorText,
+        strings = strings
+    ))
+}
+
+/** Pure JVM value/effect projection; common code selects whether this request is needed. */
+fun emailPasswordPresentation(
+    inputKey: Any,
+    initial: EmailPasswordInput,
+    failed: Boolean,
+    onSubmit: (EmailPasswordInput) -> Unit,
+    onDismiss: () -> Unit,
+    errorText: String? = null,
+    strings: EmailDialogStrings = EmailDialogStrings()
+): EmailEditorSurface.Credentials {
     val input = initial.withoutSecrets()
-    EmailEditorSurfaceContent(EmailEditorSurface.Credentials(
+    return EmailEditorSurface.Credentials(
         inputKey = inputKey,
         initial = PortableEmailPasswordDraft(incoming = input.incoming, outgoing = input.outgoing),
         failed = failed,
@@ -26,5 +47,5 @@ fun EmailPasswordDialog(
             onSubmit(submitted)
         },
         onDismiss = onDismiss
-    ))
+    )
 }

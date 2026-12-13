@@ -32,7 +32,8 @@ fun TagsDialog(
     maxTagChars: Int = 64,
     tagCounts: Map<String, Int> = emptyMap(),
     errorText: String? = null,
-    dismissOnConfirm: Boolean = true
+    dismissOnConfirm: Boolean = true,
+    busy: Boolean = false
 ) {
     var newTag by remember(inputKey) { mutableStateOf("") }
     var currentStates by remember(inputKey) { mutableStateOf(initialStates) }
@@ -57,6 +58,7 @@ fun TagsDialog(
         title = title,
         onDismiss = { dismiss() },
         confirmLabel = confirmLabel,
+        confirmEnabled = !busy,
         onConfirm = {
             val trimmed = newTag.trim()
             val finalStates = if (trimmed.isNotEmpty() && trimmed.length <= maxTagChars) {
@@ -76,6 +78,7 @@ fun TagsDialog(
         content = {
             OutlinedTextField(
                 value = newTag,
+                enabled = !busy,
                 onValueChange = { if (it.length <= maxTagChars) newTag = it },
                 label = { Text(text = newTagLabel) },
                 singleLine = true,
@@ -83,13 +86,13 @@ fun TagsDialog(
             )
             ForestTextAction(
                 text = addTagLabel,
-                enabled = newTag.trim().isNotEmpty(),
+                enabled = !busy && newTag.trim().isNotEmpty(),
                 onClick = { addTag() }
             )
             for ((tag, isChecked) in currentStates.entries.sortedBy { it.key.lowercase() }) {
                 val count = tagCounts[tag]
                 val label = if (count != null) "$tag ($count)" else tag
-                SharedToggleRow(label = label, checked = isChecked) { checked ->
+                SharedToggleRow(label = label, checked = isChecked, enabled = !busy) { checked ->
                     val updated = LinkedHashMap(currentStates)
                     updated[tag] = checked
                     currentStates = updated

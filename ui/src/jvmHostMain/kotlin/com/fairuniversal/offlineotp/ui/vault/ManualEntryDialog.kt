@@ -91,3 +91,23 @@ private fun PortableEntryDraft.toModel(): ManualEntryInput {
         clearHiddenLabel = clearHiddenLabel
     )
 }
+
+/** Pure edit projection; creation/navigation stays in the common creation owner. */
+fun manualEditPresentation(
+    inputKey: Any,
+    initial: ManualEntryInput,
+    error: String?,
+    onSubmit: (ManualEntryInput) -> Unit,
+    onDismiss: () -> Unit,
+    artwork: VaultArtwork? = null,
+    onShowQrCode: (() -> Unit)? = null,
+    onManageTags: (() -> Unit)? = null,
+    onViewDetails: (() -> Unit)? = null,
+    onDelete: (() -> Unit)? = null
+): EntryEditorSurface.Manual = EntryEditorSurface.Manual(
+    inputKey = inputKey, initial = initial.toPortable(), editing = true, error = error,
+    onSubmit = { onSubmit(it.toModel()) }, onDismiss = onDismiss,
+    thumbnailNames = ThumbnailCatalog.NAMES, artwork = artwork,
+    onShowQrCode = onShowQrCode, onManageTags = onManageTags,
+    onViewDetails = onViewDetails, onDelete = onDelete
+)

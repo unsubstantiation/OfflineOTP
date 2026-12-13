@@ -1,5 +1,8 @@
 package com.fairuniversal.offlineotp.ui.portable
 
+/** Shared removal lifecycle; status text is never used to infer whether deletion completed. */
+enum class PortableHardwareRemovalPhase { CONFIRM, REMOVING, REMOVED, FAILED }
+
 /**
  * What a host knows about the security key in front of the user, and nothing about how it is drawn.
  *
@@ -16,6 +19,9 @@ class PortableHardwareSummary {
 
     /** True while the host's reader is running; every row that starts an operation is disabled. */
     var busy: Boolean = false
+
+    /** Native operation outcome, reset only when opening a fresh removal operation. */
+    var removalPhase: PortableHardwareRemovalPhase = PortableHardwareRemovalPhase.CONFIRM
 
     /** The FIDO PIN the user typed for this enrollment; empty means user verification on the key. */
     var fidoPin: String = ""

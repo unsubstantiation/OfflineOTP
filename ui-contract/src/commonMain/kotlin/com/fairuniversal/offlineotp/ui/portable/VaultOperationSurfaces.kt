@@ -313,7 +313,8 @@ class VaultOperationSurfaces {
                 }
             }
             rows += PortableRow("toggleEmailSecrets:$index",
-                if (secretsVisible) text.hidePasswords else text.showPasswords, kind = "action")
+                if (secretsVisible) text.hidePasswords else text.showPasswords,
+                checked = secretsVisible, kind = "action")
         }
         rows += PortableRow("edit:$index", text.editEntry)
         rows += PortableRow("delete:$index", text.deleteEntry)

@@ -18,7 +18,10 @@ class PlaintextExportNoticeTest(unittest.TestCase):
 
     def test_all_four_desktop_flows_pass_guarded_write_effects_and_no_wording(self):
         host = (ROOT / 'desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt').read_text()
-        self.assertEqual(4, host.count('PlaintextExportNoticeContent(PlaintextExportNotice('))
+        self.assertNotIn('PlaintextExportNoticeContent(PlaintextExportNotice(', host)
+        self.assertEqual(4, host.count('PlaintextExportPresentationContent(PlaintextExportPresentation('))
+        selection = (COMMON / 'PlaintextExportPresentation.kt').read_text()
+        self.assertIn('if (notice != null) PlaintextExportNoticeContent(notice)', selection)
         for kind, exporter in (('ARCHIVE', 'archiveExporter'), ('PASSWORDS', 'passwordExporter'),
                                ('EMAIL', 'emailExporter'), ('THUNDERBIRD', 'thunderbirdExporter')):
             self.assertIn('kind = PlaintextExportKind.' + kind, host)

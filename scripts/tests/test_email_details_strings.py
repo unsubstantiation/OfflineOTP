@@ -7,8 +7,8 @@ The interesting part is the secrets toggle. The old code chose between two Engli
 Those are two sentences, so the value carries two members. Nothing here glues a shared prefix onto a noun.
 
 The dialog also had a second English coupling outside the file: the iOS host decided whether secrets were
-visible by comparing a host-supplied row title against the literal "Hide passwords". Both sides now read
-`emailDetailsStrings.hideSecrets`, which is one source instead of two.
+visible by comparing a host-supplied row title against the literal "Hide passwords". The common projection
+now carries explicit checked metadata, independent of translated or even identical toggle labels.
 
 What this does not prove: no Android build, no device, no Xcode, no desktop window. The warning above the rows is
 `warning` in this value now — defaulting to `PortableInputBounds.EMAIL_EDIT_WARNING`, mapped to the shared
@@ -108,10 +108,12 @@ class EmailDetailsDialogTest(unittest.TestCase):
         text = DIALOG.read_text(encoding="utf-8")
         self.assertIn("text = if (secretsVisible) strings.hideSecrets else strings.showSecrets", text)
 
-    def test_the_ios_toggle_comparison_reads_the_same_value(self):
+    def test_the_portable_toggle_uses_explicit_state_not_translated_words(self):
         ios = IOS.read_text(encoding="utf-8")
         self.assertNotIn('"Hide passwords"', ios)
-        self.assertIn("toggleRow?.title == emailDetailsStrings.hideSecrets", ios)
+        self.assertNotIn("toggleRow?.title ==", ios)
+        self.assertIn("secretsVisible = toggleRow?.checked == true", ios)
+        self.assertIn("EmailEditorSurfaceContent(EmailEditorSurface.Details(", ios)
         self.assertIn("strings = emailDetailsStrings", ios)
 
     def test_every_host_carries_a_value(self):

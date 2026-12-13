@@ -135,8 +135,9 @@ class IosAppTest(unittest.TestCase):
         # Copying a seed is the contract's surface too now; the transport rows live beside these.
         for action, word, capability in [("hardwareSeedNFC", "seedNfc", "supportedNfc"),
                                          ("hardwareSeedUSB", "seedUsb", "supportedUsb")]:
-            self.assertIn(f'PortableRow("{action}", text.{word}, enabled = HardwareInteractionPolicy.canCopy(', hardware)
-            self.assertIn(f'summary.busy, summary.copyIndex >= 0, summary.copyConsent, summary.{capability})', hardware)
+            self.assertIn(f'PortableRow("{action}", text.{word}, enabled = enabled && summary.{capability})', hardware)
+        shared_copy = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/HardwareSurface.kt").read_text()
+        self.assertIn('HardwareInteractionPolicy.canCopy(busy, true, consent,', shared_copy)
         # The iPhone's About list is generated into AboutLibraries.kt from shared/about/libraries.json,
         # so it records exactly what this build links (YubiKit Swift pinned by commit, SwiftLog 1.17.2).
         catalog = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/AboutLibraries.kt").read_text()

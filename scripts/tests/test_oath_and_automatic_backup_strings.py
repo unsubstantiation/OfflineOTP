@@ -178,14 +178,15 @@ class AutomaticBackupStringsTest(unittest.TestCase):
         text = AUTO_DIALOG.read_text(encoding="utf-8")
         self.assertIn("strings: AutomaticBackupDialogStrings = AutomaticBackupDialogStrings()", text)
 
-    def test_the_prompt_stays_desktop_only(self):
+    def test_the_session_prompt_has_no_android_os_backup_adapter(self):
         # Android has no Compose surface for automatic backups, so a face would resolve nothing.
         self.assertFalse((ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/ui"
                           / "AndroidAutomaticBackupDialogStrings.kt").exists())
         hosts = HOST_VIEWS.read_text(encoding="utf-8")
         self.assertNotIn("AutomaticBackupDialog(", hosts)
-        self.assertIn("only the desktop shows this dialog",
-                      AUTO_STRINGS.read_text(encoding="utf-8"))
+        portable = (VAULT / "SharedPortableSurface.kt").read_text(encoding="utf-8")
+        self.assertIn('"automaticBackup" ->', portable)
+        self.assertIn("AutomaticBackupSurfaceContent(AutomaticBackupSurface(", portable)
 
 
 if __name__ == "__main__":

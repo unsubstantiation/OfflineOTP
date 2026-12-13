@@ -506,7 +506,8 @@ data class PortableSurfaceState(
     val dismissLabel: String = "Cancel",
     val showConfirm: Boolean = true,
     val message: String = "",
-    val busy: Boolean = false
+    val busy: Boolean = false,
+    val automaticBackup: PortableAutomaticBackupPresentation? = null
 ) {
     /** Rows the host marked as editable or actionable, in display order. */
     val interactiveRows: List<PortableRow>

@@ -52,7 +52,16 @@ sealed interface ImportSurface {
         val onScanCamera: (() -> Unit)? = null,
         val cameraInput: Boolean = false,
         val strings: UriImportStrings = UriImportStrings()
-    ) : ImportSurface
+    ) : ImportSurface {
+        /** Replace only the app-owned camera transition; preserve the current URI/image payload. */
+        fun withCameraAction(action: () -> Unit): Uri = Uri(
+            inputKey = inputKey, message = message, collecting = collecting,
+            onSubmit = onSubmit, onDismiss = onDismiss, imageBusy = imageBusy,
+            imageReady = imageReady, imageFailed = imageFailed, onChooseImage = onChooseImage,
+            onDiscardImage = onDiscardImage, onImportImage = onImportImage,
+            onScanCamera = action, cameraInput = cameraInput, strings = strings
+        )
+    }
 
     class Password(
         val inputKey: Any,

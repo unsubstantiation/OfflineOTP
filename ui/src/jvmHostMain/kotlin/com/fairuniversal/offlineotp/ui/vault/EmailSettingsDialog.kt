@@ -18,14 +18,14 @@ fun EmailSettingsDialog(
     errorText: String? = null,
     strings: EmailDialogStrings = EmailDialogStrings()
 ) {
-    EmailEditorSurfaceContent(EmailEditorSurface.Connections(
+    EmailEditorSurfaceContent(emailSettingsPresentation(
         inputKey = inputKey,
-        initial = initial.toPortable(),
+        initial = initial,
         failed = failed,
+        onSubmit = onSubmit,
+        onDismiss = onDismiss,
         errorText = errorText,
-        strings = strings,
-        onSubmit = { draft -> onSubmit(draft.toModel()) },
-        onDismiss = onDismiss
+        strings = strings
     ))
 }
 
@@ -86,3 +86,24 @@ internal fun PortableEmailSettingsDraft.toModel(): EmailSettingsInput = EmailSet
         )
     }
 )
+
+/** Pure JVM value/effect projection; common code selects whether this request is needed. */
+fun emailSettingsPresentation(
+    inputKey: Any,
+    initial: EmailSettingsInput,
+    failed: Boolean,
+    onSubmit: (EmailSettingsInput) -> Unit,
+    onDismiss: () -> Unit,
+    errorText: String? = null,
+    strings: EmailDialogStrings = EmailDialogStrings()
+): EmailEditorSurface.Connections {
+    return EmailEditorSurface.Connections(
+        inputKey = inputKey,
+        initial = initial.toPortable(),
+        failed = failed,
+        errorText = errorText,
+        strings = strings,
+        onSubmit = { draft -> onSubmit(draft.toModel()) },
+        onDismiss = onDismiss
+    )
+}
