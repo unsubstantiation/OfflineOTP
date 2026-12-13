@@ -57,7 +57,7 @@ an independent macOS runner input. Neither dispatches or waits on the other.
    `:ui-foundation:linkReleaseFrameworkIosArm64` on a cache miss. Packages that one
    slice as an XCFramework so the Xcode dependency remains unchanged.
 3. Generates the Xcode project and builds the unsigned ARM64 Release device app.
-4. Packages, inspects and uploads `OfflineOTP-ios-unsigned.ipa`.
+4. Packages, inspects and uploads `offlineotp-ios-unsigned-YY-MM-DD-HH.ipa`.
 
 No simulator is built or booted on this delivery path. A successful delivery run
 establishes device compilation/packaging, **not** successful integration tests.

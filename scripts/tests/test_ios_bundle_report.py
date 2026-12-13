@@ -264,7 +264,7 @@ class WorkflowWiringTest(unittest.TestCase):
         self.assertIn("--annotate", WORKFLOW)
         # Product IPA and native validation evidence; bundle report remains an annotation.
         self.assertEqual(2, WORKFLOW.count("actions/upload-artifact@"))
-        self.assertIn("path: artifacts/OfflineOTP-ios-unsigned.ipa", WORKFLOW)
+        self.assertIn("path: artifacts/offlineotp-ios-unsigned-${{ env.BUILD_VERSION }}.ipa", WORKFLOW)
 
     def test_the_report_runs_on_the_archive_that_gets_uploaded(self):
         steps = yaml.safe_load(WORKFLOW)["jobs"]["build"]["steps"]
@@ -273,7 +273,7 @@ class WorkflowWiringTest(unittest.TestCase):
         run = packaging["run"]
         self.assertLess(run.index("ditto -c -k"), run.index("report-ipa-contents.py"),
                         "the report must read the finished .ipa")
-        self.assertIn("--ipa artifacts/OfflineOTP-ios-unsigned.ipa", run)
+        self.assertIn("--ipa artifacts/offlineotp-ios-unsigned-${BUILD_VERSION}.ipa", run)
 
 
 if __name__ == "__main__":

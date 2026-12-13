@@ -10,8 +10,8 @@ SKIP_DIRS = {".git", ".gradle", ".cache", ".venv", "build", "node_modules", "rep
 
 
 def published_stem(name):
-    # A bare Path(file).stem would turn OfflineOTP-debian12-x64.tar.gz into "…-x64.tar"; the raw
-    # archive publishes under the name a consumer expects ("OfflineOTP-debian12-x64").
+    # Strip only a known terminal extension; keep the complete versioned artifact stem.
+    # Retain compound-extension support for historical archive fixtures.
     for suffix in (".tar.gz", ".zip", ".ipa", ".apk"):
         if name.endswith(suffix):
             return name[: -len(suffix)]
@@ -26,7 +26,7 @@ class NoGithubAutomationTest(unittest.TestCase):
         for directory, dirs, files in os.walk(ROOT):
             dirs[:] = [name for name in dirs if name not in SKIP_DIRS]
             actions.extend(Path(directory) / name for name in files if name in {"action.yml", "action.yaml"})
-        self.assertEqual({"android.yml", "windows.yml", "debian.yml", "macos.yml", "ios.yml", "compose-desktop-validation.yml", },
+        self.assertEqual({"android.yml", "windows.yml", "debian.yml", "macos.yml", "ios.yml", "ios-simulator.yml", "compose-desktop-validation.yml", },
                          {path.name for path in workflows})
         self.assertEqual([], [str(path.relative_to(ROOT)) for path in actions])
 
@@ -69,11 +69,11 @@ class NoGithubAutomationTest(unittest.TestCase):
 
     def test_release_downloads_have_no_outer_archive_or_checksum(self):
         expected = {
-            "android": ["OfflineOTP-fdroid-release.apk", "OfflineOTP-play-release.apk"],
-            "windows": ["OfflineOTP-windows-x64.zip", "SHA256SUMS.txt"],
-            "debian": ["OfflineOTP-debian12-x64.tar.gz", "SHA256SUMS.txt"],
-            "macos": ["OfflineOTP-macos-arm64.zip", "SHA256SUMS.txt"],
-            "ios": ["OfflineOTP-ios-unsigned.ipa"],
+            "android": ["offlineotp-android-fdroid-${{ env.BUILD_VERSION }}.apk", "offlineotp-android-play-${{ env.BUILD_VERSION }}.apk"],
+            "windows": ["offlineotp-windows-x64-${{ env.BUILD_VERSION }}.zip", "SHA256SUMS.txt"],
+            "debian": ["offlineotp-debian12-x64-${{ env.BUILD_VERSION }}.zip", "SHA256SUMS.txt"],
+            "macos": ["offlineotp-macos-arm64-${{ env.BUILD_VERSION }}.zip", "SHA256SUMS.txt"],
+            "ios": ["offlineotp-ios-unsigned-${{ env.BUILD_VERSION }}.ipa"],
         }
         for platform, files in expected.items():
             text = (ROOT / f".github/workflows/{platform}.yml").read_text()
@@ -119,7 +119,7 @@ class NoGithubAutomationTest(unittest.TestCase):
         # Apple silicon runner, so the artifact name has to say arm64 rather than x64.
         self.assertIn("macos-15", macos)
         self.assertIn(":desktop-compose:packageDesktop", macos)
-        self.assertIn("OfflineOTP-macos-arm64", macos)
+        self.assertIn("offlineotp-macos-arm64-${{ env.BUILD_VERSION }}", macos)
         # jpackage emits a .app bundle on macOS; its launcher is what proves the build worked.
         self.assertIn("desktop-compose/build/release/OfflineOTP.app", macos)
         self.assertIn("Contents/MacOS/OfflineOTP", macos)

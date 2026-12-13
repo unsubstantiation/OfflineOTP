@@ -103,7 +103,7 @@ are ignored by Git for that reason.
 With the secrets configured, a push to `master` (or a manual `workflow_dispatch` of `master`)
 produces:
 
-- `OfflineOTP-fdroid-release.apk` and `OfflineOTP-play-release.apk`, both signed with the release
+- `offlineotp-android-fdroid-YY-MM-DD-HH.apk` and `offlineotp-android-play-YY-MM-DD-HH.apk`, both signed with the release
   key, each available as a direct download without an outer ZIP or checksum file.
 
 Before uploading, the job verifies each APK with `apksigner verify --print-certs` and
@@ -132,9 +132,11 @@ every API level the `minSdk 28` allows.
 
 ## Verifying a downloaded APK
 
+Replace `YY-MM-DD-HH` below with the downloaded build version.
+
 ```sh
-"$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --verbose --print-certs OfflineOTP-fdroid-release.apk
-"$ANDROID_HOME/build-tools/37.0.0/aapt2" dump badging OfflineOTP-fdroid-release.apk | grep -E "package:|application:"
+"$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --verbose --print-certs offlineotp-android-fdroid-YY-MM-DD-HH.apk
+"$ANDROID_HOME/build-tools/37.0.0/aapt2" dump badging offlineotp-android-fdroid-YY-MM-DD-HH.apk | grep -E "package:|application:"
 ```
 
 The printed certificate DN (`CN=OfflineOTP` above) must match the key in the keystore. Installing a
@@ -154,7 +156,7 @@ removed first (`adb uninstall --user all com.fairuniversal.offlineotp` or `adb s
 --user 0 com.fairuniversal.offlineotp`), after exporting a backup. A leftover upstream andOTP install no longer collides, but installing a build signed with a different key over an existing OfflineOTP install still fails with `INSTALL_FAILED_UPDATE_INCOMPATIBLE`. Installing with `adb install` prints the exact reason:
 
 ```sh
-adb install OfflineOTP-fdroid-release.apk
+adb install offlineotp-android-fdroid-YY-MM-DD-HH.apk
 adb logcat | grep -i -E "PackageManager|offlineotp"
 ```
 

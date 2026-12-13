@@ -1,6 +1,6 @@
 """Differential test: the Android version arithmetic and the iOS stamping script agree.
 
-`gradle/build-version.gradle` computes the Android `buildDateVersionCode`, the AKST `V…` label, the
+`gradle/build-version.gradle` computes the Android `buildDateVersionCode`, the AKST hourly label, the
 Apple `CFBundleVersion` and the Windows `windowsBuildVersion`; `scripts/versioning/stamp-ios-version.py`
 recomputes the iOS side independently. They were written twice and nothing ever compared them on the
 same instant. The sandbox has no Gradle engine, so the Gradle half is evaluated by translating the
@@ -68,8 +68,8 @@ def _gradle_side(epoch):
     day_base = constants["day_base"]
     base = datetime(day_base[0], day_base[1], day_base[2]).date()
     build_day = (local.date() - base).days + 1
-    assert constants["label_pattern"] == "'V'uuuu-MM-dd-HH-mm", constants["label_pattern"]
-    label = local.strftime("V%Y-%m-%d-%H-%M")
+    assert constants["label_pattern"] == "uu-MM-dd-HH", constants["label_pattern"]
+    label = local.strftime("%y-%m-%d-%H")
     return {
         "buildDateVersionCode": minute_code,
         "buildDateVersion": label,
@@ -96,7 +96,7 @@ class VersionRulesTest(unittest.TestCase):
         self.assertEqual(-9, gradle["akst_hours"])
         self.assertEqual(-9 * 3600, stamp.AKST.utcoffset(None).total_seconds())
         self.assertEqual("2020-01-01T00:00:00Z", gradle["code_epoch"])
-        self.assertEqual("'V'uuuu-MM-dd-HH-mm", gradle["label_pattern"])
+        self.assertEqual("uu-MM-dd-HH", gradle["label_pattern"])
         self.assertEqual((2020, 1, 1), gradle["day_base"])
         self.assertEqual(2020, gradle["windows_year_offset"])
 

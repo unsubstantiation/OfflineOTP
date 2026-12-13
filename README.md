@@ -140,12 +140,24 @@ missing credentials do not produce a replacement debug release. The manual Andro
 device gate runs 59 selected test cases across the F-Droid (API 28) and Play (API 36)
 flavors; it is not the full device suite.
 
-Artifacts include separate Android APKs, a Windows x64 ZIP, a Debian x64 archive and a
-macOS ARM64 ZIP — each desktop archive is published with a `SHA256SUMS.txt` — and
-`OfflineOTP-ios-unsigned.ipa`. The iOS workflow runs
-shared Kotlin and Kotlin/Native simulator tests, the app XCTest target and an unsigned
-device build; it does not run the retired standalone SwiftPM suite. A successful build
-is not a physical-device, signature-trust or App Store acceptance test.
+Artifacts use the displayed build version in their lowercase filenames:
+
+- `offlineotp-android-play-YY-MM-DD-HH.apk`
+- `offlineotp-android-fdroid-YY-MM-DD-HH.apk`
+- `offlineotp-ios-unsigned-YY-MM-DD-HH.ipa`
+- `offlineotp-debian12-x64-YY-MM-DD-HH.zip`
+- `offlineotp-windows-x64-YY-MM-DD-HH.zip`
+- `offlineotp-macos-arm64-YY-MM-DD-HH.zip`
+
+Each desktop ZIP is published with a `SHA256SUMS.txt` containing its versioned
+filename. Debian ZIPs preserve Unix executable permissions and symlinks; extract
+with a tool that preserves these attributes. Each file is a direct download,
+without an additional outer archive.
+
+The iOS delivery workflow builds/packages only the Release device app. Simulator
+compilation, shared Kotlin/Native tests and the complete app XCTest target live in
+the separate manual **iOS simulator validation** workflow. A successful delivery
+is not integration-test, physical-device, signature-trust or App Store acceptance.
 
 See [release signing](docs/release-signing.md) and
 [release checklist](docs/shared-migration-release.md). Signing/distribution for iOS
@@ -154,7 +166,14 @@ remains separate; macOS CI uses ad-hoc signing, not Developer ID notarization.
 ## Versioning
 
 Displayed versions use the build timestamp in fixed AKST (UTC−09:00):
-`VYYYY-MM-DD-HH-MM`. Set `SOURCE_DATE_EPOCH` for repeatable timestamps; do not reuse
+`YY-MM-DD-HH` (no `V` prefix or minutes). CI freezes one `SOURCE_DATE_EPOCH`
+per job before compilation and derives the artifact label from that same instant,
+so crossing an hour during compilation cannot mismatch the filename and app.
+Independent builds started in different hours can have different versions.
+The hourly label is not a unique build identifier: repeated builds in the same
+hour share a name. Numeric Android version codes and Apple/Windows package
+metadata retain their existing finer-grained rules for update ordering.
+Set `SOURCE_DATE_EPOCH` for repeatable timestamps; do not reuse
 an older timestamp for an update requiring a higher numeric version code.
 This does not change vault or interchange format versions.
 

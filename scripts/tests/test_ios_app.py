@@ -624,7 +624,7 @@ class IosAppTest(unittest.TestCase):
         self.assertIn("Payload/OfflineOTP.app", WORKFLOW)
         # The unsigned .ipa remains the product; native validation evidence is separate.
         self.assertIn("archive: false", WORKFLOW)
-        self.assertIn("path: artifacts/OfflineOTP-ios-unsigned.ipa", WORKFLOW)
+        self.assertIn("path: artifacts/offlineotp-ios-unsigned-${{ env.BUILD_VERSION }}.ipa", WORKFLOW)
         self.assertEqual(2, WORKFLOW.count("actions/upload-artifact@"))
         for dropped in ("OfflineOTP-ios-simulator", "OfflineOTP-ios-kit-source",
                         "OfflineOTP-ios-diagnostics", "SHA256SUMS.txt",
