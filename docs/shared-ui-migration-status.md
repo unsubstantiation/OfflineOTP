@@ -5,7 +5,9 @@ in the current working tree; local common-workspace-root gates have passed. The 
 feature-family/common-root ownership review and reproducible inventory. Native
 hosts now project values, lifecycle/session admission and platform effects into
 common application presentation owners. This is not native/package certification:
-G8 remains open for the current unpublished candidate. Historical shared-widget
+G8 remains open for the published candidate; all three attempted verification
+workflow dispatches returned HTTP 403 (no runs started). See the
+[publication receipt](shared-ui-native-validation.md#gui-convergence-publication-and-dispatch-receipt-2026-11-20). Historical shared-widget
 milestones and prior platform reports do not certify these later local changes.
 
 This is the current status summary. Dated audits and earlier per-chunk test counts

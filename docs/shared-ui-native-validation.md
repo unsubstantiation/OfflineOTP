@@ -3,11 +3,11 @@
 The user reports all non-iOS builds/platform checks verified. The iOS build is
 confirmed failing; later workflow/source fixes have not been validated by a
 successful native run. Local source and stub checks are not native evidence.
-That report concerns the previously tested candidate, not all later uncommitted
-GUI-convergence edits. The current working tree has no candidate-specific native
+That report concerns the previously tested candidate, not the later GUI-convergence
+candidate published below. The current candidate has no candidate-specific native
 build/device evidence; its source/stub results must not be promoted to native
-verification. Do not dispatch a historical remote ref and count it as testing local
-changes that have not been published.
+verification. Do not dispatch a historical remote ref and count it as testing
+later source changes.
 
 ## Run the workflows
 
@@ -54,3 +54,34 @@ and runner labels do not establish coverage of a requested OS version.
 
 Use the [device checklist](shared-ui-device-checklist.md),
 [iOS build guide](../ios/README.md) and [release ledger](shared-migration-release.md).
+
+
+## GUI-convergence publication and dispatch receipt (2026-11-20)
+
+The user authorized committing/pushing the current branch and dispatching
+verification-only workflows, without merge/release/signing-policy changes.
+
+- Branch: `arena/d2445968-offlineotp` (base `45ae2e4ee571eca6e34277362082e6986fbad9cc`).
+- Published implementation commit: `cd17514d51d67f65b70b3ff8c560bebb015dc893`
+  (`Converge application presentation under common GUI owners`). Remote ref was
+  checked against this full hash after the push. This receipt is a subsequent
+  documentation-only update, not a new implementation candidate.
+- Local evidence: 2129 Python guards pass without skips; sandbox passes all checks,
+  65 contracts and 466 artwork checks; desktop 491 passed / 2 existing packaged-
+  artwork assumption skips; UI 411 frame + 3 AWT passed; 24 Android instrumentation
+  sources stub-compiled. No native execution is implied.
+- Attempted `compose-desktop-validation.yml` on this branch: rejected with HTTP 403,
+  `Resource not accessible by integration`.
+- Attempted `android.yml` on this branch with `backup-only=false`: same HTTP 403.
+  The existing branch guard excludes release signing on this non-master branch.
+- Attempted `ios.yml` on this branch with `runner=macos-26`: same HTTP 403.
+  This workflow builds an unsigned candidate; no release publication was requested.
+- `gh run list --branch arena/d2445968-offlineotp` returned an empty list after all
+  attempts. No run URLs exist and no CI job was started by these dispatches.
+- No PR, merge, release, signing or CodeQL configuration change was performed.
+
+Next: the GitHub connection needs Actions-dispatch permission attention, or an
+already-authorized repository user can run the commands above against this exact
+branch. Use the current branch head when recording results; do not count the
+failed dispatches as failed builds or native test results. Real packaged/device
+scenarios remain open even after future build workflows pass.
