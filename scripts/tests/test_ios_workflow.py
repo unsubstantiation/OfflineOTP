@@ -122,9 +122,15 @@ class IosWorkflowTest(unittest.TestCase):
 
     def test_the_kotlin_native_toolchain_is_cached(self):
         cache = self.step("Cache the Kotlin/Native toolchain")
-        self.assertTrue(cache["uses"].startswith("actions/cache@"), cache["uses"])
+        self.assertTrue(cache["uses"].startswith("actions/cache/restore@"), cache["uses"])
         self.assertEqual("~/.konan", cache["with"]["path"])
         self.assertIn("hashFiles(", cache["with"]["key"])
+        save = self.step("Save the Kotlin/Native toolchain")
+        self.assertTrue(save['uses'].startswith('actions/cache/save@'))
+        self.assertEqual('${{ steps.konan-restore.outputs.cache-primary-key }}', save['with']['key'])
+        self.assertIn("steps.framework-build.outcome == 'success'", save['if'])
+        self.assertIn("steps.konan-restore.outputs.cache-hit != 'true'", save['if'])
+        self.assertLess(self.steps.index(save), self.steps.index(self.step('Generate the Xcode project')))
 
     def test_debug_simulator_compile_is_reused_by_separate_validation(self):
         compile_step = self.step('Compile the app for the simulator')

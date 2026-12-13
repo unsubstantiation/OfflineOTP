@@ -88,7 +88,8 @@ A restored package is checked for the expected platform, ARM64 binary, plist,
 headers and module map before use. New packages are checked before caching.
 
 Gradle build caching remains enabled. Manual branch runs may save Gradle caches;
-the Kotlin/Native cache is saved even if a later Swift test fails. `--info --profile`
+the Kotlin/Native cache is saved explicitly after a successful framework build,
+before later Swift compilation/tests can fail. `--info --profile`
 logs cache outcomes and produces task timing reports for subsequent evidence-based
 tuning. A cache action succeeding alone does not prove compiler output reuse.
 The first run with these new keys is cold; no specific runtime improvement is yet
