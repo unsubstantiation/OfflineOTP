@@ -36,7 +36,7 @@ class SharedCredentialFieldTest(unittest.TestCase):
         self.assertIn("data.textValue?.toString()", source)
         host = (ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt").read_text().split("class AuthenticationComposeView(", 1)[1].split("class ConfirmedSecretPreferenceComposeView", 1)[0]
         receiver = host.split("fun receiveAutofill(value: String)", 1)[1].split("fun clearCredential", 1)[0]
-        self.assertIn("closed || !foreground || busy || blockAutofill", receiver)
+        self.assertIn("closed || !hostForeground || busy || blockAutofill", receiver)
         self.assertIn("if (autoUnlockAfterAutofill) selectAction", receiver)
         self.assertLess(host.index("val value = credential.take()"), host.index("onUnlock(value)"))
         self.assertIn("if (!foreground) { feedback = null; credential.clear() }", host)

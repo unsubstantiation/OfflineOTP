@@ -1573,12 +1573,13 @@ class AuthenticationComposeView(context: android.content.Context,
 ) : AbstractComposeView(context) {
     private val credential = com.fairuniversal.offlineotp.ui.unlock.CredentialInputState()
     private var feedback by mutableStateOf<String?>(null)
-    fun showFeedback(message: String) { if (!closed && foreground) feedback = message }
+    fun showFeedback(message: String) { if (!closed && hostForeground) feedback = message }
     fun clearFeedback() { feedback = null }
     private var busy by mutableStateOf(false)
     private var hardware by mutableStateOf(false)
     private var biometric by mutableStateOf(false)
-    private var foreground by mutableStateOf(false)
+    // Do not shadow View.foreground: the protected child also inherits that Drawable property.
+    private var hostForeground by mutableStateOf(false)
     private var closed by mutableStateOf(false)
     private var focusRequest by mutableStateOf(0L)
     private var autoUnlockAfterAutofill = false
@@ -1592,7 +1593,7 @@ class AuthenticationComposeView(context: android.content.Context,
         @Composable override fun Content() {
             ForestTheme {
                 com.fairuniversal.offlineotp.ui.unlock.SharedCredentialInput(credential,
-                    passwordLabel, showLabel, hideLabel, foreground && !busy && !closed, focusRequest,
+                    passwordLabel, showLabel, hideLabel, hostForeground && !busy && !closed, focusRequest,
                     { selectAction("unlock") }, ::receiveAutofill)
             }
         }
@@ -1602,12 +1603,12 @@ class AuthenticationComposeView(context: android.content.Context,
                autoUnlockAfterAutofill: Boolean = false) {
         if (closed) return
         if (!foreground) { feedback = null; credential.clear() }
-        this.busy = busy; this.hardware = hardware; this.biometric = biometric; this.foreground = foreground
+        this.busy = busy; this.hardware = hardware; this.biometric = biometric; this.hostForeground = foreground
         this.autoUnlockAfterAutofill = foreground && autoUnlockAfterAutofill && !blockAutofill
     }
     /** This is called only by the common field's autofill semantics, never by ordinary edits. */
     fun receiveAutofill(value: String): Boolean {
-        if (closed || !foreground || busy || blockAutofill || value.length > com.fairuniversal.offlineotp.ui.portable.PortableInputBounds.MAX_TEXT_CHARS) return false
+        if (closed || !hostForeground || busy || blockAutofill || value.length > com.fairuniversal.offlineotp.ui.portable.PortableInputBounds.MAX_TEXT_CHARS) return false
         credential.change(value)
         if (autoUnlockAfterAutofill) selectAction("unlock")
         return true
@@ -1615,7 +1616,7 @@ class AuthenticationComposeView(context: android.content.Context,
     fun clearCredential() { credential.clear() }
     fun requestCredentialFocus() { if (!closed) focusRequest++ }
     fun selectAction(key: String) {
-        if (closed || !foreground || busy || key !in setOf("unlock", "hardware", "biometric")) return
+        if (closed || !hostForeground || busy || key !in setOf("unlock", "hardware", "biometric")) return
         if ((key == "hardware" && !hardware) || (key == "biometric" && !biometric)) return
         feedback = null
         busy = true
@@ -1627,7 +1628,7 @@ class AuthenticationComposeView(context: android.content.Context,
             onAction(key)
         }
     }
-    fun close() { closed = true; foreground = false; feedback = null; credential.close() }
+    fun close() { closed = true; hostForeground = false; feedback = null; credential.close() }
     @Composable override fun Content() {
         if (closed) return
         ForestTheme {

@@ -85,11 +85,18 @@ class DocumentationAccuracyTest(unittest.TestCase):
                              "simulator build is the only artifact", "working daily-use app"):
                 self.assertNotIn(obsolete, document, name)
 
-    def test_current_status_records_metadata_failure_without_replacing_codeql(self):
+    def test_current_status_keeps_historical_metadata_failure_and_records_new_native_evidence(self):
         status = text("docs/shared-ui-migration-status.md")
         detail = text("docs/ios-kotlin-cutover.md")
         self.assertIn("CodeQL", status)
-        self.assertIn("await a successful rerun", status)
+        self.assertIn("Workflow completed successfully at `011d190`; no setup change made", status)
+        self.assertIn("app unit-test compilation uses removed APIs", status)
+        self.assertIn("Workflow failed; no IPA artifact was produced", status)
+        receipt = text("docs/shared-ui-native-validation.md")
+        self.assertIn("49074378801", receipt)
+        self.assertIn("49074360439", receipt)
+        self.assertIn("49074359900", receipt)
+        self.assertIn("Real Android and Xcode app-test reruns are still required", receipt)
         for evidence in ("46123053850", ":ui-foundation:compileIosMainKotlinMetadata",
                          "platform.Foundation.timeIntervalSince1970", "CIContext.createCGImage"):
             self.assertIn(evidence, detail)

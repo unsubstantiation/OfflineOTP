@@ -5,10 +5,12 @@ in the current working tree; local common-workspace-root gates have passed. The 
 feature-family/common-root ownership review and reproducible inventory. Native
 hosts now project values, lifecycle/session admission and platform effects into
 common application presentation owners. This is not native/package certification:
-G8 remains open for the published candidate; all three attempted verification
-workflow dispatches returned HTTP 403 (no runs started). See the
-[publication receipt](shared-ui-native-validation.md#gui-convergence-publication-and-dispatch-receipt-2026-11-20). Historical shared-widget
-milestones and prior platform reports do not certify these later local changes.
+G8 has advanced: native Windows/Debian/macOS workflows pass at merged candidate
+`011d190`, while Android compile and iOS app-test compilation fail. Repairs are published at `746669b` on
+`arena/daaec3f4-offlineotp`; both attempted native rerun dispatches returned HTTP
+403 and started no runs. See the
+[native failure evidence](shared-ui-native-validation.md#g8-native-workflow-failures-at-011d190).
+Earlier blocked dispatches and historical platform reports are not current results.
 
 This is the current status summary. Dated audits and earlier per-chunk test counts
 are historical snapshots, not competing descriptions of the shipping architecture.
@@ -49,10 +51,11 @@ No new platform certification is implied by this source-review refresh.
 
 | Area | Recorded evidence |
 | --- | --- |
-| Android, Debian, Windows and macOS | Prior user report: all non-iOS builds/workflows and platform checks verified. A later Compose desktop matrix failed; see [follow-up](compose-desktop-cutover.md#validation-workflow-follow-up) |
-| iOS | Confirmed failed build; Kotlin cutover and workflow fixes await a successful native run |
-| CodeQL | Java/Kotlin autobuild failed compiling iOS metadata; source fixes await a successful rerun. Python, Rust and Actions analysis passed in that run |
-| Local follow-up checks | Shared presentation/host JVM tests, Python regressions and architecture/shell checks pass; these do not replace native execution |
+| Windows, Debian and macOS | Native workflows completed successfully at `011d190`; see the linked native evidence. Packaged launch/physical-device scenarios remain separate. |
+| Android | `:ui:compileAndroidMain` fails on a Drawable/Boolean name collision; local fix and strengthened stub/regressions await native rerun. Manual-only device-validation jobs did not run. |
+| iOS | **Workflow failed; no IPA artifact was produced.** Intermediate framework/app compilation and shared-domain simulator-test steps passed, but app unit-test compilation uses removed APIs. Test-source calls are corrected locally; no new build is being run. Packaging/upload were skipped. |
+| CodeQL | Workflow completed successfully at `011d190`; no setup change made. |
+| Local repair checks | Before subsequent iOS fixture-source edits: 2132 Python guards passed; sandbox/65 contracts/466 artwork, desktop 491 passed (2 existing skips), UI 411+3 passed, 24 instrumentation sources stub-compiled. No further tests/builds were run at the user's direction; those counts do not validate the later source edits. |
 
 The non-iOS report does not supply a per-scenario artifact/device log. Preserve it
 as user-reported verification, not an independent security audit or a guarantee for

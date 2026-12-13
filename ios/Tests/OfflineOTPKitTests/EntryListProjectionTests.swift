@@ -51,17 +51,15 @@ final class EntryListProjectionTests: XCTestCase {
     // MARK: - Tabs
 
     func testEveryKindLandsInTheTabTheOtherClientsShow() throws {
-        let cases: [(String, EntryCategory)] = [
-            ("TOTP", .otp), ("HOTP", .otp), ("MOTP", .otp), ("STEAM", .otp),
-            ("NOTE", .notes), ("PASSWORD", .passwords),
-            ("PASSWORD_ARCHIVE", .passwords), ("EMAIL", .emails),
+        let cases: [(EntryKind, EntryCategory)] = [
+            (.totp, .otp), (.hotp, .otp), (.motp, .otp), (.steam, .otp),
+            (.note, .notes), (.sshKey, .sshKeys), (.password, .passwords),
+            (.passwordArchive, .passwords), (.email, .emails),
         ]
-        for (type, category) in cases {
-            let secret = type == "NOTE" ? Base32.encode(Array("note".utf8))
-                : type == "EMAIL" || type == "PASSWORD" || type == "PASSWORD_ARCHIVE"
-                || type == "SSH_KEY" ? Base32.encode(Array("material".utf8)) : "JBSWY3DPEHPK3PXP"
-            let built = try entry(type, secret: secret)
-            XCTAssertEqual(EntryCategory.of(built), category, type)
+        for (kind, category) in cases {
+            // Exercise category policy with complete valid records, including framed payloads.
+            let built = try fixtureEntry(kind: kind)
+            XCTAssertEqual(EntryCategory.of(built), category, kind.rawValue)
         }
         // The order of the tab strip, and the titles, are the other clients' exactly.
         XCTAssertEqual(EntryCategory.allCases.map(\.title),
