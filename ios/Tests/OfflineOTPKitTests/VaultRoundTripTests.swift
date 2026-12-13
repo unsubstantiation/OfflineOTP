@@ -158,20 +158,12 @@ final class VaultRoundTripTests: XCTestCase {
         XCTAssertEqual(try vault.open(password: "correct horse battery").entries.count, 1)
     }
 
-    func testAnEntryThisBuildCannotDisplaySurvivesASave() throws {
-        // The data-loss rule: a vault written by a client with more entry kinds must not lose them.
-        let preserved = try fixtureEntry(.object([
-            "secret": .string("MZXW6==="),
-            "issuer": .string(""),
-            "label": .string("Mail"),
-            "digits": .int(6),
-            "type": .string("EMAIL"),
-            "algorithm": .string("SHA1"),
-            "thumbnail": .string("Default"),
-            "last_used": .int(0),
-            "used_frequency": .int(0),
-            "tags": .array([]),
-        ]))
+    func testFramedEmailEntrySurvivesASaveWithoutLosingOpaqueFields() throws {
+        // A real framed email account must survive save/reopen, not just a base32 placeholder
+        // that the production Kotlin validator rejects before the persistence assertions run.
+        var preserved = try fixtureEntry(kind: .email)
+        preserved = try fixturePatch(preserved, "issuer", .string(""))
+        preserved = try fixturePatch(preserved, "label", .string("Mail"))
         let (vault, _, _) = try makeVault()
         let unlocked = try vault.open(password: "correct horse battery")
         try vault.save(key: unlocked.key, entries: [preserved, try totpEntry()])
@@ -180,6 +172,7 @@ final class VaultRoundTripTests: XCTestCase {
         XCTAssertEqual(reopened.entries.count, 2)
         XCTAssertEqual(reopened.entries[0].kind, .email)
         XCTAssertEqual(reopened.entries[0].label, "Mail")
+        XCTAssertEqual(reopened.entries[0].compact(), preserved.compact())
         XCTAssertEqual(reopened.entries[1].kind, .totp)
     }
 
@@ -256,7 +249,8 @@ final class VaultRoundTripTests: XCTestCase {
             settings: PropertyListSettings(url: directory.appendingPathComponent("vault.plist")), protocolPolicy: SharedVaultProtocolAdapter(), persistence: SharedPersistenceAdapter())
         let reopened = try second.open(password: "correct horse battery")
         XCTAssertEqual(reopened.entries.count, 1)
-        // The stored seed still produces the expected code after a relaunch through real files.
-        XCTAssertEqual(try reopened.entries[0].code(unixTime: 1700000000), "324550")
+        // The stored seed still produces the expected code through the shared Kotlin engine
+        // after a relaunch through real files; Entry no longer owns a Swift calculator.
+        XCTAssertEqual(try SharedTokenAdapter().code(for: reopened.entries[0], unixTime: 1700000000), "324550")
     }
 }

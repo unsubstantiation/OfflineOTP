@@ -158,7 +158,8 @@ final class VaultStoreTests: XCTestCase {
         XCTAssertFalse(store.isRevealed(store.entries[0]))
         XCTAssertFalse(store.entries[0].detailsVisible)
         XCTAssertNil(store.code(for: store.entries[0], at: Date(timeIntervalSince1970: 1_700_000_000)))
-        XCTAssertEqual(try store.entries[0].code(unixTime: 1_700_000_000), "324550")
+        // Concealment suppresses display, not explicit derivation through the shared engine.
+        XCTAssertEqual(try SharedTokenAdapter().code(for: store.entries[0], unixTime: 1_700_000_000), "324550")
         XCTAssertTrue(store.recordUse(at: 0))
         XCTAssertFalse(store.isRevealed(store.entries[0]))
         let reopenedHidden = makeStore()
@@ -1154,9 +1155,9 @@ final class VaultStoreTests: XCTestCase {
         XCTAssertNil(adapter.action(key: "confirm"))
         XCTAssertEqual(store.searchIncludes, [.label, .tags])
         store.query = "AcmeIssuer"
-        XCTAssertTrue(store.displayedIndices.isEmpty)
+        XCTAssertTrue(store.visibleIndices.isEmpty)
         store.query = "ops-label"
-        XCTAssertEqual(store.displayedIndices.count, 1)
+        XCTAssertEqual(store.visibleIndices.count, 1)
 
         adapter.tool(action: "tagRule")
         XCTAssertEqual(store.tagFunctionality, .and)

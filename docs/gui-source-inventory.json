@@ -6287,7 +6287,7 @@
     },
     {
       "path": "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt",
-      "sha256": "709d73c9331870f9be1a4da13165d210520c94957570e1fd1612d7cd5ca940f8",
+      "sha256": "73823bba9ea92dd68c32f5d770f3336d5bfdfb7cb33cb85913e528911ec5a847",
       "composables": [
         "Content",
         "Content",
@@ -6506,62 +6506,62 @@
         {
           "name": "com.fairuniversal.offlineotp.ui.unlock.SharedCredentialInput",
           "kind": "common_composable_name",
-          "line": 1594
+          "line": 1595
         },
         {
           "name": "com.fairuniversal.offlineotp.ui.unlock.StartupSurfaceContent",
           "kind": "common_composable_name",
-          "line": 1634
+          "line": 1635
         },
         {
           "name": "androidx.compose.ui.viewinterop.AndroidView",
           "kind": "native_or_host",
-          "line": 1639
+          "line": 1640
         },
         {
           "name": "com.fairuniversal.offlineotp.ui.unlock.SharedCredentialPair",
           "kind": "common_composable_name",
-          "line": 1669
+          "line": 1670
         },
         {
           "name": "com.fairuniversal.offlineotp.ui.vault.ConfirmedSecretPreferenceDialog",
           "kind": "common_composable_name",
-          "line": 1687
+          "line": 1688
         },
         {
           "name": "androidx.compose.ui.viewinterop.AndroidView",
           "kind": "native_or_host",
-          "line": 1689
+          "line": 1690
         },
         {
           "name": "SettingsSurfaceContent",
           "kind": "common_composable_name",
-          "line": 1723
+          "line": 1724
         },
         {
           "name": "com.fairuniversal.offlineotp.ui.unlock.StartupSurfaceContent",
           "kind": "common_composable_name",
-          "line": 1777
+          "line": 1778
         },
         {
           "name": "com.fairuniversal.offlineotp.ui.vault.HardwareAccountConfirmationSurfaceContent",
           "kind": "common_composable_name",
-          "line": 1790
+          "line": 1791
         },
         {
           "name": "com.fairuniversal.offlineotp.ui.vault.HardwareAccountConfirmationSurfaceContent",
           "kind": "common_composable_name",
-          "line": 1804
+          "line": 1805
         },
         {
           "name": "com.fairuniversal.offlineotp.ui.unlock.SharedStartupFailureScreen",
           "kind": "common_composable_name",
-          "line": 1823
+          "line": 1824
         },
         {
           "name": "com.fairuniversal.offlineotp.ui.vault.CredentialExportSelectionContent",
           "kind": "common_composable_name",
-          "line": 1848
+          "line": 1849
         }
       ]
     },

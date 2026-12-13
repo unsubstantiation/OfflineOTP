@@ -50,6 +50,8 @@ open class View(suppliedContext: Context? = null) {
     val windowToken: IBinder? get() = null
     /** The background drawable; the converted code reads it back to copy it onto another view. */
     var background: android.graphics.drawable.Drawable? = null
+    /** Android View exposes a foreground drawable, not the authentication host's lifecycle flag. */
+    var foreground: android.graphics.drawable.Drawable? = null
     /** The tag the card view holder stores the unformatted token in. */
     var tag: Any? = null
     /** Whether the view saves its state; the credential fields disable it. */

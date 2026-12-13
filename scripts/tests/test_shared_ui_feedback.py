@@ -450,7 +450,7 @@ class SharedUiFeedbackTest(unittest.TestCase):
         self.assertNotIn("password: String", common)
         host = (ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt").read_text().split("class AuthenticationComposeView(", 1)[1]
         self.assertIn("AndroidView(factory = { protectedContent })", host)
-        self.assertIn("closed || !foreground || busy", host)
+        self.assertIn("closed || !hostForeground || busy", host)
         # The Android screen is the shared one: it supplies the field and the words, and draws no
         # row, button or title of its own.
         body = host.split("@Composable override fun Content()", 1)[1].split("\n}/**", 1)[0]

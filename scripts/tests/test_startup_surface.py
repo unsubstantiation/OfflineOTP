@@ -52,7 +52,7 @@ class StartupSurfaceTest(unittest.TestCase):
         for policy in ('StartupSurfaceContent(', 'StartupSurface.Unlock(', 'SharedCredentialInput(credential,',
                        'credentialInput = { androidx.compose.ui.viewinterop.AndroidView(factory = { protectedContent }) }',
                        'IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS', 'IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS',
-                       'if (closed || !foreground || busy', 'credential.take()', 'credential.clear()'):
+                       'if (closed || !hostForeground || busy', 'credential.take()', 'credential.clear()'):
             self.assertIn(policy, body)
         setup = native.split('class SetupWizardComposeView(', 1)[1].split('class HardwareOathDeleteComposeView(', 1)[0]
         self.assertIn('StartupSurface.Setup(state, strings, chrome,', setup)
