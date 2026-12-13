@@ -139,4 +139,31 @@ packaged-artwork assumption skips; UI passes 411 frame + 3 AWT tests; all 24 And
 instrumentation source files stub-compile. GUI inventory/theme/iOS resource/R-stub
 and whitespace checks pass. Real Android and Xcode app-test reruns are still required before declaring the
 native failures resolved. No device assertions, signing-policy change, workflow
-relaxation, publication or native rerun is claimed for these local repairs.
+relaxation or native rerun is claimed for these repairs.
+
+
+### Repair candidate publication and attempted native reruns
+
+The repairs were committed and pushed on `arena/daaec3f4-offlineotp` as
+`746669b69800db6c886d29f1941f901caa28cbc4` (`Fix Android foreground name collision
+and stale iOS test APIs`). The remote branch was checked against that full hash.
+This subsequent receipt changes documentation only.
+
+Both native verification dispatches were attempted against this branch:
+
+```sh
+gh workflow run android.yml --ref arena/daaec3f4-offlineotp -f backup-only=false
+gh workflow run ios.yml --ref arena/daaec3f4-offlineotp -f runner=macos-26
+```
+
+Each returned HTTP 403, `Resource not accessible by integration`. The branch run
+list was empty afterwards; no rerun was started and there are no candidate run
+URLs to report. These rejected dispatches do not invalidate the completed native
+runs at the earlier base commit, and they are not results for the repair candidate.
+Android release signing is excluded by the existing non-master branch guard.
+No PR, merge, release or permission/signing-policy change was performed.
+
+Next native action requires an authorized repository user to run the commands
+above (or reconnect the Arena GitHub connection with Actions-dispatch access).
+The current branch head must be recorded with the resulting evidence; do not
+rerun only the old failing master candidate and count it as checking these fixes.

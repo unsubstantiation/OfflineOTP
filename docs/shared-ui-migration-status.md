@@ -6,8 +6,9 @@ feature-family/common-root ownership review and reproducible inventory. Native
 hosts now project values, lifecycle/session admission and platform effects into
 common application presentation owners. This is not native/package certification:
 G8 has advanced: native Windows/Debian/macOS workflows pass at merged candidate
-`011d190`, while Android compile and iOS app-test compilation fail. Repairs are in
-progress on `arena/daaec3f4-offlineotp`; see the
+`011d190`, while Android compile and iOS app-test compilation fail. Repairs are published at `746669b` on
+`arena/daaec3f4-offlineotp`; both attempted native rerun dispatches returned HTTP
+403 and started no runs. See the
 [native failure evidence](shared-ui-native-validation.md#g8-native-workflow-failures-at-011d190).
 Earlier blocked dispatches and historical platform reports are not current results.
 
